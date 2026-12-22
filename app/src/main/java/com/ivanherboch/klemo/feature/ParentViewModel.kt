@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 @Immutable
 data class ParentAreaState(
@@ -38,12 +40,16 @@ data class ParentAreaState(
     val checkingUpdate: Boolean = false,
     val updateStatus: String? = null,
     val updateUrl: String? = null,
+    val updateRelease: AppRelease? = null,
+    val downloadingUpdate: Boolean = false,
+    val downloadProgress: Float? = null,
+    val downloadedApkPath: String? = null,
     val backupMessage: String? = null,
 )
 
 /**
- * ViewModel de l'Espace parents : profils, progression en mots simples, réglages,
- * sauvegarde et recherche manuelle de mise à jour.
+ * ViewModel de l'Espace parents et du menu principal : profils, progression en mots simples,
+ * réglages, sauvegarde et mise à jour directe depuis GitHub Releases.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ParentViewModel(
@@ -52,6 +58,9 @@ class ParentViewModel(
     private val settingsRepo: SettingsRepository,
     private val voice: Voice,
     private val updates: AppUpdates,
+    private val apkDownloader: suspend (String, File, (Long, Long) -> Unit) -> File = { url, dest, onProg ->
+        AppUpdates.downloadApk(url, dest, validateHost = true, onProgress = onProg)
+    },
 ) : ViewModel() {
     private val extra = MutableStateFlow(ExtraState())
 
@@ -103,6 +112,10 @@ class ParentViewModel(
             checkingUpdate = ex.checkingUpdate,
             updateStatus = ex.updateStatus,
             updateUrl = ex.updateUrl,
+            updateRelease = ex.updateRelease,
+            downloadingUpdate = ex.downloadingUpdate,
+            downloadProgress = ex.downloadProgress,
+            downloadedApkPath = ex.downloadedApkPath,
             backupMessage = ex.backupMessage,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ParentAreaState())
@@ -167,27 +180,42 @@ class ParentViewModel(
         extra.update { it.copy(backupMessage = message) }
     }
 
+    fun setUpdateStatus(message: String) {
+        extra.update { it.copy(updateStatus = message) }
+    }
+
     fun checkForUpdates() {
-        if (extra.value.checkingUpdate) return
-        extra.update { it.copy(checkingUpdate = true, updateStatus = null, updateUrl = null) }
+        if (extra.value.checkingUpdate || extra.value.downloadingUpdate) return
+        extra.update { it.copy(checkingUpdate = true, updateStatus = null) }
         viewModelScope.launch {
             val result = updates.check()
             val now = System.currentTimeMillis()
             when (result) {
                 is UpdateCheck.Available -> {
                     settingsRepo.setUpdateCheck(now, result.release.version)
-                    extra.update {
-                        it.copy(
+                    extra.update { prev ->
+                        val sameVersion = prev.updateRelease?.version == result.release.version
+                        prev.copy(
                             checkingUpdate = false,
                             updateStatus = "Version ${result.release.version} disponible.",
                             updateUrl = result.release.apkUrl,
+                            updateRelease = result.release,
+                            downloadedApkPath = if (sameVersion) prev.downloadedApkPath else null,
+                            downloadProgress = if (sameVersion) prev.downloadProgress else null,
                         )
                     }
                 }
                 UpdateCheck.UpToDate -> {
                     settingsRepo.setUpdateCheck(now, "")
                     extra.update {
-                        it.copy(checkingUpdate = false, updateStatus = "Klémo est à jour.", updateUrl = null)
+                        it.copy(
+                            checkingUpdate = false,
+                            updateStatus = "Klémo est à jour.",
+                            updateUrl = null,
+                            updateRelease = null,
+                            downloadProgress = null,
+                            downloadedApkPath = null,
+                        )
                     }
                 }
                 UpdateCheck.Offline -> extra.update {
@@ -200,10 +228,59 @@ class ParentViewModel(
         }
     }
 
+    fun downloadUpdate(cacheDir: File, onReadyToInstall: (File) -> Unit) {
+        if (extra.value.downloadingUpdate) return
+        val rel = extra.value.updateRelease ?: return
+        val existing = extra.value.downloadedApkPath?.let(::File)
+        if (existing != null && existing.name == "Klemo-${rel.version}.apk" && AppUpdates.isValidApkFile(existing)) {
+            onReadyToInstall(existing)
+            return
+        }
+        val destFile = File(File(cacheDir, "updates"), "Klemo-${rel.version}.apk")
+        extra.update {
+            it.copy(
+                downloadingUpdate = true,
+                downloadProgress = null,
+                downloadedApkPath = null,
+                updateStatus = "Téléchargement de Klémo ${rel.version}…",
+            )
+        }
+        viewModelScope.launch {
+            runCatching {
+                apkDownloader(rel.apkUrl, destFile) { done, total ->
+                    val progress = if (total > 0L) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else null
+                    extra.update { it.copy(downloadProgress = progress) }
+                }
+            }.onSuccess { file ->
+                extra.update {
+                    it.copy(
+                        downloadingUpdate = false,
+                        downloadProgress = 1f,
+                        downloadedApkPath = file.absolutePath,
+                        updateStatus = "Klémo ${rel.version} téléchargé, prêt à installer.",
+                    )
+                }
+                onReadyToInstall(file)
+            }.onFailure {
+                extra.update {
+                    it.copy(
+                        downloadingUpdate = false,
+                        downloadProgress = null,
+                        updateStatus = "Le téléchargement a échoué. Vous pouvez ouvrir la page GitHub.",
+                    )
+                }
+            }
+        }
+    }
+
     private data class ExtraState(
         val checkingUpdate: Boolean = false,
         val updateStatus: String? = null,
         val updateUrl: String? = null,
+        val updateRelease: AppRelease? = null,
+        val downloadingUpdate: Boolean = false,
+        val downloadProgress: Float? = null,
+        val downloadedApkPath: String? = null,
         val backupMessage: String? = null,
     )
 }

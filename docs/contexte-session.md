@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle** : `0.4.1` (`versionCode = 7`), publiée en release GitHub `v0.4.1`.
+- **Version actuelle** : `0.5.0` (`versionCode = 8`), publiée en release GitHub `v0.5.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -36,22 +36,20 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 5. **[LIVRÉ v0.3.0]** Tranche complète jouable de l'**étape 1** (`a, i, l, o, r, u, m, é, s` + `e` muet final).
 6. **[LIVRÉ v0.3.1]** Revue UI/UX complète 4–5 ans (12 points appliqués).
 7. **[LIVRÉ v0.4.0]** **Abécédaire parlant et tactile complet (A–Z)** + **les 6 portes jouables (étapes 1 à 6)**.
-8. **[LIVRÉ v0.4.1]** **Corrections systématiques de synthèse vocale** : 35 sons TTS phonétiques, syllabes
-   étapes 1–6 (`gue → gueux`, `do → d'eau`, `gnu` remplacé par `gnon`, etc.), résolution audio explicite
-   pour 100 % des tuiles de mots + contexte (`wagon/wa`, `maison/son`, `cahier/hier`, etc.), `pull → pule`,
-   `h → hache`, `Clémo` et repères `q`/`qu` naturels.
+8. **[LIVRÉ v0.4.1]** **Corrections systématiques de synthèse vocale** (35 sons TTS, syllabes 1–6, 71 tuiles de mots, `pull → pule`, `h → hache`, `Clémo`).
+9. **[LIVRÉ v0.5.0]** **Grand menu graphique en 6 cartes** (Abécédaire, Lettres, Syllabes, Mots, Imagier, 6 Portes) + **menu `☰` avec mise à jour directe depuis GitHub Releases** (téléchargement avec barre de progression, vérification ZIP/APK, installeur Android).
 
 ---
 
-## 3. Architecture actuelle (`v0.4.1`)
+## 3. Architecture actuelle (`v0.5.0`)
 
 Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 - `KlemoApp.kt` — `AppContainer` + `KlemoViewModels.Factory` (`ChildHomeViewModel`, `ParentViewModel`,
   `VoiceLabViewModel`, `StepSessionViewModel`).
-- `MainActivity.kt` — navigation edge-to-edge entre `FirstLaunchScreen`, `ChildHomeScreen`,
-  `AlphabetScreen`, `StepHubScreen` / `StepExerciseScreen` (portes 1 à 6), `RoomBookScreen`,
-  `ParentGateDialog`, `ParentAreaScreen` et `VoiceLabScreen`.
+- `MainActivity.kt` — navigation edge-to-edge entre `FirstLaunchScreen`, `ChildHomeScreen` (menu 6 cartes, portes, maison),
+  `AppMenuSheet` (mise à jour GitHub + accès parents), `AlphabetScreen`, `StepHubScreen` / `StepExerciseScreen`,
+  `RoomBookScreen`, `ParentGateDialog`, `ParentAreaScreen` et `VoiceLabScreen`.
 - `content/` (pur Kotlin, zéro dépendance Android) :
   - `Progression.kt`, `WordCatalog.kt`, `SpacedReview.kt`, `ParentGate.kt`, `PictureResources.kt`.
   - `LetterStrokes.kt` — trajectoires script normalisées pour les 26 lettres `a..z`, `é, è, ê, ç`,
@@ -65,18 +63,20 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Step1Exercises.kt` — 9 types `Exercise`, contenu de base étape 1, délégation vers `LetterStrokes` et `StepGenerator`.
   - `SessionEngine.kt` — moteur pur de séance : étayage bienveillant 3 essais, tuiles, complétion interactive,
     et drapeau `celebratedKlemo`.
-- `data/` — `KlemoDatabase.kt` (Room v1, schéma exporté), `Repositories.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt`.
+- `data/` — `KlemoDatabase.kt` (Room v1, schéma exporté), `Repositories.kt`, `Prefs.kt`, `UserBackup.kt`,
+  `AppUpdates.kt` (vérification + téléchargement sécurisé GitHub Releases + contrôle ZIP/APK), `ApkInstaller.kt` (`FileProvider` + permission d'installation).
 - `voice/` — `Voice.kt`, `VoiceCatalog.kt` (206 éléments, 35 sons TTS phonétiques), `ClipResources.kt` (35 WAV), `AndroidVoice.kt` (clips + TTS hors-ligne + TalkBack 250 ms), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` :
-  - `FirstLaunchScreen.kt`, `ChildHomeViewModel.kt` (`openAlphabet`, `openStep` 1–6), `ChildHomeScreen.kt`
-    (bannière `a b c … z` dans la Maison + 6 portes jouables).
+  - `FirstLaunchScreen.kt`, `ChildHomeViewModel.kt` (`ChildSpace.MENU/DOORS/HOUSE`, `directMode`, `activeTargetStep`),
+    `ChildHomeScreen.kt` (grand menu graphique 6 cartes 2×3 / 3×2 + sous-écrans Portes et Maison).
+  - `AppMenuSheet.kt` — menu `☰` avec `GitHubUpdateCardContent` réutilisable et accès Espace parents.
   - `AlphabetScreen.kt` — abécédaire parlant zéro défilement (A–Z), carte photo mot-repère, repère anti-miroir
     et ardoise de tracé intégrée.
   - `StepSessionViewModel.kt` — ViewModel unifié portes 1 à 6, gestion du `h` muet (`hache`), repères anti-miroir,
     célébration « Clémo », `onTileTapped` contextuel, attente voix avant enchaînement, persistance `SpacedReview` et déblocage auto porte suivante.
   - `StepHubScreen.kt` — zéro texte d'interface, trousseau adaptatif (perles ≤ 9 clés, barre > 9 clés), Léo + Play, 4 cartes.
   - `StepExerciseScreen.kt` — zéro texte d'interface, zéro défilement, 9 exercices adaptatifs, carte dorée « Klémo ».
-  - `RoomBookScreen.kt`, `ParentGateDialog.kt`, `ParentViewModel.kt`, `ParentAreaScreen.kt`,
+  - `RoomBookScreen.kt`, `ParentGateDialog.kt`, `ParentViewModel.kt` (état de téléchargement partagé), `ParentAreaScreen.kt`,
     `VoiceLabViewModel.kt`, `VoiceLabScreen.kt`.
 - `ui/` :
   - `Theme.kt`, `WordText.kt` (`SyllableWordDisplay`), `LetterTracingCanvas.kt`
@@ -104,7 +104,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 66 tests (dont 25 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 70 tests (dont 27 captures Roborazzi)
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 WAV + 168 WebP)
 ```
 

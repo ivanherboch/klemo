@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.content.WordCatalog
@@ -31,8 +32,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Les deux espaces simples de l'accueil enfant (option validée). */
+/** Écrans principaux de la zone enfant : grand menu graphique, parcours des 6 portes et maison des 10 pièces. */
 enum class ChildSpace {
+    MENU,
     DOORS,
     HOUSE,
 }
@@ -45,11 +47,11 @@ data class ChildHomeState(
     val settings: KlemoSettings = KlemoSettings(),
     val masteredGraphemes: Set<String> = emptySet(),
     val dueGraphemes: Set<String> = emptySet(),
-    val space: ChildSpace = ChildSpace.DOORS,
+    val space: ChildSpace = ChildSpace.MENU,
     val openRoom: ThemeId? = null,
     val openStep: Int? = null,
     val openAlphabet: Boolean = false,
-    val autoStartGuided: Boolean = false,
+    val directMode: SessionMode? = null,
     val roomIndex: Int = 0,
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
@@ -60,6 +62,11 @@ data class ChildHomeState(
     val totalKeys: Int get() = masteredGraphemes.size
     val roomWords: List<WordEntry> get() = openRoom?.let { WordCatalog.wordsByTheme(it) }.orEmpty()
     val currentWord: WordEntry? get() = roomWords.getOrNull(roomIndex)
+
+    val activeTargetStep: Int
+        get() = (1..6).firstOrNull { step ->
+            step <= unlockedStep && keysForStep(step).let { (done, total) -> done < total }
+        } ?: unlockedStep.coerceIn(1, 6)
 
     fun keysForStep(step: Int): Pair<Int, Int> {
         val ids = Progression.stepOf(step).graphemeIds
@@ -73,7 +80,8 @@ data class ChildHomeState(
 }
 
 /**
- * ViewModel de la zone enfant : profils, deux espaces (6 portes / 10 pièces + abécédaire), imagier parlant et voix.
+ * ViewModel de la zone enfant : grand menu graphique (6 cartes), parcours des 6 portes,
+ * maison des 10 pièces, abécédaire, imagier parlant et voix.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ChildHomeViewModel(
@@ -128,7 +136,7 @@ class ChildHomeViewModel(
             openRoom = n.openRoom,
             openStep = n.openStep,
             openAlphabet = n.openAlphabet,
-            autoStartGuided = n.autoStartGuided,
+            directMode = n.directMode,
             roomIndex = n.roomIndex,
             speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
@@ -150,10 +158,17 @@ class ChildHomeViewModel(
     fun selectSpace(space: ChildSpace) {
         nav.value = nav.value.copy(space = space, openRoom = null, openAlphabet = false, roomIndex = 0)
         val msg = when (space) {
-            ChildSpace.DOORS -> "Appuie sur lecture pour jouer, ou choisis une porte !"
-            ChildSpace.HOUSE -> "La maison des mots ! Touche l'abécédaire ou une pièce."
+            ChildSpace.MENU -> "Choisis un grand jeu, ou appuie sur lecture avec Léo !"
+            ChildSpace.DOORS -> "Les six portes des clés ! Touche une porte ouverte."
+            ChildSpace.HOUSE -> "La maison des mots ! Touche une pièce pour ouvrir son imagier."
         }
         voice.speakInstruction(msg, "space_${space.name}")
+    }
+
+    fun backToMenu() {
+        speechJob?.cancel()
+        nav.value = nav.value.copy(space = ChildSpace.MENU, openRoom = null, openAlphabet = false, roomIndex = 0)
+        voice.speakInstruction("Te voilà au grand menu !", "back_menu")
     }
 
     fun repeatInstruction() {
@@ -162,22 +177,27 @@ class ChildHomeViewModel(
         when {
             s.openAlphabet -> voice.speakInstruction("Touche une lettre pour l'écouter, ou le crayon vert pour la tracer !", "repeat_alphabet")
             s.openRoom != null && word != null -> speakWord(word)
-            s.space == ChildSpace.DOORS -> {
+            s.space == ChildSpace.MENU -> {
                 val name = s.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-                voice.speakInstruction("Bonjour$name ! Appuie sur lecture pour jouer, ou choisis une porte !", "repeat_doors")
+                voice.speakInstruction("Bonjour$name ! Choisis un grand jeu, ou appuie sur lecture avec Léo !", "repeat_menu")
             }
-            else -> voice.speakInstruction("La maison des mots ! Touche l'abécédaire ou une pièce.", "repeat_house")
+            s.space == ChildSpace.DOORS -> voice.speakInstruction("Voici les six portes ! Touche une porte ouverte pour jouer.", "repeat_doors")
+            else -> voice.speakInstruction("La maison des mots ! Touche une pièce.", "repeat_house")
         }
     }
 
-    /** Lance directement la séance guidée de la porte active depuis l'accueil en un seul appui. */
-    fun quickPlay() {
-        val s = state.value
-        val targetStep = (1..6).firstOrNull { step ->
-            step <= s.unlockedStep && s.keysForStep(step).let { (done, total) -> done < total }
-        } ?: s.unlockedStep.coerceIn(1, 6)
-        nav.value = nav.value.copy(openStep = targetStep, openRoom = null, openAlphabet = false, autoStartGuided = true)
+    /** Ouvre directement un mode de jeu (Lettres, Syllabes, Mots ou Guidé) sur la porte active. */
+    fun openDirectMode(mode: SessionMode) {
+        nav.value = nav.value.copy(
+            openStep = state.value.activeTargetStep,
+            openRoom = null,
+            openAlphabet = false,
+            directMode = mode,
+        )
     }
+
+    /** Lance directement la séance guidée de la porte active depuis l'accueil en un seul appui. */
+    fun quickPlay() = openDirectMode(SessionMode.GUIDED)
 
     fun onDoorClicked(step: Int) {
         val s = state.value
@@ -185,12 +205,13 @@ class ChildHomeViewModel(
             voice.speakInstruction("Cette porte est encore fermée. Gagne les clés de la porte d'avant.", "door_locked_$step")
             return
         }
-        nav.value = nav.value.copy(openStep = step.coerceIn(1, 6), openRoom = null, openAlphabet = false, autoStartGuided = false)
+        nav.value = nav.value.copy(openStep = step.coerceIn(1, 6), openRoom = null, openAlphabet = false, directMode = null)
     }
 
     fun closeStep() {
-        nav.value = nav.value.copy(openStep = null, autoStartGuided = false)
-        voice.speakInstruction("Te voilà aux portes !", "step_close")
+        nav.value = nav.value.copy(openStep = null, directMode = null)
+        val msg = if (nav.value.space == ChildSpace.DOORS) "Te voilà aux portes !" else "Te voilà au grand menu !"
+        voice.speakInstruction(msg, "step_close")
     }
 
     fun openAlphabet() {
@@ -201,7 +222,7 @@ class ChildHomeViewModel(
     fun closeAlphabet() {
         speechJob?.cancel()
         nav.value = nav.value.copy(openAlphabet = false)
-        voice.speakInstruction("Te voilà à la maison !", "alphabet_close")
+        voice.speakInstruction("Te voilà au grand menu !", "alphabet_close")
     }
 
     fun speakAlphabetLetter(letter: AlphabetLetter) {
@@ -237,14 +258,14 @@ class ChildHomeViewModel(
     }
 
     fun openRoom(theme: ThemeId) {
-        nav.value = nav.value.copy(openRoom = theme, openAlphabet = false, roomIndex = 0)
+        nav.value = nav.value.copy(space = ChildSpace.HOUSE, openRoom = theme, openAlphabet = false, roomIndex = 0)
         val first = WordCatalog.wordsByTheme(theme).firstOrNull()
         val intro = if (first != null) "${theme.spokenRoom} ! ${first.spokenWithArticle}." else theme.spokenRoom
         voice.speakInstruction(intro, "room_${theme.id}")
     }
 
     fun closeRoom() {
-        nav.value = nav.value.copy(openRoom = null, roomIndex = 0)
+        nav.value = nav.value.copy(space = ChildSpace.HOUSE, openRoom = null, roomIndex = 0)
         voice.speakInstruction("Te voilà à la maison !", "room_close")
     }
 
@@ -293,11 +314,11 @@ class ChildHomeViewModel(
     }
 
     private data class NavState(
-        val space: ChildSpace = ChildSpace.DOORS,
+        val space: ChildSpace = ChildSpace.MENU,
         val openRoom: ThemeId? = null,
         val openStep: Int? = null,
         val openAlphabet: Boolean = false,
-        val autoStartGuided: Boolean = false,
+        val directMode: SessionMode? = null,
         val roomIndex: Int = 0,
     )
 }

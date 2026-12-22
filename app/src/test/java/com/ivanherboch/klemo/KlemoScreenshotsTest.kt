@@ -34,10 +34,12 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.feature.AlphabetScreen
+import com.ivanherboch.klemo.feature.AppMenuSheet
 import com.ivanherboch.klemo.feature.ChildHomeScreen
 import com.ivanherboch.klemo.feature.ChildHomeState
 import com.ivanherboch.klemo.feature.ChildSpace
@@ -58,7 +60,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Captures Roborazzi Klémo v0.4.0 (abécédaire A–Z, 6 portes, tracés anti-miroir, Klémo, imagier, parents). */
+/** Captures Roborazzi Klémo v0.5.0 (grand menu graphique 6 cartes, menu GitHub, abécédaire, 6 portes, imagier, parents). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -82,8 +84,18 @@ class KlemoScreenshotsTest {
         activeProfile = lina,
         settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.SCRIPT),
         masteredGraphemes = setOf("a", "i", "l", "o", "r", "u", "m", "é", "s", "e", "f", "ou"),
-        space = ChildSpace.DOORS,
+        space = ChildSpace.MENU,
         offlineFrenchAvailable = true,
+    )
+
+    private val sampleRelease = AppRelease(
+        version = "0.6.0",
+        notes = listOf(
+            "Nouveaux visuels photo Montessori pour les transports et la nature",
+            "Améliorations de la synthèse vocale sur les syllabes complexes",
+        ),
+        apkUrl = "https://github.com/ivanherboch/klemo/releases/download/v0.6.0/Klemo-0.6.0.apk",
+        htmlUrl = "https://github.com/ivanherboch/klemo/releases/tag/v0.6.0",
     )
 
     private val sampleParent = ParentAreaState(
@@ -142,9 +154,41 @@ class KlemoScreenshotsTest {
 
     @Test
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun childHomeMenuPhone() {
+        render {
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU, dueGraphemes = setOf("l")),
+                hasUpdateAvailable = true,
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("child_home_menu_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun childHomeDoorsPhone() {
         render {
-            ChildHomeScreen(sampleChild, {}, {}, {}, {}, {}, {}, {})
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.DOORS),
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
         }
         rule.onRoot().captureRoboImage(shotFile("child_home_doors_phone"))
     }
@@ -153,9 +197,53 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun childHomeHousePhone() {
         render {
-            ChildHomeScreen(sampleChild.copy(space = ChildSpace.HOUSE), {}, {}, {}, {}, {}, {}, {})
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.HOUSE),
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
         }
         rule.onRoot().captureRoboImage(shotFile("child_home_house_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun appMenuSheetPhone() {
+        render {
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU),
+                hasUpdateAvailable = true,
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
+            AppMenuSheet(
+                state = sampleParent.copy(
+                    updateStatus = "Version 0.6.0 disponible.",
+                    updateRelease = sampleRelease,
+                    updateUrl = sampleRelease.apkUrl,
+                ),
+                onCheckUpdates = {},
+                onInstallOrDownload = {},
+                onOpenGitHub = {},
+                onOpenParentArea = {},
+                onClose = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("app_menu_sheet_phone"))
     }
 
     @Test
@@ -179,7 +267,18 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w760dp-h360dp-land-xxhdpi")
     fun childHomeLandscapePhone() {
         render(isTwoPane = true, compactHeight = true) {
-            ChildHomeScreen(sampleChild, {}, {}, {}, {}, {}, {}, {})
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU),
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
         }
         rule.onRoot().captureRoboImage(shotFile("child_home_landscape_phone"))
     }
@@ -188,7 +287,19 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun childHomeTablet() {
         render(isTwoPane = true, compactHeight = false) {
-            ChildHomeScreen(sampleChild.copy(space = ChildSpace.HOUSE), {}, {}, {}, {}, {}, {}, {})
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU, dueGraphemes = setOf("l")),
+                hasUpdateAvailable = true,
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
         }
         rule.onRoot().captureRoboImage(shotFile("child_home_tablet"))
     }
@@ -197,7 +308,18 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun parentGatePhone() {
         render {
-            ChildHomeScreen(sampleChild, {}, {}, {}, {}, {}, {}, {})
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU),
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
             ParentGateDialog(ParentGate.questions.first(), {}, {})
         }
         rule.onRoot().captureRoboImage(shotFile("parent_gate_phone"))
@@ -207,7 +329,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun parentAreaPhone() {
         render {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_phone"))
     }
@@ -216,7 +338,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun parentAreaLargeFont() {
         render(fontScale = 1.6f) {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_large_font"))
     }

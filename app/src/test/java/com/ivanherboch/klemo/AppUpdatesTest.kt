@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.File
 import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
@@ -24,10 +25,11 @@ class AppUpdatesTest {
     }
 
     @Test
-    fun parseReleasePrefersVersionedApkAndExtractsNotes() {
+    fun parseReleasePrefersVersionedApkAndExtractsNotesAndHtmlUrl() {
         val json = """
             {
               "tag_name": "v0.3.0",
+              "html_url": "https://github.com/ivanherboch/klemo/releases/tag/v0.3.0",
               "body": "## Klémo 0.3.0 — Étape 1\n- Première tranche jouable\n- Révisions espacées\n## Ancienne\n- Ignorée",
               "assets": [
                 {"name": "Klemo.apk", "browser_download_url": "https://example.com/Klemo.apk"},
@@ -38,7 +40,35 @@ class AppUpdatesTest {
         val rel = AppUpdates.parseRelease(json)!!
         assertEquals("0.3.0", rel.version)
         assertEquals("https://example.com/Klemo-0.3.0.apk", rel.apkUrl)
+        assertEquals("https://github.com/ivanherboch/klemo/releases/tag/v0.3.0", rel.htmlUrl)
         assertEquals(listOf("Première tranche jouable", "Révisions espacées"), rel.notes)
+    }
+
+    @Test
+    fun allowedHostsAndApkMagicValidationWork() {
+        assertTrue(AppUpdates.isAllowedDownloadUrl("https://github.com/ivanherboch/klemo/releases/download/v0.5.0/Klemo-0.5.0.apk"))
+        assertTrue(AppUpdates.isAllowedDownloadUrl("https://objects.githubusercontent.com/some/asset.apk"))
+        assertTrue(AppUpdates.isAllowedDownloadUrl("https://release-assets.githubusercontent.com/some/asset.apk"))
+        assertFalse(AppUpdates.isAllowedDownloadUrl("http://github.com/ivanherboch/klemo/releases/download/v0.5.0/Klemo.apk"))
+        assertFalse(AppUpdates.isAllowedDownloadUrl("https://evil.example.com/Klemo.apk"))
+
+        val tmpDir = createTempDir("klemo_apk_test")
+        try {
+            val valid = File(tmpDir, "valid.apk").apply {
+                writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00, 0x01))
+            }
+            val html = File(tmpDir, "page.apk").apply {
+                writeText("<!DOCTYPE html><html>error</html>")
+            }
+            val empty = File(tmpDir, "empty.apk").apply {
+                writeBytes(byteArrayOf())
+            }
+            assertTrue(AppUpdates.isValidApkFile(valid))
+            assertFalse(AppUpdates.isValidApkFile(html))
+            assertFalse(AppUpdates.isValidApkFile(empty))
+        } finally {
+            tmpDir.deleteRecursively()
+        }
     }
 
     @Test

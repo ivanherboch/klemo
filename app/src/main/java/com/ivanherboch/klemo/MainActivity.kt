@@ -25,7 +25,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ParentQuestion
+import com.ivanherboch.klemo.data.ApkInstaller
+import com.ivanherboch.klemo.data.AppUpdates
+import com.ivanherboch.klemo.data.InstallLaunchResult
 import com.ivanherboch.klemo.feature.AlphabetScreen
+import com.ivanherboch.klemo.feature.AppMenuSheet
 import com.ivanherboch.klemo.feature.ChildHomeScreen
 import com.ivanherboch.klemo.feature.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.FirstLaunchScreen
@@ -76,9 +80,28 @@ class MainActivity : ComponentActivity() {
                         val context = LocalContext.current
                         val childVm: ChildHomeViewModel = viewModel(factory = KlemoViewModels.Factory)
                         val childState by childVm.state.collectAsStateWithLifecycle()
+                        val parentVm: ParentViewModel = viewModel(factory = KlemoViewModels.Factory)
+                        val parentState by parentVm.state.collectAsStateWithLifecycle()
 
                         var screen by remember { mutableStateOf(RootScreen.CHILD) }
+                        var showAppMenu by remember { mutableStateOf(false) }
                         var gateQuestion by remember { mutableStateOf<ParentQuestion?>(null) }
+
+                        val hasUpdateAvailable = parentState.updateRelease != null ||
+                            AppUpdates.isNewer(childState.settings.updateAvailable, app.container.updates.currentVersion)
+
+                        val launchInstaller: (java.io.File) -> Unit = { file ->
+                            when (ApkInstaller.installApk(context, file)) {
+                                InstallLaunchResult.Launched -> Unit
+                                InstallLaunchResult.NeedsPermission ->
+                                    parentVm.setUpdateStatus("Autorisez l'installation depuis Klémo dans les paramètres, puis appuyez sur « Installer ».")
+                                InstallLaunchResult.Failed ->
+                                    parentVm.setUpdateStatus("Impossible de lancer l'installeur. Ouvrez la page GitHub pour télécharger l'APK.")
+                            }
+                        }
+                        val onInstallOrDownloadUpdate: () -> Unit = {
+                            parentVm.downloadUpdate(context.cacheDir, launchInstaller)
+                        }
 
                         LaunchedEffect(childState.settings.hapticsEnabled) {
                             app.feedback.hapticsEnabled = childState.settings.hapticsEnabled
@@ -104,30 +127,27 @@ class MainActivity : ComponentActivity() {
                                     val labVm: VoiceLabViewModel = viewModel(factory = KlemoViewModels.Factory)
                                     VoiceLabScreen(labVm, onBack = { screen = RootScreen.PARENT })
                                 }
-                                screen == RootScreen.PARENT -> {
-                                    val parentVm: ParentViewModel = viewModel(factory = KlemoViewModels.Factory)
-                                    val parentState by parentVm.state.collectAsStateWithLifecycle()
-                                    ParentAreaScreen(
-                                        state = parentState,
-                                        backup = app.container.backup,
-                                        onBack = { screen = RootScreen.CHILD },
-                                        onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
-                                        onSelectProfile = { parentVm.selectProfile(it) },
-                                        onAddProfile = { n, a -> parentVm.addProfile(n, a) },
-                                        onRenameProfile = { id, n, a -> parentVm.renameProfile(id, n, a) },
-                                        onDeleteProfile = { parentVm.deleteProfile(it) },
-                                        onSetUnlockedStep = { parentVm.setUnlockedStep(it) },
-                                        onSetLetterStyle = { parentVm.setLetterStyle(it) },
-                                        onSetSpeechRate = { parentVm.setSpeechRate(it) },
-                                        onSetSessionMinutes = { parentVm.setSessionMinutes(it) },
-                                        onSetSoundEffects = { parentVm.setSoundEffectsEnabled(it) },
-                                        onSetHaptics = { parentVm.setHapticsEnabled(it) },
-                                        onTestVoice = { parentVm.testVoice() },
-                                        onRefreshVoice = { parentVm.refreshVoiceStatus() },
-                                        onBackupMessage = { parentVm.setBackupMessage(it) },
-                                        onCheckUpdates = { parentVm.checkForUpdates() },
-                                    )
-                                }
+                                screen == RootScreen.PARENT -> ParentAreaScreen(
+                                    state = parentState,
+                                    backup = app.container.backup,
+                                    onBack = { screen = RootScreen.CHILD },
+                                    onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
+                                    onSelectProfile = { parentVm.selectProfile(it) },
+                                    onAddProfile = { n, a -> parentVm.addProfile(n, a) },
+                                    onRenameProfile = { id, n, a -> parentVm.renameProfile(id, n, a) },
+                                    onDeleteProfile = { parentVm.deleteProfile(it) },
+                                    onSetUnlockedStep = { parentVm.setUnlockedStep(it) },
+                                    onSetLetterStyle = { parentVm.setLetterStyle(it) },
+                                    onSetSpeechRate = { parentVm.setSpeechRate(it) },
+                                    onSetSessionMinutes = { parentVm.setSessionMinutes(it) },
+                                    onSetSoundEffects = { parentVm.setSoundEffectsEnabled(it) },
+                                    onSetHaptics = { parentVm.setHapticsEnabled(it) },
+                                    onTestVoice = { parentVm.testVoice() },
+                                    onRefreshVoice = { parentVm.refreshVoiceStatus() },
+                                    onBackupMessage = { parentVm.setBackupMessage(it) },
+                                    onCheckUpdates = { parentVm.checkForUpdates() },
+                                    onInstallOrDownloadUpdate = onInstallOrDownloadUpdate,
+                                )
                                 childState.openAlphabet -> AlphabetScreen(
                                     state = childState,
                                     onBack = { childVm.closeAlphabet() },
@@ -136,11 +156,12 @@ class MainActivity : ComponentActivity() {
                                 )
                                 childState.openStep != null -> {
                                     val targetStep = childState.openStep!!
+                                    val directMode = childState.directMode
                                     val stepVm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
                                     val stepState by stepVm.state.collectAsStateWithLifecycle()
-                                    LaunchedEffect(targetStep, childState.autoStartGuided) {
-                                        if (childState.autoStartGuided) {
-                                            stepVm.startSession(com.ivanherboch.klemo.content.SessionMode.GUIDED, targetStep)
+                                    LaunchedEffect(targetStep, directMode) {
+                                        if (directMode != null) {
+                                            stepVm.startSession(directMode, targetStep)
                                         } else {
                                             stepVm.openHub(targetStep)
                                         }
@@ -151,7 +172,7 @@ class MainActivity : ComponentActivity() {
                                             state = stepState,
                                             session = activeSession,
                                             onExitToHub = {
-                                                if (childState.autoStartGuided) {
+                                                if (directMode != null) {
                                                     stepVm.closeAll()
                                                     childVm.closeStep()
                                                 } else {
@@ -193,13 +214,30 @@ class MainActivity : ComponentActivity() {
                                 )
                                 else -> ChildHomeScreen(
                                     state = childState,
+                                    hasUpdateAvailable = hasUpdateAvailable,
+                                    onOpenMenu = { showAppMenu = true },
                                     onSelectSpace = { childVm.selectSpace(it) },
+                                    onBackToMenu = { childVm.backToMenu() },
                                     onRepeat = { childVm.repeatInstruction() },
                                     onQuickPlay = { childVm.quickPlay() },
+                                    onStartDirectMode = { childVm.openDirectMode(it) },
                                     onDoorClick = { childVm.onDoorClicked(it) },
                                     onOpenRoom = { childVm.openRoom(it) },
                                     onOpenAlphabet = { childVm.openAlphabet() },
-                                    onParentGateRequested = { gateQuestion = ParentGate.pick() },
+                                )
+                            }
+
+                            if (showAppMenu) {
+                                AppMenuSheet(
+                                    state = parentState,
+                                    onCheckUpdates = { parentVm.checkForUpdates() },
+                                    onInstallOrDownload = onInstallOrDownloadUpdate,
+                                    onOpenGitHub = { url -> ApkInstaller.openUrlInBrowser(context, url) },
+                                    onOpenParentArea = {
+                                        showAppMenu = false
+                                        gateQuestion = ParentGate.pick()
+                                    },
+                                    onClose = { showAppMenu = false },
                                 )
                             }
 

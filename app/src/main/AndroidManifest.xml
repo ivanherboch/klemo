@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Seul accès réseau : la recherche de mise à jour lancée manuellement depuis l'Espace parents. -->
+    <!-- Seul accès réseau : la recherche et le téléchargement de mise à jour lancés manuellement depuis GitHub Releases. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Permet de lancer l'installeur Android après un téléchargement manuel de mise à jour depuis le dépôt GitHub. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android 11+ : indispensable pour découvrir les moteurs de synthèse vocale installés sur l'appareil. -->
     <queries>

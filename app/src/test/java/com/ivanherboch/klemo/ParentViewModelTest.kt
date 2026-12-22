@@ -135,4 +135,45 @@ class ParentViewModelTest {
         assertEquals("Version 0.3.0 disponible.", vm.state.value.updateStatus)
         job.cancel()
     }
+
+    @Test
+    fun downloadUpdateWorksAndReportsProgress() = runTest {
+        val profiles = FakeProfileRepo()
+        val progress = FakeProgressRepo()
+        val settings = FakeSettingsRepo()
+        val voice = DummyVoice()
+        val updates = AppUpdates("0.4.1") {
+            """{"tag_name":"v0.5.0","html_url":"https://github.com/ivanherboch/klemo/releases/tag/v0.5.0","body":"## Klémo 0.5.0\n- Grand menu graphique","assets":[{"name":"Klemo-0.5.0.apk","browser_download_url":"https://github.com/ivanherboch/klemo/releases/download/v0.5.0/Klemo-0.5.0.apk"}]}"""
+        }
+        val cacheDir = kotlin.io.path.createTempDirectory("klemo_dl_test").toFile()
+        try {
+            var downloadedCalled = false
+            val vm = ParentViewModel(profiles, progress, settings, voice, updates) { _, dest, onProg ->
+                downloadedCalled = true
+                dest.parentFile?.mkdirs()
+                onProg(50L, 100L)
+                dest.writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00))
+                onProg(100L, 100L)
+                dest
+            }
+            val job = backgroundScope.launch { vm.state.collect() }
+
+            vm.checkForUpdates()
+            advanceUntilIdle()
+            assertEquals("0.5.0", vm.state.value.updateRelease?.version)
+
+            var readyFile: java.io.File? = null
+            vm.downloadUpdate(cacheDir) { readyFile = it }
+            advanceUntilIdle()
+
+            assertTrue(downloadedCalled)
+            assertTrue(readyFile != null && readyFile!!.isFile)
+            assertEquals(readyFile!!.absolutePath, vm.state.value.downloadedApkPath)
+            assertEquals(1f, vm.state.value.downloadProgress)
+            assertEquals("Klémo 0.5.0 téléchargé, prêt à installer.", vm.state.value.updateStatus)
+            job.cancel()
+        } finally {
+            cacheDir.deleteRecursively()
+        }
+    }
 }

@@ -1,15 +1,14 @@
 package com.ivanherboch.klemo.feature
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,59 +23,56 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.AVATAR_RES
+import com.ivanherboch.klemo.content.PICTURE_RES
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.ROOM_RES
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildProgressBar
 import com.ivanherboch.klemo.ui.DOOR_COLORS
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
-import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LeoMascot
@@ -91,31 +87,36 @@ import com.ivanherboch.klemo.ui.formatForStyle
 import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.ui.icons.VpnKey
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Écran principal de la zone enfant :
  * - Aucun texte d'interface (seuls « Klémo », les prénoms et le contenu d'apprentissage apparaissent).
  * - Gros bouton « Réécouter » (≥ 64 dp) toujours en haut à droite.
- * - Cadenas Espace parents en haut à gauche : appui maintenu de 3 secondes avec anneau de progression.
- * - Bouton vert Lecture direct pour jouer en 1 tap avec Léo.
- * - Deux espaces simples sans défilement sur les portes : Parcours des 6 portes et Maison des 10 pièces (+ Abécédaire).
+ * - Bouton Menu (☰) en haut à gauche sur le grand menu pour la mise à jour GitHub et l'Espace parents.
+ * - Grand menu graphique en 6 grandes cartes (Abécédaire A–Z, Lettres, Syllabes, Mots, Imagier, 6 Portes)
+ *   sans défilement en portrait, paysage et tablette.
  */
 @Composable
 fun ChildHomeScreen(
     state: ChildHomeState,
+    hasUpdateAvailable: Boolean = false,
+    onOpenMenu: () -> Unit,
     onSelectSpace: (ChildSpace) -> Unit,
+    onBackToMenu: () -> Unit,
     onRepeat: () -> Unit,
     onQuickPlay: () -> Unit,
+    onStartDirectMode: (SessionMode) -> Unit,
     onDoorClick: (Int) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
     onOpenAlphabet: () -> Unit,
-    onParentGateRequested: () -> Unit,
 ) {
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
+
+    if (state.space != ChildSpace.MENU) {
+        BackHandler(onBack = onBackToMenu)
+    }
 
     Column(
         Modifier
@@ -125,93 +126,117 @@ fun ChildHomeScreen(
             .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
         verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
     ) {
-        // Barre supérieure fixe : cadenas 3 s (gauche) · Klémo + avatar + clés (centre) · Réécouter ≥ 64 dp (droite)
-        ChildTopBar(
-            state = state,
-            onRepeat = onRepeat,
-            onParentGateRequested = onParentGateRequested,
-        )
+        when (state.space) {
+            ChildSpace.MENU -> ChildMenuTopBar(
+                state = state,
+                hasUpdateAvailable = hasUpdateAvailable,
+                onOpenMenu = onOpenMenu,
+                onRepeat = onRepeat,
+            )
+            ChildSpace.DOORS -> DoorsSubTopBar(
+                state = state,
+                onBack = onBackToMenu,
+                onRepeat = onRepeat,
+            )
+            ChildSpace.HOUSE -> HouseSubTopBar(
+                state = state,
+                onBack = onBackToMenu,
+                onRepeat = onRepeat,
+            )
+        }
 
         // Alerte visuelle si le volume multimédia est à zéro (icône explicite, sans texte à lire).
         if (state.mediaVolumeZero) {
             VolumeZeroStrip()
         }
 
-        if (twoPane) {
-            Row(
-                Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    Modifier.width(192.dp).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    LeoMascot(
-                        mood = if (state.speaking) LeoMood.SPEAKING else LeoMood.IDLE,
-                        size = if (compact) 80.dp else 132.dp,
-                        onClick = onRepeat,
-                    )
-                    KlemoPillButton(
-                        label = "",
-                        colors = KlemoGreen,
-                        onClick = onQuickPlay,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = if (compact) 54.dp else 66.dp,
-                        icon = Icons.Rounded.PlayArrow,
-                        iconSize = if (compact) 32.dp else 40.dp,
-                        contentDescription = "Jouer tout de suite avec Léo",
-                    )
-                    SpaceSwitcher(
-                        current = state.space,
-                        onSelect = onSelectSpace,
-                        vertical = !compact,
-                        buttonHeight = if (compact) 54.dp else 64.dp,
-                    )
-                }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    AnimatedContent(
-                        targetState = state.space,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "childSpace",
-                    ) { sp ->
-                        when (sp) {
-                            ChildSpace.DOORS -> DoorsSpace(state, onDoorClick, compact = compact)
-                            ChildSpace.HOUSE -> HouseSpace(state, onOpenRoom, onOpenAlphabet)
+        AnimatedContent(
+            targetState = state.space,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "childSpace",
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) { sp ->
+            when (sp) {
+                ChildSpace.MENU -> if (twoPane) {
+                    Row(
+                        Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            Modifier.width(if (compact) 156.dp else 192.dp).fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            LeoMascot(
+                                mood = if (state.speaking) LeoMood.SPEAKING else LeoMood.IDLE,
+                                size = if (compact) 96.dp else 156.dp,
+                                onClick = onRepeat,
+                            )
+                            KlemoPillButton(
+                                label = "",
+                                colors = KlemoGreen,
+                                onClick = onQuickPlay,
+                                modifier = Modifier.fillMaxWidth(),
+                                height = if (compact) 58.dp else 72.dp,
+                                icon = Icons.Rounded.PlayArrow,
+                                iconSize = if (compact) 36.dp else 44.dp,
+                                contentDescription = "Jouer tout de suite avec Léo",
+                            )
                         }
-                    }
-                }
-            }
-        } else {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                AnimatedContent(
-                    targetState = state.space,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "childSpace",
-                ) { sp ->
-                    when (sp) {
-                        ChildSpace.DOORS -> DoorsSpace(
+                        MainGraphicalMenuGrid(
                             state = state,
-                            onDoorClick = onDoorClick,
-                            showQuickPlayBanner = true,
+                            cols = 3,
+                            compact = compact,
+                            onOpenAlphabet = onOpenAlphabet,
+                            onStartDirectMode = onStartDirectMode,
+                            onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
+                            onOpenDoors = { onSelectSpace(ChildSpace.DOORS) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                } else {
+                    Column(
+                        Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        QuickPlayBanner(
+                            speaking = state.speaking,
                             onLeoClick = onRepeat,
                             onQuickPlay = onQuickPlay,
                         )
-                        ChildSpace.HOUSE -> HouseSpace(state, onOpenRoom, onOpenAlphabet)
+                        MainGraphicalMenuGrid(
+                            state = state,
+                            cols = 2,
+                            compact = false,
+                            onOpenAlphabet = onOpenAlphabet,
+                            onStartDirectMode = onStartDirectMode,
+                            onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
+                            onOpenDoors = { onSelectSpace(ChildSpace.DOORS) },
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        )
                     }
                 }
+                ChildSpace.DOORS -> DoorsSpace(
+                    state = state,
+                    onDoorClick = onDoorClick,
+                    compact = compact,
+                )
+                ChildSpace.HOUSE -> HouseSpace(
+                    state = state,
+                    onOpenRoom = onOpenRoom,
+                )
             }
-            SpaceSwitcher(state.space, onSelectSpace, vertical = false, buttonHeight = 64.dp)
         }
     }
 }
 
 @Composable
-private fun ChildTopBar(
+private fun ChildMenuTopBar(
     state: ChildHomeState,
+    hasUpdateAvailable: Boolean,
+    onOpenMenu: () -> Unit,
     onRepeat: () -> Unit,
-    onParentGateRequested: () -> Unit,
 ) {
     val c = LocalKlemo.current
     Row(
@@ -219,7 +244,10 @@ private fun ChildTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ParentHoldButton(onUnlocked = onParentGateRequested)
+        MenuButton(
+            hasUpdateAvailable = hasUpdateAvailable,
+            onClick = onOpenMenu,
+        )
 
         // Identité statique : ne change jamais de profil au simple tap enfant.
         Row(
@@ -283,69 +311,147 @@ private fun ChildTopBar(
     }
 }
 
-/** Cadenas discret : un appui maintenu de 3 secondes remplit l'anneau puis ouvre la question parentale. */
+/** Bouton menu discret ouvrant la feuille « Menu » (mise à jour directe GitHub + Espace parents). */
 @Composable
-private fun ParentHoldButton(onUnlocked: () -> Unit) {
+private fun MenuButton(
+    hasUpdateAvailable: Boolean,
+    onClick: () -> Unit,
+) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
-    val scope = rememberCoroutineScope()
-    var holding by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(holding) {
-        if (!holding) {
-            progress = 0f
-            return@LaunchedEffect
-        }
-        val durationMs = 3_000L
-        val stepMs = 40L
-        var elapsed = 0L
-        while (holding && elapsed < durationMs) {
-            delay(stepMs)
-            elapsed += stepMs
-            progress = (elapsed.toFloat() / durationMs).coerceIn(0f, 1f)
-        }
-        if (holding && progress >= 1f) {
-            holding = false
-            progress = 0f
-            fb?.success()
-            onUnlocked()
-        }
-    }
-
     Box(
         Modifier
             .size(56.dp)
             .clip(CircleShape)
             .background(c.surface)
             .border(2.dp, c.outlineStrong, CircleShape)
-            .semantics { contentDescription = "Espace parents : maintenir appuyé trois secondes" }
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        holding = true
-                        tryAwaitRelease()
-                        holding = false
-                    },
-                )
+            .clickable(role = Role.Button) {
+                fb?.key()
+                onClick()
             }
-            .clickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                scope.launch { /* appui court ignoré volontairement */ }
+            .semantics {
+                contentDescription = if (hasUpdateAvailable) "Menu, mise à jour disponible" else "Menu"
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (progress > 0f) {
-            Canvas(Modifier.fillMaxSize().padding(3.dp)) {
-                drawArc(
-                    color = c.gold,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+        Icon(Icons.Rounded.Menu, contentDescription = null, tint = c.text, modifier = Modifier.size(28.dp))
+        if (hasUpdateAvailable) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF22C55E))
+                    .border(2.dp, Color.White, CircleShape),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DoorsSubTopBar(
+    state: ChildHomeState,
+    onBack: () -> Unit,
+    onRepeat: () -> Unit,
+) {
+    val c = LocalKlemo.current
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(50))
+                .background(c.surface)
+                .border(3.dp, Color(0xFFFBBF24), RoundedCornerShape(50))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "${state.unlockedStep} portes ouvertes sur 6" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(22.dp))
+            (1..6).forEach { step ->
+                val open = step <= state.unlockedStep
+                val (done, total) = state.keysForStep(step)
+                val complete = done >= total && total > 0
+                Box(
+                    Modifier
+                        .size(if (step == state.activeTargetStep) 14.dp else 10.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                complete -> Color(0xFF22C55E)
+                                open -> Color(0xFFF59E0B)
+                                else -> Color(0xFFD5E8F7)
+                            },
+                        ),
                 )
             }
         }
-        Icon(Icons.Rounded.Lock, contentDescription = null, tint = c.muted, modifier = Modifier.size(24.dp))
+        KlemoPillButton(
+            label = "",
+            colors = KlemoBlue,
+            onClick = onRepeat,
+            modifier = Modifier.size(64.dp),
+            height = 64.dp,
+            icon = Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = "Réécouter",
+        )
+    }
+}
+
+@Composable
+private fun HouseSubTopBar(
+    state: ChildHomeState,
+    onBack: () -> Unit,
+    onRepeat: () -> Unit,
+) {
+    val c = LocalKlemo.current
+    val allWords = WordCatalog.all
+    val decodableCount = remember(state.unlockedStep) {
+        allWords.count { WordCatalog.isDecodableAt(it, state.unlockedStep) }
+    }
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(50))
+                .background(c.surface)
+                .border(3.dp, Color(0xFF2DD4BF), RoundedCornerShape(50))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "La maison des dix pièces, $decodableCount mots lisibles"
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Rounded.Home, contentDescription = null, tint = Color(0xFF0F766E), modifier = Modifier.size(24.dp))
+            ChildProgressBar(
+                progress = decodableCount.toFloat() / allWords.size.coerceAtLeast(1),
+                fillColor = Color(0xFF14B8A6),
+                trackColor = Color(0xFFCCFBF1),
+                modifier = Modifier.weight(1f),
+                height = 10.dp,
+            )
+        }
+        KlemoPillButton(
+            label = "",
+            colors = KlemoBlue,
+            onClick = onRepeat,
+            modifier = Modifier.size(64.dp),
+            height = 64.dp,
+            icon = Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = "Réécouter",
+        )
     }
 }
 
@@ -368,131 +474,6 @@ internal fun VolumeZeroStrip() {
 }
 
 @Composable
-private fun SpaceSwitcher(
-    current: ChildSpace,
-    onSelect: (ChildSpace) -> Unit,
-    vertical: Boolean,
-    buttonHeight: Dp = 64.dp,
-) {
-    if (vertical) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SpaceTabButton(
-                active = current == ChildSpace.DOORS,
-                icon = Icons.Rounded.VpnKey,
-                contentDescription = "Les six portes des clés",
-                activeColors = KlemoOrange,
-                height = buttonHeight,
-                onClick = { onSelect(ChildSpace.DOORS) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SpaceTabButton(
-                active = current == ChildSpace.HOUSE,
-                icon = Icons.Rounded.Home,
-                contentDescription = "La maison des dix pièces",
-                activeColors = KlemoBlue,
-                height = buttonHeight,
-                onClick = { onSelect(ChildSpace.HOUSE) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    } else {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SpaceTabButton(
-                active = current == ChildSpace.DOORS,
-                icon = Icons.Rounded.VpnKey,
-                contentDescription = "Les six portes des clés",
-                activeColors = KlemoOrange,
-                height = buttonHeight,
-                onClick = { onSelect(ChildSpace.DOORS) },
-                modifier = Modifier.weight(1f),
-            )
-            SpaceTabButton(
-                active = current == ChildSpace.HOUSE,
-                icon = Icons.Rounded.Home,
-                contentDescription = "La maison des dix pièces",
-                activeColors = KlemoBlue,
-                height = buttonHeight,
-                onClick = { onSelect(ChildSpace.HOUSE) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-/**
- * Onglet d'espace distinguant clairement l'état actif (relief 3D, fond plein coloré,
- * icône blanche plus grande + point indicateur) de l'état inactif (fond blanc plat, bordure).
- */
-@Composable
-private fun SpaceTabButton(
-    active: Boolean,
-    icon: ImageVector,
-    contentDescription: String,
-    activeColors: Pair<Color, Color>,
-    height: Dp,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = LocalKlemo.current
-    val fb = LocalFeedback.current
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val pill = RoundedCornerShape(50)
-
-    if (active) {
-        val depth = 6.dp
-        val sink = if (pressed) depth else 0.dp
-        Box(modifier.height(height)) {
-            Box(Modifier.fillMaxSize().padding(top = depth).clip(pill).background(activeColors.second))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(height - depth)
-                    .offset(y = sink)
-                    .clip(pill)
-                    .background(activeColors.first)
-                    .clickable(interactionSource = source, indication = null, role = Role.Tab) {
-                        fb?.key()
-                        onClick()
-                    }
-                    .semantics {
-                        this.contentDescription = contentDescription
-                        this.selected = true
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
-                }
-            }
-        }
-    } else {
-        Box(
-            modifier
-                .height(height)
-                .clip(pill)
-                .background(c.surface)
-                .border(3.dp, c.outlineStrong, pill)
-                .clickable(interactionSource = source, indication = null, role = Role.Tab) {
-                    fb?.key()
-                    onClick()
-                }
-                .semantics {
-                    this.contentDescription = contentDescription
-                    this.selected = false
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = c.blue, modifier = Modifier.size(30.dp))
-        }
-    }
-}
-
-@Composable
 private fun QuickPlayBanner(
     speaking: Boolean,
     onLeoClick: () -> Unit,
@@ -507,13 +488,13 @@ private fun QuickPlayBanner(
             .clip(shape)
             .background(c.surface)
             .border(3.dp, Color(0xFF4ADE80), shape)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         LeoMascot(
             mood = if (speaking) LeoMood.SPEAKING else LeoMood.IDLE,
-            size = 78.dp,
+            size = 68.dp,
             onClick = onLeoClick,
         )
         KlemoPillButton(
@@ -521,11 +502,373 @@ private fun QuickPlayBanner(
             colors = KlemoGreen,
             onClick = onQuickPlay,
             modifier = Modifier.weight(1f),
-            height = 64.dp,
+            height = 58.dp,
             icon = Icons.Rounded.PlayArrow,
-            iconSize = 40.dp,
+            iconSize = 38.dp,
             contentDescription = "Jouer tout de suite avec Léo",
         )
+    }
+}
+
+/**
+ * Grand menu graphique en 6 grandes cartes visuelles (zéro texte d'interface, zéro défilement) :
+ * 1. Abécédaire A–Z   2. Lettres & Sons   3. Syllabes
+ * 4. Mots              5. Imagier (Maison) 6. Parcours des 6 portes
+ */
+@Composable
+private fun MainGraphicalMenuGrid(
+    state: ChildHomeState,
+    cols: Int,
+    compact: Boolean,
+    onOpenAlphabet: () -> Unit,
+    onStartDirectMode: (SessionMode) -> Unit,
+    onOpenHouse: () -> Unit,
+    onOpenDoors: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val style = state.letterStyle
+    val targetStep = state.activeTargetStep
+    val preview = StepContent.previewForStep(targetStep)
+    val previewWord = WordCatalog.byId[preview.wordId]
+    val previewPic = previewWord?.let { PICTURE_RES[it.pictureKey] }
+    val housePic = ROOM_RES[ThemeId.MAISON]
+    val allWords = WordCatalog.all
+    val decodableCount = remember(state.unlockedStep) {
+        allWords.count { WordCatalog.isDecodableAt(it, state.unlockedStep) }
+    }
+    val totalGraphemes = Progression.graphemes.size.coerceAtLeast(1)
+    val gap = if (compact) 8.dp else 12.dp
+
+    val cards: List<@Composable (Modifier) -> Unit> = listOf(
+        // 1. Abécédaire A–Z
+        { mod ->
+            GraphicalMenuCard(
+                borderColor = Color(0xFF6366F1),
+                bgColor = Color(0xFFEEF2FF),
+                contentDescription = "Abécédaire des vingt-six lettres",
+                compact = compact,
+                onClick = onOpenAlphabet,
+                modifier = mod,
+            ) {
+                AlphabetCardVisual(style = style, compact = compact)
+            }
+        },
+        // 2. Lettres & Sons
+        { mod ->
+            GraphicalMenuCard(
+                borderColor = Color(0xFF60A5FA),
+                bgColor = Color(0xFFDBEAFE),
+                contentDescription = "Jouer avec les lettres et leurs sons",
+                compact = compact,
+                onClick = { onStartDirectMode(SessionMode.LETTERS) },
+                modifier = mod,
+            ) {
+                val letterSize = when {
+                    compact && preview.letterId.length >= 2 -> 34.sp
+                    compact -> 42.sp
+                    preview.letterId.length >= 2 -> 46.sp
+                    else -> 58.sp
+                }
+                Text(
+                    formatForStyle(preview.letterId, style),
+                    fontFamily = fontForStyle(style),
+                    fontSize = letterSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1E3A8A),
+                )
+                Icon(
+                    Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = null,
+                    tint = Color(0xFF0369A1),
+                    modifier = Modifier.size(if (compact) 26.dp else 32.dp),
+                )
+            }
+        },
+        // 3. Syllabes
+        { mod ->
+            GraphicalMenuCard(
+                borderColor = Color(0xFF4ADE80),
+                bgColor = Color(0xFFDCFCE7),
+                contentDescription = "Jouer avec les syllabes",
+                compact = compact,
+                onClick = { onStartDirectMode(SessionMode.SYLLABLES) },
+                modifier = mod,
+            ) {
+                val cDisp = Progression.displayToken(preview.slideConsonant)
+                val vDisp = Progression.displayToken(preview.slideVowel)
+                val sylSize = when {
+                    compact && (cDisp.length >= 2 || vDisp.length >= 2) -> 24.sp
+                    compact -> 30.sp
+                    cDisp.length >= 2 || vDisp.length >= 2 -> 28.sp
+                    else -> 40.sp
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+                ) {
+                    Text(
+                        formatForStyle(cDisp, style),
+                        fontFamily = fontForStyle(style),
+                        fontSize = sylSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1F3B57),
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = Color(0xFF237A36),
+                        modifier = Modifier.size(if (compact) 22.dp else 26.dp),
+                    )
+                    Text(
+                        formatForStyle(vDisp, style),
+                        fontFamily = fontForStyle(style),
+                        fontSize = sylSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0369A1),
+                    )
+                }
+            }
+        },
+        // 4. Mots
+        { mod ->
+            GraphicalMenuCard(
+                borderColor = Color(0xFFFB923C),
+                bgColor = Color(0xFFFFEDD5),
+                contentDescription = "Jouer avec les mots",
+                compact = compact,
+                onClick = { onStartDirectMode(SessionMode.WORDS) },
+                modifier = mod,
+            ) {
+                if (previewPic != null) {
+                    Image(
+                        painterResource(previewPic),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(if (compact) 52.dp else 68.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .padding(4.dp),
+                    )
+                }
+                if (previewWord != null) {
+                    val syls = previewWord.syllables.take(3)
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        syls.forEachIndexed { idx, s ->
+                            Text(
+                                formatForStyle(s, style),
+                                fontFamily = fontForStyle(style),
+                                fontSize = if (compact || syls.size >= 3) 18.sp else 23.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (idx % 2 == 0) Color(0xFF1F3B57) else Color(0xFF0369A1),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        // 5. Imagier (Maison des 10 pièces)
+        { mod ->
+            GraphicalMenuCard(
+                borderColor = Color(0xFF2DD4BF),
+                bgColor = Color(0xFFCCFBF1),
+                contentDescription = "La maison des dix pièces et l'imagier parlant",
+                compact = compact,
+                onClick = onOpenHouse,
+                modifier = mod,
+            ) {
+                if (housePic != null) {
+                    Image(
+                        painterResource(housePic),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(if (compact) 56.dp else 74.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .padding(4.dp),
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth(0.76f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Rounded.Home, contentDescription = null, tint = Color(0xFF0F766E), modifier = Modifier.size(18.dp))
+                    ChildProgressBar(
+                        progress = decodableCount.toFloat() / allWords.size.coerceAtLeast(1),
+                        fillColor = Color(0xFF14B8A6),
+                        trackColor = Color.White,
+                        modifier = Modifier.weight(1f),
+                        height = 9.dp,
+                    )
+                }
+            }
+        },
+        // 6. Parcours des 6 portes
+        { mod ->
+            val hasDue = state.dueGraphemes.isNotEmpty()
+            GraphicalMenuCard(
+                borderColor = Color(0xFFFBBF24),
+                bgColor = Color(0xFFFEF3C7),
+                contentDescription = if (hasDue) "Les six portes des clés, révision prête" else "Les six portes des clés",
+                badgeDot = hasDue,
+                compact = compact,
+                onClick = onOpenDoors,
+                modifier = mod,
+            ) {
+                val doorPair = DOOR_COLORS[(targetStep - 1) % DOOR_COLORS.size]
+                val doorShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
+                Box(
+                    Modifier
+                        .size(width = if (compact) 48.dp else 62.dp, height = if (compact) 52.dp else 66.dp)
+                        .clip(doorShape)
+                        .background(doorPair.first)
+                        .border(3.dp, doorPair.second, doorShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.VpnKey,
+                            contentDescription = null,
+                            tint = Color(0xFFFDE047),
+                            modifier = Modifier.size(if (compact) 16.dp else 20.dp),
+                        )
+                        Text(
+                            "$targetStep",
+                            color = Color.White,
+                            fontSize = if (compact) 18.sp else 24.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth(0.76f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(18.dp))
+                    ChildProgressBar(
+                        progress = state.totalKeys.toFloat() / totalGraphemes,
+                        fillColor = Color(0xFFF59E0B),
+                        trackColor = Color.White,
+                        modifier = Modifier.weight(1f),
+                        height = 9.dp,
+                    )
+                }
+            }
+        },
+    )
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        cards.chunked(cols).forEach { rowCards ->
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                rowCards.forEach { card ->
+                    card(Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlphabetCardVisual(style: LetterStyle, compact: Boolean) {
+    val tiles = listOf(
+        "a" to (Color(0xFFDBEAFE) to Color(0xFF1E3A8A)),
+        "b" to (Color(0xFFDCFCE7) to Color(0xFF14532D)),
+        "c" to (Color(0xFFFEF3C7) to Color(0xFF78350F)),
+    )
+    val tileSize = if (compact) 30.dp else 36.dp
+    val fontSize = if (compact) 18.sp else 22.sp
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        tiles.forEach { (ch, pair) ->
+            Box(
+                Modifier
+                    .size(tileSize)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(pair.first)
+                    .border(2.dp, pair.second.copy(alpha = 0.25f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    formatForStyle(ch, style),
+                    fontFamily = fontForStyle(style),
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.Bold,
+                    color = pair.second,
+                )
+            }
+        }
+    }
+    Box(
+        Modifier
+            .size(if (compact) 28.dp else 34.dp)
+            .clip(CircleShape)
+            .background(Color(0xFF22C55E)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Rounded.Edit,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(if (compact) 16.dp else 20.dp),
+        )
+    }
+}
+
+@Composable
+private fun GraphicalMenuCard(
+    borderColor: Color,
+    bgColor: Color,
+    contentDescription: String,
+    compact: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badgeDot: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val fb = LocalFeedback.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val shape = RoundedCornerShape(KlemoRadius.Card)
+
+    Box(
+        modifier
+            .shadow(if (pressed) 1.dp else 4.dp, shape)
+            .clip(shape)
+            .background(Color.White)
+            .border(4.dp, borderColor, shape)
+            .clickable(interactionSource = source, indication = null, role = Role.Button) {
+                fb?.key()
+                onClick()
+            }
+            .semantics { this.contentDescription = contentDescription }
+            .padding(if (compact) 7.dp else 10.dp),
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(KlemoRadius.L))
+                .background(bgColor),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp, Alignment.CenterVertically),
+        ) {
+            content()
+        }
+        if (badgeDot) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFFF9F1C))
+                    .border(2.dp, Color.White, CircleShape),
+            )
+        }
     }
 }
 
@@ -533,56 +876,38 @@ private fun QuickPlayBanner(
 private fun DoorsSpace(
     state: ChildHomeState,
     onDoorClick: (Int) -> Unit,
-    showQuickPlayBanner: Boolean = false,
-    onLeoClick: () -> Unit = {},
-    onQuickPlay: () -> Unit = {},
     compact: Boolean = false,
 ) {
     val twoPane = LocalIsTwoPane.current
-    val currentDoor = (1..6).firstOrNull { step ->
-        step <= state.unlockedStep && state.keysForStep(step).let { (done, total) -> done < total }
-    } ?: 1
+    val currentDoor = state.activeTargetStep
     val cols = if (twoPane) 3 else 2
     val rows = (1..6).chunked(cols)
 
     Column(
         Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
     ) {
-        if (showQuickPlayBanner) {
-            QuickPlayBanner(
-                speaking = state.speaking,
-                onLeoClick = onLeoClick,
-                onQuickPlay = onQuickPlay,
-            )
-        }
-        Column(
-            Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
-        ) {
-            for (rowSteps in rows) {
-                Row(
-                    Modifier.weight(1f).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    for (step in rowSteps) {
-                        val unlocked = step <= state.unlockedStep
-                        val (done, total) = state.keysForStep(step)
-                        val colors = DOOR_COLORS[(step - 1) % DOOR_COLORS.size]
-                        DoorCard(
-                            step = step,
-                            unlocked = unlocked,
-                            isCurrentDoor = step == currentDoor && unlocked,
-                            keysEarned = done,
-                            keysTotal = total,
-                            faceColor = colors.first,
-                            edgeColor = colors.second,
-                            compact = compact,
-                            onClick = { onDoorClick(step) },
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
+        for (rowSteps in rows) {
+            Row(
+                Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for (step in rowSteps) {
+                    val unlocked = step <= state.unlockedStep
+                    val (done, total) = state.keysForStep(step)
+                    val colors = DOOR_COLORS[(step - 1) % DOOR_COLORS.size]
+                    DoorCard(
+                        step = step,
+                        unlocked = unlocked,
+                        isCurrentDoor = step == currentDoor && unlocked,
+                        keysEarned = done,
+                        keysTotal = total,
+                        faceColor = colors.first,
+                        edgeColor = colors.second,
+                        compact = compact,
+                        onClick = { onDoorClick(step) },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
                 }
             }
         }
@@ -656,7 +981,6 @@ private fun DoorCard(
                     fontWeight = FontWeight.Bold,
                 )
             }
-            // Barre visuelle douce uniquement sur les portes débloquées (zéro fraction chiffrée)
             if (unlocked) {
                 ChildProgressBar(
                     progress = keysEarned.toFloat() / keysTotal.coerceAtLeast(1),
@@ -667,7 +991,6 @@ private fun DoorCard(
                 )
             }
         }
-        // Poignée ronde pour que chaque carte se lise clairement comme une porte
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
@@ -683,7 +1006,6 @@ private fun DoorCard(
 private fun HouseSpace(
     state: ChildHomeState,
     onOpenRoom: (ThemeId) -> Unit,
-    onOpenAlphabet: () -> Unit,
 ) {
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
@@ -694,13 +1016,6 @@ private fun HouseSpace(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "alphabet_banner", span = { GridItemSpan(maxLineSpan) }) {
-            AlphabetBannerCard(
-                style = state.letterStyle,
-                height = if (twoPane) 80.dp else 74.dp,
-                onClick = onOpenAlphabet,
-            )
-        }
         items(ThemeId.entries, key = { it.id }) { theme ->
             val rc = ROOM_COLORS.getValue(theme)
             val pic = ROOM_RES[theme]
@@ -755,92 +1070,6 @@ private fun HouseSpace(
                     )
                 }
             }
-        }
-    }
-}
-
-/** Bannière visuelle ouvrant l'abécédaire parlant (A–Z) depuis la Maison. */
-@Composable
-private fun AlphabetBannerCard(
-    style: com.ivanherboch.klemo.data.LetterStyle,
-    height: Dp,
-    onClick: () -> Unit,
-) {
-    val c = LocalKlemo.current
-    val shape = RoundedCornerShape(KlemoRadius.Card)
-    val tiles = listOf(
-        "a" to (Color(0xFFDBEAFE) to Color(0xFF1E3A8A)),
-        "b" to (Color(0xFFDCFCE7) to Color(0xFF14532D)),
-        "c" to (Color(0xFFFEF3C7) to Color(0xFF78350F)),
-    )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(height)
-            .shadow(4.dp, shape)
-            .clip(shape)
-            .background(c.surface)
-            .border(4.dp, c.outline, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Ouvrir l'abécédaire des vingt-six lettres" }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            tiles.forEach { (ch, pair) ->
-                Box(
-                    Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(pair.first)
-                        .border(2.dp, pair.second.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        formatForStyle(ch, style),
-                        fontFamily = fontForStyle(style),
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = pair.second,
-                    )
-                }
-            }
-            Text(
-                "…",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.muted,
-                modifier = Modifier.padding(horizontal = 2.dp),
-            )
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFFFEDD5))
-                    .border(2.dp, Color(0xFFFB923C), RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    formatForStyle("z", style),
-                    fontFamily = fontForStyle(style),
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF7C2D12),
-                )
-            }
-        }
-        Box(
-            Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFE0F2FE)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = c.blue, modifier = Modifier.size(24.dp))
         }
     }
 }

@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.ivanherboch.klemo.data.ApkInstaller
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -121,6 +122,7 @@ fun ParentAreaScreen(
     onRefreshVoice: () -> Unit,
     onBackupMessage: (String?) -> Unit,
     onCheckUpdates: () -> Unit,
+    onInstallOrDownloadUpdate: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -183,9 +185,8 @@ fun ParentAreaScreen(
         onExportBackup = { exportLauncher.launch("klemo-sauvegarde.json") },
         onImportBackup = { importLauncher.launch(arrayOf("application/json", "*/*")) },
         onCheckUpdates = onCheckUpdates,
-        onDownloadUpdate = { url ->
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        },
+        onInstallOrDownloadUpdate = onInstallOrDownloadUpdate,
+        onOpenGitHubReleases = { url -> ApkInstaller.openUrlInBrowser(context, url) },
     )
 
     showProfileDialog?.let { mode ->
@@ -243,7 +244,8 @@ fun ParentAreaContent(
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onCheckUpdates: () -> Unit,
-    onDownloadUpdate: (String) -> Unit,
+    onInstallOrDownloadUpdate: () -> Unit,
+    onOpenGitHubReleases: (String) -> Unit = {},
 ) {
     val c = LocalKlemo.current
     Column(
@@ -426,26 +428,12 @@ fun ParentAreaContent(
 
         // Mises à jour
         ParentCard("Mises à jour") {
-            Text(
-                "Seul accès réseau de l'application, lancé uniquement sur votre demande.",
-                color = c.muted,
-                style = MaterialTheme.typography.bodySmall,
+            GitHubUpdateCardContent(
+                state = state,
+                onCheckUpdates = onCheckUpdates,
+                onInstallOrDownload = onInstallOrDownloadUpdate,
+                onOpenGitHub = onOpenGitHubReleases,
             )
-            KlemoButton(
-                label = if (state.checkingUpdate) "Vérification…" else "Rechercher une mise à jour",
-                onClick = onCheckUpdates,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.checkingUpdate,
-                accent = c.blue,
-                variant = ButtonVariant.OUTLINED,
-                icon = Icons.Rounded.SystemUpdate,
-            )
-            state.updateStatus?.let { status ->
-                Text(status, color = c.text, style = MaterialTheme.typography.bodySmall)
-            }
-            state.updateUrl?.let { url ->
-                KlemoPillButton("Télécharger la mise à jour", KlemoGreen, { onDownloadUpdate(url) }, Modifier.fillMaxWidth(), height = 52.dp, icon = Icons.Rounded.Download)
-            }
         }
 
         // À propos et licences

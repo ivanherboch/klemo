@@ -1,3 +1,21 @@
+## Klémo 0.5.0 — Grand menu graphique et mise à jour directe depuis GitHub
+
+Refonte de l'accueil en **grand menu graphique en 6 cartes** et ajout d'un **menu `☰` avec mise à jour directe** depuis GitHub Releases (`ivanherboch/klemo`).
+
+- **Grand menu graphique (6 grandes cartes, zéro défilement)** :
+  1. **Abécédaire A–Z** (`a b c` + pastille crayon verte) → ouvre l'abécédaire parlant et tactile.
+  2. **Lettres & Sons** (lettre de l'étape active + haut-parleur) → lance directement une séance *Lettres*.
+  3. **Syllabes** (aperçu glisser-fusionner, ex. `ch → ou`) → lance directement une séance *Syllabes*.
+  4. **Mots** (photo Montessori + mot syllabé, ex. `va che`) → lance directement une séance *Mots*.
+  5. **Imagier / Maison des 10 pièces** (maison Montessori + barre de mots lisibles) → ouvre les 10 pièces.
+  6. **Parcours des 6 portes** (porte active colorée + clé + badge de révision) → ouvre les 6 portes.
+- **Navigation simplifiée** : bandeau vert direct avec Léo (`▶`) en haut du grand menu, bouton retour discret + barre visuelle de progression dans les sous-écrans *Portes* et *Maison*, rendu adaptatif en **2×3** (portrait) et **3×2** (paysage et tablette).
+- **Menu `☰` & mise à jour directe depuis GitHub** :
+  - Bouton menu discret en haut à gauche (avec pastille verte lorsqu'une mise à jour est disponible).
+  - **Vérification manuelle**, affichage des **nouveautés**, **téléchargement direct** de l'APK avec barre de progression (uniquement depuis les hôtes GitHub HTTPS autorisés + vérification d'en-tête ZIP/APK), et **lancement de l'installeur Android** (`REQUEST_INSTALL_PACKAGES` + `FileProvider`), plus un bouton d'ouverture du dépôt GitHub.
+  - Accès à l'**Espace parents** (toujours protégé par la question parentale) depuis ce même menu ; le bloc de mise à jour de l'Espace parents réutilise désormais le même composant.
+- **Vérifications** : **70/70 tests réussis** (dont tests `isAllowedDownloadUrl`, `isValidApkFile`, `downloadUpdate` avec progression, et **27 captures Roborazzi**). Les 7 écrans clés (`child_home_menu_phone`, `child_home_landscape_phone`, `child_home_tablet`, `child_home_doors_phone`, `child_home_house_phone`, `app_menu_sheet_phone`, `parent_area_phone`) ont été inspectés visuellement.
+
 ## Klémo 0.4.1 — Corrections systématiques de synthèse vocale
 
 Audit complet (linguistique + phonémisation hors-ligne) de tous les sons, lettres, syllabes, tuiles de mots, mots et consignes vocales pour éliminer les erreurs de prononciation TTS.
