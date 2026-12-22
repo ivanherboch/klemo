@@ -130,15 +130,26 @@ class MainActivity : ComponentActivity() {
                                 childState.openStep == 1 -> {
                                     val step1Vm: Step1SessionViewModel = viewModel(factory = KlemoViewModels.Factory)
                                     val step1State by step1Vm.state.collectAsStateWithLifecycle()
-                                    LaunchedEffect(Unit) {
-                                        step1Vm.openHub()
+                                    LaunchedEffect(childState.openStep, childState.autoStartGuided) {
+                                        if (childState.autoStartGuided) {
+                                            step1Vm.startSession(com.ivanherboch.klemo.content.SessionMode.GUIDED)
+                                        } else {
+                                            step1Vm.openHub()
+                                        }
                                     }
                                     val activeSession = step1State.session
                                     if (activeSession != null) {
                                         Step1ExerciseScreen(
                                             state = step1State,
                                             session = activeSession,
-                                            onExitToHub = { step1Vm.exitSessionToHub() },
+                                            onExitToHub = {
+                                                if (childState.autoStartGuided) {
+                                                    step1Vm.closeAll()
+                                                    childVm.closeStep()
+                                                } else {
+                                                    step1Vm.exitSessionToHub()
+                                                }
+                                            },
                                             onRepeat = { step1Vm.repeatCurrent() },
                                             onPlaySound = { step1Vm.playGraphemeSound(it) },
                                             onPlaySyllable = { step1Vm.playSyllable(it) },
@@ -176,16 +187,10 @@ class MainActivity : ComponentActivity() {
                                     state = childState,
                                     onSelectSpace = { childVm.selectSpace(it) },
                                     onRepeat = { childVm.repeatInstruction() },
+                                    onQuickPlay = { childVm.quickPlay() },
                                     onDoorClick = { childVm.onDoorClicked(it) },
                                     onOpenRoom = { childVm.openRoom(it) },
                                     onParentGateRequested = { gateQuestion = ParentGate.pick() },
-                                    onCycleProfile = {
-                                        val list = childState.profiles
-                                        if (list.size > 1) {
-                                            val idx = list.indexOfFirst { it.id == childState.activeProfile?.id }
-                                            childVm.selectProfile(list[(idx + 1) % list.size].id)
-                                        }
-                                    },
                                 )
                             }
 

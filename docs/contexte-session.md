@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle** : `0.3.0` (`versionCode = 4`), publiée en release GitHub `v0.3.0`.
+- **Version actuelle** : `0.3.1` (`versionCode = 5`), publiée en release GitHub `v0.3.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -36,10 +36,16 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 5. **[LIVRÉ v0.3.0]** Tranche complète jouable de l'**étape 1** (`a, i, l, o, r, u, m, é, s` + `e` muet final) :
    hub porte 1, 9 types d'exercices (lettres, tracé, syllabes, glisser-fusionner, mots, intrus), étayage
    non punitif en 3 essais, révision espacée (`SpacedReview`), déblocage auto porte 2, célébration.
+6. **[LIVRÉ v0.3.1]** Revue UI/UX complète 4–5 ans (12 points appliqués) : accès direct 1 tap avec Léo,
+   zéro défilement sur les 6 portes et le trousseau 5+4, barres visuelles/perles sans fractions, bouton retour
+   discret, onglets actif/inactif différenciés par la forme et le relief, grandes icônes `34–42 dp`, pyramide
+   2+1 pour 3 photos en portrait, visite guidée surlignée + consignes courtes, flèche directionnelle et appui
+   ciblé dans le tracé, glissement fluide de syllabes, pause erreur 700 ms + glisser vers le haut + case active
+   en construction, swipe imagier, badge sonore sur Léo, et attente complète de la voix avant d'enchaîner.
 
 ---
 
-## 3. Architecture actuelle (`v0.3.0`)
+## 3. Architecture actuelle (`v0.3.1`)
 
 Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
@@ -91,13 +97,13 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 50 tests (contenu, Room, Step 1, contrastes, 16 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 53 tests (contenu, Room, Step 1, contrastes, 18 captures Roborazzi)
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (3,7 Mo, 35 WAV + 168 WebP)
 ```
 
 ---
 
-## 5. Suite et points à vérifier après v0.3.0
+## 5. Suite et points à vérifier après v0.3.1
 
 1. **Test réel avec un enfant** sur la **porte 1** : ergonomie des 9 exercices, durée de séance,
    ardoise de tracé tactile, glisser-fusionner (`m → a`), et écran de célébration.

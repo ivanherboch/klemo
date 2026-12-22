@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -42,13 +45,17 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.hypot
 
 /**
  * Ardoise de tracé tactile pour l'étape 1 :
  * - Guide géométrique issu directement de [Step1Content.strokesFor] (alignement parfait tracé/validation).
- * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher pour avancer par paliers (accessible sans glisser).
- * - Respecte « Supprimer les animations » pour la pulsation du point orange.
+ * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
+ * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
+ * - Un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
+ * - Respecte « Supprimer les animations ».
  */
 @Composable
 fun LetterTracingCanvas(
@@ -67,6 +74,16 @@ fun LetterTracingCanvas(
 
     var activeStrokeIdx by remember(graphemeId) { mutableIntStateOf(0) }
     var activePointIdx by remember(graphemeId) { mutableIntStateOf(0) }
+    var nudgeCount by remember(graphemeId) { mutableIntStateOf(0) }
+    val nudgeScale = remember(graphemeId) { Animatable(1f) }
+
+    LaunchedEffect(nudgeCount) {
+        if (animEnabled && nudgeCount > 0) {
+            nudgeScale.snapTo(1f)
+            nudgeScale.animateTo(1.45f, tween(110))
+            nudgeScale.animateTo(1f, tween(180))
+        }
+    }
 
     val pulse = if (animEnabled && !completed) {
         val transition = rememberInfiniteTransition(label = "tracePulse")
@@ -80,6 +97,7 @@ fun LetterTracingCanvas(
 
     val density = LocalDensity.current
     val tolerancePx = with(density) { 48.dp.toPx() }
+    val tapTolerancePx = with(density) { 68.dp.toPx() }
     val shape = RoundedCornerShape(KlemoRadius.Card)
 
     fun advanceTo(newStroke: Int, newPoint: Int) {
@@ -123,9 +141,21 @@ fun LetterTracingCanvas(
         }
     }
 
-    fun stepByTap() {
+    fun stepByTapAt(pos: Offset, width: Float, height: Float) {
         if (completed || activeStrokeIdx >= strokes.size) return
         val pts = strokes[activeStrokeIdx]
+        val curPt = pts[activePointIdx.coerceIn(0, pts.lastIndex)]
+        val target = Offset(curPt.x * width, curPt.y * height)
+        if (hypot(pos.x - target.x, pos.y - target.y) > tapTolerancePx) {
+            // Appui dans le blanc : attire doucement le regard sur le point de départ orange.
+            nudgeCount++
+            return
+        }
+        if (pts.size <= 3) {
+            // Ex. point sur le « i » : validé en un seul appui près de la cible.
+            advanceTo(activeStrokeIdx + 1, 0)
+            return
+        }
         val step = (pts.size / 4).coerceAtLeast(1)
         val next = activePointIdx + step
         if (next >= pts.size - 1) {
@@ -145,7 +175,7 @@ fun LetterTracingCanvas(
                 contentDescription = if (completed) {
                     "Lettre $display tracée"
                 } else {
-                    "Trace la lettre $display avec ton doigt, ou touche pour avancer"
+                    "Trace la lettre $display avec ton doigt, ou touche le point orange"
                 }
             },
     ) {
@@ -154,7 +184,9 @@ fun LetterTracingCanvas(
                 .fillMaxSize()
                 .pointerInput(graphemeId, completed) {
                     if (completed) return@pointerInput
-                    detectTapGestures { stepByTap() }
+                    detectTapGestures { offset ->
+                        stepByTapAt(offset, size.width.toFloat(), size.height.toFloat())
+                    }
                 }
                 .pointerInput(graphemeId, completed) {
                     if (completed) return@pointerInput
@@ -228,14 +260,37 @@ fun LetterTracingCanvas(
                 )
             }
 
-            // 5. Repère orange pulsant à suivre
+            // 5. Repère orange pulsant avec flèche directionnelle blanche
             if (!completed && activeStrokeIdx < strokes.size) {
                 val pts = strokes[activeStrokeIdx]
-                val nextPt = pts[activePointIdx.coerceIn(0, pts.lastIndex)]
+                val curIdx = activePointIdx.coerceIn(0, pts.lastIndex)
+                val nextPt = pts[curIdx]
                 val center = Offset(nextPt.x * w, nextPt.y * h)
-                drawCircle(Color(0x33FF9F1C), radius = 24.dp.toPx() * pulse, center = center)
-                drawCircle(Color(0xFFFF9F1C), radius = 14.dp.toPx(), center = center)
-                drawCircle(Color.White, radius = 5.dp.toPx(), center = center)
+                val dotScale = nudgeScale.value
+                drawCircle(Color(0x33FF9F1C), radius = 26.dp.toPx() * pulse * dotScale, center = center)
+                drawCircle(Color(0xFFFF9F1C), radius = 17.dp.toPx() * dotScale, center = center)
+
+                val lookAhead = pts[(curIdx + 2).coerceAtMost(pts.lastIndex)]
+                val dx = (lookAhead.x - nextPt.x) * w
+                val dy = (lookAhead.y - nextPt.y) * h
+                if (hypot(dx, dy) > 4f && pts.size > 3) {
+                    val angleDeg = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat()
+                    rotate(degrees = angleDeg, pivot = center) {
+                        val r = 6.dp.toPx()
+                        val arrow = Path().apply {
+                            moveTo(center.x - r * 0.6f, center.y - r)
+                            lineTo(center.x + r * 0.9f, center.y)
+                            lineTo(center.x - r * 0.6f, center.y + r)
+                        }
+                        drawPath(
+                            arrow,
+                            color = Color.White,
+                            style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                        )
+                    }
+                } else {
+                    drawCircle(Color.White, radius = 5.5.dp.toPx(), center = center)
+                }
             }
         }
 

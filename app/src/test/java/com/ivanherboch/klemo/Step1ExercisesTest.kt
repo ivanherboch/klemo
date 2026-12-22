@@ -131,13 +131,14 @@ class Step1ExercisesTest {
         val other = Exercise.LetterTrace("e2", "a")
         var state = SessionEngine.start(SessionMode.LETTERS, listOf(ex, other))
 
-        // 1re erreur : réessayer (tous les choix restent)
+        // 1re erreur : réessayer (tous les choix restent, mais 'a' est mémorisé comme essayé)
         val r1 = SessionEngine.submitChoice(state, "a")
         state = r1.state
         assertEquals(FeedbackKind.TRY_AGAIN, r1.feedback)
         assertFalse(r1.solved)
         assertFalse(r1.needsPractice)
         assertTrue(state.eliminatedIds.isEmpty())
+        assertEquals(setOf("a"), state.triedWrongIds)
 
         // 2e erreur : moins de choix (ramène à 2 choix : m + 1 seul distracteur)
         val r2 = SessionEngine.submitChoice(state, "a")
@@ -153,6 +154,7 @@ class Step1ExercisesTest {
         assertTrue(state.revealCorrect)
         assertTrue(r3.needsPractice)
         assertTrue("m" in state.needsPracticeGraphemes)
+        assertEquals(setOf("a", "s"), state.triedWrongIds)
         assertEquals(3, state.queue.size)
         assertTrue(state.queue.last().id.endsWith("_retry"))
 
@@ -160,6 +162,11 @@ class Step1ExercisesTest {
         val rReveal = SessionEngine.submitChoice(state, "m")
         assertTrue(rReveal.solved)
         assertFalse(rReveal.recordSuccess)
+
+        // Passer à l'exercice suivant remet triedWrongIds à vide
+        val advanced = SessionEngine.advance(rReveal.state)
+        assertTrue(advanced.triedWrongIds.isEmpty())
+        assertTrue(advanced.lastWrongTiles.isEmpty())
     }
 
     @Test
@@ -174,12 +181,22 @@ class Step1ExercisesTest {
         st = SessionEngine.removeBuildSlot(st, 0)
         assertTrue(st.assembledTiles.isEmpty())
 
-        // Bonne construction : la + ma
+        // Mauvais ordre : mémorise lastWrongTiles brièvement tout en vidant assembledTiles
+        st = SessionEngine.tapBuildTile(st, "ma").state
+        val wrong = SessionEngine.tapBuildTile(st, "la")
+        assertEquals(FeedbackKind.TRY_AGAIN, wrong.feedback)
+        assertTrue(wrong.state.assembledTiles.isEmpty())
+        assertEquals(listOf("ma", "la"), wrong.state.lastWrongTiles)
+        st = wrong.state
+
+        // Bonne construction : la + ma (efface lastWrongTiles)
         st = SessionEngine.tapBuildTile(st, "la").state
+        assertTrue(st.lastWrongTiles.isEmpty())
         val done = SessionEngine.tapBuildTile(st, "ma")
         assertTrue(done.solved)
         assertTrue(done.recordSuccess)
         assertEquals(FeedbackKind.CORRECT, done.feedback)
+        assertTrue(done.state.lastWrongTiles.isEmpty())
 
         // Exercice interactif (tracé / glisser-fusionner)
         val tr = SessionEngine.start(SessionMode.LETTERS, listOf(Exercise.LetterTrace("t1", "a")))

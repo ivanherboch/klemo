@@ -27,11 +27,14 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PlainTooltip
@@ -142,6 +145,7 @@ fun KlemoPillButton(
     icon: ImageVector? = null,
     contentDescription: String? = null,
     iconRotation: Float = 0f,
+    iconSize: Dp = if (label.isEmpty()) 34.dp else 22.dp,
 ) {
     val fb = LocalFeedback.current
     val animations = rememberAnimationsEnabled()
@@ -175,7 +179,7 @@ fun KlemoPillButton(
                     role = Role.Button,
                 ) { fb?.key(); onClick() }
                 .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = if (label.isEmpty()) 6.dp else 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -184,7 +188,7 @@ fun KlemoPillButton(
                         icon,
                         contentDescription = null,
                         tint = ink,
-                        modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = iconRotation },
+                        modifier = Modifier.size(iconSize).graphicsLayer { rotationZ = iconRotation },
                     )
                 }
                 if (label.isNotEmpty()) {
@@ -200,6 +204,71 @@ fun KlemoPillButton(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Bouton retour discret de la zone enfant (64 dp) : cercle blanc à bordure douce,
+ * volontairement en retrait visuel pour éviter les sorties accidentelles en plein jeu.
+ */
+@Composable
+fun ChildBackButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val c = LocalKlemo.current
+    val fb = LocalFeedback.current
+    Box(
+        modifier
+            .size(64.dp)
+            .shadow(2.dp, CircleShape)
+            .clip(CircleShape)
+            .background(c.surface)
+            .border(2.5.dp, c.outlineStrong, CircleShape)
+            .clickable(role = Role.Button, indication = ripple(bounded = true), interactionSource = null) {
+                fb?.key()
+                onClick()
+            }
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = null,
+            tint = c.muted,
+            modifier = Modifier.size(30.dp),
+        )
+    }
+}
+
+/** Barre de progression visuelle douce pour remplacer les fractions chiffrées en zone enfant. */
+@Composable
+fun ChildProgressBar(
+    progress: Float,
+    fillColor: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier,
+    height: Dp = 9.dp,
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    val visualFill = if (clamped > 0f) clamped.coerceAtLeast(0.10f) else 0f
+    val pill = RoundedCornerShape(50)
+    Box(
+        modifier
+            .height(height)
+            .clip(pill)
+            .background(trackColor),
+    ) {
+        if (visualFill > 0f) {
+            Box(
+                Modifier
+                    .fillMaxWidth(visualFill)
+                    .fillMaxSize()
+                    .clip(pill)
+                    .background(fillColor),
+            )
         }
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,11 +21,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -50,10 +47,9 @@ import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
-import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
-import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LeoMascot
@@ -62,13 +58,12 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.fontForStyle
 import com.ivanherboch.klemo.ui.formatForStyle
-import com.ivanherboch.klemo.ui.icons.Hearing
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.ui.icons.VpnKey
 
 /**
- * Hub visuel de la porte 1 (« Premières clés ») : zéro texte d'interface.
- * - Trousseau interactif des 9 sons (a, i, l, o, r, u, m, é, s) avec 3 points de progression.
+ * Hub visuel de la porte 1 (« Premières clés ») : zéro texte d'interface, zéro défilement.
+ * - Trousseau interactif des 9 sons (a, i, l, o, r, u, m, é, s) en grille 5+4 (ou 1 rangée sur tablette).
  * - Gros bouton vert « Lecture » pour lancer la séance guidée.
  * - 4 cartes visuelles : Lettres, Syllabes, Mots, Révision des clés.
  */
@@ -92,19 +87,14 @@ fun Step1HubScreen(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Barre haute : retour (64 dp) · compteur de clés (1) · Réécouter (64 dp)
+        // Barre haute : retour discret (64 dp) · 9 perles dorées · Réécouter (64 dp)
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            KlemoPillButton(
-                label = "",
-                colors = KlemoOrange,
+            ChildBackButton(
                 onClick = onBack,
-                modifier = Modifier.size(64.dp),
-                height = 64.dp,
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "Retour aux portes",
             )
             Row(
@@ -112,15 +102,24 @@ fun Step1HubScreen(
                     .clip(RoundedCornerShape(50))
                     .background(c.surface)
                     .border(3.dp, c.gold, RoundedCornerShape(50))
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
                     .semantics(mergeDescendants = true) {
                         contentDescription = "Porte 1 : ${state.masteredCount} clés gagnées sur 9"
                     },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(22.dp))
-                Text("${state.masteredCount} / 9", color = c.goldText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(2.dp))
+                Step1Content.graphemeIds.forEach { gid ->
+                    val mastered = state.graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(if (mastered) c.gold else Color(0xFFDCEAF6)),
+                    )
+                }
             }
             KlemoPillButton(
                 label = "",
@@ -137,8 +136,8 @@ fun Step1HubScreen(
             VolumeZeroStrip()
         }
 
-        // Trousseau des 9 sons : toucher une lettre joue son clip pur.
-        KeyRingStrip(state = state, onPlaySound = onPlaySound)
+        // Trousseau complet des 9 sons visible d'un coup d'œil (sans scroll horizontal).
+        KeyRingGrid(state = state, twoPane = twoPane, onPlaySound = onPlaySound)
 
         if (twoPane) {
             Row(
@@ -177,58 +176,84 @@ fun Step1HubScreen(
 }
 
 @Composable
-private fun KeyRingStrip(
+private fun KeyRingGrid(
+    state: Step1UiState,
+    twoPane: Boolean,
+    onPlaySound: (String) -> Unit,
+) {
+    if (twoPane) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            for (gid in Step1Content.graphemeIds) {
+                KeyRingTile(gid = gid, state = state, onPlaySound = onPlaySound)
+            }
+        }
+    } else {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                for (gid in Step1Content.graphemeIds.take(5)) {
+                    KeyRingTile(gid = gid, state = state, onPlaySound = onPlaySound)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                for (gid in Step1Content.graphemeIds.drop(5)) {
+                    KeyRingTile(gid = gid, state = state, onPlaySound = onPlaySound)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyRingTile(
+    gid: String,
     state: Step1UiState,
     onPlaySound: (String) -> Unit,
 ) {
     val c = LocalKlemo.current
-    Row(
+    val gs = state.graphemeStates[gid]
+    val mastered = gs?.let { SpacedReview.isMastered(it) } == true
+    val days = (gs?.successDays ?: 0).coerceIn(0, SpacedReview.MASTER_DAYS)
+    val label = formatForStyle(gid, state.letterStyle)
+    Column(
         Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .size(width = 58.dp, height = 60.dp)
+            .shadow(3.dp, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (mastered) Color(0xFFFEF3C7) else c.surface)
+            .border(3.dp, if (mastered) c.gold else c.outline, RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button) { onPlaySound(gid) }
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (mastered) "Son $gid, clé gagnée" else "Son $gid, $days jours sur 3"
+            }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        for (gid in Step1Content.graphemeIds) {
-            val gs = state.graphemeStates[gid]
-            val mastered = gs?.let { SpacedReview.isMastered(it) } == true
-            val days = (gs?.successDays ?: 0).coerceIn(0, SpacedReview.MASTER_DAYS)
-            val label = formatForStyle(gid, state.letterStyle)
-            Column(
-                Modifier
-                    .size(width = 58.dp, height = 74.dp)
-                    .shadow(3.dp, RoundedCornerShape(18.dp))
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (mastered) Color(0xFFFEF3C7) else c.surface)
-                    .border(3.dp, if (mastered) c.gold else c.outline, RoundedCornerShape(18.dp))
-                    .clickable(role = Role.Button) { onPlaySound(gid) }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = if (mastered) "Son $gid, clé gagnée" else "Son $gid, $days jours sur 3"
-                    }
-                    .padding(vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        label,
-                        fontFamily = fontForStyle(state.letterStyle),
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (mastered) c.goldText else c.text,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    repeat(SpacedReview.MASTER_DAYS) { idx ->
-                        val filled = mastered || idx < days
-                        Box(
-                            Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(if (filled) c.gold else Color(0xFFDCEAF6)),
-                        )
-                    }
-                }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                fontFamily = fontForStyle(state.letterStyle),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (mastered) c.goldText else c.text,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(SpacedReview.MASTER_DAYS) { idx ->
+                val filled = mastered || idx < days
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(if (filled) c.gold else Color(0xFFDCEAF6)),
+                )
             }
         }
     }
@@ -249,7 +274,7 @@ private fun HeroPlayCard(
         .clip(shape)
         .background(c.surface)
         .border(4.dp, Color(0xFF4ADE80), shape)
-        .padding(horizontal = 20.dp, vertical = 18.dp)
+        .padding(horizontal = 20.dp, vertical = 14.dp)
 
     if (stacked) {
         Column(
@@ -269,6 +294,7 @@ private fun HeroPlayCard(
                 modifier = Modifier.fillMaxWidth(0.82f),
                 height = 78.dp,
                 icon = Icons.Rounded.PlayArrow,
+                iconSize = 42.dp,
                 contentDescription = "Lancer la séance guidée",
             )
         }
@@ -280,7 +306,7 @@ private fun HeroPlayCard(
         ) {
             LeoMascot(
                 mood = if (state.speaking) LeoMood.SPEAKING else LeoMood.IDLE,
-                size = 96.dp,
+                size = 86.dp,
                 onClick = onLeoClick,
             )
             KlemoPillButton(
@@ -288,8 +314,9 @@ private fun HeroPlayCard(
                 colors = KlemoGreen,
                 onClick = onPlay,
                 modifier = Modifier.weight(1f),
-                height = 72.dp,
+                height = 68.dp,
                 icon = Icons.Rounded.PlayArrow,
+                iconSize = 40.dp,
                 contentDescription = "Lancer la séance guidée",
             )
         }
@@ -320,7 +347,7 @@ private fun ActivityGrid(
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E3A8A),
                 )
-                Icon(Icons.Rounded.Hearing, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(30.dp))
+                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(32.dp))
             }
             ActivityTile(
                 borderColor = Color(0xFF4ADE80),
@@ -372,7 +399,7 @@ private fun ActivityGrid(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(48.dp))
                 }
-                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color(0xFF78350F), modifier = Modifier.size(28.dp))
+                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color(0xFF78350F), modifier = Modifier.size(30.dp))
             }
         }
     }

@@ -303,6 +303,66 @@ class KlemoScreenshotsTest {
 
     @Test
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseLetterPicturePhone() {
+        val ex = Exercise.LetterPictureMatch(
+            id = "lp_l",
+            graphemeId = "l",
+            isInitial = true,
+            correctWordId = "lapin",
+            choiceWordIds = listOf("lapin", "maison", "sac"),
+        )
+        val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
+        render {
+            Step1ExerciseScreen(
+                state = sampleStep1Ui(sess).copy(speaking = true, highlightedWordId = "lapin"),
+                session = sess,
+                onExitToHub = {},
+                onRepeat = {},
+                onPlaySound = {},
+                onPlaySyllable = {},
+                onPlayWordHint = {},
+                onChoiceSelected = {},
+                onTileTapped = {},
+                onRemoveSlot = {},
+                onInteractiveCompleted = {},
+                onNextExercise = {},
+                onReplaySession = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_letter_picture_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseWordBuildPhone() {
+        val ex = Exercise.WordBuildSyllables(
+            id = "wb_lama",
+            wordId = "lama",
+            tilePool = listOf("ma", "la", "si", "ro"),
+        )
+        val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6)
+        render {
+            Step1ExerciseScreen(
+                state = sampleStep1Ui(sess),
+                session = sess,
+                onExitToHub = {},
+                onRepeat = {},
+                onPlaySound = {},
+                onPlaySyllable = {},
+                onPlayWordHint = {},
+                onChoiceSelected = {},
+                onTileTapped = {},
+                onRemoveSlot = {},
+                onInteractiveCompleted = {},
+                onNextExercise = {},
+                onReplaySession = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_word_build_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun exerciseCelebrationPhone() {
         val sess = ExerciseSessionState(
             mode = SessionMode.GUIDED,

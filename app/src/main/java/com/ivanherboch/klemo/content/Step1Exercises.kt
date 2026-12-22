@@ -184,16 +184,16 @@ object Step1Content {
         "la", "ma", "li", "mi", "sa", "si", "ra", "ri", "lo", "mo", "ro", "so", "lu", "mu", "ru", "su",
     )
 
-    /** Associations son initial → mots vérifiés (photos Montessori privilégiées). */
+    /** Associations son initial → mots vérifiés (les plus familiers à 4–5 ans en premier). */
     val initialSoundWords: Map<String, List<String>> = mapOf(
-        "a" to listOf("ami", "avion"),
-        "i" to listOf("iris", "ile"),
-        "l" to listOf("lama", "lapin", "lit", "lampe", "livre", "langue"),
-        "o" to listOf("os", "or", "olive", "oreille"),
-        "r" to listOf("robe", "regle", "rame", "roue"),
-        "m" to listOf("morse", "mur", "maison", "main", "manteau", "mouton"),
-        "é" to listOf("equerre", "etoile"),
-        "s" to listOf("salami", "sol", "sac", "stylo"),
+        "a" to listOf("avion", "ami"),
+        "i" to listOf("ile", "iris"),
+        "l" to listOf("lapin", "lit", "lampe", "livre", "lama", "langue"),
+        "o" to listOf("oreille", "olive", "os", "or"),
+        "r" to listOf("robe", "regle", "roue"),
+        "m" to listOf("maison", "main", "mouton", "manteau", "mur", "morse"),
+        "é" to listOf("etoile", "equerre"),
+        "s" to listOf("sac", "stylo", "salami", "sol"),
     )
 
     /** Mots illustrés en photo Montessori contenant le son [y] (« u »). */

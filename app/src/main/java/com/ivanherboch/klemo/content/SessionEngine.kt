@@ -27,9 +27,11 @@ data class ExerciseSessionState(
     val completedOriginalIds: Set<String> = emptySet(),
     val attemptsOnCurrent: Int = 0,
     val eliminatedIds: Set<String> = emptySet(),
+    val triedWrongIds: Set<String> = emptySet(),
     val feedback: FeedbackKind = FeedbackKind.NONE,
     val revealCorrect: Boolean = false,
     val assembledTiles: List<String> = emptyList(),
+    val lastWrongTiles: List<String> = emptyList(),
     val practicedGraphemes: Set<String> = emptySet(),
     val needsPracticeGraphemes: Set<String> = emptySet(),
     val newlyMasteredGraphemes: Set<String> = emptySet(),
@@ -126,13 +128,14 @@ object SessionEngine {
 
         val updated = state.assembledTiles + tile.lowercase()
         if (updated.size < expected.size) {
-            val next = state.copy(assembledTiles = updated, feedback = FeedbackKind.NONE)
+            val next = state.copy(assembledTiles = updated, lastWrongTiles = emptyList(), feedback = FeedbackKind.NONE)
             return AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.NONE)
         }
 
         if (updated == expected) {
             val next = state.copy(
                 assembledTiles = updated,
+                lastWrongTiles = emptyList(),
                 completedOriginalIds = state.completedOriginalIds + baseIdOf(ex.id),
                 feedback = FeedbackKind.CORRECT,
                 practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
@@ -150,7 +153,12 @@ object SessionEngine {
         val nextAttempts = state.attemptsOnCurrent + 1
         return when (nextAttempts) {
             1 -> {
-                val next = state.copy(attemptsOnCurrent = 1, assembledTiles = emptyList(), feedback = FeedbackKind.TRY_AGAIN)
+                val next = state.copy(
+                    attemptsOnCurrent = 1,
+                    assembledTiles = emptyList(),
+                    lastWrongTiles = updated,
+                    feedback = FeedbackKind.TRY_AGAIN,
+                )
                 AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.TRY_AGAIN)
             }
             2 -> {
@@ -158,6 +166,7 @@ object SessionEngine {
                 val next = state.copy(
                     attemptsOnCurrent = 2,
                     assembledTiles = emptyList(),
+                    lastWrongTiles = updated,
                     eliminatedIds = state.eliminatedIds + toEliminate,
                     feedback = FeedbackKind.FEWER_CHOICES,
                 )
@@ -169,6 +178,7 @@ object SessionEngine {
                     queue = newQueue,
                     attemptsOnCurrent = nextAttempts,
                     assembledTiles = expected,
+                    lastWrongTiles = emptyList(),
                     revealCorrect = true,
                     feedback = FeedbackKind.SHOW_ANSWER,
                     practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
@@ -208,9 +218,11 @@ object SessionEngine {
         index = (state.index + 1).coerceAtMost(state.queue.size),
         attemptsOnCurrent = 0,
         eliminatedIds = emptySet(),
+        triedWrongIds = emptySet(),
         feedback = FeedbackKind.NONE,
         revealCorrect = false,
         assembledTiles = emptyList(),
+        lastWrongTiles = emptyList(),
     )
 
     private fun applyMistake(
@@ -221,10 +233,12 @@ object SessionEngine {
         allChoices: List<String>,
     ): AttemptResult {
         val nextAttempts = state.attemptsOnCurrent + 1
+        val updatedTried = state.triedWrongIds + tappedChoiceId
         return when (nextAttempts) {
             1 -> {
                 val next = state.copy(
                     attemptsOnCurrent = 1,
+                    triedWrongIds = updatedTried,
                     feedback = FeedbackKind.TRY_AGAIN,
                 )
                 AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.TRY_AGAIN)
@@ -239,6 +253,7 @@ object SessionEngine {
                 val newlyEliminated = orderedToDrop.take(removeCount).toSet()
                 val next = state.copy(
                     attemptsOnCurrent = 2,
+                    triedWrongIds = updatedTried,
                     eliminatedIds = state.eliminatedIds + newlyEliminated,
                     feedback = FeedbackKind.FEWER_CHOICES,
                 )
@@ -249,6 +264,7 @@ object SessionEngine {
                 val next = state.copy(
                     queue = newQueue,
                     attemptsOnCurrent = nextAttempts,
+                    triedWrongIds = updatedTried,
                     revealCorrect = true,
                     feedback = FeedbackKind.SHOW_ANSWER,
                     practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,

@@ -80,7 +80,8 @@ private class S1FakeSettings : SettingsRepository {
 private class S1RecordingVoice : Voice {
     override val engineInfo: StateFlow<VoiceEngineInfo> =
         MutableStateFlow(VoiceEngineInfo(offlineFrenchAvailable = true, voiceName = "fr-test")).asStateFlow()
-    override val speaking: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+    val speakingState = MutableStateFlow(false)
+    override val speaking: StateFlow<Boolean> = speakingState.asStateFlow()
     override val activeItemId: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
     override val lastSource: StateFlow<VoiceSource> = MutableStateFlow(VoiceSource.NONE).asStateFlow()
     override val speechRate: StateFlow<Float> = MutableStateFlow(0.85f).asStateFlow()
@@ -160,6 +161,36 @@ class Step1SessionViewModelTest {
             now + SpacedReview.DAY_MS,
         )
         assertEquals(savedS.masteredAt, kept.masteredAt)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun autoAdvanceWaitsForVoiceCompletion() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+        val now = 50L * SpacedReview.DAY_MS
+
+        val vm = Step1SessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        vm.startSession(SessionMode.LETTERS)
+        testScheduler.advanceTimeBy(500L)
+        val first = vm.state.value.session!!.current!!
+        val targetId = first.targetGraphemeIds.first()
+
+        // Simule une voix encore en cours de lecture après la bonne réponse
+        voice.speakingState.value = true
+        vm.onChoiceSelected(targetId)
+        testScheduler.advanceTimeBy(2_500L)
+        assertEquals("L'exercice ne doit pas couper la voix en cours", 0, vm.state.value.session!!.index)
+
+        // Une fois la voix terminée, l'exercice suivant démarre après un court repos (650 ms)
+        voice.speakingState.value = false
+        testScheduler.advanceTimeBy(1_000L)
+        assertEquals(1, vm.state.value.session!!.index)
         collectJob.cancel()
     }
 }

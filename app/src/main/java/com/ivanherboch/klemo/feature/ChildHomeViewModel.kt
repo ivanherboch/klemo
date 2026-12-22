@@ -42,6 +42,7 @@ data class ChildHomeState(
     val space: ChildSpace = ChildSpace.DOORS,
     val openRoom: ThemeId? = null,
     val openStep: Int? = null,
+    val autoStartGuided: Boolean = false,
     val roomIndex: Int = 0,
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
@@ -118,6 +119,7 @@ class ChildHomeViewModel(
             space = n.space,
             openRoom = n.openRoom,
             openStep = n.openStep,
+            autoStartGuided = n.autoStartGuided,
             roomIndex = n.roomIndex,
             speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
@@ -139,8 +141,8 @@ class ChildHomeViewModel(
     fun selectSpace(space: ChildSpace) {
         nav.value = nav.value.copy(space = space, openRoom = null, roomIndex = 0)
         val msg = when (space) {
-            ChildSpace.DOORS -> "Voici les six portes des clés. Touche une porte ouverte."
-            ChildSpace.HOUSE -> "Voici la maison des mots. Touche une pièce pour écouter ses mots."
+            ChildSpace.DOORS -> "Appuie sur lecture pour jouer, ou choisis une porte !"
+            ChildSpace.HOUSE -> "La maison des mots ! Touche une pièce."
         }
         voice.speakInstruction(msg, "space_${space.name}")
     }
@@ -152,10 +154,15 @@ class ChildHomeViewModel(
             speakWord(word)
         } else if (s.space == ChildSpace.DOORS) {
             val name = s.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-            voice.speakInstruction("Bonjour$name ! Voici les six portes des clés. Touche une porte ouverte.", "repeat_doors")
+            voice.speakInstruction("Bonjour$name ! Appuie sur lecture pour jouer, ou choisis une porte !", "repeat_doors")
         } else {
-            voice.speakInstruction("Voici la maison des mots. Touche une pièce pour découvrir ses images.", "repeat_house")
+            voice.speakInstruction("La maison des mots ! Touche une pièce.", "repeat_house")
         }
+    }
+
+    /** Lance directement la séance guidée de l'étape 1 depuis l'accueil en un seul appui. */
+    fun quickPlay() {
+        nav.value = nav.value.copy(openStep = 1, openRoom = null, autoStartGuided = true)
     }
 
     fun onDoorClicked(step: Int) {
@@ -165,7 +172,7 @@ class ChildHomeViewModel(
             return
         }
         if (step == 1) {
-            nav.value = nav.value.copy(openStep = 1, openRoom = null)
+            nav.value = nav.value.copy(openStep = 1, openRoom = null, autoStartGuided = false)
             return
         }
         val def = Progression.stepOf(step)
@@ -174,8 +181,8 @@ class ChildHomeViewModel(
     }
 
     fun closeStep() {
-        nav.value = nav.value.copy(openStep = null)
-        voice.speakInstruction("Voici les six portes des clés.", "step_close")
+        nav.value = nav.value.copy(openStep = null, autoStartGuided = false)
+        voice.speakInstruction("Te voilà aux portes !", "step_close")
     }
 
     fun openRoom(theme: ThemeId) {
@@ -187,7 +194,7 @@ class ChildHomeViewModel(
 
     fun closeRoom() {
         nav.value = nav.value.copy(openRoom = null, roomIndex = 0)
-        voice.speakInstruction("Voici la maison des mots.", "room_close")
+        voice.speakInstruction("Te voilà à la maison !", "room_close")
     }
 
     fun prevWord() {
@@ -238,6 +245,7 @@ class ChildHomeViewModel(
         val space: ChildSpace = ChildSpace.DOORS,
         val openRoom: ThemeId? = null,
         val openStep: Int? = null,
+        val autoStartGuided: Boolean = false,
         val roomIndex: Int = 0,
     )
 }

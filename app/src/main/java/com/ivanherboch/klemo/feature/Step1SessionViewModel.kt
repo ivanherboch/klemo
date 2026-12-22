@@ -45,6 +45,7 @@ data class Step1UiState(
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
     val session: ExerciseSessionState? = null,
+    val highlightedWordId: String? = null,
     val nowMs: Long = 0L,
 ) {
     val masteredCount: Int
@@ -61,6 +62,8 @@ data class Step1UiState(
 /**
  * ViewModel de la tranche complète étape 1 (« Premières clés ») :
  * - Enchaîne voix TTS (consigne) puis clips audio purs (`clip_son_*`) sans jamais se couper.
+ * - Met en surbrillance chaque photo lorsqu'elle est nommée pendant la consigne.
+ * - Attend la fin complète de la voix avant d'avancer automatiquement.
  * - Persiste la révision espacée (`SpacedReview`) sans jamais retirer une clé déjà gagnée.
  * - Débloque automatiquement la porte 2 dès que les 9 clés de l'étape 1 sont maîtrisées.
  */
@@ -73,6 +76,7 @@ class Step1SessionViewModel(
     private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
+    private val highlightedWordIdFlow = MutableStateFlow<String?>(null)
     private var speechJob: Job? = null
     private var advanceJob: Job? = null
 
@@ -87,9 +91,9 @@ class Step1SessionViewModel(
     val state: StateFlow<Step1UiState> = combine(
         activeProfileFlow,
         graphemesFlow,
-        sessionFlow,
+        combine(sessionFlow, highlightedWordIdFlow) { s, h -> s to h },
         combine(voice.speaking, voice.engineInfo) { sp, info -> sp to info },
-    ) { (active, settings), gs, session, (speaking, info) ->
+    ) { (active, settings), gs, (session, highlightedWordId), (speaking, info) ->
         val map = gs.associate {
             it.graphemeId to GraphemeState(
                 graphemeId = it.graphemeId,
@@ -109,6 +113,7 @@ class Step1SessionViewModel(
             speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
             session = session,
+            highlightedWordId = highlightedWordId,
             nowMs = clockMs(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Step1UiState())
@@ -116,7 +121,7 @@ class Step1SessionViewModel(
     fun openHub() {
         cancelTimers()
         sessionFlow.value = null
-        speakInstruction("Voici les neuf premières clés ! Touche une lettre pour l'écouter, ou appuie sur lecture pour jouer.")
+        speakInstruction("Touche une lettre, ou appuie sur lecture !")
     }
 
     fun startSession(mode: SessionMode) {
@@ -133,7 +138,7 @@ class Step1SessionViewModel(
     fun exitSessionToHub() {
         cancelTimers()
         sessionFlow.value = null
-        speakInstruction("Tu es revenu aux premières clés.")
+        speakInstruction("Te voilà aux clés !")
     }
 
     fun closeAll() {
@@ -145,7 +150,7 @@ class Step1SessionViewModel(
     fun repeatCurrent() {
         val sess = sessionFlow.value
         if (sess == null) {
-            speakInstruction("Voici la porte un. Touche le bouton vert pour jouer, ou une lettre pour écouter son son.")
+            speakInstruction("Appuie sur le bouton vert pour jouer, ou touche une lettre !")
         } else if (sess.finished) {
             speakCelebration(sess)
         } else {
@@ -200,6 +205,7 @@ class Step1SessionViewModel(
     fun onChoiceSelected(choiceId: String) {
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
+        highlightedWordIdFlow.value = null
         val res = SessionEngine.submitChoice(cur, choiceId)
         sessionFlow.value = res.state
         handleAttemptResult(ex, res.solved, res.recordSuccess, res.needsPractice, res.feedback)
@@ -234,6 +240,7 @@ class Step1SessionViewModel(
 
     fun nextExercise() {
         advanceJob?.cancel()
+        highlightedWordIdFlow.value = null
         val cur = sessionFlow.value ?: return
         val next = SessionEngine.advance(cur)
         sessionFlow.value = next
@@ -316,28 +323,31 @@ class Step1SessionViewModel(
             FeedbackKind.CORRECT -> {
                 speakAfterCorrect(ex)
                 if (solved) {
+                    val speech = speechJob
                     advanceJob?.cancel()
                     advanceJob = viewModelScope.launch {
-                        delay(1_400L)
+                        speech?.join()
+                        voice.awaitIdle()
+                        delay(650L)
                         nextExercise()
                     }
                 }
             }
             FeedbackKind.TRY_AGAIN -> {
                 speakSequence {
-                    sayTts("Essaie encore ! Écoute bien.")
+                    sayTts("Essaie encore !")
                     playExerciseCueOnly(ex)
                 }
             }
             FeedbackKind.FEWER_CHOICES -> {
                 speakSequence {
-                    sayTts("Regarde, j'enlève un piège. Réessaie !")
+                    sayTts("J'enlève un piège. Essaie encore !")
                     playExerciseCueOnly(ex)
                 }
             }
             FeedbackKind.SHOW_ANSWER -> {
                 speakSequence {
-                    sayTts("Regarde la bonne réponse. On la refera un peu plus tard !")
+                    sayTts("Voici la bonne réponse !")
                     playAnswerReveal(ex)
                 }
             }
@@ -350,43 +360,43 @@ class Step1SessionViewModel(
         speakSequence {
             when (ex) {
                 is Exercise.LetterListenChoose -> {
-                    sayTts("Touche la lettre qui fait le son")
+                    sayTts("Touche le son")
                     sayClip(ex.graphemeId)
                 }
                 is Exercise.LetterPictureMatch -> {
-                    if (ex.isInitial) sayTts("Trouve l'image qui commence par")
-                    else sayTts("Trouve l'image où tu entends")
+                    sayTts("Trouve le son")
                     sayClip(ex.graphemeId)
+                    tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
                 }
                 is Exercise.LetterTrace -> {
-                    sayTts("Trace la lettre avec ton doigt pour le son")
+                    sayTts("Trace le son")
                     sayClip(ex.graphemeId)
                 }
                 is Exercise.SyllableSlideBlend -> {
-                    sayTts("Fais glisser la lettre pour former la syllabe.")
+                    sayTts("Glisse pour lire !")
                     sayClip(ex.syllable.consonantId)
                     sayClip(ex.syllable.vowelId)
                 }
                 is Exercise.SyllableListenChoose -> {
-                    sayTts("Touche la syllabe")
+                    sayTts("Touche")
                     saySyllable(ex.target)
                 }
                 is Exercise.SyllableBuild -> {
-                    sayTts("Construis la syllabe")
+                    sayTts("Fabrique")
                     saySyllable(ex.target)
                 }
                 is Exercise.WordBuildSyllables -> {
                     val w = WordCatalog.byId[ex.wordId]
-                    sayTts("Construis le mot")
+                    sayTts("Fabrique le mot")
                     if (w != null) sayTts(w.spoken)
                 }
                 is Exercise.WordMatchPicture -> {
                     // Ne jamais lire le mot avant que l'enfant le déchiffre !
-                    sayTts("Lis le mot et touche la bonne image.")
+                    sayTts("Lis le mot et touche l'image !")
                 }
                 is Exercise.WordOddOneOut -> {
-                    val names = ex.choiceWordIds.mapNotNull { WordCatalog.byId[it]?.written }.joinToString("… ")
-                    sayTts("Écoute bien : $names. Touche l'image qui ne commence pas par le même son !")
+                    tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
+                    sayTts("Trouve l'intrus !")
                 }
             }
         }
@@ -403,8 +413,8 @@ class Step1SessionViewModel(
             is Exercise.WordBuildSyllables -> WordCatalog.byId[ex.wordId]?.let { sayTts(it.spoken) }
             is Exercise.WordMatchPicture -> sayTts("Lis doucement chaque syllabe.")
             is Exercise.WordOddOneOut -> {
-                val names = ex.choiceWordIds.mapNotNull { WordCatalog.byId[it]?.written }.joinToString("… ")
-                sayTts(names)
+                tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
+                sayTts("Trouve l'intrus !")
             }
         }
     }
@@ -457,8 +467,8 @@ class Step1SessionViewModel(
     private fun speakCelebration(sess: ExerciseSessionState) {
         val countNew = sess.newlyMasteredGraphemes.size
         val msg = when {
-            countNew > 1 -> "Bravo ! Tu as terminé ta séance et gagné $countNew nouvelles clés dorées !"
-            countNew == 1 -> "Bravo ! Tu as terminé ta séance et gagné une nouvelle clé dorée !"
+            countNew > 1 -> "Bravo ! Tu as gagné $countNew nouvelles clés dorées !"
+            countNew == 1 -> "Bravo ! Tu as gagné une nouvelle clé dorée !"
             else -> "Bravo ! Tu as terminé ta séance !"
         }
         speakInstruction(msg)
@@ -470,6 +480,7 @@ class Step1SessionViewModel(
 
     private fun speakSequence(block: suspend SequenceScope.() -> Unit) {
         speechJob?.cancel()
+        highlightedWordIdFlow.value = null
         speechJob = viewModelScope.launch {
             SequenceScope(voice).block()
         }
@@ -478,6 +489,7 @@ class Step1SessionViewModel(
     private fun cancelSpeech() {
         speechJob?.cancel()
         speechJob = null
+        highlightedWordIdFlow.value = null
     }
 
     private fun cancelTimers() {
@@ -489,16 +501,16 @@ class Step1SessionViewModel(
     private class SequenceScope(private val voice: Voice) {
         private var first = true
 
-        private suspend fun pauseBetween() {
+        private suspend fun pauseBetween(ms: Long = 180L) {
             if (!first) {
                 voice.awaitIdle()
-                delay(180L)
+                delay(ms)
             }
             first = false
         }
 
-        suspend fun sayTts(text: String) {
-            pauseBetween()
+        suspend fun sayTts(text: String, pauseMs: Long = 180L) {
+            pauseBetween(pauseMs)
             voice.speakInstruction(text, "s1_tts_${text.hashCode()}")
         }
 
@@ -529,6 +541,21 @@ class Step1SessionViewModel(
                 mode = PlaybackMode.TTS_PLAIN,
                 spokenOverride = syl.spoken,
             )
+        }
+
+        /** Visite guidée : illumine chaque photo brièvement pendant que son nom est prononcé. */
+        suspend fun tourPictures(wordIds: List<String>, onHighlight: (String?) -> Unit) {
+            try {
+                for (wid in wordIds) {
+                    val word = WordCatalog.byId[wid] ?: continue
+                    pauseBetween(150L)
+                    onHighlight(wid)
+                    voice.speakInstruction(word.spoken, "s1_tour_$wid")
+                    voice.awaitIdle()
+                }
+            } finally {
+                onHighlight(null)
+            }
         }
     }
 }
