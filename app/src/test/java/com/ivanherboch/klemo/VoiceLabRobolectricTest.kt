@@ -1,0 +1,213 @@
+package com.ivanherboch.klemo
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.ivanherboch.klemo.feature.VoiceLabContent
+import com.ivanherboch.klemo.feature.VoiceLabState
+import com.ivanherboch.klemo.ui.KlemoTheme
+import com.ivanherboch.klemo.voice.ItemReview
+import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.Verdict
+import com.ivanherboch.klemo.voice.VoiceCatalog
+import com.ivanherboch.klemo.voice.VoiceCategory
+import com.ivanherboch.klemo.voice.VoiceEngineInfo
+import com.ivanherboch.klemo.voice.VoiceSource
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Captures Roborazzi du banc d'écoute voix (téléphone portrait/paysage, grande police, alertes, tablette). */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class VoiceLabRobolectricTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun shotFile(name: String): File {
+        val dir = System.getenv("SHOT_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
+            ?: File("build/screenshots")
+        dir.mkdirs()
+        return File(dir, "$name.png")
+    }
+
+    private fun render(
+        state: VoiceLabState,
+        isTwoPane: Boolean = false,
+        compactHeight: Boolean = false,
+        fontScale: Float = 1.0f,
+    ) {
+        rule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, fontScale)) {
+                KlemoTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        VoiceLabContent(
+                            state = state,
+                            isTwoPane = isTwoPane,
+                            compactHeight = compactHeight,
+                            onPlay = { _, _, _ -> },
+                            onTogglePlayAll = {},
+                            onStop = {},
+                            onSelectCategory = {},
+                            onSelectFilter = {},
+                            onSetVerdict = { _, _ -> },
+                            onToggleEdit = {},
+                            onUpdateSpoken = { _, _ -> },
+                            onUpdateComment = { _, _ -> },
+                            onSetSpeechRate = {},
+                            onRefreshStatus = {},
+                            onInstallVoice = {},
+                            onOpenExport = {},
+                            onAskClear = {},
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private val sampleReviews = mapOf(
+        "son_a" to ItemReview(Verdict.GOOD, lastMode = PlaybackMode.CLIP_ONLY),
+        "son_e_aigu" to ItemReview(Verdict.BAD, comment = "TTS dit é accent aigu", lastMode = PlaybackMode.TTS_PLAIN),
+        "mot_klemo" to ItemReview(Verdict.GOOD, customSpoken = "Clémo", comment = "à valider à l'oreille"),
+    )
+
+    private val readyEngine = VoiceEngineInfo(
+        offlineFrenchAvailable = true,
+        voiceName = "fr-fr-x-frb-local",
+        enginePackage = "com.google.android.tts",
+        offlineFrenchVoicesCount = 2,
+        mediaVolumeZero = false,
+        talkBackActive = false,
+    )
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun phonePortraitSounds() {
+        render(
+            VoiceLabState(
+                selectedCategory = VoiceCategory.SOUND,
+                reviews = sampleReviews,
+                engineInfo = readyEngine,
+                speaking = true,
+                activeItemId = "son_a",
+                lastSource = VoiceSource.CLIP,
+            ),
+        )
+        rule.onRoot().captureRoboImage(shotFile("phone_portrait_sounds"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun phonePortraitAlerts() {
+        render(
+            VoiceLabState(
+                selectedCategory = VoiceCategory.SOUND,
+                reviews = sampleReviews,
+                engineInfo = VoiceEngineInfo(
+                    offlineFrenchAvailable = false,
+                    enginePackage = "com.google.android.tts",
+                    mediaVolumeZero = true,
+                    talkBackActive = true,
+                ),
+            ),
+        )
+        rule.onRoot().captureRoboImage(shotFile("phone_portrait_alerts"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun phonePortraitEditor() {
+        render(
+            VoiceLabState(
+                selectedCategory = VoiceCategory.WORD,
+                reviews = sampleReviews,
+                engineInfo = readyEngine,
+                editingItemId = "mot_klemo",
+            ),
+        )
+        rule.onNodeWithText("Corriger la prononciation").performScrollTo()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage(shotFile("phone_portrait_editor"))
+    }
+
+    @Test
+    @Config(qualifiers = "w760dp-h360dp-land-xxhdpi")
+    fun phoneLandscape() {
+        render(
+            VoiceLabState(
+                selectedCategory = VoiceCategory.SOUND,
+                reviews = sampleReviews,
+                engineInfo = readyEngine,
+            ),
+            isTwoPane = true,
+            compactHeight = true,
+        )
+        rule.onRoot().captureRoboImage(shotFile("phone_landscape"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun phoneLargeFont() {
+        render(
+            VoiceLabState(
+                selectedCategory = VoiceCategory.SOUND,
+                reviews = sampleReviews,
+                engineInfo = VoiceEngineInfo(
+                    offlineFrenchAvailable = false,
+                    mediaVolumeZero = true,
+                ),
+            ),
+            fontScale = 1.6f,
+        )
+        rule.onRoot().captureRoboImage(shotFile("phone_large_font"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun phoneLargeFontCard() {
+        render(
+            VoiceLabState(
+                selectedCategory = VoiceCategory.SOUND,
+                allItems = VoiceCatalog.sounds.take(2),
+                reviews = sampleReviews,
+                engineInfo = readyEngine,
+            ),
+            fontScale = 1.6f,
+        )
+        rule.onNodeWithText("Mauvais").performScrollTo()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage(shotFile("phone_large_font_card"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun tabletLandscape() {
+        render(
+            VoiceLabState(
+                selectedCategory = VoiceCategory.SOUND,
+                reviews = sampleReviews,
+                engineInfo = readyEngine,
+                allItems = VoiceCatalog.all,
+            ),
+            isTwoPane = true,
+            compactHeight = false,
+        )
+        rule.onRoot().captureRoboImage(shotFile("tablet_landscape"))
+    }
+}

@@ -1,0 +1,17 @@
+Clips audio provisoires de l'étape 1 (prototype voix de Klémo)
+================================================================
+
+Les 10 fichiers `app/src/main/res/raw/clip_son_*.wav` sont générés localement par
+`scripts/gen_sound_clips.py` à partir du modèle vocal français open source :
+
+- Modèle : Piper `fr_FR-siwis-medium` (22 050 Hz, mono, 16 bits PCM)
+  https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium
+- Jeu de données d'origine : SIWIS French Speech Synthesis Database
+  https://datashare.is.ed.ac.uk/handle/10283/2353
+- Licence : Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+
+Ces clips servent à comparer la synthèse par phonèmes IPA bruts avec la synthèse
+vocale native Android (TTS texte et SSML/IPA) lors du test d'écoute sur téléphone.
+Ils pourront être conservés, régénérés ou remplacés par des enregistrements humains
+après validation à l'oreille.

@@ -1,0 +1,18 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+captures/
+.cxx/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+
+# Signature : aucune clé ni mot de passe dans le dépôt
+keystore.properties
+*.jks
+*.keystore
