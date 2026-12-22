@@ -41,6 +41,7 @@ data class ChildHomeState(
     val dueGraphemes: Set<String> = emptySet(),
     val space: ChildSpace = ChildSpace.DOORS,
     val openRoom: ThemeId? = null,
+    val openStep: Int? = null,
     val roomIndex: Int = 0,
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
@@ -116,6 +117,7 @@ class ChildHomeViewModel(
             dueGraphemes = due,
             space = n.space,
             openRoom = n.openRoom,
+            openStep = n.openStep,
             roomIndex = n.roomIndex,
             speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
@@ -162,9 +164,18 @@ class ChildHomeViewModel(
             voice.speakInstruction("Cette porte est encore fermée. Gagne les clés de la porte d'avant.", "door_locked_$step")
             return
         }
+        if (step == 1) {
+            nav.value = nav.value.copy(openStep = 1, openRoom = null)
+            return
+        }
         val def = Progression.stepOf(step)
         val special = if (step == 3) " C'est la porte de Klémo !" else ""
-        voice.speakInstruction("Porte $step. ${def.title}.$special", "door_$step")
+        voice.speakInstruction("Porte $step. ${def.title}.$special Ces jeux arrivent bientôt ! Entraîne-toi dans la porte un.", "door_$step")
+    }
+
+    fun closeStep() {
+        nav.value = nav.value.copy(openStep = null)
+        voice.speakInstruction("Voici les six portes des clés.", "step_close")
     }
 
     fun openRoom(theme: ThemeId) {
@@ -226,6 +237,7 @@ class ChildHomeViewModel(
     private data class NavState(
         val space: ChildSpace = ChildSpace.DOORS,
         val openRoom: ThemeId? = null,
+        val openStep: Int? = null,
         val roomIndex: Int = 0,
     )
 }

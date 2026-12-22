@@ -1,3 +1,17 @@
+## Klémo 0.3.0 — Tranche complète jouable de l'étape 1
+
+Première version jouable avec un enfant (étape 5 de la feuille de route) : la **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet final)** est entièrement jouable hors-ligne.
+
+- **Hub de la porte 1** : zéro texte d'interface, trousseau interactif des 9 sons (appuyer sur une lettre joue son clip pur `clip_son_*`, 3 points de progression vers la clé dorée), gros bouton vert de séance guidée avec Léo, et **4 cartes visuelles** (*Lettres*, *Syllabes*, *Mots*, *Révision*).
+- **9 activités progressives (sans chronomètre, sans vies, sans classement)** :
+  - **Lettres** : écouter un son et choisir sa lettre ; trouver l'image qui commence par / contient le son (sans distracteur ambigu) ; tracer la lettre au doigt sur guide script aligné (**avec alternative par simple appui** pour l'accessibilité).
+  - **Syllabes** : **glisser-fusionner** la consonne dans la voyelle (ex. `m → a` → `ma`, avec alternative par simple appui) ; écouter et choisir parmi les 20 syllabes CV de l'étape 1 ; construire une syllabe avec des tuiles.
+  - **Mots** : construire un mot déchiffrable avec ses syllabes ; lire un mot syllabé (**arcs courbes + `e` muet grisé/fin, sans lire le mot à l'avance ni le révéler à TalkBack**) et toucher la bonne photo ; trouver l'intrus sonore parmi 4 images.
+- **Étayage bienveillant en 3 essais** : 1re erreur → réécouter et réessayer ; 2e erreur → moins de choix (ramené à 2 choix ou retrait d'un piège) ; 3e erreur → réponse montrée + exercice replanifié plus tard dans la séance. Une clé déjà gagnée n'est **jamais** reprise.
+- **Progression & célébration** : révision espacée (`SpacedReview` : clé gagnée après 3 jours distincts de réussite), déblocage automatique de la **porte 2** quand les 9 clés sont gagnées, et écran de célébration avec Léo et le trousseau de la séance.
+- **Vérifications** : **50/50 tests réussis** (tests purs JVM du générateur, des tracés et de l'étayage 3 essais, test ViewModel maître/déblocage, et **16 captures Roborazzi** dont 7 nouvelles inspectées visuellement), APK minifié R8 de **3,7 Mo** (35 WAV + 168 WebP, même signature prototype).
+- **À tester avec un enfant / sur téléphone** : le plaisir de jeu et la durée des séances, la prononciation TTS des 20 syllabes CV (`lo → lot`, `mo → mot`, `ro → rot`, `so → seau`, etc.) et des consignes de la porte 1, l'ardoise de tracé tactile et le glisser-fusionner. Les 46 derniers visuels OpenMoji (`Transports`, `Nature`, membres de `Famille`) seront remplacés dès réinitialisation du quota de génération d'images.
+
 ## Klémo 0.2.1 — Nouveaux visuels réalistes type Montessori
 
 Refonte visuelle pour remplacer les pictogrammes abstraits par de **vraies photographies studio isolées sur fond blanc pur** (style cartes Montessori), en attendant les 46 derniers mots après réinitialisation du quota de génération d'images.

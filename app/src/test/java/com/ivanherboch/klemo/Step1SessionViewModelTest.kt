@@ -1,0 +1,165 @@
+package com.ivanherboch.klemo
+
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.Step1Content
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GraphemeProgress
+import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.data.ProfileRepository
+import com.ivanherboch.klemo.data.ProgressRepository
+import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.feature.Step1SessionViewModel
+import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.Voice
+import com.ivanherboch.klemo.voice.VoiceEngineInfo
+import com.ivanherboch.klemo.voice.VoiceItem
+import com.ivanherboch.klemo.voice.VoiceSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+private class S1FakeProfiles : ProfileRepository {
+    val list = MutableStateFlow(listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 1)))
+    override val profiles: Flow<List<ChildProfile>> = list
+    override suspend fun create(name: String, avatarId: String, nowMs: Long): Long = 2L
+    override suspend fun rename(id: Long, name: String, avatarId: String) = Unit
+    override suspend fun setUnlockedStep(id: Long, step: Int) {
+        list.value = list.value.map { if (it.id == id) it.copy(unlockedUpToStep = step) else it }
+    }
+    override suspend fun delete(id: Long) = Unit
+}
+
+private class S1FakeProgress : ProgressRepository {
+    val graphemes = MutableStateFlow<List<GraphemeProgress>>(emptyList())
+    val words = MutableStateFlow<List<WordProgress>>(emptyList())
+    override fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>> =
+        graphemes.map { l -> l.filter { it.profileId == profileId } }
+    override fun observeWords(profileId: Long): Flow<List<WordProgress>> =
+        words.map { l -> l.filter { it.profileId == profileId } }
+    override suspend fun saveGrapheme(progress: GraphemeProgress) {
+        graphemes.value = graphemes.value.filterNot {
+            it.profileId == progress.profileId && it.graphemeId == progress.graphemeId
+        } + progress
+    }
+    override suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long) {
+        words.value = words.value + WordProgress(profileId, wordId, 1, nowMs)
+    }
+}
+
+private class S1FakeSettings : SettingsRepository {
+    private val s = MutableStateFlow(KlemoSettings(activeProfileId = 1L, sessionMinutes = 5))
+    override val settings: Flow<KlemoSettings> = s
+    override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
+    override suspend fun setLetterStyle(style: LetterStyle) { s.value = s.value.copy(letterStyle = style) }
+    override suspend fun setSpeechRate(rate: Float) { s.value = s.value.copy(speechRate = rate) }
+    override suspend fun setSessionMinutes(minutes: Int) { s.value = s.value.copy(sessionMinutes = minutes) }
+    override suspend fun setSoundEffectsEnabled(enabled: Boolean) = Unit
+    override suspend fun setHapticsEnabled(enabled: Boolean) = Unit
+    override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) = Unit
+}
+
+private class S1RecordingVoice : Voice {
+    override val engineInfo: StateFlow<VoiceEngineInfo> =
+        MutableStateFlow(VoiceEngineInfo(offlineFrenchAvailable = true, voiceName = "fr-test")).asStateFlow()
+    override val speaking: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+    override val activeItemId: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
+    override val lastSource: StateFlow<VoiceSource> = MutableStateFlow(VoiceSource.NONE).asStateFlow()
+    override val speechRate: StateFlow<Float> = MutableStateFlow(0.85f).asStateFlow()
+    val plays = mutableListOf<Pair<VoiceItem, PlaybackMode>>()
+    override fun prepare() = Unit
+    override fun refreshStatus() = Unit
+    override fun setSpeechRate(rate: Float) = Unit
+    override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
+        plays.add(item to mode)
+    }
+    override fun stop() = Unit
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class Step1SessionViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before fun setUp() { Dispatchers.setMain(dispatcher) }
+    @After fun tearDown() { Dispatchers.resetMain() }
+
+    @Test
+    fun masteringAll9KeysUnlocksDoor2AndNeverRevokesKey() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+
+        val now = 100L * SpacedReview.DAY_MS
+        // Pré-remplit les 8 premières clés maîtrisées + 's' à 2 jours sur 3
+        Step1Content.graphemeIds.dropLast(1).forEach { gid ->
+            progress.saveGrapheme(
+                GraphemeProgress(
+                    profileId = 1L,
+                    graphemeId = gid,
+                    successDays = 3,
+                    lastSuccessDay = 98L,
+                    masteredAt = 98L * SpacedReview.DAY_MS,
+                    srsStage = 2,
+                    nextReviewAt = 105L * SpacedReview.DAY_MS,
+                    lastReviewedAt = 98L * SpacedReview.DAY_MS,
+                ),
+            )
+        }
+        progress.saveGrapheme(
+            GraphemeProgress(
+                profileId = 1L,
+                graphemeId = "s",
+                successDays = 2,
+                lastSuccessDay = 99L,
+                masteredAt = 0L,
+                srsStage = 1,
+                nextReviewAt = now - 1000L, // due !
+                lastReviewedAt = 99L * SpacedReview.DAY_MS,
+            ),
+        )
+
+        val vm = Step1SessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        vm.startSession(SessionMode.LETTERS)
+        advanceUntilIdle()
+        assertTrue("La voix doit jouer une consigne", voice.plays.isNotEmpty())
+        val first = vm.state.value.session!!.current!!
+        assertEquals(listOf("s"), first.targetGraphemeIds)
+
+        // Réussit l'exercice sur 's' -> 3e jour -> clé gagnée -> porte 2 débloquée !
+        vm.onChoiceSelected("s")
+        advanceUntilIdle()
+        assertEquals(2, profiles.list.value.first().unlockedUpToStep)
+        val savedS = progress.graphemes.value.first { it.graphemeId == "s" }
+        assertTrue("La clé 's' doit être maîtrisée", savedS.masteredAt > 0L)
+
+        // Même si l'enfant fait 3 erreurs plus tard sur une clé acquise, masteredAt reste intact.
+        val kept = SpacedReview.recordNeedsPractice(
+            com.ivanherboch.klemo.content.GraphemeState("s", savedS.successDays, savedS.lastSuccessDay, savedS.masteredAt, savedS.srsStage, savedS.nextReviewAt, savedS.lastReviewedAt),
+            now + SpacedReview.DAY_MS,
+        )
+        assertEquals(savedS.masteredAt, kept.masteredAt)
+        collectJob.cancel()
+    }
+}

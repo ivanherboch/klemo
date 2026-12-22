@@ -32,6 +32,9 @@ import com.ivanherboch.klemo.feature.ParentAreaScreen
 import com.ivanherboch.klemo.feature.ParentGateDialog
 import com.ivanherboch.klemo.feature.ParentViewModel
 import com.ivanherboch.klemo.feature.RoomBookScreen
+import com.ivanherboch.klemo.feature.Step1ExerciseScreen
+import com.ivanherboch.klemo.feature.Step1HubScreen
+import com.ivanherboch.klemo.feature.Step1SessionViewModel
 import com.ivanherboch.klemo.feature.VoiceLabScreen
 import com.ivanherboch.klemo.feature.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.KlemoTheme
@@ -123,6 +126,42 @@ class MainActivity : ComponentActivity() {
                                         onBackupMessage = { parentVm.setBackupMessage(it) },
                                         onCheckUpdates = { parentVm.checkForUpdates() },
                                     )
+                                }
+                                childState.openStep == 1 -> {
+                                    val step1Vm: Step1SessionViewModel = viewModel(factory = KlemoViewModels.Factory)
+                                    val step1State by step1Vm.state.collectAsStateWithLifecycle()
+                                    LaunchedEffect(Unit) {
+                                        step1Vm.openHub()
+                                    }
+                                    val activeSession = step1State.session
+                                    if (activeSession != null) {
+                                        Step1ExerciseScreen(
+                                            state = step1State,
+                                            session = activeSession,
+                                            onExitToHub = { step1Vm.exitSessionToHub() },
+                                            onRepeat = { step1Vm.repeatCurrent() },
+                                            onPlaySound = { step1Vm.playGraphemeSound(it) },
+                                            onPlaySyllable = { step1Vm.playSyllable(it) },
+                                            onPlayWordHint = { step1Vm.playWordHint(it) },
+                                            onChoiceSelected = { step1Vm.onChoiceSelected(it) },
+                                            onTileTapped = { step1Vm.onTileTapped(it) },
+                                            onRemoveSlot = { step1Vm.onRemoveSlot(it) },
+                                            onInteractiveCompleted = { step1Vm.onInteractiveCompleted() },
+                                            onNextExercise = { step1Vm.nextExercise() },
+                                            onReplaySession = { step1Vm.startSession(activeSession.mode) },
+                                        )
+                                    } else {
+                                        Step1HubScreen(
+                                            state = step1State,
+                                            onBack = {
+                                                step1Vm.closeAll()
+                                                childVm.closeStep()
+                                            },
+                                            onRepeat = { step1Vm.repeatCurrent() },
+                                            onPlaySound = { step1Vm.playGraphemeSound(it) },
+                                            onStartMode = { step1Vm.startSession(it) },
+                                        )
+                                    }
                                 }
                                 childState.openRoom != null -> RoomBookScreen(
                                     theme = childState.openRoom!!,

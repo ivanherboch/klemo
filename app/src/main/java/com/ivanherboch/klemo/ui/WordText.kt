@@ -45,6 +45,7 @@ fun SyllableWordDisplay(
     fontSize: TextUnit = 48.sp,
     showArcs: Boolean = true,
     showArticle: Boolean = false,
+    revealToTalkBack: Boolean = true,
 ) {
     val c = LocalKlemo.current
     val family = fontForStyle(style)
@@ -54,9 +55,14 @@ fun SyllableWordDisplay(
     val colorB = c.blue
 
     val spokenDescription = if (showArticle) word.spokenWithArticle else word.spoken
+    val a11yDescription = if (revealToTalkBack) {
+        spokenDescription
+    } else {
+        "Mot à lire : ${word.syllables.size} syllabe${if (word.syllables.size > 1) "s" else ""}"
+    }
 
     FlowRow(
-        modifier = modifier.clearAndSetSemantics { contentDescription = spokenDescription },
+        modifier = modifier.clearAndSetSemantics { contentDescription = a11yDescription },
         horizontalArrangement = Arrangement.Center,
         verticalArrangement = Arrangement.Bottom,
     ) {

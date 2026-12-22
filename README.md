@@ -4,15 +4,13 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.2.1 — Visuels réalistes type Montessori
+## État actuel : v0.3.0 — Tranche complète jouable de l'étape 1
 
-Cette version remplace la majorité des pictogrammes abstraits par des **photographies studio sur fond blanc pur** (style cartes Montessori) sur l'ensemble de l'application :
-- **Identité** : mascotte **Léo le renardeau**, icône adaptative **clé dorée 3D** (sans texte) et deux espaces simples (*Parcours des 6 portes* avec poignées rondes et *Maison des 10 pièces*).
-- **Visuels Montessori (121 / 167)** : **10/10 pièces**, **6/6 avatars photo**, **12 tablettes de couleur en bois**, et **100 %** de `Animaux`, `Maison`, `Nourriture`, `Corps`, `Vêtements`, `École`, `Couleurs`, `Klémo` et `famille` ; 46 mots (`Transports`, `Nature`, membres de `Famille`) restent temporairement en OpenMoji le temps de compléter les 6 dernières planches.
-- **Progression & lexique** : 6 étapes vérifiées d'après le guide Éduscol CP, **150 mots classés en 10 thèmes** + **Klémo** (vérifiés sans homophones), écriture script / majuscules / cursive scolaire (`Playwrite France Moderne`) avec syllabation colorée, arcs courbes et lettres muettes grisées et plus fines.
-- **Voix hors-ligne** : **35 clips audio** provisoires (Piper `fr_FR-siwis-medium`, CC BY 4.0) pour les sons purs, et TTS français hors-ligne (`0,85×`) pour les syllabes et les mots.
-- **Accueil enfant & imagier parlant** : zéro texte d'interface (hormis « Klémo », les prénoms et le contenu d'apprentissage), gros bouton `Réécouter` (≥ 64 dp), compatibilité TalkBack et bandeau volume à zéro.
-- **Données & espace parents** : profils et progression Room v1, sauvegarde/restauration JSON atomique, cadenas **appui long 3 s** + question écrite jamais lue à voix haute, déblocage manuel des étapes 1 à 6, accès au banc d'écoute développeur (`VoiceLab`, 206 éléments) et vérification **manuelle** des mises à jour (seule utilisation de la permission `INTERNET`).
+La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet final)** est entièrement jouable hors-ligne, prête pour un essai avec un enfant :
+- **Hub porte 1 & 9 exercices** : zéro texte d'interface, trousseau interactif des 9 sons, tracé de lettre guidé (glisser ou simple appui), **glisser-fusionner** les syllabes (`m → a`), écoute/choix et construction de syllabes et de mots, lecture anti-divulgation (`un mor se`) et intrus sonore.
+- **Pédagogie bienveillante** : étayage en 3 essais (réessayer → moins de choix → réponse montrée + rappel plus tard), sans chrono ni vies ni classement, révision espacée (`SpacedReview` : clé gagnée après 3 jours, jamais reprise) et déblocage automatique de la porte 2.
+- **Identité & visuels** : mascotte **Léo le renardeau**, icône **clé dorée 3D**, deux espaces (*6 portes* / *10 pièces*), et **121/167 photographies studio type Montessori** (10/10 pièces, 6/6 avatars, 12 tablettes couleur en bois, 7 thèmes complets) ; 46 mots restent temporairement en OpenMoji.
+- **Données & espace parents** : profils Room v1, sauvegarde/restauration JSON atomique, cadenas **3 s** + question écrite jamais lue à voix haute, `VoiceLab` (206 éléments), et vérification **manuelle** des mises à jour.
 
 ## Téléchargement
 
@@ -21,7 +19,7 @@ Cette version remplace la majorité des pictogrammes abstraits par des **photogr
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 37 tests (contenu, Room, sauvegarde, contrastes WCAG AA, Roborazzi)
+./gradlew :app:testDebugUnitTest      # 50 tests (contenu, Step 1, Room, sauvegarde, contrastes, 16 captures)
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

@@ -1,0 +1,534 @@
+package com.ivanherboch.klemo.feature
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.Step1Content
+import com.ivanherboch.klemo.content.Step1Generator
+import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GraphemeProgress
+import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.data.ProfileRepository
+import com.ivanherboch.klemo.data.ProgressRepository
+import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.Voice
+import com.ivanherboch.klemo.voice.VoiceCategory
+import com.ivanherboch.klemo.voice.VoiceItem
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@Immutable
+data class Step1UiState(
+    val activeProfile: ChildProfile? = null,
+    val letterStyle: LetterStyle = LetterStyle.SCRIPT,
+    val sessionMinutes: Int = 7,
+    val graphemeStates: Map<String, GraphemeState> = emptyMap(),
+    val speaking: Boolean = false,
+    val mediaVolumeZero: Boolean = false,
+    val session: ExerciseSessionState? = null,
+    val nowMs: Long = 0L,
+) {
+    val masteredCount: Int
+        get() = Step1Content.graphemeIds.count { gid ->
+            graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
+        }
+
+    val hasDueReview: Boolean
+        get() = Step1Content.graphemeIds.any { gid ->
+            graphemeStates[gid]?.let { SpacedReview.isDue(it, nowMs) } == true
+        }
+}
+
+/**
+ * ViewModel de la tranche complète étape 1 (« Premières clés ») :
+ * - Enchaîne voix TTS (consigne) puis clips audio purs (`clip_son_*`) sans jamais se couper.
+ * - Persiste la révision espacée (`SpacedReview`) sans jamais retirer une clé déjà gagnée.
+ * - Débloque automatiquement la porte 2 dès que les 9 clés de l'étape 1 sont maîtrisées.
+ */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class Step1SessionViewModel(
+    private val profileRepo: ProfileRepository,
+    private val progressRepo: ProgressRepository,
+    private val settingsRepo: SettingsRepository,
+    private val voice: Voice,
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
+) : ViewModel() {
+    private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
+    private var speechJob: Job? = null
+    private var advanceJob: Job? = null
+
+    private val activeProfileFlow = combine(profileRepo.profiles, settingsRepo.settings) { profiles, settings ->
+        (profiles.firstOrNull { it.id == settings.activeProfileId } ?: profiles.firstOrNull()) to settings
+    }
+
+    private val graphemesFlow = activeProfileFlow.flatMapLatest { (active, _) ->
+        if (active == null) flowOf(emptyList()) else progressRepo.observeGraphemes(active.id)
+    }
+
+    val state: StateFlow<Step1UiState> = combine(
+        activeProfileFlow,
+        graphemesFlow,
+        sessionFlow,
+        combine(voice.speaking, voice.engineInfo) { sp, info -> sp to info },
+    ) { (active, settings), gs, session, (speaking, info) ->
+        val map = gs.associate {
+            it.graphemeId to GraphemeState(
+                graphemeId = it.graphemeId,
+                successDays = it.successDays,
+                lastSuccessDay = it.lastSuccessDay,
+                masteredAt = it.masteredAt,
+                srsStage = it.srsStage,
+                nextReviewAt = it.nextReviewAt,
+                lastReviewedAt = it.lastReviewedAt,
+            )
+        }
+        Step1UiState(
+            activeProfile = active,
+            letterStyle = settings.letterStyle,
+            sessionMinutes = settings.sessionMinutes,
+            graphemeStates = map,
+            speaking = speaking,
+            mediaVolumeZero = info.mediaVolumeZero,
+            session = session,
+            nowMs = clockMs(),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Step1UiState())
+
+    fun openHub() {
+        cancelTimers()
+        sessionFlow.value = null
+        speakInstruction("Voici les neuf premières clés ! Touche une lettre pour l'écouter, ou appuie sur lecture pour jouer.")
+    }
+
+    fun startSession(mode: SessionMode) {
+        cancelTimers()
+        val s = state.value
+        val now = clockMs()
+        val exercises = Step1Generator.buildSession(mode, s.sessionMinutes, s.graphemeStates, now)
+        if (exercises.isEmpty()) return
+        val started = SessionEngine.start(mode, exercises)
+        sessionFlow.value = started
+        promptExercise(started.current)
+    }
+
+    fun exitSessionToHub() {
+        cancelTimers()
+        sessionFlow.value = null
+        speakInstruction("Tu es revenu aux premières clés.")
+    }
+
+    fun closeAll() {
+        cancelTimers()
+        sessionFlow.value = null
+        voice.stop()
+    }
+
+    fun repeatCurrent() {
+        val sess = sessionFlow.value
+        if (sess == null) {
+            speakInstruction("Voici la porte un. Touche le bouton vert pour jouer, ou une lettre pour écouter son son.")
+        } else if (sess.finished) {
+            speakCelebration(sess)
+        } else {
+            promptExercise(sess.current)
+        }
+    }
+
+    fun playGraphemeSound(gid: String) {
+        val def = Progression.graphemeById[gid] ?: return
+        cancelSpeech()
+        voice.play(
+            VoiceItem(
+                id = "s1_sound_$gid",
+                category = VoiceCategory.SOUND,
+                written = def.display,
+                spoken = def.display,
+                clipKey = def.soundId,
+            ),
+            mode = PlaybackMode.CLIP_ONLY,
+        )
+    }
+
+    fun playSyllable(syl: SyllableOption) {
+        cancelSpeech()
+        voice.play(
+            VoiceItem(
+                id = "s1_syl_${syl.written}",
+                category = VoiceCategory.SYLLABLE,
+                written = syl.written,
+                spoken = syl.spoken,
+            ),
+            mode = PlaybackMode.TTS_PLAIN,
+            spokenOverride = syl.spoken,
+        )
+    }
+
+    fun playWordHint(wordId: String) {
+        val w = WordCatalog.byId[wordId] ?: return
+        cancelSpeech()
+        voice.play(
+            VoiceItem(
+                id = "s1_word_${w.id}",
+                category = VoiceCategory.WORD,
+                written = w.written,
+                spoken = w.spokenWithArticle,
+            ),
+            mode = PlaybackMode.TTS_PLAIN,
+            spokenOverride = w.spokenWithArticle,
+        )
+    }
+
+    fun onChoiceSelected(choiceId: String) {
+        val cur = sessionFlow.value ?: return
+        val ex = cur.current ?: return
+        val res = SessionEngine.submitChoice(cur, choiceId)
+        sessionFlow.value = res.state
+        handleAttemptResult(ex, res.solved, res.recordSuccess, res.needsPractice, res.feedback)
+    }
+
+    fun onTileTapped(tile: String) {
+        val cur = sessionFlow.value ?: return
+        val ex = cur.current ?: return
+        val res = SessionEngine.tapBuildTile(cur, tile)
+        sessionFlow.value = res.state
+        if (res.feedback == FeedbackKind.NONE) {
+            // Petit retour sonore immédiat sur la lettre ou syllabe posée
+            val syl = Step1Content.syllableByWritten[tile.lowercase()]
+            if (syl != null) playSyllable(syl) else playGraphemeSound(tile.lowercase())
+            return
+        }
+        handleAttemptResult(ex, res.solved, res.recordSuccess, res.needsPractice, res.feedback)
+    }
+
+    fun onRemoveSlot(slotIndex: Int) {
+        val cur = sessionFlow.value ?: return
+        sessionFlow.value = SessionEngine.removeBuildSlot(cur, slotIndex)
+    }
+
+    fun onInteractiveCompleted() {
+        val cur = sessionFlow.value ?: return
+        val ex = cur.current ?: return
+        val res = SessionEngine.completeInteractive(cur)
+        sessionFlow.value = res.state
+        handleAttemptResult(ex, res.solved, res.recordSuccess, res.needsPractice, res.feedback)
+    }
+
+    fun nextExercise() {
+        advanceJob?.cancel()
+        val cur = sessionFlow.value ?: return
+        val next = SessionEngine.advance(cur)
+        sessionFlow.value = next
+        if (next.finished) {
+            speakCelebration(next)
+        } else {
+            promptExercise(next.current)
+        }
+    }
+
+    private fun handleAttemptResult(
+        ex: Exercise,
+        solved: Boolean,
+        recordSuccess: Boolean,
+        needsPractice: Boolean,
+        feedback: FeedbackKind,
+    ) {
+        val profile = state.value.activeProfile
+        val now = clockMs()
+        val epochDay = now / SpacedReview.DAY_MS
+
+        if (recordSuccess && profile != null) {
+            viewModelScope.launch {
+                val newlyMastered = mutableSetOf<String>()
+                for (gid in ex.targetGraphemeIds.distinct()) {
+                    val old = state.value.graphemeStates[gid] ?: GraphemeState(gid)
+                    val next = SpacedReview.recordSuccess(old, now, epochDay)
+                    progressRepo.saveGrapheme(
+                        GraphemeProgress(
+                            profileId = profile.id,
+                            graphemeId = gid,
+                            successDays = next.successDays,
+                            lastSuccessDay = next.lastSuccessDay,
+                            masteredAt = next.masteredAt,
+                            srsStage = next.srsStage,
+                            nextReviewAt = next.nextReviewAt,
+                            lastReviewedAt = next.lastReviewedAt,
+                        ),
+                    )
+                    if (old.masteredAt == 0L && next.masteredAt > 0L) {
+                        newlyMastered.add(gid)
+                    }
+                }
+                if (newlyMastered.isNotEmpty()) {
+                    sessionFlow.value = sessionFlow.value?.let { SessionEngine.markNewlyMastered(it, newlyMastered) }
+                }
+                ex.targetWordId?.let { wid ->
+                    progressRepo.markWordRead(profile.id, wid, now)
+                }
+                // Si les 9 clés de l'étape 1 sont toutes gagnées, on débloque la porte 2 automatiquement !
+                val allMastered = Step1Content.graphemeIds.all { gid ->
+                    gid in newlyMastered || state.value.graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
+                }
+                if (allMastered && profile.unlockedUpToStep < 2) {
+                    profileRepo.setUnlockedStep(profile.id, 2)
+                }
+            }
+        } else if (needsPractice && profile != null) {
+            viewModelScope.launch {
+                for (gid in ex.targetGraphemeIds.distinct()) {
+                    val old = state.value.graphemeStates[gid] ?: GraphemeState(gid)
+                    val next = SpacedReview.recordNeedsPractice(old, now)
+                    progressRepo.saveGrapheme(
+                        GraphemeProgress(
+                            profileId = profile.id,
+                            graphemeId = gid,
+                            successDays = next.successDays,
+                            lastSuccessDay = next.lastSuccessDay,
+                            masteredAt = next.masteredAt, // une clé gagnée n'est jamais reprise !
+                            srsStage = next.srsStage,
+                            nextReviewAt = next.nextReviewAt,
+                            lastReviewedAt = next.lastReviewedAt,
+                        ),
+                    )
+                }
+            }
+        }
+
+        when (feedback) {
+            FeedbackKind.CORRECT -> {
+                speakAfterCorrect(ex)
+                if (solved) {
+                    advanceJob?.cancel()
+                    advanceJob = viewModelScope.launch {
+                        delay(1_400L)
+                        nextExercise()
+                    }
+                }
+            }
+            FeedbackKind.TRY_AGAIN -> {
+                speakSequence {
+                    sayTts("Essaie encore ! Écoute bien.")
+                    playExerciseCueOnly(ex)
+                }
+            }
+            FeedbackKind.FEWER_CHOICES -> {
+                speakSequence {
+                    sayTts("Regarde, j'enlève un piège. Réessaie !")
+                    playExerciseCueOnly(ex)
+                }
+            }
+            FeedbackKind.SHOW_ANSWER -> {
+                speakSequence {
+                    sayTts("Regarde la bonne réponse. On la refera un peu plus tard !")
+                    playAnswerReveal(ex)
+                }
+            }
+            FeedbackKind.NONE -> Unit
+        }
+    }
+
+    private fun promptExercise(ex: Exercise?) {
+        if (ex == null) return
+        speakSequence {
+            when (ex) {
+                is Exercise.LetterListenChoose -> {
+                    sayTts("Touche la lettre qui fait le son")
+                    sayClip(ex.graphemeId)
+                }
+                is Exercise.LetterPictureMatch -> {
+                    if (ex.isInitial) sayTts("Trouve l'image qui commence par")
+                    else sayTts("Trouve l'image où tu entends")
+                    sayClip(ex.graphemeId)
+                }
+                is Exercise.LetterTrace -> {
+                    sayTts("Trace la lettre avec ton doigt pour le son")
+                    sayClip(ex.graphemeId)
+                }
+                is Exercise.SyllableSlideBlend -> {
+                    sayTts("Fais glisser la lettre pour former la syllabe.")
+                    sayClip(ex.syllable.consonantId)
+                    sayClip(ex.syllable.vowelId)
+                }
+                is Exercise.SyllableListenChoose -> {
+                    sayTts("Touche la syllabe")
+                    saySyllable(ex.target)
+                }
+                is Exercise.SyllableBuild -> {
+                    sayTts("Construis la syllabe")
+                    saySyllable(ex.target)
+                }
+                is Exercise.WordBuildSyllables -> {
+                    val w = WordCatalog.byId[ex.wordId]
+                    sayTts("Construis le mot")
+                    if (w != null) sayTts(w.spoken)
+                }
+                is Exercise.WordMatchPicture -> {
+                    // Ne jamais lire le mot avant que l'enfant le déchiffre !
+                    sayTts("Lis le mot et touche la bonne image.")
+                }
+                is Exercise.WordOddOneOut -> {
+                    val names = ex.choiceWordIds.mapNotNull { WordCatalog.byId[it]?.written }.joinToString("… ")
+                    sayTts("Écoute bien : $names. Touche l'image qui ne commence pas par le même son !")
+                }
+            }
+        }
+    }
+
+    private suspend fun SequenceScope.playExerciseCueOnly(ex: Exercise) {
+        when (ex) {
+            is Exercise.LetterListenChoose -> sayClip(ex.graphemeId)
+            is Exercise.LetterPictureMatch -> sayClip(ex.graphemeId)
+            is Exercise.LetterTrace -> sayClip(ex.graphemeId)
+            is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)
+            is Exercise.SyllableListenChoose -> saySyllable(ex.target)
+            is Exercise.SyllableBuild -> saySyllable(ex.target)
+            is Exercise.WordBuildSyllables -> WordCatalog.byId[ex.wordId]?.let { sayTts(it.spoken) }
+            is Exercise.WordMatchPicture -> sayTts("Lis doucement chaque syllabe.")
+            is Exercise.WordOddOneOut -> {
+                val names = ex.choiceWordIds.mapNotNull { WordCatalog.byId[it]?.written }.joinToString("… ")
+                sayTts(names)
+            }
+        }
+    }
+
+    private suspend fun SequenceScope.playAnswerReveal(ex: Exercise) {
+        when (ex) {
+            is Exercise.LetterListenChoose -> sayClip(ex.graphemeId)
+            is Exercise.LetterPictureMatch -> WordCatalog.byId[ex.correctWordId]?.let { sayTts(it.spokenWithArticle) }
+            is Exercise.SyllableListenChoose -> saySyllable(ex.target)
+            is Exercise.SyllableBuild -> saySyllable(ex.target)
+            is Exercise.WordBuildSyllables -> WordCatalog.byId[ex.wordId]?.let { sayTts(it.spokenWithArticle) }
+            is Exercise.WordMatchPicture -> WordCatalog.byId[ex.wordId]?.let { sayTts(it.spokenWithArticle) }
+            is Exercise.WordOddOneOut -> WordCatalog.byId[ex.oddWordId]?.let { sayTts(it.spokenWithArticle) }
+            else -> Unit
+        }
+    }
+
+    private fun speakAfterCorrect(ex: Exercise) {
+        speakSequence {
+            when (ex) {
+                is Exercise.SyllableSlideBlend -> {
+                    saySyllable(ex.syllable)
+                    sayTts("Bravo !")
+                }
+                is Exercise.WordMatchPicture -> {
+                    val w = WordCatalog.byId[ex.wordId]
+                    sayTts("Bravo !")
+                    if (w != null) sayTts(w.spokenWithArticle)
+                }
+                is Exercise.WordBuildSyllables -> {
+                    val w = WordCatalog.byId[ex.wordId]
+                    sayTts("Bravo !")
+                    if (w != null) sayTts(w.spokenWithArticle)
+                }
+                is Exercise.LetterPictureMatch -> {
+                    val w = WordCatalog.byId[ex.correctWordId]
+                    sayTts("Bravo !")
+                    if (w != null) sayTts(w.spokenWithArticle)
+                }
+                is Exercise.WordOddOneOut -> {
+                    val w = WordCatalog.byId[ex.oddWordId]
+                    sayTts("Bravo !")
+                    if (w != null) sayTts(w.spokenWithArticle)
+                }
+                else -> sayTts("Bravo !")
+            }
+        }
+    }
+
+    private fun speakCelebration(sess: ExerciseSessionState) {
+        val countNew = sess.newlyMasteredGraphemes.size
+        val msg = when {
+            countNew > 1 -> "Bravo ! Tu as terminé ta séance et gagné $countNew nouvelles clés dorées !"
+            countNew == 1 -> "Bravo ! Tu as terminé ta séance et gagné une nouvelle clé dorée !"
+            else -> "Bravo ! Tu as terminé ta séance !"
+        }
+        speakInstruction(msg)
+    }
+
+    private fun speakInstruction(text: String) {
+        speakSequence { sayTts(text) }
+    }
+
+    private fun speakSequence(block: suspend SequenceScope.() -> Unit) {
+        speechJob?.cancel()
+        speechJob = viewModelScope.launch {
+            SequenceScope(voice).block()
+        }
+    }
+
+    private fun cancelSpeech() {
+        speechJob?.cancel()
+        speechJob = null
+    }
+
+    private fun cancelTimers() {
+        cancelSpeech()
+        advanceJob?.cancel()
+        advanceJob = null
+    }
+
+    private class SequenceScope(private val voice: Voice) {
+        private var first = true
+
+        private suspend fun pauseBetween() {
+            if (!first) {
+                voice.awaitIdle()
+                delay(180L)
+            }
+            first = false
+        }
+
+        suspend fun sayTts(text: String) {
+            pauseBetween()
+            voice.speakInstruction(text, "s1_tts_${text.hashCode()}")
+        }
+
+        suspend fun sayClip(graphemeId: String) {
+            val def = Progression.graphemeById[graphemeId] ?: return
+            pauseBetween()
+            voice.play(
+                VoiceItem(
+                    id = "s1_clip_$graphemeId",
+                    category = VoiceCategory.SOUND,
+                    written = def.display,
+                    spoken = def.display,
+                    clipKey = def.soundId,
+                ),
+                mode = PlaybackMode.CLIP_ONLY,
+            )
+        }
+
+        suspend fun saySyllable(syl: SyllableOption) {
+            pauseBetween()
+            voice.play(
+                VoiceItem(
+                    id = "s1_syl_${syl.written}",
+                    category = VoiceCategory.SYLLABLE,
+                    written = syl.written,
+                    spoken = syl.spoken,
+                ),
+                mode = PlaybackMode.TTS_PLAIN,
+                spokenOverride = syl.spoken,
+            )
+        }
+    }
+}
