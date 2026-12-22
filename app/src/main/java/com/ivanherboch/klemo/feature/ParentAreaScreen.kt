@@ -48,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -284,7 +286,16 @@ fun ParentAreaContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AVATAR_RES[p.avatarId]?.let { res ->
-                        Image(painterResource(res), contentDescription = null, modifier = Modifier.size(38.dp).clip(CircleShape))
+                        Image(
+                            painterResource(res),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .border(1.5.dp, c.outline, CircleShape),
+                        )
                     }
                     Column(Modifier.weight(1f)) {
                         Text(p.name, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -446,7 +457,7 @@ fun ParentAreaContent(
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                "Licences :\n• Fredoka & Playwrite France Moderne (SIL OFL 1.1)\n• OpenMoji (CC BY-SA 4.0 — openmoji.org)\n• Voix provisoires : Piper SIWIS (CC BY 4.0)\n• Icônes Material (Apache 2.0)",
+                "Licences :\n• Fredoka & Playwrite France Moderne (SIL OFL 1.1)\n• Imagier réaliste & mascotte Léo : visuels originaux Klémo\n• OpenMoji (CC BY-SA 4.0 — openmoji.org, transitoire sur 46 mots)\n• Voix provisoires : Piper SIWIS (CC BY 4.0)\n• Icônes Material (Apache 2.0)",
                 color = c.muted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -525,17 +536,21 @@ private fun ProfileEditorSheet(
                     Modifier
                         .size(58.dp)
                         .clip(CircleShape)
-                        .background(if (isSelected) c.goldRole.fill.copy(alpha = 0.25f) else c.surfaceSubtle)
+                        .background(Color.White)
                         .border(if (isSelected) 4.dp else 2.dp, if (isSelected) c.select else c.outline, CircleShape)
                         .clickable(role = Role.RadioButton) { avatarId = id }
                         .semantics {
                             selected = isSelected
                             contentDescription = id.removePrefix("avatar_").replaceFirstChar { it.uppercase() }
-                        }
-                        .padding(6.dp),
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(painterResource(res), contentDescription = null, modifier = Modifier.fillMaxSize())
+                    Image(
+                        painterResource(res),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }

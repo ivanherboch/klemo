@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -205,7 +206,12 @@ private fun ChildTopBar(
                     Image(
                         painterResource(res),
                         contentDescription = p.name,
-                        modifier = Modifier.size(34.dp).clip(CircleShape).background(c.bg).padding(3.dp),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .border(1.5.dp, c.outline, CircleShape),
                     )
                     Spacer(Modifier.width(6.dp))
                 }
@@ -497,6 +503,15 @@ private fun DoorCard(
                 Text("$keysEarned/$keysTotal", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
+        // Poignée ronde pour que chaque carte se lise clairement comme une porte
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 6.dp)
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(if (unlocked) Color(0xFFFDE047) else Color(0xFF9CC9F0)),
+        )
     }
 }
 
@@ -538,14 +553,15 @@ private fun HouseSpace(
                         .weight(1f)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(KlemoRadius.L))
-                        .background(rc.bg),
+                        .background(Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (pic != null) {
                         Image(
                             painterResource(pic),
                             contentDescription = null,
-                            modifier = Modifier.fillMaxSize(0.76f),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(0.92f),
                         )
                     }
                 }

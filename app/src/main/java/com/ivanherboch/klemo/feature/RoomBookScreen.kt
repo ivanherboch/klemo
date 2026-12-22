@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +56,7 @@ import com.ivanherboch.klemo.ui.icons.VpnKey
 
 /**
  * Imagier parlant d'une pièce : une seule carte à la fois (zéro défilement),
- * image OpenMoji + article + mot syllabé (arcs + lettres muettes grisées/fines),
+ * carte photo réaliste type Montessori + article + mot syllabé (arcs + lettres muettes grisées/fines),
  * badge clé dorée si déchiffrable au niveau actuel du profil.
  */
 @Composable
@@ -150,11 +152,16 @@ fun RoomBookScreen(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(KlemoRadius.L)).background(rc.bg),
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(KlemoRadius.L)).background(Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (picRes != null) {
-                        Image(painterResource(picRes), contentDescription = null, modifier = Modifier.fillMaxSize(0.82f))
+                        Image(
+                            painterResource(picRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(0.92f),
+                        )
                     }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -187,11 +194,16 @@ fun RoomBookScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(KlemoRadius.L))
-                        .background(rc.bg),
+                        .background(Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (picRes != null) {
-                        Image(painterResource(picRes), contentDescription = null, modifier = Modifier.fillMaxSize(0.80f))
+                        Image(
+                            painterResource(picRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(0.92f),
+                        )
                     }
                 }
                 Box(Modifier.padding(top = 18.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {

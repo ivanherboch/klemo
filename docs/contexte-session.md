@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle** : `0.2.0` (`versionCode = 2`), publiée en release GitHub `v0.2.0`.
+- **Version actuelle** : `0.2.1` (`versionCode = 3`), publiée en release GitHub `v0.2.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -90,10 +90,15 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Common.kt`, `Sheets.kt`, `Feedback.kt`, `icons/KlemoIcons.kt` (16 icônes Material vérifiées).
 
 ### Ressources et scripts
+- `scripts/slice_montessori_sheet.py` — découpe une planche 3×3 de photographies studio Montessori
+  sur fond blanc pur en WebP 320×320 (suppression de bordures grises, BFS blanc pur, planche de QA).
+  Mode `--check-all` pour auditer les 167 images de `PictureResources.kt`.
+- `scripts/gen_color_tablets.py` — génère les 12 tablettes de couleur en bois Montessori (`320×320` WebP)
+  avec poignées en hêtre veiné, ombres studio douces, or métallisé et blanc satiné bien lisible.
 - `scripts/gen_sound_clips.py` — génère les 35 clips WAV (22 050 Hz, mono 16 bits PCM, -3 dBFS) via
   Piper `fr_FR-siwis-medium` (CC BY 4.0). Voir `art/audio/CREDITS.txt`.
-- `scripts/fetch_pictures.py` — télécharge OpenMoji (CC BY-SA 4.0), génère 12 pastilles de couleur et
-  6 objets dessinés → 167 WebP 256×256. Voir `art/pictures/CREDITS.txt`.
+- `scripts/fetch_pictures.py` — ancien script OpenMoji conservé uniquement tant que 46 mots restent
+  transitoires (`Transports`, `Nature`, membres de `Famille`). Voir `art/pictures/CREDITS.txt`.
 - `scripts/prepare_mascot.py` — détourage BFS + suppression de halo de `art/leo_reference.jpg` →
   `app/src/main/res/drawable-nodpi/leo_mascot.webp` (384×384 transparent).
 - `art/fonts/Fredoka-OFL.txt`, `art/fonts/PlaywriteFRModerne-OFL.txt`.
@@ -103,8 +108,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 ## 4. Signature, compilation, tests et releases
 
 - **Signature prototype** : clé RSA-4096 temporaire hors dépôt (référencée par `keystore.properties`,
-  ignoré par `.gitignore`, même empreinte SHA-256 que `v0.1.0`). Ne jamais versionner de `.jks`,
-  `.keystore`, `keystore.properties` ou `local.properties`.
+  ignoré par `.gitignore`, même empreinte SHA-256 que `v0.1.0`/`v0.2.0`). Ne jamais versionner de
+  `.jks`, `.keystore`, `keystore.properties` ou `local.properties`.
 - **Passage à la clé définitive** : ajouter ces 4 secrets dans GitHub Actions (*Settings → Secrets and
   variables → Actions*) et pousser un tag `vX.Y.Z` :
   - `KLEMO_KEYSTORE_BASE64` (contenu du `.jks` encodé en base64 sur une ligne)
@@ -117,7 +122,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 Commandes :
 ```bash
 ./gradlew --no-daemon :app:testDebugUnitTest   # 37 tests (contenu, Room, backup, contrastes, Roborazzi)
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (3,5 Mo, 35 WAV + 168 WebP)
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (3,6 Mo, 35 WAV + 168 WebP)
 ```
 
 Release :
@@ -128,11 +133,22 @@ Release :
 
 ---
 
-## 5. Points à vérifier par l'auteur après v0.2.0
+## 5. Suite immédiate et points à vérifier après v0.2.1
 
-1. Écouter les **35 clips Piper** sur téléphone et préciser lesquels (y compris parmi ceux de `v0.1.0`)
+1. **Valider la refonte photo Montessori (`121/167`)** sur téléphone : les 10 pièces, les 6 avatars,
+   les 12 tablettes couleur, les 7 thèmes complets (`Animaux`, `Maison`, `Nourriture`, `Corps`,
+   `Vêtements`, `École`, `Couleurs`), `Klémo`, `famille` et les poignées rondes sur les 6 portes.
+2. **Terminer les 46 mots restants (6 planches après réinitialisation du quota `generate_image`)** :
+   - **Transports (17)** : `rue`, `rame`, `roue`, `velo`, `moto`, `bus`, `bateau`, `voiture`,
+     `avion`, `camion`, `fusee`, `casque`, `luge`, `train`, `taxi`, `wagon`, `kayak`.
+   - **Nature (16)** : `iris`, `ile`, `mare`, `lune`, `foret`, `sapin`, `etoile`, `tempete`,
+     `vague`, `neige`, `rocher`, `montagne`, `soleil`, `feuille`, `herbe`, `foin`.
+   - **Famille (13)** : `ami`, `mamie`, `papa`, `papi`, `bebe`, `frere`, `maman`, `tante`,
+     `oncle`, `roi`, `soeur`, `garcon`, `fille`.
+   - Retouche optionnelle : `pic_cou` (légère trace rosée sur le cou) ; puis retirer
+     `art/pictures/OpenMoji-LICENSE.txt`, `scripts/fetch_pictures.py` et la mention OpenMoji.
+3. Écouter les **35 clips Piper** sur téléphone et préciser lesquels (y compris parmi ceux de `v0.1.0`)
    doivent être réenregistrés à la voix humaine.
-2. Vérifier le rendu de **Léo**, de la **clé dorée 3D** sur le lanceur et des **deux espaces**.
-3. Tester les **10 pièces** (imagier parlant, syllabation `un mor se`, badge clé dorée) et le **style cursive**.
 4. Tester le **cadenas parental 3 s**, la **sauvegarde/restauration JSON**, **TalkBack** et le **volume à zéro**.
-5. Optionnel : configurer les 4 secrets GitHub Actions pour basculer vers la clé de signature définitive.
+5. Passer à l'**étape 5** (tranche complète jouable de l'étape 1) une fois les visuels validés.
+

@@ -1,3 +1,16 @@
+## Klémo 0.2.1 — Nouveaux visuels réalistes type Montessori
+
+Refonte visuelle pour remplacer les pictogrammes abstraits par de **vraies photographies studio isolées sur fond blanc pur** (style cartes Montessori), en attendant les 46 derniers mots après réinitialisation du quota de génération d'images.
+
+- **121 / 167 visuels remplacés en qualité studio unifiée** :
+  - **10 / 10 pièces** de la Maison (chiot & chaton, maison, fruits, enfant souriant, vêtements, cartable & livre, voiture & avion, arbre, famille, éventail de crayons de couleur).
+  - **6 / 6 avatars** d'enfant (portraits photo de bébés renard, chat, lapin, ours, panda, koala) recadrés en médaillons ronds.
+  - **12 / 12 couleurs** en **tablettes de couleur en bois type Montessori** (poignées en hêtre veiné, ombres portées douces, panneau or métallisé et blanc satiné bien lisible).
+  - **100 % des mots** de 7 thèmes (`Animaux`, `Maison`, `Nourriture`, `Corps`, `Vêtements`, `École`, `Couleurs`) + **`Klémo`** (clé dorée 3D) et **`famille`** — dont le vrai morse (`un mor se`).
+- **Cartes et portes affinées** : fond **blanc pur** à l'intérieur des cartes (contour pastel et pastille conservés), cadrage photo `ContentScale.Fit` (92 %), médaillons d'avatars `ContentScale.Crop` et **poignée ronde** ajoutée sur chacune des 6 portes.
+- **46 mots transitoires restants** : `Transports` (17), `Nature` (16) et membres de `Famille` (13) conservent temporairement leur illustration OpenMoji plutôt que de mélanger des photos disparates ; ils seront remplacés dès réinitialisation du quota de génération d'images (~4 h).
+- **Vérifications** : toutes les planches de découpe (12 planches + tablettes couleur) inspectées visuellement sans texte ni artefact, **37/37 tests réussis**, 5 captures d'écrans applicatifs revérifiées (`child_home_house_phone`, `child_home_tablet`, `room_book_phone`, `child_home_doors_phone`, `parent_area_phone`), APK minifié R8 de **3,6 Mo** (35 WAV + 168 WebP, même signature prototype que `v0.1.0`/`v0.2.0`).
+
 ## Klémo 0.2.0 — Squelette, Léo et espace parents
 
 Deuxième version de travail (étapes 2, 3 et 4 de la feuille de route) posant le squelette complet de l'application avant la tranche jouable de l'étape 1.
