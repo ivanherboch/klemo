@@ -86,6 +86,11 @@ interface Voice {
     /** Interrompt immédiatement toute lecture en cours (clip, TTS ou attente TalkBack). */
     fun stop()
 
+    /** Lit une consigne ou un mot libre par synthèse vocale hors-ligne (sans clip). */
+    fun speakInstruction(text: String, id: String = "instruction") {
+        play(VoiceItem(id = id, category = VoiceCategory.WORD, written = text, spoken = text), PlaybackMode.TTS_PLAIN, text)
+    }
+
     /** Attend la fin de la lecture en cours (au plus 15 secondes par sécurité). */
     suspend fun awaitIdle() {
         withTimeoutOrNull(15_000) { speaking.first { !it } }

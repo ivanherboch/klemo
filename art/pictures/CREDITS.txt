@@ -1,0 +1,13 @@
+Illustrations de l'imagier, des pièces et des avatars de Klémo
+================================================================
+
+1. Illustrations OpenMoji :
+   - Source : https://openmoji.org/ (https://github.com/hfg-gmuend/openmoji)
+   - Licence : Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+   - Voir le fichier `OpenMoji-LICENSE.txt` dans ce dossier.
+
+2. Pastilles de couleurs et 6 objets simples (table, sol, bonnet, ceinture, rame, farine) :
+   - Générés localement par `scripts/fetch_pictures.py` (style assorti à Klémo et OpenMoji).
+
+3. Mascotte Léo le renardeau (`leo_mascot.webp`) :
+   - Illustration originale de Klémo, détourée par `scripts/prepare_mascot.py`.

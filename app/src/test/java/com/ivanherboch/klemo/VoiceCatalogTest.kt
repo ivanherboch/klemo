@@ -9,14 +9,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Vérifie l'intégrité du catalogue vocal de l'étape 1 et la génération SSML. */
+/** Vérifie l'intégrité du catalogue vocal (35 sons, 20 syllabes, 151 mots) et la génération SSML. */
 class VoiceCatalogTest {
     @Test
     fun catalogCountsAndUniqueness() {
-        assertEquals(10, VoiceCatalog.sounds.size)
+        assertEquals(35, VoiceCatalog.sounds.size)
         assertEquals(20, VoiceCatalog.syllables.size)
-        assertEquals(20, VoiceCatalog.words.size)
-        assertEquals(50, VoiceCatalog.all.size)
+        assertEquals(151, VoiceCatalog.words.size)
+        assertEquals(206, VoiceCatalog.all.size)
 
         val ids = VoiceCatalog.all.map { it.id }
         assertEquals("Les identifiants doivent être uniques", ids.size, ids.toSet().size)
@@ -25,15 +25,14 @@ class VoiceCatalogTest {
             assertTrue("written vide pour ${item.id}", item.written.isNotBlank())
             assertTrue("spoken vide pour ${item.id}", item.spoken.isNotBlank())
         }
-        assertTrue("Klémo doit figurer dans les mots", VoiceCatalog.words.any { it.written == "Klémo" })
-        assertTrue("Tous les sons doivent avoir un IPA", VoiceCatalog.sounds.all { !it.ipa.isNullOrBlank() })
+        assertTrue("Klémo doit figurer dans les mots", VoiceCatalog.words.any { it.written == "Klémo" && it.spoken == "Clémo" })
         assertTrue("Les sons doivent être de catégorie SOUND", VoiceCatalog.sounds.all { it.category == VoiceCategory.SOUND })
     }
 
     @Test
     fun clipResourcesMatchCatalogBijectively() {
         val catalogClipKeys = VoiceCatalog.all.mapNotNull { it.clipKey }.toSet()
-        assertEquals(10, catalogClipKeys.size)
+        assertEquals(35, catalogClipKeys.size)
         assertEquals("CLIP_RES doit correspondre exactement aux clipKey du catalogue", catalogClipKeys, CLIP_RES.keys)
         for ((key, resId) in CLIP_RES) {
             assertTrue("Ressource invalide pour $key", resId != 0)

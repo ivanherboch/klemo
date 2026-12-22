@@ -51,6 +51,16 @@ val Icons.Rounded.DeleteOutline: ImageVector
         )
     }.also { _rounded_DeleteOutline = it }
 
+private var _rounded_DoorFront: ImageVector? = null
+
+val Icons.Rounded.DoorFront: ImageVector
+    get() = _rounded_DoorFront ?: materialIcon(name = "Rounded.DoorFront", autoMirror = false) {
+        addPath(
+            addPathNodes("M20,19 h-1 V5 c0,-1.1 -0.9,-2 -2,-2 H7 C5.9,3 5,3.9 5,5 v14 H4 c-0.55,0 -1,0.45 -1,1 c0,0.55 0.45,1 1,1 h16 c0.55,0 1,-0.45 1,-1 C21,19.45 20.55,19 20,19 Z M14,13 c-0.55,0 -1,-0.45 -1,-1 c0,-0.55 0.45,-1 1,-1 s1,0.45 1,1 C15,12.55 14.55,13 14,13 Z"),
+            pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
+        )
+    }.also { _rounded_DoorFront = it }
+
 private var _rounded_Download: ImageVector? = null
 
 val Icons.Rounded.Download: ImageVector
@@ -119,6 +129,16 @@ val Icons.Rounded.Stop: ImageVector
         )
     }.also { _rounded_Stop = it }
 
+private var _rounded_SystemUpdate: ImageVector? = null
+
+val Icons.Rounded.SystemUpdate: ImageVector
+    get() = _rounded_SystemUpdate ?: materialIcon(name = "Rounded.SystemUpdate", autoMirror = false) {
+        addPath(
+            addPathNodes("M17,1.01 L7,1 c-1.1,0 -2,0.9 -2,2 v18 c0,1.1 0.9,2 2,2 h10 c1.1,0 2,-0.9 2,-2 L19,3 c0,-1.1 -0.9,-1.99 -2,-1.99 Z M17,19 L7,19 L7,5 h10 v14 Z M14.79,13 L13,13 L13,9 c0,-0.55 -0.45,-1 -1,-1 s-1,0.45 -1,1 v4 L9.21,13 c-0.45,0 -0.67,0.54 -0.35,0.85 l2.79,2.79 c0.2,0.2 0.51,0.2 0.71,0 l2.79,-2.79 c0.31,-0.31 0.09,-0.85 -0.36,-0.85 Z"),
+            pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
+        )
+    }.also { _rounded_SystemUpdate = it }
+
 private var _rounded_ThumbDown: ImageVector? = null
 
 val Icons.Rounded.ThumbDown: ImageVector
@@ -138,3 +158,23 @@ val Icons.Rounded.ThumbUp: ImageVector
             pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
         )
     }.also { _rounded_ThumbUp = it }
+
+private var _rounded_Upload: ImageVector? = null
+
+val Icons.Rounded.Upload: ImageVector
+    get() = _rounded_Upload ?: materialIcon(name = "Rounded.Upload", autoMirror = false) {
+        addPath(
+            addPathNodes("M10,16 h4 c0.55,0 1,-0.45 1,-1 v-5 h1.59 c0.89,0 1.34,-1.08 0.71,-1.71 L12.71,3.7 c-0.39,-0.39 -1.02,-0.39 -1.41,0 L6.71,8.29 c-0.63,0.63 -0.19,1.71 0.7,1.71 L9,10 v5 c0,0.55 0.45,1 1,1 Z M6,18 h12 c0.55,0 1,0.45 1,1 s-0.45,1 -1,1 L6,20 c-0.55,0 -1,-0.45 -1,-1 s0.45,-1 1,-1 Z"),
+            pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
+        )
+    }.also { _rounded_Upload = it }
+
+private var _rounded_VpnKey: ImageVector? = null
+
+val Icons.Rounded.VpnKey: ImageVector
+    get() = _rounded_VpnKey ?: materialIcon(name = "Rounded.VpnKey", autoMirror = false) {
+        addPath(
+            addPathNodes("M12.65,10 C11.7,7.31 8.9,5.5 5.77,6.12 c-2.29,0.46 -4.15,2.29 -4.63,4.58 C0.32,14.57 3.26,18 7,18 c2.61,0 4.83,-1.67 5.65,-4 H17 v2 c0,1.1 0.9,2 2,2 s2,-0.9 2,-2 v-2 c1.1,0 2,-0.9 2,-2 s-0.9,-2 -2,-2 h-8.35 Z M7,14 c-1.1,0 -2,-0.9 -2,-2 s0.9,-2 2,-2 s2,0.9 2,2 s-0.9,2 -2,2 Z"),
+            pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
+        )
+    }.also { _rounded_VpnKey = it }

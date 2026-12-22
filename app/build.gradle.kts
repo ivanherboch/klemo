@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -21,8 +22,8 @@ android {
         applicationId = "com.ivanherboch.klemo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     val storePath = secret("KLEMO_STORE_FILE")
@@ -70,8 +71,6 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        // Par défaut, Roborazzi enregistre les captures (build/screenshots n'est pas versionné) ;
-        // -Proborazzi.test.record=false active le mode vérification quand des captures de référence existent.
         val roborazziRecord = providers.gradleProperty("roborazzi.test.record").orElse("true").get()
         unitTests.all { it.systemProperty("roborazzi.test.record", roborazziRecord) }
     }
@@ -85,6 +84,8 @@ composeCompiler {
     stabilityConfigurationFiles.add(project.layout.projectDirectory.file("compose-stability.conf"))
 }
 
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -97,10 +98,14 @@ dependencies {
     implementation(libs.core.splashscreen)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)

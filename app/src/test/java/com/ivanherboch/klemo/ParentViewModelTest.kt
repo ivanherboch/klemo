@@ -1,0 +1,138 @@
+package com.ivanherboch.klemo
+
+import com.ivanherboch.klemo.data.AppUpdates
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GraphemeProgress
+import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.data.ProfileRepository
+import com.ivanherboch.klemo.data.ProgressRepository
+import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.feature.ParentViewModel
+import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.Voice
+import com.ivanherboch.klemo.voice.VoiceEngineInfo
+import com.ivanherboch.klemo.voice.VoiceItem
+import com.ivanherboch.klemo.voice.VoiceSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+private class FakeProfileRepo : ProfileRepository {
+    private var nextId = 1L
+    private val list = MutableStateFlow<List<ChildProfile>>(emptyList())
+    override val profiles: Flow<List<ChildProfile>> = list
+    override suspend fun create(name: String, avatarId: String, nowMs: Long): Long {
+        val id = nextId++
+        list.value = list.value + ChildProfile(id, name, avatarId, nowMs, 1)
+        return id
+    }
+    override suspend fun rename(id: Long, name: String, avatarId: String) {
+        list.value = list.value.map { if (it.id == id) it.copy(name = name, avatarId = avatarId) else it }
+    }
+    override suspend fun setUnlockedStep(id: Long, step: Int) {
+        list.value = list.value.map { if (it.id == id) it.copy(unlockedUpToStep = step) else it }
+    }
+    override suspend fun delete(id: Long) {
+        list.value = list.value.filterNot { it.id == id }
+    }
+}
+
+private class FakeProgressRepo : ProgressRepository {
+    private val g = MutableStateFlow<List<GraphemeProgress>>(emptyList())
+    private val w = MutableStateFlow<List<WordProgress>>(emptyList())
+    override fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>> = g.map { l -> l.filter { it.profileId == profileId } }
+    override fun observeWords(profileId: Long): Flow<List<WordProgress>> = w.map { l -> l.filter { it.profileId == profileId } }
+    override suspend fun saveGrapheme(progress: GraphemeProgress) { g.value = g.value + progress }
+    override suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long) {
+        w.value = w.value + WordProgress(profileId, wordId, 1, nowMs)
+    }
+}
+
+private class FakeSettingsRepo : SettingsRepository {
+    private val s = MutableStateFlow(KlemoSettings())
+    override val settings: Flow<KlemoSettings> = s
+    override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
+    override suspend fun setLetterStyle(style: LetterStyle) { s.value = s.value.copy(letterStyle = style) }
+    override suspend fun setSpeechRate(rate: Float) { s.value = s.value.copy(speechRate = rate) }
+    override suspend fun setSessionMinutes(minutes: Int) { s.value = s.value.copy(sessionMinutes = minutes) }
+    override suspend fun setSoundEffectsEnabled(enabled: Boolean) { s.value = s.value.copy(soundEffectsEnabled = enabled) }
+    override suspend fun setHapticsEnabled(enabled: Boolean) { s.value = s.value.copy(hapticsEnabled = enabled) }
+    override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) {
+        s.value = s.value.copy(lastUpdateCheck = timestamp, updateAvailable = availableVersion)
+    }
+}
+
+private class DummyVoice : Voice {
+    override val engineInfo: StateFlow<VoiceEngineInfo> = MutableStateFlow(VoiceEngineInfo(offlineFrenchAvailable = true, voiceName = "fr-test")).asStateFlow()
+    override val speaking: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+    override val activeItemId: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
+    override val lastSource: StateFlow<VoiceSource> = MutableStateFlow(VoiceSource.NONE).asStateFlow()
+    override val speechRate: StateFlow<Float> = MutableStateFlow(0.85f).asStateFlow()
+    val spoken = mutableListOf<String>()
+    override fun prepare() = Unit
+    override fun refreshStatus() = Unit
+    override fun setSpeechRate(rate: Float) = Unit
+    override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
+        spoken.add(spokenOverride ?: item.spoken)
+    }
+    override fun stop() = Unit
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [34])
+class ParentViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before fun setUp() { Dispatchers.setMain(dispatcher) }
+    @After fun tearDown() { Dispatchers.resetMain() }
+
+    @Test
+    fun profileSettingsAndManualUpdateCheckWork() = runTest {
+        val profiles = FakeProfileRepo()
+        val progress = FakeProgressRepo()
+        val settings = FakeSettingsRepo()
+        val voice = DummyVoice()
+        val updates = AppUpdates("0.2.0") {
+            """{"tag_name":"v0.3.0","body":"","assets":[{"name":"Klemo-0.3.0.apk","browser_download_url":"https://x/k.apk"}]}"""
+        }
+        val vm = ParentViewModel(profiles, progress, settings, voice, updates)
+        val job = backgroundScope.launch { vm.state.collect() }
+
+        vm.addProfile("Lina", "avatar_renard")
+        advanceUntilIdle()
+        assertEquals("Lina", vm.state.value.activeProfile?.name)
+
+        vm.setUnlockedStep(3)
+        vm.setLetterStyle(LetterStyle.CURSIVE)
+        vm.setSessionMinutes(10)
+        vm.testVoice()
+        vm.checkForUpdates()
+        advanceUntilIdle()
+
+        assertEquals(3, vm.state.value.activeProfile?.unlockedUpToStep)
+        assertEquals(LetterStyle.CURSIVE, vm.state.value.settings.letterStyle)
+        assertEquals(10, vm.state.value.settings.sessionMinutes)
+        assertTrue(voice.spoken.isNotEmpty())
+        assertEquals("Version 0.3.0 disponible.", vm.state.value.updateStatus)
+        job.cancel()
+    }
+}

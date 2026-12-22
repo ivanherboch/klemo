@@ -1,0 +1,56 @@
+package com.ivanherboch.klemo.content
+
+/**
+ * Logique pure de révision espacée des graphèmes (sans dépendance Android).
+ * Règle clé de Klémo : une clé gagnée ([GraphemeState.masteredAt] > 0) n'est JAMAIS retirée,
+ * même quand un son a besoin d'être revu.
+ */
+data class GraphemeState(
+    val graphemeId: String,
+    val successDays: Int = 0,
+    val lastSuccessDay: Long = 0L,
+    val masteredAt: Long = 0L,
+    val srsStage: Int = 0,
+    val nextReviewAt: Long = 0L,
+    val lastReviewedAt: Long = 0L,
+)
+
+object SpacedReview {
+    const val DAY_MS: Long = 24L * 60L * 60L * 1000L
+
+    /** Nombre de jours distincts avec réussite nécessaires pour maîtriser un son (gagner la clé). */
+    const val MASTER_DAYS: Int = 3
+
+    /** Intervalles de révision espacée en jours. */
+    val INTERVAL_DAYS: List<Int> = listOf(1, 3, 7, 14, 30, 60)
+
+    fun isMastered(state: GraphemeState): Boolean = state.masteredAt > 0L
+
+    fun isDue(state: GraphemeState, nowMs: Long): Boolean =
+        state.nextReviewAt > 0L && state.nextReviewAt <= nowMs
+
+    /** Enregistre une réussite à l'instant [nowMs] (jour [epochDay]). */
+    fun recordSuccess(old: GraphemeState, nowMs: Long, epochDay: Long): GraphemeState {
+        val newDay = epochDay > old.lastSuccessDay
+        val days = if (newDay) old.successDays + 1 else old.successDays
+        val mastered = if (old.masteredAt > 0L) old.masteredAt
+        else if (days >= MASTER_DAYS) nowMs else 0L
+        val nextStage = if (newDay) (old.srsStage + 1).coerceAtMost(INTERVAL_DAYS.lastIndex) else old.srsStage
+        val interval = INTERVAL_DAYS[nextStage]
+        return old.copy(
+            successDays = days,
+            lastSuccessDay = maxOf(old.lastSuccessDay, epochDay),
+            masteredAt = mastered,
+            srsStage = nextStage,
+            nextReviewAt = nowMs + interval * DAY_MS,
+            lastReviewedAt = nowMs,
+        )
+    }
+
+    /** Enregistre un besoin de révision : planifie un rappel à J+1 sans jamais reprendre la clé acquise. */
+    fun recordNeedsPractice(old: GraphemeState, nowMs: Long): GraphemeState = old.copy(
+        srsStage = 0,
+        nextReviewAt = nowMs + DAY_MS,
+        lastReviewedAt = nowMs,
+    )
+}

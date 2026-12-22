@@ -6,6 +6,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ivanherboch.klemo.data.AppUpdates
+import com.ivanherboch.klemo.data.KlemoDatabase
+import com.ivanherboch.klemo.data.Prefs
+import com.ivanherboch.klemo.data.ProfileRepository
+import com.ivanherboch.klemo.data.ProgressRepository
+import com.ivanherboch.klemo.data.RoomProfileRepository
+import com.ivanherboch.klemo.data.RoomProgressRepository
+import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.data.UserBackup
+import com.ivanherboch.klemo.feature.ChildHomeViewModel
+import com.ivanherboch.klemo.feature.ParentViewModel
 import com.ivanherboch.klemo.feature.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.voice.AndroidVoice
@@ -18,17 +29,25 @@ import kotlinx.coroutines.SupervisorJob
 
 /**
  * Conteneur de dépendances (injection manuelle, sans framework) : une seule instance de chaque service,
- * créée à la demande. Les ViewModels ne reçoivent que des interfaces ([Voice], [VoiceReviewStore]).
+ * créée à la demande. Les ViewModels ne reçoivent que des interfaces.
  */
 class AppContainer(context: Context, val scope: CoroutineScope) {
     private val appContext = context.applicationContext
+    val db: KlemoDatabase by lazy { KlemoDatabase.create(appContext) }
+    val prefs: Prefs by lazy { Prefs(appContext) }
+    val settings: SettingsRepository get() = prefs
+    val profiles: ProfileRepository by lazy { RoomProfileRepository(db) }
+    val progress: ProgressRepository by lazy { RoomProgressRepository(db) }
+    val backup: UserBackup by lazy { UserBackup(db, prefs) }
+    val updates: AppUpdates by lazy {
+        AppUpdates(runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty())
+    }
     private val voiceLazy = lazy { AndroidVoice(appContext) }
     val voice: Voice get() = voiceLazy.value
     val reviewStore: VoiceReviewStore by lazy { DataStoreVoiceReviewStore(appContext, scope) }
     private val feedbackLazy = lazy { Feedback(appContext) }
     val feedback: Feedback by feedbackLazy
 
-    /** Libère la synthèse vocale et le lecteur audio en fin d'activité. */
     fun release() {
         if (voiceLazy.isInitialized()) voiceLazy.value.close()
         if (feedbackLazy.isInitialized()) feedbackLazy.value.close()
@@ -36,18 +55,25 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
 }
 
 class KlemoApp : Application() {
-    /** Portée applicative : les écritures d'avis ne sont pas annulées à la fermeture d'une feuille. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val container by lazy { AppContainer(this, scope) }
     val feedback get() = container.feedback
 }
 
-/** Fabrique unique des ViewModels de l'application, alimentée par l'[AppContainer]. */
+/** Fabrique unique des ViewModels de Klémo, alimentée par l'[AppContainer]. */
 object KlemoViewModels {
     private fun CreationExtras.container(): AppContainer =
         (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KlemoApp).container
 
     val Factory: ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            val c = container()
+            ChildHomeViewModel(c.profiles, c.progress, c.settings, c.voice)
+        }
+        initializer {
+            val c = container()
+            ParentViewModel(c.profiles, c.progress, c.settings, c.voice, c.updates)
+        }
         initializer {
             val c = container()
             VoiceLabViewModel(c.voice, c.reviewStore)

@@ -4,14 +4,14 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.1.0 — Prototype voix (étape 1)
+## État actuel : v0.2.0 — Squelette, Léo et espace parents
 
-Cette première version est un **banc d'écoute développeur** permettant de tester sur un vrai téléphone :
-- **10 sons** (`a`, `i`, `é`, `l`, `m`, `r`, `s`, `ch`, `p`, `ou`) avec comparaison directe entre **clip embarqué** (Piper `fr_FR-siwis-medium`, phonèmes IPA bruts, CC BY 4.0), **TTS texte** et **TTS SSML/IPA** ;
-- **20 syllabes** (`la`, `li`, …, `klé`, `pou`, `mon`, `pan`) ;
-- **20 mots** dont **Klémo**, des mots à `e` muet et des digrammes (`ou`, `on`, `in`, `oi`, `eau`, `ai`, `ill`) ;
-- réglage de la vitesse de parole (`0,70×` à `1,15×`), détection d'absence de voix française hors-ligne et de volume multimédia à zéro, cohabitation avec TalkBack ;
-- édition du champ `spoken` et des remarques, notation `Bon` / `Mauvais` persistée localement (DataStore) et export Markdown (partage ou copie).
+Cette version pose le squelette complet de l'application avant la tranche jouable de l'étape 1 :
+- **Identité** : mascotte **Léo le renardeau**, icône adaptative **clé dorée 3D** (sans texte) et deux espaces simples (*Parcours des 6 portes* et *Maison des 10 pièces*).
+- **Progression & lexique** : 6 étapes vérifiées d'après le guide Éduscol CP, **150 mots classés en 10 thèmes** + **Klémo** (vérifiés sans homophones), écriture script / majuscules / cursive scolaire (`Playwrite France Moderne`) avec syllabation colorée, arcs courbes et lettres muettes grisées et plus fines.
+- **Ressources hors-ligne** : **167 images WebP** (`OpenMoji` CC BY-SA 4.0 + pastilles + objets dessinés) + Léo, **35 clips audio** provisoires (Piper `fr_FR-siwis-medium`, CC BY 4.0) pour les sons purs, et TTS français hors-ligne (`0,85×`) pour les syllabes et les mots.
+- **Accueil enfant & imagier parlant** : zéro texte d'interface (hormis « Klémo », les prénoms et le contenu d'apprentissage), gros bouton `Réécouter` (≥ 64 dp), compatibilité TalkBack et bandeau volume à zéro.
+- **Données & espace parents** : profils et progression Room v1, sauvegarde/restauration JSON atomique, cadenas **appui long 3 s** + question écrite jamais lue à voix haute, déblocage manuel des étapes 1 à 6, accès au banc d'écoute développeur (`VoiceLab`, 206 éléments) et vérification **manuelle** des mises à jour (seule utilisation de la permission `INTERNET`).
 
 ## Téléchargement
 
@@ -20,7 +20,7 @@ Cette première version est un **banc d'écoute développeur** permettant de tes
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # Tests unitaires, contrastes WCAG AA, ViewModel et captures Roborazzi
+./gradlew :app:testDebugUnitTest      # 37 tests (contenu, Room, sauvegarde, contrastes WCAG AA, Roborazzi)
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

@@ -1,7 +1,7 @@
-Clips audio provisoires de l'étape 1 (prototype voix de Klémo)
-================================================================
+Clips audio provisoires des sons purs de Klémo (35 sons)
+=========================================================
 
-Les 10 fichiers `app/src/main/res/raw/clip_son_*.wav` sont générés localement par
+Les 35 fichiers `app/src/main/res/raw/clip_son_*.wav` sont générés localement par
 `scripts/gen_sound_clips.py` à partir du modèle vocal français open source :
 
 - Modèle : Piper `fr_FR-siwis-medium` (22 050 Hz, mono, 16 bits PCM)
@@ -11,7 +11,6 @@ Les 10 fichiers `app/src/main/res/raw/clip_son_*.wav` sont générés localement
 - Licence : Creative Commons Attribution 4.0 International (CC BY 4.0)
   https://creativecommons.org/licenses/by/4.0/
 
-Ces clips servent à comparer la synthèse par phonèmes IPA bruts avec la synthèse
-vocale native Android (TTS texte et SSML/IPA) lors du test d'écoute sur téléphone.
-Ils pourront être conservés, régénérés ou remplacés par des enregistrements humains
-après validation à l'oreille.
+Ces clips servent à prononcer les sons purs isolés (sans dire le nom des lettres).
+Ils pourront être conservés, affinés ou remplacés par des enregistrements humains
+après écoute sur téléphone (Espace parents > Banc d'écoute).

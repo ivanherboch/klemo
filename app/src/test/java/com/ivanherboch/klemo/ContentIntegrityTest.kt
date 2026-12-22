@@ -1,0 +1,88 @@
+package com.ivanherboch.klemo
+
+import com.ivanherboch.klemo.content.AVATAR_IDS
+import com.ivanherboch.klemo.content.AVATAR_RES
+import com.ivanherboch.klemo.content.CONFUSABLE_PAIRS
+import com.ivanherboch.klemo.content.PICTURE_RES
+import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.ROOM_RES
+import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.voice.CLIP_RES
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tests d'intégrité complets du contenu pédagogique (étape 4). */
+class ContentIntegrityTest {
+    @Test
+    fun all26LettersAndKeyGraphemesAreCovered() {
+        val letters = mutableSetOf<Char>()
+        for (w in WordCatalog.all) {
+            for (ch in w.written.lowercase()) {
+                if (ch in 'a'..'z') letters.add(ch)
+            }
+        }
+        val missing = ('a'..'z').filter { it !in letters }
+        assertTrue("Lettres manquantes dans le lexique : $missing", missing.isEmpty())
+
+        for (step in Progression.steps) {
+            for (gid in step.graphemeIds) {
+                assertNotNull("Graphème inconnu $gid à l'étape ${step.number}", Progression.graphemeById[gid])
+            }
+        }
+    }
+
+    @Test
+    fun allWordsReconstructAndRespectDecodableRule() {
+        assertEquals(150, WordCatalog.themedWords.size)
+        assertEquals(151, WordCatalog.all.size)
+        assertEquals(13, WordCatalog.wordsForStep(1).size)
+
+        val ids = WordCatalog.all.map { it.id }
+        assertEquals("Identifiants de mots dupliqués", ids.size, ids.toSet().size)
+        val writtens = WordCatalog.all.map { it.written.lowercase() }
+        assertEquals("Mots écrits dupliqués", writtens.size, writtens.toSet().size)
+
+        for (w in WordCatalog.all) {
+            assertEquals("Syllabes != written pour ${w.written}", w.written.lowercase(), w.syllables.joinToString("").lowercase())
+            val gJoin = w.graphemes.joinToString("") { Progression.displayToken(it) }.lowercase()
+            assertEquals("Graphèmes != written pour ${w.written}", w.written.lowercase(), gJoin)
+            assertTrue("Mot non déchiffrable à l'étape ${w.step} : ${w.written}", WordCatalog.isDecodableAt(w, w.step))
+            assertTrue("Article ou spoken vide pour ${w.written}", w.spoken.isNotBlank())
+        }
+
+        val klemo = WordCatalog.byId.getValue("klemo")
+        assertEquals("Klémo", klemo.written)
+        assertEquals("Clémo", klemo.spoken)
+        assertEquals(3, klemo.step)
+        assertTrue(WordCatalog.isDecodableAt(klemo, 3))
+    }
+
+    @Test
+    fun confusablePairsAreNeverBackToBackInSameStep() {
+        for ((a, b) in CONFUSABLE_PAIRS) {
+            val ga = Progression.graphemeById[a] ?: continue
+            val gb = Progression.graphemeById[b] ?: continue
+            if (ga.step == gb.step) {
+                val gap = kotlin.math.abs(ga.orderInStep - gb.orderInStep)
+                assertTrue("Paire proche ($a, $b) trop rapprochée à l'étape ${ga.step} (écart=$gap)", gap >= 2)
+            }
+        }
+    }
+
+    @Test
+    fun everyPictureRoomAvatarAndSoundClipExistsBijectively() {
+        val picKeys = WordCatalog.all.map { it.pictureKey }.toSet()
+        assertEquals("PICTURE_RES doit correspondre exactement au catalogue", picKeys, PICTURE_RES.keys)
+        assertEquals("ROOM_RES doit couvrir les 10 pièces", ThemeId.entries.toSet(), ROOM_RES.keys)
+        assertEquals("AVATAR_RES doit couvrir tous les avatars", AVATAR_IDS.toSet(), AVATAR_RES.keys)
+        assertEquals(6, AVATAR_IDS.size)
+
+        val soundKeys = Progression.soundIds.toSet()
+        assertEquals("CLIP_RES doit couvrir exactement tous les sons purs", soundKeys, CLIP_RES.keys)
+        assertEquals(35, CLIP_RES.size)
+        assertTrue(CLIP_RES.values.all { it != 0 })
+    }
+}

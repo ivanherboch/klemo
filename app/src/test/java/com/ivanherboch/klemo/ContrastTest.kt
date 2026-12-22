@@ -2,6 +2,7 @@ package com.ivanherboch.klemo
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.ivanherboch.klemo.ui.DOOR_COLORS
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoColors
 import com.ivanherboch.klemo.ui.KlemoCoral
@@ -10,10 +11,11 @@ import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPillDisabledFace
 import com.ivanherboch.klemo.ui.KlemoPillDisabledInk
 import com.ivanherboch.klemo.ui.KlemoSkyColors
+import com.ivanherboch.klemo.ui.ROOM_COLORS
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Contrastes WCAG 2.1 AA de la palette Klémo : 4,5:1 pour le texte, 3:1 pour les bordures interactives. */
+/** Contrastes WCAG 2.1 AA : palette Klémo, boutons 3D, 6 portes et 10 familles pastel de pièces. */
 class ContrastTest {
     private val failures = ArrayList<String>()
 
@@ -63,7 +65,7 @@ class ContrastTest {
     }
 
     @Test
-    fun klemoPaletteMeetsWcagAA() {
+    fun klemoPaletteAndRoomsAndDoorsMeetWcagAA() {
         palette("Klémo Ciel", KlemoSkyColors)
         val pills = mapOf(
             "bleu" to KlemoBlue,
@@ -75,6 +77,14 @@ class ContrastTest {
             check("Bouton 3D $name", Color.White, pair.first)
         }
         check("Bouton 3D désactivé", KlemoPillDisabledInk, KlemoPillDisabledFace)
+
+        for ((theme, rc) in ROOM_COLORS) {
+            check("Pièce ${theme.label} encre/fond", rc.ink, rc.bg)
+            check("Pièce ${theme.label} encre/blanc", rc.ink, Color.White)
+        }
+        DOOR_COLORS.forEachIndexed { i, (face, _) ->
+            check("Porte ${i + 1} blanc/face", Color.White, face)
+        }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 }

@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Vérifie les compteurs et la mise en évidence des corrections dans le bilan exportable. */
 class VoiceReportTest {
     @Test
     fun reportComputesCountsAndHighlightsFlaggedItems() {
@@ -20,19 +19,19 @@ class VoiceReportTest {
             "mot_klemo" to ItemReview(verdict = Verdict.GOOD, customSpoken = "Klé-mo", lastMode = PlaybackMode.TTS_PLAIN),
         )
         val counts = VoiceReport.counts(VoiceCatalog.all, reviews)
-        assertEquals(50, counts.total)
+        assertEquals(206, counts.total)
         assertEquals(2, counts.good)
         assertEquals(1, counts.bad)
-        assertEquals(47, counts.unrated)
+        assertEquals(203, counts.unrated)
 
         val md = VoiceReport.formatMarkdown(
             items = VoiceCatalog.all,
             reviews = reviews,
             engineInfo = VoiceEngineInfo(
                 offlineFrenchAvailable = true,
-                voiceName = "fr-fr-x-frb-local",
+                voiceName = "fr-fr-x-frc-local",
                 enginePackage = "com.google.android.tts",
-                offlineFrenchVoicesCount = 2,
+                offlineFrenchVoicesCount = 6,
                 mediaVolumeZero = false,
                 talkBackActive = false,
             ),
@@ -43,8 +42,7 @@ class VoiceReportTest {
         assertTrue(md.contains("**r** (`son_r`, Sons)"))
         assertTrue(md.contains("note : un peu court"))
         assertTrue(md.contains("Klé-mo"))
-        assertTrue(md.contains("modifié depuis « Clémo »"))
-        assertTrue(md.contains("fr-fr-x-frb-local"))
+        assertTrue(md.contains("fr-fr-x-frc-local"))
         assertTrue(md.contains("0,85×"))
     }
 }

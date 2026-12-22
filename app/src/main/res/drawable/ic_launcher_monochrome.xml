@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Version monochrome (icônes thématiques Android 13+) de la clé inclinée Klémo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-42"
+        android:scaleX="0.96"
+        android:scaleY="0.96">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M37,33 A15.5,15.5 0 1,0 37,64 A15.5,15.5 0 0,0 51.3,54.5 L73,54.5 L73,61.5 C73,63.7 74.8,65.5 77,65.5 C79.2,65.5 81,63.7 81,61.5 L81,54.5 L84,54.5 L84,59 C84,61.2 85.8,63 88,63 C90.2,63 92,61.2 92,59 L92,47.5 C92,44.7 89.8,42.5 87,42.5 L51.3,42.5 A15.5,15.5 0 0,0 37,33 Z M36,42.7 A5.8,5.8 0 1,1 36,54.3 A5.8,5.8 0 1,1 36,42.7 Z" />
+    </group>
+</vector>

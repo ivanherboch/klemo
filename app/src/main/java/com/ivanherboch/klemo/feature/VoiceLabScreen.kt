@@ -105,6 +105,8 @@ import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import com.ivanherboch.klemo.voice.VoiceSource
 import java.io.File
 import java.util.Locale
@@ -115,7 +117,8 @@ import java.util.Locale
  * Bon / Mauvais et d'exporter le bilan complet.
  */
 @Composable
-fun VoiceLabScreen(vm: VoiceLabViewModel) {
+fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: (() -> Unit)? = null) {
+    if (onBack != null) BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val isTwoPane = LocalIsTwoPane.current
@@ -154,6 +157,7 @@ fun VoiceLabScreen(vm: VoiceLabViewModel) {
         },
         onOpenExport = { showExport = true },
         onAskClear = { confirmClear = true },
+        onBack = onBack,
     )
 
     if (showExport) {
@@ -205,6 +209,7 @@ fun VoiceLabContent(
     onInstallVoice: () -> Unit,
     onOpenExport: () -> Unit,
     onAskClear: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val c = LocalKlemo.current
     Box(
@@ -225,7 +230,7 @@ fun VoiceLabContent(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    HeaderCard(state, compact = compactHeight, onAskClear = onAskClear)
+                    HeaderCard(state, compact = compactHeight, onAskClear = onAskClear, onBack = onBack)
                     AlertsBlock(state.engineInfo, onInstallVoice, onRefreshStatus)
                     ControlsCard(
                         state = state,
@@ -256,7 +261,7 @@ fun VoiceLabContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "header") {
-                    HeaderCard(state, compact = false, onAskClear = onAskClear)
+                    HeaderCard(state, compact = false, onAskClear = onAskClear, onBack = onBack)
                 }
                 item(key = "alerts") {
                     AlertsBlock(state.engineInfo, onInstallVoice, onRefreshStatus)
@@ -310,7 +315,7 @@ fun VoiceLabContent(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HeaderCard(state: VoiceLabState, compact: Boolean, onAskClear: () -> Unit) {
+private fun HeaderCard(state: VoiceLabState, compact: Boolean, onAskClear: () -> Unit, onBack: (() -> Unit)? = null) {
     val c = LocalKlemo.current
     val shape = RoundedCornerShape(KlemoRadius.Card)
     val counts = state.globalCounts
@@ -324,16 +329,20 @@ private fun HeaderCard(state: VoiceLabState, compact: Boolean, onAskClear: () ->
             .padding(if (compact) 12.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                tint = Color.Unspecified,
-                modifier = Modifier
-                    .size(if (compact) 40.dp else 48.dp)
-                    .clip(RoundedCornerShape(KlemoRadius.M))
-                    .background(c.bg),
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onBack != null) {
+                KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", onBack, accent = c.blue)
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier
+                        .size(if (compact) 40.dp else 48.dp)
+                        .clip(RoundedCornerShape(KlemoRadius.M))
+                        .background(c.bg),
+                )
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     "Klémo · Banc d'écoute",

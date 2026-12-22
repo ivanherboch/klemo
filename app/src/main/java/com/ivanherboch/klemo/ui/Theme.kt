@@ -19,6 +19,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.R
+import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.data.LetterStyle
+import java.util.Locale
 
 /**
  * Rôle d'un accent :
@@ -27,6 +30,9 @@ import com.ivanherboch.klemo.R
  * - [onFill] : texte posé sur ce remplissage (≥ 4,5:1).
  */
 data class AccentRole(val text: Color, val fill: Color, val onFill: Color)
+
+/** Famille pastel d'une pièce de la maison (fond doux, bordure colorée 4 dp, encre contrastée ≥ 4,5:1). */
+data class RoomColors(val bg: Color, val border: Color, val ink: Color)
 
 /**
  * Palette sémantique Klémo (style « mode enfant » de ChessDuck).
@@ -61,7 +67,6 @@ data class KlemoColors(
 
     val neutralRole get() = AccentRole(text, surfaceHi, text)
 
-    /** Rôle correspondant à une couleur d'accent de base (or, vert, bleu, rouge) ; neutre si null. */
     fun role(accent: Color?): AccentRole = when (accent) {
         null -> neutralRole
         gold -> goldRole
@@ -72,9 +77,7 @@ data class KlemoColors(
     }
 }
 
-/**
- * Échelle des rayons de coins Klémo : petits éléments, contrôles, conteneurs et cartes blanches (24 dp).
- */
+/** Échelle des rayons de coins Klémo. */
 object KlemoRadius {
     val S = 8.dp
     val M = 12.dp
@@ -103,36 +106,46 @@ val KlemoSkyColors = KlemoColors(
     redRole = AccentRole(Color(0xFFA12A1E), Color(0xFFD93829), Color.White),
 )
 
+/** 10 familles pastel pour les 10 pièces / thèmes (toutes vérifiées WCAG AA ≥ 4,5:1 dans ContrastTest). */
+val ROOM_COLORS: Map<ThemeId, RoomColors> = mapOf(
+    ThemeId.ANIMAUX to RoomColors(Color(0xFFDCFCE7), Color(0xFF4ADE80), Color(0xFF14532D)),
+    ThemeId.MAISON to RoomColors(Color(0xFFDBEAFE), Color(0xFF60A5FA), Color(0xFF1E3A8A)),
+    ThemeId.NOURRITURE to RoomColors(Color(0xFFFFEDD5), Color(0xFFFB923C), Color(0xFF7C2D12)),
+    ThemeId.CORPS to RoomColors(Color(0xFFFFE4E6), Color(0xFFFB7185), Color(0xFF881337)),
+    ThemeId.VETEMENTS to RoomColors(Color(0xFFEDE9FE), Color(0xFFA78BFA), Color(0xFF4C1D95)),
+    ThemeId.ECOLE to RoomColors(Color(0xFFFEF3C7), Color(0xFFFBBF24), Color(0xFF78350F)),
+    ThemeId.TRANSPORTS to RoomColors(Color(0xFFE0F2FE), Color(0xFF38BDF8), Color(0xFF0C4A6E)),
+    ThemeId.NATURE to RoomColors(Color(0xFFECFCCB), Color(0xFFA3E635), Color(0xFF365314)),
+    ThemeId.FAMILLE to RoomColors(Color(0xFFFCE7F3), Color(0xFFF472B6), Color(0xFF831843)),
+    ThemeId.COULEURS to RoomColors(Color(0xFFCCFBF1), Color(0xFF2DD4BF), Color(0xFF134E4A)),
+)
+
+/** Couleurs des 6 portes du parcours. */
+val DOOR_COLORS: List<Pair<Color, Color>> = listOf(
+    Color(0xFF0369A1) to Color(0xFF024B73),
+    Color(0xFF237A36) to Color(0xFF175326),
+    Color(0xFFC2410C) to Color(0xFF8F300A),
+    Color(0xFF6D28D9) to Color(0xFF4C1D95),
+    Color(0xFFBE185D) to Color(0xFF831843),
+    Color(0xFF0F766E) to Color(0xFF115E59),
+)
+
 // Couleurs 3D des boutons pilules (face / tranche basse de 6 dp) : texte blanc ≥ 4,5:1 sur chaque face.
 val KlemoBlue = Color(0xFF0369A1) to Color(0xFF024B73)
 val KlemoOrange = Color(0xFFC2410C) to Color(0xFF8F300A)
 val KlemoCoral = Color(0xFFD93829) to Color(0xFF9E281D)
 val KlemoGreen = Color(0xFF237A36) to Color(0xFF175326)
 
-// État désactivé des boutons pilules.
 val KlemoPillDisabledFace = Color(0xFFDCEAF6)
 val KlemoPillDisabledEdge = Color(0xFFC3D7EA)
 val KlemoPillDisabledInk = Color(0xFF4A6785)
 
 val LocalKlemo = staticCompositionLocalOf { KlemoSkyColors }
-
-/** Police imposée à tous les textes (Fredoka par défaut dans Klémo). */
 val LocalKlemoFont = staticCompositionLocalOf<FontFamily?> { null }
-
-/**
- * Mise en page à deux colonnes (tablette ou téléphone en paysage) : source de vérité unique, calculée
- * une fois à la racine à partir de la taille de la fenêtre.
- */
 val LocalIsTwoPane = staticCompositionLocalOf { false }
-
-/** Règle unique : la fenêtre est nettement plus large que haute (tablette ou téléphone en paysage). */
-fun isTwoPane(width: Dp, height: Dp): Boolean = width > height * 1.15f
-
-/**
- * Paysage compact (téléphone tourné) : deux colonnes, mais moins de 480 dp de haut.
- */
 val LocalCompactHeight = staticCompositionLocalOf { false }
 
+fun isTwoPane(width: Dp, height: Dp): Boolean = width > height * 1.15f
 fun isCompactHeight(height: Dp): Boolean = height < 480.dp
 
 /** Police Fredoka (Google Fonts, licence OFL), en graisses variables. */
@@ -145,10 +158,29 @@ val Fredoka = FontFamily(
     Font(R.font.fredoka, FontWeight.Black, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
-/** Chiffres tabulaires : compteurs et vitesses restent alignés. */
+/** Police cursive scolaire française Playwrite France Moderne (Google Fonts, licence OFL). */
+@OptIn(ExperimentalTextApi::class)
+val PlaywriteFr = FontFamily(
+    Font(R.font.playwrite_fr_moderne, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.playwrite_fr_moderne, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.playwrite_fr_moderne, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.playwrite_fr_moderne, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+)
+
+/** Police associée à un style d'écriture pédagogique. */
+fun fontForStyle(style: LetterStyle): FontFamily = when (style) {
+    LetterStyle.CURSIVE -> PlaywriteFr
+    else -> Fredoka
+}
+
+/** Met en forme un texte d'apprentissage selon le style choisi (capitales, script, cursive). */
+fun formatForStyle(text: String, style: LetterStyle): String = when (style) {
+    LetterStyle.UPPERCASE -> text.uppercase(Locale.FRANCE)
+    else -> text
+}
+
 const val TNUM = "tnum"
 
-/** Échelle typographique Material 3 de Klémo ; aucun texte sous 11 sp. */
 fun klemoTypography(font: FontFamily?): Typography {
     val f = font ?: FontFamily.Default
     fun s(size: Int, weight: FontWeight, line: Int) =
@@ -203,7 +235,6 @@ private fun schemeOf(c: KlemoColors): ColorScheme = lightColorScheme(
     inverseOnSurface = c.bg,
 )
 
-/** Thème Klémo : palette ciel lumineuse et police Fredoka partout. */
 @Composable
 fun KlemoTheme(
     colors: KlemoColors = KlemoSkyColors,

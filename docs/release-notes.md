@@ -1,3 +1,18 @@
+## Klémo 0.2.0 — Squelette, Léo et espace parents
+
+Deuxième version de travail (étapes 2, 3 et 4 de la feuille de route) posant le squelette complet de l'application avant la tranche jouable de l'étape 1.
+
+- **Identité choisie** : **Léo le renardeau** (mascotte animée respectant le réglage système d'animations), **icône adaptative clé dorée 3D** inclinée sur fond bleu ciel (sans texte), et organisation en **deux espaces simples** (*Parcours des 6 portes* et *Maison des 10 pièces*).
+- **Progression Éduscol CP & lexique** : 6 étapes vérifiées (`ou` placé à l'étape 2, `e` muet final introduit en fin d'étape 1), **150 mots classés en 10 thèmes** (12 à 17 mots par pièce) + **Klémo** (étape 3), vérifiés sans homophones.
+- **Écriture et affichage syllabé** : polices embarquées `Fredoka` et `Playwrite France Moderne` (cursive scolaire), `SyllableWordDisplay` avec deux couleurs alternées, arcs courbes sous chaque syllabe et lettres muettes grisées **et** plus fines.
+- **Images & voix hors-ligne** : **167 images WebP** (`OpenMoji` CC BY-SA 4.0 + 12 pastilles de couleur + 6 objets dessinés) + mascotte Léo, **35 clips audio** provisoires (Piper `fr_FR-siwis-medium`, CC BY 4.0, `ch` allongé à 0,34 s) pour les sons purs, et TTS français hors-ligne (`0,85×`) avec corrections validées (`lo → lot`, `che → cheu`, `klé → clé`, `Klémo → Clémo`, `os → osse`).
+- **Accueil enfant & imagier parlant** : zéro texte d'interface dans l'espace enfant (hormis « Klémo », les prénoms et le contenu d'apprentissage), gros bouton `Réécouter` (≥ 64 dp), bandeau discret si le volume média est à zéro, et imagier parlant carte par carte (avec badge clé dorée si le mot est déchiffrable à l'étape du profil).
+- **Profils Room, sauvegarde et mises à jour** : base Room v1 (`ChildProfile`, `GraphemeProgress`, `WordProgress` avec schéma exporté), création de profil et alerte voix française absente au premier lancement, sauvegarde/restauration JSON atomique, et vérification **manuelle** des mises à jour GitHub (seule utilisation de la permission `INTERNET`).
+- **Espace parents protégé** : cadenas **appui long 3 s** avec arc de progression + question écrite jamais lue à voix haute ; gestion des profils, progression en mots simples, déblocage manuel des étapes 1 à 6, aperçu en direct du style d'écriture, vitesse TTS, accès au banc d'écoute `VoiceLab` (206 éléments), sauvegarde JSON, mise à jour manuelle et licences.
+- **Signature & CI** : même clé prototype que `v0.1.0` (mise à jour directe sans désinstaller) ; le workflow GitHub Actions supporte aussi la compilation signée sur tag `v*` via les secrets `KLEMO_*`.
+- **Vérifications** : 37 tests unitaires/Robolectric/Roborazzi réussis (dont intégrité du contenu, Room, sauvegarde, mises à jour, contrastes WCAG AA et 9 captures vérifiées visuellement), APK minifié R8 de **3,5 Mo** contenant bien les **35 clips WAV** et **168 images WebP**.
+- **À écouter / vérifier sur téléphone** : les **35 clips Piper** (et préciser quels clips de `v0.1.0` ou `v0.2.0` doivent être réenregistrés à la voix humaine), le rendu de Léo et de l'icône 3D sur l'écran d'accueil, TalkBack + volume à zéro, et le cadenas parental 3 s.
+
 ## Klémo 0.1.0 — Prototype voix
 
 Première version de travail dédiée au test d'écoute sur téléphone (étape 1 de la feuille de route).
