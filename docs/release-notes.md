@@ -1,3 +1,21 @@
+## Klémo 0.4.1 — Corrections systématiques de synthèse vocale
+
+Audit complet (linguistique + phonémisation hors-ligne) de tous les sons, lettres, syllabes, tuiles de mots, mots et consignes vocales pour éliminer les erreurs de prononciation TTS.
+
+- **35 sons purs dans le banc d'écoute (`VoiceCatalog`)** : valeurs `spoken` phonétiques françaises dédiées pour éviter la lecture du nom des lettres ou d'anglicismes (`é → hé`, `è → haie`, `eu → eux`, `in → hein`, `ch → cheu`, `c → queu`, `g → gueux`, `gn → gneu`, `y → yeux`, `w → oie`, `x → ksse`, etc.).
+- **Syllabes des étapes 1 à 6** :
+  - Correction des syllabes à risque (`ru → rue`, `mu → mue`, `fu → fût`, `vi → vie`, `ve → vœu`, `ne → nœud`, `do → d'eau`, `dè → dais`, `gue → gueux` au lieu de « guet », `xi → kssi`, `xa → kssa`, `wa → oie`, `ce → ceux`, `gi → j'y`, `pa → pas`, `ca/ka/qua → cas`, etc.).
+  - Remplacement de **`gnu`** (épellé « G-N-U ») par **`gnon`** à l'étape 6.
+- **Tuiles de construction de mots (71 tuiles explicites + contexte)** :
+  - Résolution audio explicite `StepContent.audioForWordTile(wordId, tile)` — plus aucune tuile sans règle vérifiée (ex. `wagon/wa → va`, `maison/son → zon`, `chaise/se → zeu`, `rocher/cher → chez`, `cahier/hier → yé`, `fusee/sée → zé`, `herbe/her → air`, `jambe/be → beu`, `famille/mil → miille`, `î → clip i`).
+  - Dans `SyllableBuild`, les tuiles contextuelles (`c` dans `ci`, `ez` dans `nez`, `g` dans `gi`, `et` dans `net`) jouent désormais le bon clip de son pur.
+- **Mots et consignes vocales** :
+  - **`pull` → `pule`** (évite l'anglicisme `/pʊl/`).
+  - **`Klémo` → `Clémo`** dans toutes les consignes parlées (portes, bienvenue, test parent, célébration).
+  - **`h` muet → `hache, la lettre muette`** (et **`l'herbe`** sans « de » parasite dans l'abécédaire).
+  - Repères anti-miroir de `q` et `qu` reformulés pour ne pas faire épeler la lettre `q` isolément.
+- **Vérifications** : **66/66 tests réussis** (dont nouveaux tests de non-régression sur les 35 sons, les syllabes, les 100 % des tuiles multi-syllabiques et les appels contextuels `onTileTapped`), contrôle Piper sans anomalie sur les sons/syllabes/tuiles, et capture `phone_portrait_sounds.png` vérifiée.
+
 ## Klémo 0.4.0 — Abécédaire A–Z et les 6 portes jouables
 
 Extension majeure de l'apprentissage complet : l'**abécédaire parlant et tactile (A–Z)** et l'ensemble des **6 portes (étapes 1 à 6)** sont désormais jouables hors-ligne.

@@ -9,6 +9,46 @@ import com.ivanherboch.klemo.content.WordCatalog
  * (`lo → lot`, `che → cheu`, `klé → clé`), et les 151 mots du catalogue (dont `Klémo → Clémo`).
  */
 object VoiceCatalog {
+    private val soundTtsSpoken: Map<String, String> = mapOf(
+        // Voyelles (15)
+        "son_a" to "a",
+        "son_i" to "i",
+        "son_o" to "eau",
+        "son_u" to "u",
+        "son_e_aigu" to "hé",
+        "son_e" to "euh",
+        "son_ou" to "où",
+        "son_e_grave" to "haie",
+        "son_eu" to "eux",
+        "son_on" to "on",
+        "son_an" to "an",
+        "son_in" to "hein",
+        "son_un" to "un",
+        "son_oi" to "oie",
+        "son_oin" to "ouin",
+        // Consonnes & complexes (20)
+        "son_l" to "leu",
+        "son_m" to "meuh",
+        "son_r" to "reu",
+        "son_s" to "ceux",
+        "son_f" to "feu",
+        "son_n" to "nœud",
+        "son_ch" to "cheu",
+        "son_v" to "vœu",
+        "son_j" to "jeu",
+        "son_z" to "zeu",
+        "son_p" to "peu",
+        "son_t" to "teu",
+        "son_d" to "deu",
+        "son_b" to "beu",
+        "son_k" to "queu",
+        "son_g" to "gueux",
+        "son_gn" to "gneu",
+        "son_ill" to "yeux",
+        "son_w" to "oie",
+        "son_x" to "ksse",
+    )
+
     val sounds: List<VoiceItem> = Progression.soundIds.map { soundId ->
         val sampleGrapheme = Progression.graphemes.first { it.soundId == soundId }
         val forms = Progression.graphemes.filter { it.soundId == soundId }.map { it.display }.distinct().joinToString(", ")
@@ -16,7 +56,7 @@ object VoiceCatalog {
             id = soundId,
             category = VoiceCategory.SOUND,
             written = sampleGrapheme.display,
-            spoken = sampleGrapheme.display,
+            spoken = soundTtsSpoken[soundId] ?: sampleGrapheme.display,
             ipa = sampleGrapheme.ipa.ifBlank { null },
             clipKey = soundId,
             note = "graphèmes : $forms (étape ${sampleGrapheme.step})",

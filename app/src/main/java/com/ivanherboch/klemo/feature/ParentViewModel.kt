@@ -158,7 +158,7 @@ class ParentViewModel(
 
     fun testVoice() {
         voice.setSpeechRate(state.value.settings.speechRate)
-        voice.speakInstruction("Bonjour ! Je m'appelle Klémo. Bienvenue avec Léo le renardeau.", "parent_test")
+        voice.speakInstruction("Bonjour ! Je m'appelle Clémo. Bienvenue avec Léo le renardeau.", "parent_test")
     }
 
     fun refreshVoiceStatus() = voice.refreshStatus()

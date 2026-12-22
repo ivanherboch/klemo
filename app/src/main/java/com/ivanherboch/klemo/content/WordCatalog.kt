@@ -153,7 +153,7 @@ object WordCatalog {
         // ==================== 5. VÊTEMENTS (15) ====================
         word("jupe", "jupe", "une", ThemeId.VETEMENTS, 3, listOf("ju", "pe"), listOf("j", "u", "p", "~e")),
         word("robe", "robe", "une", ThemeId.VETEMENTS, 3, listOf("ro", "be"), listOf("r", "o", "b", "~e")),
-        word("pull", "pull", "un", ThemeId.VETEMENTS, 3, listOf("pull"), listOf("p", "u", "ll")),
+        word("pull", "pull", "un", ThemeId.VETEMENTS, 3, listOf("pull"), listOf("p", "u", "ll"), spoken = "pule"),
         word("botte", "botte", "une", ThemeId.VETEMENTS, 3, listOf("bot", "te"), listOf("b", "o", "tt", "~e")),
         word("kimono", "kimono", "un", ThemeId.VETEMENTS, 3, listOf("ki", "mo", "no"), listOf("k", "i", "m", "o", "n", "o")),
         word("chapeau", "chapeau", "un", ThemeId.VETEMENTS, 4, listOf("cha", "peau"), listOf("ch", "a", "p", "eau")),

@@ -209,7 +209,11 @@ class ChildHomeViewModel(
         val example = WordCatalog.byId[letter.exampleWordId]
         speechJob = viewModelScope.launch {
             if (letter.soundId == null) {
-                val phrase = if (example != null) "h, la lettre muette, comme dans ${example.spokenWithArticle}" else "h, la lettre muette"
+                val phrase = when {
+                    example?.id == "herbe" -> "hache, la lettre muette, comme dans l'herbe"
+                    example != null -> "hache, la lettre muette, comme dans ${example.spokenWithArticle}"
+                    else -> "hache, la lettre muette"
+                }
                 voice.speakInstruction(phrase, "alpha_h")
                 return@launch
             }
@@ -284,7 +288,7 @@ class ChildHomeViewModel(
         viewModelScope.launch {
             val id = profileRepo.create(clean, avatarId)
             settingsRepo.setActiveProfileId(id)
-            voice.speakInstruction("Bienvenue dans Klémo, $clean !", "welcome")
+            voice.speakInstruction("Bienvenue dans Clémo, $clean !", "welcome")
         }
     }
 

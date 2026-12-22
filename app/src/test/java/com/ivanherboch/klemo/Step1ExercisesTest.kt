@@ -12,6 +12,7 @@ import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.content.Step1Generator
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.StepGenerator
+import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -247,5 +248,43 @@ class Step1ExercisesTest {
         assertTrue(trRes.solved)
         assertTrue(trRes.recordSuccess)
         assertEquals(1, trRes.state.progressCount)
+    }
+
+    @Test
+    fun syllableAndWordTileTtsAudioAreExplicitAndSafe() {
+        val bannedSpoken = setOf(
+            "gnu", "guet", "dos", "vi", "chu", "fu", "ca", "ka",
+            "gi", "ji", "se", "me", "ru", "mu", "be", "her", "ksa", "ksi",
+        )
+        for (syl in StepContent.allSyllables) {
+            assertFalse(
+                "Syllabe ${syl.written} a un spoken risqué : ${syl.spoken}",
+                syl.spoken.lowercase() in bannedSpoken,
+            )
+        }
+        assertFalse("gnu ne doit plus être proposé", StepContent.allSyllables.any { it.written == "gnu" })
+        assertTrue("gnon doit remplacer gnu à l'étape 6", StepContent.syllableByWritten.containsKey("gnon"))
+
+        // Chaque tuile de chaque mot multi-syllabique du catalogue doit avoir une résolution audio explicite
+        for (word in WordCatalog.all.filter { it.syllables.size >= 2 }) {
+            for (tile in word.syllables) {
+                assertTrue(
+                    "Tuile sans audio explicite : word=${word.id}, tile=$tile",
+                    StepContent.hasExplicitTileAudio(word.id, tile),
+                )
+            }
+        }
+
+        // Surcharges contextuelles et tuiles problématiques
+        assertEquals(TileAudio.Tts("va"), StepContent.audioForWordTile("wagon", "wa"))
+        assertEquals(TileAudio.Tts("zon"), StepContent.audioForWordTile("maison", "son"))
+        assertEquals(TileAudio.Tts("zeu"), StepContent.audioForWordTile("chaise", "se"))
+        assertEquals(TileAudio.Tts("chez"), StepContent.audioForWordTile("rocher", "cher"))
+        assertEquals(TileAudio.Tts("yé"), StepContent.audioForWordTile("cahier", "hier"))
+        assertEquals(TileAudio.Tts("zé"), StepContent.audioForWordTile("fusee", "sée"))
+        assertEquals(TileAudio.Clip("i"), StepContent.audioForWordTile("ile", "î"))
+        assertEquals(TileAudio.Tts("air"), StepContent.audioForWordTile("herbe", "her"))
+        assertEquals(TileAudio.Tts("beu"), StepContent.audioForWordTile("jambe", "be"))
+        assertEquals(TileAudio.Tts("miille"), StepContent.audioForWordTile("famille", "mil"))
     }
 }

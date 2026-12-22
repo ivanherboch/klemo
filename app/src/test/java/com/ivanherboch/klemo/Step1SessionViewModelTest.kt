@@ -1,9 +1,11 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
+import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
@@ -234,7 +236,65 @@ class Step1SessionViewModelTest {
         assertTrue("La voix doit expliquer le h muet", voice.plays.isNotEmpty())
         val (item, mode) = voice.plays.last()
         assertEquals(PlaybackMode.TTS_PLAIN, mode)
-        assertTrue("Le texte doit mentionner la lettre muette : ${item.spoken}", item.spoken.contains("muette"))
+        assertTrue("Le texte doit mentionner hache et la lettre muette : ${item.spoken}", item.spoken.contains("hache") && item.spoken.contains("muette"))
+        collectJob.cancel()
+    }
+
+    @Test
+    fun contextualTileTapResolvesGraphemeAndWordOverrides() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        // SyllableBuild : c de "ci" -> clip son_s
+        val sylCi = StepContent.syllableByWritten.getValue("ci")
+        vm.startSessionForTest(
+            SessionMode.SYLLABLES,
+            listOf(Exercise.SyllableBuild("sb_ci", sylCi, listOf("c", "i", "m", "a"))),
+            step = 5,
+        )
+        vm.onTileTapped("c")
+        advanceUntilIdle()
+        assertEquals(PlaybackMode.CLIP_ONLY, voice.plays.last().second)
+        assertEquals("son_s", voice.plays.last().first.clipKey)
+
+        // SyllableBuild : ez de "nez" -> clip son_e_aigu
+        val sylNez = StepContent.syllableByWritten.getValue("nez")
+        vm.startSessionForTest(
+            SessionMode.SYLLABLES,
+            listOf(Exercise.SyllableBuild("sb_nez", sylNez, listOf("n", "ez", "a", "m"))),
+            step = 5,
+        )
+        vm.onTileTapped("ez")
+        advanceUntilIdle()
+        assertEquals(PlaybackMode.CLIP_ONLY, voice.plays.last().second)
+        assertEquals("son_e_aigu", voice.plays.last().first.clipKey)
+
+        // WordBuildSyllables : wa de "wagon" -> TTS "va"
+        vm.startSessionForTest(
+            SessionMode.WORDS,
+            listOf(Exercise.WordBuildSyllables("wb_wagon", "wagon", listOf("wa", "gon", "ma", "la"))),
+            step = 6,
+        )
+        vm.onTileTapped("wa")
+        advanceUntilIdle()
+        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
+        assertEquals("va", voice.plays.last().first.spoken)
+
+        // WordBuildSyllables : î de "ile" -> clip son_i
+        vm.startSessionForTest(
+            SessionMode.WORDS,
+            listOf(Exercise.WordBuildSyllables("wb_ile", "ile", listOf("î", "le", "ma", "la"))),
+            step = 1,
+        )
+        vm.onTileTapped("î")
+        advanceUntilIdle()
+        assertEquals(PlaybackMode.CLIP_ONLY, voice.plays.last().second)
+        assertEquals("son_i", voice.plays.last().first.clipKey)
         collectJob.cancel()
     }
 

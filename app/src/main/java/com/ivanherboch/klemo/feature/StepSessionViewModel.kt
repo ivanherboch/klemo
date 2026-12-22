@@ -14,6 +14,7 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
@@ -133,7 +134,7 @@ class StepSessionViewModel(
         stepFlow.value = safeStep
         sessionFlow.value = null
         val msg = if (safeStep == 3) {
-            "La porte de Klémo ! Touche un son, ou appuie sur lecture !"
+            "La porte de Clémo ! Touche un son, ou appuie sur lecture !"
         } else {
             "Porte $safeStep ! Touche un son, ou appuie sur lecture !"
         }
@@ -151,6 +152,12 @@ class StepSessionViewModel(
         val started = SessionEngine.start(mode, exercises)
         sessionFlow.value = started
         promptExercise(started.current)
+    }
+
+    internal fun startSessionForTest(mode: SessionMode, exercises: List<Exercise>, step: Int = 1) {
+        cancelTimers()
+        stepFlow.value = step.coerceIn(1, 6)
+        sessionFlow.value = SessionEngine.start(mode, exercises)
     }
 
     fun exitSessionToHub() {
@@ -179,7 +186,7 @@ class StepSessionViewModel(
     fun playGraphemeSound(gid: String) {
         cancelSpeech()
         if (gid == "h") {
-            voice.speakInstruction("h, la lettre muette", "s_silent_h")
+            voice.speakInstruction("hache, la lettre muette", "s_silent_h")
             return
         }
         val def = Progression.graphemeById[gid] ?: return
@@ -240,14 +247,28 @@ class StepSessionViewModel(
         sessionFlow.value = res.state
         if (res.feedback == FeedbackKind.NONE) {
             val lower = tile.lowercase()
-            val syl = StepContent.syllableByWritten[lower]
-            val grapheme = Progression.graphemeById[lower]
-            when {
-                syl != null -> playSyllable(syl)
-                grapheme != null -> playGraphemeSound(grapheme.id)
-                else -> {
+            if (ex is Exercise.SyllableBuild) {
+                val consDisp = Progression.displayToken(ex.target.consonantId).lowercase()
+                val vowDisp = Progression.displayToken(ex.target.vowelId).lowercase()
+                val targetGid = when (lower) {
+                    consDisp -> ex.target.consonantId
+                    vowDisp -> ex.target.vowelId
+                    in Progression.graphemeById -> lower
+                    else -> Progression.graphemes.firstOrNull { it.display.lowercase() == lower }?.id
+                }
+                if (targetGid != null) {
+                    playGraphemeSound(targetGid)
+                } else {
                     cancelSpeech()
                     voice.speakInstruction(tile, "s_tile_$lower")
+                }
+                return
+            }
+            when (val audio = StepContent.audioForWordTile(ex.targetWordId, tile)) {
+                is TileAudio.Clip -> playGraphemeSound(audio.graphemeId)
+                is TileAudio.Tts -> {
+                    cancelSpeech()
+                    voice.speakInstruction(audio.spoken, "s_tile_$lower")
                 }
             }
             return
@@ -402,7 +423,7 @@ class StepSessionViewModel(
                 }
                 is Exercise.LetterTrace -> {
                     if (ex.graphemeId == "h") {
-                        sayTts("Trace la lettre muette h !")
+                        sayTts("Trace la lettre muette, hache !")
                     } else {
                         val cue = Progression.graphemeById[ex.graphemeId]?.mirrorCue
                         sayTts("Trace le son")
@@ -445,7 +466,7 @@ class StepSessionViewModel(
             is Exercise.LetterListenChoose -> sayClip(ex.graphemeId)
             is Exercise.LetterPictureMatch -> sayClip(ex.graphemeId)
             is Exercise.LetterTrace -> {
-                if (ex.graphemeId == "h") sayTts("h, la lettre muette")
+                if (ex.graphemeId == "h") sayTts("hache, la lettre muette")
                 else sayClip(ex.graphemeId)
             }
             is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)
@@ -476,7 +497,7 @@ class StepSessionViewModel(
     private fun speakAfterCorrect(ex: Exercise) {
         speakSequence {
             if (ex.targetWordId == "klemo") {
-                sayTts("Incroyable ! Tu viens de lire Klémo, le nom de ton jeu !")
+                sayTts("Incroyable ! Tu viens de lire Clémo, le nom de ton jeu !")
                 return@speakSequence
             }
             when (ex) {
@@ -512,7 +533,7 @@ class StepSessionViewModel(
     private fun speakCelebration(sess: ExerciseSessionState) {
         val countNew = sess.newlyMasteredGraphemes.size
         val msg = when {
-            sess.celebratedKlemo -> "Bravo ! Tu sais lire Klémo, et tu as terminé ta séance !"
+            sess.celebratedKlemo -> "Bravo ! Tu sais lire Clémo, et tu as terminé ta séance !"
             countNew > 1 -> "Bravo ! Tu as gagné $countNew nouvelles clés dorées !"
             countNew == 1 -> "Bravo ! Tu as gagné une nouvelle clé dorée !"
             else -> "Bravo ! Tu as terminé ta séance !"
@@ -563,7 +584,7 @@ class StepSessionViewModel(
         suspend fun sayClip(graphemeId: String) {
             if (graphemeId == "h") {
                 pauseBetween()
-                voice.speakInstruction("h, la lettre muette", "s_silent_h")
+                voice.speakInstruction("hache, la lettre muette", "s_silent_h")
                 return
             }
             val def = Progression.graphemeById[graphemeId] ?: return

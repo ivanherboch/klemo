@@ -35,7 +35,7 @@ object AlphabetContent {
         AlphabetLetter("n", "son_n", "nappe", true, 2),
         AlphabetLetter("o", "son_o", "olive", true, 1),
         AlphabetLetter("p", "son_p", "pomme", true, 3, mirrorCue = "La barre descend à gauche, comme une patte qui penche."),
-        AlphabetLetter("q", "son_k", "casque", false, 5, mirrorCue = "Le q a son bâton qui descend à droite, avec son ami u."),
+        AlphabetLetter("q", "son_k", "casque", false, 5, mirrorCue = "Le rond est à gauche, le bâton descend à droite."),
         AlphabetLetter("r", "son_r", "robe", true, 1),
         AlphabetLetter("s", "son_s", "sac", true, 1),
         AlphabetLetter("t", "son_t", "table", true, 3),

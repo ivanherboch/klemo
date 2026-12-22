@@ -167,7 +167,7 @@ object Progression {
 
         // Étape 5
         GraphemeDef("ss", "ss", "son_s", 5, 1, "s", true, "poisson"),
-        GraphemeDef("qu", "qu", "son_k", 5, 2, "k", true, "casque", mirrorCue = "Le q a son bâton qui descend à droite, avec son ami u."),
+        GraphemeDef("qu", "qu", "son_k", 5, 2, "k", true, "casque", mirrorCue = "Le bâton descend à droite, avec son ami u."),
         GraphemeDef("s:z", "s", "son_z", 5, 3, "z", false, "maison"),
         GraphemeDef("ai", "ai", "son_e_grave", 5, 4, "ɛ", true, "chaise"),
         GraphemeDef("ei", "ei", "son_e_grave", 5, 5, "ɛ", true, "neige"),

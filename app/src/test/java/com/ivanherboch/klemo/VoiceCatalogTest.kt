@@ -26,7 +26,25 @@ class VoiceCatalogTest {
             assertTrue("spoken vide pour ${item.id}", item.spoken.isNotBlank())
         }
         assertTrue("Klémo doit figurer dans les mots", VoiceCatalog.words.any { it.written == "Klémo" && it.spoken == "Clémo" })
+        assertTrue("pull doit se prononcer à la française (pule)", VoiceCatalog.words.any { it.id == "mot_pull" && it.spoken == "pule" })
         assertTrue("Les sons doivent être de catégorie SOUND", VoiceCatalog.sounds.all { it.category == VoiceCategory.SOUND })
+
+        val riskySoundTokens = setOf("è", "é", "eu", "in", "ch", "gn", "y", "w", "c", "g")
+        for (sound in VoiceCatalog.sounds) {
+            assertFalse("spoken TTS risqué pour ${sound.id} : ${sound.spoken}", sound.spoken in riskySoundTokens)
+        }
+        val soundSpoken = VoiceCatalog.sounds.associate { it.id to it.spoken }
+        assertEquals("hé", soundSpoken["son_e_aigu"])
+        assertEquals("haie", soundSpoken["son_e_grave"])
+        assertEquals("eux", soundSpoken["son_eu"])
+        assertEquals("hein", soundSpoken["son_in"])
+        assertEquals("cheu", soundSpoken["son_ch"])
+        assertEquals("gneu", soundSpoken["son_gn"])
+        assertEquals("yeux", soundSpoken["son_ill"])
+        assertEquals("queu", soundSpoken["son_k"])
+        assertEquals("gueux", soundSpoken["son_g"])
+        assertEquals("oie", soundSpoken["son_w"])
+        assertEquals("ksse", soundSpoken["son_x"])
     }
 
     @Test
