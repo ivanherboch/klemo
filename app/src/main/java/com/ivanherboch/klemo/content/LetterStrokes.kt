@@ -189,6 +189,166 @@ object LetterStrokes {
         ),
     )
 
+    /**
+     * Tracés unitaires en majuscules d'imprimerie (capitales bâton) pour `A..Z` ainsi que `É, È, Ê, Ç`.
+     * Proportions : ciel `0.18`, ligne médiane `0.49`, terre `0.80` (cédille `Ç` sous la ligne).
+     */
+    private val upperCharStrokes: Map<Char, List<List<StrokePoint>>> = mapOf(
+        'a' to listOf(
+            line(0.50f, 0.18f, 0.24f, 0.80f, steps = 12),
+            line(0.50f, 0.18f, 0.76f, 0.80f, steps = 12),
+            line(0.33f, 0.58f, 0.67f, 0.58f, steps = 8),
+        ),
+        'b' to listOf(
+            line(0.30f, 0.18f, 0.30f, 0.80f, steps = 12),
+            line(0.30f, 0.18f, 0.52f, 0.18f, steps = 6) +
+                arc(cx = 0.52f, cy = 0.33f, rx = 0.17f, ry = 0.15f, startDeg = -90f, endDeg = 90f, steps = 12).drop(1) +
+                line(0.52f, 0.48f, 0.30f, 0.48f, steps = 6).drop(1),
+            line(0.30f, 0.48f, 0.54f, 0.48f, steps = 6) +
+                arc(cx = 0.54f, cy = 0.64f, rx = 0.19f, ry = 0.16f, startDeg = -90f, endDeg = 90f, steps = 12).drop(1) +
+                line(0.54f, 0.80f, 0.30f, 0.80f, steps = 6).drop(1),
+        ),
+        'c' to listOf(
+            arc(cx = 0.53f, cy = 0.49f, rx = 0.25f, ry = 0.31f, startDeg = -45f, endDeg = -315f, steps = 18),
+        ),
+        'd' to listOf(
+            line(0.30f, 0.18f, 0.30f, 0.80f, steps = 12),
+            line(0.30f, 0.18f, 0.48f, 0.18f, steps = 5) +
+                arc(cx = 0.48f, cy = 0.49f, rx = 0.25f, ry = 0.31f, startDeg = -90f, endDeg = 90f, steps = 16).drop(1) +
+                line(0.48f, 0.80f, 0.30f, 0.80f, steps = 5).drop(1),
+        ),
+        'e' to listOf(
+            line(0.30f, 0.18f, 0.30f, 0.80f, steps = 12),
+            line(0.30f, 0.18f, 0.72f, 0.18f, steps = 9),
+            line(0.30f, 0.49f, 0.65f, 0.49f, steps = 8),
+            line(0.30f, 0.80f, 0.72f, 0.80f, steps = 9),
+        ),
+        'é' to listOf(
+            line(0.30f, 0.28f, 0.30f, 0.80f, steps = 11),
+            line(0.30f, 0.28f, 0.72f, 0.28f, steps = 9),
+            line(0.30f, 0.54f, 0.65f, 0.54f, steps = 8),
+            line(0.30f, 0.80f, 0.72f, 0.80f, steps = 9),
+            line(0.58f, 0.11f, 0.45f, 0.22f, steps = 5),
+        ),
+        'è' to listOf(
+            line(0.30f, 0.28f, 0.30f, 0.80f, steps = 11),
+            line(0.30f, 0.28f, 0.72f, 0.28f, steps = 9),
+            line(0.30f, 0.54f, 0.65f, 0.54f, steps = 8),
+            line(0.30f, 0.80f, 0.72f, 0.80f, steps = 9),
+            line(0.42f, 0.11f, 0.55f, 0.22f, steps = 5),
+        ),
+        'ê' to listOf(
+            line(0.30f, 0.28f, 0.30f, 0.80f, steps = 11),
+            line(0.30f, 0.28f, 0.72f, 0.28f, steps = 9),
+            line(0.30f, 0.54f, 0.65f, 0.54f, steps = 8),
+            line(0.30f, 0.80f, 0.72f, 0.80f, steps = 9),
+            line(0.38f, 0.21f, 0.50f, 0.11f, steps = 5) +
+                line(0.50f, 0.11f, 0.62f, 0.21f, steps = 5).drop(1),
+        ),
+        'f' to listOf(
+            line(0.31f, 0.18f, 0.31f, 0.80f, steps = 12),
+            line(0.31f, 0.18f, 0.72f, 0.18f, steps = 9),
+            line(0.31f, 0.49f, 0.64f, 0.49f, steps = 8),
+        ),
+        'g' to listOf(
+            arc(cx = 0.52f, cy = 0.49f, rx = 0.25f, ry = 0.31f, startDeg = -40f, endDeg = -355f, steps = 20),
+            line(0.53f, 0.52f, 0.76f, 0.52f, steps = 7),
+        ),
+        'h' to listOf(
+            line(0.28f, 0.18f, 0.28f, 0.80f, steps = 12),
+            line(0.72f, 0.18f, 0.72f, 0.80f, steps = 12),
+            line(0.28f, 0.49f, 0.72f, 0.49f, steps = 9),
+        ),
+        'i' to listOf(
+            line(0.50f, 0.18f, 0.50f, 0.80f, steps = 12),
+        ),
+        'j' to listOf(
+            line(0.60f, 0.18f, 0.60f, 0.62f, steps = 10) +
+                arc(cx = 0.44f, cy = 0.62f, rx = 0.16f, ry = 0.18f, startDeg = 0f, endDeg = 165f, steps = 10).drop(1),
+        ),
+        'k' to listOf(
+            line(0.30f, 0.18f, 0.30f, 0.80f, steps = 12),
+            line(0.72f, 0.18f, 0.31f, 0.50f, steps = 9) +
+                line(0.31f, 0.50f, 0.74f, 0.80f, steps = 9).drop(1),
+        ),
+        'l' to listOf(
+            line(0.31f, 0.18f, 0.31f, 0.80f, steps = 12) +
+                line(0.31f, 0.80f, 0.72f, 0.80f, steps = 9).drop(1),
+        ),
+        'm' to listOf(
+            line(0.22f, 0.18f, 0.22f, 0.80f, steps = 12),
+            line(0.22f, 0.18f, 0.50f, 0.58f, steps = 9) +
+                line(0.50f, 0.58f, 0.78f, 0.18f, steps = 9).drop(1) +
+                line(0.78f, 0.18f, 0.78f, 0.80f, steps = 12).drop(1),
+        ),
+        'n' to listOf(
+            line(0.27f, 0.18f, 0.27f, 0.80f, steps = 12),
+            line(0.27f, 0.18f, 0.73f, 0.80f, steps = 12),
+            line(0.73f, 0.18f, 0.73f, 0.80f, steps = 12),
+        ),
+        'o' to listOf(
+            arc(cx = 0.50f, cy = 0.49f, rx = 0.26f, ry = 0.31f, startDeg = -90f, endDeg = -450f, steps = 20),
+        ),
+        'p' to listOf(
+            line(0.31f, 0.18f, 0.31f, 0.80f, steps = 12),
+            line(0.31f, 0.18f, 0.53f, 0.18f, steps = 6) +
+                arc(cx = 0.53f, cy = 0.35f, rx = 0.19f, ry = 0.17f, startDeg = -90f, endDeg = 90f, steps = 14).drop(1) +
+                line(0.53f, 0.52f, 0.31f, 0.52f, steps = 6).drop(1),
+        ),
+        'q' to listOf(
+            arc(cx = 0.49f, cy = 0.49f, rx = 0.25f, ry = 0.30f, startDeg = -90f, endDeg = -450f, steps = 20),
+            line(0.55f, 0.64f, 0.77f, 0.83f, steps = 7),
+        ),
+        'r' to listOf(
+            line(0.30f, 0.18f, 0.30f, 0.80f, steps = 12),
+            line(0.30f, 0.18f, 0.52f, 0.18f, steps = 6) +
+                arc(cx = 0.52f, cy = 0.34f, rx = 0.18f, ry = 0.16f, startDeg = -90f, endDeg = 90f, steps = 14).drop(1) +
+                line(0.52f, 0.50f, 0.30f, 0.50f, steps = 6).drop(1),
+            line(0.48f, 0.50f, 0.73f, 0.80f, steps = 9),
+        ),
+        's' to listOf(
+            arc(cx = 0.50f, cy = 0.34f, rx = 0.19f, ry = 0.16f, startDeg = -25f, endDeg = -255f, steps = 11) +
+                arc(cx = 0.50f, cy = 0.64f, rx = 0.20f, ry = 0.16f, startDeg = -75f, endDeg = 155f, steps = 11).drop(1),
+        ),
+        't' to listOf(
+            line(0.24f, 0.18f, 0.76f, 0.18f, steps = 10),
+            line(0.50f, 0.18f, 0.50f, 0.80f, steps = 12),
+        ),
+        'u' to listOf(
+            line(0.28f, 0.18f, 0.28f, 0.58f, steps = 9) +
+                arc(cx = 0.50f, cy = 0.58f, rx = 0.22f, ry = 0.22f, startDeg = 180f, endDeg = 0f, steps = 12).drop(1) +
+                line(0.72f, 0.58f, 0.72f, 0.18f, steps = 9).drop(1),
+        ),
+        'v' to listOf(
+            line(0.25f, 0.18f, 0.50f, 0.80f, steps = 11) +
+                line(0.50f, 0.80f, 0.75f, 0.18f, steps = 11).drop(1),
+        ),
+        'w' to listOf(
+            line(0.18f, 0.18f, 0.32f, 0.80f, steps = 9) +
+                line(0.32f, 0.80f, 0.50f, 0.38f, steps = 8).drop(1) +
+                line(0.50f, 0.38f, 0.68f, 0.80f, steps = 8).drop(1) +
+                line(0.68f, 0.80f, 0.82f, 0.18f, steps = 9).drop(1),
+        ),
+        'x' to listOf(
+            line(0.27f, 0.18f, 0.73f, 0.80f, steps = 12),
+            line(0.73f, 0.18f, 0.27f, 0.80f, steps = 12),
+        ),
+        'y' to listOf(
+            line(0.26f, 0.18f, 0.50f, 0.50f, steps = 8),
+            line(0.74f, 0.18f, 0.50f, 0.50f, steps = 8),
+            line(0.50f, 0.50f, 0.50f, 0.80f, steps = 8),
+        ),
+        'z' to listOf(
+            line(0.26f, 0.18f, 0.74f, 0.18f, steps = 9) +
+                line(0.74f, 0.18f, 0.26f, 0.80f, steps = 12).drop(1) +
+                line(0.26f, 0.80f, 0.74f, 0.80f, steps = 9).drop(1),
+        ),
+        'ç' to listOf(
+            arc(cx = 0.53f, cy = 0.47f, rx = 0.24f, ry = 0.29f, startDeg = -45f, endDeg = -315f, steps = 18),
+            arc(cx = 0.53f, cy = 0.84f, rx = 0.08f, ry = 0.08f, startDeg = -110f, endDeg = 135f, steps = 8),
+        ),
+    )
+
     private fun remapX(strokes: List<List<StrokePoint>>, minX: Float, maxX: Float): List<List<StrokePoint>> {
         val srcMin = 0.18f
         val srcMax = 0.82f
@@ -206,26 +366,32 @@ object LetterStrokes {
     /** Vrai si le graphème (1 ou 2 lettres présentes dans la table) peut être tracé sur l'ardoise. */
     fun isTraceable(graphemeOrChar: String): Boolean {
         val disp = Progression.displayToken(graphemeOrChar).lowercase()
-        return disp.length in 1..2 && disp.all { it in singleCharStrokes }
+        return disp.length in 1..2 && disp.all { it in singleCharStrokes && it in upperCharStrokes }
     }
 
-    /** Indice du trait représentant la barre droite pour les lettres miroirs (`b, d, p, q`). */
-    fun stemStrokeIndex(graphemeOrChar: String): Int? =
-        when (Progression.displayToken(graphemeOrChar).lowercase()) {
+    /**
+     * Indice du trait représentant la barre droite pour les lettres miroirs minuscules (`b, d, p, q`).
+     * Retourne `null` en majuscules (`uppercase = true`) car `B, D, P, Q` ne sont pas des lettres miroirs.
+     */
+    fun stemStrokeIndex(graphemeOrChar: String, uppercase: Boolean = false): Int? {
+        if (uppercase) return null
+        return when (Progression.displayToken(graphemeOrChar).lowercase()) {
             "b", "p" -> 0
             "d", "q" -> 1
             else -> null
         }
+    }
 
-    /** Retourne les traits normalisés pour une lettre ou un graphème à 2 lettres. */
-    fun strokesFor(graphemeOrChar: String): List<List<StrokePoint>> {
+    /** Retourne les traits normalisés (majuscules bâton si [uppercase], sinon script) pour une lettre ou un digramme. */
+    fun strokesFor(graphemeOrChar: String, uppercase: Boolean = false): List<List<StrokePoint>> {
         val disp = Progression.displayToken(graphemeOrChar).lowercase()
+        val table = if (uppercase) upperCharStrokes else singleCharStrokes
         if (disp.length == 1) {
-            singleCharStrokes[disp[0]]?.let { return it }
+            table[disp[0]]?.let { return it }
         }
         if (disp.length == 2) {
-            val left = singleCharStrokes[disp[0]]
-            val right = singleCharStrokes[disp[1]]
+            val left = table[disp[0]]
+            val right = table[disp[1]]
             if (left != null && right != null) {
                 return remapX(left, 0.08f, 0.48f) + remapX(right, 0.52f, 0.92f)
             }

@@ -18,15 +18,15 @@ import kotlinx.coroutines.flow.map
 
 private val Context.klemoSettingsStore: DataStore<Preferences> by preferencesDataStore(name = "klemo_settings")
 
-/** Style d'affichage des lettres d'apprentissage. */
+/** Style d'affichage des lettres d'apprentissage (ordre pédagogique : majuscules bâton, script, cursive). */
 enum class LetterStyle(val id: String, val label: String) {
-    SCRIPT("script", "Script"),
     UPPERCASE("upper", "Majuscules"),
+    SCRIPT("script", "Script"),
     CURSIVE("cursive", "Cursive"),
     ;
 
     companion object {
-        fun of(id: String?): LetterStyle = entries.firstOrNull { it.id == id } ?: SCRIPT
+        fun of(id: String?): LetterStyle = entries.firstOrNull { it.id == id } ?: UPPERCASE
     }
 }
 
@@ -34,7 +34,7 @@ enum class LetterStyle(val id: String, val label: String) {
 @Immutable
 data class KlemoSettings(
     val activeProfileId: Long = 0L,
-    val letterStyle: LetterStyle = LetterStyle.SCRIPT,
+    val letterStyle: LetterStyle = LetterStyle.UPPERCASE,
     val speechRate: Float = Voice.DEFAULT_SPEECH_RATE,
     val sessionMinutes: Int = 7,
     val soundEffectsEnabled: Boolean = true,

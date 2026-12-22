@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 data class StepUiState(
     val step: Int = 1,
     val activeProfile: ChildProfile? = null,
-    val letterStyle: LetterStyle = LetterStyle.SCRIPT,
+    val letterStyle: LetterStyle = LetterStyle.UPPERCASE,
     val sessionMinutes: Int = 7,
     val graphemeStates: Map<String, GraphemeState> = emptyMap(),
     val speaking: Boolean = false,
@@ -425,7 +425,9 @@ class StepSessionViewModel(
                     if (ex.graphemeId == "h") {
                         sayTts("Trace la lettre muette, hache !")
                     } else {
-                        val cue = Progression.graphemeById[ex.graphemeId]?.mirrorCue
+                        val cue = if (state.value.letterStyle != LetterStyle.UPPERCASE) {
+                            Progression.graphemeById[ex.graphemeId]?.mirrorCue
+                        } else null
                         sayTts("Trace le son")
                         sayClip(ex.graphemeId)
                         if (cue != null) sayTts(cue)

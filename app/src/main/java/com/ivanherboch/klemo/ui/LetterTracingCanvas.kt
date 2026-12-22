@@ -73,14 +73,15 @@ fun LetterTracingCanvas(
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
-    val strokes = remember(graphemeId) { LetterStrokes.strokesFor(graphemeId) }
-    val stemIdx = remember(graphemeId) { LetterStrokes.stemStrokeIndex(graphemeId) }
+    val uppercase = letterStyle == LetterStyle.UPPERCASE
+    val strokes = remember(graphemeId, letterStyle) { LetterStrokes.strokesFor(graphemeId, uppercase) }
+    val stemIdx = remember(graphemeId, letterStyle) { LetterStrokes.stemStrokeIndex(graphemeId, uppercase) }
     val hasDescender = remember(strokes) { strokes.any { s -> s.any { it.y > 0.83f } } }
 
-    var activeStrokeIdx by remember(graphemeId) { mutableIntStateOf(0) }
-    var activePointIdx by remember(graphemeId) { mutableIntStateOf(0) }
-    var nudgeCount by remember(graphemeId) { mutableIntStateOf(0) }
-    val nudgeScale = remember(graphemeId) { Animatable(1f) }
+    var activeStrokeIdx by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
+    var activePointIdx by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
+    var nudgeCount by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
+    val nudgeScale = remember(graphemeId, letterStyle) { Animatable(1f) }
 
     LaunchedEffect(nudgeCount) {
         if (animEnabled && nudgeCount > 0) {
@@ -187,13 +188,13 @@ fun LetterTracingCanvas(
         Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(graphemeId, completed) {
+                .pointerInput(graphemeId, letterStyle, completed) {
                     if (completed) return@pointerInput
                     detectTapGestures { offset ->
                         stepByTapAt(offset, size.width.toFloat(), size.height.toFloat())
                     }
                 }
-                .pointerInput(graphemeId, completed) {
+                .pointerInput(graphemeId, letterStyle, completed) {
                     if (completed) return@pointerInput
                     detectDragGestures(
                         onDragStart = { start -> stepByDrag(start, size.width.toFloat(), size.height.toFloat()) },
@@ -207,9 +208,13 @@ fun LetterTracingCanvas(
             val w = size.width
             val h = size.height
 
-            // Lignes d'écriture scolaires très douces (ciel, herbe, terre, et sous-sol si jambage)
+            // Lignes d'écriture scolaires très douces (ciel, médiane/herbe, terre, et sous-sol si jambage)
             drawLine(Color(0xFFE0F2FE), Offset(24.dp.toPx(), h * 0.18f), Offset(w - 24.dp.toPx(), h * 0.18f), strokeWidth = 2.dp.toPx())
-            drawLine(Color(0xFFDCFCE7), Offset(24.dp.toPx(), h * 0.38f), Offset(w - 24.dp.toPx(), h * 0.38f), strokeWidth = 2.dp.toPx())
+            if (uppercase) {
+                drawLine(Color(0xFFE2E8F0), Offset(24.dp.toPx(), h * 0.49f), Offset(w - 24.dp.toPx(), h * 0.49f), strokeWidth = 2.dp.toPx())
+            } else {
+                drawLine(Color(0xFFDCFCE7), Offset(24.dp.toPx(), h * 0.38f), Offset(w - 24.dp.toPx(), h * 0.38f), strokeWidth = 2.dp.toPx())
+            }
             drawLine(Color(0xFFCBD5E1), Offset(24.dp.toPx(), h * 0.80f), Offset(w - 24.dp.toPx(), h * 0.80f), strokeWidth = 3.dp.toPx())
             if (hasDescender) {
                 drawLine(Color(0xFFE2E8F0), Offset(24.dp.toPx(), h * 0.93f), Offset(w - 24.dp.toPx(), h * 0.93f), strokeWidth = 2.dp.toPx())

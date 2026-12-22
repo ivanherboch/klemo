@@ -343,6 +343,11 @@ fun ParentAreaContent(
 
         // Écriture
         ParentCard("Style des lettres") {
+            Text(
+                "Conseillé pour débuter : les majuscules (lettres bâton), puis le script et enfin la cursive.",
+                color = c.muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (st in LetterStyle.entries) {
                     KlemoChip(

@@ -1,3 +1,13 @@
+## Klémo 0.7.0 — Apprentissage par défaut en majuscules d'imprimerie (A, B, C)
+
+Pour faciliter les débuts dès 4–5 ans, l'apprentissage démarre désormais par défaut en **majuscules d'imprimerie (lettres capitales bâton : `A, B, C…`)**, tout en laissant *Script* et *Cursive* accessibles dans l'Espace parents.
+
+- **Majuscules par défaut** : `LetterStyle` est réordonné dans l'ordre pédagogique maternelle → CP (*Majuscules* → *Script* → *Cursive*), et `UPPERCASE` devient la valeur par défaut (`Prefs`, `KlemoSettings`, `StepUiState`). Les identifiants DataStore existants (`"upper"`, `"script"`, `"cursive"`) restent inchangés pour préserver les réglages et sauvegardes JSON.
+- **Tracés scolaires complets en capitales (`LetterStrokes` + `LetterTracingCanvas`)** : 30 tracés bâton (`A..Z`, `É, È, Ê, Ç`) + composition automatique des digrammes (`OU, CH, ON, GN…`), avec ligne médiane douce (`0.49`) en remplacement de la ligne herbe minuscule. Les repères anti-miroir (`stemStrokeIndex`, barre menthe et consigne vocale `mirrorCue`) sont désactivés en majuscules car `B, D, P, Q` ne sont pas des lettres miroirs.
+- **Typographie ajustée pour les capitales** : taille adaptative sur les grands mots (`WordText`), les digrammes/trigrammes/quadrigrammes du trousseau (`StepHubScreen` : `EILL`, `EUILL`, `AIN`, `EAU`) et la carte mot-repère de l'abécédaire (`AlphabetScreen` : `UNE BANANE` sur une seule ligne).
+- **Aide pédagogique dans l'Espace parents** : note courte précisant l'ordre conseillé (*majuscules → script → cursive*).
+- **Vérifications** : **72/72 tests réussis** (dont nouveaux tests d'intégrité sur les 30 tracés capitales et 4 digrammes, `stemStrokeIndex == null` en majuscules, style par défaut `UPPERCASE`, et **29 captures Roborazzi**). Toutes les captures clés (`child_home_menu_phone`, `alphabet_phone`, `alphabet_tablet`, `exercise_trace_a_phone`, `exercise_trace_b_phone`, `exercise_letter_trace_phone`, `room_book_phone`, `step1_hub_phone`, `step6_hub_phone`, `exercise_word_match_phone`, `exercise_word_build_phone`, `exercise_syllable_slide_phone`, `parent_area_phone`) ont été inspectées visuellement.
+
 ## Klémo 0.6.0 — Accueil illustré ludique et 4 cartes-jouets 3D
 
 Refonte complète de l'écran d'accueil enfant pour le rendre **ultra-simple, chaleureux et ludique** dès 4 ans.

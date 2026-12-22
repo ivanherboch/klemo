@@ -274,13 +274,13 @@ private fun SelectedLetterCard(
     val c = LocalKlemo.current
     val word = WordCatalog.byId[entry.exampleWordId]
     val picRes = word?.let { PICTURE_RES[it.pictureKey] }
-    val stemIdx = LetterStrokes.stemStrokeIndex(entry.letter)
+    val stemIdx = LetterStrokes.stemStrokeIndex(entry.letter, uppercase = style == LetterStyle.UPPERCASE)
     val shape = RoundedCornerShape(KlemoRadius.Card)
 
     val letterBadge: @Composable () -> Unit = {
         Box(
             Modifier
-                .size(if (stacked) 112.dp else 76.dp)
+                .size(if (stacked) 112.dp else 64.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color(0xFFE0F2FE))
                 .border(3.dp, c.outline, RoundedCornerShape(20.dp)),
@@ -299,7 +299,7 @@ private fun SelectedLetterCard(
             Text(
                 formatForStyle(entry.letter, style),
                 fontFamily = fontForStyle(style),
-                fontSize = if (stacked) 64.sp else 48.sp,
+                fontSize = if (stacked) 64.sp else 40.sp,
                 fontWeight = FontWeight.Bold,
                 color = c.text,
             )
@@ -308,6 +308,11 @@ private fun SelectedLetterCard(
 
     val wordPreview: @Composable () -> Unit = {
         if (word != null) {
+            val wordFontSize = when {
+                stacked -> 34.sp
+                style == LetterStyle.UPPERCASE -> if (word.written.length >= 7) 17.sp else 19.sp
+                else -> 22.sp
+            }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -327,7 +332,7 @@ private fun SelectedLetterCard(
                 SyllableWordDisplay(
                     word = word,
                     style = style,
-                    fontSize = if (stacked) 34.sp else 24.sp,
+                    fontSize = wordFontSize,
                     showArcs = true,
                     showArticle = true,
                 )
@@ -345,7 +350,7 @@ private fun SelectedLetterCard(
             val wLabel = word?.spokenWithArticle.orEmpty()
             contentDescription = "Lettre ${entry.letter}, $wLabel. Touche pour écouter."
         }
-        .padding(horizontal = 14.dp, vertical = 12.dp)
+        .padding(horizontal = if (stacked) 14.dp else 10.dp, vertical = 10.dp)
 
     if (stacked) {
         Column(
@@ -370,7 +375,7 @@ private fun SelectedLetterCard(
         Row(
             base,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             letterBadge()
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -380,10 +385,10 @@ private fun SelectedLetterCard(
                 label = "",
                 colors = KlemoGreen,
                 onClick = onTrace,
-                modifier = Modifier.size(64.dp),
-                height = 64.dp,
+                modifier = Modifier.size(60.dp),
+                height = 60.dp,
                 icon = Icons.Rounded.Edit,
-                iconSize = 32.dp,
+                iconSize = 30.dp,
                 contentDescription = "Tracer la lettre ${entry.letter}",
             )
         }

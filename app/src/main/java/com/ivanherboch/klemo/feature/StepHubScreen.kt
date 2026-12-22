@@ -270,10 +270,11 @@ private fun KeyRingTile(
     val days = (gs?.successDays ?: 0).coerceIn(0, SpacedReview.MASTER_DAYS)
     val rawDisp = Progression.graphemeById[gid]?.display ?: Progression.displayToken(gid)
     val label = formatForStyle(rawDisp, state.letterStyle)
+    val upper = state.letterStyle == com.ivanherboch.klemo.data.LetterStyle.UPPERCASE
     val fontSize = when {
-        rawDisp.length >= 4 -> 14.sp
-        rawDisp.length == 3 -> 17.sp
-        rawDisp.length == 2 -> 20.sp
+        rawDisp.length >= 4 -> if (upper) 12.sp else 14.sp
+        rawDisp.length == 3 -> if (upper) 15.sp else 17.sp
+        rawDisp.length == 2 -> if (upper) 18.sp else 20.sp
         else -> if (height <= 50.dp) 21.sp else 24.sp
     }
 

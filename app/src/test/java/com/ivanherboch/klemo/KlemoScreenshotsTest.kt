@@ -60,7 +60,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Captures Roborazzi Klémo v0.6.0 (accueil ludique illustré 4 cartes-jouets, volume muet, menu GitHub, abécédaire, 6 portes, imagier, parents). */
+/** Captures Roborazzi Klémo v0.7.0 (apprentissage par défaut en majuscules d'imprimerie A–Z, accueil ludique, menu GitHub, 6 portes, imagier, parents). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -82,26 +82,26 @@ class KlemoScreenshotsTest {
         loaded = true,
         profiles = listOf(lina, sacha),
         activeProfile = lina,
-        settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.SCRIPT),
+        settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.UPPERCASE),
         masteredGraphemes = setOf("a", "i", "l", "o", "r", "u", "m", "é", "s", "e", "f", "ou"),
         space = ChildSpace.MENU,
         offlineFrenchAvailable = true,
     )
 
     private val sampleRelease = AppRelease(
-        version = "0.7.0",
+        version = "0.8.0",
         notes = listOf(
             "Nouveaux visuels photo Montessori pour les transports et la nature",
             "Améliorations de la synthèse vocale sur les syllabes complexes",
         ),
-        apkUrl = "https://github.com/ivanherboch/klemo/releases/download/v0.7.0/Klemo-0.7.0.apk",
-        htmlUrl = "https://github.com/ivanherboch/klemo/releases/tag/v0.7.0",
+        apkUrl = "https://github.com/ivanherboch/klemo/releases/download/v0.8.0/Klemo-0.8.0.apk",
+        htmlUrl = "https://github.com/ivanherboch/klemo/releases/tag/v0.8.0",
     )
 
     private val sampleParent = ParentAreaState(
         profiles = listOf(lina, sacha),
         activeProfile = lina,
-        settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.SCRIPT),
+        settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.UPPERCASE),
         masteredSoundsCount = 12,
         soundsToReviewCount = 2,
         wordsReadCount = 18,
@@ -253,7 +253,7 @@ class KlemoScreenshotsTest {
             )
             AppMenuSheet(
                 state = sampleParent.copy(
-                    updateStatus = "Version 0.7.0 disponible.",
+                    updateStatus = "Version 0.8.0 disponible.",
                     updateRelease = sampleRelease,
                     updateUrl = sampleRelease.apkUrl,
                 ),
@@ -378,7 +378,7 @@ class KlemoScreenshotsTest {
         return StepUiState(
             step = step,
             activeProfile = lina,
-            letterStyle = LetterStyle.SCRIPT,
+            letterStyle = LetterStyle.UPPERCASE,
             sessionMinutes = 7,
             graphemeStates = states,
             speaking = false,
@@ -451,6 +451,17 @@ class KlemoScreenshotsTest {
             StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_letter_trace_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseTraceAPhone() {
+        val ex = Exercise.LetterTrace("t_a", "a")
+        val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
+        render {
+            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_trace_a_phone"))
     }
 
     @Test

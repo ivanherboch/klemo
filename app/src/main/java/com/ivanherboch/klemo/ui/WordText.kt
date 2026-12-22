@@ -49,7 +49,11 @@ fun SyllableWordDisplay(
 ) {
     val c = LocalKlemo.current
     val family = fontForStyle(style)
-    val effectiveSize = if (style == LetterStyle.CURSIVE) fontSize * 0.78f else fontSize
+    val effectiveSize = when {
+        style == LetterStyle.CURSIVE -> fontSize * 0.78f
+        style == LetterStyle.UPPERCASE && fontSize >= 32.sp -> fontSize * 0.90f
+        else -> fontSize
+    }
     val silentColor = c.muted
     val colorA = c.text
     val colorB = c.blue
