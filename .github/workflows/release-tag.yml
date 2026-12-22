@@ -1,0 +1,60 @@
+name: Compiler et publier la release (tag)
+
+# Mode clé définitive : pousser un tag vX.Y.Z compile, teste, signe avec les secrets
+# KLEMO_* et publie la release GitHub correspondante.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-tag:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.KLEMO_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Ignorer si le keystore n'est pas configuré
+        if: ${{ env.HAS_KEYSTORE != 'true' }}
+        run: |
+          echo "Secret KLEMO_KEYSTORE_BASE64 absent : compilation signée ignorée pour le tag $GITHUB_REF_NAME."
+      - uses: actions/checkout@v4
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+      - name: Configurer JDK 17
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+      - name: Tester, compiler et signer
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        env:
+          KLEMO_KEYSTORE_BASE64: ${{ secrets.KLEMO_KEYSTORE_BASE64 }}
+          KLEMO_STORE_PASSWORD: ${{ secrets.KLEMO_STORE_PASSWORD }}
+          KLEMO_KEY_ALIAS: ${{ secrets.KLEMO_KEY_ALIAS }}
+          KLEMO_KEY_PASSWORD: ${{ secrets.KLEMO_KEY_PASSWORD }}
+        run: |
+          echo "$KLEMO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/klemo-release.jks"
+          export KLEMO_STORE_FILE="$RUNNER_TEMP/klemo-release.jks"
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p releases
+          cp app/build/outputs/apk/release/app-release.apk "releases/Klemo-$version.apk"
+          cp app/build/outputs/apk/release/app-release.apk Klemo.apk
+      - name: Créer ou mettre à jour la release
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          apk="releases/Klemo-$version.apk"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" Klemo.apk --clobber
+          else
+            gh release create "$tag" "$apk" Klemo.apk --target "$GITHUB_SHA" --title "Klémo $version" --notes-file docs/release-notes.md
+          fi

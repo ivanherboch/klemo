@@ -1,14 +1,13 @@
 name: Publier la release APK
 
-# Deux modes :
-# 1. Push d'un APK dans releases/ (mode prototype actuel) : publie vX.Y.Z avec Klemo-X.Y.Z.apk et Klemo.apk.
-# 2. Tag v* ou workflow_dispatch avec secrets.KLEMO_KEYSTORE_BASE64 : compile, teste et signe sur GitHub Actions.
+# Mode prototype actuel : pousser un APK signé dans releases/ sur main publie vX.Y.Z
+# avec Klemo-X.Y.Z.apk et la copie fixe Klemo.apk.
 on:
   push:
+    branches:
+      - main
     paths:
       - 'releases/*.apk'
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -17,30 +16,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      HAS_KEYSTORE: ${{ secrets.KLEMO_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Configurer JDK 17 (si compilation CI)
-        if: ${{ github.ref_type == 'tag' && env.HAS_KEYSTORE == 'true' }}
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Compiler et signer depuis les secrets (si présents sur un tag)
-        if: ${{ github.ref_type == 'tag' && env.HAS_KEYSTORE == 'true' }}
-        env:
-          KLEMO_KEYSTORE_BASE64: ${{ secrets.KLEMO_KEYSTORE_BASE64 }}
-          KLEMO_STORE_PASSWORD: ${{ secrets.KLEMO_STORE_PASSWORD }}
-          KLEMO_KEY_ALIAS: ${{ secrets.KLEMO_KEY_ALIAS }}
-          KLEMO_KEY_PASSWORD: ${{ secrets.KLEMO_KEY_PASSWORD }}
-        run: |
-          echo "$KLEMO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/klemo-release.jks"
-          export KLEMO_STORE_FILE="$RUNNER_TEMP/klemo-release.jks"
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
-          version="${GITHUB_REF_NAME#v}"
-          mkdir -p releases
-          cp app/build/outputs/apk/release/app-release.apk "releases/Klemo-$version.apk"
       - name: Créer ou mettre à jour la release
         env:
           GH_TOKEN: ${{ github.token }}

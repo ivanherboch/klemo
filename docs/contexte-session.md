@@ -123,7 +123,7 @@ Commandes :
 Release :
 - Mode 1 (actuel) : pousser `releases/Klemo-X.Y.Z.apk` déclenche `.github/workflows/release.yml`
   qui publie `vX.Y.Z` avec `Klemo-X.Y.Z.apk` et `Klemo.apk`.
-- Mode 2 (clé définitive) : pousser un tag `vX.Y.Z` avec les secrets `KLEMO_*`.
+- Mode 2 (clé définitive) : pousser un tag `vX.Y.Z` déclenche `.github/workflows/release-tag.yml` avec les secrets `KLEMO_*`.
 - Lien stable : `https://github.com/ivanherboch/klemo/releases/latest/download/Klemo.apk`.
 
 ---
