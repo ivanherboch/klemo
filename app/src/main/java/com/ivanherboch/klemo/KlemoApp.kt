@@ -17,7 +17,7 @@ import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.feature.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.ParentViewModel
-import com.ivanherboch.klemo.feature.Step1SessionViewModel
+import com.ivanherboch.klemo.feature.StepSessionViewModel
 import com.ivanherboch.klemo.feature.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.voice.AndroidVoice
@@ -81,7 +81,7 @@ object KlemoViewModels {
         }
         initializer {
             val c = container()
-            Step1SessionViewModel(c.profiles, c.progress, c.settings, c.voice)
+            StepSessionViewModel(c.profiles, c.progress, c.settings, c.voice)
         }
     }
 }

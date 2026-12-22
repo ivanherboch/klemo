@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
@@ -107,12 +109,12 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * Écran d'exercice unique de l'étape 1 (zéro texte d'interface, zéro défilement).
- * Affiche les 9 types d'activités ainsi que l'écran de célébration de fin de séance.
+ * Écran d'exercice unifié pour les 6 portes (zéro texte d'interface, zéro défilement).
+ * Affiche les 9 types d'activités ainsi que l'écran de célébration de fin de séance (avec jalon Klémo).
  */
 @Composable
-fun Step1ExerciseScreen(
-    state: Step1UiState,
+fun StepExerciseScreen(
+    state: StepUiState,
     session: ExerciseSessionState,
     onExitToHub: () -> Unit,
     onRepeat: () -> Unit,
@@ -265,7 +267,7 @@ private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifie
 @Composable
 private fun ExerciseBody(
     ex: Exercise,
-    state: Step1UiState,
+    state: StepUiState,
     session: ExerciseSessionState,
     onRepeat: () -> Unit,
     onPlaySound: (String) -> Unit,
@@ -407,16 +409,23 @@ private fun LetterChoiceLayout(
                 val eliminated = gid in session.eliminatedIds
                 val isCorrect = gid == correctId
                 val highlighted = isCorrect && (session.feedback == FeedbackKind.CORRECT || session.revealCorrect)
+                val rawDisp = Progression.graphemeById[gid]?.display ?: Progression.displayToken(gid)
+                val choiceFontSize = when {
+                    rawDisp.length >= 4 -> 32
+                    rawDisp.length == 3 -> 38
+                    rawDisp.length == 2 -> 44
+                    else -> 54
+                }
                 ChoiceTextCard(
-                    text = formatForStyle(gid, style),
+                    text = formatForStyle(rawDisp, style),
                     style = style,
                     highlighted = highlighted,
                     triedWrong = gid in session.triedWrongIds && !isCorrect,
                     eliminated = eliminated,
-                    contentDescription = "Lettre $gid",
+                    contentDescription = "Son $rawDisp",
                     onClick = { onChoice(gid) },
                     modifier = Modifier.weight(1f).height(if (twoPane) 150.dp else 136.dp),
-                    fontSize = 54,
+                    fontSize = choiceFontSize,
                 )
             }
         }
@@ -452,6 +461,11 @@ private fun SyllableChoiceLayout(
                 val eliminated = syl.id in session.eliminatedIds
                 val isCorrect = syl.id == correctId
                 val highlighted = isCorrect && (session.feedback == FeedbackKind.CORRECT || session.revealCorrect)
+                val sylFontSize = when {
+                    syl.written.length >= 4 -> 32
+                    syl.written.length == 3 -> 38
+                    else -> 48
+                }
                 ChoiceTextCard(
                     text = formatForStyle(syl.written, style),
                     style = style,
@@ -461,7 +475,7 @@ private fun SyllableChoiceLayout(
                     contentDescription = "Syllabe ${syl.spoken}",
                     onClick = { onChoice(syl.id) },
                     modifier = Modifier.weight(1f).height(if (twoPane) 144.dp else 128.dp),
-                    fontSize = 48,
+                    fontSize = sylFontSize,
                 )
             }
         }
@@ -860,8 +874,21 @@ private fun SlideBlendLayout(
                 }
             } else {
                 BoxWithConstraints(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.CenterStart) {
-                    val tileSize = 96.dp
-                    val maxTravelPx = with(density) { (maxWidth - tileSize - 16.dp).toPx().coerceAtLeast(1f) }
+                    val consDisp = Progression.displayToken(syl.consonantId)
+                    val vowDisp = Progression.displayToken(syl.vowelId)
+                    val consFontSize = when {
+                        consDisp.length >= 3 -> 34.sp
+                        consDisp.length == 2 -> 42.sp
+                        else -> 54.sp
+                    }
+                    val vowFontSize = when {
+                        vowDisp.length >= 3 -> 34.sp
+                        vowDisp.length == 2 -> 42.sp
+                        else -> 54.sp
+                    }
+                    val tileWidth = if (consDisp.length >= 3 || vowDisp.length >= 3) 114.dp else 96.dp
+                    val tileHeight = 96.dp
+                    val maxTravelPx = with(density) { (maxWidth - tileWidth - 16.dp).toPx().coerceAtLeast(1f) }
                     val targetOffsetPx = when {
                         triggered -> maxTravelPx
                         autoSliding -> maxTravelPx * slideFraction.value
@@ -894,20 +921,23 @@ private fun SlideBlendLayout(
                     Box(
                         Modifier
                             .align(Alignment.CenterEnd)
-                            .size(tileSize)
+                            .widthIn(min = tileWidth)
+                            .height(tileHeight)
                             .clip(RoundedCornerShape(22.dp))
                             .background(Color(0xFFDBEAFE))
                             .border(4.dp, Color(0xFF0369A1), RoundedCornerShape(22.dp))
                             .clickable(role = Role.Button) { startAutoSlide() }
-                            .semantics { contentDescription = "Voyelle ${syl.vowelId}, touche pour fusionner" },
+                            .padding(horizontal = 10.dp)
+                            .semantics { contentDescription = "Son $vowDisp, touche pour fusionner" },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            formatForStyle(syl.vowelId, style),
+                            formatForStyle(vowDisp, style),
                             fontFamily = fontForStyle(style),
-                            fontSize = 54.sp,
+                            fontSize = vowFontSize,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0369A1),
+                            maxLines = 1,
                         )
                     }
 
@@ -915,7 +945,8 @@ private fun SlideBlendLayout(
                     Box(
                         Modifier
                             .offset { IntOffset(animatedOffset.roundToPx(), 0) }
-                            .size(tileSize)
+                            .widthIn(min = tileWidth)
+                            .height(tileHeight)
                             .shadow(5.dp, RoundedCornerShape(22.dp))
                             .clip(RoundedCornerShape(22.dp))
                             .background(Color(0xFFFF9F1C))
@@ -940,15 +971,17 @@ private fun SlideBlendLayout(
                                 )
                             }
                             .clickable(role = Role.Button) { startAutoSlide() }
-                            .semantics { contentDescription = "Glisse la lettre ${syl.consonantId} vers ${syl.vowelId}" },
+                            .padding(horizontal = 10.dp)
+                            .semantics { contentDescription = "Glisse $consDisp vers $vowDisp" },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            formatForStyle(syl.consonantId, style),
+                            formatForStyle(consDisp, style),
                             fontFamily = fontForStyle(style),
-                            fontSize = 54.sp,
+                            fontSize = consFontSize,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -1050,8 +1083,19 @@ private fun BuildLayout(
             LeoMascot(mood = mood, size = if (compact) 84.dp else 118.dp, onClick = onLeoClick)
         }
 
-        // Emplacements cibles (case active mise en avant, toucher une case remplie la retire)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Emplacements cibles (case active mise en avant, adaptatif pour 3–4 syllabes sans dépasser)
+        val slotFontSize = when {
+            isSyllableWord && expected.size >= 4 -> 22.sp
+            isSyllableWord && expected.size == 3 -> 28.sp
+            isSyllableWord -> 36.sp
+            else -> 44.sp
+        }
+        val slotRowModifier = if (expected.size >= 3) Modifier.fillMaxWidth() else Modifier
+        Row(
+            slotRowModifier,
+            horizontalArrangement = Arrangement.spacedBy(if (expected.size >= 4) 8.dp else 12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             repeat(expected.size) { idx ->
                 val placed = displayedTiles.getOrNull(idx)
                 val isNextEmpty = idx == displayedTiles.size && !isSolved && !showingWrong
@@ -1070,13 +1114,18 @@ private fun BuildLayout(
                     isNextEmpty -> c.select
                     else -> c.outline
                 }
+                val slotSizeMod = if (expected.size >= 3) {
+                    Modifier.weight(1f).widthIn(max = 108.dp).height(84.dp)
+                } else {
+                    Modifier.widthIn(min = if (isSyllableWord) 108.dp else 88.dp).height(84.dp)
+                }
                 Box(
-                    Modifier
-                        .size(width = if (isSyllableWord) 108.dp else 88.dp, height = 84.dp)
+                    slotSizeMod
                         .clip(shape)
                         .background(bgColor)
                         .border(width = 4.dp, color = borderColor, shape = shape)
                         .clickable(enabled = placed != null && !isSolved && !showingWrong, role = Role.Button) { onRemoveSlot(idx) }
+                        .padding(horizontal = 6.dp)
                         .semantics {
                             contentDescription = if (placed != null) "Case ${idx + 1} : $placed. Touche pour retirer." else "Case ${idx + 1} vide"
                         },
@@ -1086,9 +1135,10 @@ private fun BuildLayout(
                         Text(
                             formatForStyle(placed, style),
                             fontFamily = fontForStyle(style),
-                            fontSize = if (isSyllableWord) 36.sp else 46.sp,
+                            fontSize = slotFontSize,
                             fontWeight = FontWeight.Bold,
                             color = if (isSolved) Color(0xFF14532D) else c.text,
+                            maxLines = 1,
                         )
                     } else if (isNextEmpty) {
                         Box(
@@ -1120,11 +1170,20 @@ private fun BuildLayout(
                 val eliminated = rawTile in session.eliminatedIds
                 val enabled = !alreadyUsed && !eliminated && !isSolved
                 val shape = RoundedCornerShape(20.dp)
+                val tileFontSize = when {
+                    isSyllableWord && rawTile.length >= 5 -> 24.sp
+                    isSyllableWord && rawTile.length == 4 -> 28.sp
+                    isSyllableWord -> 32.sp
+                    rawTile.length >= 3 -> 32.sp
+                    rawTile.length == 2 -> 36.sp
+                    else -> 42.sp
+                }
                 var dragOffset by remember(session.index, idx, rawTile) { mutableStateOf(Offset.Zero) }
                 Box(
                     Modifier
                         .offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
-                        .size(width = if (isSyllableWord) 104.dp else 78.dp, height = 74.dp)
+                        .widthIn(min = if (isSyllableWord) 88.dp else 76.dp)
+                        .height(74.dp)
                         .alpha(if (eliminated) 0f else if (alreadyUsed) 0.28f else 1f)
                         .shadow(if (enabled) 4.dp else 0.dp, shape)
                         .clip(shape)
@@ -1147,15 +1206,17 @@ private fun BuildLayout(
                             )
                         }
                         .clickable(enabled = enabled, role = Role.Button) { onTileTap(rawTile) }
+                        .padding(horizontal = 12.dp)
                         .semantics { contentDescription = "Tuile $rawTile" },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         formatForStyle(rawTile, style),
                         fontFamily = fontForStyle(style),
-                        fontSize = if (isSyllableWord) 32.sp else 42.sp,
+                        fontSize = tileFontSize,
                         fontWeight = FontWeight.Bold,
                         color = c.text,
+                        maxLines = 1,
                     )
                 }
             }
@@ -1239,7 +1300,7 @@ private fun WordMatchPictureLayout(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CelebrationContent(
-    state: Step1UiState,
+    state: StepUiState,
     session: ExerciseSessionState,
     onHome: () -> Unit,
     onReplay: () -> Unit,
@@ -1253,7 +1314,46 @@ private fun CelebrationContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
-        LeoMascot(mood = LeoMood.CELEBRATING, size = 140.dp)
+        LeoMascot(mood = LeoMood.CELEBRATING, size = if (session.celebratedKlemo) 118.dp else 140.dp)
+
+        // Jalon spécial étape 3 : l'enfant vient de lire « Klémo » !
+        if (session.celebratedKlemo) {
+            val klemoWord = WordCatalog.byId["klemo"]
+            if (klemoWord != null) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .shadow(5.dp, shape)
+                        .clip(shape)
+                        .background(Color(0xFFFEF3C7))
+                        .border(4.dp, c.gold, shape)
+                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "Bravo, tu sais lire Klémo !"
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                ) {
+                    Image(
+                        painterResource(R.drawable.pic_klemo),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White)
+                            .padding(4.dp),
+                    )
+                    SyllableWordDisplay(
+                        word = klemoWord,
+                        style = state.letterStyle,
+                        fontSize = 36.sp,
+                        showArcs = true,
+                        showArticle = false,
+                    )
+                }
+            }
+        }
 
         // Trousseau visuel des clés travaillées pendant la séance
         val practiced = session.practicedGraphemes.ifEmpty { session.newlyMasteredGraphemes }.sorted()
@@ -1276,21 +1376,24 @@ private fun CelebrationContent(
                 for (gid in practiced) {
                     val isNew = gid in session.newlyMasteredGraphemes
                     val mastered = isNew || state.graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
+                    val disp = Progression.graphemeById[gid]?.display ?: Progression.displayToken(gid)
                     Box(
                         Modifier
-                            .size(58.dp)
+                            .widthIn(min = 58.dp)
+                            .height(58.dp)
                             .clip(CircleShape)
                             .background(if (mastered) Color(0xFFFEF3C7) else c.bg)
                             .border(3.dp, if (mastered) c.gold else c.outline, CircleShape)
+                            .padding(horizontal = 10.dp)
                             .semantics {
-                                contentDescription = if (isNew) "Nouvelle clé gagnée : $gid" else "Son travaillé : $gid"
+                                contentDescription = if (isNew) "Nouvelle clé gagnée : $disp" else "Son travaillé : $disp"
                             },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            formatForStyle(gid, state.letterStyle),
+                            formatForStyle(disp, state.letterStyle),
                             fontFamily = fontForStyle(state.letterStyle),
-                            fontSize = 26.sp,
+                            fontSize = if (disp.length >= 3) 18.sp else if (disp.length == 2) 22.sp else 26.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (mastered) c.goldText else c.text,
                         )

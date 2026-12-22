@@ -3,19 +3,24 @@ package com.ivanherboch.klemo
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.content.Step1Generator
+import com.ivanherboch.klemo.content.StepContent
+import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** Tests JVM purs du contenu, du générateur et du moteur d'étayage de l'étape 1. */
+/** Tests JVM purs du contenu, du générateur (étapes 1 à 6) et du moteur d'étayage. */
 class Step1ExercisesTest {
     @Test
     fun strokesAndSyllablesAreValid() {
@@ -47,69 +52,107 @@ class Step1ExercisesTest {
     }
 
     @Test
-    fun generatorRespectsDecodableRuleAndAntiConfusionAcrossModes() {
+    fun allSixStepsRespectDecodableRuleAndAntiAmbiguityAcrossModes() {
         val rng = Random(42)
         val now = 10L * SpacedReview.DAY_MS
-        for (mode in SessionMode.entries) {
-            for (minutes in listOf(5, 7, 10)) {
-                val list = Step1Generator.buildSession(mode, minutes, emptyMap(), now, rng)
-                assertTrue("Séance vide pour $mode/$minutes", list.isNotEmpty())
-                for (ex in list) {
-                    when (ex) {
-                        is Exercise.LetterListenChoose -> {
-                            assertTrue(ex.choices.size in 2..4)
-                            assertEquals(ex.choices.size, ex.choices.toSet().size)
-                            assertTrue(ex.graphemeId in ex.choices)
-                        }
-                        is Exercise.LetterPictureMatch -> {
-                            assertTrue(ex.choiceWordIds.size in 2..4)
-                            assertEquals(ex.choiceWordIds.size, ex.choiceWordIds.toSet().size)
-                            assertTrue(ex.correctWordId in ex.choiceWordIds)
-                            for (wid in ex.choiceWordIds) {
-                                if (wid == ex.correctWordId) {
-                                    if (ex.isInitial) {
-                                        assertEquals("Cible $wid != ${ex.graphemeId}", ex.graphemeId, Step1Content.wordInitialSound(wid))
+        for (step in 1..6) {
+            for (mode in SessionMode.entries) {
+                for (minutes in listOf(5, 7, 10)) {
+                    val list = StepGenerator.buildSession(step, mode, minutes, emptyMap(), now, rng)
+                    assertTrue("Séance vide pour étape $step/$mode/$minutes", list.isNotEmpty())
+                    for (ex in list) {
+                        when (ex) {
+                            is Exercise.LetterListenChoose -> {
+                                assertTrue("Choix hors 2..4 (étape $step): ${ex.choices}", ex.choices.size in 2..4)
+                                assertEquals("Choix dupliqués (étape $step)", ex.choices.size, ex.choices.toSet().size)
+                                assertTrue(ex.graphemeId in ex.choices)
+                                assertNotEquals("h muet ne doit pas être en écoute audio", "h", ex.graphemeId)
+                                assertFalse("h muet ne doit pas être un distracteur audio", "h" in ex.choices)
+                                val sounds = ex.choices.mapNotNull { Progression.graphemeById[it]?.soundId }
+                                assertEquals("Sons dupliqués dans LetterListenChoose (étape $step) : ${ex.choices}", ex.choices.size, sounds.toSet().size)
+                                val displays = ex.choices.mapNotNull { Progression.graphemeById[it]?.display?.lowercase() }
+                                assertEquals("Graphies dupliquées dans LetterListenChoose (étape $step) : ${ex.choices}", ex.choices.size, displays.toSet().size)
+                            }
+                            is Exercise.LetterPictureMatch -> {
+                                assertNotEquals("h muet ne doit pas être en association son/image", "h", ex.graphemeId)
+                                val targetSound = Progression.graphemeById.getValue(ex.graphemeId).soundId
+                                assertTrue(ex.choiceWordIds.size in 2..4)
+                                assertEquals(ex.choiceWordIds.size, ex.choiceWordIds.toSet().size)
+                                assertTrue(ex.correctWordId in ex.choiceWordIds)
+                                for (wid in ex.choiceWordIds) {
+                                    if (wid == ex.correctWordId) {
+                                        if (ex.isInitial) {
+                                            assertEquals("Cible $wid != $targetSound (étape $step)", targetSound, StepContent.wordInitialSoundId(wid))
+                                        } else {
+                                            assertTrue("Cible $wid ne contient pas $targetSound (étape $step)", targetSound in StepContent.wordSoundIds(wid))
+                                        }
                                     } else {
-                                        assertTrue("Cible $wid ne contient pas ${ex.graphemeId}", Step1Content.wordContainsGrapheme(wid, ex.graphemeId))
-                                    }
-                                } else {
-                                    if (ex.isInitial) {
-                                        assertFalse("Distracteur $wid commence aussi par ${ex.graphemeId}", Step1Content.wordInitialSound(wid) == ex.graphemeId)
-                                    } else {
-                                        assertFalse("Distracteur $wid contient aussi ${ex.graphemeId}", Step1Content.wordContainsGrapheme(wid, ex.graphemeId))
+                                        if (ex.isInitial) {
+                                            assertFalse("Distracteur $wid commence aussi par $targetSound (étape $step)", StepContent.wordInitialSoundId(wid) == targetSound)
+                                        } else {
+                                            assertFalse("Distracteur $wid contient aussi $targetSound (étape $step)", targetSound in StepContent.wordSoundIds(wid))
+                                        }
                                     }
                                 }
                             }
+                            is Exercise.LetterTrace -> {
+                                assertTrue("Lettre non traçable (étape $step) : ${ex.graphemeId}", LetterStrokes.isTraceable(ex.graphemeId))
+                            }
+                            is Exercise.SyllableListenChoose -> {
+                                assertTrue(ex.choices.size in 2..4)
+                                assertEquals(ex.choices.size, ex.choices.map { it.written }.toSet().size)
+                                assertEquals(
+                                    "Homophones TTS dans SyllableListenChoose (étape $step) : ${ex.choices.map { "${it.written}(${it.spoken})" }}",
+                                    ex.choices.size,
+                                    ex.choices.map { it.spoken.lowercase() }.toSet().size,
+                                )
+                                assertTrue(ex.choices.any { it.written == ex.target.written })
+                            }
+                            is Exercise.WordMatchPicture -> {
+                                val w = WordCatalog.byId.getValue(ex.wordId)
+                                assertTrue("Mot non déchiffrable étape $step : ${w.written}", WordCatalog.isDecodableAt(w, step))
+                                assertTrue(ex.choiceWordIds.size in 2..4)
+                                assertTrue(ex.wordId in ex.choiceWordIds)
+                            }
+                            is Exercise.WordBuildSyllables -> {
+                                val w = WordCatalog.byId.getValue(ex.wordId)
+                                assertTrue("Mot non déchiffrable étape $step : ${w.written}", WordCatalog.isDecodableAt(w, step))
+                                assertTrue(ex.tilePool.size >= w.syllables.size)
+                            }
+                            is Exercise.WordOddOneOut -> {
+                                assertEquals(4, ex.choiceWordIds.size)
+                                assertEquals(4, ex.choiceWordIds.toSet().size)
+                                assertTrue(ex.oddWordId in ex.choiceWordIds)
+                                val sharedSound = Progression.graphemeById[ex.sharedGraphemeId]?.soundId ?: ex.sharedGraphemeId
+                                val sameCount = ex.choiceWordIds.count { it != ex.oddWordId && StepContent.wordInitialSoundId(it) == sharedSound }
+                                assertEquals("Intrus invalide (étape $step) : $ex", 3, sameCount)
+                                assertFalse("L'intrus partage le son $sharedSound (étape $step)", StepContent.wordInitialSoundId(ex.oddWordId) == sharedSound)
+                            }
+                            is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild -> Unit
                         }
-                        is Exercise.SyllableListenChoose -> {
-                            assertTrue(ex.choices.size in 2..4)
-                            assertEquals(ex.choices.size, ex.choices.map { it.written }.toSet().size)
-                            assertTrue(ex.choices.any { it.written == ex.target.written })
-                        }
-                        is Exercise.WordMatchPicture -> {
-                            val w = WordCatalog.byId.getValue(ex.wordId)
-                            assertTrue("Mot non déchiffrable étape 1 : ${w.written}", WordCatalog.isDecodableAt(w, 1))
-                            assertTrue(ex.choiceWordIds.size in 2..4)
-                            assertTrue(ex.wordId in ex.choiceWordIds)
-                        }
-                        is Exercise.WordBuildSyllables -> {
-                            val w = WordCatalog.byId.getValue(ex.wordId)
-                            assertTrue("Mot non déchiffrable étape 1 : ${w.written}", WordCatalog.isDecodableAt(w, 1))
-                            assertTrue(ex.tilePool.size >= w.syllables.size)
-                        }
-                        is Exercise.WordOddOneOut -> {
-                            assertEquals(4, ex.choiceWordIds.size)
-                            assertEquals(4, ex.choiceWordIds.toSet().size)
-                            assertTrue(ex.oddWordId in ex.choiceWordIds)
-                            val sameCount = ex.choiceWordIds.count { it != ex.oddWordId && Step1Content.wordInitialSound(it) == ex.sharedGraphemeId }
-                            assertEquals(3, sameCount)
-                            assertFalse(Step1Content.wordInitialSound(ex.oddWordId) == ex.sharedGraphemeId)
-                        }
-                        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild -> Unit
                     }
                 }
             }
         }
+    }
+
+    @Test
+    fun step3IncludesKlemoMilestoneAndEngineFlagsCelebration() {
+        val now = 10L * SpacedReview.DAY_MS
+        for (mode in listOf(SessionMode.GUIDED, SessionMode.WORDS)) {
+            val session = StepGenerator.buildSession(3, mode, 7, emptyMap(), now, Random(7))
+            val hasKlemo = session.any { ex ->
+                (ex is Exercise.WordMatchPicture && ex.wordId == "klemo") ||
+                    (ex is Exercise.WordBuildSyllables && ex.wordId == "klemo")
+            }
+            assertTrue("Le mot Klémo doit être présent à l'étape 3 en mode $mode", hasKlemo)
+        }
+
+        val klemoEx = Exercise.WordMatchPicture("wm_klemo", "klemo", listOf("klemo", "lama", "moto"))
+        val st = SessionEngine.start(SessionMode.WORDS, listOf(klemoEx))
+        val res = SessionEngine.submitChoice(st, "klemo")
+        assertTrue(res.solved)
+        assertTrue("celebratedKlemo doit être vrai après lecture de Klémo", res.state.celebratedKlemo)
     }
 
     @Test

@@ -2,7 +2,9 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.AVATAR_IDS
 import com.ivanherboch.klemo.content.AVATAR_RES
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.CONFUSABLE_PAIRS
+import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.ROOM_RES
@@ -11,6 +13,7 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.voice.CLIP_RES
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,5 +87,43 @@ class ContentIntegrityTest {
         assertEquals("CLIP_RES doit couvrir exactement tous les sons purs", soundKeys, CLIP_RES.keys)
         assertEquals(35, CLIP_RES.size)
         assertTrue(CLIP_RES.values.all { it != 0 })
+    }
+
+    @Test
+    fun alphabetAndStrokesAreCompleteAndValid() {
+        val letters = AlphabetContent.letters
+        assertEquals(26, letters.size)
+        assertEquals(('a'..'z').map { it.toString() }, letters.map { it.letter })
+        assertEquals(26, letters.map { it.letter }.toSet().size)
+
+        for (item in letters) {
+            assertNotNull("Mot-repère absent pour ${item.letter} : ${item.exampleWordId}", WordCatalog.byId[item.exampleWordId])
+            if (item.letter == "h") {
+                assertNull("La lettre muette h ne doit pas avoir de soundId", item.soundId)
+            } else {
+                assertNotNull("soundId manquant pour ${item.letter}", item.soundId)
+                assertTrue("soundId ${item.soundId} absent de CLIP_RES", item.soundId in CLIP_RES)
+            }
+            if (item.letter in listOf("b", "d", "p", "q")) {
+                assertNotNull("Repère anti-miroir manquant pour ${item.letter}", item.mirrorCue)
+            }
+        }
+
+        val traceableChars = ('a'..'z').map { it.toString() } + listOf("é", "è", "ê", "ç")
+        for (ch in traceableChars) {
+            assertTrue("Lettre non traçable : $ch", LetterStrokes.isTraceable(ch))
+            val strokes = LetterStrokes.strokesFor(ch)
+            assertTrue("Aucun tracé pour $ch", strokes.isNotEmpty())
+            for (s in strokes) {
+                assertTrue("Tracé trop court pour $ch", s.size >= 2)
+                for (pt in s) {
+                    assertTrue("x hors [0,1] pour $ch : ${pt.x}", pt.x in 0f..1f)
+                    assertTrue("y hors [0,1] pour $ch : ${pt.y}", pt.y in 0f..1f)
+                }
+            }
+        }
+        for (mirror in listOf("b", "d", "p", "q")) {
+            assertNotNull("stemStrokeIndex manquant pour $mirror", LetterStrokes.stemStrokeIndex(mirror))
+        }
     }
 }

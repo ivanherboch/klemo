@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
@@ -11,7 +12,7 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.WordProgress
-import com.ivanherboch.klemo.feature.Step1SessionViewModel
+import com.ivanherboch.klemo.feature.StepSessionViewModel
 import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
@@ -138,11 +139,11 @@ class Step1SessionViewModelTest {
             ),
         )
 
-        val vm = Step1SessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, clockMs = { now })
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        vm.startSession(SessionMode.LETTERS)
+        vm.startSession(SessionMode.LETTERS, step = 1)
         advanceUntilIdle()
         assertTrue("La voix doit jouer une consigne", voice.plays.isNotEmpty())
         val first = vm.state.value.session!!.current!!
@@ -165,6 +166,79 @@ class Step1SessionViewModelTest {
     }
 
     @Test
+    fun masteringAllStep3KeysUnlocksDoor4() = runTest {
+        val profiles = S1FakeProfiles()
+        profiles.list.value = listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 3))
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+        val now = 120L * SpacedReview.DAY_MS
+
+        val step3Gids = Progression.stepOf(3).graphemeIds
+        val lastGid = step3Gids.last()
+        step3Gids.dropLast(1).forEach { gid ->
+            progress.saveGrapheme(
+                GraphemeProgress(
+                    profileId = 1L,
+                    graphemeId = gid,
+                    successDays = 3,
+                    lastSuccessDay = 118L,
+                    masteredAt = 118L * SpacedReview.DAY_MS,
+                    srsStage = 2,
+                    nextReviewAt = 125L * SpacedReview.DAY_MS,
+                    lastReviewedAt = 118L * SpacedReview.DAY_MS,
+                ),
+            )
+        }
+        progress.saveGrapheme(
+            GraphemeProgress(
+                profileId = 1L,
+                graphemeId = lastGid,
+                successDays = 2,
+                lastSuccessDay = 119L,
+                masteredAt = 0L,
+                srsStage = 1,
+                nextReviewAt = now - 1000L,
+                lastReviewedAt = 119L * SpacedReview.DAY_MS,
+            ),
+        )
+
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        vm.startSession(SessionMode.LETTERS, step = 3)
+        advanceUntilIdle()
+        val first = vm.state.value.session!!.current!!
+        assertTrue("La dernière clé due de l'étape 3 ($lastGid) doit passer en premier", lastGid in first.targetGraphemeIds)
+
+        vm.onChoiceSelected(lastGid)
+        advanceUntilIdle()
+        assertEquals(4, profiles.list.value.first().unlockedUpToStep)
+        assertTrue(progress.graphemes.value.first { it.graphemeId == lastGid }.masteredAt > 0L)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun silentHPlaysTtsExplanationNotClipOnly() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        vm.playGraphemeSound("h")
+        advanceUntilIdle()
+        assertTrue("La voix doit expliquer le h muet", voice.plays.isNotEmpty())
+        val (item, mode) = voice.plays.last()
+        assertEquals(PlaybackMode.TTS_PLAIN, mode)
+        assertTrue("Le texte doit mentionner la lettre muette : ${item.spoken}", item.spoken.contains("muette"))
+        collectJob.cancel()
+    }
+
+    @Test
     fun autoAdvanceWaitsForVoiceCompletion() = runTest {
         val profiles = S1FakeProfiles()
         val progress = S1FakeProgress()
@@ -172,11 +246,11 @@ class Step1SessionViewModelTest {
         val voice = S1RecordingVoice()
         val now = 50L * SpacedReview.DAY_MS
 
-        val vm = Step1SessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, clockMs = { now })
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        vm.startSession(SessionMode.LETTERS)
+        vm.startSession(SessionMode.LETTERS, step = 1)
         testScheduler.advanceTimeBy(500L)
         val first = vm.state.value.session!!.current!!
         val targetId = first.targetGraphemeIds.first()

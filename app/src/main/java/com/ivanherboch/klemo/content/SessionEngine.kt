@@ -35,6 +35,7 @@ data class ExerciseSessionState(
     val practicedGraphemes: Set<String> = emptySet(),
     val needsPracticeGraphemes: Set<String> = emptySet(),
     val newlyMasteredGraphemes: Set<String> = emptySet(),
+    val celebratedKlemo: Boolean = false,
 ) {
     val current: Exercise? get() = queue.getOrNull(index)
     val finished: Boolean get() = index >= queue.size
@@ -77,7 +78,10 @@ object SessionEngine {
 
     /** Tuiles attendues pour les exercices de construction. */
     fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
-        is Exercise.SyllableBuild -> listOf(ex.target.consonantId, ex.target.vowelId)
+        is Exercise.SyllableBuild -> listOf(
+            Progression.displayToken(ex.target.consonantId).lowercase(),
+            Progression.displayToken(ex.target.vowelId).lowercase(),
+        )
         is Exercise.WordBuildSyllables -> WordCatalog.byId.getValue(ex.wordId).syllables.map { it.lowercase() }
         else -> null
     }
@@ -93,6 +97,7 @@ object SessionEngine {
                 val next = state.copy(
                     feedback = FeedbackKind.CORRECT,
                     practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
+                    celebratedKlemo = state.celebratedKlemo || ex.targetWordId == "klemo",
                 )
                 AttemptResult(next, solved = true, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.CORRECT)
             } else {
@@ -109,6 +114,7 @@ object SessionEngine {
                 completedOriginalIds = state.completedOriginalIds + baseIdOf(ex.id),
                 feedback = FeedbackKind.CORRECT,
                 practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
+                celebratedKlemo = state.celebratedKlemo || ex.targetWordId == "klemo",
             )
             return AttemptResult(next, solved = true, recordSuccess = true, needsPractice = false, feedback = FeedbackKind.CORRECT)
         }
@@ -139,6 +145,7 @@ object SessionEngine {
                 completedOriginalIds = state.completedOriginalIds + baseIdOf(ex.id),
                 feedback = FeedbackKind.CORRECT,
                 practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
+                celebratedKlemo = state.celebratedKlemo || ex.targetWordId == "klemo",
             )
             return AttemptResult(next, solved = true, recordSuccess = true, needsPractice = false, feedback = FeedbackKind.CORRECT)
         }

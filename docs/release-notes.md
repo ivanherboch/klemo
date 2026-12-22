@@ -1,3 +1,14 @@
+## Klémo 0.4.0 — Abécédaire A–Z et les 6 portes jouables
+
+Extension majeure de l'apprentissage complet : l'**abécédaire parlant et tactile (A–Z)** et l'ensemble des **6 portes (étapes 1 à 6)** sont désormais jouables hors-ligne.
+
+- **Abécédaire parlant et tactile (A–Z)** : accessible depuis la Maison (`a b c … z`), zéro texte d'interface et zéro défilement. Chaque lettre affiche sa carte mot-repère photo Montessori (ex. `une banane` avec arcs syllabiques), son son pur (sauf le `h` muet expliqué vocalement), un repère anti-miroir sur `b, d, p, q`, et un bouton vert crayon ouvrant l'ardoise de tracé plein écran.
+- **Tracés script complets (`LetterStrokes`)** : les 26 lettres `a..z`, les voyelles accentuées `é, è, ê`, le `ç` et la composition automatique des digrammes à 2 lettres (`ou, ch, on, gn…`). Les lettres en miroir (`b, d, p, q`) mettent leur barre verticale en évidence (surlignage menthe doux) avec un ordre de tracé sécurisant ; les jambages (`g, j, p, q, y`) ajoutent une ligne de sous-sol.
+- **Les 6 portes jouables (étapes 1 à 6)** : `StepSessionViewModel`, `StepHubScreen` et `StepExerciseScreen` unifient tout le parcours avec des aperçus propres à chaque porte, un trousseau adaptatif (perles dorées jusqu'à 9 clés, barre de progression au-delà), des polices adaptées aux trigrammes/quadrigrammes (`euill`, `eill`, `eau`) et le déblocage automatique de la porte suivante (1 → 2 → 3 → 4 → 5 → 6).
+- **Syllabes, mots et garde-fous phonétiques** : banques de syllabes vérifiées pour les étapes 1 à 6 (`c/g` durs à l'étape 3, `c:s/g:j` à l'étape 5, nasales et digrammes aux étapes 4 à 6), strictement sans ambiguïté auditive ni homophone TTS, et exclusion du `h` muet des questions purement audio.
+- **Jalon « Klémo » à la porte 3** : le mot **`Klémo`** est garanti en mode guidé et en mode mots sur la porte 3 et déclenche une **carte dorée de célébration dédiée** avec la clé 3D et Léo.
+- **Vérifications** : **64/64 tests réussis** (tests d'intégrité A–Z et tracés, générateur sur les 6 étapes × 5 modes × 3 durées, tests ViewModel déblocages 1→2 et 3→4 + `h` muet + attente vocale, et **25 captures Roborazzi** dont les 7 nouvelles inspectées visuellement).
+
 ## Klémo 0.3.0 — Tranche complète jouable de l'étape 1
 
 Première version jouable avec un enfant (étape 5 de la feuille de route) : la **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet final)** est entièrement jouable hors-ligne.

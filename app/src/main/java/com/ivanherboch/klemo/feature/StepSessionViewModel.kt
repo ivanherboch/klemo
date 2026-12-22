@@ -11,8 +11,8 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
-import com.ivanherboch.klemo.content.Step1Content
-import com.ivanherboch.klemo.content.Step1Generator
+import com.ivanherboch.klemo.content.StepContent
+import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.ChildProfile
@@ -37,7 +37,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @Immutable
-data class Step1UiState(
+data class StepUiState(
+    val step: Int = 1,
     val activeProfile: ChildProfile? = null,
     val letterStyle: LetterStyle = LetterStyle.SCRIPT,
     val sessionMinutes: Int = 7,
@@ -48,33 +49,39 @@ data class Step1UiState(
     val highlightedWordId: String? = null,
     val nowMs: Long = 0L,
 ) {
+    val stepGraphemeIds: List<String>
+        get() = Progression.stepOf(step.coerceIn(1, 6)).graphemeIds
+
     val masteredCount: Int
-        get() = Step1Content.graphemeIds.count { gid ->
+        get() = stepGraphemeIds.count { gid ->
             graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
         }
 
     val hasDueReview: Boolean
-        get() = Step1Content.graphemeIds.any { gid ->
+        get() = stepGraphemeIds.any { gid ->
             graphemeStates[gid]?.let { SpacedReview.isDue(it, nowMs) } == true
         }
 }
 
 /**
- * ViewModel de la tranche complète étape 1 (« Premières clés ») :
+ * ViewModel unifié des 6 portes (étapes 1 à 6) :
  * - Enchaîne voix TTS (consigne) puis clips audio purs (`clip_son_*`) sans jamais se couper.
+ * - Gère la lettre muette `h` (jamais associée à `clip_son_e`).
+ * - Annonce les repères anti-miroir (`b, d, p, qu`) et célèbre la lecture de « Klémo » à la porte 3.
  * - Met en surbrillance chaque photo lorsqu'elle est nommée pendant la consigne.
  * - Attend la fin complète de la voix avant d'avancer automatiquement.
  * - Persiste la révision espacée (`SpacedReview`) sans jamais retirer une clé déjà gagnée.
- * - Débloque automatiquement la porte 2 dès que les 9 clés de l'étape 1 sont maîtrisées.
+ * - Débloque automatiquement la porte suivante dès que toutes les clés de la porte en cours sont gagnées.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class Step1SessionViewModel(
+class StepSessionViewModel(
     private val profileRepo: ProfileRepository,
     private val progressRepo: ProgressRepository,
     private val settingsRepo: SettingsRepository,
     private val voice: Voice,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
+    private val stepFlow = MutableStateFlow(1)
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
     private val highlightedWordIdFlow = MutableStateFlow<String?>(null)
     private var speechJob: Job? = null
@@ -88,12 +95,13 @@ class Step1SessionViewModel(
         if (active == null) flowOf(emptyList()) else progressRepo.observeGraphemes(active.id)
     }
 
-    val state: StateFlow<Step1UiState> = combine(
-        activeProfileFlow,
+    val state: StateFlow<StepUiState> = combine(
+        combine(activeProfileFlow, stepFlow) { pair, st -> pair to st },
         graphemesFlow,
         combine(sessionFlow, highlightedWordIdFlow) { s, h -> s to h },
         combine(voice.speaking, voice.engineInfo) { sp, info -> sp to info },
-    ) { (active, settings), gs, (session, highlightedWordId), (speaking, info) ->
+    ) { (pair, step), gs, (session, highlightedWordId), (speaking, info) ->
+        val (active, settings) = pair
         val map = gs.associate {
             it.graphemeId to GraphemeState(
                 graphemeId = it.graphemeId,
@@ -105,7 +113,8 @@ class Step1SessionViewModel(
                 lastReviewedAt = it.lastReviewedAt,
             )
         }
-        Step1UiState(
+        StepUiState(
+            step = step,
             activeProfile = active,
             letterStyle = settings.letterStyle,
             sessionMinutes = settings.sessionMinutes,
@@ -116,19 +125,28 @@ class Step1SessionViewModel(
             highlightedWordId = highlightedWordId,
             nowMs = clockMs(),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Step1UiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepUiState())
 
-    fun openHub() {
+    fun openHub(step: Int = 1) {
+        val safeStep = step.coerceIn(1, 6)
         cancelTimers()
+        stepFlow.value = safeStep
         sessionFlow.value = null
-        speakInstruction("Touche une lettre, ou appuie sur lecture !")
+        val msg = if (safeStep == 3) {
+            "La porte de Klémo ! Touche un son, ou appuie sur lecture !"
+        } else {
+            "Porte $safeStep ! Touche un son, ou appuie sur lecture !"
+        }
+        speakInstruction(msg)
     }
 
-    fun startSession(mode: SessionMode) {
+    fun startSession(mode: SessionMode, step: Int = stepFlow.value) {
+        val safeStep = step.coerceIn(1, 6)
         cancelTimers()
+        stepFlow.value = safeStep
         val s = state.value
         val now = clockMs()
-        val exercises = Step1Generator.buildSession(mode, s.sessionMinutes, s.graphemeStates, now)
+        val exercises = StepGenerator.buildSession(safeStep, mode, s.sessionMinutes, s.graphemeStates, now)
         if (exercises.isEmpty()) return
         val started = SessionEngine.start(mode, exercises)
         sessionFlow.value = started
@@ -159,11 +177,15 @@ class Step1SessionViewModel(
     }
 
     fun playGraphemeSound(gid: String) {
-        val def = Progression.graphemeById[gid] ?: return
         cancelSpeech()
+        if (gid == "h") {
+            voice.speakInstruction("h, la lettre muette", "s_silent_h")
+            return
+        }
+        val def = Progression.graphemeById[gid] ?: return
         voice.play(
             VoiceItem(
-                id = "s1_sound_$gid",
+                id = "s_sound_$gid",
                 category = VoiceCategory.SOUND,
                 written = def.display,
                 spoken = def.display,
@@ -177,7 +199,7 @@ class Step1SessionViewModel(
         cancelSpeech()
         voice.play(
             VoiceItem(
-                id = "s1_syl_${syl.written}",
+                id = "s_syl_${syl.written}",
                 category = VoiceCategory.SYLLABLE,
                 written = syl.written,
                 spoken = syl.spoken,
@@ -192,7 +214,7 @@ class Step1SessionViewModel(
         cancelSpeech()
         voice.play(
             VoiceItem(
-                id = "s1_word_${w.id}",
+                id = "s_word_${w.id}",
                 category = VoiceCategory.WORD,
                 written = w.written,
                 spoken = w.spokenWithArticle,
@@ -217,9 +239,17 @@ class Step1SessionViewModel(
         val res = SessionEngine.tapBuildTile(cur, tile)
         sessionFlow.value = res.state
         if (res.feedback == FeedbackKind.NONE) {
-            // Petit retour sonore immédiat sur la lettre ou syllabe posée
-            val syl = Step1Content.syllableByWritten[tile.lowercase()]
-            if (syl != null) playSyllable(syl) else playGraphemeSound(tile.lowercase())
+            val lower = tile.lowercase()
+            val syl = StepContent.syllableByWritten[lower]
+            val grapheme = Progression.graphemeById[lower]
+            when {
+                syl != null -> playSyllable(syl)
+                grapheme != null -> playGraphemeSound(grapheme.id)
+                else -> {
+                    cancelSpeech()
+                    voice.speakInstruction(tile, "s_tile_$lower")
+                }
+            }
             return
         }
         handleAttemptResult(ex, res.solved, res.recordSuccess, res.needsPractice, res.feedback)
@@ -259,6 +289,7 @@ class Step1SessionViewModel(
         feedback: FeedbackKind,
     ) {
         val profile = state.value.activeProfile
+        val currentStep = stepFlow.value.coerceIn(1, 6)
         val now = clockMs()
         val epochDay = now / SpacedReview.DAY_MS
 
@@ -290,12 +321,13 @@ class Step1SessionViewModel(
                 ex.targetWordId?.let { wid ->
                     progressRepo.markWordRead(profile.id, wid, now)
                 }
-                // Si les 9 clés de l'étape 1 sont toutes gagnées, on débloque la porte 2 automatiquement !
-                val allMastered = Step1Content.graphemeIds.all { gid ->
+                // Débloque automatiquement la porte suivante quand toutes les clés de la porte en cours sont gagnées.
+                val stepGids = Progression.stepOf(currentStep).graphemeIds
+                val allMastered = stepGids.all { gid ->
                     gid in newlyMastered || state.value.graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
                 }
-                if (allMastered && profile.unlockedUpToStep < 2) {
-                    profileRepo.setUnlockedStep(profile.id, 2)
+                if (allMastered && currentStep < 6 && profile.unlockedUpToStep < currentStep + 1) {
+                    profileRepo.setUnlockedStep(profile.id, currentStep + 1)
                 }
             }
         } else if (needsPractice && profile != null) {
@@ -369,8 +401,14 @@ class Step1SessionViewModel(
                     tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
                 }
                 is Exercise.LetterTrace -> {
-                    sayTts("Trace le son")
-                    sayClip(ex.graphemeId)
+                    if (ex.graphemeId == "h") {
+                        sayTts("Trace la lettre muette h !")
+                    } else {
+                        val cue = Progression.graphemeById[ex.graphemeId]?.mirrorCue
+                        sayTts("Trace le son")
+                        sayClip(ex.graphemeId)
+                        if (cue != null) sayTts(cue)
+                    }
                 }
                 is Exercise.SyllableSlideBlend -> {
                     sayTts("Glisse pour lire !")
@@ -406,7 +444,10 @@ class Step1SessionViewModel(
         when (ex) {
             is Exercise.LetterListenChoose -> sayClip(ex.graphemeId)
             is Exercise.LetterPictureMatch -> sayClip(ex.graphemeId)
-            is Exercise.LetterTrace -> sayClip(ex.graphemeId)
+            is Exercise.LetterTrace -> {
+                if (ex.graphemeId == "h") sayTts("h, la lettre muette")
+                else sayClip(ex.graphemeId)
+            }
             is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)
             is Exercise.SyllableListenChoose -> saySyllable(ex.target)
             is Exercise.SyllableBuild -> saySyllable(ex.target)
@@ -434,6 +475,10 @@ class Step1SessionViewModel(
 
     private fun speakAfterCorrect(ex: Exercise) {
         speakSequence {
+            if (ex.targetWordId == "klemo") {
+                sayTts("Incroyable ! Tu viens de lire Klémo, le nom de ton jeu !")
+                return@speakSequence
+            }
             when (ex) {
                 is Exercise.SyllableSlideBlend -> {
                     saySyllable(ex.syllable)
@@ -467,6 +512,7 @@ class Step1SessionViewModel(
     private fun speakCelebration(sess: ExerciseSessionState) {
         val countNew = sess.newlyMasteredGraphemes.size
         val msg = when {
+            sess.celebratedKlemo -> "Bravo ! Tu sais lire Klémo, et tu as terminé ta séance !"
             countNew > 1 -> "Bravo ! Tu as gagné $countNew nouvelles clés dorées !"
             countNew == 1 -> "Bravo ! Tu as gagné une nouvelle clé dorée !"
             else -> "Bravo ! Tu as terminé ta séance !"
@@ -511,15 +557,20 @@ class Step1SessionViewModel(
 
         suspend fun sayTts(text: String, pauseMs: Long = 180L) {
             pauseBetween(pauseMs)
-            voice.speakInstruction(text, "s1_tts_${text.hashCode()}")
+            voice.speakInstruction(text, "s_tts_${text.hashCode()}")
         }
 
         suspend fun sayClip(graphemeId: String) {
+            if (graphemeId == "h") {
+                pauseBetween()
+                voice.speakInstruction("h, la lettre muette", "s_silent_h")
+                return
+            }
             val def = Progression.graphemeById[graphemeId] ?: return
             pauseBetween()
             voice.play(
                 VoiceItem(
-                    id = "s1_clip_$graphemeId",
+                    id = "s_clip_$graphemeId",
                     category = VoiceCategory.SOUND,
                     written = def.display,
                     spoken = def.display,
@@ -533,7 +584,7 @@ class Step1SessionViewModel(
             pauseBetween()
             voice.play(
                 VoiceItem(
-                    id = "s1_syl_${syl.written}",
+                    id = "s_syl_${syl.written}",
                     category = VoiceCategory.SYLLABLE,
                     written = syl.written,
                     spoken = syl.spoken,
@@ -550,7 +601,7 @@ class Step1SessionViewModel(
                     val word = WordCatalog.byId[wid] ?: continue
                     pauseBetween(150L)
                     onHighlight(wid)
-                    voice.speakInstruction(word.spoken, "s1_tour_$wid")
+                    voice.speakInstruction(word.spoken, "s_tour_$wid")
                     voice.awaitIdle()
                 }
             } finally {

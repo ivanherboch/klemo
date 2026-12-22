@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -85,6 +86,8 @@ import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.ROOM_COLORS
+import com.ivanherboch.klemo.ui.fontForStyle
+import com.ivanherboch.klemo.ui.formatForStyle
 import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.ui.icons.VpnKey
@@ -97,7 +100,7 @@ import kotlinx.coroutines.launch
  * - Gros bouton « Réécouter » (≥ 64 dp) toujours en haut à droite.
  * - Cadenas Espace parents en haut à gauche : appui maintenu de 3 secondes avec anneau de progression.
  * - Bouton vert Lecture direct pour jouer en 1 tap avec Léo.
- * - Deux espaces simples sans défilement sur les portes : Parcours des 6 portes et Maison des 10 pièces.
+ * - Deux espaces simples sans défilement sur les portes : Parcours des 6 portes et Maison des 10 pièces (+ Abécédaire).
  */
 @Composable
 fun ChildHomeScreen(
@@ -107,6 +110,7 @@ fun ChildHomeScreen(
     onQuickPlay: () -> Unit,
     onDoorClick: (Int) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
+    onOpenAlphabet: () -> Unit,
     onParentGateRequested: () -> Unit,
 ) {
     val c = LocalKlemo.current
@@ -174,7 +178,7 @@ fun ChildHomeScreen(
                     ) { sp ->
                         when (sp) {
                             ChildSpace.DOORS -> DoorsSpace(state, onDoorClick, compact = compact)
-                            ChildSpace.HOUSE -> HouseSpace(state, onOpenRoom)
+                            ChildSpace.HOUSE -> HouseSpace(state, onOpenRoom, onOpenAlphabet)
                         }
                     }
                 }
@@ -194,7 +198,7 @@ fun ChildHomeScreen(
                             onLeoClick = onRepeat,
                             onQuickPlay = onQuickPlay,
                         )
-                        ChildSpace.HOUSE -> HouseSpace(state, onOpenRoom)
+                        ChildSpace.HOUSE -> HouseSpace(state, onOpenRoom, onOpenAlphabet)
                     }
                 }
             }
@@ -679,6 +683,7 @@ private fun DoorCard(
 private fun HouseSpace(
     state: ChildHomeState,
     onOpenRoom: (ThemeId) -> Unit,
+    onOpenAlphabet: () -> Unit,
 ) {
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
@@ -689,6 +694,13 @@ private fun HouseSpace(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item(key = "alphabet_banner", span = { GridItemSpan(maxLineSpan) }) {
+            AlphabetBannerCard(
+                style = state.letterStyle,
+                height = if (twoPane) 80.dp else 74.dp,
+                onClick = onOpenAlphabet,
+            )
+        }
         items(ThemeId.entries, key = { it.id }) { theme ->
             val rc = ROOM_COLORS.getValue(theme)
             val pic = ROOM_RES[theme]
@@ -743,6 +755,92 @@ private fun HouseSpace(
                     )
                 }
             }
+        }
+    }
+}
+
+/** Bannière visuelle ouvrant l'abécédaire parlant (A–Z) depuis la Maison. */
+@Composable
+private fun AlphabetBannerCard(
+    style: com.ivanherboch.klemo.data.LetterStyle,
+    height: Dp,
+    onClick: () -> Unit,
+) {
+    val c = LocalKlemo.current
+    val shape = RoundedCornerShape(KlemoRadius.Card)
+    val tiles = listOf(
+        "a" to (Color(0xFFDBEAFE) to Color(0xFF1E3A8A)),
+        "b" to (Color(0xFFDCFCE7) to Color(0xFF14532D)),
+        "c" to (Color(0xFFFEF3C7) to Color(0xFF78350F)),
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .shadow(4.dp, shape)
+            .clip(shape)
+            .background(c.surface)
+            .border(4.dp, c.outline, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Ouvrir l'abécédaire des vingt-six lettres" }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tiles.forEach { (ch, pair) ->
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(pair.first)
+                        .border(2.dp, pair.second.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        formatForStyle(ch, style),
+                        fontFamily = fontForStyle(style),
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = pair.second,
+                    )
+                }
+            }
+            Text(
+                "…",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = c.muted,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+            Box(
+                Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFFFFEDD5))
+                    .border(2.dp, Color(0xFFFB923C), RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    formatForStyle("z", style),
+                    fontFamily = fontForStyle(style),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF7C2D12),
+                )
+            }
+        }
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFE0F2FE)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = c.blue, modifier = Modifier.size(24.dp))
         }
     }
 }

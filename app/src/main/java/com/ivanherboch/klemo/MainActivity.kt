@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ParentQuestion
+import com.ivanherboch.klemo.feature.AlphabetScreen
 import com.ivanherboch.klemo.feature.ChildHomeScreen
 import com.ivanherboch.klemo.feature.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.FirstLaunchScreen
@@ -32,9 +33,9 @@ import com.ivanherboch.klemo.feature.ParentAreaScreen
 import com.ivanherboch.klemo.feature.ParentGateDialog
 import com.ivanherboch.klemo.feature.ParentViewModel
 import com.ivanherboch.klemo.feature.RoomBookScreen
-import com.ivanherboch.klemo.feature.Step1ExerciseScreen
-import com.ivanherboch.klemo.feature.Step1HubScreen
-import com.ivanherboch.klemo.feature.Step1SessionViewModel
+import com.ivanherboch.klemo.feature.StepExerciseScreen
+import com.ivanherboch.klemo.feature.StepHubScreen
+import com.ivanherboch.klemo.feature.StepSessionViewModel
 import com.ivanherboch.klemo.feature.VoiceLabScreen
 import com.ivanherboch.klemo.feature.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.KlemoTheme
@@ -52,7 +53,7 @@ private enum class RootScreen {
     VOICE_LAB,
 }
 
-/** Activité principale de Klémo (squelette v0.2.0). */
+/** Activité principale de Klémo. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -127,50 +128,57 @@ class MainActivity : ComponentActivity() {
                                         onCheckUpdates = { parentVm.checkForUpdates() },
                                     )
                                 }
-                                childState.openStep == 1 -> {
-                                    val step1Vm: Step1SessionViewModel = viewModel(factory = KlemoViewModels.Factory)
-                                    val step1State by step1Vm.state.collectAsStateWithLifecycle()
-                                    LaunchedEffect(childState.openStep, childState.autoStartGuided) {
+                                childState.openAlphabet -> AlphabetScreen(
+                                    state = childState,
+                                    onBack = { childVm.closeAlphabet() },
+                                    onRepeat = { childVm.repeatInstruction() },
+                                    onSpeakLetter = { childVm.speakAlphabetLetter(it) },
+                                )
+                                childState.openStep != null -> {
+                                    val targetStep = childState.openStep!!
+                                    val stepVm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
+                                    val stepState by stepVm.state.collectAsStateWithLifecycle()
+                                    LaunchedEffect(targetStep, childState.autoStartGuided) {
                                         if (childState.autoStartGuided) {
-                                            step1Vm.startSession(com.ivanherboch.klemo.content.SessionMode.GUIDED)
+                                            stepVm.startSession(com.ivanherboch.klemo.content.SessionMode.GUIDED, targetStep)
                                         } else {
-                                            step1Vm.openHub()
+                                            stepVm.openHub(targetStep)
                                         }
                                     }
-                                    val activeSession = step1State.session
+                                    val activeSession = stepState.session
                                     if (activeSession != null) {
-                                        Step1ExerciseScreen(
-                                            state = step1State,
+                                        StepExerciseScreen(
+                                            state = stepState,
                                             session = activeSession,
                                             onExitToHub = {
                                                 if (childState.autoStartGuided) {
-                                                    step1Vm.closeAll()
+                                                    stepVm.closeAll()
                                                     childVm.closeStep()
                                                 } else {
-                                                    step1Vm.exitSessionToHub()
+                                                    stepVm.exitSessionToHub()
                                                 }
                                             },
-                                            onRepeat = { step1Vm.repeatCurrent() },
-                                            onPlaySound = { step1Vm.playGraphemeSound(it) },
-                                            onPlaySyllable = { step1Vm.playSyllable(it) },
-                                            onPlayWordHint = { step1Vm.playWordHint(it) },
-                                            onChoiceSelected = { step1Vm.onChoiceSelected(it) },
-                                            onTileTapped = { step1Vm.onTileTapped(it) },
-                                            onRemoveSlot = { step1Vm.onRemoveSlot(it) },
-                                            onInteractiveCompleted = { step1Vm.onInteractiveCompleted() },
-                                            onNextExercise = { step1Vm.nextExercise() },
-                                            onReplaySession = { step1Vm.startSession(activeSession.mode) },
+                                            onRepeat = { stepVm.repeatCurrent() },
+                                            onPlaySound = { stepVm.playGraphemeSound(it) },
+                                            onPlaySyllable = { stepVm.playSyllable(it) },
+                                            onPlayWordHint = { stepVm.playWordHint(it) },
+                                            onChoiceSelected = { stepVm.onChoiceSelected(it) },
+                                            onTileTapped = { stepVm.onTileTapped(it) },
+                                            onRemoveSlot = { stepVm.onRemoveSlot(it) },
+                                            onInteractiveCompleted = { stepVm.onInteractiveCompleted() },
+                                            onNextExercise = { stepVm.nextExercise() },
+                                            onReplaySession = { stepVm.startSession(activeSession.mode, targetStep) },
                                         )
                                     } else {
-                                        Step1HubScreen(
-                                            state = step1State,
+                                        StepHubScreen(
+                                            state = stepState,
                                             onBack = {
-                                                step1Vm.closeAll()
+                                                stepVm.closeAll()
                                                 childVm.closeStep()
                                             },
-                                            onRepeat = { step1Vm.repeatCurrent() },
-                                            onPlaySound = { step1Vm.playGraphemeSound(it) },
-                                            onStartMode = { step1Vm.startSession(it) },
+                                            onRepeat = { stepVm.repeatCurrent() },
+                                            onPlaySound = { stepVm.playGraphemeSound(it) },
+                                            onStartMode = { stepVm.startSession(it, targetStep) },
                                         )
                                     }
                                 }
@@ -190,6 +198,7 @@ class MainActivity : ComponentActivity() {
                                     onQuickPlay = { childVm.quickPlay() },
                                     onDoorClick = { childVm.onDoorClicked(it) },
                                     onOpenRoom = { childVm.openRoom(it) },
+                                    onOpenAlphabet = { childVm.openAlphabet() },
                                     onParentGateRequested = { gateQuestion = ParentGate.pick() },
                                 )
                             }

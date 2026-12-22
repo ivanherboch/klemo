@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SpacedReview
@@ -15,7 +16,12 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.Voice
+import com.ivanherboch.klemo.voice.VoiceCategory
+import com.ivanherboch.klemo.voice.VoiceItem
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +48,7 @@ data class ChildHomeState(
     val space: ChildSpace = ChildSpace.DOORS,
     val openRoom: ThemeId? = null,
     val openStep: Int? = null,
+    val openAlphabet: Boolean = false,
     val autoStartGuided: Boolean = false,
     val roomIndex: Int = 0,
     val speaking: Boolean = false,
@@ -66,7 +73,7 @@ data class ChildHomeState(
 }
 
 /**
- * ViewModel de la zone enfant : profils, deux espaces (6 portes / 10 pièces), imagier parlant et voix.
+ * ViewModel de la zone enfant : profils, deux espaces (6 portes / 10 pièces + abécédaire), imagier parlant et voix.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ChildHomeViewModel(
@@ -76,6 +83,7 @@ class ChildHomeViewModel(
     private val voice: Voice,
 ) : ViewModel() {
     private val nav = MutableStateFlow(NavState())
+    private var speechJob: Job? = null
 
     private val activeProfileFlow = combine(profileRepo.profiles, settingsRepo.settings) { profiles, settings ->
         profiles to (profiles.firstOrNull { it.id == settings.activeProfileId } ?: profiles.firstOrNull())
@@ -119,6 +127,7 @@ class ChildHomeViewModel(
             space = n.space,
             openRoom = n.openRoom,
             openStep = n.openStep,
+            openAlphabet = n.openAlphabet,
             autoStartGuided = n.autoStartGuided,
             roomIndex = n.roomIndex,
             speaking = speaking,
@@ -139,10 +148,10 @@ class ChildHomeViewModel(
     fun refreshVoiceStatus() = voice.refreshStatus()
 
     fun selectSpace(space: ChildSpace) {
-        nav.value = nav.value.copy(space = space, openRoom = null, roomIndex = 0)
+        nav.value = nav.value.copy(space = space, openRoom = null, openAlphabet = false, roomIndex = 0)
         val msg = when (space) {
             ChildSpace.DOORS -> "Appuie sur lecture pour jouer, ou choisis une porte !"
-            ChildSpace.HOUSE -> "La maison des mots ! Touche une pièce."
+            ChildSpace.HOUSE -> "La maison des mots ! Touche l'abécédaire ou une pièce."
         }
         voice.speakInstruction(msg, "space_${space.name}")
     }
@@ -150,19 +159,24 @@ class ChildHomeViewModel(
     fun repeatInstruction() {
         val s = state.value
         val word = s.currentWord
-        if (s.openRoom != null && word != null) {
-            speakWord(word)
-        } else if (s.space == ChildSpace.DOORS) {
-            val name = s.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-            voice.speakInstruction("Bonjour$name ! Appuie sur lecture pour jouer, ou choisis une porte !", "repeat_doors")
-        } else {
-            voice.speakInstruction("La maison des mots ! Touche une pièce.", "repeat_house")
+        when {
+            s.openAlphabet -> voice.speakInstruction("Touche une lettre pour l'écouter, ou le crayon vert pour la tracer !", "repeat_alphabet")
+            s.openRoom != null && word != null -> speakWord(word)
+            s.space == ChildSpace.DOORS -> {
+                val name = s.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                voice.speakInstruction("Bonjour$name ! Appuie sur lecture pour jouer, ou choisis une porte !", "repeat_doors")
+            }
+            else -> voice.speakInstruction("La maison des mots ! Touche l'abécédaire ou une pièce.", "repeat_house")
         }
     }
 
-    /** Lance directement la séance guidée de l'étape 1 depuis l'accueil en un seul appui. */
+    /** Lance directement la séance guidée de la porte active depuis l'accueil en un seul appui. */
     fun quickPlay() {
-        nav.value = nav.value.copy(openStep = 1, openRoom = null, autoStartGuided = true)
+        val s = state.value
+        val targetStep = (1..6).firstOrNull { step ->
+            step <= s.unlockedStep && s.keysForStep(step).let { (done, total) -> done < total }
+        } ?: s.unlockedStep.coerceIn(1, 6)
+        nav.value = nav.value.copy(openStep = targetStep, openRoom = null, openAlphabet = false, autoStartGuided = true)
     }
 
     fun onDoorClicked(step: Int) {
@@ -171,13 +185,7 @@ class ChildHomeViewModel(
             voice.speakInstruction("Cette porte est encore fermée. Gagne les clés de la porte d'avant.", "door_locked_$step")
             return
         }
-        if (step == 1) {
-            nav.value = nav.value.copy(openStep = 1, openRoom = null, autoStartGuided = false)
-            return
-        }
-        val def = Progression.stepOf(step)
-        val special = if (step == 3) " C'est la porte de Klémo !" else ""
-        voice.speakInstruction("Porte $step. ${def.title}.$special Ces jeux arrivent bientôt ! Entraîne-toi dans la porte un.", "door_$step")
+        nav.value = nav.value.copy(openStep = step.coerceIn(1, 6), openRoom = null, openAlphabet = false, autoStartGuided = false)
     }
 
     fun closeStep() {
@@ -185,8 +193,47 @@ class ChildHomeViewModel(
         voice.speakInstruction("Te voilà aux portes !", "step_close")
     }
 
+    fun openAlphabet() {
+        nav.value = nav.value.copy(openAlphabet = true, openRoom = null, openStep = null)
+        voice.speakInstruction("L'abécédaire ! Touche une lettre pour l'écouter, ou le crayon vert pour la tracer !", "alphabet_open")
+    }
+
+    fun closeAlphabet() {
+        speechJob?.cancel()
+        nav.value = nav.value.copy(openAlphabet = false)
+        voice.speakInstruction("Te voilà à la maison !", "alphabet_close")
+    }
+
+    fun speakAlphabetLetter(letter: AlphabetLetter) {
+        speechJob?.cancel()
+        val example = WordCatalog.byId[letter.exampleWordId]
+        speechJob = viewModelScope.launch {
+            if (letter.soundId == null) {
+                val phrase = if (example != null) "h, la lettre muette, comme dans ${example.spokenWithArticle}" else "h, la lettre muette"
+                voice.speakInstruction(phrase, "alpha_h")
+                return@launch
+            }
+            voice.play(
+                VoiceItem(
+                    id = "alpha_sound_${letter.letter}",
+                    category = VoiceCategory.SOUND,
+                    written = letter.letter,
+                    spoken = letter.letter,
+                    clipKey = letter.soundId,
+                ),
+                mode = PlaybackMode.CLIP_ONLY,
+            )
+            if (example != null) {
+                voice.awaitIdle()
+                delay(180L)
+                val prefix = if (letter.startsWithLetter) "comme" else "comme dans"
+                voice.speakInstruction("$prefix ${example.spokenWithArticle}", "alpha_ex_${letter.letter}")
+            }
+        }
+    }
+
     fun openRoom(theme: ThemeId) {
-        nav.value = nav.value.copy(openRoom = theme, roomIndex = 0)
+        nav.value = nav.value.copy(openRoom = theme, openAlphabet = false, roomIndex = 0)
         val first = WordCatalog.wordsByTheme(theme).firstOrNull()
         val intro = if (first != null) "${theme.spokenRoom} ! ${first.spokenWithArticle}." else theme.spokenRoom
         voice.speakInstruction(intro, "room_${theme.id}")
@@ -245,6 +292,7 @@ class ChildHomeViewModel(
         val space: ChildSpace = ChildSpace.DOORS,
         val openRoom: ThemeId? = null,
         val openStep: Int? = null,
+        val openAlphabet: Boolean = false,
         val autoStartGuided: Boolean = false,
         val roomIndex: Int = 0,
     )

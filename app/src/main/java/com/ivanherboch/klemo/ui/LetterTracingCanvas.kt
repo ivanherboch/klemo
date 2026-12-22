@@ -13,8 +13,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ivanherboch.klemo.content.Step1Content
+import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
 import kotlin.math.PI
@@ -50,8 +51,10 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 
 /**
- * Ardoise de tracé tactile pour l'étape 1 :
- * - Guide géométrique issu directement de [Step1Content.strokesFor] (alignement parfait tracé/validation).
+ * Ardoise de tracé tactile pour tout l'alphabet (A–Z) et les digrammes :
+ * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
+ * - Repère anti-miroir visuel sur `b, d, p, q` (barre droite en vert d'eau doux, ventre en bleu ciel).
+ * - Ligne de sous-sol discrète si la lettre descend (`g, j, p, q, y`).
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
  * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
  * - Un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
@@ -70,7 +73,9 @@ fun LetterTracingCanvas(
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
-    val strokes = remember(graphemeId) { Step1Content.strokesFor(graphemeId) }
+    val strokes = remember(graphemeId) { LetterStrokes.strokesFor(graphemeId) }
+    val stemIdx = remember(graphemeId) { LetterStrokes.stemStrokeIndex(graphemeId) }
+    val hasDescender = remember(strokes) { strokes.any { s -> s.any { it.y > 0.83f } } }
 
     var activeStrokeIdx by remember(graphemeId) { mutableIntStateOf(0) }
     var activePointIdx by remember(graphemeId) { mutableIntStateOf(0) }
@@ -202,10 +207,13 @@ fun LetterTracingCanvas(
             val w = size.width
             val h = size.height
 
-            // Lignes d'écriture scolaires très douces (ciel, herbe, terre)
+            // Lignes d'écriture scolaires très douces (ciel, herbe, terre, et sous-sol si jambage)
             drawLine(Color(0xFFE0F2FE), Offset(24.dp.toPx(), h * 0.18f), Offset(w - 24.dp.toPx(), h * 0.18f), strokeWidth = 2.dp.toPx())
             drawLine(Color(0xFFDCFCE7), Offset(24.dp.toPx(), h * 0.38f), Offset(w - 24.dp.toPx(), h * 0.38f), strokeWidth = 2.dp.toPx())
             drawLine(Color(0xFFCBD5E1), Offset(24.dp.toPx(), h * 0.80f), Offset(w - 24.dp.toPx(), h * 0.80f), strokeWidth = 3.dp.toPx())
+            if (hasDescender) {
+                drawLine(Color(0xFFE2E8F0), Offset(24.dp.toPx(), h * 0.93f), Offset(w - 24.dp.toPx(), h * 0.93f), strokeWidth = 2.dp.toPx())
+            }
 
             fun toPath(pts: List<StrokePoint>, limit: Int = pts.size): Path = Path().apply {
                 val n = limit.coerceAtMost(pts.size)
@@ -217,11 +225,12 @@ fun LetterTracingCanvas(
                 if (n == 1) lineTo(pts[0].x * w + 0.1f, pts[0].y * h + 0.1f)
             }
 
-            // 1. Chemin large bleu très doux pour tous les traits de la lettre
-            for (s in strokes) {
+            // 1. Chemin large très doux (barre droite vert d'eau sur b/d/p/q comme repère anti-miroir)
+            strokes.forEachIndexed { idx, s ->
+                val guideColor = if (stemIdx != null && idx == stemIdx) Color(0xFFCCFBF1) else Color(0xFFDCEEFF)
                 drawPath(
                     path = toPath(s),
-                    color = Color(0xFFDCEEFF),
+                    color = guideColor,
                     style = Stroke(width = 36.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
@@ -294,21 +303,23 @@ fun LetterTracingCanvas(
             }
         }
 
-        // Petit modèle de la lettre dans le coin haut gauche
+        // Petit modèle de la lettre ou du digramme dans le coin haut gauche
         Box(
             Modifier
                 .align(Alignment.TopStart)
                 .padding(12.dp)
-                .size(48.dp)
+                .widthIn(min = 48.dp)
+                .height(48.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(c.bg)
-                .border(2.dp, c.outline, RoundedCornerShape(14.dp)),
+                .border(2.dp, c.outline, RoundedCornerShape(14.dp))
+                .padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = formatForStyle(display, letterStyle),
                 fontFamily = fontForStyle(letterStyle),
-                fontSize = 26.sp,
+                fontSize = if (display.length >= 2) 22.sp else 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = c.text,
             )
