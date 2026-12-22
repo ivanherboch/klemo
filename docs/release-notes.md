@@ -1,3 +1,17 @@
+## Klémo 0.6.0 — Accueil illustré ludique et 4 cartes-jouets 3D
+
+Refonte complète de l'écran d'accueil enfant pour le rendre **ultra-simple, chaleureux et ludique** dès 4 ans.
+
+- **Monde ensoleillé de Léo** (`SunnyMeadowBackdrop`) : ciel pastel dégradé, doux soleil en haut à droite, nuages blancs dodus (glissement très lent respectant le réglage système « Supprimer les animations ») et collines vert printemps fleuries derrière l'accueil, les 6 portes et la maison.
+- **Léo libre en héros** : la mascotte n'est plus enfermée dans un encadré blanc et sa pastille haut-parleur ne chevauche plus son oreille ; elle repose librement sur la prairie à côté d'un **gros bouton pilule vert 3D brillant** (`▶` + petite étoile dorée) pour lancer une séance guidée en un appui.
+- **4 énormes cartes-jouets 3D illustrées (toujours 2×2, zéro défilement)** avec tranches basses 3D qui s'enfoncent au toucher et nouvelles illustrations assorties au style livre d'images de Léo (`menu_*.webp`) :
+  1. **Lettres** (crayon en bois + 3 cubes colorés `a b c`) → ouvre l'abécédaire parlant et traçable A–Z, désormais doté d'un **bouton vert `▶`** en haut pour lancer directement le jeu des sons.
+  2. **Syllabes** (petit train en bois + 2 blocs-wagons collés `ch | ou`, sans flèche mathématique) → lance directement une séance *Syllabes*.
+  3. **Mots** (livre d'images magique + mot syllabé `va che`) → lance directement une séance *Mots*.
+  4. **Maison / Imagier** (maisonnette de conte) → ouvre la maison des 10 pièces.
+- **Barre haute allégée & alerte volume douce** : bouton menu `☰` discret (mise à jour GitHub + Espace parents), pilule statique `Klémo` + **bouton doré 3D des 6 portes** (avec clé et numéro de porte active + pastille de révision), et suppression de la grosse bande rouge de volume à zéro sur l'accueil (le bouton `Réécouter` passe simplement en corail muet ; sur les autres écrans, la pastille corail est recentrée et compacte).
+- **Vérifications** : **71/71 tests réussis** (dont **28 captures Roborazzi** ; les 9 écrans clés `child_home_menu_phone`, `child_home_menu_muted_phone`, `child_home_landscape_phone`, `child_home_tablet`, `child_home_doors_phone`, `child_home_house_phone`, `app_menu_sheet_phone`, `alphabet_phone` et `alphabet_tablet` ont été inspectés visuellement).
+
 ## Klémo 0.5.0 — Grand menu graphique et mise à jour directe depuis GitHub
 
 Refonte de l'accueil en **grand menu graphique en 6 cartes** et ajout d'un **menu `☰` avec mise à jour directe** depuis GitHub Releases (`ivanherboch/klemo`).

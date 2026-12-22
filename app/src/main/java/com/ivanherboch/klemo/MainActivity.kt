@@ -153,6 +153,7 @@ class MainActivity : ComponentActivity() {
                                     onBack = { childVm.closeAlphabet() },
                                     onRepeat = { childVm.repeatInstruction() },
                                     onSpeakLetter = { childVm.speakAlphabetLetter(it) },
+                                    onPlayLetters = { childVm.openDirectMode(com.ivanherboch.klemo.content.SessionMode.LETTERS) },
                                 )
                                 childState.openStep != null -> {
                                     val targetStep = childState.openStep!!

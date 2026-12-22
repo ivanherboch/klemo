@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -80,6 +81,7 @@ fun AlphabetScreen(
     onBack: () -> Unit,
     onRepeat: () -> Unit,
     onSpeakLetter: (AlphabetLetter) -> Unit,
+    onPlayLetters: (() -> Unit)? = null,
     initialLetter: String = "a",
 ) {
     val c = LocalKlemo.current
@@ -110,7 +112,7 @@ fun AlphabetScreen(
             .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
         verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
     ) {
-        // Barre haute : retour discret · pilule « a · b · c » · Réécouter (64 dp)
+        // Barre haute : retour discret · bouton vert Jouer (ou pilule « a · b · c ») · Réécouter (64 dp)
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -125,31 +127,44 @@ fun AlphabetScreen(
                         onBack()
                     }
                 },
-                contentDescription = if (tracingMode) "Retour à l'abécédaire" else "Retour à la maison",
+                contentDescription = if (tracingMode) "Retour à l'abécédaire" else "Retour au grand menu",
             )
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(c.surface)
-                    .border(3.dp, c.outline, RoundedCornerShape(50))
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "L'abécédaire des vingt-six lettres" },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (ch in listOf("a", "b", "c")) {
-                    val color = when (ch) {
-                        "a" -> c.blue
-                        "b" -> c.green
-                        else -> c.goldText
+            if (!tracingMode && onPlayLetters != null) {
+                KlemoPillButton(
+                    label = "",
+                    colors = KlemoGreen,
+                    onClick = onPlayLetters,
+                    modifier = Modifier.width(124.dp),
+                    height = 56.dp,
+                    icon = Icons.Rounded.PlayArrow,
+                    iconSize = 34.dp,
+                    contentDescription = "Jouer avec les lettres et leurs sons",
+                )
+            } else {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(c.surface)
+                        .border(3.dp, c.outline, RoundedCornerShape(50))
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = "L'abécédaire des vingt-six lettres" },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (ch in listOf("a", "b", "c")) {
+                        val color = when (ch) {
+                            "a" -> c.blue
+                            "b" -> c.green
+                            else -> c.goldText
+                        }
+                        Text(
+                            formatForStyle(ch, state.letterStyle),
+                            fontFamily = fontForStyle(state.letterStyle),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = color,
+                        )
                     }
-                    Text(
-                        formatForStyle(ch, state.letterStyle),
-                        fontFamily = fontForStyle(state.letterStyle),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = color,
-                    )
                 }
             }
             KlemoPillButton(

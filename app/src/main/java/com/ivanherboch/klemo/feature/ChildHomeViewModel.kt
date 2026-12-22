@@ -158,7 +158,7 @@ class ChildHomeViewModel(
     fun selectSpace(space: ChildSpace) {
         nav.value = nav.value.copy(space = space, openRoom = null, openAlphabet = false, roomIndex = 0)
         val msg = when (space) {
-            ChildSpace.MENU -> "Choisis un grand jeu, ou appuie sur lecture avec Léo !"
+            ChildSpace.MENU -> "Appuie sur jouer avec Léo, ou choisis un grand jeu !"
             ChildSpace.DOORS -> "Les six portes des clés ! Touche une porte ouverte."
             ChildSpace.HOUSE -> "La maison des mots ! Touche une pièce pour ouvrir son imagier."
         }
@@ -175,11 +175,11 @@ class ChildHomeViewModel(
         val s = state.value
         val word = s.currentWord
         when {
-            s.openAlphabet -> voice.speakInstruction("Touche une lettre pour l'écouter, ou le crayon vert pour la tracer !", "repeat_alphabet")
+            s.openAlphabet -> voice.speakInstruction("Touche une lettre pour l'écouter, le crayon vert pour la tracer, ou le bouton vert pour jouer !", "repeat_alphabet")
             s.openRoom != null && word != null -> speakWord(word)
             s.space == ChildSpace.MENU -> {
                 val name = s.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-                voice.speakInstruction("Bonjour$name ! Choisis un grand jeu, ou appuie sur lecture avec Léo !", "repeat_menu")
+                voice.speakInstruction("Bonjour$name ! Appuie sur jouer avec Léo, ou choisis un grand jeu !", "repeat_menu")
             }
             s.space == ChildSpace.DOORS -> voice.speakInstruction("Voici les six portes ! Touche une porte ouverte pour jouer.", "repeat_doors")
             else -> voice.speakInstruction("La maison des mots ! Touche une pièce.", "repeat_house")
@@ -216,7 +216,7 @@ class ChildHomeViewModel(
 
     fun openAlphabet() {
         nav.value = nav.value.copy(openAlphabet = true, openRoom = null, openStep = null)
-        voice.speakInstruction("L'abécédaire ! Touche une lettre pour l'écouter, ou le crayon vert pour la tracer !", "alphabet_open")
+        voice.speakInstruction("L'abécédaire ! Touche une lettre pour l'écouter, le crayon vert pour la tracer, ou le bouton vert pour jouer !", "alphabet_open")
     }
 
     fun closeAlphabet() {

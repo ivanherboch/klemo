@@ -60,7 +60,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Captures Roborazzi Klémo v0.5.0 (grand menu graphique 6 cartes, menu GitHub, abécédaire, 6 portes, imagier, parents). */
+/** Captures Roborazzi Klémo v0.6.0 (accueil ludique illustré 4 cartes-jouets, volume muet, menu GitHub, abécédaire, 6 portes, imagier, parents). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -89,13 +89,13 @@ class KlemoScreenshotsTest {
     )
 
     private val sampleRelease = AppRelease(
-        version = "0.6.0",
+        version = "0.7.0",
         notes = listOf(
             "Nouveaux visuels photo Montessori pour les transports et la nature",
             "Améliorations de la synthèse vocale sur les syllabes complexes",
         ),
-        apkUrl = "https://github.com/ivanherboch/klemo/releases/download/v0.6.0/Klemo-0.6.0.apk",
-        htmlUrl = "https://github.com/ivanherboch/klemo/releases/tag/v0.6.0",
+        apkUrl = "https://github.com/ivanherboch/klemo/releases/download/v0.7.0/Klemo-0.7.0.apk",
+        htmlUrl = "https://github.com/ivanherboch/klemo/releases/tag/v0.7.0",
     )
 
     private val sampleParent = ParentAreaState(
@@ -175,6 +175,27 @@ class KlemoScreenshotsTest {
 
     @Test
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun childHomeMenuMutedPhone() {
+        render {
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU, mediaVolumeZero = true),
+                hasUpdateAvailable = false,
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onDoorClick = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("child_home_menu_muted_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun childHomeDoorsPhone() {
         render {
             ChildHomeScreen(
@@ -232,7 +253,7 @@ class KlemoScreenshotsTest {
             )
             AppMenuSheet(
                 state = sampleParent.copy(
-                    updateStatus = "Version 0.6.0 disponible.",
+                    updateStatus = "Version 0.7.0 disponible.",
                     updateRelease = sampleRelease,
                     updateUrl = sampleRelease.apkUrl,
                 ),
@@ -371,7 +392,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun alphabetPhone() {
         render {
-            AlphabetScreen(sampleChild, {}, {}, {}, initialLetter = "b")
+            AlphabetScreen(sampleChild, {}, {}, {}, onPlayLetters = {}, initialLetter = "b")
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_phone"))
     }
@@ -380,7 +401,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun alphabetTablet() {
         render(isTwoPane = true, compactHeight = false) {
-            AlphabetScreen(sampleChild, {}, {}, {}, initialLetter = "b")
+            AlphabetScreen(sampleChild, {}, {}, {}, onPlayLetters = {}, initialLetter = "b")
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_tablet"))
     }
