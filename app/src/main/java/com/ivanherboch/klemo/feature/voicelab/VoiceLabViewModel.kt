@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature.voicelab
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.ReviewCounts
@@ -221,6 +222,7 @@ class VoiceLabViewModel(
         engineInfo = voice.engineInfo.value,
         speechRate = store.speechRate.value,
         deviceInfo = deviceInfo,
+        appVersion = BuildConfig.VERSION_NAME,
     )
 
     override fun onCleared() {

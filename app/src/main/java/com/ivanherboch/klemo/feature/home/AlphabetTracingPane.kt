@@ -14,7 +14,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,19 +41,19 @@ internal fun AlphabetTracingPane(
     letter: AlphabetLetter,
     style: LetterStyle,
     speaking: Boolean,
-    completed: Boolean,
-    traceKey: Int,
     onSpeak: () -> Unit,
     onCompleted: () -> Unit,
-    onReset: () -> Unit,
     onNextLetter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fb = LocalFeedback.current
     val twoPane = LocalIsTwoPane.current
+    // Change à chaque nouvel essai : les traits déjà faits s'effacent.
+    var attempt by remember(letter) { mutableIntStateOf(0) }
+    var completed by remember(letter, attempt) { mutableStateOf(false) }
     val slate: @Composable (Modifier) -> Unit = { m ->
         Box(m, contentAlignment = Alignment.Center) {
-            key(traceKey) {
+            key(letter, attempt) {
                 LetterTracingCanvas(
                     graphemeId = letter.letter,
                     display = letter.letter,
@@ -56,7 +61,10 @@ internal fun AlphabetTracingPane(
                     completed = completed,
                     // Un simple retour tactile entre deux traits : redire toute la lettre couperait l'élan.
                     onStrokeCompleted = { fb?.key() },
-                    onLetterCompleted = onCompleted,
+                    onLetterCompleted = {
+                        completed = true
+                        onCompleted()
+                    },
                     modifier = Modifier
                         .widthIn(max = adaptive(phone = 460.dp, tablet = 640.dp))
                         .aspectRatio(1f, matchHeightConstraintsFirst = twoPane),
@@ -70,7 +78,15 @@ internal fun AlphabetTracingPane(
             size = if (twoPane) adaptive(phone = 124.dp, tablet = 168.dp) else adaptive(phone = 90.dp, tablet = 140.dp),
             onClick = onSpeak,
         )
-        if (completed) AfterTraceButtons(onReset, onNextLetter)
+        if (completed) {
+            AfterTraceButtons(
+                onReset = {
+                    attempt++
+                    onSpeak()
+                },
+                onNextLetter = onNextLetter,
+            )
+        }
     }
 
     if (twoPane) {

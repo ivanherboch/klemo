@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature.home
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
@@ -38,6 +39,13 @@ enum class ChildSpace {
     HOUSE,
 }
 
+/** Pages de l'abécédaire : une lettre en grand, le choix parmi les 26, ou l'ardoise. */
+enum class AlphabetPage {
+    LETTER,
+    ALL_LETTERS,
+    TRACING,
+}
+
 @Immutable
 data class ChildHomeState(
     val loaded: Boolean = false,
@@ -51,6 +59,8 @@ data class ChildHomeState(
     val openStep: Int = 1,
     val sessionNonce: Int = 0,
     val openAlphabet: Boolean = false,
+    val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
+    val alphabetLetter: AlphabetLetter = AlphabetContent.letters.first(),
     val roomIndex: Int = 0,
     val readingSyllableIndex: Int? = null,
     val speaking: Boolean = false,
@@ -109,6 +119,8 @@ class ChildHomeViewModel(
             openStep = n.openStep,
             sessionNonce = n.sessionNonce,
             openAlphabet = n.openAlphabet,
+            alphabetPage = n.alphabetPage,
+            alphabetLetter = n.alphabetLetter,
             roomIndex = n.roomIndex,
             readingSyllableIndex = reading,
             speaking = speaking,
@@ -146,12 +158,6 @@ class ChildHomeViewModel(
         voice.speakInstruction("Ça, c'est pour les grands !", "parents_only")
     }
 
-    /** Félicite l'enfant quand sa lettre est tracée dans l'abécédaire. */
-    fun praiseTrace(letter: AlphabetLetter) {
-        hush()
-        voice.speakInstruction("Bravo ! Tu as tracé la lettre ${letter.spokenName} !", "trace_done_${letter.letter}")
-    }
-
     /** L'application passe à l'arrière-plan : la voix s'arrête. */
     fun onAppPaused() {
         speechJob?.cancel()
@@ -163,7 +169,7 @@ class ChildHomeViewModel(
         val s = state.value
         val word = s.currentWord
         when {
-            s.openAlphabet -> voice.speakInstruction("Touche une lettre pour l'écouter. Pour la dessiner, touche le crayon orange !", "repeat_alphabet")
+            s.openAlphabet -> repeatAlphabet()
             s.openRoom != null && word != null -> speakWord(word)
             s.space == ChildSpace.MENU -> voice.speakInstruction("$PLAY_INVITATION Ou choisis une image !", "repeat_menu")
             else -> voice.speakInstruction(HOUSE_INVITATION, "repeat_house")
@@ -207,16 +213,6 @@ class ChildHomeViewModel(
         voice.speakInstruction(message, "session_close")
     }
 
-    fun openAlphabet() {
-        navigate { copy(openAlphabet = true, openRoom = null, openMode = null) }
-        voice.speakInstruction("Les lettres ! Touche une lettre pour l'écouter.", "alphabet_open")
-    }
-
-    fun closeAlphabet() {
-        navigate { copy(openAlphabet = false) }
-        voice.speakInstruction(BACK_TO_MENU, "alphabet_close")
-    }
-
     fun openRoom(theme: ThemeId) {
         navigate { copy(space = ChildSpace.HOUSE, openRoom = theme, openAlphabet = false, roomIndex = 0) }
         val first = WordCatalog.wordsByTheme(theme).firstOrNull()
@@ -248,24 +244,95 @@ class ChildHomeViewModel(
         nav.update(change)
     }
 
-    // ---- Lettres, mots et syllabes ----
+    // ---- Abécédaire ----
 
-    fun speakAlphabetLetter(letter: AlphabetLetter) {
+    /** Ouvre l'abécédaire à la dernière lettre regardée, que Léo dit aussitôt. */
+    fun openAlphabet() {
+        navigate { copy(openAlphabet = true, alphabetPage = AlphabetPage.LETTER, openRoom = null, openMode = null) }
+        sayLetter(before = "Les lettres !")
+    }
+
+    /** Depuis l'ardoise ou le choix des lettres, on revient à la lettre ; depuis la lettre, au grand menu. */
+    fun backInAlphabet() {
+        if (nav.value.alphabetPage != AlphabetPage.LETTER) {
+            navigate { copy(alphabetPage = AlphabetPage.LETTER) }
+            return
+        }
+        navigate { copy(openAlphabet = false) }
+        voice.speakInstruction(BACK_TO_MENU, "alphabet_close")
+    }
+
+    fun speakLetter() = sayLetter()
+
+    fun showLetter(letter: AlphabetLetter) {
+        navigate { copy(alphabetLetter = letter, alphabetPage = AlphabetPage.LETTER) }
+        sayLetter()
+    }
+
+    fun showAllLetters() {
+        navigate { copy(alphabetPage = AlphabetPage.ALL_LETTERS) }
+        voice.speakInstruction(CHOOSE_LETTER, "alphabet_all")
+    }
+
+    fun traceLetter() {
+        navigate { copy(alphabetPage = AlphabetPage.TRACING) }
+        sayLetter()
+    }
+
+    fun prevLetter() = turnLetter(-1)
+
+    fun nextLetter() = turnLetter(+1)
+
+    /** L'abécédaire tourne en rond, comme l'imagier ; sur l'ardoise, on trace alors la lettre suivante. */
+    private fun turnLetter(delta: Int) {
+        val letters = AlphabetContent.letters
+        navigate { copy(alphabetLetter = letters[(letters.indexOf(alphabetLetter) + delta + letters.size) % letters.size]) }
+        sayLetter()
+    }
+
+    /** Félicite l'enfant quand sa lettre est tracée. */
+    fun praiseTrace() {
         hush()
+        val letter = nav.value.alphabetLetter
+        voice.speakInstruction("Bravo ! Tu as tracé la lettre ${letter.spokenName} !", "trace_done_${letter.letter}")
+    }
+
+    private fun repeatAlphabet() = when (nav.value.alphabetPage) {
+        AlphabetPage.LETTER -> sayLetter(after = "Pour une autre lettre, touche la flèche verte. Pour dessiner, touche le crayon orange !")
+        AlphabetPage.ALL_LETTERS -> voice.speakInstruction(CHOOSE_LETTER, "alphabet_all")
+        AlphabetPage.TRACING -> sayLetter()
+    }
+
+    /** Dit la lettre affichée puis son mot-repère : « bé », « comme une banane ». */
+    private fun sayLetter(before: String? = null, after: String? = null) {
+        hush()
+        val letter = nav.value.alphabetLetter
         val example = WordCatalog.byId[letter.exampleWordId]
         speechJob = viewModelScope.launch {
+            if (before != null) {
+                voice.speakInstruction(before, "alphabet_open")
+                pauseAfterSpeech()
+            }
             if (letter.soundId == null) {
                 voice.speakInstruction(silentLetterPhrase(example), "alpha_h")
-                return@launch
+            } else {
+                voice.speak(letter.toVoiceItem("alpha_sound_${letter.letter}"))
+                if (example != null) {
+                    pauseAfterSpeech()
+                    val prefix = if (letter.startsWithLetter) "comme" else "comme dans"
+                    voice.speakInstruction("$prefix ${example.spokenWithArticle}", "alpha_ex_${letter.letter}")
+                }
             }
-            voice.speak(letter.toVoiceItem("alpha_sound_${letter.letter}"))
-            if (example != null) {
-                voice.awaitIdle()
-                delay(EXAMPLE_PAUSE_MS)
-                val prefix = if (letter.startsWithLetter) "comme" else "comme dans"
-                voice.speakInstruction("$prefix ${example.spokenWithArticle}", "alpha_ex_${letter.letter}")
+            if (after != null) {
+                pauseAfterSpeech()
+                voice.speakInstruction(after, "repeat_alphabet")
             }
         }
+    }
+
+    private suspend fun pauseAfterSpeech() {
+        voice.awaitIdle()
+        delay(EXAMPLE_PAUSE_MS)
     }
 
     private fun silentLetterPhrase(example: WordEntry?): String = when {
@@ -273,6 +340,8 @@ class ChildHomeViewModel(
         example.id == "herbe" -> "$SILENT_H_SPOKEN, comme dans l'herbe"
         else -> "$SILENT_H_SPOKEN, comme dans ${example.spokenWithArticle}"
     }
+
+    // ---- Mots et syllabes de l'imagier ----
 
     fun speakWord(word: WordEntry) {
         hush()
@@ -304,7 +373,7 @@ class ChildHomeViewModel(
         }
     }
 
-    /** Prononce une syllabe isolée d'un mot dans l'abécédaire ou l'imagier en respectant le contexte phonétique. */
+    /** Prononce une syllabe isolée d'un mot de l'imagier en respectant le contexte phonétique. */
     fun speakWordSyllable(word: WordEntry, syllable: String) {
         hush()
         val lower = syllable.lowercase()
@@ -339,6 +408,8 @@ class ChildHomeViewModel(
         val openStep: Int = 1,
         val sessionNonce: Int = 0,
         val openAlphabet: Boolean = false,
+        val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
+        val alphabetLetter: AlphabetLetter = AlphabetContent.letters.first(),
         val roomIndex: Int = 0,
     )
 
@@ -350,6 +421,7 @@ class ChildHomeViewModel(
         private const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
         private const val HOUSE_INVITATION = "La maison des mots ! Touche une image."
         private const val BACK_TO_MENU = "Te voilà au grand menu !"
+        private const val CHOOSE_LETTER = "Choisis une lettre !"
 
         private const val EXAMPLE_PAUSE_MS = 180L
         private const val SYLLABLE_PAUSE_MS = 260L

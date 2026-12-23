@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,23 +23,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,14 +50,11 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
-import com.ivanherboch.klemo.ui.KlemoBlue
-import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoKeyBg
 import com.ivanherboch.klemo.ui.KlemoKeyInk
 import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPeachBg
 import com.ivanherboch.klemo.ui.KlemoPeachBorder
-import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
@@ -89,9 +80,6 @@ import kotlinx.coroutines.launch
 
 private const val TAPPED_SYLLABLE_MS = 750L
 private const val WAVE_DELAY_MS = 420L
-
-/** Glissement du doigt à partir duquel la page se tourne. */
-private val SWIPE_DISTANCE = 72.dp
 
 /**
  * Imagier parlant d'une pièce : une seule carte à la fois (zéro défilement),
@@ -144,7 +132,7 @@ fun RoomBookScreen(
             )
             if (WordCatalog.isDecodableAt(word, state.unlockedStep)) KeyBadge(Modifier.align(Alignment.TopStart))
         }
-        PageButtons(onPrev, onNext)
+        PageButtons("Mot précédent", "Mot suivant", onPrev, onNext)
     }
 }
 
@@ -215,7 +203,6 @@ private fun WordPage(
     val animations = rememberAnimationsEnabled()
     val scope = rememberCoroutineScope()
     val bounce = remember(word.id) { Animatable(1f) }
-    var dragX by remember(word.id) { mutableFloatStateOf(0f) }
     val spotlight = rememberSyllableSpotlight(
         word = word,
         key = word.id,
@@ -227,10 +214,10 @@ private fun WordPage(
 
     val page = Modifier
         .fillMaxSize()
+        .swipePages(word.id, onPrev, onNext)
         .graphicsLayer {
             scaleX = bounce.value
             scaleY = bounce.value
-            translationX = dragX * 0.35f
         }
         .card(
             background = LocalKlemo.current.surface,
@@ -238,22 +225,6 @@ private fun WordPage(
             elevation = 6.dp,
             shape = RoundedCornerShape(adaptive(phone = KlemoRadius.Card, tablet = 30.dp)),
         )
-        .pointerInput(word.id) {
-            detectHorizontalDragGestures(
-                onDragCancel = { dragX = 0f },
-                onDragEnd = {
-                    when {
-                        dragX <= -SWIPE_DISTANCE.toPx() -> onNext()
-                        dragX >= SWIPE_DISTANCE.toPx() -> onPrev()
-                    }
-                    dragX = 0f
-                },
-                onHorizontalDrag = { change, amount ->
-                    change.consume()
-                    dragX += amount
-                },
-            )
-        }
     val photo: @Composable (Modifier) -> Unit = { m ->
         PhotoZone(
             word = word,
@@ -359,35 +330,6 @@ private fun KeyBadge(modifier: Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = KlemoKeyInk, modifier = Modifier.size(adaptive(phone = 22.dp, tablet = 26.dp)))
-    }
-}
-
-/** Suivant : grand et vert, c'est le geste attendu. Précédent : plus petit et bleu. */
-@Composable
-private fun PageButtons(onPrev: () -> Unit, onNext: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 20.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        KlemoPillButton(
-            colors = KlemoBlue,
-            onClick = onPrev,
-            modifier = Modifier.weight(0.6f),
-            height = adaptive(phone = 64.dp, tablet = 72.dp),
-            icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-            iconSize = adaptive(phone = 36.dp, tablet = 42.dp),
-            contentDescription = "Mot précédent",
-        )
-        KlemoPillButton(
-            colors = KlemoGreen,
-            onClick = onNext,
-            modifier = Modifier.weight(1.4f),
-            height = adaptive(phone = 76.dp, tablet = 88.dp),
-            icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            iconSize = adaptive(phone = 48.dp, tablet = 56.dp),
-            contentDescription = "Mot suivant",
-        )
     }
 }
 

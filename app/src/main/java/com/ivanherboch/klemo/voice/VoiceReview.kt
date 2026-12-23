@@ -48,9 +48,10 @@ object VoiceReport {
         engineInfo: VoiceEngineInfo,
         speechRate: Float,
         deviceInfo: String,
+        appVersion: String,
     ): String = buildString {
         val global = counts(items, reviews)
-        appendLine("# Klémo — Bilan d'écoute voix (v0.1.0)")
+        appendLine("# Klémo — Bilan d'écoute voix (v$appVersion)")
         appendLine()
         appendLine("- **Appareil** : $deviceInfo")
         appendLine("- **Moteur TTS** : ${engineInfo.enginePackage ?: "inconnu"}")

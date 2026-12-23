@@ -30,6 +30,7 @@ import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
+import com.ivanherboch.klemo.feature.home.AlphabetActions
 import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
@@ -152,13 +153,20 @@ private fun ChildRoot(
         state.openAlphabet -> ChildZone {
             AlphabetScreen(
                 state = state,
-                onBack = vm::closeAlphabet,
-                onRepeat = vm::repeatInstruction,
-                onSpeakLetter = vm::speakAlphabetLetter,
-                onPlayLetters = { vm.openDirectMode(SessionMode.LETTERS) },
-                onSpeakSyllable = vm::speakWordSyllable,
-                onSpeakWordBySyllables = vm::speakWordBySyllables,
-                onTraceCompleted = vm::praiseTrace,
+                actions = remember(vm) {
+                    AlphabetActions(
+                        onBack = vm::backInAlphabet,
+                        onRepeat = vm::repeatInstruction,
+                        onSpeakLetter = vm::speakLetter,
+                        onPrevLetter = vm::prevLetter,
+                        onNextLetter = vm::nextLetter,
+                        onShowAllLetters = vm::showAllLetters,
+                        onSelectLetter = vm::showLetter,
+                        onPlayLetters = { vm.openDirectMode(SessionMode.LETTERS) },
+                        onTrace = vm::traceLetter,
+                        onTraceCompleted = vm::praiseTrace,
+                    )
+                },
             )
         }
         openRoom != null -> ChildZone {

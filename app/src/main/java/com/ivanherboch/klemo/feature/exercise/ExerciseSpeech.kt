@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.feature.exercise
 
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Progression
@@ -40,6 +41,14 @@ internal class SpeechSequence(private val voice: Voice) {
         val def = Progression.graphemeById[graphemeId] ?: return
         pauseBetween()
         voice.speak(def.toVoiceItem("s_clip_$graphemeId"))
+    }
+
+    /** « La lettre… » appelle son nom, comme dans l'abécédaire : « i grec », là où [sayGrapheme] dirait le son « i ». */
+    suspend fun sayLetterOrSound(graphemeId: String) {
+        val letter = AlphabetContent.byLetter[graphemeId]
+        if (letter == null || graphemeId == Progression.SILENT_H) return sayGrapheme(graphemeId)
+        pauseBetween()
+        voice.speak(letter.toVoiceItem("s_clip_$graphemeId"))
     }
 
     suspend fun saySyllable(syllable: SyllableOption) {
@@ -98,7 +107,7 @@ internal suspend fun SpeechSequence.sayPrompt(
     when (ex) {
         is Exercise.LetterListenChoose -> {
             say(if (isSingleLetter(ex.graphemeId)) "Touche la lettre" else "Touche le son")
-            sayGrapheme(ex.graphemeId)
+            sayLetterOrSound(ex.graphemeId)
         }
         is Exercise.LetterPictureMatch -> {
             // La question vient en dernier : c'est elle que l'enfant doit garder en tête.
@@ -112,7 +121,7 @@ internal suspend fun SpeechSequence.sayPrompt(
                 return
             }
             say(if (isSingleLetter(ex.graphemeId)) "Trace la lettre" else "Trace le son")
-            sayGrapheme(ex.graphemeId)
+            sayLetterOrSound(ex.graphemeId)
             // Les majuscules bâton ne se confondent pas en miroir : le repère n'aide qu'en script et en cursive.
             if (letterStyle != LetterStyle.UPPERCASE) Progression.graphemeById[ex.graphemeId]?.mirrorCue?.let { say(it) }
         }
@@ -179,7 +188,7 @@ internal suspend fun SpeechSequence.sayFewerChoices(ex: Exercise) {
 internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
     say("Regarde la bonne réponse !")
     when (ex) {
-        is Exercise.LetterListenChoose -> sayGrapheme(ex.graphemeId)
+        is Exercise.LetterListenChoose -> sayLetterOrSound(ex.graphemeId)
         is Exercise.LetterPictureMatch -> sayWord(ex.correctWordId)
         is Exercise.SyllableListenChoose -> saySyllable(ex.target)
         is Exercise.SyllableBuild -> saySyllable(ex.target)
@@ -210,10 +219,10 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
 /** Rappel court de ce qu'il faut chercher, sans la consigne. */
 private suspend fun SpeechSequence.sayCue(ex: Exercise) {
     when (ex) {
-        is Exercise.LetterListenChoose -> sayGrapheme(ex.graphemeId)
+        is Exercise.LetterListenChoose -> sayLetterOrSound(ex.graphemeId)
         is Exercise.LetterPictureMatch -> sayGrapheme(ex.graphemeId)
         is Exercise.LetterTrace ->
-            if (ex.graphemeId == Progression.SILENT_H) say(SILENT_H_SPOKEN) else sayGrapheme(ex.graphemeId)
+            if (ex.graphemeId == Progression.SILENT_H) say(SILENT_H_SPOKEN) else sayLetterOrSound(ex.graphemeId)
         is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)
         is Exercise.SyllableListenChoose -> saySyllable(ex.target)
         is Exercise.SyllableBuild -> saySyllable(ex.target)

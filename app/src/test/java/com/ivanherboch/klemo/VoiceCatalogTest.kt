@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.voice.CLIP_RES
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceCatalog
@@ -40,8 +41,8 @@ class VoiceCatalogTest {
         assertEquals("hein", soundSpoken["son_in"])
         assertEquals("aile", soundSpoken["son_l"])
         assertEquals("aime", soundSpoken["son_m"])
-        assertEquals("air", soundSpoken["son_r"])
-        assertEquals("ès", soundSpoken["son_s"])
+        assertEquals("r", soundSpoken["son_r"])
+        assertEquals("s", soundSpoken["son_s"])
         assertEquals("effe", soundSpoken["son_f"])
         assertEquals("ène", soundSpoken["son_n"])
         assertEquals("cheu", soundSpoken["son_ch"])
@@ -52,12 +53,24 @@ class VoiceCatalogTest {
         assertEquals("thé", soundSpoken["son_t"])
         assertEquals("dé", soundSpoken["son_d"])
         assertEquals("bé", soundSpoken["son_b"])
-        assertEquals("cas", soundSpoken["son_k"])
+        assertEquals("cé", soundSpoken["son_k"])
         assertEquals("gé", soundSpoken["son_g"])
         assertEquals("gneu", soundSpoken["son_gn"])
-        assertEquals("yeux", soundSpoken["son_ill"])
+        assertEquals("i grec", soundSpoken["son_ill"])
         assertEquals("double vé", soundSpoken["son_w"])
         assertEquals("ixe", soundSpoken["son_x"])
+    }
+
+    /** Mots jugés « Mauvais » au banc d'écoute sur un Galaxy S24+ : la voix avalait leur consonne finale. */
+    @Test
+    fun wordsWithASwallowedFinalConsonantSpellItOut() {
+        val expected = mapOf("chaise" to "chaizeu", "fraise" to "fraizeu", "chemise" to "chemizeu", "rose" to "rozeu", "tante" to "tanteu")
+        for ((id, spoken) in expected) {
+            assertEquals(spoken, WordCatalog.byId.getValue(id).spoken)
+            assertEquals(spoken, VoiceCatalog.words.single { it.id == "mot_$id" }.spoken)
+        }
+        assertEquals("une chaizeu", WordCatalog.byId.getValue("chaise").spokenWithArticle)
+        assertEquals("« os » est bien dit tel quel", "os", WordCatalog.byId.getValue("os").spoken)
     }
 
     @Test

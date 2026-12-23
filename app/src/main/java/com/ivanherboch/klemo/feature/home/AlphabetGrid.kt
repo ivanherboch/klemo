@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.FittedLetter
 import com.ivanherboch.klemo.ui.KlemoKeyBg
 import com.ivanherboch.klemo.ui.KlemoKeyInk
 import com.ivanherboch.klemo.ui.KlemoOrange
@@ -35,11 +36,9 @@ import com.ivanherboch.klemo.ui.KlemoPeachBg
 import com.ivanherboch.klemo.ui.KlemoSkyBg
 import com.ivanherboch.klemo.ui.KlemoSkyBorder
 import com.ivanherboch.klemo.ui.KlemoSkyInk
-import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.toyEdge
-import kotlinx.coroutines.flow.map
 
 private val VowelBorder = Color(0xFF7DD3FC)
 
@@ -70,7 +69,7 @@ internal fun AlphabetGrid(
                     LetterTile(
                         entry = entry,
                         style = style,
-                        fontSize = adaptive(phone = if (columns >= 7) 26.sp else 28.sp, tablet = 42.sp),
+                        maxLetterSize = adaptive(phone = if (columns >= 7) 28.sp else 38.sp, tablet = 56.sp),
                         selected = entry.letter == selected.letter,
                         mastered = entry.letter in masteredGraphemes,
                         onClick = { onSelect(entry) },
@@ -99,7 +98,7 @@ private fun letterTileColors(selected: Boolean, mastered: Boolean, vowel: Boolea
 private fun LetterTile(
     entry: AlphabetLetter,
     style: LetterStyle,
-    fontSize: TextUnit,
+    maxLetterSize: TextUnit,
     selected: Boolean,
     mastered: Boolean,
     onClick: () -> Unit,
@@ -125,7 +124,7 @@ private fun LetterTile(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            LearningText(entry.letter, style, fontSize, color = colors.ink)
+            FittedLetter(entry.letter, style, Modifier.padding(vertical = 5.dp), maxSize = maxLetterSize, color = colors.ink)
         }
     }
 }

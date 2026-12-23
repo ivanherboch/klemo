@@ -45,16 +45,19 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 14. **[LIVRÉ v0.9.0]** **Logo renardeau Pixar 3D, touches-syllabes 3D tactiles, Samsung Galaxy Tab S11+, Q/S et suppression des « 6 portes des clés »** : `ic_launcher_foreground.webp` (`512×512`) issu de `art/klemo_logo_pixar.jpg`, suppression complète de `StepHubScreen`/`ChildSpace.DOORS`/`SessionMode.REVIEW`/`DOOR_COLORS`, `Q → cul` & `S → ès` (+ `clip_son_s.wav` régénéré), `SyllableKeyButton` 3D avec onde visuelle de découverte et bouton « Lire syllabe par syllabe », `LocalIsTablet` + `PhotoChoicesGrid` anti-rognage sur Tab S11+ portrait/paysage, **87/87 tests** (52 captures Roborazzi).
 15. **[LIVRÉ v0.10.0]** **Autonomie à 4–5 ans** : gestes pardonnés, mains guides, relances vocales limitées, cadenas parental à appui long, confirmation de sortie en images, `ChildZone`, confettis et effets sonores.
 16. **[LIVRÉ v0.10.1]** **Refactoring complet, sans changement visible** : code rangé par domaine (`feature/exercise`, `home`, `parent`, `voicelab`), écrans découpés, composants communs dans `ui/`.
+17. **[LIVRÉ v0.11.0]** **Abécédaire simplifié et voix corrigée** : une lettre et sa photo par page, flèches de l'imagier, 26 lettres derrière la touche « abc » ;
+    5 mots dont la consonne finale était avalée, `r`, `s`, `os` et `y` selon le bilan d'écoute complet (206/206) sur SM-S926B.
 
 ---
 
-## 3. Architecture actuelle (`v0.10.1`)
+## 3. Architecture actuelle (`v0.11.0`)
 
 ### Règles d'ergonomie 4–5 ans (à respecter pour tout nouvel écran enfant)
 - Chaque écran enfant est placé dans `ChildZone` (`ui/ChildZone.kt`) : tolérance de glissement ×2,5 et taille de police plafonnée à 1,15.
 - Aucune information uniquement écrite : une consigne est dite par Léo, et un geste nouveau est montré par `HandHint` (`ui/HandHint.kt`).
 - Le vert est toujours « continuer » ; le bleu est secondaire (réécouter, revenir, recommencer).
 - Après une erreur, ce qui est juste reste en place ; aucune étape ne doit attendre un appui que l'enfant ne devinerait pas.
+- Une seule chose à la fois : une page montre un élément à apprendre et quelques gros boutons ; les choix nombreux (26 lettres) restent derrière une touche.
 - Les appuis en trop sont ignorés : `MISTAKE_LOCK_MS`, `NEW_EXERCISE_LOCK_MS` (`StepSessionViewModel`).
 - Rien de ce qui est réservé aux parents ne s'ouvre par un appui court. Un appui de l'enfant ne change jamais de profil.
 - `HandHint` et `ConfettiBurst` respectent le réglage Android « Supprimer les animations ».
@@ -80,7 +83,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt` ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
   - `home/` : `ChildHomeViewModel.kt` ; menu (`ChildHomeScreen.kt`, `HomeTopBars.kt`, `HeroStage.kt`, `MenuGrid.kt`, `HouseSpace.kt`) ;
-    abécédaire (`AlphabetScreen.kt`, `SelectedLetterCard.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`).
+    abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
+    `PageTurning.kt` (glisser et flèches, communs à l'abécédaire et à l'imagier).
   - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`), `ParentAreaCards.kt` (une carte par rubrique), `ProfileEditorSheet.kt`,
     `BackupFiles.kt`, `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `AppMenuSheet.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`, partagé par le menu et l'Espace parents).
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
@@ -88,7 +92,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `SunnyMeadowBackdrop.kt`, `LeoMascot.kt`, `HandHint.kt`, `Confetti.kt`,
     `ToyKey.kt` (touche 3D, `Modifier.card`, `Modifier.toyEdge`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
-  - Apprentissage : `Learning.kt`, `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
+  - Apprentissage : `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
@@ -119,6 +123,9 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 ### Publier une version (automatique)
 
+Consigne de l'auteur (23/12/2026) : quand un changement de l'application est terminé et que les tests réussissent, toujours ouvrir la PR, la fusionner dans
+`main` et publier l'APK, sans redemander. En cas d'échec d'une étape, s'arrêter et montrer l'erreur exacte. Jamais de push forcé ni de changement de signature.
+
 1. Sur une branche : changer `versionCode` et `versionName` dans `app/build.gradle.kts`, ajouter la section `## Klémo X.Y.Z` en tête de
    `docs/release-notes.md`, pousser, et attendre que le workflow `Tests` réussisse.
 2. Ouvrir une PR et la fusionner dans `main`.
@@ -133,7 +140,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 122 tests (dont 60 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 134 tests (dont 63 captures Roborazzi)
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 173 WebP)
 ```
 
@@ -146,6 +153,9 @@ Commandes :
    - **Abécédaire A–Z** : cartes mots-repères, tracés (notamment `b, d, p, q` avec repère menthe et `g, j, p, q, y` avec ligne de sous-sol).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
 2. **Écoute sur téléphone** :
+   - **v0.11.0, à confirmer** (la voix Google ne peut pas être écoutée dans une session) : `chaizeu`, `fraizeu`, `chemizeu`, `rozeu`, `tanteu`.
+     Si le « e » final s'entend trop, essayer `chaize`, `fraize`, `chemize`, `roze`, `tante.` dans le banc d'écoute. `r` et `s` ont été validés
+     en mode SSML/IPA, alors que l'application parle en mode TTS : les réécouter avec le bouton TTS.
    - Les **syllabes TTS** des portes 2 à 6 (`c/g` durs étape 3, `c:s/g:j` étape 5, voyelles nasales et digrammes étapes 4–6) et la phrase du `h` muet.
    - Les **35 clips Piper** (indiquer lesquels réenregistrer à la voix humaine).
 3. **Terminer les 46 derniers visuels Montessori (6 planches après réinitialisation du quota `generate_image`)** :
