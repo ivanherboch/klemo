@@ -109,8 +109,8 @@ class ContentIntegrityTest {
                 assertNotNull("Repère anti-miroir manquant pour ${item.letter}", item.mirrorCue)
             }
         }
-        assertEquals("air", AlphabetContent.byLetter.getValue("r").spokenName)
-        assertEquals("ès", AlphabetContent.byLetter.getValue("s").spokenName)
+        assertEquals("r", AlphabetContent.byLetter.getValue("r").spokenName)
+        assertEquals("s", AlphabetContent.byLetter.getValue("s").spokenName)
         assertEquals("cé", AlphabetContent.byLetter.getValue("c").spokenName)
         assertEquals("cul", AlphabetContent.byLetter.getValue("q").spokenName)
         assertEquals("double vé", AlphabetContent.byLetter.getValue("w").spokenName)

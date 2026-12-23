@@ -250,7 +250,7 @@ class Step1SessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        // SyllableBuild : c de "ci" -> TTS_PLAIN "ès" (clipKey son_s)
+        // SyllableBuild : c de "ci" -> TTS_PLAIN "s" (clipKey son_s)
         val sylCi = StepContent.syllableByWritten.getValue("ci")
         vm.startSessionForTest(
             SessionMode.SYLLABLES,
@@ -261,7 +261,7 @@ class Step1SessionViewModelTest {
         advanceUntilIdle()
         assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
         assertEquals("son_s", voice.plays.last().first.clipKey)
-        assertEquals("ès", voice.plays.last().first.spoken)
+        assertEquals("s", voice.plays.last().first.spoken)
 
         // SyllableBuild : ez de "nez" -> TTS_PLAIN "hé" (clipKey son_e_aigu)
         val sylNez = StepContent.syllableByWritten.getValue("nez")

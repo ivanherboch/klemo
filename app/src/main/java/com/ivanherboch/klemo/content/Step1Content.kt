@@ -45,7 +45,7 @@ object Step1Content {
         SyllableOption("or", "or", "o", "r"),
         SyllableOption("ir", "ire", "i", "r"),
         SyllableOption("ur", "ure", "u", "r"),
-        SyllableOption("os", "osse", "o", "s"),
+        SyllableOption("os", "os", "o", "s"),
     )
 
     /** Ordre pédagogique progressif des 13 mots de l'étape 1 (CV simples 2 syllabes → fermées → 3 syllabes). */

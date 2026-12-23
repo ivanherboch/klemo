@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.voice
 
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.WordCatalog
 
@@ -9,46 +10,6 @@ import com.ivanherboch.klemo.content.WordCatalog
  * (`lo → lot`, `che → cheu`, `klé → clé`), et les 151 mots du catalogue (dont `Klémo → Clémo`).
  */
 object VoiceCatalog {
-    private val soundTtsSpoken: Map<String, String> = mapOf(
-        // Voyelles (15)
-        "son_a" to "a",
-        "son_i" to "i",
-        "son_o" to "eau",
-        "son_u" to "u",
-        "son_e_aigu" to "hé",
-        "son_e" to "euh",
-        "son_ou" to "où",
-        "son_e_grave" to "haie",
-        "son_eu" to "eux",
-        "son_on" to "on",
-        "son_an" to "an",
-        "son_in" to "hein",
-        "son_un" to "un",
-        "son_oi" to "oie",
-        "son_oin" to "ouin",
-        // Consonnes & complexes (20)
-        "son_l" to "aile",
-        "son_m" to "aime",
-        "son_r" to "air",
-        "son_s" to "ès",
-        "son_f" to "effe",
-        "son_n" to "ène",
-        "son_ch" to "cheu",
-        "son_v" to "vé",
-        "son_j" to "j'y",
-        "son_z" to "zède",
-        "son_p" to "pé",
-        "son_t" to "thé",
-        "son_d" to "dé",
-        "son_b" to "bé",
-        "son_k" to "cas",
-        "son_g" to "gé",
-        "son_gn" to "gneu",
-        "son_ill" to "yeux",
-        "son_w" to "double vé",
-        "son_x" to "ixe",
-    )
-
     val sounds: List<VoiceItem> = Progression.soundIds.map { soundId ->
         val sampleGrapheme = Progression.graphemes.first { it.soundId == soundId }
         val forms = Progression.graphemes.filter { it.soundId == soundId }.map { it.display }.distinct().joinToString(", ")
@@ -56,7 +17,8 @@ object VoiceCatalog {
             id = soundId,
             category = VoiceCategory.SOUND,
             written = sampleGrapheme.display,
-            spoken = soundTtsSpoken[soundId] ?: sampleGrapheme.display,
+            // Une lettre est dite par son nom, comme dans l'abécédaire ; un groupe de lettres, par son son.
+            spoken = AlphabetContent.byLetter[sampleGrapheme.display]?.spokenName ?: sampleGrapheme.spoken,
             ipa = sampleGrapheme.ipa.ifBlank { null },
             clipKey = soundId,
             note = "graphèmes : $forms (étape ${sampleGrapheme.step})",

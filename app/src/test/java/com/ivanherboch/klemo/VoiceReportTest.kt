@@ -37,7 +37,9 @@ class VoiceReportTest {
             ),
             speechRate = 0.85f,
             deviceInfo = "Test Device",
+            appVersion = "9.8.7",
         )
+        assertTrue("Le bilan doit nommer la version écoutée", md.startsWith("# Klémo — Bilan d'écoute voix (v9.8.7)"))
         assertTrue(md.contains("## Points à corriger (2)"))
         assertTrue(md.contains("**r** (`son_r`, Sons)"))
         assertTrue(md.contains("note : un peu court"))
