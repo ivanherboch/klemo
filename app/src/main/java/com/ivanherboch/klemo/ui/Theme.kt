@@ -120,16 +120,6 @@ val ROOM_COLORS: Map<ThemeId, RoomColors> = mapOf(
     ThemeId.COULEURS to RoomColors(Color(0xFFCCFBF1), Color(0xFF2DD4BF), Color(0xFF134E4A)),
 )
 
-/** Couleurs des 6 portes du parcours. */
-val DOOR_COLORS: List<Pair<Color, Color>> = listOf(
-    Color(0xFF0369A1) to Color(0xFF024B73),
-    Color(0xFF237A36) to Color(0xFF175326),
-    Color(0xFFC2410C) to Color(0xFF8F300A),
-    Color(0xFF6D28D9) to Color(0xFF4C1D95),
-    Color(0xFFBE185D) to Color(0xFF831843),
-    Color(0xFF0F766E) to Color(0xFF115E59),
-)
-
 // Couleurs 3D des boutons pilules (face / tranche basse de 6 dp) : texte blanc ≥ 4,5:1 sur chaque face.
 val KlemoBlue = Color(0xFF0369A1) to Color(0xFF024B73)
 val KlemoOrange = Color(0xFFC2410C) to Color(0xFF8F300A)
@@ -144,9 +134,11 @@ val LocalKlemo = staticCompositionLocalOf { KlemoSkyColors }
 val LocalKlemoFont = staticCompositionLocalOf<FontFamily?> { null }
 val LocalIsTwoPane = staticCompositionLocalOf { false }
 val LocalCompactHeight = staticCompositionLocalOf { false }
+val LocalIsTablet = staticCompositionLocalOf { false }
 
 fun isTwoPane(width: Dp, height: Dp): Boolean = width > height * 1.15f
 fun isCompactHeight(height: Dp): Boolean = height < 480.dp
+fun isTablet(width: Dp, height: Dp): Boolean = minOf(width, height) >= 600.dp
 
 /** Police Fredoka (Google Fonts, licence OFL), en graisses variables. */
 @OptIn(ExperimentalTextApi::class)

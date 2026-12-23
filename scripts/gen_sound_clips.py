@@ -2,7 +2,7 @@
 """Génère les 35 clips audio français propres pour Klémo (étapes 1 à 6).
 
 Utilise Piper (modèle fr_FR-siwis-medium, licence CC BY 4.0) via `voice.phonemize(text)`
-sur des graphies françaises naturelles et non ambiguës (ex. « air » pour R, « aisse » pour S,
+sur des graphies françaises naturelles et non ambiguës (ex. « air » pour R, « ès » pour S,
 « èfe » pour F), au lieu de suites IPA hors-distribution qui déformaient les consonnes.
 Chaque WAV est rogné doucement (seuil 1,5 %, marge 35 ms, fondu 10 ms) et normalisé à -3 dBFS.
 
@@ -47,7 +47,7 @@ CLIPS: list[tuple[str, str | None, list[str] | None, float, str]] = [
     ("clip_son_l", "aile", None, 1.15, "consonne /l/ -> « aile »"),
     ("clip_son_m", "aime", None, 1.15, "consonne /m/ -> « aime »"),
     ("clip_son_r", "air", None, 1.15, "consonne /ʁ/ -> « air »"),
-    ("clip_son_s", "aisse", None, 1.15, "consonne /s/ -> « aisse »"),
+    ("clip_son_s", "ès", None, 1.15, "consonne /s/ -> « ès »"),
     ("clip_son_f", "èfe", None, 1.15, "consonne /f/ -> « èfe » (/ɛf/)"),
     ("clip_son_n", "ène", None, 1.15, "consonne /n/ -> « ène »"),
     ("clip_son_v", "vé", None, 1.15, "consonne /v/ -> « vé »"),

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,20 +67,23 @@ import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalCompactHeight
+import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SunnyMeadowBackdrop
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.fontForStyle
 import com.ivanherboch.klemo.ui.formatForStyle
+import com.ivanherboch.klemo.ui.icons.VolumeUp
+import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import kotlinx.coroutines.delay
 
 /**
  * Abécédaire parlant et tactile complet (26 lettres A–Z, zéro texte d'interface, zéro défilement) :
  * - Monde ensoleillé de Léo cohérent avec l'accueil.
  * - Mode grille : 26 lettres avec distinction visuelle voyelles/consonnes + carte mot-repère photo Montessori
- *   montrant la correspondance majuscule ↔ script et permettant d'écouter chaque syllabe au toucher.
- * - Mode tracé : ardoise plein écran `LetterTracingCanvas` avec repère anti-miroir sur `b, d, p, q` en script/cursive.
+ *   montrant la correspondance majuscule ↔ script et des touches-syllabes 3D parlantes.
+ * - Mode tracé : ardoise carrée `LetterTracingCanvas` avec repère anti-miroir sur `b, d, p, q` en script/cursive.
  */
 @Composable
 fun AlphabetScreen(
@@ -87,11 +93,13 @@ fun AlphabetScreen(
     onSpeakLetter: (AlphabetLetter) -> Unit,
     onPlayLetters: (() -> Unit)? = null,
     onSpeakSyllable: ((WordEntry, String) -> Unit)? = null,
+    onSpeakWordBySyllables: ((WordEntry) -> Unit)? = null,
     initialLetter: String = "a",
 ) {
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
+    val tablet = LocalIsTablet.current
 
     var selectedLetter by remember(initialLetter) {
         mutableStateOf(AlphabetContent.byLetter[initialLetter] ?: AlphabetContent.letters.first())
@@ -116,10 +124,10 @@ fun AlphabetScreen(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
+                .padding(horizontal = if (tablet) 24.dp else 14.dp, vertical = if (compact) 6.dp else if (tablet) 14.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else if (tablet) 16.dp else 10.dp),
         ) {
-            // Barre haute : retour discret · bouton vert Jouer (ou pilule « a · b · c ») · Réécouter (64 dp)
+            // Barre haute : retour discret · bouton vert Jouer (ou pilule « a · b · c ») · Réécouter
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -141,10 +149,10 @@ fun AlphabetScreen(
                         label = "",
                         colors = KlemoGreen,
                         onClick = onPlayLetters,
-                        modifier = Modifier.width(124.dp),
-                        height = 56.dp,
+                        modifier = Modifier.width(if (tablet) 156.dp else 124.dp),
+                        height = if (tablet) 68.dp else 56.dp,
                         icon = Icons.Rounded.PlayArrow,
-                        iconSize = 34.dp,
+                        iconSize = if (tablet) 40.dp else 34.dp,
                         contentDescription = "Jouer avec les lettres et leurs sons",
                     )
                 } else {
@@ -167,7 +175,7 @@ fun AlphabetScreen(
                             Text(
                                 formatForStyle(ch, state.letterStyle),
                                 fontFamily = fontForStyle(state.letterStyle),
-                                fontSize = 20.sp,
+                                fontSize = if (tablet) 24.sp else 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = color,
                             )
@@ -194,6 +202,7 @@ fun AlphabetScreen(
                     completed = traceCompleted,
                     traceKey = traceSessionKey,
                     twoPane = twoPane,
+                    tablet = tablet,
                     onSpeak = { onSpeakLetter(selectedLetter) },
                     onCompleted = { traceCompleted = true },
                     onReset = {
@@ -218,15 +227,18 @@ fun AlphabetScreen(
                 if (twoPane) {
                     Row(
                         Modifier.weight(1f).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (tablet) 22.dp else 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SelectedLetterCard(
                             entry = selectedLetter,
                             style = state.letterStyle,
                             stacked = true,
+                            tablet = tablet,
+                            readingSyllableIndex = state.readingSyllableIndex,
                             onSpeak = { onSpeakLetter(selectedLetter) },
                             onSpeakSyllable = onSpeakSyllable,
+                            onSpeakWordBySyllables = onSpeakWordBySyllables,
                             onTrace = onStartTrace,
                             modifier = Modifier.weight(0.85f).fillMaxHeight(),
                         )
@@ -234,6 +246,7 @@ fun AlphabetScreen(
                             selected = selectedLetter,
                             masteredGraphemes = state.masteredGraphemes,
                             style = state.letterStyle,
+                            tablet = tablet,
                             rowCounts = listOf(7, 7, 6, 6),
                             onSelect = onPickLetter,
                             modifier = Modifier.weight(1.35f).fillMaxHeight(),
@@ -244,8 +257,11 @@ fun AlphabetScreen(
                         entry = selectedLetter,
                         style = state.letterStyle,
                         stacked = false,
+                        tablet = tablet,
+                        readingSyllableIndex = state.readingSyllableIndex,
                         onSpeak = { onSpeakLetter(selectedLetter) },
                         onSpeakSyllable = onSpeakSyllable,
+                        onSpeakWordBySyllables = onSpeakWordBySyllables,
                         onTrace = onStartTrace,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -253,6 +269,7 @@ fun AlphabetScreen(
                         selected = selectedLetter,
                         masteredGraphemes = state.masteredGraphemes,
                         style = state.letterStyle,
+                        tablet = tablet,
                         rowCounts = listOf(5, 5, 5, 5, 3, 3),
                         onSelect = onPickLetter,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -270,24 +287,44 @@ private fun SelectedLetterCard(
     entry: AlphabetLetter,
     style: LetterStyle,
     stacked: Boolean,
+    tablet: Boolean,
+    readingSyllableIndex: Int?,
     onSpeak: () -> Unit,
     onSpeakSyllable: ((WordEntry, String) -> Unit)?,
+    onSpeakWordBySyllables: ((WordEntry) -> Unit)?,
     onTrace: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
+    val animEnabled = rememberAnimationsEnabled()
     val word = WordCatalog.byId[entry.exampleWordId]
     val picRes = word?.let { PICTURE_RES[it.pictureKey] }
     val stemIdx = LetterStrokes.stemStrokeIndex(entry.letter, uppercase = style == LetterStyle.UPPERCASE)
-    val shape = RoundedCornerShape(KlemoRadius.Card)
+    val shape = RoundedCornerShape(if (tablet) 28.dp else KlemoRadius.Card)
     val isVowel = entry.letter in VOWEL_LETTERS
     var highlightedSyl by remember(entry.letter) { mutableStateOf<Int?>(null) }
-    androidx.compose.runtime.LaunchedEffect(highlightedSyl) {
+    var discoverySyl by remember(entry.letter) { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(highlightedSyl) {
         if (highlightedSyl != null) {
             delay(700L)
             highlightedSyl = null
         }
     }
+    LaunchedEffect(entry.letter, animEnabled) {
+        if (animEnabled && word != null && word.syllables.size >= 2 && readingSyllableIndex == null && onSpeakSyllable != null) {
+            delay(400L)
+            for (idx in word.syllables.indices) {
+                if (readingSyllableIndex != null || highlightedSyl != null) break
+                discoverySyl = idx
+                delay(260L)
+            }
+            discoverySyl = null
+        }
+    }
+
+    val activeSylIdx = readingSyllableIndex?.takeIf { it >= 0 } ?: highlightedSyl ?: discoverySyl
+    val highlightAll = readingSyllableIndex == -1
 
     val companionText = if (style == LetterStyle.UPPERCASE) {
         entry.letter.lowercase()
@@ -303,11 +340,30 @@ private fun SelectedLetterCard(
     val letterBadge: @Composable () -> Unit = {
         Box(
             Modifier
-                .width(if (stacked) 132.dp else 72.dp)
-                .height(if (stacked) 112.dp else 64.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .width(
+                    when {
+                        tablet && stacked -> 168.dp
+                        stacked -> 132.dp
+                        tablet -> 108.dp
+                        else -> 80.dp
+                    },
+                )
+                .height(
+                    when {
+                        tablet && stacked -> 132.dp
+                        stacked -> 112.dp
+                        tablet -> 88.dp
+                        else -> 68.dp
+                    },
+                )
+                .clip(RoundedCornerShape(if (tablet) 24.dp else 20.dp))
                 .background(if (isVowel) Color(0xFFDBEAFE) else Color(0xFFE0F2FE))
-                .border(3.dp, if (isVowel) Color(0xFF38BDF8) else c.outline, RoundedCornerShape(20.dp)),
+                .border(3.dp, if (isVowel) Color(0xFF38BDF8) else c.outline, RoundedCornerShape(if (tablet) 24.dp else 20.dp))
+                .clickable(role = Role.Button, onClick = onSpeak)
+                .semantics {
+                    val kind = if (isVowel) "voyelle" else "lettre"
+                    contentDescription = "$kind ${entry.letter}. Touche pour écouter."
+                },
             contentAlignment = Alignment.Center,
         ) {
             if (stemIdx != null) {
@@ -322,19 +378,29 @@ private fun SelectedLetterCard(
             }
             Row(
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(if (stacked) 6.dp else 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (stacked) 6.dp else 4.dp),
             ) {
                 Text(
                     formatForStyle(entry.letter, style),
                     fontFamily = fontForStyle(style),
-                    fontSize = if (stacked) 56.sp else 32.sp,
+                    fontSize = when {
+                        tablet && stacked -> 66.sp
+                        stacked -> 56.sp
+                        tablet -> 46.sp
+                        else -> 36.sp
+                    },
                     fontWeight = FontWeight.Bold,
                     color = if (isVowel) Color(0xFF0C4A6E) else c.text,
                 )
                 Text(
                     companionText,
                     fontFamily = companionFont,
-                    fontSize = if (stacked) 30.sp else 18.sp,
+                    fontSize = when {
+                        tablet && stacked -> 36.sp
+                        stacked -> 30.sp
+                        tablet -> 26.sp
+                        else -> 20.sp
+                    },
                     fontWeight = FontWeight.SemiBold,
                     color = c.blueText,
                     modifier = Modifier.padding(bottom = if (stacked) 8.dp else 4.dp),
@@ -343,45 +409,82 @@ private fun SelectedLetterCard(
         }
     }
 
-    val wordPreview: @Composable () -> Unit = {
+    val photoBadge: @Composable () -> Unit = {
+        if (word != null && picRes != null) {
+            val picSize = when {
+                tablet && stacked -> 200.dp
+                stacked -> 128.dp
+                tablet -> 104.dp
+                else -> 74.dp
+            }
+            Box(
+                Modifier
+                    .size(picSize)
+                    .clip(RoundedCornerShape(if (tablet) 20.dp else 14.dp))
+                    .background(Color.White)
+                    .border(2.dp, c.outline.copy(alpha = 0.7f), RoundedCornerShape(if (tablet) 20.dp else 14.dp))
+                    .clickable(role = Role.Button) {
+                        if (onSpeakWordBySyllables != null && word.syllables.size >= 2) {
+                            onSpeakWordBySyllables(word)
+                        } else {
+                            onSpeak()
+                        }
+                    }
+                    .padding(if (tablet) 8.dp else 4.dp)
+                    .semantics { contentDescription = "${word.spokenWithArticle}, touche pour écouter" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painterResource(picRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(if (stacked || tablet) 26.dp else 20.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE0F2FE)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
+                        tint = Color(0xFF0369A1),
+                        modifier = Modifier.size(if (stacked || tablet) 16.dp else 13.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    val syllableWord: @Composable () -> Unit = {
         if (word != null) {
             val wordFontSize = when {
-                stacked -> 34.sp
-                style == LetterStyle.UPPERCASE -> if (word.written.length >= 6) 16.sp else 19.sp
-                else -> 21.sp
+                tablet && stacked -> if (word.syllables.size >= 3) 34.sp else 42.sp
+                tablet -> 36.sp
+                stacked -> if (word.syllables.size >= 3) 26.sp else 32.sp
+                word.syllables.size >= 3 -> 22.sp
+                else -> 26.sp
             }
             val sylTap: ((Int, String) -> Unit)? = onSpeakSyllable?.let { cb ->
                 { idx, syl ->
+                    discoverySyl = null
                     highlightedSyl = idx
                     cb(word, syl)
                 }
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (picRes != null) {
-                    Image(
-                        painterResource(picRes),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .size(if (stacked) 128.dp else 68.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White)
-                            .padding(4.dp),
-                    )
-                }
-                SyllableWordDisplay(
-                    word = word,
-                    style = style,
-                    fontSize = wordFontSize,
-                    showArcs = true,
-                    showArticle = true,
-                    highlightedSyllableIndex = highlightedSyl,
-                    onSyllableTap = sylTap,
-                )
-            }
+            SyllableWordDisplay(
+                word = word,
+                style = style,
+                fontSize = wordFontSize,
+                showArcs = true,
+                showArticle = true,
+                highlightedSyllableIndex = activeSylIdx,
+                highlightAll = highlightAll,
+                onSyllableTap = sylTap,
+            )
         }
     }
 
@@ -390,13 +493,10 @@ private fun SelectedLetterCard(
         .clip(shape)
         .background(c.surface)
         .border(4.dp, if (isVowel) Color(0xFF38BDF8) else c.outline, shape)
-        .clickable(role = Role.Button, onClick = onSpeak)
-        .semantics {
-            val wLabel = word?.spokenWithArticle.orEmpty()
-            val kind = if (isVowel) "voyelle" else "lettre"
-            contentDescription = "$kind ${entry.letter}, $wLabel. Touche pour écouter."
-        }
-        .padding(horizontal = if (stacked) 14.dp else 8.dp, vertical = 10.dp)
+        .padding(
+            horizontal = if (stacked || tablet) 18.dp else 10.dp,
+            vertical = if (stacked || tablet) 14.dp else 10.dp,
+        )
 
     if (stacked) {
         Column(
@@ -405,38 +505,46 @@ private fun SelectedLetterCard(
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
             letterBadge()
-            wordPreview()
+            photoBadge()
+            syllableWord()
             KlemoPillButton(
                 label = "",
                 colors = KlemoGreen,
                 onClick = onTrace,
                 modifier = Modifier.fillMaxWidth(0.75f),
-                height = 66.dp,
+                height = if (tablet) 76.dp else 66.dp,
                 icon = Icons.Rounded.Edit,
-                iconSize = 34.dp,
+                iconSize = if (tablet) 38.dp else 34.dp,
                 contentDescription = "Tracer la lettre ${entry.letter}",
             )
         }
     } else {
-        Row(
+        Column(
             base,
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (tablet) 12.dp else 8.dp),
         ) {
-            letterBadge()
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                wordPreview()
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                letterBadge()
+                photoBadge()
+                KlemoPillButton(
+                    label = "",
+                    colors = KlemoGreen,
+                    onClick = onTrace,
+                    modifier = Modifier.size(if (tablet) 70.dp else 58.dp),
+                    height = if (tablet) 70.dp else 58.dp,
+                    icon = Icons.Rounded.Edit,
+                    iconSize = if (tablet) 34.dp else 28.dp,
+                    contentDescription = "Tracer la lettre ${entry.letter}",
+                )
             }
-            KlemoPillButton(
-                label = "",
-                colors = KlemoGreen,
-                onClick = onTrace,
-                modifier = Modifier.size(58.dp),
-                height = 58.dp,
-                icon = Icons.Rounded.Edit,
-                iconSize = 28.dp,
-                contentDescription = "Tracer la lettre ${entry.letter}",
-            )
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                syllableWord()
+            }
         }
     }
 }
@@ -446,6 +554,7 @@ private fun AlphabetGrid(
     selected: AlphabetLetter,
     masteredGraphemes: Set<String>,
     style: LetterStyle,
+    tablet: Boolean,
     rowCounts: List<Int>,
     onSelect: (AlphabetLetter) -> Unit,
     modifier: Modifier = Modifier,
@@ -460,17 +569,19 @@ private fun AlphabetGrid(
         }
         out
     }
+    val gap = if (tablet) 12.dp else 8.dp
+    val tileShape = RoundedCornerShape(if (tablet) 20.dp else 16.dp)
 
     Column(
         modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(gap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val maxInRow = rowCounts.maxOrNull() ?: 5
         for (row in rows) {
             Row(
                 Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val fraction = if (row.size < maxInRow) {
@@ -478,13 +589,12 @@ private fun AlphabetGrid(
                 } else 1f
                 Row(
                     Modifier.fillMaxWidth(fraction).fillMaxHeight(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     for (entry in row) {
                         val isSelected = entry.letter == selected.letter
                         val isMastered = entry.letter in masteredGraphemes
                         val isVowel = entry.letter in VOWEL_LETTERS
-                        val tileShape = RoundedCornerShape(16.dp)
                         val bg = when {
                             isSelected -> Color(0xFFFFF7ED)
                             isMastered -> Color(0xFFFEF3C7)
@@ -512,14 +622,14 @@ private fun AlphabetGrid(
                             Box(
                                 Modifier
                                     .fillMaxSize()
-                                    .padding(top = 4.dp)
+                                    .padding(top = if (tablet) 5.dp else 4.dp)
                                     .clip(tileShape)
                                     .background(edgeColor),
                             )
                             Box(
                                 Modifier
                                     .fillMaxSize()
-                                    .padding(bottom = 4.dp)
+                                    .padding(bottom = if (tablet) 5.dp else 4.dp)
                                     .clip(tileShape)
                                     .background(bg)
                                     .border(borderWidth, borderColor, tileShape)
@@ -538,7 +648,11 @@ private fun AlphabetGrid(
                                 Text(
                                     formatForStyle(entry.letter, style),
                                     fontFamily = fontForStyle(style),
-                                    fontSize = if (maxInRow >= 7) 26.sp else 28.sp,
+                                    fontSize = when {
+                                        tablet -> 42.sp
+                                        maxInRow >= 7 -> 26.sp
+                                        else -> 28.sp
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     color = when {
                                         isMastered && !isSelected -> c.goldText
@@ -563,6 +677,7 @@ private fun AlphabetTracingPane(
     completed: Boolean,
     traceKey: Int,
     twoPane: Boolean,
+    tablet: Boolean,
     onSpeak: () -> Unit,
     onCompleted: () -> Unit,
     onReset: () -> Unit,
@@ -573,23 +688,8 @@ private fun AlphabetTracingPane(
         speaking -> LeoMood.SPEAKING
         else -> LeoMood.IDLE
     }
-    if (twoPane) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                LeoMascot(mood = mood, size = 124.dp, onClick = onSpeak)
-                KlemoPillButton(
-                    label = "",
-                    colors = KlemoGreen,
-                    onClick = onReset,
-                    modifier = Modifier.size(64.dp),
-                    height = 64.dp,
-                    icon = if (completed) Icons.Rounded.Check else Icons.Rounded.Refresh,
-                    contentDescription = "Recommencer le tracé",
-                )
-            }
+    val canvasBox: @Composable (Modifier) -> Unit = { m ->
+        Box(m, contentAlignment = Alignment.Center) {
             androidx.compose.runtime.key(traceKey) {
                 LetterTracingCanvas(
                     graphemeId = letter.letter,
@@ -598,41 +698,53 @@ private fun AlphabetTracingPane(
                     completed = completed,
                     onStrokeCompleted = onSpeak,
                     onLetterCompleted = onCompleted,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier
+                        .widthIn(max = if (tablet) 640.dp else 460.dp)
+                        .aspectRatio(1f, matchHeightConstraintsFirst = twoPane),
                 )
             }
         }
+    }
+    if (twoPane) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 18.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                LeoMascot(mood = mood, size = if (tablet) 168.dp else 124.dp, onClick = onSpeak)
+                KlemoPillButton(
+                    label = "",
+                    colors = KlemoGreen,
+                    onClick = onReset,
+                    modifier = Modifier.size(if (tablet) 74.dp else 64.dp),
+                    height = if (tablet) 74.dp else 64.dp,
+                    icon = if (completed) Icons.Rounded.Check else Icons.Rounded.Refresh,
+                    contentDescription = "Recommencer le tracé",
+                )
+            }
+            canvasBox(Modifier.weight(1f).fillMaxHeight())
+        }
     } else {
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (tablet) 20.dp else 12.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LeoMascot(mood = mood, size = 90.dp, onClick = onSpeak)
+                LeoMascot(mood = mood, size = if (tablet) 140.dp else 90.dp, onClick = onSpeak)
                 if (completed) {
                     KlemoPillButton(
                         label = "",
                         colors = KlemoGreen,
                         onClick = onReset,
-                        modifier = Modifier.size(64.dp),
-                        height = 64.dp,
+                        modifier = Modifier.size(if (tablet) 74.dp else 64.dp),
+                        height = if (tablet) 74.dp else 64.dp,
                         icon = Icons.Rounded.Refresh,
                         contentDescription = "Tracer encore",
                     )
                 }
             }
-            androidx.compose.runtime.key(traceKey) {
-                LetterTracingCanvas(
-                    graphemeId = letter.letter,
-                    display = letter.letter,
-                    letterStyle = style,
-                    completed = completed,
-                    onStrokeCompleted = onSpeak,
-                    onLetterCompleted = onCompleted,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-            }
+            canvasBox(Modifier.weight(1f).fillMaxWidth())
         }
     }
 }

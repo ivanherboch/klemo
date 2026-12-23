@@ -51,16 +51,6 @@ val Icons.Rounded.DeleteOutline: ImageVector
         )
     }.also { _rounded_DeleteOutline = it }
 
-private var _rounded_DoorFront: ImageVector? = null
-
-val Icons.Rounded.DoorFront: ImageVector
-    get() = _rounded_DoorFront ?: materialIcon(name = "Rounded.DoorFront", autoMirror = false) {
-        addPath(
-            addPathNodes("M20,19 h-1 V5 c0,-1.1 -0.9,-2 -2,-2 H7 C5.9,3 5,3.9 5,5 v14 H4 c-0.55,0 -1,0.45 -1,1 c0,0.55 0.45,1 1,1 h16 c0.55,0 1,-0.45 1,-1 C21,19.45 20.55,19 20,19 Z M14,13 c-0.55,0 -1,-0.45 -1,-1 c0,-0.55 0.45,-1 1,-1 s1,0.45 1,1 C15,12.55 14.55,13 14,13 Z"),
-            pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
-        )
-    }.also { _rounded_DoorFront = it }
-
 private var _rounded_Download: ImageVector? = null
 
 val Icons.Rounded.Download: ImageVector

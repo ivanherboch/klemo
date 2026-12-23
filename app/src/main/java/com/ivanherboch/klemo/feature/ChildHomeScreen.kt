@@ -2,9 +2,6 @@ package com.ivanherboch.klemo.feature
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -12,8 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -35,13 +29,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,11 +60,10 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildProgressBar
 import com.ivanherboch.klemo.ui.ChildRepeatButton
-import com.ivanherboch.klemo.ui.DOOR_COLORS
 import com.ivanherboch.klemo.ui.HeroLeoPlayStage
-import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PlayfulToyCard
@@ -85,7 +75,6 @@ import com.ivanherboch.klemo.ui.fontForStyle
 import com.ivanherboch.klemo.ui.formatForStyle
 import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.ui.icons.VpnKey
-import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 
 /**
  * Écran principal de la zone enfant :
@@ -93,8 +82,8 @@ import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
  * - Décor ensoleillé illustré (ciel pastel, nuages doux, soleil chaleureux, collines vert printemps).
  * - Léo le renardeau libre en héros avec son grand bouton vert 3D « Jouer ».
  * - 4 énormes cartes-jouets 3D illustrées (Lettres, Syllabes, Mots, Maison), sans défilement.
- * - Bouton doré des 6 portes et menu discret (☰) dans la barre haute.
- * - Gros bouton « Réécouter » (≥ 64 dp) toujours en haut à droite (passe en corail muet si volume = 0).
+ * - Menu discret (☰) protégé par question parentale dans la barre haute.
+ * - Gros bouton « Réécouter » (≥ 64 dp, 72 dp sur tablette) toujours en haut à droite.
  */
 @Composable
 fun ChildHomeScreen(
@@ -106,12 +95,23 @@ fun ChildHomeScreen(
     onRepeat: () -> Unit,
     onQuickPlay: () -> Unit,
     onStartDirectMode: (SessionMode) -> Unit,
-    onDoorClick: (Int) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
     onOpenAlphabet: () -> Unit,
 ) {
     val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
+    val tablet = LocalIsTablet.current
+    val hPad = if (tablet) 24.dp else 14.dp
+    val vPad = when {
+        compact -> 6.dp
+        tablet -> 14.dp
+        else -> 10.dp
+    }
+    val vGap = when {
+        compact -> 6.dp
+        tablet -> 14.dp
+        else -> 10.dp
+    }
 
     if (state.space != ChildSpace.MENU) {
         BackHandler(onBack = onBackToMenu)
@@ -124,24 +124,20 @@ fun ChildHomeScreen(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
+                .padding(horizontal = hPad, vertical = vPad),
+            verticalArrangement = Arrangement.spacedBy(vGap),
         ) {
             when (state.space) {
                 ChildSpace.MENU -> ChildMenuTopBar(
                     state = state,
                     hasUpdateAvailable = hasUpdateAvailable,
+                    tablet = tablet,
                     onOpenMenu = onOpenMenu,
-                    onOpenDoors = { onSelectSpace(ChildSpace.DOORS) },
-                    onRepeat = onRepeat,
-                )
-                ChildSpace.DOORS -> DoorsSubTopBar(
-                    state = state,
-                    onBack = onBackToMenu,
                     onRepeat = onRepeat,
                 )
                 ChildSpace.HOUSE -> HouseSubTopBar(
                     state = state,
+                    tablet = tablet,
                     onBack = onBackToMenu,
                     onRepeat = onRepeat,
                 )
@@ -167,12 +163,19 @@ fun ChildHomeScreen(
                                 onLeoClick = onRepeat,
                                 onQuickPlay = onQuickPlay,
                                 modifier = Modifier
-                                    .width(if (compact) 168.dp else 248.dp)
+                                    .width(
+                                        when {
+                                            compact -> 168.dp
+                                            tablet -> 300.dp
+                                            else -> 248.dp
+                                        },
+                                    )
                                     .fillMaxHeight(),
                             )
                             PlayfulMenuGrid(
                                 state = state,
                                 compact = compact,
+                                tablet = tablet,
                                 onOpenAlphabet = onOpenAlphabet,
                                 onStartDirectMode = onStartDirectMode,
                                 onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
@@ -182,7 +185,7 @@ fun ChildHomeScreen(
                     } else {
                         Column(
                             Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (tablet) 18.dp else 12.dp),
                         ) {
                             HeroLeoPlayStage(
                                 speaking = state.speaking,
@@ -197,6 +200,7 @@ fun ChildHomeScreen(
                             PlayfulMenuGrid(
                                 state = state,
                                 compact = false,
+                                tablet = tablet,
                                 onOpenAlphabet = onOpenAlphabet,
                                 onStartDirectMode = onStartDirectMode,
                                 onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
@@ -204,13 +208,9 @@ fun ChildHomeScreen(
                             )
                         }
                     }
-                    ChildSpace.DOORS -> DoorsSpace(
-                        state = state,
-                        onDoorClick = onDoorClick,
-                        compact = compact,
-                    )
                     ChildSpace.HOUSE -> HouseSpace(
                         state = state,
+                        tablet = tablet,
                         onOpenRoom = onOpenRoom,
                     )
                 }
@@ -223,8 +223,8 @@ fun ChildHomeScreen(
 private fun ChildMenuTopBar(
     state: ChildHomeState,
     hasUpdateAvailable: Boolean,
+    tablet: Boolean,
     onOpenMenu: () -> Unit,
-    onOpenDoors: () -> Unit,
     onRepeat: () -> Unit,
 ) {
     val c = LocalKlemo.current
@@ -235,21 +235,21 @@ private fun ChildMenuTopBar(
     ) {
         MenuButton(
             hasUpdateAvailable = hasUpdateAvailable,
+            tablet = tablet,
             onClick = onOpenMenu,
         )
 
-        Row(
+        Box(
             Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            contentAlignment = Alignment.Center,
         ) {
             // Identité statique légère : ne change jamais de profil au simple tap enfant.
             Row(
                 Modifier
                     .clip(RoundedCornerShape(50))
                     .background(Color.White.copy(alpha = 0.90f))
-                    .border(2.dp, c.outline.copy(alpha = 0.8f), RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .border(if (tablet) 2.5.dp else 2.dp, c.outline.copy(alpha = 0.8f), RoundedCornerShape(50))
+                    .padding(horizontal = if (tablet) 16.dp else 12.dp, vertical = if (tablet) 8.dp else 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -260,29 +260,22 @@ private fun ChildMenuTopBar(
                             contentDescription = p.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(if (tablet) 40.dp else 32.dp)
                                 .clip(CircleShape)
                                 .background(Color.White)
                                 .border(1.5.dp, c.outline, CircleShape),
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(if (tablet) 10.dp else 6.dp))
                     }
                 }
                 Text(
                     "Klémo",
                     color = c.text,
-                    fontSize = 20.sp,
+                    fontSize = if (tablet) 24.sp else 20.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
             }
-
-            // Bouton doré des 6 portes et clés.
-            DoorsPillButton(
-                step = state.activeTargetStep,
-                hasDueReview = state.dueGraphemes.isNotEmpty(),
-                onClick = onOpenDoors,
-            )
         }
 
         ChildRepeatButton(
@@ -292,106 +285,22 @@ private fun ChildMenuTopBar(
     }
 }
 
-/** Petit bouton doré 3D ludique ouvrant le parcours des 6 portes. */
-@Composable
-private fun DoorsPillButton(
-    step: Int,
-    hasDueReview: Boolean,
-    onClick: () -> Unit,
-) {
-    val fb = LocalFeedback.current
-    val animations = rememberAnimationsEnabled()
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val depth = 4.dp
-    val targetSink = if (pressed) depth else 0.dp
-    val sink by animateDpAsState(
-        targetValue = targetSink,
-        animationSpec = spring(stiffness = Spring.StiffnessHigh),
-        label = "doorsPillSink",
-    )
-    val effectiveSink = if (animations) sink else targetSink
-    val pill = RoundedCornerShape(50)
-
-    Box(Modifier.height(50.dp)) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .padding(top = depth)
-                .clip(pill)
-                .background(Color(0xFFD97706)),
-        )
-        Box(
-            Modifier
-                .height(50.dp - depth)
-                .offset(y = effectiveSink)
-                .clip(pill)
-                .background(Color(0xFFFEF3C7))
-                .border(2.5.dp, Color(0xFFF59E0B), pill)
-                .clickable(
-                    interactionSource = source,
-                    indication = ripple(color = Color(0xFFF59E0B)),
-                    role = Role.Button,
-                ) {
-                    fb?.key()
-                    onClick()
-                }
-                .semantics(mergeDescendants = true) {
-                    contentDescription = if (hasDueReview) {
-                        "Les six portes des clés, porte $step, révision prête"
-                    } else {
-                        "Les six portes des clés, porte $step"
-                    }
-                }
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(
-                    Icons.Rounded.VpnKey,
-                    contentDescription = null,
-                    tint = Color(0xFFB45309),
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    "$step",
-                    color = Color(0xFF78350F),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-            }
-        }
-        if (hasDueReview) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .size(13.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFF9F1C))
-                    .border(2.dp, Color.White, CircleShape),
-            )
-        }
-    }
-}
-
 /** Bouton menu discret ouvrant la feuille « Menu » (mise à jour directe GitHub + Espace parents). */
 @Composable
 private fun MenuButton(
     hasUpdateAvailable: Boolean,
+    tablet: Boolean,
     onClick: () -> Unit,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
+    val btnSize = if (tablet) 58.dp else 50.dp
     Box(
         Modifier
-            .size(50.dp)
+            .size(btnSize)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.88f))
-            .border(2.dp, c.outline, CircleShape)
+            .border(if (tablet) 2.5.dp else 2.dp, c.outline, CircleShape)
             .clickable(role = Role.Button) {
                 fb?.key()
                 onClick()
@@ -401,13 +310,13 @@ private fun MenuButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Menu, contentDescription = null, tint = c.muted, modifier = Modifier.size(26.dp))
+        Icon(Icons.Rounded.Menu, contentDescription = null, tint = c.muted, modifier = Modifier.size(if (tablet) 30.dp else 26.dp))
         if (hasUpdateAvailable) {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
                     .padding(5.dp)
-                    .size(12.dp)
+                    .size(if (tablet) 14.dp else 12.dp)
                     .clip(CircleShape)
                     .background(Color(0xFF22C55E))
                     .border(2.dp, Color.White, CircleShape),
@@ -417,55 +326,9 @@ private fun MenuButton(
 }
 
 @Composable
-private fun DoorsSubTopBar(
-    state: ChildHomeState,
-    onBack: () -> Unit,
-    onRepeat: () -> Unit,
-) {
-    val c = LocalKlemo.current
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
-        Row(
-            Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(50))
-                .background(c.surface.copy(alpha = 0.94f))
-                .border(3.dp, Color(0xFFFBBF24), RoundedCornerShape(50))
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "${state.unlockedStep} portes ouvertes sur 6" },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        ) {
-            Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(22.dp))
-            (1..6).forEach { step ->
-                val open = step <= state.unlockedStep
-                val (done, total) = state.keysForStep(step)
-                val complete = done >= total && total > 0
-                Box(
-                    Modifier
-                        .size(if (step == state.activeTargetStep) 14.dp else 10.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                complete -> Color(0xFF22C55E)
-                                open -> Color(0xFFF59E0B)
-                                else -> Color(0xFFD5E8F7)
-                            },
-                        ),
-                )
-            }
-        }
-        ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
-    }
-}
-
-@Composable
 private fun HouseSubTopBar(
     state: ChildHomeState,
+    tablet: Boolean,
     onBack: () -> Unit,
     onRepeat: () -> Unit,
 ) {
@@ -477,7 +340,7 @@ private fun HouseSubTopBar(
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (tablet) 16.dp else 10.dp),
     ) {
         ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
         Row(
@@ -486,20 +349,20 @@ private fun HouseSubTopBar(
                 .clip(RoundedCornerShape(50))
                 .background(c.surface.copy(alpha = 0.94f))
                 .border(3.dp, Color(0xFF2DD4BF), RoundedCornerShape(50))
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = if (tablet) 20.dp else 14.dp, vertical = if (tablet) 12.dp else 10.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = "La maison des dix pièces, $decodableCount mots lisibles"
                 },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(Icons.Rounded.Home, contentDescription = null, tint = Color(0xFF0F766E), modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.Home, contentDescription = null, tint = Color(0xFF0F766E), modifier = Modifier.size(if (tablet) 28.dp else 24.dp))
             ChildProgressBar(
                 progress = decodableCount.toFloat() / allWords.size.coerceAtLeast(1),
                 fillColor = Color(0xFF14B8A6),
                 trackColor = Color(0xFFCCFBF1),
                 modifier = Modifier.weight(1f),
-                height = 10.dp,
+                height = if (tablet) 12.dp else 10.dp,
             )
         }
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
@@ -543,6 +406,7 @@ internal fun VolumeZeroStrip() {
 private fun PlayfulMenuGrid(
     state: ChildHomeState,
     compact: Boolean,
+    tablet: Boolean,
     onOpenAlphabet: () -> Unit,
     onStartDirectMode: (SessionMode) -> Unit,
     onOpenHouse: () -> Unit,
@@ -552,7 +416,11 @@ private fun PlayfulMenuGrid(
     val targetStep = state.activeTargetStep
     val preview = StepContent.previewForStep(targetStep)
     val previewWord = WordCatalog.byId[preview.wordId]
-    val gap = if (compact) 10.dp else 14.dp
+    val gap = when {
+        compact -> 10.dp
+        tablet -> 20.dp
+        else -> 14.dp
+    }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         // Ligne 1 : Lettres · Syllabes
@@ -579,11 +447,11 @@ private fun PlayfulMenuGrid(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(84.dp),
                         )
-                        LetterCubesBadge(style = style, compact = true)
+                        LetterCubesBadge(style = style, compact = true, tablet = false)
                     }
                 } else {
                     Column(
-                        Modifier.fillMaxSize().padding(vertical = 10.dp, horizontal = 8.dp),
+                        Modifier.fillMaxSize().padding(vertical = if (tablet) 16.dp else 10.dp, horizontal = if (tablet) 14.dp else 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly,
                     ) {
@@ -593,8 +461,8 @@ private fun PlayfulMenuGrid(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.weight(1f).fillMaxWidth(0.84f),
                         )
-                        Spacer(Modifier.height(4.dp))
-                        LetterCubesBadge(style = style, compact = false)
+                        Spacer(Modifier.height(if (tablet) 8.dp else 4.dp))
+                        LetterCubesBadge(style = style, compact = false, tablet = tablet)
                     }
                 }
             }
@@ -627,7 +495,7 @@ private fun PlayfulMenuGrid(
                     }
                 } else {
                     Column(
-                        Modifier.fillMaxSize().padding(vertical = 10.dp, horizontal = 8.dp),
+                        Modifier.fillMaxSize().padding(vertical = if (tablet) 16.dp else 10.dp, horizontal = if (tablet) 14.dp else 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly,
                     ) {
@@ -637,7 +505,7 @@ private fun PlayfulMenuGrid(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.weight(1f).fillMaxWidth(0.90f),
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(if (tablet) 8.dp else 4.dp))
                         SyllableWagonsBadge(left = cDisp, right = vDisp, style = style, compact = false)
                     }
                 }
@@ -675,7 +543,7 @@ private fun PlayfulMenuGrid(
                     }
                 } else {
                     Column(
-                        Modifier.fillMaxSize().padding(vertical = 10.dp, horizontal = 8.dp),
+                        Modifier.fillMaxSize().padding(vertical = if (tablet) 16.dp else 10.dp, horizontal = if (tablet) 14.dp else 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly,
                     ) {
@@ -686,7 +554,7 @@ private fun PlayfulMenuGrid(
                             modifier = Modifier.weight(1f).fillMaxWidth(0.88f),
                         )
                         if (syls.isNotEmpty()) {
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(if (tablet) 8.dp else 4.dp))
                             WordCapsuleBadge(syllables = syls, style = style, compact = false)
                         }
                     }
@@ -704,7 +572,7 @@ private fun PlayfulMenuGrid(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) {
                 Box(
-                    Modifier.fillMaxSize().padding(if (compact) 8.dp else 10.dp),
+                    Modifier.fillMaxSize().padding(if (compact) 8.dp else 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
@@ -720,16 +588,24 @@ private fun PlayfulMenuGrid(
 }
 
 @Composable
-private fun LetterCubesBadge(style: LetterStyle, compact: Boolean) {
+private fun LetterCubesBadge(style: LetterStyle, compact: Boolean, tablet: Boolean) {
     val cubes = listOf(
         Triple("a", Color(0xFFDBEAFE) to Color(0xFF1E3A8A), -6f),
         Triple("b", Color(0xFFDCFCE7) to Color(0xFF14532D), 2f),
         Triple("c", Color(0xFFFEF3C7) to Color(0xFF78350F), 6f),
     )
-    val cubeSize = if (compact) 30.dp else 36.dp
-    val fontSize = if (compact) 18.sp else 21.sp
+    val cubeSize = when {
+        compact -> 30.dp
+        tablet -> 48.dp
+        else -> 36.dp
+    }
+    val fontSize = when {
+        compact -> 18.sp
+        tablet -> 28.sp
+        else -> 21.sp
+    }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else if (tablet) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         cubes.forEach { (ch, pair, angle) ->
@@ -737,10 +613,10 @@ private fun LetterCubesBadge(style: LetterStyle, compact: Boolean) {
                 Modifier
                     .size(cubeSize)
                     .graphicsLayer { rotationZ = angle }
-                    .shadow(2.dp, RoundedCornerShape(10.dp))
-                    .clip(RoundedCornerShape(10.dp))
+                    .shadow(2.dp, RoundedCornerShape(if (tablet) 14.dp else 10.dp))
+                    .clip(RoundedCornerShape(if (tablet) 14.dp else 10.dp))
                     .background(pair.first)
-                    .border(2.dp, pair.second.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
+                    .border(2.dp, pair.second.copy(alpha = 0.35f), RoundedCornerShape(if (tablet) 14.dp else 10.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -756,146 +632,21 @@ private fun LetterCubesBadge(style: LetterStyle, compact: Boolean) {
 }
 
 @Composable
-private fun DoorsSpace(
-    state: ChildHomeState,
-    onDoorClick: (Int) -> Unit,
-    compact: Boolean = false,
-) {
-    val twoPane = LocalIsTwoPane.current
-    val currentDoor = state.activeTargetStep
-    val cols = if (twoPane) 3 else 2
-    val rows = (1..6).chunked(cols)
-
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
-    ) {
-        for (rowSteps in rows) {
-            Row(
-                Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                for (step in rowSteps) {
-                    val unlocked = step <= state.unlockedStep
-                    val (done, total) = state.keysForStep(step)
-                    val colors = DOOR_COLORS[(step - 1) % DOOR_COLORS.size]
-                    DoorCard(
-                        step = step,
-                        unlocked = unlocked,
-                        isCurrentDoor = step == currentDoor && unlocked,
-                        keysEarned = done,
-                        keysTotal = total,
-                        faceColor = colors.first,
-                        edgeColor = colors.second,
-                        compact = compact,
-                        onClick = { onDoorClick(step) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DoorCard(
-    step: Int,
-    unlocked: Boolean,
-    isCurrentDoor: Boolean,
-    keysEarned: Int,
-    keysTotal: Int,
-    faceColor: Color,
-    edgeColor: Color,
-    compact: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = LocalKlemo.current
-    val fb = LocalFeedback.current
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-    val bg = if (unlocked) faceColor else Color(0xFFDCEAF6)
-    val borderColor = when {
-        isCurrentDoor -> Color(0xFFFDE047)
-        unlocked -> edgeColor
-        else -> Color(0xFF9CC9F0)
-    }
-    val borderWidth = if (isCurrentDoor) 5.dp else 3.5.dp
-    val ink = if (unlocked) Color.White else c.muted
-
-    Box(
-        modifier
-            .shadow(if (pressed) 1.dp else 4.dp, shape)
-            .clip(shape)
-            .background(bg)
-            .border(borderWidth, borderColor, shape)
-            .clickable(interactionSource = source, indication = null, role = Role.Button) {
-                fb?.key()
-                onClick()
-            }
-            .semantics {
-                contentDescription = if (unlocked) "Porte $step, $keysEarned clés sur $keysTotal" else "Porte $step fermée"
-            }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp, Alignment.CenterVertically),
-        ) {
-            Icon(
-                imageVector = if (unlocked) Icons.Rounded.VpnKey else Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = if (unlocked) Color(0xFFFDE047) else c.muted,
-                modifier = Modifier.size(if (unlocked) 26.dp else 24.dp),
-            )
-            Text(
-                "$step",
-                color = ink,
-                fontSize = if (compact) 28.sp else 34.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            if (step == 3 && unlocked && !compact) {
-                Text(
-                    "Klémo",
-                    color = Color(0xFFFEF08A),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            if (unlocked) {
-                ChildProgressBar(
-                    progress = keysEarned.toFloat() / keysTotal.coerceAtLeast(1),
-                    fillColor = Color(0xFFFDE047),
-                    trackColor = Color(0x40000000),
-                    modifier = Modifier.fillMaxWidth(0.68f),
-                    height = 8.dp,
-                )
-            }
-        }
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 6.dp)
-                .size(9.dp)
-                .clip(CircleShape)
-                .background(if (unlocked) Color(0xFFFDE047) else Color(0xFF9CC9F0)),
-        )
-    }
-}
-
-@Composable
 private fun HouseSpace(
     state: ChildHomeState,
+    tablet: Boolean,
     onOpenRoom: (ThemeId) -> Unit,
 ) {
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
     val cols = if (twoPane) 5 else 2
     val rows = ThemeId.entries.chunked(cols)
-    val gap = if (twoPane) 10.dp else 8.dp
-    val depth = 4.dp
+    val gap = when {
+        tablet -> 16.dp
+        twoPane -> 10.dp
+        else -> 8.dp
+    }
+    val depth = if (tablet) 6.dp else 4.dp
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -910,7 +661,7 @@ private fun HouseSpace(
                     val rc = ROOM_COLORS.getValue(theme)
                     val pic = ROOM_RES[theme]
                     val (decodable, total) = state.decodableInRoom(theme)
-                    val shape = RoundedCornerShape(22.dp)
+                    val shape = RoundedCornerShape(if (tablet) 26.dp else 22.dp)
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         Box(
                             Modifier
@@ -926,10 +677,10 @@ private fun HouseSpace(
                                 .padding(bottom = depth)
                                 .clip(shape)
                                 .background(c.surface)
-                                .border(3.dp, rc.border, shape)
+                                .border(if (tablet) 3.5.dp else 3.dp, rc.border, shape)
                                 .clickable(role = Role.Button) { onOpenRoom(theme) }
                                 .semantics { contentDescription = "${theme.spokenRoom}, $decodable mots lisibles sur $total" }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .padding(horizontal = if (tablet) 12.dp else 8.dp, vertical = if (tablet) 10.dp else 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
@@ -937,7 +688,7 @@ private fun HouseSpace(
                                 Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(if (tablet) 18.dp else 14.dp))
                                     .background(Color.White),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -950,21 +701,21 @@ private fun HouseSpace(
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(if (tablet) 8.dp else 4.dp))
                             Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(if (tablet) 8.dp else 5.dp),
                             ) {
-                                Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = rc.ink, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = rc.ink, modifier = Modifier.size(if (tablet) 20.dp else 14.dp))
                                 ChildProgressBar(
                                     progress = decodable.toFloat() / total.coerceAtLeast(1),
                                     fillColor = rc.border,
                                     trackColor = rc.bg,
                                     modifier = Modifier.weight(1f),
-                                    height = 7.dp,
+                                    height = if (tablet) 10.dp else 7.dp,
                                 )
                             }
                         }

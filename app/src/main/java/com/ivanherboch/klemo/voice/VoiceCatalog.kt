@@ -30,7 +30,7 @@ object VoiceCatalog {
         "son_l" to "aile",
         "son_m" to "aime",
         "son_r" to "air",
-        "son_s" to "aisse",
+        "son_s" to "ès",
         "son_f" to "effe",
         "son_n" to "ène",
         "son_ch" to "cheu",

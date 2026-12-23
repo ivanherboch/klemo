@@ -2,13 +2,12 @@ package com.ivanherboch.klemo.content
 
 import kotlin.random.Random
 
-/** Modes d'activité jouables à l'étape 1. */
+/** Modes d'activité jouables dans Klémo. */
 enum class SessionMode(val spokenTitle: String) {
     GUIDED("Ta séance de lecture"),
     LETTERS("Les lettres et leurs sons"),
     SYLLABLES("Les syllabes"),
     WORDS("Les mots"),
-    REVIEW("La révision des clés"),
 }
 
 /** Syllabe CV de l'étape 1 avec texte affiché et prononciation TTS corrigée. */

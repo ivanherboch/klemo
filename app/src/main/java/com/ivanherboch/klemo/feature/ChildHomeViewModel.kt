@@ -4,11 +4,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.AlphabetLetter
-import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
-import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.ChildProfile
@@ -32,10 +32,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Écrans principaux de la zone enfant : grand menu graphique, parcours des 6 portes et maison des 10 pièces. */
+/** Écrans principaux de la zone enfant : grand menu graphique et maison des 10 pièces. */
 enum class ChildSpace {
     MENU,
-    DOORS,
     HOUSE,
 }
 
@@ -46,32 +45,28 @@ data class ChildHomeState(
     val activeProfile: ChildProfile? = null,
     val settings: KlemoSettings = KlemoSettings(),
     val masteredGraphemes: Set<String> = emptySet(),
-    val dueGraphemes: Set<String> = emptySet(),
     val space: ChildSpace = ChildSpace.MENU,
     val openRoom: ThemeId? = null,
-    val openStep: Int? = null,
+    val openMode: SessionMode? = null,
+    val openStep: Int = 1,
+    val sessionNonce: Int = 0,
     val openAlphabet: Boolean = false,
-    val directMode: SessionMode? = null,
     val roomIndex: Int = 0,
+    val readingSyllableIndex: Int? = null,
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
     val offlineFrenchAvailable: Boolean? = null,
 ) {
     val letterStyle: LetterStyle get() = settings.letterStyle
     val unlockedStep: Int get() = activeProfile?.unlockedUpToStep ?: 1
-    val totalKeys: Int get() = masteredGraphemes.size
     val roomWords: List<WordEntry> get() = openRoom?.let { WordCatalog.wordsByTheme(it) }.orEmpty()
     val currentWord: WordEntry? get() = roomWords.getOrNull(roomIndex)
 
     val activeTargetStep: Int
         get() = (1..6).firstOrNull { step ->
-            step <= unlockedStep && keysForStep(step).let { (done, total) -> done < total }
+            val ids = Progression.stepOf(step).graphemeIds
+            step <= unlockedStep && ids.count { it in masteredGraphemes } < ids.size
         } ?: unlockedStep.coerceIn(1, 6)
-
-    fun keysForStep(step: Int): Pair<Int, Int> {
-        val ids = Progression.stepOf(step).graphemeIds
-        return ids.count { it in masteredGraphemes } to ids.size
-    }
 
     fun decodableInRoom(theme: ThemeId): Pair<Int, Int> {
         val words = WordCatalog.wordsByTheme(theme)
@@ -80,7 +75,7 @@ data class ChildHomeState(
 }
 
 /**
- * ViewModel de la zone enfant : grand menu graphique (6 cartes), parcours des 6 portes,
+ * ViewModel de la zone enfant : grand menu graphique (4 cartes),
  * maison des 10 pièces, abécédaire, imagier parlant et voix.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -91,6 +86,7 @@ class ChildHomeViewModel(
     private val voice: Voice,
 ) : ViewModel() {
     private val nav = MutableStateFlow(NavState())
+    private val readingSyllableIndex = MutableStateFlow<Int?>(null)
     private var speechJob: Job? = null
 
     private val activeProfileFlow = combine(profileRepo.profiles, settingsRepo.settings) { profiles, settings ->
@@ -105,39 +101,25 @@ class ChildHomeViewModel(
         combine(activeProfileFlow, settingsRepo.settings, graphemesFlow) { (profiles, active), settings, gs ->
             Triple(profiles to active, settings, gs)
         },
-        nav,
+        combine(nav, readingSyllableIndex) { n, rsi -> n to rsi },
         combine(voice.speaking, voice.engineInfo) { sp, info -> sp to info },
-    ) { (pair, settings, gs), n, (speaking, info) ->
+    ) { (pair, settings, gs), (n, rsi), (speaking, info) ->
         val (profiles, active) = pair
-        val now = System.currentTimeMillis()
         val mastered = gs.filter { it.masteredAt > 0L }.map { it.graphemeId }.toSet()
-        val due = gs.filter {
-            SpacedReview.isDue(
-                GraphemeState(
-                    graphemeId = it.graphemeId,
-                    successDays = it.successDays,
-                    lastSuccessDay = it.lastSuccessDay,
-                    masteredAt = it.masteredAt,
-                    srsStage = it.srsStage,
-                    nextReviewAt = it.nextReviewAt,
-                    lastReviewedAt = it.lastReviewedAt,
-                ),
-                now,
-            )
-        }.map { it.graphemeId }.toSet()
         ChildHomeState(
             loaded = true,
             profiles = profiles,
             activeProfile = active,
             settings = settings,
             masteredGraphemes = mastered,
-            dueGraphemes = due,
             space = n.space,
             openRoom = n.openRoom,
+            openMode = n.openMode,
             openStep = n.openStep,
+            sessionNonce = n.sessionNonce,
             openAlphabet = n.openAlphabet,
-            directMode = n.directMode,
             roomIndex = n.roomIndex,
+            readingSyllableIndex = rsi,
             speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
             offlineFrenchAvailable = info.offlineFrenchAvailable,
@@ -156,10 +138,11 @@ class ChildHomeViewModel(
     fun refreshVoiceStatus() = voice.refreshStatus()
 
     fun selectSpace(space: ChildSpace) {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
         nav.value = nav.value.copy(space = space, openRoom = null, openAlphabet = false, roomIndex = 0)
         val msg = when (space) {
             ChildSpace.MENU -> "Appuie sur jouer avec Léo, ou choisis un grand jeu !"
-            ChildSpace.DOORS -> "Les six portes des clés ! Touche une porte ouverte."
             ChildSpace.HOUSE -> "La maison des mots ! Touche une pièce pour ouvrir son imagier."
         }
         voice.speakInstruction(msg, "space_${space.name}")
@@ -167,6 +150,7 @@ class ChildHomeViewModel(
 
     fun backToMenu() {
         speechJob?.cancel()
+        readingSyllableIndex.value = null
         nav.value = nav.value.copy(space = ChildSpace.MENU, openRoom = null, openAlphabet = false, roomIndex = 0)
         voice.speakInstruction("Te voilà au grand menu !", "back_menu")
     }
@@ -181,52 +165,51 @@ class ChildHomeViewModel(
                 val name = s.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 voice.speakInstruction("Bonjour$name ! Appuie sur jouer avec Léo, ou choisis un grand jeu !", "repeat_menu")
             }
-            s.space == ChildSpace.DOORS -> voice.speakInstruction("Voici les six portes ! Touche une porte ouverte pour jouer.", "repeat_doors")
             else -> voice.speakInstruction("La maison des mots ! Touche une pièce.", "repeat_house")
         }
     }
 
-    /** Ouvre directement un mode de jeu (Lettres, Syllabes, Mots ou Guidé) sur la porte active. */
+    /** Ouvre directement un mode de jeu (Lettres, Syllabes, Mots ou Guidé) sur l'étape active. */
     fun openDirectMode(mode: SessionMode) {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
         nav.value = nav.value.copy(
+            openMode = mode,
             openStep = state.value.activeTargetStep,
+            sessionNonce = nav.value.sessionNonce + 1,
             openRoom = null,
-            openAlphabet = false,
-            directMode = mode,
         )
     }
 
-    /** Lance directement la séance guidée de la porte active depuis l'accueil en un seul appui. */
+    /** Lance directement la séance guidée de l'étape active depuis l'accueil en un seul appui. */
     fun quickPlay() = openDirectMode(SessionMode.GUIDED)
 
-    fun onDoorClicked(step: Int) {
-        val s = state.value
-        if (step > s.unlockedStep) {
-            voice.speakInstruction("Cette porte est encore fermée. Gagne les clés de la porte d'avant.", "door_locked_$step")
-            return
-        }
-        nav.value = nav.value.copy(openStep = step.coerceIn(1, 6), openRoom = null, openAlphabet = false, directMode = null)
-    }
-
-    fun closeStep() {
-        nav.value = nav.value.copy(openStep = null, directMode = null)
-        val msg = if (nav.value.space == ChildSpace.DOORS) "Te voilà aux portes !" else "Te voilà au grand menu !"
-        voice.speakInstruction(msg, "step_close")
+    fun closeSession() {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
+        val returningToAlphabet = nav.value.openAlphabet
+        nav.value = nav.value.copy(openMode = null)
+        val msg = if (returningToAlphabet) "Te voilà à l'abécédaire !" else "Te voilà au grand menu !"
+        voice.speakInstruction(msg, "session_close")
     }
 
     fun openAlphabet() {
-        nav.value = nav.value.copy(openAlphabet = true, openRoom = null, openStep = null)
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
+        nav.value = nav.value.copy(openAlphabet = true, openRoom = null, openMode = null)
         voice.speakInstruction("L'abécédaire ! Touche une lettre pour l'écouter, le crayon vert pour la tracer, ou le bouton vert pour jouer !", "alphabet_open")
     }
 
     fun closeAlphabet() {
         speechJob?.cancel()
+        readingSyllableIndex.value = null
         nav.value = nav.value.copy(openAlphabet = false)
         voice.speakInstruction("Te voilà au grand menu !", "alphabet_close")
     }
 
     fun speakAlphabetLetter(letter: AlphabetLetter) {
         speechJob?.cancel()
+        readingSyllableIndex.value = null
         val example = WordCatalog.byId[letter.exampleWordId]
         speechJob = viewModelScope.launch {
             if (letter.soundId == null) {
@@ -259,6 +242,8 @@ class ChildHomeViewModel(
     }
 
     fun openRoom(theme: ThemeId) {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
         nav.value = nav.value.copy(space = ChildSpace.HOUSE, openRoom = theme, openAlphabet = false, roomIndex = 0)
         val first = WordCatalog.wordsByTheme(theme).firstOrNull()
         val intro = if (first != null) "${theme.spokenRoom} ! ${first.spokenWithArticle}." else theme.spokenRoom
@@ -266,11 +251,15 @@ class ChildHomeViewModel(
     }
 
     fun closeRoom() {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
         nav.value = nav.value.copy(space = ChildSpace.HOUSE, openRoom = null, roomIndex = 0)
         voice.speakInstruction("Te voilà à la maison !", "room_close")
     }
 
     fun prevWord() {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
         val words = state.value.roomWords
         if (words.isEmpty()) return
         val nextIdx = (nav.value.roomIndex - 1 + words.size) % words.size
@@ -279,6 +268,8 @@ class ChildHomeViewModel(
     }
 
     fun nextWord() {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
         val words = state.value.roomWords
         if (words.isEmpty()) return
         val nextIdx = (nav.value.roomIndex + 1) % words.size
@@ -287,6 +278,8 @@ class ChildHomeViewModel(
     }
 
     fun speakWord(word: WordEntry) {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
         voice.speakInstruction(word.spokenWithArticle, "word_${word.id}")
         val profileId = state.value.activeProfile?.id ?: return
         viewModelScope.launch {
@@ -294,12 +287,58 @@ class ChildHomeViewModel(
         }
     }
 
+    /** Lit chaque syllabe du mot en illuminant sa touche, puis lit le mot entier. */
+    fun speakWordBySyllables(word: WordEntry) {
+        speechJob?.cancel()
+        val profileId = state.value.activeProfile?.id
+        speechJob = viewModelScope.launch {
+            try {
+                word.syllables.forEachIndexed { idx, syl ->
+                    readingSyllableIndex.value = idx
+                    when (val audio = StepContent.audioForWordTile(word.id, syl)) {
+                        is TileAudio.Clip -> {
+                            val def = Progression.graphemeById[audio.graphemeId]
+                            if (def != null) {
+                                voice.play(
+                                    VoiceItem(
+                                        id = "syl_seq_${word.id}_$idx",
+                                        category = VoiceCategory.SOUND,
+                                        written = syl,
+                                        spoken = def.spoken,
+                                        clipKey = def.soundId,
+                                    ),
+                                    mode = PlaybackMode.TTS_PLAIN,
+                                    spokenOverride = def.spoken,
+                                )
+                            }
+                        }
+                        is TileAudio.Tts -> {
+                            voice.speakInstruction(audio.spoken, "syl_seq_${word.id}_$idx")
+                        }
+                    }
+                    voice.awaitIdle()
+                    delay(260L)
+                }
+                readingSyllableIndex.value = -1
+                voice.speakInstruction(word.spokenWithArticle, "word_seq_${word.id}")
+                voice.awaitIdle()
+                delay(300L)
+                if (profileId != null) {
+                    progressRepo.markWordRead(profileId, word.id)
+                }
+            } finally {
+                readingSyllableIndex.value = null
+            }
+        }
+    }
+
     /** Prononce une syllabe isolée d'un mot dans l'abécédaire ou l'imagier en respectant le contexte phonétique. */
     fun speakWordSyllable(word: WordEntry, syllable: String) {
         speechJob?.cancel()
+        readingSyllableIndex.value = null
         val lower = syllable.lowercase()
-        when (val audio = com.ivanherboch.klemo.content.StepContent.audioForWordTile(word.id, syllable)) {
-            is com.ivanherboch.klemo.content.TileAudio.Clip -> {
+        when (val audio = StepContent.audioForWordTile(word.id, syllable)) {
+            is TileAudio.Clip -> {
                 val def = Progression.graphemeById[audio.graphemeId] ?: return
                 voice.play(
                     VoiceItem(
@@ -313,7 +352,7 @@ class ChildHomeViewModel(
                     spokenOverride = def.spoken,
                 )
             }
-            is com.ivanherboch.klemo.content.TileAudio.Tts -> {
+            is TileAudio.Tts -> {
                 voice.speakInstruction(audio.spoken, "syl_${word.id}_$lower")
             }
         }
@@ -342,9 +381,10 @@ class ChildHomeViewModel(
     private data class NavState(
         val space: ChildSpace = ChildSpace.MENU,
         val openRoom: ThemeId? = null,
-        val openStep: Int? = null,
+        val openMode: SessionMode? = null,
+        val openStep: Int = 1,
+        val sessionNonce: Int = 0,
         val openAlphabet: Boolean = false,
-        val directMode: SessionMode? = null,
         val roomIndex: Int = 0,
     )
 }

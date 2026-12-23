@@ -49,30 +49,17 @@ data class StepUiState(
     val session: ExerciseSessionState? = null,
     val highlightedWordId: String? = null,
     val nowMs: Long = 0L,
-) {
-    val stepGraphemeIds: List<String>
-        get() = Progression.stepOf(step.coerceIn(1, 6)).graphemeIds
-
-    val masteredCount: Int
-        get() = stepGraphemeIds.count { gid ->
-            graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
-        }
-
-    val hasDueReview: Boolean
-        get() = stepGraphemeIds.any { gid ->
-            graphemeStates[gid]?.let { SpacedReview.isDue(it, nowMs) } == true
-        }
-}
+)
 
 /**
- * ViewModel unifié des 6 portes (étapes 1 à 6) :
- * - Enchaîne voix TTS (consigne) puis clips audio purs (`clip_son_*`) sans jamais se couper.
+ * ViewModel unifié des 6 étapes :
+ * - Enchaîne voix TTS (consigne) puis sons de lettres/graphèmes sans jamais se couper.
  * - Gère la lettre muette `h` (jamais associée à `clip_son_e`).
- * - Annonce les repères anti-miroir (`b, d, p, qu`) et célèbre la lecture de « Klémo » à la porte 3.
+ * - Annonce les repères anti-miroir (`b, d, p, qu`) et célèbre la lecture de « Klémo » à l'étape 3.
  * - Met en surbrillance chaque photo lorsqu'elle est nommée pendant la consigne.
  * - Attend la fin complète de la voix avant d'avancer automatiquement.
  * - Persiste la révision espacée (`SpacedReview`) sans jamais retirer une clé déjà gagnée.
- * - Débloque automatiquement la porte suivante dès que toutes les clés de la porte en cours sont gagnées.
+ * - Débloque automatiquement l'étape suivante dès que toutes les clés de l'étape en cours sont gagnées.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class StepSessionViewModel(
@@ -128,19 +115,6 @@ class StepSessionViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepUiState())
 
-    fun openHub(step: Int = 1) {
-        val safeStep = step.coerceIn(1, 6)
-        cancelTimers()
-        stepFlow.value = safeStep
-        sessionFlow.value = null
-        val msg = if (safeStep == 3) {
-            "La porte de Clémo ! Touche un son, ou appuie sur lecture !"
-        } else {
-            "Porte $safeStep ! Touche un son, ou appuie sur lecture !"
-        }
-        speakInstruction(msg)
-    }
-
     fun startSession(mode: SessionMode, step: Int = stepFlow.value) {
         val safeStep = step.coerceIn(1, 6)
         cancelTimers()
@@ -160,12 +134,6 @@ class StepSessionViewModel(
         sessionFlow.value = SessionEngine.start(mode, exercises)
     }
 
-    fun exitSessionToHub() {
-        cancelTimers()
-        sessionFlow.value = null
-        speakInstruction("Te voilà aux clés !")
-    }
-
     fun closeAll() {
         cancelTimers()
         sessionFlow.value = null
@@ -175,7 +143,7 @@ class StepSessionViewModel(
     fun repeatCurrent() {
         val sess = sessionFlow.value
         if (sess == null) {
-            speakInstruction("Appuie sur le bouton vert pour jouer, ou touche une lettre !")
+            speakInstruction("Appuie sur le bouton vert pour jouer !")
         } else if (sess.finished) {
             speakCelebration(sess)
         } else {
@@ -201,22 +169,6 @@ class StepSessionViewModel(
             mode = PlaybackMode.TTS_PLAIN,
             spokenOverride = def.spoken,
         )
-    }
-
-    /** Joue le son pur du graphème suivi de son mot-repère (utile pour distinguer `y`/`y:j`, `w`/`w:v`, `c:s`, `g:j`, `s:z`). */
-    fun playGraphemeWithExample(gid: String) {
-        if (gid == "h") {
-            speakSequence { sayTts("hache, la lettre muette, comme dans l'herbe") }
-            return
-        }
-        val def = Progression.graphemeById[gid] ?: return
-        val example = WordCatalog.byId[def.exampleWordId]
-        speakSequence {
-            sayClip(gid)
-            if (example != null) {
-                sayTts("comme dans ${example.spokenWithArticle}", pauseMs = 160L)
-            }
-        }
     }
 
     /** Prononce une syllabe précise à l'intérieur d'un mot en respectant les règles contextuelles vérifiées. */

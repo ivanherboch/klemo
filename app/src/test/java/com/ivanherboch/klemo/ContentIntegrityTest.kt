@@ -110,9 +110,9 @@ class ContentIntegrityTest {
             }
         }
         assertEquals("air", AlphabetContent.byLetter.getValue("r").spokenName)
-        assertEquals("aisse", AlphabetContent.byLetter.getValue("s").spokenName)
+        assertEquals("ès", AlphabetContent.byLetter.getValue("s").spokenName)
         assertEquals("cé", AlphabetContent.byLetter.getValue("c").spokenName)
-        assertEquals("ku", AlphabetContent.byLetter.getValue("q").spokenName)
+        assertEquals("cul", AlphabetContent.byLetter.getValue("q").spokenName)
         assertEquals("double vé", AlphabetContent.byLetter.getValue("w").spokenName)
         assertEquals("i grec", AlphabetContent.byLetter.getValue("y").spokenName)
         assertEquals("ixe", AlphabetContent.byLetter.getValue("x").spokenName)

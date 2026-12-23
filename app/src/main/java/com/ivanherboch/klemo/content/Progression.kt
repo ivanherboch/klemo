@@ -126,7 +126,7 @@ object Progression {
         GraphemeDef("r", "r", "son_r", 1, 6, "ʁ", false, "rue", "air"),
         GraphemeDef("u", "u", "son_u", 1, 7, "y", false, "mur", "u"),
         GraphemeDef("é", "é", "son_e_aigu", 1, 8, "e", false, "vélo", "hé"),
-        GraphemeDef("s", "s", "son_s", 1, 9, "s", false, "sol", "aisse"),
+        GraphemeDef("s", "s", "son_s", 1, 9, "s", false, "sol", "ès"),
 
         // Étape 2 (f loin de v ; ch loin de j ; n loin de m)
         GraphemeDef("e", "e", "son_e", 2, 1, "ə", false, "cheval", "euh"),
@@ -170,15 +170,15 @@ object Progression {
         GraphemeDef("un", "un", "son_un", 4, 12, "œ̃", true, "brun", "un"),
 
         // Étape 5
-        GraphemeDef("ss", "ss", "son_s", 5, 1, "s", true, "poisson", "aisse"),
+        GraphemeDef("ss", "ss", "son_s", 5, 1, "s", true, "poisson", "ès"),
         GraphemeDef("qu", "qu", "son_k", 5, 2, "k", true, "casque", "keu", mirrorCue = "Le bâton descend à droite, avec son ami u."),
         GraphemeDef("s:z", "s", "son_z", 5, 3, "z", false, "maison", "zeu"),
         GraphemeDef("ai", "ai", "son_e_grave", 5, 4, "ɛ", true, "chaise", "haie"),
         GraphemeDef("ei", "ei", "son_e_grave", 5, 5, "ɛ", true, "neige", "haie"),
         GraphemeDef("eu", "eu", "son_eu", 5, 6, "ø", true, "bleu", "eux"),
         GraphemeDef("œu", "œu", "son_eu", 5, 7, "œ", true, "cœur", "eux"),
-        GraphemeDef("c:s", "c", "son_s", 5, 8, "s", false, "citron", "aisse"),
-        GraphemeDef("ç", "ç", "son_s", 5, 9, "s", false, "garçon", "aisse"),
+        GraphemeDef("c:s", "c", "son_s", 5, 8, "s", false, "citron", "ès"),
+        GraphemeDef("ç", "ç", "son_s", 5, 9, "s", false, "garçon", "ès"),
         GraphemeDef("er:e", "er", "son_e_aigu", 5, 10, "e", true, "rocher", "hé"),
         GraphemeDef("ez:e", "ez", "son_e_aigu", 5, 11, "e", true, "nez", "hé"),
         GraphemeDef("et:è", "et", "son_e_grave", 5, 12, "ɛ", true, "bonnet", "haie"),

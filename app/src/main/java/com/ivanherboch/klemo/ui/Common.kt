@@ -220,13 +220,15 @@ fun ChildBackButton(
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
+    val tablet = LocalIsTablet.current
+    val btnSize = if (tablet) 72.dp else 64.dp
     Box(
         modifier
-            .size(64.dp)
+            .size(btnSize)
             .shadow(2.dp, CircleShape)
             .clip(CircleShape)
             .background(c.surface)
-            .border(2.5.dp, c.outlineStrong, CircleShape)
+            .border(if (tablet) 3.dp else 2.5.dp, c.outlineStrong, CircleShape)
             .clickable(role = Role.Button, indication = ripple(bounded = true), interactionSource = null) {
                 fb?.key()
                 onClick()
@@ -238,7 +240,7 @@ fun ChildBackButton(
             Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = null,
             tint = c.muted,
-            modifier = Modifier.size(30.dp),
+            modifier = Modifier.size(if (tablet) 34.dp else 30.dp),
         )
     }
 }

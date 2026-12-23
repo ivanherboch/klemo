@@ -41,7 +41,7 @@ class VoiceCatalogTest {
         assertEquals("aile", soundSpoken["son_l"])
         assertEquals("aime", soundSpoken["son_m"])
         assertEquals("air", soundSpoken["son_r"])
-        assertEquals("aisse", soundSpoken["son_s"])
+        assertEquals("ès", soundSpoken["son_s"])
         assertEquals("effe", soundSpoken["son_f"])
         assertEquals("ène", soundSpoken["son_n"])
         assertEquals("cheu", soundSpoken["son_ch"])

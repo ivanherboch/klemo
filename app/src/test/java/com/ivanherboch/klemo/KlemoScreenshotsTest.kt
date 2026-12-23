@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -48,10 +50,10 @@ import com.ivanherboch.klemo.feature.ParentAreaState
 import com.ivanherboch.klemo.feature.ParentGateDialog
 import com.ivanherboch.klemo.feature.RoomBookScreen
 import com.ivanherboch.klemo.feature.StepExerciseScreen
-import com.ivanherboch.klemo.feature.StepHubScreen
 import com.ivanherboch.klemo.feature.StepUiState
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
+import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import org.junit.Rule
 import org.junit.Test
@@ -60,7 +62,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Captures Roborazzi Klémo v0.7.0 (apprentissage par défaut en majuscules d'imprimerie A–Z, accueil ludique, menu GitHub, 6 portes, imagier, parents). */
+/** Captures Roborazzi Klémo v0.9.0 (logo renardeau Pixar, syllabes tactiles 3D, Galaxy Tab S11+ portrait/paysage, sans 6 portes). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -89,13 +91,13 @@ class KlemoScreenshotsTest {
     )
 
     private val sampleRelease = AppRelease(
-        version = "0.8.0",
+        version = "0.9.0",
         notes = listOf(
-            "Nouveaux visuels photo Montessori pour les transports et la nature",
-            "Améliorations de la synthèse vocale sur les syllabes complexes",
+            "Nouveau logo renardeau Klémo en style Pixar 3D",
+            "Touches de syllabes tactiles 3D et affichage optimisé Galaxy Tab S11+",
         ),
-        apkUrl = "https://github.com/ivanherboch/klemo/releases/download/v0.8.0/Klemo-0.8.0.apk",
-        htmlUrl = "https://github.com/ivanherboch/klemo/releases/tag/v0.8.0",
+        apkUrl = "https://github.com/ivanherboch/klemo/releases/download/v0.9.0/Klemo-0.9.0.apk",
+        htmlUrl = "https://github.com/ivanherboch/klemo/releases/tag/v0.9.0",
     )
 
     private val sampleParent = ParentAreaState(
@@ -112,6 +114,7 @@ class KlemoScreenshotsTest {
     private fun render(
         isTwoPane: Boolean = false,
         compactHeight: Boolean = false,
+        isTablet: Boolean = false,
         fontScale: Float = 1.0f,
         content: @Composable () -> Unit,
     ) {
@@ -121,6 +124,7 @@ class KlemoScreenshotsTest {
                 LocalDensity provides Density(baseDensity.density, fontScale),
                 LocalIsTwoPane provides isTwoPane,
                 LocalCompactHeight provides compactHeight,
+                LocalIsTablet provides isTablet,
             ) {
                 KlemoTheme {
                     Box(Modifier.fillMaxSize()) { content() }
@@ -131,7 +135,7 @@ class KlemoScreenshotsTest {
     }
 
     @Test
-    @Config(qualifiers = "w420dp-h220dp-xxhdpi")
+    @Config(qualifiers = "w580dp-h220dp-xxhdpi")
     fun iconPreview() {
         render {
             Row(
@@ -139,13 +143,49 @@ class KlemoScreenshotsTest {
                 horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Aperçu masque circulaire adaptatif (zoom 1.5x = zone visible 72/108dp).
                 Box(Modifier.size(136.dp).clip(CircleShape)) {
-                    Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
-                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+                    Image(
+                        painterResource(R.drawable.ic_launcher_background),
+                        null,
+                        Modifier.fillMaxSize().graphicsLayer(scaleX = 1.5f, scaleY = 1.5f),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Image(
+                        painterResource(R.drawable.ic_launcher_foreground),
+                        null,
+                        Modifier.fillMaxSize().graphicsLayer(scaleX = 1.5f, scaleY = 1.5f),
+                        contentScale = ContentScale.Crop,
+                    )
                 }
-                Box(Modifier.size(136.dp).clip(RoundedCornerShape(30.dp))) {
-                    Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
-                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+                // Aperçu squircle (Samsung One UI).
+                Box(Modifier.size(136.dp).clip(RoundedCornerShape(34.dp))) {
+                    Image(
+                        painterResource(R.drawable.ic_launcher_background),
+                        null,
+                        Modifier.fillMaxSize().graphicsLayer(scaleX = 1.5f, scaleY = 1.5f),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Image(
+                        painterResource(R.drawable.ic_launcher_foreground),
+                        null,
+                        Modifier.fillMaxSize().graphicsLayer(scaleX = 1.5f, scaleY = 1.5f),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                // Aperçu écran de démarrage SplashScreen (cercle 2/3 sur fond #EBF6FF).
+                Box(
+                    Modifier.size(136.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFFEBF6FF)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(92.dp).clip(CircleShape)) {
+                        Image(
+                            painterResource(R.drawable.ic_launcher_foreground),
+                            null,
+                            Modifier.fillMaxSize().graphicsLayer(scaleX = 1.5f, scaleY = 1.5f),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
                 }
             }
         }
@@ -157,7 +197,7 @@ class KlemoScreenshotsTest {
     fun childHomeMenuPhone() {
         render {
             ChildHomeScreen(
-                state = sampleChild.copy(space = ChildSpace.MENU, dueGraphemes = setOf("l")),
+                state = sampleChild.copy(space = ChildSpace.MENU),
                 hasUpdateAvailable = true,
                 onOpenMenu = {},
                 onSelectSpace = {},
@@ -165,7 +205,6 @@ class KlemoScreenshotsTest {
                 onRepeat = {},
                 onQuickPlay = {},
                 onStartDirectMode = {},
-                onDoorClick = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -186,32 +225,11 @@ class KlemoScreenshotsTest {
                 onRepeat = {},
                 onQuickPlay = {},
                 onStartDirectMode = {},
-                onDoorClick = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
         }
         rule.onRoot().captureRoboImage(shotFile("child_home_menu_muted_phone"))
-    }
-
-    @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
-    fun childHomeDoorsPhone() {
-        render {
-            ChildHomeScreen(
-                state = sampleChild.copy(space = ChildSpace.DOORS),
-                onOpenMenu = {},
-                onSelectSpace = {},
-                onBackToMenu = {},
-                onRepeat = {},
-                onQuickPlay = {},
-                onStartDirectMode = {},
-                onDoorClick = {},
-                onOpenRoom = {},
-                onOpenAlphabet = {},
-            )
-        }
-        rule.onRoot().captureRoboImage(shotFile("child_home_doors_phone"))
     }
 
     @Test
@@ -226,7 +244,6 @@ class KlemoScreenshotsTest {
                 onRepeat = {},
                 onQuickPlay = {},
                 onStartDirectMode = {},
-                onDoorClick = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -247,13 +264,12 @@ class KlemoScreenshotsTest {
                 onRepeat = {},
                 onQuickPlay = {},
                 onStartDirectMode = {},
-                onDoorClick = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
             AppMenuSheet(
                 state = sampleParent.copy(
-                    updateStatus = "Version 0.8.0 disponible.",
+                    updateStatus = "Version 0.9.0 disponible.",
                     updateRelease = sampleRelease,
                     updateUrl = sampleRelease.apkUrl,
                 ),
@@ -279,6 +295,8 @@ class KlemoScreenshotsTest {
                 onNext = {},
                 onSpeakWord = {},
                 onRepeat = {},
+                onSpeakSyllable = { _, _ -> },
+                onSpeakWordBySyllables = {},
             )
         }
         rule.onRoot().captureRoboImage(shotFile("room_book_phone"))
@@ -296,7 +314,6 @@ class KlemoScreenshotsTest {
                 onRepeat = {},
                 onQuickPlay = {},
                 onStartDirectMode = {},
-                onDoorClick = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -307,9 +324,9 @@ class KlemoScreenshotsTest {
     @Test
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun childHomeTablet() {
-        render(isTwoPane = true, compactHeight = false) {
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
             ChildHomeScreen(
-                state = sampleChild.copy(space = ChildSpace.MENU, dueGraphemes = setOf("l")),
+                state = sampleChild.copy(space = ChildSpace.MENU),
                 hasUpdateAvailable = true,
                 onOpenMenu = {},
                 onSelectSpace = {},
@@ -317,12 +334,233 @@ class KlemoScreenshotsTest {
                 onRepeat = {},
                 onQuickPlay = {},
                 onStartDirectMode = {},
-                onDoorClick = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
         }
         rule.onRoot().captureRoboImage(shotFile("child_home_tablet"))
+    }
+
+    // --- Galaxy Tab S11+ (16:10 AMOLED, paysage 1400×876dp et portrait 876×1400dp) ---
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun childHomeTabS11Land() {
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU),
+                hasUpdateAvailable = true,
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("child_home_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w876dp-h1400dp-port-xhdpi")
+    fun childHomeTabS11Port() {
+        render(isTwoPane = false, compactHeight = false, isTablet = true) {
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.MENU),
+                hasUpdateAvailable = true,
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("child_home_tab_s11_port"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun childHomeHouseTabS11Land() {
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.HOUSE),
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("child_home_house_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w876dp-h1400dp-port-xhdpi")
+    fun childHomeHouseTabS11Port() {
+        render(isTwoPane = false, compactHeight = false, isTablet = true) {
+            ChildHomeScreen(
+                state = sampleChild.copy(space = ChildSpace.HOUSE),
+                onOpenMenu = {},
+                onSelectSpace = {},
+                onBackToMenu = {},
+                onRepeat = {},
+                onQuickPlay = {},
+                onStartDirectMode = {},
+                onOpenRoom = {},
+                onOpenAlphabet = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("child_home_house_tab_s11_port"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun alphabetTabS11Land() {
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            AlphabetScreen(
+                state = sampleChild,
+                onBack = {},
+                onRepeat = {},
+                onSpeakLetter = {},
+                onPlayLetters = {},
+                onSpeakSyllable = { _, _ -> },
+                onSpeakWordBySyllables = {},
+                initialLetter = "b",
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("alphabet_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w876dp-h1400dp-port-xhdpi")
+    fun alphabetTabS11Port() {
+        render(isTwoPane = false, compactHeight = false, isTablet = true) {
+            AlphabetScreen(
+                state = sampleChild,
+                onBack = {},
+                onRepeat = {},
+                onSpeakLetter = {},
+                onPlayLetters = {},
+                onSpeakSyllable = { _, _ -> },
+                onSpeakWordBySyllables = {},
+                initialLetter = "b",
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("alphabet_tab_s11_port"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun roomBookTabS11Land() {
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            RoomBookScreen(
+                theme = ThemeId.ANIMAUX,
+                state = sampleChild.copy(openRoom = ThemeId.ANIMAUX, roomIndex = 1),
+                onBack = {},
+                onPrev = {},
+                onNext = {},
+                onSpeakWord = {},
+                onRepeat = {},
+                onSpeakSyllable = { _, _ -> },
+                onSpeakWordBySyllables = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("room_book_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w876dp-h1400dp-port-xhdpi")
+    fun roomBookTabS11Port() {
+        render(isTwoPane = false, compactHeight = false, isTablet = true) {
+            RoomBookScreen(
+                theme = ThemeId.ANIMAUX,
+                state = sampleChild.copy(openRoom = ThemeId.ANIMAUX, roomIndex = 1),
+                onBack = {},
+                onPrev = {},
+                onNext = {},
+                onSpeakWord = {},
+                onRepeat = {},
+                onSpeakSyllable = { _, _ -> },
+                onSpeakWordBySyllables = {},
+            )
+        }
+        rule.onRoot().captureRoboImage(shotFile("room_book_tab_s11_port"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun exerciseWordMatchTabS11Land() {
+        val ex = Exercise.WordMatchPicture("wm_morse_s11_l", "morse", listOf("lama", "morse", "mur"))
+        val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6, attemptsOnCurrent = 2)
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_word_match_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w876dp-h1400dp-port-xhdpi")
+    fun exerciseWordMatchTabS11Port() {
+        val ex = Exercise.WordMatchPicture("wm_morse_s11_p", "morse", listOf("lama", "morse", "mur"))
+        val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6, attemptsOnCurrent = 2)
+        render(isTwoPane = false, compactHeight = false, isTablet = true) {
+            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_word_match_tab_s11_port"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun exerciseWordBuildTabS11Land() {
+        val ex = Exercise.WordBuildSyllables(
+            id = "wb_lama_s11",
+            wordId = "lama",
+            tilePool = listOf("ma", "la", "si", "ro"),
+        )
+        val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6)
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_word_build_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun exerciseSyllableSlideTabS11Land() {
+        val ex = Exercise.SyllableSlideBlend("s_mon_s11", StepContent.syllableByWritten.getValue("mon"))
+        val sess = ExerciseSessionState(SessionMode.SYLLABLES, listOf(ex), index = 0, totalPlanned = 6)
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            StepExerciseScreen(sampleStepUi(4, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_syllable_slide_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w876dp-h1400dp-port-xhdpi")
+    fun exerciseTraceTabS11Port() {
+        val ex = Exercise.LetterTrace("t_b_s11", "b")
+        val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
+        render(isTwoPane = false, compactHeight = false, isTablet = true) {
+            StepExerciseScreen(sampleStepUi(3, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_trace_tab_s11_port"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun parentAreaTabS11Land() {
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("parent_area_tab_s11_land"))
     }
 
     @Test
@@ -337,7 +575,6 @@ class KlemoScreenshotsTest {
                 onRepeat = {},
                 onQuickPlay = {},
                 onStartDirectMode = {},
-                onDoorClick = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -392,7 +629,16 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun alphabetPhone() {
         render {
-            AlphabetScreen(sampleChild, {}, {}, {}, onPlayLetters = {}, initialLetter = "b")
+            AlphabetScreen(
+                state = sampleChild,
+                onBack = {},
+                onRepeat = {},
+                onSpeakLetter = {},
+                onPlayLetters = {},
+                onSpeakSyllable = { _, _ -> },
+                onSpeakWordBySyllables = {},
+                initialLetter = "b",
+            )
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_phone"))
     }
@@ -400,46 +646,19 @@ class KlemoScreenshotsTest {
     @Test
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun alphabetTablet() {
-        render(isTwoPane = true, compactHeight = false) {
-            AlphabetScreen(sampleChild, {}, {}, {}, onPlayLetters = {}, initialLetter = "b")
+        render(isTwoPane = true, compactHeight = false, isTablet = true) {
+            AlphabetScreen(
+                state = sampleChild,
+                onBack = {},
+                onRepeat = {},
+                onSpeakLetter = {},
+                onPlayLetters = {},
+                onSpeakSyllable = { _, _ -> },
+                onSpeakWordBySyllables = {},
+                initialLetter = "b",
+            )
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_tablet"))
-    }
-
-    @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
-    fun step1HubPhone() {
-        render {
-            StepHubScreen(sampleStepUi(step = 1), {}, {}, {}, {})
-        }
-        rule.onRoot().captureRoboImage(shotFile("step1_hub_phone"))
-    }
-
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-    fun step1HubTablet() {
-        render(isTwoPane = true, compactHeight = false) {
-            StepHubScreen(sampleStepUi(step = 1), {}, {}, {}, {})
-        }
-        rule.onRoot().captureRoboImage(shotFile("step1_hub_tablet"))
-    }
-
-    @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
-    fun step3HubPhone() {
-        render {
-            StepHubScreen(sampleStepUi(step = 3), {}, {}, {}, {})
-        }
-        rule.onRoot().captureRoboImage(shotFile("step3_hub_phone"))
-    }
-
-    @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
-    fun step6HubPhone() {
-        render {
-            StepHubScreen(sampleStepUi(step = 6), {}, {}, {}, {})
-        }
-        rule.onRoot().captureRoboImage(shotFile("step6_hub_phone"))
     }
 
     @Test
@@ -534,7 +753,7 @@ class KlemoScreenshotsTest {
             StepExerciseScreen(
                 state = sampleStepUi(1, sess).copy(speaking = true, highlightedWordId = "lapin"),
                 session = sess,
-                onExitToHub = {},
+                onExit = {},
                 onRepeat = {},
                 onPlaySound = {},
                 onPlaySyllable = {},
@@ -563,7 +782,7 @@ class KlemoScreenshotsTest {
             StepExerciseScreen(
                 state = sampleStepUi(1, sess),
                 session = sess,
-                onExitToHub = {},
+                onExit = {},
                 onRepeat = {},
                 onPlaySound = {},
                 onPlaySyllable = {},

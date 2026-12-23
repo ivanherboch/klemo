@@ -1,3 +1,28 @@
+## Klémo 0.9.0 — Logo renardeau Pixar, syllabes tactiles 3D, Galaxy Tab S11+, Q/S et suppression des 6 portes
+
+Simplification de la navigation enfant, nouveau logo renardeau Léo en style Pixar 3D, touches de syllabes tactiles immédiatement intuitives, corrections de prononciation sur `Q` et `S`, et affichage optimisé pour **Samsung Galaxy Tab S11+**.
+
+- **Nouveau logo renardeau Léo en 3D Pixar** :
+  - Illustration source `art/klemo_logo_pixar.jpg` préparée par `scripts/prepare_app_icon.py` en `ic_launcher_foreground.webp` (`512×512`) centrée dans la zone sûre (`72/108dp`) pour les masques ronds, squircle (One UI) et l'écran de démarrage `SplashScreen`.
+  - Fond dégradé radial bleu ciel harmonisé (`ic_launcher_background.xml`) et icône monochrome Android 13+ en silhouette de tête de renardeau (`ic_launcher_monochrome.xml`).
+  - Affichage `Image(..., ContentScale.Crop)` dans `VoiceLabScreen`.
+- **Suppression du mode « Les 6 portes des clés »** :
+  - Tous les exercices (9 types) et la progression automatique sur 6 étapes avec révision espacée étant déjà accessibles depuis les **4 grands boutons du menu** et le bouton vert `▶` de Léo, le hub des 6 portes a été retiré.
+  - Nettoyage complet du code mort : suppression de `StepHubScreen.kt`, `ChildSpace.DOORS`, `SessionMode.REVIEW`, `DOOR_COLORS`, `Icons.Rounded.DoorFront`, `DoorsPillButton`, `buildReviewSession`, `openHub`/`exitSessionToHub`/`playGraphemeWithExample` et des captures/tests associés.
+- **Prononciation de `Q` et `S` corrigée** :
+  - `Q` se prononce désormais **« cul »** (`AlphabetContent`, `StepContent` pour la syllabe `cu`, le digramme `qu` reste `keu`).
+  - `S` (ainsi que `ss`, `c:s`, `ç`) se prononce désormais **« ès »** (`AlphabetContent`, `Progression`, `VoiceCatalog`).
+  - Les **35 clips WAV** ont été régénérés via `scripts/gen_sound_clips.py` et `clip_son_s.wav` a été vérifié à l'oreille (`/ɛs/`).
+- **Syllabes cliquables vraiment intuitives (`SyllableWordDisplay`)** :
+  - Chaque syllabe interactive devient une **touche-jouet 3D parlante** avec tranche basse qui s'enfonce au toucher, reflet lumineux, micro-icône haut-parleur dégagée en haut à droite, arc intégré et mise en surbrillance dorée rebondissante.
+  - **Onde de découverte visuelle silencieuse** à l'affichage d'un mot multisyllabique dans l'Abécédaire et l'Imagier pour inviter l'enfant à toucher chaque syllabe.
+  - Nouveau bouton pilule ludique **« Lire syllabe par syllabe »** (haut-parleur + pastilles colorées) dans l'Imagier via `ChildHomeViewModel.speakWordBySyllables`, séparé du toucher de la photo.
+- **Affichage optimisé pour Samsung Galaxy Tab S11+ (16:10, portrait et paysage)** :
+  - Détection `LocalIsTablet` (`minOf(width, height) >= 600.dp`) et ajout de `smallestScreenSize` dans `AndroidManifest.xml`.
+  - Mise à l'échelle harmonieuse sur l'accueil (`HeroPlayButton` équilibré à `360 dp` en portrait tablette), l'Abécédaire, l'Imagier, la Maison, les exercices (ardoise carrée `aspectRatio(1f)` bornée), l'Espace parents (`widthIn(max = 760.dp)`) et les feuilles (`sheetMaxWidth = 600.dp`).
+  - Correction anti-rognage de `PhotoChoicesGrid` via `BoxWithConstraints` sur les exercices d'association mot/photo.
+- **Vérifications** : **87/87 tests réussis** (dont **52 captures Roborazzi**, incluant 14 nouvelles captures Galaxy Tab S11+ portrait `876×1400dp` et paysage `1400×876dp`, inspectées visuellement).
+
 ## Klémo 0.8.1 — Prononciation claire des consonnes, voix TTS unifiée et clips WAV régénérés
 
 Refonte complète de la prononciation des lettres individuelles et des sons pour qu'un jeune enfant entende clairement chaque consonne, voyelle et digramme, d'une seule voix naturelle.

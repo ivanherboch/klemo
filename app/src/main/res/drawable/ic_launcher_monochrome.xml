@@ -1,19 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Version monochrome (icônes thématiques Android 13+) de la clé inclinée Klémo. -->
+<!-- Version monochrome (icônes thématiques Android 13+) de la tête du renardeau Léo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:rotation="-42"
-        android:scaleX="0.96"
-        android:scaleY="0.96">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M37,33 A15.5,15.5 0 1,0 37,64 A15.5,15.5 0 0,0 51.3,54.5 L73,54.5 L73,61.5 C73,63.7 74.8,65.5 77,65.5 C79.2,65.5 81,63.7 81,61.5 L81,54.5 L84,54.5 L84,59 C84,61.2 85.8,63 88,63 C90.2,63 92,61.2 92,59 L92,47.5 C92,44.7 89.8,42.5 87,42.5 L51.3,42.5 A15.5,15.5 0 0,0 37,33 Z M36,42.7 A5.8,5.8 0 1,1 36,54.3 A5.8,5.8 0 1,1 36,42.7 Z" />
-    </group>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="
+            M34,30
+            C36,28 40,30 45,38
+            C48,36.8 51,36.2 54,36.2
+            C57,36.2 60,36.8 63,38
+            C68,30 72,28 74,30
+            C76.5,32.5 76,41 72.5,48.5
+            C76.8,51.2 80,54.8 80,57.5
+            C80,60.5 76,63 72,64.8
+            C67.5,71.2 60.8,76 54,76
+            C47.2,76 40.5,71.2 36,64.8
+            C32,63 28,60.5 28,57.5
+            C28,54.8 31.2,51.2 35.5,48.5
+            C32,41 31.5,32.5 34,30 Z
+            M37.5,36.5 C36.5,39.5 37.2,43.5 39,46.8 C41,44.5 42.8,42.8 44.2,41.6 C41.5,38 39,36.2 37.5,36.5 Z
+            M70.5,36.5 C69,36.2 66.5,38 63.8,41.6 C65.2,42.8 67,44.5 69,46.8 C70.8,43.5 71.5,39.5 70.5,36.5 Z
+            M45.5,52.5 A3.3,3.3 0 1,0 45.5,59.1 A3.3,3.3 0 1,0 45.5,52.5 Z
+            M62.5,52.5 A3.3,3.3 0 1,0 62.5,59.1 A3.3,3.3 0 1,0 62.5,52.5 Z
+            M50.5,63 C50.5,61.6 52,61 54,61 C56,61 57.5,61.6 57.5,63 C57.5,64.8 55.8,66.6 54,66.6 C52.2,66.6 50.5,64.8 50.5,63 Z" />
 </vector>

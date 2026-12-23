@@ -38,7 +38,6 @@ import com.ivanherboch.klemo.feature.ParentGateDialog
 import com.ivanherboch.klemo.feature.ParentViewModel
 import com.ivanherboch.klemo.feature.RoomBookScreen
 import com.ivanherboch.klemo.feature.StepExerciseScreen
-import com.ivanherboch.klemo.feature.StepHubScreen
 import com.ivanherboch.klemo.feature.StepSessionViewModel
 import com.ivanherboch.klemo.feature.VoiceLabScreen
 import com.ivanherboch.klemo.feature.VoiceLabViewModel
@@ -46,8 +45,11 @@ import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LoadingState
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.SunnyMeadowBackdrop
 import com.ivanherboch.klemo.ui.isCompactHeight
+import com.ivanherboch.klemo.ui.isTablet
 import com.ivanherboch.klemo.ui.isTwoPane
 import com.ivanherboch.klemo.voice.AndroidVoice
 
@@ -77,9 +79,11 @@ class MainActivity : ComponentActivity() {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val twoPane = isTwoPane(maxWidth, maxHeight)
                     val compactH = isCompactHeight(maxHeight)
+                    val tablet = isTablet(maxWidth, maxHeight)
                     CompositionLocalProvider(
                         LocalIsTwoPane provides twoPane,
                         LocalCompactHeight provides compactH,
+                        LocalIsTablet provides tablet,
                         LocalFeedback provides app.feedback,
                     ) {
                         val context = LocalContext.current
@@ -153,38 +157,22 @@ class MainActivity : ComponentActivity() {
                                     onCheckUpdates = { parentVm.checkForUpdates() },
                                     onInstallOrDownloadUpdate = onInstallOrDownloadUpdate,
                                 )
-                                childState.openAlphabet -> AlphabetScreen(
-                                    state = childState,
-                                    onBack = { childVm.closeAlphabet() },
-                                    onRepeat = { childVm.repeatInstruction() },
-                                    onSpeakLetter = { childVm.speakAlphabetLetter(it) },
-                                    onPlayLetters = { childVm.openDirectMode(com.ivanherboch.klemo.content.SessionMode.LETTERS) },
-                                    onSpeakSyllable = { w, syl -> childVm.speakWordSyllable(w, syl) },
-                                )
-                                childState.openStep != null -> {
-                                    val targetStep = childState.openStep!!
-                                    val directMode = childState.directMode
+                                childState.openMode != null -> {
+                                    val openMode = childState.openMode!!
+                                    val targetStep = childState.openStep
                                     val stepVm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
                                     val stepState by stepVm.state.collectAsStateWithLifecycle()
-                                    LaunchedEffect(targetStep, directMode) {
-                                        if (directMode != null) {
-                                            stepVm.startSession(directMode, targetStep)
-                                        } else {
-                                            stepVm.openHub(targetStep)
-                                        }
+                                    LaunchedEffect(childState.sessionNonce, targetStep, openMode) {
+                                        stepVm.startSession(openMode, targetStep)
                                     }
                                     val activeSession = stepState.session
                                     if (activeSession != null) {
                                         StepExerciseScreen(
                                             state = stepState,
                                             session = activeSession,
-                                            onExitToHub = {
-                                                if (directMode != null) {
-                                                    stepVm.closeAll()
-                                                    childVm.closeStep()
-                                                } else {
-                                                    stepVm.exitSessionToHub()
-                                                }
+                                            onExit = {
+                                                stepVm.closeAll()
+                                                childVm.closeSession()
                                             },
                                             onRepeat = { stepVm.repeatCurrent() },
                                             onPlaySound = { stepVm.playGraphemeSound(it) },
@@ -199,18 +187,18 @@ class MainActivity : ComponentActivity() {
                                             onPlayWordSyllable = { wid, syl -> stepVm.playWordSyllable(wid, syl) },
                                         )
                                     } else {
-                                        StepHubScreen(
-                                            state = stepState,
-                                            onBack = {
-                                                stepVm.closeAll()
-                                                childVm.closeStep()
-                                            },
-                                            onRepeat = { stepVm.repeatCurrent() },
-                                            onPlaySound = { stepVm.playGraphemeWithExample(it) },
-                                            onStartMode = { stepVm.startSession(it, targetStep) },
-                                        )
+                                        SunnyMeadowBackdrop(Modifier.fillMaxSize())
                                     }
                                 }
+                                childState.openAlphabet -> AlphabetScreen(
+                                    state = childState,
+                                    onBack = { childVm.closeAlphabet() },
+                                    onRepeat = { childVm.repeatInstruction() },
+                                    onSpeakLetter = { childVm.speakAlphabetLetter(it) },
+                                    onPlayLetters = { childVm.openDirectMode(com.ivanherboch.klemo.content.SessionMode.LETTERS) },
+                                    onSpeakSyllable = { w, syl -> childVm.speakWordSyllable(w, syl) },
+                                    onSpeakWordBySyllables = { childVm.speakWordBySyllables(it) },
+                                )
                                 childState.openRoom != null -> RoomBookScreen(
                                     theme = childState.openRoom!!,
                                     state = childState,
@@ -220,6 +208,7 @@ class MainActivity : ComponentActivity() {
                                     onSpeakWord = { childVm.speakWord(it) },
                                     onRepeat = { childVm.repeatInstruction() },
                                     onSpeakSyllable = { w, syl -> childVm.speakWordSyllable(w, syl) },
+                                    onSpeakWordBySyllables = { childVm.speakWordBySyllables(it) },
                                 )
                                 else -> ChildHomeScreen(
                                     state = childState,
@@ -230,7 +219,6 @@ class MainActivity : ComponentActivity() {
                                     onRepeat = { childVm.repeatInstruction() },
                                     onQuickPlay = { childVm.quickPlay() },
                                     onStartDirectMode = { childVm.openDirectMode(it) },
-                                    onDoorClick = { childVm.onDoorClicked(it) },
                                     onOpenRoom = { childVm.openRoom(it) },
                                     onOpenAlphabet = { childVm.openAlphabet() },
                                 )

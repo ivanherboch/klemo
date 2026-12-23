@@ -102,6 +102,7 @@ import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SunnyMeadowBackdrop
@@ -115,14 +116,14 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * Écran d'exercice unifié pour les 6 portes (zéro texte d'interface, zéro défilement).
- * Monde ensoleillé de Léo, cartes-jouets 3D, doigt de lecture et mise en page paysage dédiée.
+ * Écran d'exercice unifié pour les 6 étapes (zéro texte d'interface, zéro défilement).
+ * Monde ensoleillé de Léo, cartes-jouets 3D, doigt de lecture et mise en page tablette/paysage dédiée.
  */
 @Composable
 fun StepExerciseScreen(
     state: StepUiState,
     session: ExerciseSessionState,
-    onExitToHub: () -> Unit,
+    onExit: () -> Unit,
     onRepeat: () -> Unit,
     onPlaySound: (String) -> Unit,
     onPlaySyllable: (SyllableOption) -> Unit,
@@ -135,8 +136,9 @@ fun StepExerciseScreen(
     onReplaySession: () -> Unit,
     onPlayWordSyllable: (String, String) -> Unit = { _, _ -> },
 ) {
-    BackHandler(onBack = onExitToHub)
+    BackHandler(onBack = onExit)
     val compact = LocalCompactHeight.current
+    val tablet = LocalIsTablet.current
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
 
@@ -168,17 +170,18 @@ fun StepExerciseScreen(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
+                .padding(horizontal = if (tablet) 24.dp else 14.dp, vertical = if (compact) 6.dp else if (tablet) 14.dp else 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else if (tablet) 14.dp else 10.dp),
         ) {
-            // Barre haute fixe : retour discret (64 dp) · barre de segments · Réécouter (64 dp)
+            // Barre haute fixe : retour discret · barre de segments · Réécouter
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (tablet) 18.dp else 10.dp),
             ) {
                 ChildBackButton(
-                    onClick = onExitToHub,
+                    onClick = onExit,
                     contentDescription = "Retour",
                 )
                 ProgressSegments(
@@ -196,18 +199,20 @@ fun StepExerciseScreen(
                 CelebrationContent(
                     state = state,
                     session = session,
-                    onHome = onExitToHub,
+                    onHome = onExit,
                     onReplay = onReplaySession,
                     onPlaySound = onPlaySound,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.weight(1f).widthIn(max = 1120.dp).fillMaxWidth(),
                 )
             } else {
                 val ex = session.current ?: return@Column
                 Box(
                     Modifier
                         .weight(1f)
+                        .widthIn(max = 1120.dp)
                         .fillMaxWidth()
                         .graphicsLayer { translationX = shakeX.value },
+                    contentAlignment = Alignment.Center,
                 ) {
                     ExerciseBody(
                         ex = ex,
@@ -233,8 +238,8 @@ fun StepExerciseScreen(
                         label = "",
                         colors = KlemoGreen,
                         onClick = onNextExercise,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 64.dp,
+                        modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                        height = if (tablet) 74.dp else 64.dp,
                         icon = Icons.AutoMirrored.Rounded.ArrowForward,
                         iconSize = 36.dp,
                         contentDescription = "Exercice suivant",
@@ -408,14 +413,16 @@ private fun LetterChoiceLayout(
     modifier: Modifier = Modifier,
 ) {
     val twoPane = LocalIsTwoPane.current
+    val tablet = LocalIsTablet.current
+    val gap = if (tablet) 20.dp else 12.dp
     val content: @Composable (Modifier) -> Unit = { m ->
-        Row(m, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(m, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             choices.forEach { gid ->
                 val eliminated = gid in session.eliminatedIds
                 val isCorrect = gid == correctId
                 val highlighted = isCorrect && (session.feedback == FeedbackKind.CORRECT || session.revealCorrect)
                 val rawDisp = Progression.graphemeById[gid]?.display ?: Progression.displayToken(gid)
-                val choiceFontSize = when {
+                val baseFont = when {
                     rawDisp.length >= 4 -> 32
                     rawDisp.length == 3 -> 38
                     rawDisp.length == 2 -> 44
@@ -429,20 +436,20 @@ private fun LetterChoiceLayout(
                     eliminated = eliminated,
                     contentDescription = "Son $rawDisp",
                     onClick = { onChoice(gid) },
-                    modifier = Modifier.weight(1f).height(if (twoPane) 150.dp else 136.dp),
-                    fontSize = choiceFontSize,
+                    modifier = Modifier.weight(1f).height(if (tablet) 200.dp else if (twoPane) 150.dp else 136.dp),
+                    fontSize = if (tablet) baseFont + 14 else baseFont,
                 )
             }
         }
     }
     if (twoPane) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            LeoMascot(mood = mood, size = 132.dp, onClick = onLeoClick)
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 20.dp)) {
+            LeoMascot(mood = mood, size = if (tablet) 172.dp else 132.dp, onClick = onLeoClick)
             content(Modifier.weight(1f))
         }
     } else {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-            LeoMascot(mood = mood, size = 128.dp, onClick = onLeoClick)
+            LeoMascot(mood = mood, size = if (tablet) 172.dp else 128.dp, onClick = onLeoClick)
             content(Modifier.fillMaxWidth())
         }
     }
@@ -460,13 +467,15 @@ private fun SyllableChoiceLayout(
     modifier: Modifier = Modifier,
 ) {
     val twoPane = LocalIsTwoPane.current
+    val tablet = LocalIsTablet.current
+    val gap = if (tablet) 20.dp else 12.dp
     val content: @Composable (Modifier) -> Unit = { m ->
-        Row(m, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(m, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             choices.forEach { syl ->
                 val eliminated = syl.id in session.eliminatedIds
                 val isCorrect = syl.id == correctId
                 val highlighted = isCorrect && (session.feedback == FeedbackKind.CORRECT || session.revealCorrect)
-                val sylFontSize = when {
+                val baseFont = when {
                     syl.written.length >= 4 -> 32
                     syl.written.length == 3 -> 38
                     else -> 48
@@ -479,20 +488,20 @@ private fun SyllableChoiceLayout(
                     eliminated = eliminated,
                     contentDescription = "Syllabe ${syl.spoken}",
                     onClick = { onChoice(syl.id) },
-                    modifier = Modifier.weight(1f).height(if (twoPane) 144.dp else 128.dp),
-                    fontSize = sylFontSize,
+                    modifier = Modifier.weight(1f).height(if (tablet) 200.dp else if (twoPane) 144.dp else 128.dp),
+                    fontSize = if (tablet) baseFont + 14 else baseFont,
                 )
             }
         }
     }
     if (twoPane) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            LeoMascot(mood = mood, size = 132.dp, onClick = onLeoClick)
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 20.dp)) {
+            LeoMascot(mood = mood, size = if (tablet) 172.dp else 132.dp, onClick = onLeoClick)
             content(Modifier.weight(1f))
         }
     } else {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-            LeoMascot(mood = mood, size = 128.dp, onClick = onLeoClick)
+            LeoMascot(mood = mood, size = if (tablet) 172.dp else 128.dp, onClick = onLeoClick)
             content(Modifier.fillMaxWidth())
         }
     }
@@ -593,9 +602,10 @@ private fun PictureChoiceLayout(
     modifier: Modifier = Modifier,
 ) {
     val twoPane = LocalIsTwoPane.current
+    val tablet = LocalIsTablet.current
     if (twoPane) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            LeoMascot(mood = mood, size = 120.dp, onClick = onLeoClick)
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 24.dp else 16.dp)) {
+            LeoMascot(mood = mood, size = if (tablet) 160.dp else 120.dp, onClick = onLeoClick)
             PhotoChoicesGrid(
                 choiceWordIds = choiceWordIds,
                 correctId = correctId,
@@ -608,8 +618,8 @@ private fun PictureChoiceLayout(
             )
         }
     } else {
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            LeoMascot(mood = mood, size = 104.dp, onClick = onLeoClick)
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (tablet) 20.dp else 14.dp)) {
+            LeoMascot(mood = mood, size = if (tablet) 152.dp else 104.dp, onClick = onLeoClick)
             PhotoChoicesGrid(
                 choiceWordIds = choiceWordIds,
                 correctId = correctId,
@@ -625,10 +635,10 @@ private fun PictureChoiceLayout(
 }
 
 /**
- * Grille réactive des choix photo :
+ * Grille réactive des choix photo sans jamais rogner ni déborder :
  * - 4 images : 2×2.
- * - 3 images en portrait : pyramide 2 + 1 pour des photos nettement plus grandes (~156 dp).
- * - 3 images en paysage/tablette : 1 ligne de 3 grandes cartes.
+ * - 3 images en portrait : pyramide 2 + 1 dimensionnée selon min(largeur, hauteur).
+ * - 3 images en paysage/tablette : 1 ligne de 3 grandes cartes carrées bornées par la hauteur disponible.
  */
 @Composable
 private fun PhotoChoicesGrid(
@@ -641,11 +651,13 @@ private fun PhotoChoicesGrid(
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tablet = LocalIsTablet.current
+    val gap = if (tablet) 18.dp else 12.dp
     val solvedOrReveal = session.feedback == FeedbackKind.CORRECT || session.revealCorrect
     when {
         choiceWordIds.size == 4 -> {
-            Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     for (wid in choiceWordIds.take(2)) {
                         PhotoChoiceCard(
                             wordId = wid,
@@ -659,7 +671,7 @@ private fun PhotoChoicesGrid(
                         )
                     }
                 }
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     for (wid in choiceWordIds.drop(2)) {
                         PhotoChoiceCard(
                             wordId = wid,
@@ -676,13 +688,53 @@ private fun PhotoChoicesGrid(
             }
         }
         choiceWordIds.size == 3 && !twoPane -> {
-            Column(
-                modifier,
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (wid in choiceWordIds.take(2)) {
+            BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+                val byW = (maxWidth - gap) / 2f
+                val byH = if (maxHeight.value.isFinite()) (maxHeight - gap) / 2f else byW
+                val cardSize = minOf(byW, byH).coerceAtLeast(96.dp)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        for (wid in choiceWordIds.take(2)) {
+                            PhotoChoiceCard(
+                                wordId = wid,
+                                highlighted = wid == correctId && solvedOrReveal,
+                                spokenHighlight = wid == highlightedWordId,
+                                triedWrong = wid in session.triedWrongIds && wid != correctId,
+                                eliminated = wid in session.eliminatedIds,
+                                revealLabel = revealLabels,
+                                onClick = { onChoice(wid) },
+                                modifier = Modifier.size(cardSize),
+                            )
+                        }
+                    }
+                    val third = choiceWordIds[2]
+                    PhotoChoiceCard(
+                        wordId = third,
+                        highlighted = third == correctId && solvedOrReveal,
+                        spokenHighlight = third == highlightedWordId,
+                        triedWrong = third in session.triedWrongIds && third != correctId,
+                        eliminated = third in session.eliminatedIds,
+                        revealLabel = revealLabels,
+                        onClick = { onChoice(third) },
+                        modifier = Modifier.size(cardSize),
+                    )
+                }
+            }
+        }
+        else -> {
+            BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+                val count = choiceWordIds.size.coerceAtLeast(1)
+                val byW = (maxWidth - gap * (count - 1)) / count.toFloat()
+                val byH = if (maxHeight.value.isFinite()) maxHeight else byW
+                val cardSize = minOf(byW, byH).coerceAtLeast(100.dp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    choiceWordIds.forEach { wid ->
                         PhotoChoiceCard(
                             wordId = wid,
                             highlighted = wid == correctId && solvedOrReveal,
@@ -691,36 +743,9 @@ private fun PhotoChoicesGrid(
                             eliminated = wid in session.eliminatedIds,
                             revealLabel = revealLabels,
                             onClick = { onChoice(wid) },
-                            modifier = Modifier.weight(1f).aspectRatio(1f),
+                            modifier = Modifier.size(cardSize),
                         )
                     }
-                }
-                val third = choiceWordIds[2]
-                PhotoChoiceCard(
-                    wordId = third,
-                    highlighted = third == correctId && solvedOrReveal,
-                    spokenHighlight = third == highlightedWordId,
-                    triedWrong = third in session.triedWrongIds && third != correctId,
-                    eliminated = third in session.eliminatedIds,
-                    revealLabel = revealLabels,
-                    onClick = { onChoice(third) },
-                    modifier = Modifier.fillMaxWidth(0.485f).aspectRatio(1f),
-                )
-            }
-        }
-        else -> {
-            Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                choiceWordIds.forEach { wid ->
-                    PhotoChoiceCard(
-                        wordId = wid,
-                        highlighted = wid == correctId && solvedOrReveal,
-                        spokenHighlight = wid == highlightedWordId,
-                        triedWrong = wid in session.triedWrongIds && wid != correctId,
-                        eliminated = wid in session.eliminatedIds,
-                        revealLabel = revealLabels,
-                        onClick = { onChoice(wid) },
-                        modifier = Modifier.weight(1f).aspectRatio(0.95f),
-                    )
                 }
             }
         }
@@ -840,12 +865,12 @@ private fun TraceLayout(
     modifier: Modifier = Modifier,
 ) {
     val twoPane = LocalIsTwoPane.current
+    val tablet = LocalIsTablet.current
     val def = Progression.graphemeById[ex.graphemeId]
     val display = def?.display ?: ex.graphemeId
 
-    if (twoPane) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            LeoMascot(mood = mood, size = 128.dp, onClick = onLeoClick)
+    val canvasBox: @Composable (Modifier) -> Unit = { m ->
+        Box(m, contentAlignment = Alignment.Center) {
             LetterTracingCanvas(
                 graphemeId = ex.graphemeId,
                 display = display,
@@ -853,21 +878,22 @@ private fun TraceLayout(
                 completed = completed,
                 onStrokeCompleted = onStrokeCompleted,
                 onLetterCompleted = onLetterCompleted,
-                modifier = Modifier.weight(1f).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true),
+                modifier = Modifier
+                    .widthIn(max = if (tablet) 620.dp else 460.dp)
+                    .aspectRatio(1f, matchHeightConstraintsFirst = twoPane),
             )
         }
+    }
+
+    if (twoPane) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 20.dp)) {
+            LeoMascot(mood = mood, size = if (tablet) 172.dp else 128.dp, onClick = onLeoClick)
+            canvasBox(Modifier.weight(1f).fillMaxHeight())
+        }
     } else {
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            LeoMascot(mood = mood, size = 96.dp, onClick = onLeoClick)
-            LetterTracingCanvas(
-                graphemeId = ex.graphemeId,
-                display = display,
-                letterStyle = style,
-                completed = completed,
-                onStrokeCompleted = onStrokeCompleted,
-                onLetterCompleted = onLetterCompleted,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (tablet) 20.dp else 14.dp)) {
+            LeoMascot(mood = mood, size = if (tablet) 152.dp else 96.dp, onClick = onLeoClick)
+            canvasBox(Modifier.weight(1f).fillMaxWidth())
         }
     }
 }
@@ -887,6 +913,7 @@ private fun SlideBlendLayout(
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
     val twoPane = LocalIsTwoPane.current
+    val tablet = LocalIsTablet.current
     val syl = ex.syllable
     var dragPx by remember(ex.id) { mutableFloatStateOf(0f) }
     var triggered by remember(ex.id) { mutableStateOf(blended) }
@@ -928,30 +955,36 @@ private fun SlideBlendLayout(
                     if (blended) Modifier.clickable(role = Role.Button) { onLeoClick() }
                     else Modifier,
                 )
-                .padding(20.dp),
+                .padding(if (tablet) 28.dp else 20.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (blended) {
                 val consDisp = Progression.displayToken(syl.consonantId)
                 val vowDisp = Progression.displayToken(syl.vowelId)
+                val doneSize = when {
+                    tablet && syl.written.length >= 4 -> 76.sp
+                    tablet -> 96.sp
+                    syl.written.length >= 4 -> 64.sp
+                    else -> 80.sp
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             formatForStyle(consDisp, style),
                             fontFamily = fontForStyle(style),
-                            fontSize = if (syl.written.length >= 4) 64.sp else 80.sp,
+                            fontSize = doneSize,
                             fontWeight = FontWeight.Bold,
                             color = c.text,
                         )
                         Text(
                             formatForStyle(vowDisp, style),
                             fontFamily = fontForStyle(style),
-                            fontSize = if (syl.written.length >= 4) 64.sp else 80.sp,
+                            fontSize = doneSize,
                             fontWeight = FontWeight.Bold,
                             color = c.blue,
                         )
                     }
-                    Canvas(Modifier.width(150.dp).height(18.dp)) {
+                    Canvas(Modifier.width(if (tablet) 190.dp else 150.dp).height(18.dp)) {
                         val stroke = 5.dp.toPx()
                         val path = Path().apply {
                             moveTo(stroke, stroke)
@@ -962,21 +995,26 @@ private fun SlideBlendLayout(
                     CheckBadge()
                 }
             } else {
-                BoxWithConstraints(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.CenterStart) {
+                val tileHeight = if (tablet) 118.dp else 96.dp
+                BoxWithConstraints(Modifier.fillMaxWidth().height(if (tablet) 144.dp else 120.dp), contentAlignment = Alignment.CenterStart) {
                     val consDisp = Progression.displayToken(syl.consonantId)
                     val vowDisp = Progression.displayToken(syl.vowelId)
                     val consFontSize = when {
-                        consDisp.length >= 3 -> 34.sp
-                        consDisp.length == 2 -> 42.sp
-                        else -> 54.sp
+                        consDisp.length >= 3 -> if (tablet) 44.sp else 34.sp
+                        consDisp.length == 2 -> if (tablet) 52.sp else 42.sp
+                        else -> if (tablet) 64.sp else 54.sp
                     }
                     val vowFontSize = when {
-                        vowDisp.length >= 3 -> 34.sp
-                        vowDisp.length == 2 -> 42.sp
-                        else -> 54.sp
+                        vowDisp.length >= 3 -> if (tablet) 44.sp else 34.sp
+                        vowDisp.length == 2 -> if (tablet) 52.sp else 42.sp
+                        else -> if (tablet) 64.sp else 54.sp
                     }
-                    val tileWidth = if (consDisp.length >= 3 || vowDisp.length >= 3) 114.dp else 96.dp
-                    val tileHeight = 96.dp
+                    val tileWidth = when {
+                        tablet && (consDisp.length >= 3 || vowDisp.length >= 3) -> 142.dp
+                        tablet -> 118.dp
+                        consDisp.length >= 3 || vowDisp.length >= 3 -> 114.dp
+                        else -> 96.dp
+                    }
                     val maxTravelPx = with(density) { (maxWidth - tileWidth - 16.dp).toPx().coerceAtLeast(1f) }
                     val targetOffsetPx = when {
                         triggered -> maxTravelPx
@@ -994,7 +1032,7 @@ private fun SlideBlendLayout(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 48.dp)
-                            .height(16.dp)
+                            .height(if (tablet) 20.dp else 16.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Color(0xFFDCEEFF))
                             .clickable(role = Role.Button) { startAutoSlide() },
@@ -1009,7 +1047,7 @@ private fun SlideBlendLayout(
                                 Icons.AutoMirrored.Rounded.ArrowForward,
                                 contentDescription = null,
                                 tint = Color(0xFF38BDF8).copy(alpha = 0.45f + idx * 0.25f),
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(if (tablet) 34.dp else 28.dp),
                             )
                         }
                     }
@@ -1024,7 +1062,7 @@ private fun SlideBlendLayout(
                             .background(Color(0xFFDBEAFE))
                             .border(4.dp, Color(0xFF0369A1), RoundedCornerShape(22.dp))
                             .clickable(role = Role.Button) { startAutoSlide() }
-                            .padding(horizontal = 10.dp)
+                            .padding(horizontal = 12.dp)
                             .semantics { contentDescription = "Son $vowDisp, touche pour fusionner" },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1073,7 +1111,7 @@ private fun SlideBlendLayout(
                                 )
                             }
                             .clickable(role = Role.Button) { startAutoSlide() }
-                            .padding(horizontal = 10.dp)
+                            .padding(horizontal = 12.dp)
                             .semantics { contentDescription = "Glisse $consDisp vers $vowDisp" },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1092,18 +1130,20 @@ private fun SlideBlendLayout(
     }
 
     if (twoPane) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            LeoMascot(mood = mood, size = 128.dp, onClick = onLeoClick)
-            trackCard(Modifier.weight(1f).height(210.dp))
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 20.dp)) {
+            LeoMascot(mood = mood, size = if (tablet) 172.dp else 128.dp, onClick = onLeoClick)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                trackCard(Modifier.widthIn(max = if (tablet) 780.dp else 640.dp).fillMaxWidth().height(if (tablet) 250.dp else 210.dp))
+            }
         }
     } else {
         Column(
             modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(if (tablet) 32.dp else 24.dp, Alignment.CenterVertically),
         ) {
-            LeoMascot(mood = mood, size = 128.dp, onClick = onLeoClick)
-            trackCard(Modifier.fillMaxWidth().height(210.dp))
+            LeoMascot(mood = mood, size = if (tablet) 172.dp else 128.dp, onClick = onLeoClick)
+            trackCard(Modifier.widthIn(max = if (tablet) 780.dp else 640.dp).fillMaxWidth().height(if (tablet) 250.dp else 210.dp))
         }
     }
 }
@@ -1128,6 +1168,7 @@ private fun BuildLayout(
     val fb = LocalFeedback.current
     val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
+    val tablet = LocalIsTablet.current
     val animEnabled = rememberAnimationsEnabled()
     val density = LocalDensity.current
     val isSolved = session.feedback == FeedbackKind.CORRECT || session.revealCorrect
@@ -1174,6 +1215,7 @@ private fun BuildLayout(
         if (picRes != null) {
             val cardSize = when {
                 compact -> 156.dp
+                tablet -> 256.dp
                 twoPane -> 208.dp
                 else -> 184.dp
             }
@@ -1201,38 +1243,46 @@ private fun BuildLayout(
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .size(30.dp)
+                        .size(if (tablet) 36.dp else 30.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFE0F2FE))
                         .border(1.5.dp, Color(0xFF38BDF8), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = c.blueText, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = c.blueText, modifier = Modifier.size(if (tablet) 20.dp else 18.dp))
                 }
             }
         } else {
-            LeoMascot(mood = mood, size = if (compact) 112.dp else 124.dp, onClick = onLeoClick)
+            LeoMascot(mood = mood, size = if (compact) 112.dp else if (tablet) 168.dp else 124.dp, onClick = onLeoClick)
         }
     }
 
     val slotsRow: @Composable () -> Unit = {
         val slotFontSize = when {
+            tablet && isSyllableWord && expected.size >= 4 -> 30.sp
+            tablet && isSyllableWord && expected.size == 3 -> 36.sp
+            tablet && isSyllableWord -> 42.sp
+            tablet -> 46.sp
             isSyllableWord && expected.size >= 4 -> 22.sp
             isSyllableWord && expected.size == 3 -> 28.sp
             isSyllableWord -> 34.sp
             else -> 42.sp
         }
-        val slotHeight = if (compact) 68.dp else 82.dp
+        val slotHeight = when {
+            compact -> 68.dp
+            tablet -> 104.dp
+            else -> 82.dp
+        }
         val slotRowModifier = if (expected.size >= 3) Modifier.fillMaxWidth() else Modifier
         Row(
             slotRowModifier,
-            horizontalArrangement = Arrangement.spacedBy(if (expected.size >= 4) 8.dp else 12.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(if (expected.size >= 4) 8.dp else if (tablet) 18.dp else 12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             repeat(expected.size) { idx ->
                 val placed = displayedTiles.getOrNull(idx)
                 val isNextEmpty = idx == displayedTiles.size && !isSolved && !showingWrong
-                val shape = RoundedCornerShape(20.dp)
+                val shape = RoundedCornerShape(if (tablet) 24.dp else 20.dp)
                 val bgColor = when {
                     isSolved -> Color(0xFFDCFCE7)
                     showingWrong && placed != null -> Color(0xFFFFF7ED)
@@ -1248,9 +1298,9 @@ private fun BuildLayout(
                     else -> c.outline
                 }
                 val slotSizeMod = if (expected.size >= 3) {
-                    Modifier.weight(1f).widthIn(max = 108.dp).height(slotHeight)
+                    Modifier.weight(1f).widthIn(max = if (tablet) 148.dp else 108.dp).height(slotHeight)
                 } else {
-                    Modifier.widthIn(min = if (isSyllableWord) 104.dp else 86.dp).height(slotHeight)
+                    Modifier.widthIn(min = if (tablet) (if (isSyllableWord) 136.dp else 112.dp) else if (isSyllableWord) 104.dp else 86.dp).height(slotHeight)
                 }
                 Box(
                     slotSizeMod
@@ -1258,7 +1308,7 @@ private fun BuildLayout(
                         .background(bgColor)
                         .border(width = 3.5.dp, color = borderColor, shape = shape)
                         .clickable(enabled = placed != null && !isSolved && !showingWrong, role = Role.Button) { onRemoveSlot(idx) }
-                        .padding(horizontal = 6.dp)
+                        .padding(horizontal = 8.dp)
                         .semantics {
                             contentDescription = if (placed != null) "Case ${idx + 1} : $placed. Touche pour retirer." else "Case ${idx + 1} vide"
                         },
@@ -1276,8 +1326,8 @@ private fun BuildLayout(
                     } else if (isNextEmpty) {
                         Box(
                             Modifier
-                                .width(28.dp)
-                                .height(6.dp)
+                                .width(if (tablet) 36.dp else 28.dp)
+                                .height(if (tablet) 8.dp else 6.dp)
                                 .alpha(activeSlotPulse)
                                 .clip(RoundedCornerShape(50))
                                 .background(c.select),
@@ -1305,7 +1355,7 @@ private fun BuildLayout(
                 SyllableWordDisplay(
                     word = word,
                     style = style,
-                    fontSize = if (compact) 30.sp else 38.sp,
+                    fontSize = if (compact) 30.sp else if (tablet) 44.sp else 38.sp,
                     showArcs = true,
                     showArticle = true,
                     highlightedSyllableIndex = highlightedSolvedSyl,
@@ -1317,10 +1367,14 @@ private fun BuildLayout(
                 CheckBadge()
             }
         } else {
-            val tileHeight = if (compact) 64.dp else 74.dp
+            val tileHeight = when {
+                compact -> 64.dp
+                tablet -> 88.dp
+                else -> 74.dp
+            }
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (tablet) 16.dp else 12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(if (tablet) 14.dp else 10.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 val remainingUsed = usedCounts.toMutableMap()
@@ -1332,8 +1386,12 @@ private fun BuildLayout(
                     }
                     val eliminated = rawTile in session.eliminatedIds
                     val enabled = !alreadyUsed && !eliminated && !isSolved
-                    val shape = RoundedCornerShape(20.dp)
+                    val shape = RoundedCornerShape(if (tablet) 24.dp else 20.dp)
                     val tileFontSize = when {
+                        tablet && isSyllableWord && rawTile.length >= 5 -> 30.sp
+                        tablet && isSyllableWord && rawTile.length == 4 -> 34.sp
+                        tablet && isSyllableWord -> 40.sp
+                        tablet -> 42.sp
                         isSyllableWord && rawTile.length >= 5 -> 24.sp
                         isSyllableWord && rawTile.length == 4 -> 28.sp
                         isSyllableWord -> if (compact) 28.sp else 32.sp
@@ -1342,11 +1400,17 @@ private fun BuildLayout(
                         else -> if (compact) 36.sp else 42.sp
                     }
                     val depth = if (enabled) 5.dp else 0.dp
+                    val minTileW = when {
+                        tablet && isSyllableWord -> 112.dp
+                        tablet -> 94.dp
+                        isSyllableWord -> 88.dp
+                        else -> 76.dp
+                    }
                     var dragOffset by remember(session.index, idx, rawTile) { mutableStateOf(Offset.Zero) }
                     Box(
                         Modifier
                             .offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
-                            .widthIn(min = if (isSyllableWord) 88.dp else 76.dp)
+                            .widthIn(min = minTileW)
                             .height(tileHeight)
                             .alpha(if (eliminated) 0f else if (alreadyUsed) 0.28f else 1f),
                     ) {
@@ -1363,7 +1427,7 @@ private fun BuildLayout(
                         Box(
                             Modifier
                                 .height(tileHeight - depth)
-                                .widthIn(min = if (isSyllableWord) 88.dp else 76.dp)
+                                .widthIn(min = minTileW)
                                 .clip(shape)
                                 .background(Color.White)
                                 .border(3.5.dp, if (enabled) c.select else c.outline, shape)
@@ -1387,7 +1451,7 @@ private fun BuildLayout(
                                     fb?.key()
                                     onTileTap(rawTile)
                                 }
-                                .padding(horizontal = 14.dp)
+                                .padding(horizontal = if (tablet) 18.dp else 14.dp)
                                 .semantics { contentDescription = "Tuile $rawTile" },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -1410,7 +1474,7 @@ private fun BuildLayout(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 20.dp),
         ) {
             Box(Modifier.weight(0.75f), contentAlignment = Alignment.Center) {
                 mediaCard()
@@ -1418,7 +1482,7 @@ private fun BuildLayout(
             Column(
                 Modifier.weight(1.25f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 26.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else if (tablet) 32.dp else 26.dp, Alignment.CenterVertically),
             ) {
                 slotsRow()
                 bottomArea()
@@ -1453,6 +1517,7 @@ private fun WordMatchPictureLayout(
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
+    val tablet = LocalIsTablet.current
     val word = WordCatalog.byId[ex.wordId] ?: return
     val revealOrSolved = session.feedback == FeedbackKind.CORRECT || session.revealCorrect
     val allowSyllableTap = revealOrSolved || session.attemptsOnCurrent >= 2
@@ -1495,13 +1560,13 @@ private fun WordMatchPictureLayout(
                         readingFingerRun++
                     }
                 }
-                .padding(horizontal = 16.dp, vertical = if (compact) 14.dp else 20.dp),
+                .padding(horizontal = if (tablet) 24.dp else 16.dp, vertical = if (compact) 14.dp else if (tablet) 24.dp else 20.dp),
             contentAlignment = Alignment.Center,
         ) {
             SyllableWordDisplay(
                 word = word,
                 style = style,
-                fontSize = if (compact) 36.sp else 46.sp,
+                fontSize = if (compact) 36.sp else if (tablet) 52.sp else 44.sp,
                 showArcs = true,
                 showArticle = true,
                 revealToTalkBack = revealOrSolved,
@@ -1513,30 +1578,17 @@ private fun WordMatchPictureLayout(
                     }
                 } else null,
             )
-            if (allowSyllableTap && !revealOrSolved) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFEF3C7))
-                        .border(1.5.dp, Color(0xFFF59E0B), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(16.dp))
-                }
-            }
         }
     }
 
     if (twoPane) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 26.dp else 18.dp)) {
             Column(
                 Modifier.weight(0.95f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(if (tablet) 20.dp else 12.dp, Alignment.CenterVertically),
             ) {
-                LeoMascot(mood = mood, size = if (compact) 84.dp else 118.dp, showSpeakCue = false, onClick = onLeoClick)
+                LeoMascot(mood = mood, size = if (compact) 84.dp else if (tablet) 150.dp else 118.dp, showSpeakCue = false, onClick = onLeoClick)
                 wordCard(Modifier.fillMaxWidth())
             }
             PhotoChoicesGrid(
@@ -1547,16 +1599,16 @@ private fun WordMatchPictureLayout(
                 revealLabels = revealOrSolved,
                 twoPane = true,
                 onChoice = onChoice,
-                modifier = Modifier.weight(1.25f),
+                modifier = Modifier.weight(1.25f).fillMaxHeight(),
             )
         }
     } else {
         Column(
             modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(if (tablet) 20.dp else 14.dp, Alignment.CenterVertically),
         ) {
-            LeoMascot(mood = mood, size = 90.dp, showSpeakCue = false, onClick = onLeoClick)
+            LeoMascot(mood = mood, size = if (tablet) 150.dp else 90.dp, showSpeakCue = false, onClick = onLeoClick)
             wordCard(Modifier.fillMaxWidth())
             PhotoChoicesGrid(
                 choiceWordIds = ex.choiceWordIds,
@@ -1566,7 +1618,7 @@ private fun WordMatchPictureLayout(
                 revealLabels = revealOrSolved,
                 twoPane = false,
                 onChoice = onChoice,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
     }
@@ -1586,6 +1638,7 @@ private fun CelebrationContent(
     val fb = LocalFeedback.current
     val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
+    val tablet = LocalIsTablet.current
     val shape = RoundedCornerShape(KlemoRadius.Card)
     val practiced = session.practicedGraphemes.ifEmpty { session.newlyMasteredGraphemes }.sorted()
 
@@ -1612,7 +1665,7 @@ private fun CelebrationContent(
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .size(if (compact) 54.dp else 68.dp)
+                            .size(if (compact) 54.dp else if (tablet) 84.dp else 68.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color.White)
                             .padding(4.dp),
@@ -1620,7 +1673,7 @@ private fun CelebrationContent(
                     SyllableWordDisplay(
                         word = klemoWord,
                         style = state.letterStyle,
-                        fontSize = if (compact) 28.sp else 36.sp,
+                        fontSize = if (compact) 28.sp else if (tablet) 44.sp else 36.sp,
                         showArcs = true,
                         showArticle = false,
                     )
@@ -1637,20 +1690,24 @@ private fun CelebrationContent(
                 .clip(shape)
                 .background(Color.White)
                 .border(4.dp, c.gold, shape)
-                .padding(if (compact) 12.dp else 18.dp),
+                .padding(if (compact) 12.dp else if (tablet) 24.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else if (tablet) 16.dp else 12.dp),
         ) {
-            Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(if (compact) 34.dp else 44.dp))
+            Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(if (compact) 34.dp else if (tablet) 52.dp else 44.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (tablet) 14.dp else 10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(if (tablet) 14.dp else 10.dp),
             ) {
                 for (gid in practiced) {
                     val isNew = gid in session.newlyMasteredGraphemes
                     val mastered = isNew || state.graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
                     val disp = Progression.graphemeById[gid]?.display ?: Progression.displayToken(gid)
-                    val bubbleSize = if (compact) 48.dp else 58.dp
+                    val bubbleSize = when {
+                        compact -> 48.dp
+                        tablet -> 72.dp
+                        else -> 58.dp
+                    }
                     Box(
                         Modifier
                             .widthIn(min = bubbleSize)
@@ -1662,7 +1719,7 @@ private fun CelebrationContent(
                                 fb?.key()
                                 onPlaySound(gid)
                             }
-                            .padding(horizontal = 10.dp)
+                            .padding(horizontal = if (tablet) 14.dp else 10.dp)
                             .semantics {
                                 contentDescription = if (isNew) "Nouvelle clé gagnée : $disp, touche pour écouter" else "Son travaillé : $disp, touche pour écouter"
                             },
@@ -1671,7 +1728,14 @@ private fun CelebrationContent(
                         Text(
                             formatForStyle(disp, state.letterStyle),
                             fontFamily = fontForStyle(state.letterStyle),
-                            fontSize = if (disp.length >= 3) 18.sp else if (disp.length == 2) 22.sp else 26.sp,
+                            fontSize = when {
+                                tablet && disp.length >= 3 -> 22.sp
+                                tablet && disp.length == 2 -> 28.sp
+                                tablet -> 32.sp
+                                disp.length >= 3 -> 18.sp
+                                disp.length == 2 -> 22.sp
+                                else -> 26.sp
+                            },
                             fontWeight = FontWeight.Bold,
                             color = if (mastered) c.goldText else c.text,
                         )
@@ -1682,22 +1746,25 @@ private fun CelebrationContent(
     }
 
     val actionButtons: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(if (tablet) 20.dp else 14.dp),
+        ) {
             KlemoPillButton(
                 label = "",
                 colors = KlemoBlue,
                 onClick = onHome,
                 modifier = Modifier.weight(1f),
-                height = if (compact) 58.dp else 68.dp,
+                height = if (compact) 58.dp else if (tablet) 76.dp else 68.dp,
                 icon = Icons.Rounded.Home,
-                contentDescription = "Retour aux premières clés",
+                contentDescription = "Retour au grand menu",
             )
             KlemoPillButton(
                 label = "",
                 colors = KlemoGreen,
                 onClick = onReplay,
                 modifier = Modifier.weight(1f),
-                height = if (compact) 58.dp else 68.dp,
+                height = if (compact) 58.dp else if (tablet) 76.dp else 68.dp,
                 icon = Icons.Rounded.PlayArrow,
                 contentDescription = "Rejouer une séance",
             )
@@ -1708,20 +1775,20 @@ private fun CelebrationContent(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 20.dp),
         ) {
             Column(
                 Modifier.weight(0.85f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
-                LeoMascot(mood = LeoMood.CELEBRATING, size = if (compact) 112.dp else 148.dp)
+                LeoMascot(mood = LeoMood.CELEBRATING, size = if (compact) 112.dp else if (tablet) 188.dp else 148.dp)
                 klemoBanner()
             }
             Column(
                 Modifier.weight(1.15f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
             ) {
                 keysCard()
                 actionButtons()
@@ -1733,7 +1800,7 @@ private fun CelebrationContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            LeoMascot(mood = LeoMood.CELEBRATING, size = if (session.celebratedKlemo) 118.dp else 140.dp)
+            LeoMascot(mood = LeoMood.CELEBRATING, size = if (tablet) 176.dp else if (session.celebratedKlemo) 118.dp else 140.dp)
             klemoBanner()
             keysCard()
             actionButtons()

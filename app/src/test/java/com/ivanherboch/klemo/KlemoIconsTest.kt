@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.ivanherboch.klemo.ui.icons.ContentCopy as GenContentCopy
 import com.ivanherboch.klemo.ui.icons.DeleteOutline as GenDeleteOutline
-import com.ivanherboch.klemo.ui.icons.DoorFront as GenDoorFront
 import com.ivanherboch.klemo.ui.icons.Download as GenDownload
 import com.ivanherboch.klemo.ui.icons.GraphicEq as GenGraphicEq
 import com.ivanherboch.klemo.ui.icons.Hearing as GenHearing
@@ -37,7 +36,6 @@ class KlemoIconsTest {
         check("VolumeUp", Icons.AutoMirrored.Rounded.GenVolumeUp, "automirrored.rounded", "VolumeUp", Icons.AutoMirrored.Rounded)
         check("ContentCopy", Icons.Rounded.GenContentCopy, "rounded", "ContentCopy", Icons.Rounded)
         check("DeleteOutline", Icons.Rounded.GenDeleteOutline, "rounded", "DeleteOutline", Icons.Rounded)
-        check("DoorFront", Icons.Rounded.GenDoorFront, "rounded", "DoorFront", Icons.Rounded)
         check("Download", Icons.Rounded.GenDownload, "rounded", "Download", Icons.Rounded)
         check("GraphicEq", Icons.Rounded.GenGraphicEq, "rounded", "GraphicEq", Icons.Rounded)
         check("Hearing", Icons.Rounded.GenHearing, "rounded", "Hearing", Icons.Rounded)

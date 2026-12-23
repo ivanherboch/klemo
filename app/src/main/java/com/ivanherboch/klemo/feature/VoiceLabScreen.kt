@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -333,10 +335,10 @@ private fun HeaderCard(state: VoiceLabState, compact: Boolean, onAskClear: () ->
             if (onBack != null) {
                 KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", onBack, accent = c.blue)
             } else {
-                Icon(
+                Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
-                    tint = Color.Unspecified,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(if (compact) 40.dp else 48.dp)
                         .clip(RoundedCornerShape(KlemoRadius.M))

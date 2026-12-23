@@ -2,7 +2,6 @@ package com.ivanherboch.klemo
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.ivanherboch.klemo.ui.DOOR_COLORS
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoColors
 import com.ivanherboch.klemo.ui.KlemoCoral
@@ -12,10 +11,17 @@ import com.ivanherboch.klemo.ui.KlemoPillDisabledFace
 import com.ivanherboch.klemo.ui.KlemoPillDisabledInk
 import com.ivanherboch.klemo.ui.KlemoSkyColors
 import com.ivanherboch.klemo.ui.ROOM_COLORS
+import com.ivanherboch.klemo.ui.SyllableKeyActiveBg
+import com.ivanherboch.klemo.ui.SyllableKeyActiveInk
+import com.ivanherboch.klemo.ui.SyllableKeyEvenBg
+import com.ivanherboch.klemo.ui.SyllableKeyEvenInk
+import com.ivanherboch.klemo.ui.SyllableKeyOddBg
+import com.ivanherboch.klemo.ui.SyllableKeyOddInk
+import com.ivanherboch.klemo.ui.SyllableKeyOddSilent
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Contrastes WCAG 2.1 AA : palette Klémo, boutons 3D, 6 portes et 10 familles pastel de pièces. */
+/** Contrastes WCAG 2.1 AA : palette Klémo, boutons 3D, touches-syllabes et 10 familles pastel de pièces. */
 class ContrastTest {
     private val failures = ArrayList<String>()
 
@@ -65,7 +71,7 @@ class ContrastTest {
     }
 
     @Test
-    fun klemoPaletteAndRoomsAndDoorsMeetWcagAA() {
+    fun klemoPaletteAndRoomsAndSyllableKeysMeetWcagAA() {
         palette("Klémo Ciel", KlemoSkyColors)
         val pills = mapOf(
             "bleu" to KlemoBlue,
@@ -82,9 +88,11 @@ class ContrastTest {
             check("Pièce ${theme.label} encre/fond", rc.ink, rc.bg)
             check("Pièce ${theme.label} encre/blanc", rc.ink, Color.White)
         }
-        DOOR_COLORS.forEachIndexed { i, (face, _) ->
-            check("Porte ${i + 1} blanc/face", Color.White, face)
-        }
+        check("Touche-syllabe paire encre/fond", SyllableKeyEvenInk, SyllableKeyEvenBg)
+        check("Touche-syllabe paire muette/fond", KlemoSkyColors.muted, SyllableKeyEvenBg)
+        check("Touche-syllabe impaire encre/fond", SyllableKeyOddInk, SyllableKeyOddBg)
+        check("Touche-syllabe impaire muette/fond", SyllableKeyOddSilent, SyllableKeyOddBg)
+        check("Touche-syllabe active encre/fond", SyllableKeyActiveInk, SyllableKeyActiveBg)
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 }

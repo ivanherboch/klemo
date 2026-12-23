@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -156,20 +157,23 @@ fun SunnyMeadowBackdrop(modifier: Modifier = Modifier) {
     }
 }
 
-/** Gros bouton « Réécouter » (64 dp) commun à toute la zone enfant ; passe en corail muet si le volume média est à 0. */
+/** Gros bouton « Réécouter » (64 dp, 72 dp sur tablette) commun à toute la zone enfant ; passe en corail muet si le volume média est à 0. */
 @Composable
 fun ChildRepeatButton(
     mediaVolumeZero: Boolean,
     onRepeat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tablet = LocalIsTablet.current
+    val btnSize = if (tablet) 72.dp else 64.dp
     KlemoPillButton(
         label = "",
         colors = if (mediaVolumeZero) KlemoCoral else KlemoBlue,
         onClick = onRepeat,
-        modifier = modifier.size(64.dp),
-        height = 64.dp,
+        modifier = modifier.size(btnSize),
+        height = btnSize,
         icon = if (mediaVolumeZero) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+        iconSize = if (tablet) 38.dp else 34.dp,
         contentDescription = if (mediaVolumeZero) {
             "Le volume du téléphone est à zéro, touche pour réécouter"
         } else {
@@ -191,6 +195,7 @@ fun HeroLeoPlayStage(
     playHeightOverride: Dp? = null,
     playContentDescription: String = "Jouer tout de suite avec Léo",
 ) {
+    val tablet = LocalIsTablet.current
     val animate = rememberAnimationsEnabled()
     val bobOffsetY = if (animate) {
         val transition = rememberInfiniteTransition(label = "leoFloat")
@@ -207,11 +212,15 @@ fun HeroLeoPlayStage(
 
     val leoSize = leoSizeOverride ?: when {
         compact -> 112.dp
+        tablet && stacked -> 224.dp
+        tablet -> 152.dp
         stacked -> 184.dp
         else -> 108.dp
     }
     val playHeight = playHeightOverride ?: when {
         compact -> 58.dp
+        tablet && stacked -> 86.dp
+        tablet -> 80.dp
         stacked -> 78.dp
         else -> 74.dp
     }
@@ -258,14 +267,14 @@ fun HeroLeoPlayStage(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 12.dp, Alignment.CenterHorizontally),
         ) {
             leoNode()
             HeroPlayButton(
                 height = playHeight,
                 onClick = onQuickPlay,
                 contentDescription = playContentDescription,
-                modifier = Modifier.weight(1f),
+                modifier = if (tablet) Modifier.width(360.dp) else Modifier.weight(1f),
             )
         }
     }
@@ -364,11 +373,16 @@ fun PlayfulToyCard(
     badgeDot: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val tablet = LocalIsTablet.current
     val fb = LocalFeedback.current
     val animations = rememberAnimationsEnabled()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val depth = if (compact) 6.dp else 7.dp
+    val depth = when {
+        compact -> 6.dp
+        tablet -> 8.dp
+        else -> 7.dp
+    }
     val targetSink = if (pressed) depth else 0.dp
     val sink by animateDpAsState(
         targetValue = targetSink,
@@ -376,7 +390,7 @@ fun PlayfulToyCard(
         label = "toyCardSink",
     )
     val effectiveSink = if (animations) sink else targetSink
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(if (tablet) 32.dp else 28.dp)
 
     Box(modifier) {
         Box(
@@ -394,7 +408,7 @@ fun PlayfulToyCard(
                 .offset(y = effectiveSink)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(topBg, bottomBg)))
-                .border(3.dp, borderColor, shape)
+                .border(if (tablet) 3.5.dp else 3.dp, borderColor, shape)
                 .clickable(
                     interactionSource = source,
                     indication = ripple(color = Color.White),
@@ -410,7 +424,7 @@ fun PlayfulToyCard(
                     .align(Alignment.TopCenter)
                     .padding(horizontal = 16.dp, vertical = 6.dp)
                     .fillMaxWidth()
-                    .height(14.dp)
+                    .height(if (tablet) 18.dp else 14.dp)
                     .clip(RoundedCornerShape(50))
                     .background(Color.White.copy(alpha = 0.50f)),
             )
@@ -438,27 +452,30 @@ fun SyllableWagonsBadge(
     style: LetterStyle,
     compact: Boolean,
 ) {
+    val tablet = LocalIsTablet.current && !compact
     val textSize = when {
         compact && (left.length >= 2 || right.length >= 2) -> 18.sp
         compact -> 22.sp
+        tablet && (left.length >= 2 || right.length >= 2) -> 28.sp
+        tablet -> 34.sp
         left.length >= 2 || right.length >= 2 -> 22.sp
         else -> 26.sp
     }
     Row(
         Modifier
-            .shadow(2.dp, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
+            .shadow(2.dp, RoundedCornerShape(if (tablet) 18.dp else 14.dp))
+            .clip(RoundedCornerShape(if (tablet) 18.dp else 14.dp))
             .background(Color.White)
-            .border(2.dp, Color(0xFF34D399), RoundedCornerShape(14.dp))
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .border(if (tablet) 2.5.dp else 2.dp, Color(0xFF34D399), RoundedCornerShape(if (tablet) 18.dp else 14.dp))
+            .padding(horizontal = if (tablet) 6.dp else 4.dp, vertical = if (tablet) 6.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (tablet) 5.dp else 3.dp),
     ) {
         Box(
             Modifier
-                .clip(RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 6.dp, bottomEnd = 6.dp))
+                .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 6.dp, bottomEnd = 6.dp))
                 .background(Color(0xFFDBEAFE))
-                .padding(horizontal = if (compact) 8.dp else 11.dp, vertical = if (compact) 3.dp else 4.dp),
+                .padding(horizontal = if (compact) 8.dp else if (tablet) 16.dp else 11.dp, vertical = if (compact) 3.dp else if (tablet) 6.dp else 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -472,9 +489,9 @@ fun SyllableWagonsBadge(
         }
         Box(
             Modifier
-                .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 10.dp, bottomEnd = 10.dp))
+                .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 12.dp, bottomEnd = 12.dp))
                 .background(Color(0xFFFEF3C7))
-                .padding(horizontal = if (compact) 8.dp else 11.dp, vertical = if (compact) 3.dp else 4.dp),
+                .padding(horizontal = if (compact) 8.dp else if (tablet) 16.dp else 11.dp, vertical = if (compact) 3.dp else if (tablet) 6.dp else 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -496,14 +513,15 @@ fun WordCapsuleBadge(
     style: LetterStyle,
     compact: Boolean,
 ) {
+    val tablet = LocalIsTablet.current && !compact
     Row(
         Modifier
             .shadow(2.dp, RoundedCornerShape(50))
             .clip(RoundedCornerShape(50))
             .background(Color.White)
-            .border(2.dp, Color(0xFFFB923C), RoundedCornerShape(50))
-            .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 4.dp else 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+            .border(if (tablet) 2.5.dp else 2.dp, Color(0xFFFB923C), RoundedCornerShape(50))
+            .padding(horizontal = if (compact) 10.dp else if (tablet) 20.dp else 14.dp, vertical = if (compact) 4.dp else if (tablet) 8.dp else 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (tablet) 5.dp else 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         syllables.forEachIndexed { idx, s ->
@@ -512,6 +530,8 @@ fun WordCapsuleBadge(
                 fontFamily = fontForStyle(style),
                 fontSize = when {
                     compact -> 18.sp
+                    tablet && syllables.size >= 3 -> 26.sp
+                    tablet -> 30.sp
                     syllables.size >= 3 -> 19.sp
                     else -> 23.sp
                 },

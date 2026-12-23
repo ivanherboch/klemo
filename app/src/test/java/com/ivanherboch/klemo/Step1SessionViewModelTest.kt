@@ -250,7 +250,7 @@ class Step1SessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        // SyllableBuild : c de "ci" -> TTS_PLAIN "aisse" (clipKey son_s)
+        // SyllableBuild : c de "ci" -> TTS_PLAIN "ès" (clipKey son_s)
         val sylCi = StepContent.syllableByWritten.getValue("ci")
         vm.startSessionForTest(
             SessionMode.SYLLABLES,
@@ -261,7 +261,7 @@ class Step1SessionViewModelTest {
         advanceUntilIdle()
         assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
         assertEquals("son_s", voice.plays.last().first.clipKey)
-        assertEquals("aisse", voice.plays.last().first.spoken)
+        assertEquals("ès", voice.plays.last().first.spoken)
 
         // SyllableBuild : ez de "nez" -> TTS_PLAIN "hé" (clipKey son_e_aigu)
         val sylNez = StepContent.syllableByWritten.getValue("nez")
@@ -375,7 +375,7 @@ class Step1SessionViewModelTest {
     }
 
     @Test
-    fun playWordSyllableAndGraphemeWithExampleWork() = runTest {
+    fun playWordSyllableResolvesContextualOverride() = runTest {
         val profiles = S1FakeProfiles()
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
@@ -388,12 +388,6 @@ class Step1SessionViewModelTest {
         advanceUntilIdle()
         assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
         assertEquals("zon", voice.plays.last().first.spoken)
-
-        voice.plays.clear()
-        vm.playGraphemeWithExample("y:j")
-        advanceUntilIdle()
-        assertTrue(voice.plays.any { (item, mode) -> mode == PlaybackMode.TTS_PLAIN && item.clipKey == "son_ill" && item.spoken == "yeux" })
-        assertTrue(voice.plays.any { (item, _) -> item.spoken.contains("kayak", ignoreCase = true) })
         collectJob.cancel()
     }
 }

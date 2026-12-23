@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -248,15 +249,21 @@ fun ParentAreaContent(
     onOpenGitHubReleases: (String) -> Unit = {},
 ) {
     val c = LocalKlemo.current
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
             .background(c.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.TopCenter,
     ) {
+        Column(
+            Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         // En-tête
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", onBack, accent = c.blue)
@@ -456,6 +463,7 @@ fun ParentAreaContent(
             )
         }
         Spacer(Modifier.height(16.dp))
+        }
     }
 }
 

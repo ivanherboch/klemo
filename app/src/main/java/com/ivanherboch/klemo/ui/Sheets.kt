@@ -141,6 +141,7 @@ fun KlemoSheet(title: String, onClose: () -> Unit, content: @Composable ColumnSc
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheetState,
+        sheetMaxWidth = 600.dp,
         containerColor = c.surface,
         contentColor = c.text,
         shape = RoundedCornerShape(topStart = KlemoRadius.Card, topEnd = KlemoRadius.Card),

@@ -2,9 +2,8 @@ package com.ivanherboch.klemo.content
 
 import kotlin.random.Random
 
-/** Aperçus visuels propres à chaque porte (1 à 6) sur le hub de l'étape. */
+/** Aperçus visuels propres à chaque étape (1 à 6) sur les cartes du grand menu. */
 data class StepPreview(
-    val letterId: String,
     val slideConsonant: String,
     val slideVowel: String,
     val wordId: String,
@@ -17,17 +16,17 @@ sealed interface TileAudio {
 }
 
 /**
- * Contenu pédagogique complet et vérifié pour les 6 étapes (portes 1 à 6) de Klémo.
+ * Contenu pédagogique complet et vérifié pour les 6 étapes de Klémo.
  * Pur Kotlin, zéro dépendance Android.
  */
 object StepContent {
     private val previews: Map<Int, StepPreview> = mapOf(
-        1 to StepPreview("a", "m", "a", "lama"),
-        2 to StepPreview("ou", "ch", "ou", "vache"),
-        3 to StepPreview("k", "p", "ou", "klemo"),
-        4 to StepPreview("on", "m", "on", "mouton"),
-        5 to StepPreview("ai", "m", "ai", "maison"),
-        6 to StepPreview("gn", "p", "ain", "papillon"),
+        1 to StepPreview("m", "a", "lama"),
+        2 to StepPreview("ch", "ou", "vache"),
+        3 to StepPreview("p", "ou", "klemo"),
+        4 to StepPreview("m", "on", "mouton"),
+        5 to StepPreview("m", "ai", "maison"),
+        6 to StepPreview("p", "ain", "papillon"),
     )
 
     fun previewForStep(step: Int): StepPreview = previews[step] ?: previews.getValue(1)
@@ -120,7 +119,7 @@ object StepContent {
             SyllableOption("bou", "bout", "b", "ou"),
             // c et g durs uniquement (jamais ce/ci ni ge/gi à l'étape 3)
             SyllableOption("ca", "cas", "c", "a"),
-            SyllableOption("cu", "ku", "c", "u"),
+            SyllableOption("cu", "cul", "c", "u"),
             SyllableOption("cou", "cou", "c", "ou"),
             SyllableOption("ka", "cas", "k", "a"),
             SyllableOption("ki", "qui", "k", "i"),
@@ -461,7 +460,6 @@ object StepGenerator {
             SessionMode.LETTERS -> buildLettersSession(safeStep, orderedGraphemes, mastered, count, rng)
             SessionMode.SYLLABLES -> buildSyllablesSession(safeStep, orderedGraphemes, allowed, count, rng)
             SessionMode.WORDS -> buildWordsSession(safeStep, allowed, count, rng)
-            SessionMode.REVIEW -> buildReviewSession(safeStep, orderedGraphemes, mastered, count, rng)
             SessionMode.GUIDED -> buildGuidedSession(safeStep, orderedGraphemes, mastered, allowed, count, rng)
         }
     }
@@ -853,29 +851,6 @@ object StepGenerator {
                     1 -> makeWordBuild("s${step}_w_build_$i", step, multiPool[i % multiPool.size], rng)
                     else -> makeOddOneOut("s${step}_w_odd_$i", step, null, rng)
                 }
-            }
-        }
-    }
-
-    private fun buildReviewSession(
-        step: Int,
-        ordered: List<String>,
-        mastered: Set<String>,
-        count: Int,
-        rng: Random,
-    ): List<Exercise> {
-        val decodable = StepContent.decodableWordsForStep(step)
-        val used = mutableSetOf<String>()
-        return (0 until count).map { i ->
-            val gid = ordered[i % ordered.size]
-            val syl = makeSyllableForGrapheme(step, gid, used, rng)
-            used.add(syl.written)
-            val word = decodable.filter { gid in it.graphemes }.randomOrNull(rng) ?: decodable.random(rng)
-            when (i % 4) {
-                0 -> makeLetterListen("s${step}_r_listen_$i", step, gid, mastered, rng)
-                1 -> makeLetterPicture("s${step}_r_pic_$i", step, gid, rng)
-                2 -> Exercise.SyllableListenChoose("s${step}_r_syl_$i", syl, pickSyllableChoices(step, syl, total = 3, rng))
-                else -> makeWordMatch("s${step}_r_word_$i", step, word, rng)
             }
         }
     }

@@ -159,7 +159,7 @@ class Step1ExercisesTest {
     }
 
     @Test
-    fun dueGraphemesArePrioritizedInGuidedAndReviewSessions() {
+    fun dueGraphemesArePrioritizedInGuidedAndLettersSessions() {
         val now = 20L * SpacedReview.DAY_MS
         val states = mapOf(
             "s" to GraphemeState("s", successDays = 1, lastSuccessDay = 10, srsStage = 0, nextReviewAt = now - 1000L),
@@ -167,8 +167,8 @@ class Step1ExercisesTest {
         val guided = Step1Generator.buildSession(SessionMode.GUIDED, 7, states, now, Random(1))
         assertTrue("Le son à revoir 's' doit apparaître en premier", "s" in guided.first().targetGraphemeIds)
 
-        val review = Step1Generator.buildSession(SessionMode.REVIEW, 5, states, now, Random(1))
-        assertTrue("Le son à revoir 's' doit apparaître en premier en révision", "s" in review.first().targetGraphemeIds)
+        val letters = Step1Generator.buildSession(SessionMode.LETTERS, 5, states, now, Random(1))
+        assertTrue("Le son à revoir 's' doit apparaître en premier dans Lettres", "s" in letters.first().targetGraphemeIds)
     }
 
     @Test
@@ -255,7 +255,7 @@ class Step1ExercisesTest {
     @Test
     fun syllableAndWordTileTtsAudioAreExplicitAndSafe() {
         val bannedSpoken = setOf(
-            "gnu", "guet", "dos", "vi", "chu", "fu", "ca", "ka",
+            "gnu", "guet", "dos", "vi", "chu", "fu", "ca", "ka", "ku",
             "gi", "ji", "se", "me", "ru", "mu", "be", "her", "ksa", "ksi",
         )
         for (syl in StepContent.allSyllables) {
@@ -266,6 +266,7 @@ class Step1ExercisesTest {
         }
         assertFalse("gnu ne doit plus être proposé", StepContent.allSyllables.any { it.written == "gnu" })
         assertTrue("gnon doit remplacer gnu à l'étape 6", StepContent.syllableByWritten.containsKey("gnon"))
+        assertEquals("cul", StepContent.syllableByWritten.getValue("cu").spoken)
 
         // Chaque tuile de chaque mot multi-syllabique du catalogue doit avoir une résolution audio explicite
         for (word in WordCatalog.all.filter { it.syllables.size >= 2 }) {
