@@ -70,7 +70,8 @@ class UserBackupTest {
         assertEquals(1, db.progress().allGraphemes().size)
         assertEquals(1, db.progress().allWords().size)
         assertEquals(listOf(skill), db.progress().allSkills())
-        assertEquals(mapOf(pid to programme), prefs.settings.first().programmes)
+        // Les réglages sont communs à tous les tests : seul le programme de Sacha compte ici.
+        assertEquals(programme, prefs.settings.first().programmes[pid])
 
         // Un fichier invalide doit échouer sans rien effacer.
         var threw = false
