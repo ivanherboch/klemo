@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.10.1` (`versionCode = 15`), à publier ; dernière release GitHub : `v0.10.0`.
+- **Version actuelle du code** : `0.10.1` (`versionCode = 15`), publiée en release GitHub `v0.10.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -44,7 +44,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 13. **[LIVRÉ v0.8.1]** **Prononciation claire des consonnes, voix TTS unifiée `PlaybackMode.TTS_PLAIN` et 35 clips WAV régénérés** : `spokenName` sur les 26 lettres, `spoken` / `isSingleLetter` sur les 65 graphèmes, `scripts/gen_sound_clips.py` réécrit avec `voice.phonemize`.
 14. **[LIVRÉ v0.9.0]** **Logo renardeau Pixar 3D, touches-syllabes 3D tactiles, Samsung Galaxy Tab S11+, Q/S et suppression des « 6 portes des clés »** : `ic_launcher_foreground.webp` (`512×512`) issu de `art/klemo_logo_pixar.jpg`, suppression complète de `StepHubScreen`/`ChildSpace.DOORS`/`SessionMode.REVIEW`/`DOOR_COLORS`, `Q → cul` & `S → ès` (+ `clip_son_s.wav` régénéré), `SyllableKeyButton` 3D avec onde visuelle de découverte et bouton « Lire syllabe par syllabe », `LocalIsTablet` + `PhotoChoicesGrid` anti-rognage sur Tab S11+ portrait/paysage, **87/87 tests** (52 captures Roborazzi).
 15. **[LIVRÉ v0.10.0]** **Autonomie à 4–5 ans** : gestes pardonnés, mains guides, relances vocales limitées, cadenas parental à appui long, confirmation de sortie en images, `ChildZone`, confettis et effets sonores.
-16. **[À PUBLIER v0.10.1]** **Refactoring complet, sans changement visible** : code rangé par domaine (`feature/exercise`, `home`, `parent`, `voicelab`), écrans découpés, composants communs dans `ui/`.
+16. **[LIVRÉ v0.10.1]** **Refactoring complet, sans changement visible** : code rangé par domaine (`feature/exercise`, `home`, `parent`, `voicelab`), écrans découpés, composants communs dans `ui/`.
 
 ---
 
