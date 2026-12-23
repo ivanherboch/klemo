@@ -13,7 +13,7 @@ Aucun nouveau contenu, et les écrans ne changent pas : cette version corrige de
 - **Banc d'écoute** : « Tout écouter » s'arrête quand on quitte l'écran, et Léo reprend la vitesse choisie dans l'Espace parents.
 - **Fluidité** : les photos restent en mémoire et se préparent un écran à l'avance ; la main guide, l'ardoise et le menu redessinent seulement ce qui bouge.
 - **Nettoyage** : code, réglage et image qui ne servaient plus sont retirés. Les profils et les progrès sont conservés.
-- **Vérifications** : **278 tests sur 278 réussis**, dont 10 nouveaux pour ces défauts. Les 150 captures d'écran sont les mêmes qu'en 0.16.0. Le gain de fluidité n'a pas été mesuré sur un appareil réel.
+- **Vérifications** : **278 tests sur 278 réussis**, dont 10 nouveaux. Les 150 captures d'écran sont les mêmes qu'en 0.16.0. Le gain de fluidité n'a pas été mesuré sur un appareil réel.
 
 ## Klémo 0.16.0 — Tout le programme de maternelle
 
