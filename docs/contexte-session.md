@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.10.1` (`versionCode = 15`), publiée en release GitHub `v0.10.1`.
+- **Version actuelle du code** : `0.12.0` (`versionCode = 17`), publiée en release GitHub `v0.12.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -47,10 +47,21 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 16. **[LIVRÉ v0.10.1]** **Refactoring complet, sans changement visible** : code rangé par domaine (`feature/exercise`, `home`, `parent`, `voicelab`), écrans découpés, composants communs dans `ui/`.
 17. **[LIVRÉ v0.11.0]** **Abécédaire simplifié et voix corrigée** : une lettre et sa photo par page, flèches de l'imagier, 26 lettres derrière la touche « abc » ;
     5 mots dont la consonne finale était avalée, `r`, `s`, `os` et `y` selon le bilan d'écoute complet (206/206) sur SM-S926B.
+18. **[LIVRÉ v0.12.0]** **Refonte graphique « papiers de couleur »** : une couleur par univers, aplats sans décor ni relief, Léo vectoriel animé, icône assortie,
+    police Outfit, mosaïque de photos à la place de la maison ; variantes de prononciation à comparer dans le banc d'écoute.
 
 ---
 
-## 3. Architecture actuelle (`v0.11.0`)
+## 3. Architecture actuelle (`v0.12.0`)
+
+### Règles graphiques (demande de l'auteur : joli, moderne, pas kitsch, enfantin)
+- **Une couleur par univers** (`World` dans `Theme.kt`) : `tile` pour la carte de l'accueil, `page` pour le fond des écrans qu'elle ouvre. `ChildScreen(background = …)`.
+- **Des aplats** : ni dégradé, ni reflet, ni tranche 3D, ni décor. Une ombre seulement sous ce qui flotte (fenêtres).
+- **Un contour signale un état**, jamais une décoration : vert = juste, orange = choisi ou à faire, pointillés = à remplir. `Modifier.card(ring = …)`, `Modifier.dashedSlot`.
+- Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
+- Une photo posée sur une couleur reçoit `Picture(paper = couleur)` : les photos ont toutes un fond blanc pur, elles s'y fondent.
+- Une carte de l'accueil montre ce qu'on trouve derrière, avec de vrais éléments de l'application ; `FitInside` l'ajuste d'un bloc à la place disponible.
+- Léo se dessine dans `LeoDrawing.kt` (repère 240 × 240) ; l'icône `ic_launcher_foreground.xml` et `ic_launcher_monochrome.xml` reprennent les mêmes tracés.
 
 ### Règles d'ergonomie 4–5 ans (à respecter pour tout nouvel écran enfant)
 - Chaque écran enfant est placé dans `ChildZone` (`ui/ChildZone.kt`) : tolérance de glissement ×2,5 et taille de police plafonnée à 1,15.
@@ -90,8 +101,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
-  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `SunnyMeadowBackdrop.kt`, `LeoMascot.kt`, `HandHint.kt`, `Confetti.kt`,
-    `ToyKey.kt` (touche 3D, `Modifier.card`, `Modifier.toyEdge`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
+  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations) et `LeoDrawing.kt` (dessin), `HandHint.kt`, `Confetti.kt`,
+    `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
   - Apprentissage : `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
@@ -107,9 +118,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/gen_color_tablets.py` — 12 tablettes de couleur en bois Montessori (`320×320` WebP).
 - `scripts/gen_sound_clips.py` — 35 clips WAV (`fr_FR-siwis-medium`, CC BY 4.0) via `voice.phonemize`. Voir `art/audio/CREDITS.txt`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
-- `scripts/prepare_mascot.py` — détourage transparent de `leo_mascot.webp`.
-- `scripts/prepare_menu_art.py` — détourage BFS transparent des 4 illustrations du menu (`menu_letters`, `menu_syllables`, `menu_words`, `menu_house` en `384×384` WebP).
-- `scripts/prepare_app_icon.py` — préparation de l'icône adaptative `ic_launcher_foreground.webp` (`512×512`) depuis `art/klemo_logo_pixar.jpg` avec dégradé bleu radial continu.
+- `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
+  Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 
 ---
 
@@ -140,8 +150,8 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 134 tests (dont 63 captures Roborazzi)
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 173 WebP)
+./gradlew --no-daemon :app:testDebugUnitTest   # 136 tests (dont 64 captures Roborazzi)
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
 ---
@@ -153,9 +163,10 @@ Commandes :
    - **Abécédaire A–Z** : cartes mots-repères, tracés (notamment `b, d, p, q` avec repère menthe et `g, j, p, q, y` avec ligne de sous-sol).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
 2. **Écoute sur téléphone** :
-   - **v0.11.0, à confirmer** (la voix Google ne peut pas être écoutée dans une session) : `chaizeu`, `fraizeu`, `chemizeu`, `rozeu`, `tanteu`.
-     Si le « e » final s'entend trop, essayer `chaize`, `fraize`, `chemize`, `roze`, `tante.` dans le banc d'écoute. `r` et `s` ont été validés
-     en mode SSML/IPA, alors que l'application parle en mode TTS : les réécouter avec le bouton TTS.
+   - **v0.12.0, à confirmer** (la voix Google ne peut pas être écoutée dans une session) : `chaize`, `fraize`, `chemize`, `roze`, `tante.`.
+     Tels quels, ces mots avaient leur consonne finale avalée ; avec « eu » (`chaizeu`), le « e » était trop marqué. Le filtre « À comparer » du banc
+     d'écoute propose 6 écritures par mot (`wordVariants` dans `VoiceCatalog.kt`) : reprendre dans `WordCatalog.kt` celles que l'auteur choisit,
+     puis retirer les variantes. `r` et `s` sont validés par l'auteur : ne plus y toucher.
    - Les **syllabes TTS** des portes 2 à 6 (`c/g` durs étape 3, `c:s/g:j` étape 5, voyelles nasales et digrammes étapes 4–6) et la phrase du `h` muet.
    - Les **35 clips Piper** (indiquer lesquels réenregistrer à la voix humaine).
 3. **Terminer les 46 derniers visuels Montessori (6 planches après réinitialisation du quota `generate_image`)** :
