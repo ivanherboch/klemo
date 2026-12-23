@@ -206,10 +206,21 @@ class PetitsGestesViewModelTest {
         return spoken().drop(before)
     }
 
+    /** « Le prénom est un support privilégié » : l'abécédaire s'ouvre sur l'initiale, puis là où l'enfant s'était arrêté. */
+    @Test
+    fun alphabetOpensOnTheInitialOfTheFirstName() = runTest {
+        val vm = home()
+        assertEquals(listOf("Les lettres !", "aile", "comme dans lapin"), said(vm::openAlphabet))
+        said(vm::nextLetter)
+        said(vm::backInAlphabet)
+        assertEquals("aime", said(vm::openAlphabet)[1])
+    }
+
     @Test
     fun alphabetShowsAndSaysOneLetterAtATime() = runTest {
         val vm = home()
-        assertEquals(listOf("Les lettres !", "a", "comme dans avion"), said(vm::openAlphabet))
+        said(vm::openAlphabet)
+        assertEquals(listOf("a", "comme dans avion"), said { vm.showLetter(AlphabetContent.byLetter.getValue("a")) })
         assertEquals("a", vm.state.value.alphabetLetter.letter)
         assertEquals(listOf("bé", "comme dans banane"), said(vm::nextLetter))
         assertEquals("b", vm.state.value.alphabetLetter.letter)
@@ -222,6 +233,7 @@ class PetitsGestesViewModelTest {
     fun tappingTheArrowQuicklySaysOnlyTheLastLetter() = runTest {
         val vm = home()
         said(vm::openAlphabet)
+        said { vm.showLetter(AlphabetContent.byLetter.getValue("a")) }
         voice.speakingState.value = true
         repeat(3) { vm.nextLetter() }
         testScheduler.runCurrent()
@@ -293,7 +305,7 @@ class PetitsGestesViewModelTest {
         val vm = home()
         said(vm::openAlphabet)
         val repeated = said(vm::repeatInstruction)
-        assertEquals(listOf("a", "comme dans avion"), repeated.take(2))
+        assertEquals(listOf("aile", "comme dans lapin"), repeated.take(2))
         assertTrue(repeated.last().let { "flèche verte" in it && "crayon orange" in it })
         assertEquals(3, repeated.size)
     }

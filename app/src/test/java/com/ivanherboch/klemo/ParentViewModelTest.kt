@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
@@ -80,6 +81,9 @@ private class FakeSettingsRepo : SettingsRepository {
         s.value = s.value.copy(lastUpdateCheck = timestamp, updateAvailable = availableVersion)
     }
     override suspend fun finishLesson(track: LessonTrack, number: Int) = Unit
+    override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
+        s.value = s.value.copy(schoolLevels = s.value.schoolLevels + (profileId to level))
+    }
 }
 
 private class DummyVoice : Voice {
@@ -119,7 +123,7 @@ class ParentViewModelTest {
         val vm = ParentViewModel(profiles, progress, settings, voice, updates)
         val job = backgroundScope.launch { vm.state.collect() }
 
-        vm.addProfile("Lina", "avatar_renard")
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.GRANDE)
         advanceUntilIdle()
         assertEquals("Lina", vm.state.value.activeProfile?.name)
 

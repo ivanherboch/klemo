@@ -70,12 +70,18 @@ class LessonViewModelTest {
         vm.nextPage()
         voice.plays.clear()
         advanceUntilIdle()
-        assertEquals(listOf("un vélo", "vé", "lot", "un vélo"), spoken)
+        assertEquals(listOf("un mur"), spoken)
+
+        vm.nextPage()
+        vm.selectLesson(Lessons.at(SessionMode.WORDS, 1, 1))
+        voice.plays.clear()
+        advanceUntilIdle()
+        assertEquals(listOf("du salami", "sa", "la", "mi", "du salami"), spoken.take(5))
 
         voice.plays.clear()
         vm.playPiece(1)
         advanceUntilIdle()
-        assertEquals(listOf("lot"), spoken)
+        assertEquals(listOf("la"), spoken)
     }
 
     @Test
@@ -123,7 +129,7 @@ class LessonViewModelTest {
         vm.startSession(SessionMode.WORDS, step = 1, lessonNumber = 0)
         advanceUntilIdle()
         assertEquals("On joue !", spoken.first())
-        assertTrue("Léo lit papa avec l'enfant : $spoken", spoken.containsAll(listOf("pas", "Touche la bonne image !")))
+        assertTrue("Léo lit lama avec l'enfant : $spoken", spoken.containsAll(listOf("la", "ma", "Touche la bonne image !")))
         var guard = 0
         while (vm.state.value.session?.finished == false && guard++ < 20) {
             val session = vm.state.value.session!!

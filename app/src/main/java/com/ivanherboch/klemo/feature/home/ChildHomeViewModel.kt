@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
+import com.ivanherboch.klemo.content.initialOfName
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
@@ -72,7 +74,8 @@ data class ChildHomeState(
     val offlineFrenchAvailable: Boolean? = null,
 ) {
     val letterStyle: LetterStyle get() = settings.letterStyle
-    val unlockedStep: Int get() = activeProfile?.unlockedUpToStep ?: 1
+    val level: SchoolLevel get() = settings.levelOf(activeProfile)
+    val unlockedStep: Int get() = settings.openStepOf(activeProfile)
     val roomWords: List<WordEntry> get() = openRoom?.let { WordCatalog.wordsByTheme(it) }.orEmpty()
     val currentWord: WordEntry? get() = roomWords.getOrNull(roomIndex)
 
@@ -89,7 +92,7 @@ data class ChildHomeState(
 }
 
 /**
- * ViewModel de la zone enfant : grand menu graphique (4 cartes),
+ * ViewModel de la zone enfant : grand menu graphique (les cartes de sa classe),
  * maison des 10 pièces, abécédaire, imagier parlant et voix.
  */
 class ChildHomeViewModel(
@@ -126,7 +129,7 @@ class ChildHomeViewModel(
             sessionNonce = n.sessionNonce,
             openAlphabet = n.openAlphabet,
             alphabetPage = n.alphabetPage,
-            alphabetLetter = n.alphabetLetter,
+            alphabetLetter = n.alphabetLetter ?: initialOfName(profile.active?.name.orEmpty()),
             roomIndex = n.roomIndex,
             readingSyllableIndex = reading,
             speaking = speaking,
@@ -225,7 +228,7 @@ class ChildHomeViewModel(
         navigate { copy(openMode = null, sessionNonce = sessionNonce + 1) }
     }
 
-    /** Ouvre directement un jeu sans leçon (lettres ou séance guidée) sur l'étape active. */
+    /** Ouvre directement un jeu sans leçon (lettres, jeux d'oreille ou séance guidée) sur l'étape active. */
     fun openDirectMode(mode: SessionMode) {
         val step = state.value.activeTargetStep
         navigate { copy(openMode = mode, openStep = step, sessionNonce = sessionNonce + 1, openRoom = null) }
@@ -275,9 +278,10 @@ class ChildHomeViewModel(
 
     // ---- Abécédaire ----
 
-    /** Ouvre l'abécédaire à la dernière lettre regardée, que Léo dit aussitôt. */
+    /** Ouvre l'abécédaire à la dernière lettre regardée, d'abord l'initiale du prénom, que Léo dit aussitôt. */
     fun openAlphabet() {
-        navigate { copy(openAlphabet = true, alphabetPage = AlphabetPage.LETTER, openRoom = null, openMode = null) }
+        val letter = state.value.alphabetLetter
+        navigate { copy(openAlphabet = true, alphabetLetter = letter, alphabetPage = AlphabetPage.LETTER, openRoom = null, openMode = null) }
         sayLetter(before = "Les lettres !")
     }
 
@@ -315,16 +319,19 @@ class ChildHomeViewModel(
     /** L'abécédaire tourne en rond, comme l'imagier ; sur l'ardoise, on trace alors la lettre suivante. */
     private fun turnLetter(delta: Int) {
         val letters = AlphabetContent.letters
-        navigate { copy(alphabetLetter = letters[(letters.indexOf(alphabetLetter) + delta + letters.size) % letters.size]) }
+        val index = letters.indexOf(shownLetter()) + delta
+        navigate { copy(alphabetLetter = letters[(index + letters.size) % letters.size]) }
         sayLetter()
     }
 
     /** Félicite l'enfant quand sa lettre est tracée. */
     fun praiseTrace() {
         hush()
-        val letter = nav.value.alphabetLetter
+        val letter = shownLetter()
         voice.speakInstruction("Bravo ! Tu as tracé la lettre ${letter.spokenName} !", "trace_done_${letter.letter}")
     }
+
+    private fun shownLetter(): AlphabetLetter = nav.value.alphabetLetter ?: state.value.alphabetLetter
 
     private fun repeatAlphabet() = when (nav.value.alphabetPage) {
         AlphabetPage.LETTER -> sayLetter(after = "Pour une autre lettre, touche la flèche verte. Pour dessiner, touche le crayon orange !")
@@ -335,7 +342,7 @@ class ChildHomeViewModel(
     /** Dit le nom de la lettre affichée puis son mot-repère, comme en classe : « bé », « comme dans banane ». */
     private fun sayLetter(before: String? = null, after: String? = null) {
         hush()
-        val letter = nav.value.alphabetLetter
+        val letter = shownLetter()
         val example = WordCatalog.byId[letter.exampleWordId]
         speechJob = viewModelScope.launch {
             if (before != null) {
@@ -413,17 +420,21 @@ class ChildHomeViewModel(
     fun selectProfile(profileId: Long) {
         viewModelScope.launch {
             settingsRepo.setActiveProfileId(profileId)
+            // Chaque enfant ouvre l'abécédaire sur sa propre initiale.
+            nav.update { it.copy(alphabetLetter = null) }
             state.value.profiles.firstOrNull { it.id == profileId }?.let {
                 voice.speakInstruction("Bonjour ${it.name} !", "hello_${it.id}")
             }
         }
     }
 
-    fun createFirstProfile(name: String, avatarId: String) {
+    fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel) {
         val clean = name.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            settingsRepo.setActiveProfileId(profileRepo.create(clean, avatarId))
+            val id = profileRepo.create(clean, avatarId)
+            settingsRepo.setSchoolLevel(id, level)
+            settingsRepo.setActiveProfileId(id)
             greeted = true
             voice.speakInstruction("Bienvenue dans Clémo, $clean ! $PLAY_INVITATION", "welcome")
         }
@@ -439,7 +450,8 @@ class ChildHomeViewModel(
         val sessionNonce: Int = 0,
         val openAlphabet: Boolean = false,
         val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
-        val alphabetLetter: AlphabetLetter = AlphabetContent.letters.first(),
+        /** Dernière lettre regardée ; nulle au début, où l'abécédaire s'ouvre sur l'initiale de l'enfant. */
+        val alphabetLetter: AlphabetLetter? = null,
         val roomIndex: Int = 0,
     )
 

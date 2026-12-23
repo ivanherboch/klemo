@@ -6,6 +6,9 @@ enum class SessionMode(val spokenTitle: String) {
     LETTERS("Les lettres et leurs sons"),
     SYLLABLES("Les syllabes"),
     WORDS("Les mots"),
+
+    /** Jeux d'oreille : frapper, compter et réunir les syllabes d'un mot, sans rien lire. */
+    EARS("Les jeux d'oreille"),
 }
 
 /** Syllabe avec son texte affiché, sa prononciation TTS corrigée et les deux graphèmes qu'elle assemble. */
@@ -18,7 +21,7 @@ data class SyllableOption(
     val id: String get() = written
 }
 
-/** Les 10 types d'exercices de Klémo (sans dépendance Android). */
+/** Les 13 types d'exercices de Klémo (sans dépendance Android). */
 sealed interface Exercise {
     val id: String
     val targetGraphemeIds: List<String>
@@ -119,7 +122,39 @@ sealed interface Exercise {
         override val targetGraphemeIds: List<String> = listOf(sharedGraphemeId)
         override val targetWordId: String? = null
     }
+
+    /** Frapper les syllabes sur le tambour, une par une : impossible de se tromper. */
+    data class SyllableDrum(
+        override val id: String,
+        val wordId: String,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String = wordId
+    }
+
+    /** « Combien de syllabes ? » : une carte par réponse, avec autant de ronds que de syllabes. */
+    data class SyllableCount(
+        override val id: String,
+        val wordId: String,
+        val choices: List<Int>,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String = wordId
+    }
+
+    /** Léo parle comme un robot, « mo, to » : l'enfant réunit les syllabes et touche l'image. */
+    data class RobotWord(
+        override val id: String,
+        val wordId: String,
+        val choiceWordIds: List<String>,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String = wordId
+    }
 }
+
+/** Jeu d'oreille : l'enfant écoute les syllabes d'un mot, dit sans article, et rien n'est écrit. */
+val Exercise.isEarGame: Boolean get() = this is Exercise.SyllableDrum || this is Exercise.SyllableCount || this is Exercise.RobotWord
 
 /** Graphèmes entendus d'un mot (lettres muettes et accents secondaires exclus). */
 private fun readGraphemesOf(wordId: String): List<String> =
@@ -137,4 +172,7 @@ fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.WordMatchPicture -> copy(id = newId)
     is Exercise.WordListenChoose -> copy(id = newId)
     is Exercise.WordOddOneOut -> copy(id = newId)
+    is Exercise.SyllableDrum -> copy(id = newId)
+    is Exercise.SyllableCount -> copy(id = newId)
+    is Exercise.RobotWord -> copy(id = newId)
 }

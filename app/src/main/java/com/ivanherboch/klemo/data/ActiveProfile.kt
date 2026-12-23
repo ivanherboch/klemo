@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.data
 
+import com.ivanherboch.klemo.content.SchoolLevel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -11,7 +12,9 @@ data class ActiveProfile(
     val profiles: List<ChildProfile>,
     val active: ChildProfile?,
     val settings: KlemoSettings,
-)
+) {
+    val level: SchoolLevel get() = settings.levelOf(active)
+}
 
 /** L'enfant actif est celui des réglages ; à défaut, le premier créé. */
 fun activeProfileFlow(profileRepo: ProfileRepository, settingsRepo: SettingsRepository): Flow<ActiveProfile> =

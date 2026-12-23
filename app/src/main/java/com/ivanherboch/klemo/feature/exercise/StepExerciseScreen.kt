@@ -73,6 +73,7 @@ class ExerciseActions(
     val onChoiceSelected: (String) -> Unit = {},
     val onTileTapped: (String) -> Unit = {},
     val onRemoveSlot: (Int) -> Unit = {},
+    val onDrumBeat: () -> Unit = {},
     val onInteractiveCompleted: () -> Unit = {},
     val onNextExercise: () -> Unit = {},
     val onReplaySession: () -> Unit = {},
@@ -365,6 +366,23 @@ private fun ExerciseBody(
             onChoice = actions.onChoiceSelected,
             modifier = modifier,
         )
+        is Exercise.SyllableDrum -> DrumLayout(
+            ex = ex,
+            session = session,
+            demoIndex = state.readingSyllableIndex,
+            speaking = state.speaking,
+            onListen = { actions.onPlayWordHint(ex.wordId) },
+            onBeat = actions.onDrumBeat,
+            modifier = modifier,
+        )
+        is Exercise.SyllableCount -> SyllableCountLayout(
+            ex = ex,
+            session = session,
+            onListen = { actions.onPlayWordHint(ex.wordId) },
+            onChoice = actions.onChoiceSelected,
+            modifier = modifier,
+        )
+        is Exercise.RobotWord -> PictureChoices(ex.choiceWordIds, ex.wordId)
     }
 }
 

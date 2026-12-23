@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.BuildConfig
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
@@ -53,6 +54,7 @@ class ParentAreaActions(
     val onAddProfile: () -> Unit = {},
     val onEditProfile: (ChildProfile) -> Unit = {},
     val onDeleteProfile: (ChildProfile) -> Unit = {},
+    val onSetSchoolLevel: (SchoolLevel) -> Unit = {},
     val onSetUnlockedStep: (Int) -> Unit = {},
     val onSetLetterStyle: (LetterStyle) -> Unit = {},
     val onSetSpeechRate: (Float) -> Unit = {},
@@ -72,8 +74,7 @@ class ParentAreaActions(
 private data class ProfileEdit(val profile: ChildProfile?)
 
 /**
- * Espace parents (vouvoiement, calme, accessible) : profils, progression en mots simples,
- * déblocage manuel des étapes, réglages d'écriture et de voix, sauvegarde hors-ligne,
+ * Espace parents (vouvoiement, calme, accessible) : profils, classe de l'enfant, progression en mots simples, réglages d'écriture et de voix, sauvegarde hors-ligne,
  * mise à jour manuelle et licences.
  */
 @Composable
@@ -99,6 +100,7 @@ fun ParentAreaScreen(
             onAddProfile = { edit = ProfileEdit(null) },
             onEditProfile = { edit = ProfileEdit(it) },
             onDeleteProfile = { deleteCandidate = it },
+            onSetSchoolLevel = vm::setSchoolLevel,
             onSetUnlockedStep = vm::setUnlockedStep,
             onSetLetterStyle = vm::setLetterStyle,
             onSetSpeechRate = vm::setSpeechRate,
@@ -118,8 +120,9 @@ fun ParentAreaScreen(
     edit?.let { (profile) ->
         ProfileEditorSheet(
             profile = profile,
-            onSave = { name, avatarId ->
-                if (profile == null) vm.addProfile(name, avatarId) else vm.renameProfile(profile.id, name, avatarId)
+            currentLevel = if (profile == null) SchoolLevel.MOYENNE else state.settings.levelOf(profile),
+            onSave = { name, avatarId, level ->
+                if (profile == null) vm.addProfile(name, avatarId, level) else vm.editProfile(profile.id, name, avatarId, level)
                 edit = null
             },
             onClose = { edit = null },
@@ -172,10 +175,10 @@ fun ParentAreaContent(state: ParentAreaState, actions: ParentAreaActions) {
                 }
             }
             ProfilesCard(state, actions)
-            ProgressCard(state, actions.onSetUnlockedStep)
+            ProgressCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
             LetterStyleCard(state.settings.letterStyle, actions.onSetLetterStyle)
             VoiceAndSessionCard(state, actions)
-            PlayAloneCard()
+            PlayTogetherCard(state.settings.levelOf(state.activeProfile))
             BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
             ParentCard("Mises à jour") { GitHubUpdateBlock(state, actions.updates) }
             AboutCard()

@@ -98,7 +98,7 @@ class ContrastTest {
                 check("Univers $world, touche $name/page", color, world.page, 2.8f)
             }
         }
-        for (world in listOf(World.LETTERS, World.SYLLABLES, World.WORDS, World.HOUSE)) check("Carte $world, encre", ink, world.tile)
+        for (world in listOf(World.LETTERS, World.EARS, World.SYLLABLES, World.WORDS, World.HOUSE)) check("Carte $world, encre", ink, world.tile)
         for ((name, color) in mapOf("bleu" to KlemoBlue, "orange" to KlemoOrange)) {
             check("Carte des lettres, $name", color, World.LETTERS.tile, 3f)
         }

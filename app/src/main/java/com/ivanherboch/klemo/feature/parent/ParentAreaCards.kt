@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
@@ -86,6 +87,7 @@ internal fun ProfilesCard(state: ParentAreaState, actions: ParentAreaActions) {
         state.profiles.forEach { profile ->
             ProfileRow(
                 profile = profile,
+                level = state.settings.levelOf(profile),
                 active = profile.id == state.activeProfile?.id,
                 onSelect = { actions.onSelectProfile(profile.id) },
                 onEdit = { actions.onEditProfile(profile) },
@@ -105,7 +107,7 @@ internal fun ProfilesCard(state: ParentAreaState, actions: ParentAreaActions) {
 }
 
 @Composable
-private fun ProfileRow(profile: ChildProfile, active: Boolean, onSelect: () -> Unit, onEdit: () -> Unit, onDelete: (() -> Unit)?) {
+private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolean, onSelect: () -> Unit, onEdit: () -> Unit, onDelete: (() -> Unit)?) {
     val c = LocalKlemo.current
     val shape = RoundedCornerShape(KlemoRadius.L)
     Row(
@@ -122,28 +124,48 @@ private fun ProfileRow(profile: ChildProfile, active: Boolean, onSelect: () -> U
         Avatar(profile.avatarId, size = 40.dp)
         Column(Modifier.weight(1f)) {
             Text(profile.name, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Caption(if (active) "Profil actif · étape ${profile.unlockedUpToStep}" else "Étape ${profile.unlockedUpToStep}")
+            Caption(if (active) "Profil actif · ${level.label}" else level.label)
         }
-        KlemoIconButton(Icons.Rounded.Edit, "Renommer ${profile.name}", onEdit)
+        KlemoIconButton(Icons.Rounded.Edit, "Modifier ${profile.name}", onEdit)
         if (onDelete != null) KlemoIconButton(Icons.Rounded.DeleteOutline, "Supprimer ${profile.name}", onDelete, accent = c.red)
     }
 }
 
-/** Progression en mots simples et déblocage manuel des étapes. */
+/** Ce que l'enfant fait dans Klémo selon sa classe. */
+private val SchoolLevel.summary: String
+    get() = when (this) {
+        SchoolLevel.MOYENNE -> "Les lettres du prénom et les voyelles, les syllabes à l'oreille (frapper, compter, réunir) et le vocabulaire. " +
+            "Rien à lire : à cet âge, c'est normal."
+        SchoolLevel.GRANDE -> "La même chose, puis les sons qui durent (l, m, r, s, f, ch, v…) et les premières syllabes écrites. Lire des mots s'apprend au CP."
+        SchoolLevel.CP -> "Lire des syllabes, puis des mots dont toutes les lettres sont déjà apprises, étape par étape."
+    }
+
+/** La classe de l'enfant, qui décide du contenu de l'accueil et des séances. */
+@Composable
+internal fun SchoolLevelChoice(level: SchoolLevel, onSelect: (SchoolLevel) -> Unit) {
+    ChipRow(SchoolLevel.entries, isSelected = { it == level }, label = { it.label }, onSelect = onSelect)
+    Caption(level.summary)
+}
+
+/** Classe, progression en mots simples et, au CP, choix de l'étape. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ProgressCard(state: ParentAreaState, onSetUnlockedStep: (Int) -> Unit) {
+internal fun ProgressCard(state: ParentAreaState, onSetSchoolLevel: (SchoolLevel) -> Unit, onSetUnlockedStep: (Int) -> Unit) {
     val c = LocalKlemo.current
-    val unlockedStep = state.activeProfile?.unlockedUpToStep ?: 1
+    val level = state.settings.levelOf(state.activeProfile)
+    val unlockedStep = state.settings.openStepOf(state.activeProfile)
     ParentCard("Progression de ${state.activeProfile?.name ?: "l'enfant"}") {
-        Caption("Aucun score ni classement : les clés gagnées restent toujours sur le trousseau.")
+        SectionTitle("Sa classe")
+        SchoolLevelChoice(level, onSetSchoolLevel)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             InfoPill("Clés gagnées : ${state.masteredSoundsCount}", icon = Icons.Rounded.VpnKey, accent = c.gold)
             InfoPill("Sons à revoir : ${state.soundsToReviewCount}", icon = Icons.Rounded.Hearing, accent = c.blue)
             InfoPill("Mots écoutés : ${state.wordsReadCount}", accent = c.green)
         }
-        SectionTitle("Étapes débloquées manuellement")
-        Caption("Étapes 1 et 2 : maternelle. Étapes 3 à 6 : CP, rien ne presse.")
+        Caption("Aucun score ni classement : les clés gagnées restent toujours sur le trousseau.")
+        if (level != SchoolLevel.CP) return@ParentCard
+        SectionTitle("Dernière étape ouverte")
+        Caption("La suivante s'ouvre toute seule. Choisissez une autre étape si la classe avance plus vite ou plus lentement.")
         ChipRow(
             options = 1..Progression.LAST_STEP,
             isSelected = { it == unlockedStep },
@@ -225,17 +247,28 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
-/** Jouer sans sortir de l'application. */
+/** Ce que le ministère de l'Éducation nationale conseille aux familles (« Bien grandir avec les écrans »), et comment rester dans l'application. */
 @Composable
-internal fun PlayAloneCard() {
-    ParentCard("Laisser votre enfant jouer seul") {
+internal fun PlayTogetherCard(level: SchoolLevel) {
+    ParentCard("Jouer avec votre enfant") {
         Text(
-            "Avec l'épinglage d'application d'Android, votre enfant reste dans Klémo : activez-le dans les réglages de sécurité " +
-                "de votre appareil, puis, dans les applications récentes, touchez l'icône de Klémo et choisissez « Épingler ».",
+            if (level.isNursery) {
+                "De 3 à 6 ans, le ministère de l'Éducation nationale déconseille les écrans : un usage exceptionnel, accompagné d'un adulte, " +
+                    "avec un contenu éducatif. Jouez donc à deux, quelques minutes, puis refaites le jeu sans écran : frapper les syllabes de son " +
+                    "prénom, chercher ses lettres dans un livre."
+            } else {
+                "De 6 à 9 ans, le ministère de l'Éducation nationale conseille un usage des écrans limité et encadré. Préférez une séance " +
+                    "courte, près de vous, et gardez du temps pour lire des livres ensemble."
+            },
             color = LocalKlemo.current.text,
             style = MaterialTheme.typography.bodyMedium,
         )
-        Caption("Pour revenir ici, gardez le doigt deux secondes sur le cadenas de l'accueil.")
+        Caption("À éviter à tout âge : le matin avant l'école, pendant les repas, dans la chambre et avant de dormir.")
+        SectionTitle("Rester dans Klémo")
+        Caption(
+            "Activez l'épinglage d'application dans les réglages de sécurité d'Android, puis, dans les applications récentes, touchez " +
+                "l'icône de Klémo et choisissez « Épingler ». Pour revenir ici, gardez le doigt deux secondes sur le cadenas de l'accueil.",
+        )
     }
 }
 

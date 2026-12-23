@@ -11,6 +11,7 @@ import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
@@ -20,6 +21,7 @@ import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.content.hasLessons
+import com.ivanherboch.klemo.content.isEarGame
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LessonsDone
@@ -53,6 +55,7 @@ data class StepUiState(
     val loaded: Boolean = false,
     val step: Int = 1,
     val activeProfile: ChildProfile? = null,
+    val level: SchoolLevel = SchoolLevel.CP,
     val letterStyle: LetterStyle = LetterStyle.UPPERCASE,
     val sessionMinutes: Int = 7,
     val lessonsDone: LessonsDone = emptyMap(),
@@ -119,6 +122,7 @@ class StepSessionViewModel(
             loaded = true,
             step = step,
             activeProfile = profile.active,
+            level = profile.level,
             letterStyle = profile.settings.letterStyle,
             sessionMinutes = profile.settings.sessionMinutes,
             lessonsDone = profile.settings.lessonsDone,
@@ -152,6 +156,8 @@ class StepSessionViewModel(
                 nowMs = clockMs(),
                 syllables = lessonFor(SessionMode.SYLLABLES),
                 words = lessonFor(SessionMode.WORDS),
+                level = s.level,
+                firstName = s.activeProfile?.name.orEmpty(),
             )
             val started = SessionEngine.start(mode, exercises, lesson)
             sessionFlow.value = started
@@ -259,6 +265,21 @@ class StepSessionViewModel(
         }
     }
 
+    /** Coup de tambour : Léo dit la syllabe frappée ; après la dernière, il redit le mot et compte. */
+    fun onDrumBeat() {
+        val cur = sessionFlow.value ?: return
+        val ex = cur.current as? Exercise.SyllableDrum ?: return
+        if (inputLocked || cur.isSettled) return
+        val result = SessionEngine.beatDrum(cur)
+        if (result.solved) {
+            applyResult(ex, result)
+        } else {
+            sessionFlow.value = result.state
+            val beat = result.state.assembledTiles
+            speakNow(beat.last(), "s_drum_${ex.wordId}_${beat.size}")
+        }
+    }
+
     fun onRemoveSlot(slotIndex: Int) {
         val cur = sessionFlow.value ?: return
         sessionFlow.value = SessionEngine.removeBuildSlot(cur, slotIndex)
@@ -343,9 +364,9 @@ class StepSessionViewModel(
         }
     }
 
-    /** L'étape suivante s'ouvre toute seule quand toutes les clés de l'étape en cours sont gagnées. */
+    /** L'étape suivante s'ouvre toute seule quand toutes les clés de l'étape en cours sont gagnées, sans dépasser la classe de l'enfant. */
     private suspend fun unlockNextStepIfReady(step: Int, profile: ChildProfile, newlyMastered: Set<String>) {
-        if (step >= Progression.LAST_STEP || profile.unlockedUpToStep > step) return
+        if (step >= state.value.level.maxStep || profile.unlockedUpToStep > step) return
         val allMastered = Progression.stepOf(step).graphemeIds.all {
             it in newlyMastered || SpacedReview.isMastered(graphemeState(it))
         }
@@ -385,7 +406,7 @@ class StepSessionViewModel(
         if (next.finished) {
             stopReminders()
             next.lesson?.let(::saveLessonDone)
-            speakInstruction(celebrationPhrase(next))
+            speakInstruction(celebrationPhrase(next, state.value.level))
         } else {
             promptExercise(next.current)
         }
@@ -460,7 +481,7 @@ class StepSessionViewModel(
         val sess = sessionFlow.value
         when {
             sess == null -> speakInstruction("Appuie sur le bouton vert pour jouer !")
-            sess.finished -> speakInstruction(celebrationPhrase(sess))
+            sess.finished -> speakInstruction(celebrationPhrase(sess, state.value.level))
             else -> promptExercise(sess.current)
         }
     }
@@ -491,10 +512,13 @@ class StepSessionViewModel(
         voice.speak(syl.toVoiceItem(SpeechSequence.syllableVoiceId(syl)))
     }
 
+    /** Dans les jeux d'oreille, le mot est dit sans article : « un » compterait pour une syllabe de plus. */
     fun playWordHint(wordId: String) {
         val word = WordCatalog.byId[wordId] ?: return
+        val session = sessionFlow.value
+        val item = word.toVoiceItem("s_word_${word.id}")
         cancelSpeech()
-        voice.speak(word.toVoiceItem("s_word_${word.id}"))
+        voice.speak(if (session?.mode == SessionMode.EARS || session?.current?.isEarGame == true) item.copy(spoken = word.spoken) else item)
     }
 
     private fun playTile(wordId: String?, tile: String, ttsId: String) {
