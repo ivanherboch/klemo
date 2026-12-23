@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature
+package com.ivanherboch.klemo.feature.parent
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -12,8 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.ivanherboch.klemo.feature.VoiceLabContent
-import com.ivanherboch.klemo.feature.VoiceLabState
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabState
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode

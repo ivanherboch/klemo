@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature
+package com.ivanherboch.klemo.feature.parent
 
 import android.widget.Toast
 import androidx.compose.foundation.Image

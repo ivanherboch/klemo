@@ -14,7 +14,7 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.WordProgress
-import com.ivanherboch.klemo.feature.StepSessionViewModel
+import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceEngineInfo

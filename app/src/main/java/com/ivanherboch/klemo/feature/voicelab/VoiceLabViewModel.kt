@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature
+package com.ivanherboch.klemo.feature.voicelab
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -63,9 +63,6 @@ data class VoiceLabState(
 
     val globalCounts: ReviewCounts
         get() = VoiceReport.counts(allItems, reviews)
-
-    fun categoryCounts(category: VoiceCategory): ReviewCounts =
-        VoiceReport.counts(allItems.filter { it.category == category }, reviews)
 }
 
 private data class LocalUiState(
@@ -76,7 +73,7 @@ private data class LocalUiState(
 )
 
 /**
- * ViewModel du banc d'écoute voix (étape 1).
+ * ViewModel du banc d'écoute voix.
  * Reçoit uniquement les interfaces [Voice] et [VoiceReviewStore] (testable avec des faux).
  */
 class VoiceLabViewModel(
@@ -139,13 +136,15 @@ class VoiceLabViewModel(
 
     fun play(item: VoiceItem, mode: PlaybackMode = PlaybackMode.AUTO, spokenOverride: String? = null) {
         cancelAutoPlay()
-        val effectiveSpoken = spokenOverride ?: store.reviews.value[item.id]?.customSpoken ?: item.spoken
+        playNow(item, mode, spokenOverride)
+        saveReview(item.id) { it.copy(lastMode = mode) }
+    }
+
+    /** Lit avec la correction demandée, sinon celle déjà enregistrée, sinon le texte du catalogue. */
+    private fun playNow(item: VoiceItem, mode: PlaybackMode, spokenOverride: String? = null) {
+        val spoken = spokenOverride ?: store.reviews.value[item.id]?.customSpoken ?: item.spoken
         voice.setSpeechRate(store.speechRate.value)
-        voice.play(item, mode, effectiveSpoken)
-        viewModelScope.launch {
-            val existing = store.reviews.value[item.id] ?: ItemReview()
-            store.saveReview(item.id, existing.copy(lastMode = mode))
-        }
+        voice.play(item, mode, spoken)
     }
 
     fun startPlayAll() {
@@ -160,11 +159,7 @@ class VoiceLabViewModel(
         playAllJob = viewModelScope.launch {
             try {
                 for (item in queue) {
-                    val existing = store.reviews.value[item.id]
-                    val mode = PlaybackMode.TTS_PLAIN
-                    val spoken = existing?.customSpoken ?: item.spoken
-                    voice.setSpeechRate(store.speechRate.value)
-                    voice.play(item, mode, spoken)
+                    playNow(item, PlaybackMode.TTS_PLAIN)
                     voice.awaitIdle()
                     delay(450)
                 }
@@ -186,28 +181,24 @@ class VoiceLabViewModel(
     }
 
     fun setVerdict(itemId: String, verdict: Verdict) {
-        viewModelScope.launch {
-            val existing = store.reviews.value[itemId] ?: ItemReview()
-            // Re-appuyer sur le même verdict le retire (retour à « À écouter »).
-            val next = if (existing.verdict == verdict) Verdict.UNRATED else verdict
-            store.saveReview(itemId, existing.copy(verdict = next))
-        }
+        // Re-appuyer sur le même verdict le retire (retour à « À écouter »).
+        saveReview(itemId) { it.copy(verdict = if (it.verdict == verdict) Verdict.UNRATED else verdict) }
     }
 
     fun updateSpoken(itemId: String, newSpoken: String) {
         val item = items.firstOrNull { it.id == itemId } ?: return
         val cleaned = newSpoken.trim()
         val stored = if (cleaned.isEmpty() || cleaned == item.spoken) null else cleaned
-        viewModelScope.launch {
-            val existing = store.reviews.value[itemId] ?: ItemReview()
-            store.saveReview(itemId, existing.copy(customSpoken = stored))
-        }
+        saveReview(itemId) { it.copy(customSpoken = stored) }
     }
 
     fun updateComment(itemId: String, comment: String) {
+        saveReview(itemId) { it.copy(comment = comment) }
+    }
+
+    private fun saveReview(itemId: String, change: (ItemReview) -> ItemReview) {
         viewModelScope.launch {
-            val existing = store.reviews.value[itemId] ?: ItemReview()
-            store.saveReview(itemId, existing.copy(comment = comment))
+            store.saveReview(itemId, change(store.reviews.value[itemId] ?: ItemReview()))
         }
     }
 

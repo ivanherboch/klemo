@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature
+package com.ivanherboch.klemo.feature.parent
 
 import android.content.Intent
 import android.net.Uri

@@ -111,6 +111,9 @@ interface ProgressDao {
     @Query("SELECT * FROM grapheme_progress")
     suspend fun allGraphemes(): List<GraphemeProgress>
 
+    @Query("SELECT * FROM word_progress WHERE profileId = :profileId AND wordId = :wordId")
+    suspend fun word(profileId: Long, wordId: String): WordProgress?
+
     @Query("SELECT * FROM word_progress")
     suspend fun allWords(): List<WordProgress>
 

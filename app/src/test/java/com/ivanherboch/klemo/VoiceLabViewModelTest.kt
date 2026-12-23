@@ -1,7 +1,7 @@
 package com.ivanherboch.klemo
 
-import com.ivanherboch.klemo.feature.ReviewFilter
-import com.ivanherboch.klemo.feature.VoiceLabViewModel
+import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.Verdict

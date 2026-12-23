@@ -9,7 +9,7 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.WordProgress
-import com.ivanherboch.klemo.feature.ParentViewModel
+import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceEngineInfo

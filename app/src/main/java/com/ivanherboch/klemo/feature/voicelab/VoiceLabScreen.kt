@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature
+package com.ivanherboch.klemo.feature.voicelab
 
 import android.content.ClipData
 import android.content.ClipboardManager

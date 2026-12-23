@@ -9,10 +9,10 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
-import com.ivanherboch.klemo.content.Step1Generator
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.TileAudio
+import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +27,7 @@ class Step1ExercisesTest {
     fun strokesAndSyllablesAreValid() {
         assertEquals(9, Step1Content.graphemeIds.size)
         for (gid in Step1Content.graphemeIds) {
-            val strokes = Step1Content.strokesFor(gid)
+            val strokes = LetterStrokes.strokesFor(gid)
             assertTrue("Aucun tracé pour $gid", strokes.isNotEmpty())
             for (s in strokes) {
                 assertTrue("Tracé trop court pour $gid", s.size >= 2)
@@ -164,10 +164,10 @@ class Step1ExercisesTest {
         val states = mapOf(
             "s" to GraphemeState("s", successDays = 1, lastSuccessDay = 10, srsStage = 0, nextReviewAt = now - 1000L),
         )
-        val guided = Step1Generator.buildSession(SessionMode.GUIDED, 7, states, now, Random(1))
+        val guided = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, states, now, Random(1))
         assertTrue("Le son à revoir 's' doit apparaître en premier", "s" in guided.first().targetGraphemeIds)
 
-        val letters = Step1Generator.buildSession(SessionMode.LETTERS, 5, states, now, Random(1))
+        val letters = StepGenerator.buildSession(1, SessionMode.LETTERS, 5, states, now, Random(1))
         assertTrue("Le son à revoir 's' doit apparaître en premier dans Lettres", "s" in letters.first().targetGraphemeIds)
     }
 
@@ -279,23 +279,23 @@ class Step1ExercisesTest {
             for (tile in word.syllables) {
                 assertTrue(
                     "Tuile sans audio explicite : word=${word.id}, tile=$tile",
-                    StepContent.hasExplicitTileAudio(word.id, tile),
+                    WordTileAudio.isExplicit(word.id, tile),
                 )
             }
         }
 
         // Surcharges contextuelles et tuiles problématiques
-        assertEquals(TileAudio.Tts("va"), StepContent.audioForWordTile("wagon", "wa"))
-        assertEquals(TileAudio.Tts("zon"), StepContent.audioForWordTile("maison", "son"))
-        assertEquals(TileAudio.Tts("zeu"), StepContent.audioForWordTile("chaise", "se"))
-        assertEquals(TileAudio.Tts("chez"), StepContent.audioForWordTile("rocher", "cher"))
-        assertEquals(TileAudio.Tts("yé"), StepContent.audioForWordTile("cahier", "hier"))
-        assertEquals(TileAudio.Tts("zé"), StepContent.audioForWordTile("fusee", "sée"))
-        assertEquals(TileAudio.Clip("i"), StepContent.audioForWordTile("ile", "î"))
-        assertEquals(TileAudio.Tts("air"), StepContent.audioForWordTile("herbe", "her"))
-        assertEquals(TileAudio.Tts("beu"), StepContent.audioForWordTile("jambe", "be"))
-        assertEquals(TileAudio.Tts("miille"), StepContent.audioForWordTile("famille", "mil"))
-        assertEquals(TileAudio.Tts("quête"), StepContent.audioForWordTile("casquette", "quet"))
+        assertEquals(TileAudio.Tts("va"), WordTileAudio.of("wagon", "wa"))
+        assertEquals(TileAudio.Tts("zon"), WordTileAudio.of("maison", "son"))
+        assertEquals(TileAudio.Tts("zeu"), WordTileAudio.of("chaise", "se"))
+        assertEquals(TileAudio.Tts("chez"), WordTileAudio.of("rocher", "cher"))
+        assertEquals(TileAudio.Tts("yé"), WordTileAudio.of("cahier", "hier"))
+        assertEquals(TileAudio.Tts("zé"), WordTileAudio.of("fusee", "sée"))
+        assertEquals(TileAudio.Clip("i"), WordTileAudio.of("ile", "î"))
+        assertEquals(TileAudio.Tts("air"), WordTileAudio.of("herbe", "her"))
+        assertEquals(TileAudio.Tts("beu"), WordTileAudio.of("jambe", "be"))
+        assertEquals(TileAudio.Tts("miille"), WordTileAudio.of("famille", "mil"))
+        assertEquals(TileAudio.Tts("quête"), WordTileAudio.of("casquette", "quet"))
     }
 
     @Test

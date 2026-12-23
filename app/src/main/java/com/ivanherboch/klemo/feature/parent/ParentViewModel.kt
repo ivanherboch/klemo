@@ -1,9 +1,8 @@
-package com.ivanherboch.klemo.feature
+package com.ivanherboch.klemo.feature.parent
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
@@ -14,13 +13,14 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UpdateCheck
+import com.ivanherboch.klemo.data.activeProfileFlow
+import com.ivanherboch.klemo.data.observeForActive
+import com.ivanherboch.klemo.data.toState
 import com.ivanherboch.klemo.voice.Voice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,7 +51,6 @@ data class ParentAreaState(
  * ViewModel de l'Espace parents et du menu principal : profils, progression en mots simples,
  * réglages, sauvegarde et mise à jour directe depuis GitHub Releases.
  */
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ParentViewModel(
     private val profileRepo: ProfileRepository,
     private val progressRepo: ProgressRepository,
@@ -64,48 +63,24 @@ class ParentViewModel(
 ) : ViewModel() {
     private val extra = MutableStateFlow(ExtraState())
 
-    private val activeProfileFlow = combine(profileRepo.profiles, settingsRepo.settings) { profiles, s ->
-        profiles to (profiles.firstOrNull { it.id == s.activeProfileId } ?: profiles.firstOrNull())
-    }
-
-    private val graphemesFlow = activeProfileFlow.flatMapLatest { (_, active) ->
-        if (active == null) flowOf(emptyList()) else progressRepo.observeGraphemes(active.id)
-    }
-
-    private val wordsFlow = activeProfileFlow.flatMapLatest { (_, active) ->
-        if (active == null) flowOf(emptyList()) else progressRepo.observeWords(active.id)
-    }
+    private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
 
     val state: StateFlow<ParentAreaState> = combine(
-        activeProfileFlow,
-        settingsRepo.settings,
-        graphemesFlow,
-        wordsFlow,
-        combine(voice.engineInfo, extra) { info, ex -> info to ex },
-    ) { (profiles, active), settings, gs, ws, (info, ex) ->
+        activeProfile,
+        activeProfile.observeForActive(progressRepo::observeGraphemes),
+        activeProfile.observeForActive(progressRepo::observeWords),
+        voice.engineInfo,
+        extra,
+    ) { profile, graphemes, words, info, ex ->
         val now = System.currentTimeMillis()
-        val mastered = gs.count { it.masteredAt > 0L }
-        val toReview = gs.count {
-            SpacedReview.isDue(
-                GraphemeState(
-                    graphemeId = it.graphemeId,
-                    successDays = it.successDays,
-                    lastSuccessDay = it.lastSuccessDay,
-                    masteredAt = it.masteredAt,
-                    srsStage = it.srsStage,
-                    nextReviewAt = it.nextReviewAt,
-                    lastReviewedAt = it.lastReviewedAt,
-                ),
-                now,
-            )
-        }
+        val sounds = graphemes.map { it.toState() }
         ParentAreaState(
-            profiles = profiles,
-            activeProfile = active,
-            settings = settings,
-            masteredSoundsCount = mastered,
-            soundsToReviewCount = toReview,
-            wordsReadCount = ws.count { it.readCount > 0 },
+            profiles = profile.profiles,
+            activeProfile = profile.active,
+            settings = profile.settings,
+            masteredSoundsCount = sounds.count(SpacedReview::isMastered),
+            soundsToReviewCount = sounds.count { SpacedReview.isDue(it, now) },
+            wordsReadCount = words.count { it.readCount > 0 },
             offlineFrenchAvailable = info.offlineFrenchAvailable,
             voiceName = info.voiceName,
             mediaVolumeZero = info.mediaVolumeZero,
@@ -120,6 +95,8 @@ class ParentViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ParentAreaState())
 
+    // ---- Profils ----
+
     fun selectProfile(id: Long) {
         viewModelScope.launch { settingsRepo.setActiveProfileId(id) }
     }
@@ -127,10 +104,7 @@ class ParentViewModel(
     fun addProfile(name: String, avatarId: String) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        viewModelScope.launch {
-            val id = profileRepo.create(clean, avatarId)
-            settingsRepo.setActiveProfileId(id)
-        }
+        viewModelScope.launch { settingsRepo.setActiveProfileId(profileRepo.create(clean, avatarId)) }
     }
 
     fun renameProfile(id: Long, name: String, avatarId: String) {
@@ -145,8 +119,10 @@ class ParentViewModel(
 
     fun setUnlockedStep(step: Int) {
         val active = state.value.activeProfile ?: return
-        viewModelScope.launch { profileRepo.setUnlockedStep(active.id, step.coerceIn(1, 6)) }
+        viewModelScope.launch { profileRepo.setUnlockedStep(active.id, step) }
     }
+
+    // ---- Réglages ----
 
     fun setLetterStyle(style: LetterStyle) {
         viewModelScope.launch { settingsRepo.setLetterStyle(style) }
@@ -180,6 +156,8 @@ class ParentViewModel(
         extra.update { it.copy(backupMessage = message) }
     }
 
+    // ---- Mise à jour de l'application ----
+
     fun setUpdateStatus(message: String) {
         extra.update { it.copy(updateStatus = message) }
     }
@@ -188,11 +166,9 @@ class ParentViewModel(
         if (extra.value.checkingUpdate || extra.value.downloadingUpdate) return
         extra.update { it.copy(checkingUpdate = true, updateStatus = null) }
         viewModelScope.launch {
-            val result = updates.check()
-            val now = System.currentTimeMillis()
-            when (result) {
+            when (val result = updates.check()) {
                 is UpdateCheck.Available -> {
-                    settingsRepo.setUpdateCheck(now, result.release.version)
+                    settingsRepo.setUpdateCheck(System.currentTimeMillis(), result.release.version)
                     extra.update { prev ->
                         val sameVersion = prev.updateRelease?.version == result.release.version
                         prev.copy(
@@ -206,7 +182,7 @@ class ParentViewModel(
                     }
                 }
                 UpdateCheck.UpToDate -> {
-                    settingsRepo.setUpdateCheck(now, "")
+                    settingsRepo.setUpdateCheck(System.currentTimeMillis(), "")
                     extra.update {
                         it.copy(
                             checkingUpdate = false,
@@ -231,12 +207,13 @@ class ParentViewModel(
     fun downloadUpdate(cacheDir: File, onReadyToInstall: (File) -> Unit) {
         if (extra.value.downloadingUpdate) return
         val rel = extra.value.updateRelease ?: return
+        val fileName = "Klemo-${rel.version}.apk"
         val existing = extra.value.downloadedApkPath?.let(::File)
-        if (existing != null && existing.name == "Klemo-${rel.version}.apk" && AppUpdates.isValidApkFile(existing)) {
+        if (existing != null && existing.name == fileName && AppUpdates.isValidApkFile(existing)) {
             onReadyToInstall(existing)
             return
         }
-        val destFile = File(File(cacheDir, "updates"), "Klemo-${rel.version}.apk")
+        val destFile = File(File(cacheDir, "updates"), fileName)
         extra.update {
             it.copy(
                 downloadingUpdate = true,

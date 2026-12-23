@@ -12,10 +12,10 @@ enum class FeedbackKind {
 /** Résultat d'une tentative pour permettre au ViewModel de persister la révision espacée. */
 data class AttemptResult(
     val state: ExerciseSessionState,
-    val solved: Boolean,
-    val recordSuccess: Boolean,
-    val needsPractice: Boolean,
-    val feedback: FeedbackKind,
+    val solved: Boolean = false,
+    val recordSuccess: Boolean = false,
+    val needsPractice: Boolean = false,
+    val feedback: FeedbackKind = state.feedback,
 )
 
 /** État immuable d'une séance d'exercices (aucune dépendance Android). */
@@ -39,6 +39,9 @@ data class ExerciseSessionState(
 ) {
     val current: Exercise? get() = queue.getOrNull(index)
     val finished: Boolean get() = index >= queue.size
+
+    /** Réponse trouvée ou montrée : l'exercice en cours n'attend plus rien de l'enfant. */
+    val isSettled: Boolean get() = feedback == FeedbackKind.CORRECT || revealCorrect
     val progressCount: Int get() = completedOriginalIds.size.coerceAtMost(totalPlanned)
 }
 
@@ -49,152 +52,60 @@ data class ExerciseSessionState(
  * - 3e erreur : montrer la réponse + replanifier l'exercice plus tard dans la séance (sans jamais punir).
  */
 object SessionEngine {
+    private const val RETRY_SUFFIX = "_retry"
+
     fun start(mode: SessionMode, exercises: List<Exercise>): ExerciseSessionState =
-        ExerciseSessionState(
-            mode = mode,
-            queue = exercises,
-            index = 0,
-            totalPlanned = exercises.size,
-        )
-
-    private fun baseIdOf(id: String): String = id.removeSuffix("_retry")
-
-    private fun queueRetryLater(queue: List<Exercise>, index: Int, ex: Exercise): List<Exercise> {
-        if (ex.id.endsWith("_retry")) return queue
-        val retry = ex.withId("${ex.id}_retry")
-        val targetPos = (index + 3).coerceAtMost(queue.size)
-        return queue.toMutableList().apply { add(targetPos, retry) }
-    }
-
-    /** Réponse correcte et liste complète des identifiants proposés pour les exercices à choix. */
-    private fun choiceSpec(ex: Exercise): Pair<String, List<String>>? = when (ex) {
-        is Exercise.LetterListenChoose -> ex.graphemeId to ex.choices
-        is Exercise.LetterPictureMatch -> ex.correctWordId to ex.choiceWordIds
-        is Exercise.SyllableListenChoose -> ex.target.id to ex.choices.map { it.id }
-        is Exercise.WordMatchPicture -> ex.wordId to ex.choiceWordIds
-        is Exercise.WordOddOneOut -> ex.oddWordId to ex.choiceWordIds
-        else -> null
-    }
+        ExerciseSessionState(mode = mode, queue = exercises)
 
     /** Tuiles attendues pour les exercices de construction. */
     fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
-        is Exercise.SyllableBuild -> listOf(
-            Progression.displayToken(ex.target.consonantId).lowercase(),
-            Progression.displayToken(ex.target.vowelId).lowercase(),
-        )
+        is Exercise.SyllableBuild ->
+            listOf(ex.target.consonantId, ex.target.vowelId).map { Progression.displayToken(it).lowercase() }
         is Exercise.WordBuildSyllables -> WordCatalog.byId.getValue(ex.wordId).syllables.map { it.lowercase() }
         else -> null
     }
 
     fun submitChoice(state: ExerciseSessionState, choiceId: String): AttemptResult {
-        val ex = state.current ?: return AttemptResult(state, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.NONE)
-        val (correctId, allChoices) = choiceSpec(ex)
-            ?: return AttemptResult(state, solved = false, recordSuccess = false, needsPractice = false, feedback = state.feedback)
-
-        // Si la réponse vient déjà d'être révélée, toucher la bonne réponse permet simplement d'avancer.
-        if (state.revealCorrect) {
-            return if (choiceId == correctId) {
-                val next = state.copy(
-                    feedback = FeedbackKind.CORRECT,
-                    practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
-                    celebratedKlemo = state.celebratedKlemo || ex.targetWordId == "klemo",
-                )
-                AttemptResult(next, solved = true, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.CORRECT)
-            } else {
-                AttemptResult(state, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.SHOW_ANSWER)
+        val ex = state.current ?: return AttemptResult(state)
+        val (correctId, allChoices) = choiceSpec(ex) ?: return AttemptResult(state)
+        return when {
+            // Si la réponse vient déjà d'être révélée, toucher la bonne réponse permet simplement d'avancer.
+            state.revealCorrect ->
+                if (choiceId == correctId) AttemptResult(state.solvedBy(ex), solved = true)
+                else AttemptResult(state, feedback = FeedbackKind.SHOW_ANSWER)
+            state.feedback == FeedbackKind.CORRECT -> AttemptResult(state, solved = true)
+            choiceId == correctId -> success(state, ex)
+            else -> {
+                val marked = state.copy(triedWrongIds = state.triedWrongIds + choiceId)
+                mistake(state, ex, retry = marked, revealed = marked) {
+                    // Ramène à 2 choix (la bonne réponse + 1 seul distracteur), en retirant d'abord celui qui vient d'être touché.
+                    val wrong = allChoices.filter { it != correctId && it !in state.eliminatedIds }
+                    wrong.sortedBy { it != choiceId }.take((wrong.size - 1).coerceAtLeast(0))
+                }
             }
         }
-
-        if (state.feedback == FeedbackKind.CORRECT) {
-            return AttemptResult(state, solved = true, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.CORRECT)
-        }
-
-        if (choiceId == correctId) {
-            val next = state.copy(
-                completedOriginalIds = state.completedOriginalIds + baseIdOf(ex.id),
-                feedback = FeedbackKind.CORRECT,
-                practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
-                celebratedKlemo = state.celebratedKlemo || ex.targetWordId == "klemo",
-            )
-            return AttemptResult(next, solved = true, recordSuccess = true, needsPractice = false, feedback = FeedbackKind.CORRECT)
-        }
-
-        return applyMistake(state, ex, tappedChoiceId = choiceId, correctId = correctId, allChoices = allChoices)
     }
 
     fun tapBuildTile(state: ExerciseSessionState, tile: String): AttemptResult {
-        val ex = state.current ?: return AttemptResult(state, false, false, false, FeedbackKind.NONE)
-        val expected = expectedTiles(ex) ?: return AttemptResult(state, false, false, false, state.feedback)
-        if (state.revealCorrect || state.feedback == FeedbackKind.CORRECT) {
-            return AttemptResult(state, solved = true, recordSuccess = false, needsPractice = false, feedback = state.feedback)
-        }
-        if (state.assembledTiles.size >= expected.size) {
-            return AttemptResult(state, false, false, false, state.feedback)
-        }
+        val ex = state.current ?: return AttemptResult(state)
+        val expected = expectedTiles(ex) ?: return AttemptResult(state)
+        if (state.revealCorrect || state.feedback == FeedbackKind.CORRECT) return AttemptResult(state, solved = true)
+        if (state.assembledTiles.size >= expected.size) return AttemptResult(state)
 
-        val updated = state.assembledTiles + tile.lowercase()
-        if (updated.size < expected.size) {
-            val next = state.copy(assembledTiles = updated, lastWrongTiles = emptyList(), feedback = FeedbackKind.NONE)
-            return AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.NONE)
-        }
+        val placed = state.assembledTiles + tile.lowercase()
+        val assembled = state.copy(assembledTiles = placed, lastWrongTiles = emptyList())
+        if (placed.size < expected.size) return AttemptResult(assembled.copy(feedback = FeedbackKind.NONE))
+        if (placed == expected) return success(assembled, ex)
 
-        if (updated == expected) {
-            val next = state.copy(
-                assembledTiles = updated,
-                lastWrongTiles = emptyList(),
-                completedOriginalIds = state.completedOriginalIds + baseIdOf(ex.id),
-                feedback = FeedbackKind.CORRECT,
-                practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
-                celebratedKlemo = state.celebratedKlemo || ex.targetWordId == "klemo",
-            )
-            return AttemptResult(next, solved = true, recordSuccess = true, needsPractice = false, feedback = FeedbackKind.CORRECT)
-        }
-
-        // Construction incorrecte : on applique exactement les 3 paliers d'aide.
-        val pool = when (ex) {
-            is Exercise.SyllableBuild -> ex.tilePool
-            is Exercise.WordBuildSyllables -> ex.tilePool
-            else -> emptyList()
-        }
-        val wrongPool = pool.filter { it.lowercase() !in expected.toSet() && it !in state.eliminatedIds }
         // Les premières tuiles bien placées restent en place : l'enfant ne recommence que ce qui coince.
-        val correctPrefix = updated.zip(expected).takeWhile { (placed, wanted) -> placed == wanted }.map { it.first }
-        val nextAttempts = state.attemptsOnCurrent + 1
-        return when (nextAttempts) {
-            1 -> {
-                val next = state.copy(
-                    attemptsOnCurrent = 1,
-                    assembledTiles = correctPrefix,
-                    lastWrongTiles = updated,
-                    feedback = FeedbackKind.TRY_AGAIN,
-                )
-                AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.TRY_AGAIN)
-            }
-            2 -> {
-                val toEliminate = wrongPool.firstOrNull()?.let { setOf(it) } ?: emptySet()
-                val next = state.copy(
-                    attemptsOnCurrent = 2,
-                    assembledTiles = correctPrefix,
-                    lastWrongTiles = updated,
-                    eliminatedIds = state.eliminatedIds + toEliminate,
-                    feedback = FeedbackKind.FEWER_CHOICES,
-                )
-                AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.FEWER_CHOICES)
-            }
-            else -> {
-                val newQueue = queueRetryLater(state.queue, state.index, ex)
-                val next = state.copy(
-                    queue = newQueue,
-                    attemptsOnCurrent = nextAttempts,
-                    assembledTiles = expected,
-                    lastWrongTiles = emptyList(),
-                    revealCorrect = true,
-                    feedback = FeedbackKind.SHOW_ANSWER,
-                    practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
-                    needsPracticeGraphemes = state.needsPracticeGraphemes + ex.targetGraphemeIds,
-                )
-                AttemptResult(next, solved = false, recordSuccess = false, needsPractice = true, feedback = FeedbackKind.SHOW_ANSWER)
-            }
+        val correctPrefix = placed.zip(expected).takeWhile { (got, wanted) -> got == wanted }.map { it.first }
+        return mistake(
+            state,
+            ex,
+            retry = state.copy(assembledTiles = correctPrefix, lastWrongTiles = placed),
+            revealed = state.copy(assembledTiles = expected, lastWrongTiles = emptyList()),
+        ) {
+            listOfNotNull(tilePool(ex).firstOrNull { it.lowercase() !in expected && it !in state.eliminatedIds })
         }
     }
 
@@ -202,26 +113,19 @@ object SessionEngine {
         if (state.revealCorrect || state.feedback == FeedbackKind.CORRECT) return state
         if (slotIndex !in state.assembledTiles.indices) return state
         return state.copy(
-            assembledTiles = state.assembledTiles.toMutableList().apply { removeAt(slotIndex) },
+            assembledTiles = state.assembledTiles.filterIndexed { i, _ -> i != slotIndex },
             feedback = FeedbackKind.NONE,
         )
     }
 
+    /** Fin d'un exercice à geste (tracé, glissement) : il ne connaît pas l'erreur. */
     fun completeInteractive(state: ExerciseSessionState): AttemptResult {
-        val ex = state.current ?: return AttemptResult(state, false, false, false, FeedbackKind.NONE)
-        if (state.feedback == FeedbackKind.CORRECT) {
-            return AttemptResult(state, solved = true, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.CORRECT)
-        }
-        val next = state.copy(
-            completedOriginalIds = state.completedOriginalIds + baseIdOf(ex.id),
-            feedback = FeedbackKind.CORRECT,
-            practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
-        )
-        return AttemptResult(next, solved = true, recordSuccess = true, needsPractice = false, feedback = FeedbackKind.CORRECT)
+        val ex = state.current ?: return AttemptResult(state)
+        return if (state.feedback == FeedbackKind.CORRECT) AttemptResult(state, solved = true) else success(state, ex)
     }
 
     fun markNewlyMastered(state: ExerciseSessionState, ids: Set<String>): ExerciseSessionState =
-        if (ids.isEmpty()) state else state.copy(newlyMasteredGraphemes = state.newlyMasteredGraphemes + ids)
+        state.copy(newlyMasteredGraphemes = state.newlyMasteredGraphemes + ids)
 
     fun advance(state: ExerciseSessionState): ExerciseSessionState = state.copy(
         index = (state.index + 1).coerceAtMost(state.queue.size),
@@ -234,53 +138,77 @@ object SessionEngine {
         lastWrongTiles = emptyList(),
     )
 
-    private fun applyMistake(
+    /** Réponse correcte et liste complète des identifiants proposés pour les exercices à choix. */
+    private fun choiceSpec(ex: Exercise): Pair<String, List<String>>? = when (ex) {
+        is Exercise.LetterListenChoose -> ex.graphemeId to ex.choices
+        is Exercise.LetterPictureMatch -> ex.correctWordId to ex.choiceWordIds
+        is Exercise.SyllableListenChoose -> ex.target.id to ex.choices.map { it.id }
+        is Exercise.WordMatchPicture -> ex.wordId to ex.choiceWordIds
+        is Exercise.WordOddOneOut -> ex.oddWordId to ex.choiceWordIds
+        else -> null
+    }
+
+    private fun tilePool(ex: Exercise): List<String> = when (ex) {
+        is Exercise.SyllableBuild -> ex.tilePool
+        is Exercise.WordBuildSyllables -> ex.tilePool
+        else -> emptyList()
+    }
+
+    private fun ExerciseSessionState.solvedBy(ex: Exercise): ExerciseSessionState = copy(
+        feedback = FeedbackKind.CORRECT,
+        practicedGraphemes = practicedGraphemes + ex.targetGraphemeIds,
+        celebratedKlemo = celebratedKlemo || ex.targetWordId == WordCatalog.KLEMO_ID,
+    )
+
+    /** Exercice réussi par l'enfant lui-même : il compte dans la séance et dans la révision espacée. */
+    private fun success(state: ExerciseSessionState, ex: Exercise): AttemptResult {
+        val solved = state.solvedBy(ex)
+        return AttemptResult(
+            solved.copy(completedOriginalIds = solved.completedOriginalIds + ex.id.removeSuffix(RETRY_SUFFIX)),
+            solved = true,
+            recordSuccess = true,
+        )
+    }
+
+    /**
+     * Les 3 paliers d'aide, communs à tous les exercices. [retry] : l'état où l'erreur est visible et l'enfant peut
+     * recommencer ; [revealed] : l'état où la réponse est montrée ; [toEliminate] : les pièges à retirer au 2e palier.
+     */
+    private fun mistake(
         state: ExerciseSessionState,
         ex: Exercise,
-        tappedChoiceId: String,
-        correctId: String,
-        allChoices: List<String>,
+        retry: ExerciseSessionState,
+        revealed: ExerciseSessionState,
+        toEliminate: () -> List<String>,
     ): AttemptResult {
-        val nextAttempts = state.attemptsOnCurrent + 1
-        val updatedTried = state.triedWrongIds + tappedChoiceId
-        return when (nextAttempts) {
-            1 -> {
-                val next = state.copy(
-                    attemptsOnCurrent = 1,
-                    triedWrongIds = updatedTried,
-                    feedback = FeedbackKind.TRY_AGAIN,
-                )
-                AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.TRY_AGAIN)
-            }
-            2 -> {
-                // Ramène à 2 choix (la bonne réponse + 1 seul distracteur).
-                val remainingWrong = allChoices.filter { it != correctId && it !in state.eliminatedIds }
-                val keepCount = 1
-                val removeCount = (remainingWrong.size - keepCount).coerceAtLeast(0)
-                val orderedToDrop = listOf(tappedChoiceId).filter { it in remainingWrong } +
-                    remainingWrong.filter { it != tappedChoiceId }
-                val newlyEliminated = orderedToDrop.take(removeCount).toSet()
-                val next = state.copy(
-                    attemptsOnCurrent = 2,
-                    triedWrongIds = updatedTried,
-                    eliminatedIds = state.eliminatedIds + newlyEliminated,
+        val attempts = state.attemptsOnCurrent + 1
+        return when (attempts) {
+            1 -> AttemptResult(retry.copy(attemptsOnCurrent = attempts, feedback = FeedbackKind.TRY_AGAIN))
+            2 -> AttemptResult(
+                retry.copy(
+                    attemptsOnCurrent = attempts,
+                    eliminatedIds = state.eliminatedIds + toEliminate(),
                     feedback = FeedbackKind.FEWER_CHOICES,
-                )
-                AttemptResult(next, solved = false, recordSuccess = false, needsPractice = false, feedback = FeedbackKind.FEWER_CHOICES)
-            }
-            else -> {
-                val newQueue = queueRetryLater(state.queue, state.index, ex)
-                val next = state.copy(
-                    queue = newQueue,
-                    attemptsOnCurrent = nextAttempts,
-                    triedWrongIds = updatedTried,
+                ),
+            )
+            else -> AttemptResult(
+                revealed.copy(
+                    queue = queueRetryLater(state, ex),
+                    attemptsOnCurrent = attempts,
                     revealCorrect = true,
                     feedback = FeedbackKind.SHOW_ANSWER,
                     practicedGraphemes = state.practicedGraphemes + ex.targetGraphemeIds,
                     needsPracticeGraphemes = state.needsPracticeGraphemes + ex.targetGraphemeIds,
-                )
-                AttemptResult(next, solved = false, recordSuccess = false, needsPractice = true, feedback = FeedbackKind.SHOW_ANSWER)
-            }
+                ),
+                needsPractice = true,
+            )
         }
+    }
+
+    /** Le même exercice revient trois écrans plus loin, une seule fois. */
+    private fun queueRetryLater(state: ExerciseSessionState, ex: Exercise): List<Exercise> {
+        if (ex.id.endsWith(RETRY_SUFFIX)) return state.queue
+        val position = (state.index + 3).coerceAtMost(state.queue.size)
+        return state.queue.toMutableList().apply { add(position, ex.withId(ex.id + RETRY_SUFFIX)) }
     }
 }

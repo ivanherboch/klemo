@@ -92,7 +92,7 @@ object VoiceCatalog {
             category = VoiceCategory.WORD,
             written = w.written,
             spoken = w.spoken,
-            ipa = if (w.id == "klemo") "klemo" else null,
+            ipa = if (w.id == WordCatalog.KLEMO_ID) "klemo" else null,
             note = "étape ${w.step} · ${w.theme.label}${if (w.spoken != w.written) " · spoken ajusté" else ""}",
         )
     }

@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature
+package com.ivanherboch.klemo.feature.parent
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background

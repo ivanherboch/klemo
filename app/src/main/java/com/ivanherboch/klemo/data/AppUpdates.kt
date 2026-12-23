@@ -49,7 +49,6 @@ class AppUpdates(
     }
 
     companion object {
-        const val REPO_URL = "https://github.com/ivanherboch/klemo"
         const val REPO_RELEASES_URL = "https://github.com/ivanherboch/klemo/releases"
         const val LATEST_URL = "https://api.github.com/repos/ivanherboch/klemo/releases/latest"
 
