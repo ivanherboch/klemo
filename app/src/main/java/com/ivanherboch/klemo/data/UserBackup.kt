@@ -11,7 +11,7 @@ class BackupFormatException(message: String) : Exception(message)
 
 /**
  * Sauvegarde hors-ligne complète en JSON (sans dépendance supplémentaire : `org.json`).
- * Contient les profils enfants, la progression des graphèmes et des mots, et les réglages typés.
+ * Contient les profils enfants, la progression des graphèmes, des mots et des savoir-faire, et les réglages typés.
  * L'import vérifie d'abord tout le fichier ; s'il est valide, il remplace les données en une transaction.
  */
 class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
@@ -20,6 +20,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
         val profiles: List<ChildProfile>,
         val graphemes: List<GraphemeProgress>,
         val words: List<WordProgress>,
+        val skills: List<SkillProgress>,
         val settings: Map<String, Any>,
     ) {
         fun summary(): String {
@@ -33,6 +34,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
             profiles = db.profiles().all(),
             graphemes = db.progress().allGraphemes(),
             words = db.progress().allWords(),
+            skills = db.progress().allSkills(),
             settings = prefs.snapshot(),
         )
         return encode(content, appVersion, now)
@@ -43,12 +45,14 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
         db.withTransaction {
             val pd = db.progress()
             val prof = db.profiles()
+            pd.clearSkills()
             pd.clearWords()
             pd.clearGraphemes()
             prof.clear()
             prof.insertAll(c.profiles)
             pd.insertGraphemes(c.graphemes)
             pd.insertWords(c.words)
+            pd.insertSkills(c.skills)
         }
         prefs.restore(c.settings)
         return c
@@ -99,6 +103,21 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
                             .put("wordId", it.wordId)
                             .put("readCount", it.readCount)
                             .put("lastReadAt", it.lastReadAt)
+                    },
+                ),
+            )
+            o.put(
+                "skills",
+                JSONArray(
+                    c.skills.map {
+                        JSONObject()
+                            .put("profileId", it.profileId)
+                            .put("schoolLevel", it.schoolLevel)
+                            .put("skillId", it.skillId)
+                            .put("difficulty", it.difficulty)
+                            .put("streak", it.streak)
+                            .put("stumbles", it.stumbles)
+                            .put("lastPlayedAt", it.lastPlayedAt)
                     },
                 ),
             )
@@ -156,6 +175,18 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
                         wordId = it.getString("wordId"),
                         readCount = it.getInt("readCount"),
                         lastReadAt = it.getLong("lastReadAt"),
+                    )
+                },
+                // Absents d'une sauvegarde d'avant la 0.17.0 : chaque jeu repart alors de la difficulté de la classe.
+                skills = if (!o.has("skills")) emptyList() else objects(o, "skills").map {
+                    SkillProgress(
+                        profileId = it.getLong("profileId"),
+                        schoolLevel = it.getString("schoolLevel"),
+                        skillId = it.getString("skillId"),
+                        difficulty = it.getInt("difficulty"),
+                        streak = it.getInt("streak"),
+                        stumbles = it.getInt("stumbles"),
+                        lastPlayedAt = it.getLong("lastPlayedAt"),
                     )
                 },
                 settings = o.getJSONObject("settings").let { st ->

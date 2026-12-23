@@ -1,6 +1,8 @@
 package com.ivanherboch.klemo.feature.exercise
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,19 +44,52 @@ import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 /** Un choix écrit : une lettre, un son ou une syllabe. */
 internal data class TextChoice(val id: String, val text: String, val description: String, val fontSize: Int)
 
-/** Ce que l'enfant voit d'un choix, selon ses essais. */
-internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId: String) {
+/** Faux tant que Léo donne la consigne ou une aide : l'enfant écoute d'abord, les réponses attendent en retrait. */
+internal val LocalAnswersOpen = compositionLocalOf { true }
+
+/** Une réponse qui attend : un peu pâle et plus petite, mais bien lisible, car Léo est en train d'en parler. */
+private const val WAITING_ALPHA = 0.6f
+private const val WAITING_SCALE = 0.94f
+
+/** Ce que l'on touche pour répondre. En retrait tant que [ready] est faux, puis tout se redresse d'un coup : c'est au tour de l'enfant. */
+@Composable
+internal fun Modifier.answer(ready: Boolean = LocalAnswersOpen.current, targetAlpha: Float = 1f): Modifier {
+    val animations = rememberAnimationsEnabled()
+    val shownAlpha = animateFloatAsState(if (ready) targetAlpha else minOf(targetAlpha, WAITING_ALPHA), label = "answerAlpha")
+    val scale = animateFloatAsState(
+        if (ready || !animations) 1f else WAITING_SCALE,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "answerScale",
+    )
+    return graphicsLayer {
+        alpha = shownAlpha.value
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
+
+@Composable
+internal fun choiceStatus(session: ExerciseSessionState, id: String, correctId: String) = ChoiceStatus(session, id, correctId, LocalAnswersOpen.current)
+
+/** Ce que l'enfant voit d'un choix, selon ses essais, et s'il peut déjà le toucher. */
+internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId: String, open: Boolean) {
     /** Bonne réponse trouvée ou montrée. */
     val highlighted = id == correctId && session.isSettled
     val eliminated = id in session.eliminatedIds
-    val triedWrong = id in session.triedWrongIds && id != correctId
+    val enabled = open && !eliminated
 
+    /** La réponse montrée reste bien visible pendant que Léo l'explique. */
+    val ready = open || highlighted
     val targetAlpha = when {
         eliminated -> 0f
-        triedWrong -> 0.45f
+        id in session.triedWrongIds && id != correctId -> 0.45f
         else -> 1f
     }
 }
+
+/** [named] : Léo est en train de nommer ce choix, qui se redresse le temps qu'il le dise. */
+@Composable
+internal fun Modifier.answer(status: ChoiceStatus, named: Boolean = false): Modifier = answer(status.ready || named, status.targetAlpha)
 
 /** « Touche la lettre… » ou « Touche la syllabe… » : une rangée de grandes cartes écrites. */
 @Composable
@@ -87,7 +123,7 @@ internal fun TextChoiceLayout(
             choices.forEach { choice ->
                 ChoiceTextCard(
                     choice = choice,
-                    status = ChoiceStatus(session, choice.id, correctId),
+                    status = choiceStatus(session, choice.id, correctId),
                     style = style,
                     fontSize = choice.fontSize + extraSize,
                     onClick = { onChoice(choice.id) },
@@ -108,14 +144,13 @@ private fun ChoiceTextCard(
     modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
-    val alpha by animateFloatAsState(status.targetAlpha, label = "choiceAlpha")
     ToyKey(
         contentDescription = choice.description,
         color = if (status.highlighted) KlemoSuccessBg else Color.White,
         ring = c.green.takeIf { status.highlighted },
-        enabled = !status.eliminated,
+        enabled = status.enabled,
         onClick = onClick,
-        modifier = modifier.alpha(alpha),
+        modifier = modifier.answer(status),
     ) {
         LearningText(choice.text, style, fontSize.sp, color = if (status.highlighted) KlemoSuccessInk else c.text)
         if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
@@ -163,7 +198,7 @@ internal fun PhotoChoicesGrid(
     val wordId = choiceWordIds[index]
     PhotoChoiceCard(
         wordId = wordId,
-        status = ChoiceStatus(session, wordId, correctId),
+        status = choiceStatus(session, wordId, correctId),
         spokenHighlight = wordId == highlightedWordId,
         revealLabel = session.isSettled,
         onClick = { onChoice(wordId) },
@@ -222,21 +257,18 @@ private fun PhotoChoiceCard(
     val c = LocalKlemo.current
     val word = WordCatalog.byId[wordId]
     val named = spokenHighlight && !status.eliminated && !status.highlighted
-    val alpha by animateFloatAsState(status.targetAlpha, label = "photoAlpha")
     val animations = rememberAnimationsEnabled()
     val scale by animateFloatAsState(if (named && animations) 1.04f else 1f, label = "photoScale")
     ToyKey(
         contentDescription = if (revealLabel && word != null) word.spokenWithArticle else "Image à choisir",
         ring = if (status.highlighted) c.green else c.select.takeIf { named },
-        enabled = !status.eliminated,
+        enabled = status.enabled,
         contentPadding = 10.dp,
         onClick = onClick,
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .alpha(alpha),
+        modifier = modifier.answer(status, named).graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
     ) {
         word?.photo?.let { Picture(it, Modifier.fillMaxSize(0.92f)) }
         if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd))

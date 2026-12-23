@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo.feature.exercise
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +51,7 @@ internal fun WrittenWordLayout(
             for (word in ex.choiceWordIds.mapNotNull(WordCatalog.byId::get)) {
                 // Sur un petit écran, les cartes se partagent la hauteur au lieu de déborder.
                 val card = Modifier.weight(1f, fill = false).fillMaxWidth().height(adaptive(phone = 112.dp, compact = 78.dp, tablet = 148.dp))
-                WrittenWordCard(word, ChoiceStatus(session, word.id, ex.wordId), style, onClick = { onChoice(word.id) }, modifier = card)
+                WrittenWordCard(word, choiceStatus(session, word.id, ex.wordId), style, onClick = { onChoice(word.id) }, modifier = card)
             }
         }
     }
@@ -77,14 +74,13 @@ internal fun WrittenWordLayout(
 
 @Composable
 private fun WrittenWordCard(word: WordEntry, status: ChoiceStatus, style: LetterStyle, onClick: () -> Unit, modifier: Modifier) {
-    val alpha by animateFloatAsState(status.targetAlpha, label = "wordAlpha")
     ToyKey(
         contentDescription = "Mot écrit : ${word.written}",
         color = if (status.highlighted) KlemoSuccessBg else Color.White,
         ring = LocalKlemo.current.green.takeIf { status.highlighted },
-        enabled = !status.eliminated,
+        enabled = status.enabled,
         onClick = onClick,
-        modifier = modifier.alpha(alpha),
+        modifier = modifier.answer(status),
     ) {
         FitInside(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = adaptive(phone = 14.dp, compact = 8.dp, tablet = 20.dp))) {
             SyllableWordDisplay(word = word, style = style, fontSize = 46.sp)

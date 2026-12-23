@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Countable
+import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FACTS
 import com.ivanherboch.klemo.content.Face
@@ -11,6 +12,7 @@ import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
@@ -20,6 +22,7 @@ import com.ivanherboch.klemo.feature.exercise.sayAnswer
 import com.ivanherboch.klemo.feature.exercise.sayCorrect
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
 import com.ivanherboch.klemo.voice.SpeechSequence
+import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -27,15 +30,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /** Nombres, formes et monde : ce que le programme de maternelle demande, et ce qu'il demande d'éviter. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProgrammeTest {
-    private fun sessions(level: SchoolLevel, mode: SessionMode): List<List<Exercise>> =
-        (0 until 150).map { seed -> StepGenerator.buildSession(1, mode, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina") }
+    private fun sessions(level: SchoolLevel, mode: SessionMode, difficulty: Difficulty = Difficulty.NORMAL): List<List<Exercise>> = (0 until 150).map { seed ->
+        StepGenerator.buildSession(1, mode, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(difficulty))
+    }
 
-    private fun picks(level: SchoolLevel, mode: SessionMode) = sessions(level, mode).flatten().filterIsInstance<Exercise.PickCard>()
+    private fun picks(level: SchoolLevel, mode: SessionMode, difficulty: Difficulty = Difficulty.NORMAL) =
+        sessions(level, mode, difficulty).flatten().filterIsInstance<Exercise.PickCard>()
+
+    /** Les règles du programme valent pour tous les enfants, que les jeux se soient simplifiés ou corsés. */
+    private fun allPicks(level: SchoolLevel, mode: SessionMode) = Difficulty.entries.flatMap { picks(level, mode, it) }
 
     private fun Exercise.PickCard.faces() = cards + listOfNotNull(stage)
 
@@ -58,6 +65,8 @@ class ProgrammeTest {
                     // « Plus que », « moins que » : on compare toujours deux collections.
                     val two = level == SchoolLevel.MOYENNE || "Où y a-t-il le" in ex.question
                     assertEquals("$ex", if (two) 2 else 3, ex.cards.size)
+                }
+                for (ex in allPicks(level, mode)) {
                     assertTrue("$ex", ex.right in ex.cards.indices)
                     assertEquals("Deux cartes pareilles : $ex", ex.cards.size, ex.cards.map(::meaning).distinct().size)
                     assertTrue("$ex", ex.question.endsWith("?") && ex.answer.last() in ".!")
@@ -79,7 +88,7 @@ class ProgrammeTest {
     fun quantitiesStayWithinTheClass() {
         for (level in SchoolLevel.entries) {
             val most = if (level == SchoolLevel.MOYENNE) 6 else 10
-            val exercises = sessions(level, SessionMode.NUMBERS).flatten() + sessions(level, SessionMode.GUIDED).flatten()
+            val exercises = Difficulty.entries.flatMap { sessions(level, SessionMode.NUMBERS, it) + sessions(level, SessionMode.GUIDED, it) }.flatten()
             val counts = exercises.flatMap { ex ->
                 when (ex) {
                     is Exercise.GiveObjects -> listOf(ex.count)
@@ -96,7 +105,7 @@ class ProgrammeTest {
             }
             assertTrue("$level : ${counts.min()}..${counts.max()}", counts.min() >= 1 && counts.max() <= most)
         }
-        val young = picks(SchoolLevel.MOYENNE, SessionMode.NUMBERS).flatMap { it.faces() }
+        val young = allPicks(SchoolLevel.MOYENNE, SessionMode.NUMBERS).flatMap { it.faces() }
         assertTrue("Des quantités à voir avant les chiffres", young.none { it is Face.Digit || it is Face.NumberStrip })
         assertTrue("Le rectangle vient en grande section", young.none { it is Face.Figure && it.form == Form.RECTANGLE })
     }
@@ -105,7 +114,7 @@ class ProgrammeTest {
     @Test
     fun theRightCardShowsWhatLeoSays() {
         for (level in SchoolLevel.entries) {
-            for (ex in picks(level, SessionMode.NUMBERS)) {
+            for (ex in allPicks(level, SessionMode.NUMBERS)) {
                 val stage = ex.stage
                 val count = when (val face = ex.cards[ex.right]) {
                     is Face.Group -> face.count
@@ -131,7 +140,7 @@ class ProgrammeTest {
     @Test
     fun necklacesAndPencilsHaveOnlyOneAnswer() {
         for (level in SchoolLevel.entries) {
-            for (ex in picks(level, SessionMode.NUMBERS)) {
+            for (ex in allPicks(level, SessionMode.NUMBERS)) {
                 (ex.stage as? Face.Necklace)?.let { assertEquals("$ex", it.beads[it.missing], ex.cards[ex.right]) }
                 if (ex.cards.first() is Face.Pencil) {
                     val lengths = ex.cards.map { (it as Face.Pencil).length }
@@ -156,7 +165,7 @@ class ProgrammeTest {
 
     @Test
     fun theWorldFollowsTheClass() {
-        val young = picks(SchoolLevel.MOYENNE, SessionMode.DISCOVER)
+        val young = allPicks(SchoolLevel.MOYENNE, SessionMode.DISCOVER)
         val moments = young.flatMap { it.cards }.filterIsInstance<Face.Scene>().map { it.moment }.toSet()
         assertEquals("Le jour et la nuit, l'été et l'hiver", setOf(Moment.DAY, Moment.NIGHT, Moment.SUMMER, Moment.WINTER), moments)
         assertTrue("La boîte attend la grande section", young.flatMap { it.cards }.none { it is Face.BallAt && !it.place.onTable })
@@ -185,7 +194,7 @@ class ProgrammeTest {
 
     @Test
     fun aMistakeEndsWithTheWholeSentence() = runTest {
-        val ex = Exercise.PickCard("p", "Quel animal a des plumes ?", "La poule a des plumes.", listOf(Face.Photo("chien"), Face.Photo("poule")), right = 1)
+        val ex = Exercise.PickCard("p", Skill.ANIMALS, "Quel animal a des plumes ?", "La poule a des plumes.", listOf(Face.Photo("chien"), Face.Photo("poule")), right = 1)
         val first = SessionEngine.submitChoice(SessionEngine.start(SessionMode.DISCOVER, listOf(ex)), "0")
         assertEquals(FeedbackKind.TRY_AGAIN, first.feedback)
         val second = SessionEngine.submitChoice(first.state, "0")

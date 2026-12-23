@@ -122,6 +122,7 @@ private fun WordToReadCard(
     onEncourageReading: () -> Unit,
 ) {
     val c = LocalKlemo.current
+    val open = LocalAnswersOpen.current
     var highlighted by rememberFlash<Int>(key, TAPPED_SYLLABLE_MS, enabled = syllablesSpeak)
     var readingRun by remember(key) { mutableIntStateOf(0) }
     LaunchedEffect(key, readingRun) {
@@ -137,7 +138,7 @@ private fun WordToReadCard(
         Modifier
             .fillMaxWidth()
             .card(if (solved) KlemoSuccessBg else Color.White, ring = c.green.takeIf { solved })
-            .clickable(enabled = !syllablesSpeak || solved, role = Role.Button) {
+            .clickable(enabled = open && (!syllablesSpeak || solved), role = Role.Button) {
                 if (solved) {
                     onPlayWord()
                 } else {
@@ -161,8 +162,10 @@ private fun WordToReadCard(
             highlightedSyllableIndex = readingSyllableIndex ?: highlighted,
             onSyllableTap = if (syllablesSpeak) {
                 { index, syllable ->
-                    highlighted = index
-                    onPlaySyllable(syllable)
+                    if (open) {
+                        highlighted = index
+                        onPlaySyllable(syllable)
+                    }
                 }
             } else {
                 null

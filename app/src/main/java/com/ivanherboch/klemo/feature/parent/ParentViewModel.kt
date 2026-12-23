@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
@@ -16,6 +17,7 @@ import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UpdateCheck
 import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.observeForActive
+import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toState
 import com.ivanherboch.klemo.voice.Voice
 import java.io.File
@@ -35,6 +37,8 @@ data class ParentAreaState(
     val masteredSoundsCount: Int = 0,
     val soundsToReviewCount: Int = 0,
     val wordsReadCount: Int = 0,
+    /** Savoir-faire déjà rencontrés dans la classe de l'enfant. */
+    val skills: List<SkillState> = emptyList(),
     val offlineFrenchAvailable: Boolean? = null,
     val voiceName: String? = null,
     val mediaVolumeZero: Boolean = false,
@@ -68,10 +72,10 @@ class ParentViewModel(
     val state: StateFlow<ParentAreaState> = combine(
         activeProfile,
         activeProfile.observeForActive(progressRepo::observeGraphemes),
-        activeProfile.observeForActive(progressRepo::observeWords),
+        combine(activeProfile.observeForActive(progressRepo::observeWords), activeProfile.observeForActive(progressRepo::observeSkills), ::Pair),
         voice.engineInfo,
         extra,
-    ) { profile, graphemes, words, info, ex ->
+    ) { profile, graphemes, (words, skills), info, ex ->
         val now = System.currentTimeMillis()
         val sounds = graphemes.map { it.toState() }
         ParentAreaState(
@@ -81,6 +85,7 @@ class ParentViewModel(
             masteredSoundsCount = sounds.count(SpacedReview::isMastered),
             soundsToReviewCount = sounds.count { SpacedReview.isDue(it, now) },
             wordsReadCount = words.count { it.readCount > 0 },
+            skills = skills.skillsFor(profile.level).values.sortedBy { it.skill },
             offlineFrenchAvailable = info.offlineFrenchAvailable,
             voiceName = info.voiceName,
             mediaVolumeZero = info.mediaVolumeZero,

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -165,7 +166,9 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                ExerciseBody(exercise, state, session, actions, Modifier.fillMaxSize())
+                CompositionLocalProvider(LocalAnswersOpen provides !state.listening) {
+                    ExerciseBody(exercise, state, session, actions, Modifier.fillMaxSize())
+                }
             }
 
             // Bouton « Suivant » uniquement quand la réponse est révélée après 3 essais
@@ -174,6 +177,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                 KlemoPillButton(
                     color = KlemoGreen,
                     onClick = actions.onNextExercise,
+                    enabled = !state.listening,
                     modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                     height = adaptive(phone = 72.dp, tablet = 82.dp),
                     icon = Icons.AutoMirrored.Rounded.ArrowForward,

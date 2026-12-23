@@ -25,6 +25,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,7 @@ private const val RESTING_MS = 450L
  * - Un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
  * - Tous les doigts comptent : une paume ou un pouce posé sur l'ardoise ne bloque plus le tracé.
  * - Si l'enfant hésite, une main montre le geste sur le trait à faire, puis s'efface.
+ * - [enabled] faux : un doigt posé ne trace rien ; un tracé déjà commencé, lui, va jusqu'au bout.
  * - Respecte « Supprimer les animations ».
  */
 @Composable
@@ -77,6 +79,7 @@ fun LetterTracingCanvas(
     onStrokeCompleted: () -> Unit,
     onLetterCompleted: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
@@ -91,9 +94,11 @@ fun LetterTracingCanvas(
     val demo = remember(graphemeId, letterStyle) { Animatable(DEMO_HIDDEN) }
     val hand = rememberVectorPainter(Icons.Rounded.TouchApp)
 
-    LaunchedEffect(activeStrokeIdx, activePointIdx, touching, completed, animEnabled) {
+    val canStart by rememberUpdatedState(enabled)
+
+    LaunchedEffect(activeStrokeIdx, activePointIdx, touching, completed, enabled, animEnabled) {
         demo.snapTo(DEMO_HIDDEN)
-        if (!animEnabled || touching || completed || activeStrokeIdx >= strokes.size) return@LaunchedEffect
+        if (!animEnabled || !enabled || touching || completed || activeStrokeIdx >= strokes.size) return@LaunchedEffect
         val started = activeStrokeIdx > 0 || activePointIdx > 0
         delay(if (started) DEMO_AGAIN_MS else DEMO_FIRST_MS)
         val points = strokes[activeStrokeIdx].size - activePointIdx
@@ -205,6 +210,7 @@ fun LetterTracingCanvas(
                         val downs = mutableMapOf<PointerId, PointerInputChange>()
                         val tracing = mutableSetOf<PointerId>()
                         val first = awaitFirstDown()
+                        if (!canStart) return@awaitEachGesture
                         downs[first.id] = first
                         touching = true
                         try {

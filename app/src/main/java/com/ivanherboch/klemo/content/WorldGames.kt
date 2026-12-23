@@ -5,26 +5,34 @@ import kotlin.random.Random
 /**
  * Jeux du monde : le vocabulaire, le vivant, le corps, les objets, l'espace et le temps, d'après le programme de maternelle.
  * Chaque réponse redit une phrase entière et vraie : l'enfant apprend aussi quand il s'est trompé.
+ * [skills] : deux ou trois cartes selon l'enfant ; les questions, elles, restent celles de sa classe.
  */
-internal class WorldGames(private val level: SchoolLevel, private val rng: Random) {
+internal class WorldGames(private val level: SchoolLevel, private val rng: Random, private val skills: SkillBook) {
     private val young = level == SchoolLevel.MOYENNE
-    private val cards = if (young) 2 else 3
     private val factsLeft = Topic.entries.associateWith { topic -> facts(topic).shuffled(rng).toMutableList() }
 
     fun session(count: Int, id: (Int) -> String): List<Exercise> = listOf(
         name(id(0)), fact(id(1), Topic.ANIMALS), place(id(2)), fact(id(3), Topic.BODY), moment(id(4)), fact(id(5), Topic.THINGS), fact(id(6), Topic.ANIMALS),
     ).take(count)
 
-    /** Un seul jeu, au milieu d'une séance complète. */
-    fun any(id: String): Exercise = listOf(
-        { name(id) }, { fact(id, Topic.ANIMALS) }, { fact(id, Topic.BODY) }, { fact(id, Topic.THINGS) }, { place(id) }, { moment(id) },
-    ).random(rng)()
+    /** Un seul jeu, au milieu d'une séance complète : ce qui a posé problème un autre jour, sinon au hasard. */
+    fun any(id: String): Exercise = skills.pick(
+        listOf(Skill.VOCABULARY to { name(id) }) + Topic.entries.map { it.skill to { fact(id, it) } } +
+            listOf(Skill.PLACE to { place(id) }, Skill.TIME to { moment(id) }),
+        rng,
+    )()
+
+    private fun cards(skill: Skill): Int = when (skills.difficulty(skill)) {
+        Difficulty.EASY -> 2
+        Difficulty.NORMAL -> if (young) 2 else 3
+        Difficulty.HARD -> 3
+    }
 
     /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
     private fun name(id: String): Exercise {
-        val family = WordCatalog.wordsByTheme(NAMED_THEMES.random(rng)).shuffled(rng).take(cards)
+        val family = WordCatalog.wordsByTheme(NAMED_THEMES.random(rng)).shuffled(rng).take(cards(Skill.VOCABULARY))
         val right = family.first()
-        return pickCard(id, "Où vois-tu ${right.spokenWithArticle} ?", "C'est ${right.spokenWithArticle}.", right, family.drop(1), rng) { Face.Photo(it.id) }
+        return pickCard(id, Skill.VOCABULARY, "Où vois-tu ${right.spokenWithArticle} ?", "C'est ${right.spokenWithArticle}.", right, family.drop(1), rng) { Face.Photo(it.id) }
     }
 
     private fun facts(topic: Topic) = FACTS.filter { it.topic == topic && (!young || !it.later) }
@@ -33,26 +41,26 @@ internal class WorldGames(private val level: SchoolLevel, private val rng: Rando
         val left = factsLeft.getValue(topic)
         if (left.isEmpty()) left += facts(topic).shuffled(rng)
         val fact = left.removeAt(0)
-        return pickCard(id, fact.question, fact.answer, fact.right, fact.wrong.shuffled(rng).take(cards - 1), rng) { Face.Photo(it) }
+        return pickCard(id, topic.skill, fact.question, fact.answer, fact.right, fact.wrong.shuffled(rng).take(cards(topic.skill) - 1), rng) { Face.Photo(it) }
     }
 
-    /** Autour de la table en moyenne section ; la boîte (dans, devant, derrière) vient en grande section. */
+    /** Autour de la table en moyenne section et dans un jeu simplifié ; la boîte (dans, devant, derrière) vient en grande section. */
     private fun place(id: String): Exercise {
-        val onTable = young || rng.nextBoolean()
-        val places = Place.entries.filter { it.onTable == onTable }.shuffled(rng).take(cards)
+        val onTable = young || skills.isEasy(Skill.PLACE) || rng.nextBoolean()
+        val places = Place.entries.filter { it.onTable == onTable }.shuffled(rng).take(cards(Skill.PLACE))
         val right = places.first()
-        return pickCard(id, "Où la balle est-elle ${right.spoken} ?", "La balle est ${right.spoken}.", right, places.drop(1), rng) { Face.BallAt(it) }
+        return pickCard(id, Skill.PLACE, "Où la balle est-elle ${right.spoken} ?", "La balle est ${right.spoken}.", right, places.drop(1), rng) { Face.BallAt(it) }
     }
 
-    /** Le jour et la nuit, l'été et l'hiver ; les quatre saisons à partir de la grande section. */
+    /** Le jour et la nuit, l'été et l'hiver, qui s'opposent franchement ; les quatre saisons à partir de la grande section. */
     private fun moment(id: String): Exercise {
         val family = when {
-            !young -> SEASONS
+            !young && !skills.isEasy(Skill.TIME) -> SEASONS
             rng.nextBoolean() -> listOf(Moment.DAY, Moment.NIGHT)
             else -> listOf(Moment.SUMMER, Moment.WINTER)
-        }.shuffled(rng).take(cards)
+        }.shuffled(rng).take(cards(Skill.TIME))
         val right = family.first()
-        return pickCard(id, right.asked, right.explained, right, family.drop(1), rng) { Face.Scene(it) }
+        return pickCard(id, Skill.TIME, right.asked, right.explained, right, family.drop(1), rng) { Face.Scene(it) }
     }
 
     private companion object {
@@ -62,7 +70,7 @@ internal class WorldGames(private val level: SchoolLevel, private val rng: Rando
     }
 }
 
-internal enum class Topic { ANIMALS, BODY, THINGS }
+internal enum class Topic(val skill: Skill) { ANIMALS(Skill.ANIMALS), BODY(Skill.BODY), THINGS(Skill.THINGS) }
 
 /** Une question, sa bonne image, et des images dont aucune ne conviendrait aussi. [later] : à partir de la grande section. */
 internal class Fact(

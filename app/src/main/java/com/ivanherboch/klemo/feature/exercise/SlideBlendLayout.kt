@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -151,6 +152,7 @@ internal fun SlideBlendLayout(
                     .widthIn(max = adaptive(phone = 640.dp, tablet = 780.dp))
                     .fillMaxWidth()
                     .height(adaptive(phone = 210.dp, tablet = 250.dp))
+                    .answer(LocalAnswersOpen.current || blended)
                     .card(if (blended) KlemoSuccessBg else Color.White, ring = c.green.takeIf { blended })
                     .then(if (blended) Modifier.clickable(role = Role.Button) { onLeoClick() } else Modifier)
                     .padding(adaptive(phone = 20.dp, tablet = 28.dp)),
@@ -197,13 +199,15 @@ private fun SlideTrack(
     onPlayPiece: (String) -> Unit,
     onMerge: () -> Unit,
 ) {
+    val open = LocalAnswersOpen.current
+    val canStart by rememberUpdatedState(open)
     val density = LocalDensity.current
     val animations = rememberAnimationsEnabled()
     val consonant = Progression.displayToken(ex.syllable.consonantId)
     val vowel = Progression.displayToken(ex.syllable.vowelId)
     val tileHeight = adaptive(phone = 96.dp, tablet = 118.dp)
     val tileWidth = if (consonant.length >= 3 || vowel.length >= 3) adaptive(phone = 114.dp, tablet = 142.dp) else adaptive(phone = 96.dp, tablet = 118.dp)
-    val showHand = rememberIdle(ex.id to slide.dragging, GESTURE_HINT_MS, enabled = slide.waiting && !slide.dragging)
+    val showHand = rememberIdle(ex.id to slide.dragging, GESTURE_HINT_MS, enabled = open && slide.waiting && !slide.dragging)
 
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(adaptive(phone = 120.dp, tablet = 144.dp)),
@@ -221,8 +225,10 @@ private fun SlideTrack(
             label = "slideOffset",
         )
         val finishSlide: () -> Unit = {
-            slide.dragging = false
-            slide.slideAlone(from = (slide.dragPx / travelPx).coerceIn(0f, 1f))
+            if (slide.dragging) {
+                slide.dragging = false
+                slide.slideAlone(from = (slide.dragPx / travelPx).coerceIn(0f, 1f))
+            }
         }
 
         // Rail de guidage avec ses flèches
@@ -233,10 +239,10 @@ private fun SlideTrack(
                 .height(adaptive(phone = 16.dp, tablet = 20.dp))
                 .clip(PillShape)
                 .background(KlemoSpeakBg)
-                .clickable(role = Role.Button) { slide.slideAlone() },
+                .clickable(enabled = open, role = Role.Button) { slide.slideAlone() },
         )
         Row(
-            Modifier.align(Alignment.Center).clickable { slide.slideAlone() },
+            Modifier.align(Alignment.Center).clickable(enabled = open) { slide.slideAlone() },
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -260,7 +266,7 @@ private fun SlideTrack(
                 .height(tileHeight)
                 .clip(SoundTileShape)
                 .background(KlemoVowelBg)
-                .clickable(role = Role.Button) { slide.slideAlone() }
+                .clickable(enabled = open, role = Role.Button) { slide.slideAlone() }
                 .padding(horizontal = 12.dp)
                 .semantics { contentDescription = "Son $vowel, touche pour fusionner" },
         )
@@ -277,7 +283,7 @@ private fun SlideTrack(
                 .pointerInput(ex.id) {
                     detectHorizontalDragGestures(
                         onDragStart = {
-                            if (slide.waiting) {
+                            if (canStart && slide.waiting) {
                                 slide.dragging = true
                                 onPlayPiece(ex.syllable.consonantId)
                             }
@@ -285,7 +291,7 @@ private fun SlideTrack(
                         onDragCancel = finishSlide,
                         onDragEnd = finishSlide,
                         onHorizontalDrag = { change, amount ->
-                            if (slide.waiting) {
+                            if (slide.dragging && slide.waiting) {
                                 change.consume()
                                 slide.dragPx = (slide.dragPx + amount).coerceIn(0f, travelPx)
                                 if (slide.dragPx >= travelPx * BLEND_AT) onMerge()
@@ -293,7 +299,7 @@ private fun SlideTrack(
                         },
                     )
                 }
-                .clickable(role = Role.Button) { slide.slideAlone() }
+                .clickable(enabled = open, role = Role.Button) { slide.slideAlone() }
                 .padding(horizontal = 12.dp)
                 .semantics { contentDescription = "Glisse $consonant vers $vowel" },
         )

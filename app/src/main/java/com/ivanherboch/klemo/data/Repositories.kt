@@ -16,7 +16,9 @@ interface ProfileRepository {
 interface ProgressRepository {
     fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>>
     fun observeWords(profileId: Long): Flow<List<WordProgress>>
+    fun observeSkills(profileId: Long): Flow<List<SkillProgress>>
     suspend fun saveGrapheme(progress: GraphemeProgress)
+    suspend fun saveSkill(progress: SkillProgress)
     suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long = System.currentTimeMillis())
 }
 
@@ -42,8 +44,14 @@ class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository
     override fun observeWords(profileId: Long): Flow<List<WordProgress>> =
         db.progress().observeWords(profileId)
 
+    override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> =
+        db.progress().observeSkills(profileId)
+
     override suspend fun saveGrapheme(progress: GraphemeProgress) =
         db.progress().upsertGrapheme(progress)
+
+    override suspend fun saveSkill(progress: SkillProgress) =
+        db.progress().upsertSkill(progress)
 
     override suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long) {
         val current = db.progress().word(profileId, wordId) ?: WordProgress(profileId, wordId)

@@ -16,6 +16,7 @@ import com.ivanherboch.klemo.data.finishing
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.WordProgress
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.voice.PlaybackMode
@@ -63,6 +64,14 @@ internal class S1FakeProgress : ProgressRepository {
         graphemes.map { l -> l.filter { it.profileId == profileId } }
     override fun observeWords(profileId: Long): Flow<List<WordProgress>> =
         words.map { l -> l.filter { it.profileId == profileId } }
+    val skills = MutableStateFlow<List<SkillProgress>>(emptyList())
+    override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> =
+        skills.map { l -> l.filter { it.profileId == profileId } }
+    override suspend fun saveSkill(progress: SkillProgress) {
+        skills.value = skills.value.filterNot {
+            it.profileId == progress.profileId && it.schoolLevel == progress.schoolLevel && it.skillId == progress.skillId
+        } + progress
+    }
     override suspend fun saveGrapheme(progress: GraphemeProgress) {
         graphemes.value = graphemes.value.filterNot {
             it.profileId == progress.profileId && it.graphemeId == progress.graphemeId

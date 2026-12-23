@@ -1,7 +1,7 @@
 package com.ivanherboch.klemo
 
-import kotlinx.coroutines.flow.first
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
@@ -11,6 +11,7 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.WordProgress
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.voice.PlaybackMode
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -63,6 +65,9 @@ private class FakeProgressRepo : ProgressRepository {
     private val w = MutableStateFlow<List<WordProgress>>(emptyList())
     override fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>> = g.map { l -> l.filter { it.profileId == profileId } }
     override fun observeWords(profileId: Long): Flow<List<WordProgress>> = w.map { l -> l.filter { it.profileId == profileId } }
+    val s = MutableStateFlow<List<SkillProgress>>(emptyList())
+    override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> = s.map { l -> l.filter { it.profileId == profileId } }
+    override suspend fun saveSkill(progress: SkillProgress) { s.value = s.value + progress }
     override suspend fun saveGrapheme(progress: GraphemeProgress) { g.value = g.value + progress }
     override suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long) {
         w.value = w.value + WordProgress(profileId, wordId, 1, nowMs)
@@ -150,6 +155,28 @@ class ParentViewModelTest {
         vm.restoreSpeechRate()
         assertEquals(1.15f, voice.rate)
         job.cancel()
+    }
+
+    /** Les parents voient ce qui concerne la classe actuelle de l'enfant, et rien d'un jeu disparu. */
+    @Test
+    fun parentsSeeWhatIsAcquiredInTheCurrentClass() = runTest {
+        val progress = FakeProgressRepo()
+        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        backgroundScope.launch { vm.state.collect() }
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        advanceUntilIdle()
+        val child = vm.state.value.activeProfile!!.id
+        val young = SchoolLevel.MOYENNE.id
+        progress.saveSkill(SkillProgress(child, young, "shape", difficulty = 2, streak = 3))
+        progress.saveSkill(SkillProgress(child, young, "letter", difficulty = 0))
+        progress.saveSkill(SkillProgress(child, young, "jeu disparu"))
+        progress.saveSkill(SkillProgress(child, SchoolLevel.GRANDE.id, "calculate"))
+        advanceUntilIdle()
+        assertEquals(listOf(Skill.LETTER to false, Skill.SHAPE to true), vm.state.value.skills.map { it.skill to it.isAcquired })
+
+        vm.setSchoolLevel(SchoolLevel.GRANDE)
+        advanceUntilIdle()
+        assertEquals(listOf(Skill.CALCULATE), vm.state.value.skills.map { it.skill })
     }
 
     @Test

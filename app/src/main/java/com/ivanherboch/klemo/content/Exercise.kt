@@ -165,6 +165,7 @@ sealed interface Exercise {
      */
     data class PickCard(
         override val id: String,
+        val skill: Skill,
         val question: String,
         val answer: String,
         val cards: List<Face>,
@@ -188,6 +189,19 @@ sealed interface Exercise {
 
 /** Jeu d'oreille : l'enfant écoute les syllabes d'un mot, dit sans article, et rien n'est écrit. */
 val Exercise.isEarGame: Boolean get() = this is Exercise.SyllableDrum || this is Exercise.SyllableCount || this is Exercise.RobotWord
+
+/** Savoir-faire que l'exercice met à l'épreuve ; nul pour un geste où l'on ne peut pas se tromper. */
+val Exercise.skill: Skill?
+    get() = when (this) {
+        is Exercise.LetterListenChoose -> Skill.LETTER
+        is Exercise.LetterPictureMatch, is Exercise.WordOddOneOut -> Skill.FIRST_SOUND
+        is Exercise.SyllableCount -> Skill.COUNT_SYLLABLES
+        is Exercise.RobotWord -> Skill.JOIN_SYLLABLES
+        is Exercise.SyllableListenChoose, is Exercise.SyllableBuild -> Skill.SYLLABLE
+        is Exercise.WordMatchPicture, is Exercise.WordListenChoose, is Exercise.WordBuildSyllables -> Skill.WORD
+        is Exercise.PickCard -> skill
+        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum, is Exercise.GiveObjects -> null
+    }
 
 /** Mots dont l'exercice montre la photo : elles se préparent pendant l'exercice d'avant. */
 val Exercise.photoWordIds: List<String>
@@ -217,6 +231,28 @@ private val Face.photoWordId: String?
 /** Graphèmes entendus d'un mot (lettres muettes et accents secondaires exclus). */
 private fun readGraphemesOf(wordId: String): List<String> =
     WordCatalog.byId.getValue(wordId).graphemes.filter { !it.startsWith("~") && it in Progression.graphemeById }
+
+/**
+ * Le même exercice avec les seuls choix [ids] (ou les seules tuiles), dans le même ordre. L'intrus garde ses trois images :
+ * il en faut deux qui commencent pareil.
+ */
+internal fun Exercise.keeping(ids: Set<String>): Exercise = when (this) {
+    is Exercise.LetterListenChoose -> copy(choices = choices.filter { it in ids })
+    is Exercise.LetterPictureMatch -> copy(choiceWordIds = choiceWordIds.filter { it in ids })
+    is Exercise.SyllableListenChoose -> copy(choices = choices.filter { it.id in ids })
+    is Exercise.SyllableBuild -> copy(tilePool = tilePool.filter { it.lowercase() in ids })
+    is Exercise.WordBuildSyllables -> copy(tilePool = tilePool.filter { it.lowercase() in ids })
+    // Léo lit alors le mot avec l'enfant.
+    is Exercise.WordMatchPicture -> copy(choiceWordIds = choiceWordIds.filter { it in ids }, readAloud = true)
+    is Exercise.WordListenChoose -> copy(choiceWordIds = choiceWordIds.filter { it in ids })
+    is Exercise.SyllableCount -> copy(choices = choices.filter { it.toString() in ids })
+    is Exercise.RobotWord -> copy(choiceWordIds = choiceWordIds.filter { it in ids })
+    is Exercise.PickCard -> {
+        val kept = cards.indices.filter { it.toString() in ids }
+        copy(cards = kept.map(cards::get), right = kept.indexOf(right))
+    }
+    is Exercise.WordOddOneOut, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum, is Exercise.GiveObjects -> this
+}
 
 /** Retourne une copie d'un exercice avec un nouvel identifiant (utilisé pour les rappels différés). */
 fun Exercise.withId(newId: String): Exercise = when (this) {
