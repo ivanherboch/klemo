@@ -9,6 +9,7 @@ object StepGenerator {
      * [syllables] et [words] : les leçons que la séance fait pratiquer ; aucune syllabe et aucun mot ne vient d'ailleurs au premier tour.
      * [firstName] : en moyenne section, on commence par les lettres du prénom.
      * [skills] : ce que l'enfant réussit déjà, pour simplifier ou corser chaque jeu sans sortir de sa classe.
+     * [programme] : savoir-faire choisis par les parents pour le bouton « Jouer » ; vide, il suit le programme de la classe.
      */
     fun buildSession(
         step: Int,
@@ -22,23 +23,24 @@ object StepGenerator {
         level: SchoolLevel = SchoolLevel.CP,
         firstName: String = "",
         skills: SkillBook = SkillBook(),
+        programme: Set<Skill> = emptySet(),
     ): List<Exercise> {
         val safeStep = Progression.safeStep(step).coerceAtMost(level.maxStep)
         val letters = if (level == SchoolLevel.MOYENNE) (lettersOfName(firstName) + NURSERY_VOWELS).distinct() else Progression.stepOf(safeStep).graphemeIds
         val composer = SessionComposer(
-            level = level,
+            setup = GameSetup(level, rng, skills, firstName),
             step = safeStep,
             ordered = prioritizeGraphemes(letters, graphemeStates, nowMs),
             mastered = graphemeStates.values.filter { SpacedReview.isMastered(it) }.map { it.graphemeId }.toSet(),
             syllableLesson = syllables,
             wordLesson = words,
-            skills = skills,
-            rng = rng,
         )
-        return composer.compose(mode, exerciseCount(mode, sessionMinutes, level))
+        val count = exerciseCount(mode, sessionMinutes, level)
+        val chosen = level.skills.filter { it in programme }
+        return if (mode == SessionMode.GUIDED && chosen.isNotEmpty()) composer.programme(chosen, count) else composer.compose(mode, count)
     }
 
-    /** Une séance complète est plus courte en maternelle. */
+    /** Nombre de jeux, petites leçons non comprises. Une séance complète est plus courte en maternelle. */
     private fun exerciseCount(mode: SessionMode, sessionMinutes: Int, level: SchoolLevel): Int {
         val base = when {
             sessionMinutes <= 5 -> 5
@@ -70,6 +72,34 @@ object StepGenerator {
 /** Les voyelles, seules lettres dont la moyenne section fait aussi entendre le son. */
 private val NURSERY_VOWELS = listOf("a", "e", "i", "o", "u")
 
+/** Savoir-faire que Klémo propose d'emblée dans chaque classe ; les autres arrivent un par un, chacun avec sa petite leçon. */
+private val SchoolLevel.familiar: Set<Skill>
+    get() = setOf(
+        Skill.VOCABULARY, Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SOUND, Skill.LETTER, Skill.TRACE_LETTER, Skill.QUANTITY, Skill.GIVE, Skill.COMPARE,
+        Skill.SHAPE, Skill.PATTERN, Skill.LENGTH, Skill.TIME, Skill.PLACE, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
+    ) + when (this) {
+        SchoolLevel.MOYENNE -> emptySet()
+        SchoolLevel.GRANDE -> setOf(Skill.SYLLABLE, Skill.CALCULATE, Skill.NUMBER_LINE)
+        SchoolLevel.CP -> setOf(Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.WORD, Skill.WRITE_WORD, Skill.CALCULATE, Skill.NUMBER_LINE)
+    }
+
+private val NUMBERS = arrayOf(Domain.NUMBERS, Domain.SHAPES)
+private val WRITTEN = arrayOf(Domain.SOUNDS, Domain.READING)
+private val WORLD = arrayOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD)
+
+/** Programme des parents : au moins deux jeux par savoir-faire, sinon une seule réussite ne dirait rien. */
+private const val GAMES_PER_SKILL = 2
+
+/** Une comptine se redit une fois, pas huit. */
+private val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
+
+/** Les mêmes choses à tour de rôle, sans fin. */
+private class Turns<T>(private val items: List<T>) {
+    private var at = 0
+
+    fun next(): T = items[at++ % items.size]
+}
+
 /** Voyelles que l'on entend bien au début d'un mot connu : avion, île, olive, étoile. */
 private val VOWELS_AT_WORD_START = listOf("a", "i", "o", "é")
 
@@ -79,40 +109,52 @@ private val VOWELS_AT_WORD_START = listOf("a", "i", "o", "é")
  * [syllableLesson] et [wordLesson] : ce que l'enfant vient d'apprendre, ou revoit.
  */
 private class SessionComposer(
-    private val level: SchoolLevel,
+    private val setup: GameSetup,
     private val step: Int,
     private val ordered: List<String>,
     private val mastered: Set<String>,
     private val syllableLesson: Lesson,
     private val wordLesson: Lesson,
-    private val skills: SkillBook,
-    private val rng: Random,
 ) {
+    private val level = setup.level
+    private val skills = setup.skills
+    private val rng = setup.rng
     private val stepSyllables = StepContent.syllablesByStep[step].orEmpty()
 
-    /** Images à choisir : deux suffisent en moyenne section, trois ensuite, sauf si l'enfant bute ou est très à l'aise. */
-    private fun pictures(skill: Skill): Int = when (skills.difficulty(skill)) {
-        Difficulty.EASY -> 2
-        Difficulty.NORMAL -> if (level == SchoolLevel.MOYENNE) 2 else 3
-        Difficulty.HARD -> 3
-    }
+    private val speech = SpeechGames(setup)
+    private val sounds = SoundGames(setup)
+    private val letters = LetterGames(setup)
+    private val numbers = NumberGames(setup)
+    private val world = WorldGames(setup)
+    private val looks = Looks(setup)
+
+    /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
+    private val fewLetters = Turns(if (level == SchoolLevel.MOYENNE) ordered.take(1) + ordered.drop(1).shuffled(rng) else ordered)
+    private val tracedLetters = Turns(ordered)
+    private val vowels = setup.deck(VOWELS_AT_WORD_START)
+    private val syllablesInTurn = Turns(syllableLesson.syllables)
+    private val wordsInTurn = Turns(wordLesson.words)
+
+    /** Mots des jeux d'oreille pas encore utilisés dans cette séance. */
+    private val oralWords = OralWords.byCount.mapValues { (_, ids) -> setup.deck(ids) }
+
+    /** Savoir-faire déjà au programme de cette séance. */
+    private val used = mutableSetOf<Skill>()
+    private var reviewed = false
+    private var position = 0
+
+    private fun id() = "s${step}_${position++}"
 
     /** Lettres, syllabes ou mots écrits à choisir : deux au premier tour d'une leçon, ou si l'enfant bute. */
     private fun written(skill: Skill, gentle: Boolean = false): Int = if (gentle || skills.isEasy(skill)) 2 else 3
 
-    private val numbers = NumberGames(level, rng, skills)
-    private val world = WorldGames(level, rng, skills)
-
-    /** Mots des jeux d'oreille pas encore utilisés dans cette séance. */
-    private val oralWordsLeft = OralWords.byCount.mapValues { (_, ids) -> ids.shuffled(rng).toMutableList() }
-
     fun compose(mode: SessionMode, count: Int): List<Exercise> = when (mode) {
-        SessionMode.LETTERS -> if (level == SchoolLevel.MOYENNE) lettersOfMyName(count) else letters(count)
+        SessionMode.LETTERS -> letters(count)
         SessionMode.SYLLABLES -> syllables(count)
         SessionMode.WORDS -> words(count)
         SessionMode.EARS -> ears(count)
-        SessionMode.NUMBERS -> numbers.session(count) { "s${step}_n_$it" }
-        SessionMode.DISCOVER -> world.session(count) { "s${step}_d_$it" }
+        SessionMode.NUMBERS -> numbers(count)
+        SessionMode.DISCOVER -> world(count)
         SessionMode.GUIDED -> when (level) {
             SchoolLevel.MOYENNE -> guidedMoyenne(count)
             SchoolLevel.GRANDE -> guidedGrande(count)
@@ -120,102 +162,202 @@ private class SessionComposer(
         }
     }
 
-    // ---- Séances ----
+    // ---- Un jeu et une leçon pour chaque savoir-faire ----
 
-    private fun letters(count: Int): List<Exercise> = List(count) { i ->
-        val gid = ordered[i % ordered.size]
-        when (i % 3) {
-            0 -> listenToLetter("s${step}_l_listen_$i", gid)
-            1 -> matchLetterToPicture("s${step}_l_pic_$i", gid)
-            else -> traceLetter("s${step}_l_trace_$i", gid)
+    /** Aucun savoir-faire ne peut rester sans jeu : le compilateur le vérifie ici, et `Looks` fait de même pour les leçons. */
+    private fun game(skill: Skill): Exercise {
+        used += skill
+        return when (skill) {
+            Skill.VOCABULARY -> speech.name(id())
+            Skill.CATEGORY -> speech.category(id())
+            Skill.CLOSE_WORDS -> speech.closeWords(id())
+            Skill.EMOTIONS -> speech.emotion(id())
+            Skill.STORY -> speech.story(id())
+            Skill.COUNT_SYLLABLES -> countSyllables(oralWord(anyCount()))
+            Skill.JOIN_SYLLABLES -> robotWord()
+            Skill.FIRST_SYLLABLE -> sounds.firstSyllable(id())
+            Skill.CHANGE_SYLLABLES -> sounds.changeSyllable(id())
+            Skill.RHYME -> sounds.rhyme(id())
+            Skill.FIRST_SOUND -> firstSound()
+            Skill.HEAR_SOUND -> sounds.hearSound(id(), ordered)
+            Skill.FIRST_NAME -> letters.firstName(id())
+            Skill.LETTER -> listenToLetter(fewLetters.next())
+            Skill.LETTER_TWINS -> letters.twins(id(), ordered)
+            Skill.TRACE_LETTER -> traceLetter(tracedLetters.next())
+            Skill.SYLLABLE -> listenToSyllable(syllablesInTurn.next())
+            Skill.WRITE_SYLLABLE -> buildSyllable(syllablesInTurn.next())
+            Skill.WORD -> wordsInTurn.next().let { if (rng.nextBoolean()) matchWordToPicture(it) else findWrittenWord(it) }
+            Skill.WRITE_WORD -> buildWord(longWord())
+            Skill.QUANTITY -> numbers.quantity(id())
+            Skill.GIVE -> numbers.give(id())
+            Skill.SAME_QUANTITY -> numbers.sameQuantity(id())
+            Skill.COMPARE -> numbers.compare(id())
+            Skill.DIGIT -> numbers.digit(id())
+            Skill.TRACE_DIGIT -> numbers.traceDigit(id())
+            Skill.COUNTING -> numbers.counting(id())
+            Skill.ONE_MORE -> numbers.oneMore(id())
+            Skill.DECOMPOSE -> numbers.decompose(id())
+            Skill.CALCULATE -> numbers.calculate(id())
+            Skill.SHARE -> numbers.share(id())
+            Skill.NUMBER_LINE -> numbers.missingNumber(id())
+            Skill.RANK -> numbers.rank(id())
+            Skill.MOVE -> numbers.move(id())
+            Skill.SHAPE -> numbers.shape(id())
+            Skill.ASSEMBLY -> numbers.assembly(id())
+            Skill.PATTERN -> numbers.necklace(id())
+            Skill.LENGTH -> numbers.pencils(id())
+            Skill.SORT_SIZE -> numbers.sortedPencils(id())
+            Skill.WEIGHT -> numbers.weight(id())
+            Skill.TIME -> world.moment(id())
+            Skill.SEQUENCE -> world.sequence(id())
+            Skill.WEEK -> world.week(id())
+            Skill.MONTHS -> world.months(id())
+            Skill.PLACE -> world.place(id())
+            Skill.LEFT_RIGHT -> world.leftRight(id())
+            Skill.PATH -> world.path(id())
+            Skill.LANDSCAPE -> world.landscape(id())
+            Skill.PLANTS -> world.plant(id())
+            Skill.COLORS -> world.color(id())
+            Skill.ANIMALS, Skill.BODY, Skill.SENSES, Skill.HEALTH, Skill.THINGS, Skill.MATTER, Skill.SAFETY -> world.fact(id(), skill)
         }
     }
 
-    /** Moyenne section : reconnaître une lettre, la tracer, puis écouter une voyelle au début d'un mot. */
-    private fun lettersOfMyName(count: Int): List<Exercise> {
-        val letters = fewLetters()
-        val vowels = VOWELS_AT_WORD_START.shuffled(rng)
-        return List(count) { i ->
-            val turn = i / 3
-            when (i % 3) {
-                0 -> listenToLetter("s${step}_l_listen_$i", letters[turn % letters.size])
-                1 -> traceLetter("s${step}_l_trace_$i", letters[turn % letters.size])
-                else -> firstStepPicture("s${step}_l_pic_$i", vowels[turn % vowels.size])
-            }
-        }
+    /** Ce qui s'apprend sans pouvoir se tromper, avant le premier jeu. */
+    private fun lesson(skill: Skill): Exercise? = when (skill) {
+        Skill.SYLLABLE, Skill.WRITE_SYLLABLE -> Exercise.SyllableSlideBlend(id(), syllableLesson.syllables[0])
+        else -> looks.of(skill, id())
     }
 
-    /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
-    private fun fewLetters(): List<String> = ordered.take(1) + ordered.drop(1).shuffled(rng)
+    /** Le jeu, précédé de sa leçon pour un savoir-faire nouveau, ou pour celui qui a posé problème un autre jour : une reprise par séance, pas plus. */
+    private fun lessonAndGame(skill: Skill): List<Exercise> {
+        val explained = when {
+            skill in used -> false
+            !isMet(skill) -> true
+            else -> skills.awaitsReview(skill) && !reviewed.also { reviewed = true }
+        }
+        return listOfNotNull(if (explained) lesson(skill) else null, game(skill))
+    }
+
+    // ---- Ce que la séance fait travailler ----
+
+    private fun isMet(skill: Skill) = skill in level.familiar || skills.isKnown(skill)
+
+    private fun pool(vararg domains: Domain) = level.skills.filter { it.domain in domains }
+
+    /** Parmi ce que l'enfant a déjà rencontré : ce qui a posé problème un autre jour, sinon ce qui attend depuis le plus longtemps. */
+    private fun next(pool: List<Skill>): Skill {
+        val met = pool.filter { isMet(it) || it in used }.ifEmpty { pool }
+        val left = (met - used).ifEmpty { met }
+        return left.filter(skills::awaitsReview).ifEmpty { left.shuffled(rng).sortedBy(skills::lastPlayedAt).take(((left.size + 2) / 3).coerceAtMost(4)) }.random(rng)
+    }
+
+    private fun turn(vararg domains: Domain): List<Exercise> = lessonAndGame(next(pool(*domains)))
 
     /**
-     * Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on en réunit d'autres dites « en robot ».
-     * La grande section cherche aussi l'intrus : le mot qui ne commence pas comme les autres.
+     * Le moment de découverte, une seule fois par séance : ce qui a posé problème ailleurs passe d'abord, puis un savoir-faire nouveau
+     * de [pool], le premier de son domaine ; quand tout est connu, ce qui attend depuis le plus longtemps.
      */
+    private fun discovery(pool: List<Skill>): List<Exercise> {
+        val left = pool - used
+        val review = left.filter(skills::awaitsReview).randomOrNull(rng)
+        val fresh = left.filterNot(::isMet).groupBy { it.domain }.values.randomOrNull(rng)?.first()
+        return lessonAndGame(review ?: fresh ?: next(pool))
+    }
+
+    /**
+     * Programme choisi par les parents : deux ou trois jeux par savoir-faire, chacun précédé de sa leçon. S'ils sont nombreux,
+     * chaque séance en prend quelques-uns, à tour de rôle : ceux qui attendent depuis le plus longtemps.
+     */
+    fun programme(chosen: List<Skill>, count: Int): List<Exercise> {
+        val today = chosen.shuffled(rng).sortedWith(compareBy({ !skills.awaitsReview(it) }, skills::lastPlayedAt)).take((count / GAMES_PER_SKILL).coerceAtLeast(1))
+        return today.sorted().flatMapIndexed { index, skill ->
+            val games = count / today.size + if (index < count % today.size) 1 else 0
+            listOfNotNull(lesson(skill)) + List(if (skill in RECITED) minOf(games, GAMES_PER_SKILL) else games) { game(skill) }
+        }
+    }
+
+    // ---- Séances ----
+
+    /** Reconnaître une lettre, l'entendre, la tracer ; puis, à tour de rôle, le prénom et la même lettre dans une autre écriture. */
+    private fun letters(count: Int): List<Exercise> {
+        val games = List(count - 1) { i ->
+            val turn = i / 3
+            when (i % 3) {
+                0 -> game(Skill.LETTER)
+                1 -> if (level == SchoolLevel.MOYENNE) game(Skill.TRACE_LETTER) else matchLetterToPicture(ordered[turn % ordered.size])
+                else -> if (level == SchoolLevel.MOYENNE) firstVowel() else game(Skill.TRACE_LETTER)
+            }
+        }
+        return games.take(3) + discovery(listOf(Skill.FIRST_NAME, Skill.LETTER_TWINS)) + games.drop(3)
+    }
+
+    /** Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on joue avec les sons. */
     private fun ears(count: Int): List<Exercise> {
-        fun id(position: Int) = "s${step}_e_$position"
-        val first = oralWord(2)
-        val second = oralWord(anyCount())
-        return listOf(
-            Exercise.SyllableDrum(id(0), first),
-            countSyllables(id(1), first),
-            robotWord(id(2)),
-            if (level == SchoolLevel.GRANDE) oddOneOut(id(3), preferredGid = null) else Exercise.SyllableDrum(id(3), second),
-            countSyllables(id(4), second),
-            robotWord(id(5)),
-            if (level == SchoolLevel.GRANDE) oddOneOut(id(6), preferredGid = null) else Exercise.SyllableDrum(id(6), oralWord(anyCount())),
-        ).take(count)
+        return tapAndCount(oralWord(2)) + discovery(pool(Domain.SOUNDS)) + List(count - 3) { turn(Domain.SOUNDS) }.flatten()
     }
 
-    /** Séance de moyenne section : une lettre de son prénom, l'oreille, les nombres et le monde. Rien à lire. */
+    /** Une séance de nombres commence par une collection à construire, où l'on ne peut pas se tromper ; nombres et formes alternent ensuite. */
+    private fun numbers(count: Int): List<Exercise> {
+        val first = game(if (level.isNursery) Skill.GIVE else Skill.QUANTITY)
+        val turns = Turns(listOf(Domain.SHAPES, Domain.NUMBERS))
+        return listOf(first) + turn(turns.next()) + discovery(pool(*NUMBERS)) + List(count - 3) { turn(turns.next()) }.flatten()
+    }
+
+    private fun world(count: Int): List<Exercise> {
+        val turns = Turns(WORLD.toList())
+        return List(2) { turn(turns.next()) }.flatten() + discovery(pool(*WORLD)) + List(count - 3) { turn(turns.next()) }.flatten()
+    }
+
+    private fun tapAndCount(wordId: String): List<Exercise> {
+        used += Skill.COUNT_SYLLABLES
+        return listOf(Exercise.SyllableDrum(id(), wordId), countSyllables(wordId))
+    }
+
+    /** Séance de moyenne section : une lettre de son prénom, l'oreille, les nombres, une découverte et le monde. Rien à lire. */
     private fun guidedMoyenne(count: Int): List<Exercise> {
-        val letter = fewLetters().first()
-        val word = oralWord(2)
-        fun id(position: Int) = "s${step}_m_$position"
-        return listOf(
-            listenToLetter(id(0), letter),
-            traceLetter(id(1), letter),
-            Exercise.SyllableDrum(id(2), word),
-            countSyllables(id(3), word),
-            numbers.number(id(4)),
-            world.any(id(5)),
-            if (skills.revisit(Skill.FIRST_SOUND)) firstStepPicture(id(6), VOWELS_AT_WORD_START.random(rng)) else robotWord(id(6)),
-            numbers.figure(id(7)),
-            firstStepPicture(id(8), VOWELS_AT_WORD_START.random(rng)),
-            world.any(id(9)),
-        ).take(count)
+        val letter = fewLetters.next()
+        used += setOf(Skill.LETTER, Skill.TRACE_LETTER)
+        val ear = tapAndCount(oralWord(2))
+        val number = turn(*NUMBERS)
+        val around = turn(*WORLD)
+        val more = listOf(
+            { turn(Domain.SHAPES) },
+            { listOf(firstVowel()) },
+            { turn(*WORLD) },
+        ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
+        val trace = if (count > 6) listOf(traceLetter(letter)) else emptyList()
+        return listOf(listenToLetter(letter)) + trace + ear + number + discovery(level.skills) + around + more
     }
 
-    /** Séance de grande section : une lettre et son son, l'oreille, les nombres, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
+    /** Séance de grande section : une lettre et son son, l'oreille, les nombres, une découverte, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
     private fun guidedGrande(count: Int): List<Exercise> {
-        val g0 = ordered[0]
-        val s0 = syllableLesson.syllables[0]
-        val word = oralWord(anyCount())
-        fun id(position: Int) = "s${step}_g_$position"
-        return listOf(
-            listenToLetter(id(0), g0),
-            matchLetterToPicture(id(1), g0),
-            Exercise.SyllableDrum(id(2), word),
-            if (skills.revisit(Skill.JOIN_SYLLABLES)) robotWord(id(3)) else countSyllables(id(3), word),
-            numbers.number(id(4)),
-            world.any(id(5)),
-            Exercise.SyllableSlideBlend(id(6), s0),
-            listenToSyllable(id(7), s0),
-            numbers.figure(id(8)),
-            traceLetter(id(9), g0),
-        ).take(count)
+        val letter = ordered[0]
+        val syllable = syllableLesson.syllables[0]
+        used += Skill.LETTER
+        val ear = tapAndCount(oralWord(anyCount()))
+        val number = turn(*NUMBERS)
+        val around = turn(*WORLD)
+        val sound = if (count > 6) listOf(matchLetterToPicture(letter)) else emptyList()
+        if (count > 6) used += Skill.FIRST_SOUND
+        if (count > 8) used += Skill.SYLLABLE
+        val found = discovery(level.skills)
+        val more = listOf(
+            { if (found.any { it is Exercise.SyllableSlideBlend }) turn(Domain.SHAPES) else listOf(Exercise.SyllableSlideBlend(id(), syllable)) },
+            { listOf(listenToSyllable(syllable)) },
+            { turn(Domain.SHAPES) },
+        ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
+        return listOf(listenToLetter(letter)) + sound + ear + number + found + around + more
     }
 
     /** Premier tour : on fabrique chaque syllabe en la glissant, puis on la reconnaît. Ensuite, on la reconnaît et on l'écrit. */
     private fun syllables(count: Int): List<Exercise> {
         val learned = syllableLesson.syllables
-        fun id(position: Int) = "s${step}_s_$position"
         if (!syllableLesson.isGentle) {
             // Avec deux syllabes, on inverse les jeux à chaque passage pour que chacune ait les deux.
             return List(count) { i ->
                 val turn = if (learned.size % 2 == 0) i + i / learned.size else i
                 val syllable = learned[i % learned.size]
-                if (turn % 2 == 0) listenToSyllable(id(i), syllable) else buildSyllable(id(i), syllable)
+                if (turn % 2 == 0) listenToSyllable(syllable) else buildSyllable(syllable)
             }
         }
         val slides = (count - learned.size).coerceIn(0, learned.size)
@@ -226,9 +368,7 @@ private class SessionComposer(
             }
             while (size < count) add(learned[size % learned.size] to false)
         }
-        return games.take(count).mapIndexed { i, (syllable, slide) ->
-            if (slide) Exercise.SyllableSlideBlend(id(i), syllable) else listenToSyllable(id(i), syllable)
-        }
+        return games.take(count).map { (syllable, slide) -> if (slide) Exercise.SyllableSlideBlend(id(), syllable) else listenToSyllable(syllable) }
     }
 
     /**
@@ -238,22 +378,28 @@ private class SessionComposer(
     private fun words(count: Int): List<Exercise> {
         val learned = wordLesson.words
         fun word(position: Int) = learned[position % learned.size]
-        fun id(position: Int) = "s${step}_w_$position"
         if (!wordLesson.isGentle) {
             return List(count) { i ->
                 when (i) {
-                    0, 3 -> matchWordToPicture(id(i), word(i / 3))
-                    1, 5 -> findWrittenWord(id(i), word(i / 2 + 1))
-                    2, 6 -> buildWord(id(i), if (i == 2) word(2) else word(0))
-                    else -> oddOneOut(id(i), preferredGid = null)
+                    0, 3 -> matchWordToPicture(word(i / 3))
+                    1, 5 -> findWrittenWord(word(i / 2 + 1))
+                    2, 6 -> buildWord(if (i == 2) word(2) else word(0))
+                    else -> oddOneOut(preferredGid = null)
                 }
             }
         }
         val games = List(count - 1) { i ->
-            if (i / learned.size % 2 == 0) matchWordToPicture(id(i), word(i)) else findWrittenWord(id(i), word(i))
+            if (i / learned.size % 2 == 0) matchWordToPicture(word(i)) else findWrittenWord(word(i))
         }
-        val last = learned.firstOrNull { it.syllables.size in 2..3 && it.syllables.distinct().size == it.syllables.size } ?: word(0)
-        return games + buildWord(id(count - 1), last)
+        return games + buildWord(learned.firstOrNull(::isBuildable) ?: word(0))
+    }
+
+    /** Un mot à remettre en ordre : deux ou trois syllabes, toutes différentes. */
+    private fun isBuildable(word: WordEntry) = word.syllables.size in 2..3 && word.syllables.distinct().size == word.syllables.size
+
+    private fun longWord(): WordEntry {
+        val learned = wordLesson.words.filter(::isBuildable).ifEmpty { Lessons.roundOf(wordLesson).flatMap { it.words }.filter(::isBuildable) }
+        return learned.ifEmpty { wordLesson.words }.random(rng)
     }
 
     /** Séance complète : lettre, son, tracé, puis syllabes et mots tirés des leçons, avec un jeu de nombres et un jeu du monde pour souffler. */
@@ -264,32 +410,35 @@ private class SessionComposer(
         val star = if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null
         val w0 = star ?: wordLesson.words[0]
         val w1 = wordLesson.words.first { it.id != w0.id }
-        fun id(position: Int) = "s${step}_g_$position"
+        used += setOf(Skill.LETTER, Skill.FIRST_SOUND, Skill.TRACE_LETTER, Skill.SYLLABLE, Skill.WORD)
+        // Une seule nouveauté par séance : un jour les sons et les lettres, un jour les nombres, un jour le monde.
+        val days = listOf(WRITTEN, NUMBERS, WORLD)
+        val news = days.filter { pool(*it).any(skills::awaitsReview) }.ifEmpty { days.filterNot { pool(*it).all(::isMet) } }.ifEmpty { days }.random(rng)
         return listOf(
-            listenToLetter(id(0), g0),
-            matchLetterToPicture(id(1), g0),
-            traceLetter(id(2), g0),
-            Exercise.SyllableSlideBlend(id(3), s0),
-            listenToSyllable(id(4), s0),
-            numbers.number(id(5)),
-            matchWordToPicture(id(6), w0),
-            findWrittenWord(id(7), w0),
-            world.any(id(8)),
-            if (wordLesson.isGentle) Exercise.SyllableSlideBlend(id(9), s1) else oddOneOut(id(9), preferredGid = g0),
-            if (syllableLesson.isGentle) listenToSyllable(id(10), s1) else buildSyllable(id(10), s1),
-            matchWordToPicture(id(11), w1),
-        ).take(count)
+            { listOf(listenToLetter(g0)) },
+            { if (news === WRITTEN) discovery(pool(*WRITTEN)) else listOf(matchLetterToPicture(g0)) },
+            { listOf(traceLetter(g0)) },
+            { listOf(Exercise.SyllableSlideBlend(id(), s0)) },
+            { listOf(listenToSyllable(s0)) },
+            { if (news === NUMBERS) discovery(pool(*NUMBERS)) else turn(*NUMBERS) },
+            { listOf(matchWordToPicture(w0)) },
+            { if (news === WORLD) discovery(pool(*WORLD)) else turn(*WORLD) },
+            { listOf(findWrittenWord(w0)) },
+            { listOf(if (wordLesson.isGentle) Exercise.SyllableSlideBlend(id(), s1) else oddOneOut(preferredGid = g0)) },
+            { listOf(if (syllableLesson.isGentle) listenToSyllable(s1) else buildSyllable(s1)) },
+            { listOf(matchWordToPicture(w1)) },
+        ).take(count).flatMap { it() }
     }
 
     // ---- Lettres ----
 
-    private fun listenToLetter(id: String, gid: String, knownKeys: Set<String> = mastered): Exercise {
+    private fun listenToLetter(gid: String, knownKeys: Set<String> = mastered): Exercise {
         // Le « h » ne s'entend pas : on propose à la place le premier son audible de l'étape.
         // En moyenne section, on ne cherche que son nom : le H de « Hugo » se demande comme les autres.
         val audible = if (gid == Progression.SILENT_H && level != SchoolLevel.MOYENNE) {
             Progression.stepOf(step).graphemeIds.firstOrNull { it != Progression.SILENT_H } ?: "a"
         } else gid
-        return Exercise.LetterListenChoose(id, audible, letterChoices(audible, knownKeys))
+        return Exercise.LetterListenChoose(id(), audible, letterChoices(audible, knownKeys))
     }
 
     /**
@@ -323,33 +472,33 @@ private class SessionComposer(
         return CONFUSABLE_PAIRS.any { (x, y) -> (x == a && y == b) || (x == b && y == a) }
     }
 
-    private fun matchLetterToPicture(id: String, gid: String): Exercise = when {
+    private fun matchLetterToPicture(gid: String): Exercise = when {
         gid == Progression.SILENT_H ->
-            Exercise.WordMatchPicture(id, "herbe", listOf("herbe", "lapin", "pomme").shuffled(rng))
-        step == 1 -> firstStepPicture(id, gid)
-        else -> laterStepPicture(id, gid) ?: listenToLetter(id, gid, knownKeys = emptySet())
+            Exercise.WordMatchPicture(id(), "herbe", listOf("herbe", "lapin", "pomme").shuffled(rng))
+        step == 1 -> firstStepPicture(gid)
+        else -> laterStepPicture(gid) ?: listenToLetter(gid, knownKeys = emptySet())
     }
 
     /** Étape 1 : associations choisies à la main parmi les mots les plus familiers. */
-    private fun firstStepPicture(id: String, gid: String): Exercise {
+    private fun firstStepPicture(gid: String): Exercise {
         if (gid == "u") {
             val correct = Step1Content.containsSoundWords.getValue("u").random(rng)
             val distractors = Step1Content.noUSoundDistractors
                 .filter { !Step1Content.wordContainsGrapheme(it, "u") }
                 .shuffled(rng)
                 .take(if (skills.isEasy(Skill.FIRST_SOUND)) 1 else 2)
-            return pictureMatch(id, gid, isInitial = false, correct, distractors)
+            return pictureMatch(gid, isInitial = false, correct, distractors)
         }
         val candidates = Step1Content.initialSoundWords[gid] ?: Step1Content.initialSoundWords.getValue("l")
-        val (correct, reference) = targetAndReference(gid, candidates) ?: return listenToLetter(id, gid)
+        val (correct, reference) = targetAndReference(gid, candidates) ?: return listenToLetter(gid)
         val distractors = Step1Content.initialSoundWords
             .filterKeys { it != gid }
             .values.flatten()
             .distinct()
             .filter { it != correct && Step1Content.wordInitialSound(it) != gid && it in WordCatalog.byId }
             .shuffled(rng)
-            .take(pictures(Skill.FIRST_SOUND) - 1)
-        return pictureMatch(id, gid, isInitial = true, correct, distractors, reference)
+            .take(setup.cards(Skill.FIRST_SOUND) - 1)
+        return pictureMatch(gid, isInitial = true, correct, distractors, reference)
     }
 
     /**
@@ -367,9 +516,9 @@ private class SessionComposer(
      * Étapes 2 à 6 : un mot qui commence par ce graphème, sinon un mot où s'entend cette voyelle.
      * Une consonne cachée au milieu d'un mot ne se demande pas : il faudrait la prononcer seule.
      */
-    private fun laterStepPicture(id: String, gid: String): Exercise? {
+    private fun laterStepPicture(gid: String): Exercise? {
         val targetSound = Progression.graphemeById[gid]?.soundId ?: return null
-        val traps = pictures(Skill.FIRST_SOUND) - 1
+        val traps = setup.cards(Skill.FIRST_SOUND) - 1
         fun others(correct: String, isDistinct: (WordEntry) -> Boolean): List<String> =
             WordCatalog.all.filter { it.id != correct && isDistinct(it) }.shuffled(rng).take(traps).map { it.id }
 
@@ -377,63 +526,60 @@ private class SessionComposer(
         if (startingWith.isNotEmpty()) {
             val (correct, reference) = targetAndReference(gid, startingWith.map { it.id }) ?: return null
             val distractors = others(correct) { StepContent.wordInitialSoundId(it.id) != targetSound }
-            return pictureMatch(id, gid, isInitial = true, correct, distractors, reference)
+            return pictureMatch(gid, isInitial = true, correct, distractors, reference)
         }
         if (Progression.graphemeById.getValue(gid).isConsonant) return null
         val containing = WordCatalog.all.filter { w -> gid in w.graphemes }
         if (containing.isEmpty()) return null
         val correct = containing.random(rng).id
         val distractors = others(correct) { targetSound !in StepContent.wordSoundIds(it.id) }
-        return if (distractors.size == traps) pictureMatch(id, gid, isInitial = false, correct, distractors) else null
+        return if (distractors.size == traps) pictureMatch(gid, isInitial = false, correct, distractors) else null
     }
 
-    private fun pictureMatch(id: String, gid: String, isInitial: Boolean, correct: String, distractors: List<String>, reference: String? = null) =
-        Exercise.LetterPictureMatch(id, gid, isInitial, correct, (listOf(correct) + distractors).shuffled(rng), reference)
+    private fun pictureMatch(gid: String, isInitial: Boolean, correct: String, distractors: List<String>, reference: String? = null) =
+        Exercise.LetterPictureMatch(id(), gid, isInitial, correct, (listOf(correct) + distractors).shuffled(rng), reference)
 
-    private fun traceLetter(id: String, gid: String): Exercise =
-        if (LetterStrokes.isTraceable(gid)) Exercise.LetterTrace(id, gid) else listenToLetter(id, gid)
+    private fun traceLetter(gid: String): Exercise =
+        if (LetterStrokes.isTraceable(gid)) Exercise.LetterTrace(id(), gid) else listenToLetter(gid)
 
     // ---- Oreille ----
 
     private fun anyCount(): Int = OralWords.byCount.keys.random(rng)
 
     /** Un mot de [count] syllabes, encore jamais entendu dans la séance. */
-    private fun oralWord(count: Int): String {
-        val left = oralWordsLeft.getValue(count)
-        return if (left.isEmpty()) OralWords.byCount.getValue(count).random(rng) else left.removeAt(0)
-    }
+    private fun oralWord(count: Int): String = oralWords.getValue(count).next()
 
-    private fun countSyllables(id: String, wordId: String): Exercise {
+    private fun countSyllables(wordId: String): Exercise {
         val right = OralWords.count(wordId)
         val easy = skills.isEasy(Skill.COUNT_SYLLABLES)
         // Simplifié : le nombre le plus éloigné, une syllabe contre trois.
         val others = (OralWords.byCount.keys - right).shuffled(rng).sortedByDescending { if (easy) abs(it - right) else 0 }
-            .take(pictures(Skill.COUNT_SYLLABLES) - 1)
-        return Exercise.SyllableCount(id, wordId, (others + right).sorted())
+            .take(setup.cards(Skill.COUNT_SYLLABLES) - 1)
+        return Exercise.SyllableCount(id(), wordId, (others + right).sorted())
     }
 
     /** Deux ou trois syllabes à réunir (deux si l'enfant bute) ; aucune autre image ne commence par la même. */
-    private fun robotWord(id: String): Exercise {
+    private fun robotWord(): Exercise {
         val wordId = oralWord(if (skills.isEasy(Skill.JOIN_SYLLABLES)) 2 else (2..OralWords.maxCount).random(rng))
         fun start(of: String) = OralWords.syllables(of).first()
-        val others = OralWords.all.filter { start(it) != start(wordId) }.shuffled(rng).take(pictures(Skill.JOIN_SYLLABLES) - 1)
-        return Exercise.RobotWord(id, wordId, (others + wordId).shuffled(rng))
+        val others = OralWords.all.filter { start(it) != start(wordId) }.shuffled(rng).take(setup.cards(Skill.JOIN_SYLLABLES) - 1)
+        return Exercise.RobotWord(id(), wordId, (others + wordId).shuffled(rng))
     }
 
     // ---- Syllabes ----
 
     /** Deux syllabes de la leçon au premier tour, trois ensuite si l'enfant ne bute pas ; jamais deux qui s'entendent pareil. */
-    private fun listenToSyllable(id: String, target: SyllableOption): Exercise {
+    private fun listenToSyllable(target: SyllableOption): Exercise {
         val total = written(Skill.SYLLABLE, syllableLesson.isGentle)
         val kept = mutableListOf(target)
         for (candidate in syllableLesson.syllables.shuffled(rng) + stepSyllables.shuffled(rng)) {
             if (kept.size >= total) break
             if (kept.none { it.spoken.equals(candidate.spoken, ignoreCase = true) || it.written == candidate.written }) kept += candidate
         }
-        return Exercise.SyllableListenChoose(id, target, kept.shuffled(rng))
+        return Exercise.SyllableListenChoose(id(), target, kept.shuffled(rng))
     }
 
-    private fun buildSyllable(id: String, target: SyllableOption): Exercise {
+    private fun buildSyllable(target: SyllableOption): Exercise {
         val consonant = Progression.displayToken(target.consonantId)
         val vowel = Progression.displayToken(target.vowelId)
         val extraConsonant = stepSyllables.map { Progression.displayToken(it.consonantId) }
@@ -446,21 +592,21 @@ private class SessionComposer(
             .distinct()
             .randomOrNull(rng)
             ?: Step1Content.vowels.first { it != vowel }
-        val traps = if (skills.isEasy(Skill.SYLLABLE)) listOf(extraConsonant) else listOf(extraConsonant, extraVowel)
-        return Exercise.SyllableBuild(id, target, (listOf(consonant, vowel) + traps).distinct().shuffled(rng))
+        val traps = if (skills.isEasy(Skill.WRITE_SYLLABLE)) listOf(extraConsonant) else listOf(extraConsonant, extraVowel)
+        return Exercise.SyllableBuild(id(), target, (listOf(consonant, vowel) + traps).distinct().shuffled(rng))
     }
 
     // ---- Mots ----
 
     /** Léo lit avec l'enfant au premier tour, et plus tard encore s'il bute ou si le mot contient des sons d'une étape à venir. */
-    private fun matchWordToPicture(id: String, word: WordEntry): Exercise = Exercise.WordMatchPicture(
-        id = id,
+    private fun matchWordToPicture(word: WordEntry): Exercise = Exercise.WordMatchPicture(
+        id = id(),
         wordId = word.id,
         choiceWordIds = wordChoices(word),
         readAloud = wordLesson.isGentle || skills.isEasy(Skill.WORD) || !WordCatalog.isDecodableAt(word, step),
     )
 
-    private fun findWrittenWord(id: String, word: WordEntry): Exercise = Exercise.WordListenChoose(id, word.id, wordChoices(word))
+    private fun findWrittenWord(word: WordEntry): Exercise = Exercise.WordListenChoose(id(), word.id, wordChoices(word))
 
     /** Deux mots de la leçon au premier tour, trois ensuite si l'enfant ne bute pas ; tous commencent par une lettre différente. */
     private fun wordChoices(target: WordEntry): List<String> {
@@ -474,20 +620,33 @@ private class SessionComposer(
     }
 
     /** Au premier tour, ou si l'enfant bute, seulement les syllabes du mot, à remettre dans l'ordre. */
-    private fun buildWord(id: String, word: WordEntry): Exercise {
+    private fun buildWord(word: WordEntry): Exercise {
         val needed = word.syllables.map { it.lowercase() }
-        if (needed.size == 1) return findWrittenWord(id, word)
-        val traps = if (wordLesson.isGentle || skills.isEasy(Skill.WORD)) 0 else (4 - needed.size).coerceAtLeast(1)
+        if (needed.size == 1) return findWrittenWord(word)
+        val traps = if (wordLesson.isGentle || skills.isEasy(Skill.WRITE_WORD)) 0 else (4 - needed.size).coerceAtLeast(1)
         val distractors = StepContent.syllableDistractorsForStep(step).filter { it !in needed }.shuffled(rng).take(traps)
-        return Exercise.WordBuildSyllables(id, word.id, (needed + distractors).shuffled(rng))
+        return Exercise.WordBuildSyllables(id(), word.id, (needed + distractors).shuffled(rng))
+    }
+
+    /** Une image qui commence par une voyelle, la première chose que l'on entend. */
+    private fun firstVowel(): Exercise {
+        used += Skill.FIRST_SOUND
+        return firstStepPicture(vowels.next())
+    }
+
+    /** Une voyelle en moyenne section ; ensuite, une image qui commence comme une autre, ou l'intrus. */
+    private fun firstSound(): Exercise = when {
+        level == SchoolLevel.MOYENNE -> firstVowel()
+        rng.nextBoolean() -> oddOneOut(preferredGid = null)
+        else -> ordered.shuffled(rng).firstNotNullOfOrNull { gid -> (matchLetterToPicture(gid) as? Exercise.LetterPictureMatch)?.takeIf { it.isInitial } } ?: firstVowel()
     }
 
     /**
      * 2 mots semblables + 1 intrus : trois images, c'est ce qu'un enfant de 4–5 ans garde en mémoire.
      * Celui qui bute cherche d'abord, entre deux images, celle qui commence par une voyelle.
      */
-    private fun oddOneOut(id: String, preferredGid: String?): Exercise {
-        if (skills.isEasy(Skill.FIRST_SOUND)) return firstStepPicture(id, VOWELS_AT_WORD_START.random(rng))
+    private fun oddOneOut(preferredGid: String?): Exercise {
+        if (skills.isEasy(Skill.FIRST_SOUND)) return firstVowel()
         val pools = StepContent.oddOneOutPools
         val soundId = sharedSound(preferredGid, pools.keys)
         val same = pools.getValue(soundId).shuffled(rng).take(2)
@@ -499,7 +658,7 @@ private class SessionComposer(
             .random(rng)
         val spellings = Progression.graphemes.filter { it.soundId == soundId }
         val shared = spellings.firstOrNull { it.step <= step } ?: spellings.first()
-        return Exercise.WordOddOneOut(id, shared.id, odd, (same + odd).shuffled(rng))
+        return Exercise.WordOddOneOut(id(), shared.id, odd, (same + odd).shuffled(rng))
     }
 
     /** Son commun aux mots semblables : le son travaillé s'il a assez d'images, sinon un son de l'étape. */

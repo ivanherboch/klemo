@@ -76,7 +76,7 @@ class ExerciseActions(
     val onChoiceSelected: (String) -> Unit = {},
     val onTileTapped: (String) -> Unit = {},
     val onRemoveSlot: (Int) -> Unit = {},
-    /** Coup de tambour, ou objet donné à Léo. */
+    /** Coup de tambour, objet donné à Léo ou wagon ajouté au train. */
     val onNextTap: () -> Unit = {},
     val onPlayAnswer: (String) -> Unit = {},
     val onInteractiveCompleted: () -> Unit = {},
@@ -171,12 +171,13 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                 }
             }
 
-            // Bouton « Suivant » uniquement quand la réponse est révélée après 3 essais
-            // (la séance continue de toute façon toute seule une fois la voix terminée).
-            if (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER) {
+            // Bouton « Suivant » uniquement après une petite leçon, que l'enfant quitte quand il veut, et quand la réponse est
+            // révélée après 3 essais (la séance continue alors de toute façon toute seule une fois la voix terminée).
+            val looking = exercise is Exercise.Look
+            if (looking || (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER)) {
                 KlemoPillButton(
                     color = KlemoGreen,
-                    onClick = actions.onNextExercise,
+                    onClick = if (looking) actions.onInteractiveCompleted else actions.onNextExercise,
                     enabled = !state.listening,
                     modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                     height = adaptive(phone = 72.dp, tablet = 82.dp),
@@ -312,12 +313,24 @@ private fun ExerciseBody(
         is Exercise.LetterPictureMatch -> PictureChoices(ex.choiceWordIds, ex.correctWordId)
         is Exercise.WordOddOneOut -> PictureChoices(ex.choiceWordIds, ex.oddWordId)
         is Exercise.LetterTrace -> TraceLayout(
-            ex = ex,
+            sign = ex.graphemeId,
+            name = "la lettre ${Progression.graphemeById[ex.graphemeId]?.display ?: ex.graphemeId}",
             mood = mood,
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
             onStrokeCompleted = { actions.onPlayLetterName(ex.graphemeId) },
+            onLetterCompleted = actions.onInteractiveCompleted,
+            modifier = modifier,
+        )
+        is Exercise.DigitTrace -> TraceLayout(
+            sign = ex.digit.toString(),
+            name = "le chiffre ${ex.digit}",
+            mood = mood,
+            completed = solved,
+            style = style,
+            onLeoClick = actions.onRepeat,
+            onStrokeCompleted = {},
             onLetterCompleted = actions.onInteractiveCompleted,
             modifier = modifier,
         )
@@ -392,7 +405,9 @@ private fun ExerciseBody(
             modifier = modifier,
         )
         is Exercise.RobotWord -> PictureChoices(ex.choiceWordIds, ex.wordId)
-        is Exercise.PickCard -> PickCardLayout(ex, mood, session, actions.onRepeat, actions.onChoiceSelected, modifier)
+        is Exercise.PickCard -> PickCardLayout(ex, mood, session, state.highlightedWordId, actions.onRepeat, actions.onChoiceSelected, modifier)
+        is Exercise.Look -> LookLayout(ex, mood, state.highlightedWordId, actions.onRepeat, actions.onPlayAnswer, modifier)
+        is Exercise.Recite -> ReciteLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onNextTap, modifier)
         is Exercise.GiveObjects -> GiveLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onNextTap, modifier)
     }
 }

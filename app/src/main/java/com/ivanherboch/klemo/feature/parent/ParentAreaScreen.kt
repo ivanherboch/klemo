@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
@@ -56,6 +57,9 @@ class ParentAreaActions(
     val onDeleteProfile: (ChildProfile) -> Unit = {},
     val onSetSchoolLevel: (SchoolLevel) -> Unit = {},
     val onSetUnlockedStep: (Int) -> Unit = {},
+    val onSetProgrammeActive: (Boolean) -> Unit = {},
+    /** Leçons ajoutées au programme de l'enfant, ou enlevées. */
+    val onChooseLessons: (Collection<Skill>, Boolean) -> Unit = { _, _ -> },
     val onSetLetterStyle: (LetterStyle) -> Unit = {},
     val onSetSpeechRate: (Float) -> Unit = {},
     val onSetSessionMinutes: (Int) -> Unit = {},
@@ -74,7 +78,7 @@ class ParentAreaActions(
 private data class ProfileEdit(val profile: ChildProfile?)
 
 /**
- * Espace parents (vouvoiement, calme, accessible) : profils, classe de l'enfant, progression en mots simples, réglages d'écriture et de voix, sauvegarde hors-ligne,
+ * Espace parents (vouvoiement, calme, accessible) : profils, classe de l'enfant, progression en mots simples, choix des leçons, réglages d'écriture et de voix, sauvegarde hors-ligne,
  * mise à jour manuelle et licences.
  */
 @Composable
@@ -102,6 +106,8 @@ fun ParentAreaScreen(
             onDeleteProfile = { deleteCandidate = it },
             onSetSchoolLevel = vm::setSchoolLevel,
             onSetUnlockedStep = vm::setUnlockedStep,
+            onSetProgrammeActive = vm::setProgrammeActive,
+            onChooseLessons = vm::chooseLessons,
             onSetLetterStyle = vm::setLetterStyle,
             onSetSpeechRate = vm::setSpeechRate,
             onSetSessionMinutes = vm::setSessionMinutes,
@@ -176,6 +182,7 @@ fun ParentAreaContent(state: ParentAreaState, actions: ParentAreaActions) {
             }
             ProfilesCard(state, actions)
             ProgressCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
+            ProgrammeCard(state, actions.onSetProgrammeActive, actions.onChooseLessons)
             LetterStyleCard(state.settings.letterStyle, actions.onSetLetterStyle)
             VoiceAndSessionCard(state, actions)
             PlayTogetherCard(state.settings.levelOf(state.activeProfile))

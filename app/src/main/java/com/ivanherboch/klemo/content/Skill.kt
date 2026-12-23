@@ -1,28 +1,85 @@
 package com.ivanherboch.klemo.content
 
-import kotlin.random.Random
+/** Grands domaines du programme de maternelle, dans l'ordre où les parents les lisent. */
+enum class Domain(val label: String) {
+    SPEECH("Parler et comprendre"),
+    SOUNDS("Entendre les sons des mots"),
+    READING("Lettres, lire et écrire"),
+    NUMBERS("Les nombres"),
+    SHAPES("Formes, tailles et motifs"),
+    SPACE_TIME("Le temps et l'espace"),
+    WORLD("Découvrir le monde"),
+}
 
-/** Un savoir-faire travaillé par un ou plusieurs jeux. [label] : pour les parents ; [id] : enregistré, ne jamais le changer. */
-enum class Skill(val id: String, val label: String) {
-    LETTER("letter", "Reconnaître une lettre"),
-    FIRST_SOUND("first_sound", "Entendre le début d'un mot"),
-    COUNT_SYLLABLES("count_syllables", "Compter les syllabes"),
-    JOIN_SYLLABLES("join_syllables", "Réunir des syllabes"),
-    SYLLABLE("syllable", "Reconnaître une syllabe écrite"),
-    WORD("word", "Reconnaître un mot écrit"),
-    QUANTITY("quantity", "Reconnaître une quantité"),
-    COMPARE("compare", "Comparer deux quantités"),
-    CALCULATE("calculate", "Ajouter et enlever"),
-    NUMBER_LINE("number_line", "Suivre la suite des nombres"),
-    SHAPE("shape", "Reconnaître une forme"),
-    PATTERN("pattern", "Continuer un collier"),
-    LENGTH("length", "Comparer des longueurs"),
-    VOCABULARY("vocabulary", "Associer un mot à son image"),
-    ANIMALS("animals", "Connaître les animaux"),
-    BODY("body", "Connaître le corps et la famille"),
-    THINGS("things", "Savoir à quoi servent les objets"),
-    PLACE("place", "Se repérer : sur, sous, à côté"),
-    TIME("time", "Le jour, la nuit et les saisons"),
+/**
+ * Un savoir-faire du programme, avec sa petite leçon et ses jeux. Les attendus de chaque classe sont dans `docs/audit-pedagogique.md`.
+ * [id] : enregistré, ne jamais le changer. [label] : pour les parents. [from] : première classe où il se travaille.
+ * [isGesture] : on trace, on récite ou on donne sans pouvoir se tromper ; Klémo ne dit donc jamais qu'il est acquis.
+ */
+enum class Skill(val id: String, val label: String, val domain: Domain, val from: SchoolLevel = SchoolLevel.MOYENNE, val isGesture: Boolean = false) {
+    VOCABULARY("vocabulary", "Associer un mot à son image", Domain.SPEECH),
+    CATEGORY("category", "Ranger les mots par famille", Domain.SPEECH),
+    CLOSE_WORDS("close_words", "Distinguer deux mots proches", Domain.SPEECH),
+    EMOTIONS("emotions", "Reconnaître les émotions", Domain.SPEECH),
+    STORY("story", "Comprendre une petite histoire", Domain.SPEECH),
+
+    COUNT_SYLLABLES("count_syllables", "Compter les syllabes", Domain.SOUNDS),
+    JOIN_SYLLABLES("join_syllables", "Réunir des syllabes", Domain.SOUNDS),
+    FIRST_SYLLABLE("first_syllable", "Entendre la même première syllabe", Domain.SOUNDS),
+    CHANGE_SYLLABLES("change_syllables", "Enlever ou changer une syllabe", Domain.SOUNDS, SchoolLevel.GRANDE),
+    RHYME("rhyme", "Trouver une rime", Domain.SOUNDS, SchoolLevel.GRANDE),
+    FIRST_SOUND("first_sound", "Entendre le début d'un mot", Domain.SOUNDS),
+    HEAR_SOUND("hear_sound", "Entendre un son dans un mot", Domain.SOUNDS, SchoolLevel.GRANDE),
+
+    FIRST_NAME("first_name", "Reconnaître son prénom", Domain.READING),
+    LETTER("letter", "Reconnaître une lettre", Domain.READING),
+    LETTER_TWINS("letter_twins", "Relier une lettre dans plusieurs écritures", Domain.READING),
+    TRACE_LETTER("trace_letter", "Tracer les lettres", Domain.READING, isGesture = true),
+    SYLLABLE("syllable", "Reconnaître une syllabe écrite", Domain.READING, SchoolLevel.GRANDE),
+    WRITE_SYLLABLE("write_syllable", "Écrire une syllabe", Domain.READING, SchoolLevel.GRANDE),
+    WORD("word", "Reconnaître un mot écrit", Domain.READING, SchoolLevel.CP),
+    WRITE_WORD("write_word", "Écrire un mot", Domain.READING, SchoolLevel.CP),
+
+    QUANTITY("quantity", "Reconnaître une quantité", Domain.NUMBERS),
+    GIVE("give", "Donner la bonne quantité", Domain.NUMBERS, isGesture = true),
+    SAME_QUANTITY("same_quantity", "Trouver autant d'objets", Domain.NUMBERS),
+    COMPARE("compare", "Comparer deux quantités", Domain.NUMBERS),
+    DIGIT("digit", "Lire les chiffres", Domain.NUMBERS),
+    TRACE_DIGIT("trace_digit", "Tracer les chiffres", Domain.NUMBERS, isGesture = true),
+    COUNTING("counting", "Réciter les nombres", Domain.NUMBERS, isGesture = true),
+    ONE_MORE("one_more", "Un de plus, un de moins", Domain.NUMBERS),
+    DECOMPOSE("decompose", "Trouver ce qui est caché", Domain.NUMBERS),
+    CALCULATE("calculate", "Ajouter et enlever", Domain.NUMBERS, SchoolLevel.GRANDE),
+    SHARE("share", "Partager en parts égales", Domain.NUMBERS),
+    NUMBER_LINE("number_line", "Suivre la suite des nombres", Domain.NUMBERS),
+    RANK("rank", "Premier, deuxième, troisième", Domain.NUMBERS),
+    MOVE("move", "Avancer et reculer sur une piste", Domain.NUMBERS),
+
+    SHAPE("shape", "Reconnaître une forme", Domain.SHAPES),
+    ASSEMBLY("assembly", "Retrouver un assemblage de formes", Domain.SHAPES),
+    PATTERN("pattern", "Continuer un collier", Domain.SHAPES),
+    LENGTH("length", "Comparer des longueurs", Domain.SHAPES),
+    SORT_SIZE("sort_size", "Ranger du plus court au plus long", Domain.SHAPES),
+    WEIGHT("weight", "Comparer lourd et léger", Domain.SHAPES),
+
+    TIME("time", "Le jour, la nuit et les saisons", Domain.SPACE_TIME),
+    SEQUENCE("sequence", "Remettre une histoire dans l'ordre", Domain.SPACE_TIME),
+    WEEK("week", "Réciter les jours de la semaine", Domain.SPACE_TIME, isGesture = true),
+    MONTHS("months", "Réciter les mois de l'année", Domain.SPACE_TIME, SchoolLevel.GRANDE, isGesture = true),
+    PLACE("place", "Se repérer : sur, sous, à côté", Domain.SPACE_TIME),
+    LEFT_RIGHT("left_right", "La gauche et la droite", Domain.SPACE_TIME, SchoolLevel.GRANDE),
+    PATH("path", "Suivre un chemin avec des flèches", Domain.SPACE_TIME, SchoolLevel.GRANDE),
+    LANDSCAPE("landscape", "Reconnaître un paysage", Domain.SPACE_TIME, SchoolLevel.GRANDE),
+
+    ANIMALS("animals", "Connaître les animaux", Domain.WORLD),
+    PLANTS("plants", "Connaître les plantes", Domain.WORLD),
+    BODY("body", "Connaître le corps et la famille", Domain.WORLD),
+    SENSES("senses", "Les cinq sens", Domain.WORLD),
+    HEALTH("health", "Prendre soin de soi", Domain.WORLD),
+    THINGS("things", "Savoir à quoi servent les objets", Domain.WORLD),
+    MATTER("matter", "Connaître les matières", Domain.WORLD),
+    SAFETY("safety", "Éviter les dangers", Domain.WORLD),
+    COLORS("colors", "Connaître les couleurs", Domain.WORLD),
     ;
 
     companion object {
@@ -31,6 +88,9 @@ enum class Skill(val id: String, val label: String) {
         fun of(id: String): Skill? = byId[id]
     }
 }
+
+/** Tout ce qui se travaille dans une classe : ce que l'on y découvre, et ce que l'on y consolide des classes d'avant. */
+val SchoolLevel.skills: List<Skill> get() = Skill.entries.filter { it.from <= this }
 
 /**
  * Difficulté d'un jeu. [NORMAL] est ce que la classe de l'enfant propose ; les deux autres restent dans son programme :
@@ -73,6 +133,9 @@ data class SkillState(
         }
     }
 
+    /** Un geste a été refait : rien n'y est jugé. */
+    fun practised(nowMs: Long): SkillState = copy(lastPlayedAt = nowMs)
+
     private fun moved(by: Int): SkillState {
         val rank = (difficulty.ordinal + by).coerceIn(Difficulty.entries.indices)
         return copy(difficulty = Difficulty.entries[rank], streak = 0, stumbles = 0)
@@ -86,25 +149,16 @@ data class SkillState(
 
 /** Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe. */
 class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private val nowMs: Long = 0L) {
-    /** Ce qui coince encore, à reprendre une fois dans cette séance. */
-    private val toRevisit = states.values.filter { it.difficulty == Difficulty.EASY && day(it.lastPlayedAt) < day(nowMs) }.map { it.skill }.toMutableSet()
-
     fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
 
     fun isEasy(skill: Skill): Boolean = difficulty(skill) == Difficulty.EASY
 
-    /** Ce savoir-faire attend d'être repris : vrai une seule fois, le jeu qui suit s'en charge. */
-    fun revisit(skill: Skill): Boolean = toRevisit.remove(skill)
+    fun isKnown(skill: Skill): Boolean = skill in states
 
-    /** Parmi [options], celles qui attendent d'être reprises. */
-    fun <T> toRevisit(options: List<Pair<Skill, T>>): List<Pair<Skill, T>> = options.filter { it.first in toRevisit }
+    fun lastPlayedAt(skill: Skill): Long = states[skill]?.lastPlayedAt ?: 0L
 
-    /** Ce qui a posé problème un autre jour passe devant ; sinon, un jeu au hasard. */
-    fun <T> pick(options: List<Pair<Skill, T>>, rng: Random): T {
-        val (skill, game) = toRevisit(options).ifEmpty { options }.random(rng)
-        toRevisit -= skill
-        return game
-    }
+    /** Ce qui a posé problème un autre jour, à reprendre dans cette séance. */
+    fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && day(lastPlayedAt(skill)) < day(nowMs)
 
     private fun day(ms: Long) = ms / SpacedReview.DAY_MS
 }

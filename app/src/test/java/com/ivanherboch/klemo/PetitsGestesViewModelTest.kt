@@ -2,11 +2,13 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SkillProgress
@@ -274,6 +276,62 @@ class PetitsGestesViewModelTest {
         vm.startSession(SessionMode.LETTERS, step = 1)
         testScheduler.runCurrent()
         assertEquals(setOf(2), choices(vm))
+    }
+
+    // ---- Leçons, comptines et programme choisi ----
+
+    private val petOrNot = Exercise.PickCard("q", Skill.ANIMALS, "Quel animal a des plumes ?", "La poule a des plumes.", listOf(Face.Photo("chien"), Face.Photo("poule")), right = 1)
+    private val animals = Exercise.Look("r", Skill.ANIMALS, listOf(Face.Photo("poule"), Face.Photo("vache")), listOf("La poule a des plumes.", "La vache a des poils."), "Chaque animal est différent.")
+
+    /** Regarder n'est pas réussir : ni « Bravo », ni progrès noté. L'enfant écoute tout, puis passe au jeu quand il veut. */
+    @Test
+    fun aLessonIsHeardThenLeadsStraightToItsGame() = runTest {
+        val vm = session(listOf(animals, petOrNot))
+        leoSpeaks(vm::repeatCurrent)
+        vm.onInteractiveCompleted()
+        testScheduler.advanceTimeBy(1_000L)
+        assertEquals("Léo n'a pas fini", 0, vm.sessionNow().index)
+        leoFinishes(vm)
+        voice.plays.clear()
+        vm.onInteractiveCompleted()
+        testScheduler.runCurrent()
+        assertEquals(1, vm.sessionNow().index)
+        assertEquals("La question vient tout de suite", petOrNot.question, spoken().first())
+        assertEquals(null, saved(Skill.ANIMALS))
+    }
+
+    /** Un geste ou une comptine n'a pas de mauvaise réponse : on retient qu'il a été pratiqué, jamais qu'il est difficile. */
+    @Test
+    fun gesturesAreOnlyDated() = runTest {
+        val week = listOf("lundi", "mardi")
+        val vm = session(listOf(Exercise.Recite("w", Skill.WEEK, week, listOf("L", "M")), petOrNot))
+        repeat(week.size) {
+            vm.onNextTap()
+            testScheduler.runCurrent()
+        }
+        val kept = saved(Skill.WEEK)!!
+        assertEquals(SkillProgress(1L, SchoolLevel.CP.id, "week", lastPlayedAt = kept.lastPlayedAt), kept)
+        assertTrue(kept.lastPlayedAt > 0L)
+    }
+
+    /** Le programme des parents ne change que le bouton « Jouer » ; les autres jeux restent entiers. */
+    @Test
+    fun thePlayButtonFollowsTheParentsChoice() = runTest {
+        val settings = S1FakeSettings()
+        val vm = StepSessionViewModel(S1FakeProfiles(), progress, settings, voice)
+        backgroundScope.launch { vm.state.collect() }
+        settings.updateProgramme(1L) { it.copy(skills = setOf(Skill.SHAPE), active = true) }
+        advanceUntilIdle()
+        fun played(mode: SessionMode): Set<Skill> {
+            vm.startSession(mode, step = 1)
+            testScheduler.runCurrent()
+            return vm.sessionNow().queue.map { it.practises }.toSet()
+        }
+        assertEquals(setOf(Skill.SHAPE), played(SessionMode.GUIDED))
+        assertTrue(Skill.LETTER in played(SessionMode.LETTERS))
+        settings.updateProgramme(1L) { it.copy(active = false) }
+        advanceUntilIdle()
+        assertTrue(played(SessionMode.GUIDED).size > 5)
     }
 
     @Test

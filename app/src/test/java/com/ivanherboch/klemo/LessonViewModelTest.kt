@@ -181,6 +181,7 @@ class LessonViewModelTest {
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.GUIDED, step = 1)
         advanceUntilIdle()
-        assertEquals(12, vm.state.value.session!!.totalPlanned)
+        // Une nouveauté apporte sa petite leçon en plus des douze jeux.
+        assertEquals(12, vm.state.value.session!!.queue.count { it !is Exercise.Look })
     }
 }

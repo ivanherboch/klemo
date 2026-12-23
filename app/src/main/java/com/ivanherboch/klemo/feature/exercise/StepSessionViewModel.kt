@@ -26,6 +26,7 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.content.isEarGame
+import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.data.ActiveProfile
 import com.ivanherboch.klemo.data.ChildProfile
@@ -174,6 +175,7 @@ class StepSessionViewModel(
                 level = child.level,
                 firstName = child.active?.name.orEmpty(),
                 skills = SkillBook(skills, now),
+                programme = child.programme,
             )
             val started = SessionEngine.start(mode, exercises, lesson)
             sessionFlow.value = started
@@ -281,7 +283,7 @@ class StepSessionViewModel(
         }
     }
 
-    /** Coup de tambour ou objet donné : Léo dit la syllabe frappée ou la quantité atteinte (« deux pommes ») ; à la fin, il conclut. */
+    /** Coup de tambour, objet donné ou wagon ajouté : Léo dit la syllabe frappée, la quantité atteinte (« deux pommes ») ou le jour suivant ; à la fin, il conclut. */
     fun onNextTap() {
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
@@ -306,7 +308,15 @@ class StepSessionViewModel(
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
         if (cur.feedback == FeedbackKind.CORRECT) return
-        applyResult(ex, SessionEngine.completeInteractive(cur))
+        val result = SessionEngine.completeInteractive(cur)
+        if (ex is Exercise.Look) {
+            // Rien n'était à trouver : pas de « Bravo », le jeu suit tout de suite.
+            if (answersClosed) return
+            sessionFlow.value = result.state
+            advance()
+        } else {
+            applyResult(ex, result)
+        }
     }
 
     /** Bouton « suivant » : un double appui ne saute jamais un exercice. */
@@ -404,10 +414,12 @@ class StepSessionViewModel(
         }
     }
 
-    /** Tenu à jour tout de suite en mémoire : deux jeux du même savoir-faire peuvent se suivre. */
+    /** Tenu à jour tout de suite en mémoire : deux jeux du même savoir-faire peuvent se suivre. D'un geste, on ne retient que la date. */
     private fun recordSkill(ex: Exercise, outcome: Outcome, profile: ChildProfile) {
-        val skill = ex.skill ?: return
-        val next = (skills[skill] ?: SkillState(skill)).after(outcome, clockMs())
+        val skill = ex.practises
+        if (ex.skill == null && !skill.isGesture) return
+        val before = skills[skill] ?: SkillState(skill)
+        val next = if (skill.isGesture) before.practised(clockMs()) else before.after(outcome, clockMs())
         skills = skills + (skill to next)
         viewModelScope.launch { progressRepo.saveSkill(next.toProgress(profile.id, skillsLevel)) }
     }

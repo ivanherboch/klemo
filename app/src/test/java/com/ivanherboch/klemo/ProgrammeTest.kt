@@ -2,6 +2,7 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.Domain
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FACTS
 import com.ivanherboch.klemo.content.Face
@@ -9,6 +10,7 @@ import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.PICTURE_RES
+import com.ivanherboch.klemo.content.PlaceFamily
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -17,6 +19,7 @@ import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.content.photoWordIds
+import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.content.spelledLetters
 import com.ivanherboch.klemo.feature.exercise.sayAnswer
 import com.ivanherboch.klemo.feature.exercise.sayCorrect
@@ -27,7 +30,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -62,8 +64,8 @@ class ProgrammeTest {
         for (level in SchoolLevel.entries) {
             for (mode in gameModes) {
                 for (ex in picks(level, mode)) {
-                    // « Plus que », « moins que » : on compare toujours deux collections.
-                    val two = level == SchoolLevel.MOYENNE || "Où y a-t-il le" in ex.question
+                    // « Plus que », « le plus lourd », « à gauche » : on compare toujours deux choses. Autant et les chemins se comptent sur de grandes cartes.
+                    val two = level == SchoolLevel.MOYENNE || ex.skill in setOf(Skill.COMPARE, Skill.SAME_QUANTITY, Skill.WEIGHT, Skill.LEFT_RIGHT, Skill.PATH)
                     assertEquals("$ex", if (two) 2 else 3, ex.cards.size)
                 }
                 for (ex in allPicks(level, mode)) {
@@ -80,6 +82,7 @@ class ProgrammeTest {
         is Face.Group -> face.count
         is Face.Figure -> if (face.form == Form.DISC) face.form to face.color else face.form
         is Face.Pencil -> face.length
+        is Face.PencilRow -> face.pencils.map { it.length }
         else -> face
     }
 
@@ -97,6 +100,8 @@ class ProgrammeTest {
                             is Face.Group -> listOf(face.count + face.added, face.count - face.removed)
                             is Face.Digit -> listOf(face.value)
                             is Face.NumberStrip -> face.values
+                            is Face.Track -> listOf(face.cells, face.at)
+                            is Face.Shares -> listOf(face.plates.sum())
                             else -> emptyList()
                         }
                     }
@@ -106,7 +111,8 @@ class ProgrammeTest {
             assertTrue("$level : ${counts.min()}..${counts.max()}", counts.min() >= 1 && counts.max() <= most)
         }
         val young = allPicks(SchoolLevel.MOYENNE, SessionMode.NUMBERS).flatMap { it.faces() }
-        assertTrue("Des quantités à voir avant les chiffres", young.none { it is Face.Digit || it is Face.NumberStrip })
+        val withDigits = allPicks(SchoolLevel.MOYENNE, SessionMode.NUMBERS).filter { ex -> ex.faces().any { it is Face.Digit || it is Face.NumberStrip || it is Face.Track } }
+        assertEquals("On compte des objets, jamais avec des chiffres seuls", setOf(Skill.DIGIT, Skill.NUMBER_LINE, Skill.MOVE), withDigits.map { it.skill }.toSet())
         assertTrue("Le rectangle vient en grande section", young.none { it is Face.Figure && it.form == Form.RECTANGLE })
     }
 
@@ -115,6 +121,7 @@ class ProgrammeTest {
     fun theRightCardShowsWhatLeoSays() {
         for (level in SchoolLevel.entries) {
             for (ex in allPicks(level, SessionMode.NUMBERS)) {
+                if (ex.skill !in setOf(Skill.QUANTITY, Skill.COMPARE, Skill.CALCULATE, Skill.ONE_MORE, Skill.NUMBER_LINE)) continue
                 val stage = ex.stage
                 val count = when (val face = ex.cards[ex.right]) {
                     is Face.Group -> face.count
@@ -168,10 +175,10 @@ class ProgrammeTest {
         val young = allPicks(SchoolLevel.MOYENNE, SessionMode.DISCOVER)
         val moments = young.flatMap { it.cards }.filterIsInstance<Face.Scene>().map { it.moment }.toSet()
         assertEquals("Le jour et la nuit, l'été et l'hiver", setOf(Moment.DAY, Moment.NIGHT, Moment.SUMMER, Moment.WINTER), moments)
-        assertTrue("La boîte attend la grande section", young.flatMap { it.cards }.none { it is Face.BallAt && !it.place.onTable })
+        assertTrue("La boîte attend la grande section", young.flatMap { it.cards }.none { it is Face.BallAt && it.place.family != PlaceFamily.TABLE })
         val later = FACTS.filter { it.later }.map { it.question }
         assertTrue(young.none { it.question in later })
-        assertTrue("Tout finit par être demandé en grande section", picks(SchoolLevel.GRANDE, SessionMode.DISCOVER).map { it.question }.containsAll(FACTS.map { it.question }))
+        assertTrue("Tout finit par être demandé en grande section", allPicks(SchoolLevel.GRANDE, SessionMode.DISCOVER).map { it.question }.containsAll(FACTS.map { it.question }))
     }
 
     /** « Un jeton et encore un jeton, cela fait deux jetons » : jamais « un, deux, trois » en pointant les objets. */
@@ -213,19 +220,16 @@ class ProgrammeTest {
             for (minutes in listOf(5, 7, 10)) {
                 for (seed in 0 until 20) {
                     val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina")
-                    val number = games.firstOrNull { it is Exercise.GiveObjects || (it as? Exercise.PickCard)?.isAboutNumbers() == true }
-                    assertNotNull("$level, $minutes min : pas de nombres", number)
+                    val domains = games.filter { it !is Exercise.Look }.map { it.practises.domain }.toSet()
+                    assertTrue("$level, $minutes min : pas de nombres", domains.any { it == Domain.NUMBERS || it == Domain.SHAPES })
                     if (level.isNursery || minutes > 5) {
-                        val world = games.firstOrNull { (it as? Exercise.PickCard)?.isAboutNumbers() == false }
-                        assertNotNull("$level, $minutes min : pas de monde", world)
+                        assertTrue("$level, $minutes min : pas de monde", domains.any { it in setOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD) })
                     }
                     assertTrue("$level, $minutes min : pas de lettre", games.any { it is Exercise.LetterListenChoose })
                 }
             }
         }
     }
-
-    private fun Exercise.PickCard.isAboutNumbers() = cards.first().let { it is Face.Group || it is Face.Digit || it is Face.Figure || it is Face.Pencil }
 
     @Test
     fun theFirstNameIsSpelledLetterByLetter() {

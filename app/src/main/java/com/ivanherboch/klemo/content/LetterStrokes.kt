@@ -8,8 +8,8 @@ import kotlin.math.sin
 data class StrokePoint(val x: Float, val y: Float)
 
 /**
- * Trajectoires normalisées (0..1) des lettres capitales : les 26 lettres, les lettres accentuées (`é, è, ê, ç`)
- * et les graphèmes à 2 lettres (`ou, ch, on, gn`).
+ * Trajectoires normalisées (0..1) des lettres capitales : les 26 lettres, les lettres accentuées (`é, è, ê, ç`),
+ * les graphèmes à 2 lettres (`ou, ch, on, gn`), et les chiffres de 1 à 9.
  *
  * À l'école, on trace d'abord les capitales, puis la cursive avec l'enseignant ; le script se lit, il ne s'écrit pas.
  * L'ardoise reste donc en capitales, quelle que soit l'écriture choisie pour lire.
@@ -41,10 +41,10 @@ object LetterStrokes {
         }
 
     /**
-     * Tracés unitaires en majuscules d'imprimerie (capitales bâton) pour `A..Z` ainsi que `É, È, Ê, Ç`.
+     * Tracés unitaires en majuscules d'imprimerie (capitales bâton) pour `A..Z` ainsi que `É, È, Ê, Ç`, et chiffres.
      * Proportions : ciel `0.18`, ligne médiane `0.49`, terre `0.80` (cédille `Ç` sous la ligne).
      */
-    private val upperCharStrokes: Map<Char, List<List<StrokePoint>>> = mapOf(
+    private val strokesByChar: Map<Char, List<List<StrokePoint>>> = mapOf(
         'a' to listOf(
             line(0.50f, 0.18f, 0.24f, 0.80f, steps = 12),
             line(0.50f, 0.18f, 0.76f, 0.80f, steps = 12),
@@ -198,6 +198,52 @@ object LetterStrokes {
             arc(cx = 0.53f, cy = 0.47f, rx = 0.24f, ry = 0.29f, startDeg = -45f, endDeg = -315f, steps = 18),
             arc(cx = 0.53f, cy = 0.84f, rx = 0.08f, ry = 0.08f, startDeg = -110f, endDeg = 135f, steps = 8),
         ),
+    ) + digitStrokes()
+
+    /** Les chiffres tels qu'on les écrit à l'école en France : un « 1 » avec son trait, un « 7 » avec sa barre. */
+    private fun digitStrokes(): Map<Char, List<List<StrokePoint>>> = mapOf(
+        '1' to listOf(
+            line(0.36f, 0.36f, 0.56f, 0.18f, steps = 5) +
+                line(0.56f, 0.18f, 0.56f, 0.80f, steps = 12).drop(1),
+        ),
+        '2' to listOf(
+            arc(cx = 0.50f, cy = 0.36f, rx = 0.20f, ry = 0.18f, startDeg = -170f, endDeg = 30f, steps = 12) +
+                line(0.67f, 0.45f, 0.29f, 0.80f, steps = 9).drop(1) +
+                line(0.29f, 0.80f, 0.72f, 0.80f, steps = 8).drop(1),
+        ),
+        '3' to listOf(
+            arc(cx = 0.48f, cy = 0.335f, rx = 0.19f, ry = 0.155f, startDeg = -150f, endDeg = 90f, steps = 12) +
+                arc(cx = 0.48f, cy = 0.645f, rx = 0.21f, ry = 0.155f, startDeg = -90f, endDeg = 150f, steps = 12).drop(1),
+        ),
+        '4' to listOf(
+            line(0.56f, 0.18f, 0.26f, 0.60f, steps = 10) +
+                line(0.26f, 0.60f, 0.76f, 0.60f, steps = 9).drop(1),
+            line(0.60f, 0.42f, 0.60f, 0.82f, steps = 8),
+        ),
+        '5' to listOf(
+            line(0.35f, 0.18f, 0.32f, 0.46f, steps = 6) +
+                arc(cx = 0.48f, cy = 0.61f, rx = 0.22f, ry = 0.19f, startDeg = -138f, endDeg = 140f, steps = 14).drop(1),
+            line(0.35f, 0.18f, 0.68f, 0.18f, steps = 7),
+        ),
+        '6' to listOf(
+            arc(cx = 0.62f, cy = 0.60f, rx = 0.34f, ry = 0.42f, startDeg = -78f, endDeg = -180f, steps = 10) +
+                arc(cx = 0.49f, cy = 0.62f, rx = 0.21f, ry = 0.18f, startDeg = 180f, endDeg = -170f, steps = 16).drop(1),
+        ),
+        '7' to listOf(
+            line(0.28f, 0.18f, 0.72f, 0.18f, steps = 8) +
+                line(0.72f, 0.18f, 0.42f, 0.80f, steps = 12).drop(1),
+            line(0.43f, 0.50f, 0.70f, 0.50f, steps = 6),
+        ),
+        '8' to listOf(
+            arc(cx = 0.50f, cy = 0.335f, rx = 0.17f, ry = 0.155f, startDeg = -30f, endDeg = -270f, steps = 12) +
+                arc(cx = 0.50f, cy = 0.645f, rx = 0.20f, ry = 0.155f, startDeg = -90f, endDeg = 270f, steps = 16).drop(1) +
+                arc(cx = 0.50f, cy = 0.335f, rx = 0.17f, ry = 0.155f, startDeg = 90f, endDeg = -20f, steps = 6).drop(1),
+        ),
+        '9' to listOf(
+            arc(cx = 0.49f, cy = 0.37f, rx = 0.20f, ry = 0.19f, startDeg = -10f, endDeg = -360f, steps = 16) +
+                line(0.69f, 0.37f, 0.69f, 0.58f, steps = 5).drop(1) +
+                arc(cx = 0.47f, cy = 0.58f, rx = 0.22f, ry = 0.22f, startDeg = 0f, endDeg = 130f, steps = 8).drop(1),
+        ),
     )
 
     private fun remapX(strokes: List<List<StrokePoint>>, minX: Float, maxX: Float): List<List<StrokePoint>> {
@@ -217,18 +263,18 @@ object LetterStrokes {
     /** Vrai si le graphème (1 ou 2 lettres présentes dans la table) peut être tracé sur l'ardoise. */
     fun isTraceable(graphemeOrChar: String): Boolean {
         val disp = Progression.displayToken(graphemeOrChar).lowercase()
-        return disp.length in 1..2 && disp.all { it in upperCharStrokes }
+        return disp.length in 1..2 && disp.all { it in strokesByChar }
     }
 
-    /** Retourne les traits normalisés, en capitales, pour une lettre ou un digramme. */
+    /** Retourne les traits normalisés d'une lettre ou d'un digramme, en capitales, ou d'un chiffre. */
     fun strokesFor(graphemeOrChar: String): List<List<StrokePoint>> {
         val disp = Progression.displayToken(graphemeOrChar).lowercase()
         if (disp.length == 1) {
-            upperCharStrokes[disp[0]]?.let { return it }
+            strokesByChar[disp[0]]?.let { return it }
         }
         if (disp.length == 2) {
-            val left = upperCharStrokes[disp[0]]
-            val right = upperCharStrokes[disp[1]]
+            val left = strokesByChar[disp[0]]
+            val right = strokesByChar[disp[1]]
             if (left != null && right != null) {
                 return remapX(left, 0.08f, 0.48f) + remapX(right, 0.52f, 0.92f)
             }

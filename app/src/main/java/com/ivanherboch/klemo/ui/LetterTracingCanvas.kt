@@ -59,7 +59,7 @@ private const val DEMO_HIDDEN = -1f
 private const val RESTING_MS = 450L
 
 /**
- * Ardoise de tracé tactile pour tout l'alphabet (A–Z) et les digrammes :
+ * Ardoise de tracé tactile pour tout l'alphabet (A–Z), les digrammes et les chiffres ; [name] : « la lettre A », « le chiffre 7 ».
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
  * - Toujours en capitales, comme en maternelle ; le petit modèle du coin montre la lettre dans l'écriture [letterStyle].
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
@@ -79,6 +79,7 @@ fun LetterTracingCanvas(
     onStrokeCompleted: () -> Unit,
     onLetterCompleted: () -> Unit,
     modifier: Modifier = Modifier,
+    name: String = "la lettre $display",
     enabled: Boolean = true,
 ) {
     val c = LocalKlemo.current
@@ -192,9 +193,9 @@ fun LetterTracingCanvas(
             .card(ring = c.green.takeIf { completed })
             .semantics {
                 contentDescription = if (completed) {
-                    "Lettre $display tracée"
+                    "Tracé fini : $name"
                 } else {
-                    "Trace la lettre $display avec ton doigt, ou touche le point orange"
+                    "Trace $name avec ton doigt, ou touche le point orange"
                 }
             },
     ) {

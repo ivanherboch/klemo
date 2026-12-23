@@ -31,10 +31,12 @@ import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
@@ -272,13 +274,36 @@ class PetitsGestesEcranTest {
 
     @Test
     fun tracingWaitsForLeo() = answersWaitForLeo(SessionMode.LETTERS, Exercise.LetterTrace("t", "l"), "fait") {
-        node("Trace la lettre l avec ton doigt, ou touche le point orange").performTouchInput {
-            for (stroke in LetterStrokes.strokesFor("l")) {
-                down(Offset(stroke.first().x * width, stroke.first().y * height))
-                stroke.forEach { moveTo(Offset(it.x * width, it.y * height)) }
-                up()
-            }
+        trace("Trace la lettre l avec ton doigt, ou touche le point orange", "l")
+    }
+
+    /** Le trait passe par tous les points de [sign], comme un doigt d'enfant appliqué. */
+    private fun trace(description: String, sign: String) = node(description).performTouchInput {
+        for (stroke in LetterStrokes.strokesFor(sign)) {
+            down(Offset(stroke.first().x * width, stroke.first().y * height))
+            stroke.forEach { moveTo(Offset(it.x * width, it.y * height)) }
+            up()
         }
+    }
+
+    @Test
+    fun aDigitIsTracedLikeALetterOnceLeoHasSpoken() = answersWaitForLeo(SessionMode.NUMBERS, Exercise.DigitTrace("t", 4), "fait") {
+        trace("Trace le chiffre 4 avec ton doigt, ou touche le point orange", "4")
+    }
+
+    private val countToSix = Exercise.Recite("c", Skill.COUNTING, listOf("un", "deux", "trois", "quatre", "cinq", "six"), (1..6).map { it.toString() })
+
+    @Test
+    fun theTrainWaitsForLeo() = answersWaitForLeo(SessionMode.NUMBERS, countToSix, "coup") {
+        node("Ajouter un wagon au train").performClick()
+    }
+
+    private val lesson = Exercise.Look("r", Skill.PLANTS, listOf(Face.Photo("feuille"), Face.Photo("sapin")), listOf("La feuille.", "Le sapin."), "Ce sont des plantes.")
+
+    /** Une leçon n'a rien à trouver : seul le bouton vert fait avancer, et seulement quand Léo a tout dit. */
+    @Test
+    fun aLessonWaitsForLeoThenForTheGreenButton() = answersWaitForLeo(SessionMode.DISCOVER, lesson, "fait") {
+        node("Exercice suivant").performClick()
     }
 
     @Test

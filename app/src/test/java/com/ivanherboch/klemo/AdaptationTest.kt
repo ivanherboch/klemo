@@ -71,13 +71,12 @@ class AdaptationTest {
     /** Ces identifiants sont dans la base et les sauvegardes des familles : en changer un effacerait ce que l'enfant a fait. */
     @Test
     fun savedNamesNeverChange() {
-        assertEquals(
-            listOf(
-                "letter", "first_sound", "count_syllables", "join_syllables", "syllable", "word", "quantity", "compare", "calculate", "number_line",
-                "shape", "pattern", "length", "vocabulary", "animals", "body", "things", "place", "time",
-            ),
-            Skill.entries.map { it.id },
-        )
+        val saved = "letter first_sound count_syllables join_syllables syllable word quantity compare calculate number_line shape pattern length vocabulary " +
+            "animals body things place time " +
+            "category close_words emotions story first_syllable change_syllables rhyme hear_sound first_name letter_twins trace_letter write_syllable write_word " +
+            "give same_quantity digit trace_digit counting one_more decompose share rank move assembly sort_size weight sequence week months left_right path landscape " +
+            "plants senses health matter safety colors"
+        assertEquals(saved.split(" ").toSet(), Skill.entries.map { it.id }.toSet())
         assertEquals(listOf("EASY", "NORMAL", "HARD"), Difficulty.entries.map { it.name })
         assertEquals("Des noms différents pour les parents", Skill.entries.size, Skill.entries.map { it.label }.distinct().size)
         assertNull(Skill.of("jeu disparu"))
@@ -101,6 +100,8 @@ class AdaptationTest {
                 for (seed in 0 until 20) {
                     val tomorrow = session(level, seed, SkillBook(hard, nowMs = 4 * day))
                     assertEquals("$level, $skill : une seule fois par séance", 1, tomorrow.count { it.skill == skill })
+                    val lesson = tomorrow[tomorrow.indexOfFirst { it.skill == skill } - 1]
+                    assertTrue("$level, $skill : la petite leçon d'abord", lesson is Exercise.Look && lesson.taught == skill)
                 }
                 val sameDay = (0 until 20).count { seed -> session(level, seed, SkillBook(hard, nowMs = 3 * day + 20)).any { it.skill == skill } }
                 assertTrue("$level, $skill : pas d'insistance le jour même", sameDay < 20)
@@ -154,12 +155,10 @@ class AdaptationTest {
         assertTrue("Trois images quand deux ne suffisent plus", young.filter { it.skill == Skill.ANIMALS }.all { it.choiceCount() == 3 })
     }
 
-    /** Un enfant qui n'a encore rien joué retrouve exactement les jeux de sa classe. */
+    /** Un enfant qui n'a encore rien joué a la difficulté de sa classe. */
     @Test
     fun withoutAnyHistoryTheClassDecides() {
-        for (level in SchoolLevel.entries) {
-            for (seed in 0 until 10) assertEquals(session(level, seed, SkillBook()), session(level, seed, allSkillsAt(Difficulty.NORMAL)))
-        }
+        for (skill in Skill.entries) assertEquals(Difficulty.NORMAL, SkillBook().difficulty(skill))
     }
 
     // ---- Pendant la séance ----

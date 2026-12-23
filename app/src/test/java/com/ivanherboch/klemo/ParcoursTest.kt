@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -53,8 +54,9 @@ class ParcoursTest {
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
         moyenneSection()
 
-        // Les parents : appui long, question écrite, menu, espace, puis la classe et le banc d'écoute.
+        // Les parents : appui long, question écrite, menu, espace, puis le programme, la classe et le banc d'écoute.
         ouvrirEspaceParents()
+        choisirDesLecons()
         rule.onNode(hasText("CP")).performScrollTo().performClick()
         await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
         rule.onNode(hasText("Banc d'écoute")).performScrollTo().performClick()
@@ -110,6 +112,24 @@ class ParcoursTest {
         await(described("exercices réussis sur"))
         tap(described("Retour"))
         await(described("Jouer tout de suite"))
+    }
+
+    /** Deux touchers pour une leçon : le domaine se déplie, on la choisit ; puis retour au programme de la classe. */
+    private fun choisirDesLecons() {
+        tapInPage("Leçons choisies")
+        tapInPage("Formes, tailles et motifs")
+        tapInPage("Reconnaître une forme")
+        await(hasText("1 leçon choisie", substring = true))
+        await(hasText("1 sur ", substring = true))
+        tapInPage("Tout choisir")
+        await(hasText("Tout enlever"))
+        tapInPage("Toute la classe (conseillé)")
+        await(hasText("suit le programme de moyenne section", substring = true))
+    }
+
+    private fun tapInPage(text: String) {
+        await(hasText(text))
+        rule.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
     }
 
     private fun ouvrirEspaceParents() {
