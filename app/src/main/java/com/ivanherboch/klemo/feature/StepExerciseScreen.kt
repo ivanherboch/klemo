@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -93,6 +94,9 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
+import com.ivanherboch.klemo.ui.ConfettiBurst
+import com.ivanherboch.klemo.ui.HandHint
+import com.ivanherboch.klemo.ui.HeroPlayButton
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
@@ -111,13 +115,22 @@ import com.ivanherboch.klemo.ui.fontForStyle
 import com.ivanherboch.klemo.ui.formatForStyle
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.ui.icons.VpnKey
+import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.rememberIdle
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+
+/** Hésitation devant un exercice à geste avant que la main ne montre le mouvement. */
+private const val GESTURE_HINT_MS = 2_500L
+
+/** Un petit glissement de tuile (doigt qui tremble) compte comme un appui. */
+private val TILE_TAP_SLACK = 56.dp
 
 /**
  * Écran d'exercice unifié pour les 6 étapes (zéro texte d'interface, zéro défilement).
  * Monde ensoleillé de Léo, cartes-jouets 3D, doigt de lecture et mise en page tablette/paysage dédiée.
+ * Un appui sur « retour » en pleine séance demande d'abord confirmation, en images et à voix haute.
  */
 @Composable
 fun StepExerciseScreen(
@@ -135,8 +148,26 @@ fun StepExerciseScreen(
     onNextExercise: () -> Unit,
     onReplaySession: () -> Unit,
     onPlayWordSyllable: (String, String) -> Unit = { _, _ -> },
+    onChildActivity: () -> Unit = {},
+    onAskLeave: () -> Unit = {},
+    onStay: () -> Unit = {},
+    onEncourageReading: () -> Unit = {},
 ) {
-    BackHandler(onBack = onExit)
+    var askingLeave by remember { mutableStateOf(false) }
+    val requestExit: () -> Unit = {
+        val started = session.progressCount > 0 || session.attemptsOnCurrent > 0
+        if (session.finished || !started) {
+            onExit()
+        } else {
+            askingLeave = true
+            onAskLeave()
+        }
+    }
+    val stay: () -> Unit = {
+        askingLeave = false
+        onStay()
+    }
+    BackHandler { if (askingLeave) stay() else requestExit() }
     val compact = LocalCompactHeight.current
     val tablet = LocalIsTablet.current
     val fb = LocalFeedback.current
@@ -163,7 +194,11 @@ fun StepExerciseScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // Chaque nouvel exercice arrive par la droite : l'enfant voit que la question a changé.
+    val enter = remember(session.index) { Animatable(if (animEnabled) 0f else 1f) }
+    LaunchedEffect(session.index) { enter.animateTo(1f, tween(280)) }
+
+    Box(Modifier.fillMaxSize().onAnyTouch(onChildActivity)) {
         SunnyMeadowBackdrop(Modifier.fillMaxSize())
 
         Column(
@@ -181,7 +216,7 @@ fun StepExerciseScreen(
                 horizontalArrangement = Arrangement.spacedBy(if (tablet) 18.dp else 10.dp),
             ) {
                 ChildBackButton(
-                    onClick = onExit,
+                    onClick = requestExit,
                     contentDescription = "Retour",
                 )
                 ProgressSegments(
@@ -211,7 +246,10 @@ fun StepExerciseScreen(
                         .weight(1f)
                         .widthIn(max = 1120.dp)
                         .fillMaxWidth()
-                        .graphicsLayer { translationX = shakeX.value },
+                        .graphicsLayer {
+                            translationX = shakeX.value + (1f - enter.value) * 48.dp.toPx()
+                            alpha = enter.value
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     ExerciseBody(
@@ -227,31 +265,121 @@ fun StepExerciseScreen(
                         onTileTapped = onTileTapped,
                         onRemoveSlot = onRemoveSlot,
                         onInteractiveCompleted = onInteractiveCompleted,
+                        onEncourageReading = onEncourageReading,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
 
                 // Bouton « Suivant » uniquement quand la réponse est révélée après 3 essais
-                // (sur bonne réponse, l'enchaînement attend la fin de la voix sans faire sauter l'écran).
+                // (la séance continue de toute façon toute seule une fois la voix terminée).
                 if (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER) {
                     KlemoPillButton(
                         label = "",
                         colors = KlemoGreen,
                         onClick = onNextExercise,
                         modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                        height = if (tablet) 74.dp else 64.dp,
+                        height = if (tablet) 82.dp else 72.dp,
                         icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                        iconSize = 36.dp,
+                        iconSize = 42.dp,
                         contentDescription = "Exercice suivant",
                     )
                 }
             }
         }
+
+        ConfettiBurst(
+            burstKey = when {
+                session.finished -> "finished"
+                session.feedback == FeedbackKind.CORRECT -> session.index
+                else -> null
+            },
+            modifier = Modifier.fillMaxSize(),
+            pieces = if (session.finished) 60 else 26,
+        )
+
+        if (askingLeave) {
+            LeaveSessionOverlay(
+                speaking = state.speaking,
+                onStay = stay,
+                onLeave = onExit,
+                onRepeat = onAskLeave,
+            )
+        }
     }
 }
 
+/**
+ * « Tu veux arrêter ? » sans un mot écrit : Léo le demande à voix haute, grand bouton vert pour continuer,
+ * maison bleue pour sortir. Un doigt posé par mégarde sur « retour » ne fait plus perdre la séance.
+ */
+@Composable
+private fun LeaveSessionOverlay(
+    speaking: Boolean,
+    onStay: () -> Unit,
+    onLeave: () -> Unit,
+    onRepeat: () -> Unit,
+) {
+    val c = LocalKlemo.current
+    val compact = LocalCompactHeight.current
+    val tablet = LocalIsTablet.current
+    val shape = RoundedCornerShape(KlemoRadius.Card)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0x991F3B57))
+            // Le voile absorbe les appuis à côté des boutons.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier
+                .padding(20.dp)
+                .widthIn(max = if (tablet) 560.dp else 420.dp)
+                .shadow(12.dp, shape)
+                .clip(shape)
+                .background(Color.White)
+                .border(4.dp, c.outline, shape)
+                .padding(if (compact) 14.dp else 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp),
+        ) {
+            LeoMascot(
+                mood = if (speaking) LeoMood.SPEAKING else LeoMood.IDLE,
+                size = if (compact) 96.dp else if (tablet) 176.dp else 136.dp,
+                onClick = onRepeat,
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                KlemoPillButton(
+                    label = "",
+                    colors = KlemoBlue,
+                    onClick = onLeave,
+                    modifier = Modifier.weight(0.7f),
+                    height = if (compact) 64.dp else 76.dp,
+                    icon = Icons.Rounded.Home,
+                    iconSize = 40.dp,
+                    contentDescription = "Arrêter et revenir au grand menu",
+                )
+                HeroPlayButton(
+                    height = if (compact) 76.dp else 96.dp,
+                    onClick = onStay,
+                    modifier = Modifier.weight(1.3f),
+                    contentDescription = "Continuer à jouer",
+                    inviting = true,
+                )
+            }
+        }
+    }
+}
+
+/** Chemin de la séance : les étapes se remplissent en vert jusqu'à l'étoile, qui s'allume à la fin. */
 @Composable
 private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifier) {
+    val tablet = LocalIsTablet.current
+    val arrived = done >= total
     Row(
         modifier
             .padding(horizontal = 4.dp)
@@ -264,11 +392,18 @@ private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifie
             Box(
                 Modifier
                     .weight(1f)
-                    .height(12.dp)
+                    .height(if (tablet) 16.dp else 14.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(if (filled) Color(0xFF237A36) else Color(0xFFCFE4F8)),
+                    .background(if (filled) Color(0xFF237A36) else Color.White)
+                    .border(1.5.dp, if (filled) Color(0xFF237A36) else Color(0xFF9CC9F0), RoundedCornerShape(50)),
             )
         }
+        Icon(
+            Icons.Rounded.Star,
+            contentDescription = null,
+            tint = if (arrived) Color(0xFFF59E0B) else Color(0xFF9CC9F0),
+            modifier = Modifier.size(if (tablet) 38.dp else 30.dp),
+        )
     }
 }
 
@@ -286,6 +421,7 @@ private fun ExerciseBody(
     onTileTapped: (String) -> Unit,
     onRemoveSlot: (Int) -> Unit,
     onInteractiveCompleted: () -> Unit,
+    onEncourageReading: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mood = when (session.feedback) {
@@ -385,6 +521,7 @@ private fun ExerciseBody(
             onChoice = onChoiceSelected,
             onPlayWordHint = { onPlayWordHint(ex.wordId) },
             onPlayWordSyllable = onPlayWordSyllable,
+            onEncourageReading = onEncourageReading,
             modifier = modifier,
         )
         is Exercise.WordOddOneOut -> PictureChoiceLayout(
@@ -918,6 +1055,9 @@ private fun SlideBlendLayout(
     var dragPx by remember(ex.id) { mutableFloatStateOf(0f) }
     var triggered by remember(ex.id) { mutableStateOf(blended) }
     var autoSliding by remember(ex.id) { mutableStateOf(false) }
+    var dragging by remember(ex.id) { mutableStateOf(false) }
+    var slideStart by remember(ex.id) { mutableFloatStateOf(0f) }
+    val showHand = rememberIdle(ex.id to dragging, GESTURE_HINT_MS, enabled = !triggered && !autoSliding && !dragging)
     val slideFraction = remember(ex.id) { Animatable(0f) }
     val density = LocalDensity.current
 
@@ -937,7 +1077,9 @@ private fun SlideBlendLayout(
 
     LaunchedEffect(ex.id, autoSliding) {
         if (autoSliding && !triggered) {
-            onPlaySound(syl.consonantId)
+            // Un glissement commencé se termine tout seul, depuis l'endroit où le doigt a lâché.
+            slideFraction.snapTo(slideStart)
+            if (slideStart == 0f) onPlaySound(syl.consonantId)
             slideFraction.animateTo(1f, tween(if (animEnabled) 560 else 0))
             triggerBlend()
         }
@@ -1021,6 +1163,13 @@ private fun SlideBlendLayout(
                         autoSliding -> maxTravelPx * slideFraction.value
                         else -> dragPx.coerceIn(0f, maxTravelPx)
                     }
+                    val finishSlide: () -> Unit = {
+                        dragging = false
+                        if (!triggered && !autoSliding) {
+                            slideStart = (dragPx / maxTravelPx).coerceIn(0f, 1f)
+                            startAutoSlide()
+                        }
+                    }
                     val animatedOffset by animateDpAsState(
                         targetValue = with(density) { targetOffsetPx.toDp() },
                         animationSpec = if (animEnabled && !autoSliding) spring() else tween(0),
@@ -1090,15 +1239,12 @@ private fun SlideBlendLayout(
                                 detectHorizontalDragGestures(
                                     onDragStart = {
                                         if (!triggered && !autoSliding) {
+                                            dragging = true
                                             onPlaySound(syl.consonantId)
                                         }
                                     },
-                                    onDragEnd = {
-                                        if (!triggered) {
-                                            if (dragPx >= maxTravelPx * 0.45f) triggerBlend()
-                                            else dragPx = 0f
-                                        }
-                                    },
+                                    onDragCancel = finishSlide,
+                                    onDragEnd = finishSlide,
                                     onHorizontalDrag = { change, amount ->
                                         if (!autoSliding && !triggered) {
                                             change.consume()
@@ -1122,6 +1268,13 @@ private fun SlideBlendLayout(
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             maxLines = 1,
+                        )
+                    }
+                    if (showHand) {
+                        HandHint(
+                            Modifier.align(Alignment.BottomStart).offset(x = tileWidth / 2, y = 14.dp),
+                            size = if (tablet) 76.dp else 64.dp,
+                            travel = with(density) { maxTravelPx.toDp() },
                         )
                     }
                 }
@@ -1178,7 +1331,7 @@ private fun BuildLayout(
     var showingWrong by remember(session.index, session.attemptsOnCurrent) { mutableStateOf(false) }
     LaunchedEffect(session.index, session.attemptsOnCurrent, session.feedback) {
         val hasWrongFeedback = session.feedback == FeedbackKind.TRY_AGAIN || session.feedback == FeedbackKind.FEWER_CHOICES
-        if (hasWrongFeedback && session.assembledTiles.isEmpty() && session.lastWrongTiles.isNotEmpty()) {
+        if (hasWrongFeedback && session.lastWrongTiles.isNotEmpty()) {
             showingWrong = true
             delay(700L)
             showingWrong = false
@@ -1202,6 +1355,7 @@ private fun BuildLayout(
         displayedTiles.groupingBy { it.lowercase() }.eachCount().toMutableMap()
     }
     val dragThresholdPx = with(density) { 48.dp.toPx() }
+    val tapSlackPx = with(density) { TILE_TAP_SLACK.toPx() }
 
     var highlightedSolvedSyl by remember(session.index) { mutableStateOf<Int?>(null) }
     LaunchedEffect(highlightedSolvedSyl) {
@@ -1436,7 +1590,8 @@ private fun BuildLayout(
                                     detectDragGestures(
                                         onDragCancel = { dragOffset = Offset.Zero },
                                         onDragEnd = {
-                                            if (dragOffset.y <= -dragThresholdPx) {
+                                            if (dragOffset.y <= -dragThresholdPx || dragOffset.getDistance() <= tapSlackPx) {
+                                                fb?.key()
                                                 onTileTap(rawTile)
                                             }
                                             dragOffset = Offset.Zero
@@ -1512,6 +1667,7 @@ private fun WordMatchPictureLayout(
     onChoice: (String) -> Unit,
     onPlayWordHint: () -> Unit,
     onPlayWordSyllable: (String, String) -> Unit,
+    onEncourageReading: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
@@ -1520,7 +1676,8 @@ private fun WordMatchPictureLayout(
     val tablet = LocalIsTablet.current
     val word = WordCatalog.byId[ex.wordId] ?: return
     val revealOrSolved = session.feedback == FeedbackKind.CORRECT || session.revealCorrect
-    val allowSyllableTap = revealOrSolved || session.attemptsOnCurrent >= 2
+    // Dès la première erreur, Léo propose d'écouter les syllabes : elles répondent aussitôt.
+    val allowSyllableTap = revealOrSolved || session.attemptsOnCurrent >= 1
 
     // « Doigt de lecture » visuel silencieux de gauche à droite au toucher avant déblocage vocal
     var readingFingerRun by remember(ex.id) { mutableStateOf(0) }
@@ -1558,6 +1715,7 @@ private fun WordMatchPictureLayout(
                         onPlayWordHint()
                     } else if (!allowSyllableTap) {
                         readingFingerRun++
+                        onEncourageReading()
                     }
                 }
                 .padding(horizontal = if (tablet) 24.dp else 16.dp, vertical = if (compact) 14.dp else if (tablet) 24.dp else 20.dp),
@@ -1641,6 +1799,7 @@ private fun CelebrationContent(
     val tablet = LocalIsTablet.current
     val shape = RoundedCornerShape(KlemoRadius.Card)
     val practiced = session.practicedGraphemes.ifEmpty { session.newlyMasteredGraphemes }.sorted()
+    LaunchedEffect(Unit) { fb?.party() }
 
     val klemoBanner: @Composable () -> Unit = {
         if (session.celebratedKlemo) {
@@ -1755,8 +1914,9 @@ private fun CelebrationContent(
                 colors = KlemoBlue,
                 onClick = onHome,
                 modifier = Modifier.weight(1f),
-                height = if (compact) 58.dp else if (tablet) 76.dp else 68.dp,
+                height = if (compact) 64.dp else if (tablet) 88.dp else 78.dp,
                 icon = Icons.Rounded.Home,
+                iconSize = if (compact) 36.dp else 44.dp,
                 contentDescription = "Retour au grand menu",
             )
             KlemoPillButton(
@@ -1764,8 +1924,9 @@ private fun CelebrationContent(
                 colors = KlemoGreen,
                 onClick = onReplay,
                 modifier = Modifier.weight(1f),
-                height = if (compact) 58.dp else if (tablet) 76.dp else 68.dp,
+                height = if (compact) 64.dp else if (tablet) 88.dp else 78.dp,
                 icon = Icons.Rounded.PlayArrow,
+                iconSize = if (compact) 38.dp else 48.dp,
                 contentDescription = "Rejouer une séance",
             )
         }

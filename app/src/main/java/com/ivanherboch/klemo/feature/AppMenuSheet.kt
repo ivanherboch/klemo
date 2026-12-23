@@ -37,7 +37,8 @@ import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import kotlin.math.roundToInt
 
 /**
- * Menu principal accessible depuis le bouton ☰ de la barre haute :
+ * Menu des parents, ouvert par un appui long sur le cadenas de la barre haute :
+ * - Alerte si aucune voix française n'est installée : sans elle, l'enfant n'entend aucune consigne.
  * - Recherche, téléchargement et installation directe de la dernière version depuis GitHub Releases.
  * - Accès protégé à l'Espace parents (question parentale).
  */
@@ -52,6 +53,16 @@ fun AppMenuSheet(
 ) {
     KlemoSheet(title = "Menu", onClose = onClose) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.offlineFrenchAvailable == false) {
+                MenuCard("Voix française absente") {
+                    val c = LocalKlemo.current
+                    Text(
+                        "Votre enfant n'entend pas les consignes. Ouvrez l'Espace parents, rubrique « Voix et séance », pour installer une voix française hors-ligne.",
+                        color = c.redText,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
             MenuCard("Mise à jour depuis GitHub") {
                 GitHubUpdateCardContent(
                     state = state,

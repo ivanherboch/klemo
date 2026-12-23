@@ -422,6 +422,21 @@ fun ParentAreaContent(
             ToggleRow("Vibrations", state.settings.hapticsEnabled, onSetHaptics)
         }
 
+        // Jouer sans sortir de l'application
+        ParentCard("Laisser votre enfant jouer seul") {
+            Text(
+                "Avec l'épinglage d'application d'Android, votre enfant reste dans Klémo : activez-le dans les réglages de sécurité " +
+                    "de votre appareil, puis, dans les applications récentes, touchez l'icône de Klémo et choisissez « Épingler ».",
+                color = c.text,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "Pour revenir ici, gardez le doigt deux secondes sur le cadenas de l'accueil.",
+                color = c.muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
         // Sauvegarde hors-ligne
         ParentCard("Sauvegarde hors-ligne") {
             Text(

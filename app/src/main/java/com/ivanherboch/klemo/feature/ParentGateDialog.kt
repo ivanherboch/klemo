@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.feature
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,9 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,10 +36,15 @@ import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalKlemo
+import kotlinx.coroutines.delay
+
+/** Temps de lecture du message avant que la porte ne se referme. */
+internal const val WRONG_ANSWER_MS = 2_500L
 
 /**
  * Porte parentale : question ÉCRITE uniquement (jamais lue par la voix) afin qu'un enfant
- * non-lecteur ne puisse pas entrer dans l'Espace parents.
+ * non-lecteur ne puisse pas entrer dans l'Espace parents. Une mauvaise réponse referme la porte :
+ * taper au hasard sur tous les boutons ne l'ouvre donc jamais.
  */
 @Composable
 fun ParentGateDialog(
@@ -45,6 +54,13 @@ fun ParentGateDialog(
 ) {
     val c = LocalKlemo.current
     var wrongAttempt by remember(question) { mutableStateOf(false) }
+    BackHandler(onBack = onDismiss)
+    LaunchedEffect(wrongAttempt) {
+        if (wrongAttempt) {
+            delay(WRONG_ANSWER_MS)
+            onDismiss()
+        }
+    }
 
     Box(
         Modifier
@@ -81,7 +97,7 @@ fun ParentGateDialog(
             )
             if (wrongAttempt) {
                 Text(
-                    "Réponse incorrecte, réessayez.",
+                    "Ce n'est pas la bonne réponse. Gardez à nouveau le doigt sur le cadenas pour réessayer.",
                     color = c.redText,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
@@ -96,6 +112,7 @@ fun ParentGateDialog(
                             else wrongAttempt = true
                         },
                         modifier = Modifier.fillMaxWidth(),
+                        enabled = !wrongAttempt,
                         accent = c.blue,
                         variant = ButtonVariant.OUTLINED,
                         height = 50.dp,
@@ -106,7 +123,8 @@ fun ParentGateDialog(
                 label = "Retour",
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-                variant = ButtonVariant.GHOST,
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                variant = ButtonVariant.TONAL,
             )
         }
     }

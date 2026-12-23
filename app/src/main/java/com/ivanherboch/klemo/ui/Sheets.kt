@@ -1,11 +1,9 @@
 package com.ivanherboch.klemo.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -18,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,20 +77,6 @@ fun EmptyState(
         if (secondaryLabel != null && onSecondary != null) {
             KlemoButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth().padding(top = 8.dp), variant = ButtonVariant.OUTLINED)
         }
-    }
-}
-
-/** État de chargement : indicateur circulaire et message. */
-@Composable
-fun LoadingState(message: String, modifier: Modifier = Modifier) {
-    val c = LocalKlemo.current
-    Column(
-        modifier.fillMaxSize().semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        CircularProgressIndicator(color = c.blueRole.fill)
-        Text(message, color = c.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
     }
 }
 

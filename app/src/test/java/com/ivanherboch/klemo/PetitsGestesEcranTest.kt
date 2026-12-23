@@ -1,0 +1,223 @@
+package com.ivanherboch.klemo
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.ChildHomeScreen
+import com.ivanherboch.klemo.feature.ChildHomeState
+import com.ivanherboch.klemo.feature.HOME_HINT_MS
+import com.ivanherboch.klemo.feature.PARENT_HOLD_MS
+import com.ivanherboch.klemo.feature.ParentGateDialog
+import com.ivanherboch.klemo.feature.StepExerciseScreen
+import com.ivanherboch.klemo.feature.StepUiState
+import com.ivanherboch.klemo.feature.WRONG_ANSWER_MS
+import com.ivanherboch.klemo.ui.ChildZone
+import com.ivanherboch.klemo.ui.KlemoTheme
+import com.ivanherboch.klemo.ui.LetterTracingCanvas
+import com.ivanherboch.klemo.ui.LocalCompactHeight
+import com.ivanherboch.klemo.ui.LocalIsTablet
+import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Gestes maladroits d'un enfant de 4-5 ans sur les vrais écrans : doigt qui glisse, paume posée, appuis au hasard. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w360dp-h760dp-xxhdpi")
+class PetitsGestesEcranTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun show(content: @Composable () -> Unit) {
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalIsTwoPane provides false,
+                LocalCompactHeight provides false,
+                LocalIsTablet provides false,
+            ) {
+                KlemoTheme { ChildZone { Box(Modifier.fillMaxSize()) { content() } } }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun node(description: String): SemanticsNodeInteraction = rule.onNodeWithContentDescription(description)
+
+    private val log = mutableListOf<String>()
+
+    @Composable
+    private fun Home() = ChildHomeScreen(
+        state = ChildHomeState(loaded = true, activeProfile = ChildProfile(1L, "Lina", "avatar_renard", 1000L), offlineFrenchAvailable = true),
+        onOpenMenu = { log += "menu" },
+        onSelectSpace = {},
+        onBackToMenu = {},
+        onRepeat = {},
+        onQuickPlay = { log += "jouer" },
+        onStartDirectMode = {},
+        onOpenRoom = {},
+        onOpenAlphabet = {},
+        onParentLockTap = { log += "cadenas" },
+        onIdleReminder = { log += "relance" },
+    )
+
+    @Composable
+    private fun Session(session: ExerciseSessionState) = StepExerciseScreen(
+        state = StepUiState(session = session),
+        session = session,
+        onExit = { log += "sortie" },
+        onRepeat = {},
+        onPlaySound = {},
+        onPlaySyllable = {},
+        onPlayWordHint = {},
+        onChoiceSelected = { log += "choix:$it" },
+        onTileTapped = { log += "tuile:$it" },
+        onRemoveSlot = {},
+        onInteractiveCompleted = { log += "fait" },
+        onNextExercise = {},
+        onReplaySession = {},
+        onAskLeave = { log += "question" },
+        onStay = { log += "reste" },
+    )
+
+    private val lama = Exercise.WordBuildSyllables("wb1", "lama", listOf("ma", "la", "si", "ro"))
+
+    @Test
+    fun parentLockIgnoresTapsAndOpensAfterALongPress() {
+        show { Home() }
+        val lock = node("Menu des parents")
+        repeat(5) { lock.performClick() }
+        rule.runOnIdle { assertEquals(List(5) { "cadenas" }, log) }
+        rule.onNodeWithText("Parents : gardez le doigt sur le cadenas").assertIsDisplayed()
+
+        log.clear()
+        lock.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(PARENT_HOLD_MS / 2)
+        assertTrue("Rien avant la fin de l'appui", log.isEmpty())
+        rule.mainClock.advanceTimeBy(PARENT_HOLD_MS)
+        lock.performTouchInput { up() }
+        rule.runOnIdle { assertEquals(listOf("menu"), log) }
+    }
+
+    @Test
+    fun hesitatingChildIsRemindedOnlyOnce() {
+        show { Home() }
+        rule.mainClock.advanceTimeBy(HOME_HINT_MS * 4)
+        rule.waitForIdle()
+        assertEquals(listOf("relance"), log)
+    }
+
+    @Test
+    fun wrongGateAnswerClosesTheDoor() {
+        show { ParentGateDialog(ParentGate.questions.first(), onSuccess = { log += "ouvert" }, onDismiss = { log += "fermé" }) }
+        rule.onNodeWithText("Lundi").performClick()
+        // Taper ensuite partout, y compris sur la bonne réponse, n'ouvre rien.
+        rule.onNodeWithText("Mercredi").performClick()
+        rule.mainClock.advanceTimeBy(WRONG_ANSWER_MS + 100L)
+        rule.waitForIdle()
+        assertEquals(listOf("fermé"), log)
+    }
+
+    @Test
+    fun backDuringASessionAsksBeforeLeaving() {
+        val started = SessionEngine.start(SessionMode.WORDS, listOf(lama, lama.copy(id = "wb2")))
+            .copy(completedOriginalIds = setOf("wb1"), index = 1)
+        show { Session(started) }
+        node("Retour").performClick()
+        node("Continuer à jouer").performClick()
+        rule.runOnIdle { assertEquals(listOf("question", "reste"), log) }
+        node("Retour").performClick()
+        node("Arrêter et revenir au grand menu").performClick()
+        rule.runOnIdle { assertEquals(listOf("question", "reste", "question", "sortie"), log) }
+    }
+
+    @Test
+    fun backBeforeAnyAnswerLeavesDirectly() {
+        show { Session(SessionEngine.start(SessionMode.WORDS, listOf(lama))) }
+        node("Retour").performClick()
+        rule.runOnIdle { assertEquals(listOf("sortie"), log) }
+    }
+
+    @Test
+    fun shakyTapsAndUpwardDragsBothPlaceTheTile() {
+        show { Session(SessionEngine.start(SessionMode.WORDS, listOf(lama))) }
+        // Doigt qui glisse de 30 dp en appuyant : c'est un appui.
+        node("Tuile la").performTouchInput {
+            down(center)
+            repeat(6) { moveBy(Offset(4.dp.toPx(), 3.dp.toPx())) }
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf("tuile:la"), log) }
+        // Tuile tirée vers les cases.
+        node("Tuile ma").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, -12.dp.toPx())) }
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf("tuile:la", "tuile:ma"), log) }
+    }
+
+    @Test
+    fun slideStartedByTheChildFinishesAlone() {
+        val ex = Exercise.SyllableSlideBlend("sl", com.ivanherboch.klemo.content.StepContent.syllableByWritten.getValue("ma"))
+        show { Session(SessionEngine.start(SessionMode.SYLLABLES, listOf(ex))) }
+        node("Glisse m vers a").performTouchInput {
+            down(center)
+            repeat(6) { moveBy(Offset(8.dp.toPx(), 0f)) }
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(listOf("fait"), log)
+    }
+
+    @Test
+    fun palmOnTheSlateDoesNotBlockTracing() {
+        show {
+            LetterTracingCanvas(
+                graphemeId = "l",
+                display = "l",
+                letterStyle = LetterStyle.UPPERCASE,
+                completed = false,
+                onStrokeCompleted = {},
+                onLetterCompleted = { log += "lettre" },
+                modifier = Modifier.size(320.dp).testTag("ardoise"),
+            )
+        }
+        rule.onNodeWithTag("ardoise").performTouchInput {
+            // La paume se pose en premier et ne bouge plus.
+            down(0, Offset(width * 0.95f, height * 0.95f))
+            for (stroke in LetterStrokes.strokesFor("l", uppercase = true)) {
+                down(1, Offset(stroke.first().x * width, stroke.first().y * height))
+                stroke.forEach { moveTo(1, Offset(it.x * width, it.y * height)) }
+                up(1)
+            }
+            up(0)
+        }
+        rule.runOnIdle { assertEquals(listOf("lettre"), log) }
+    }
+}

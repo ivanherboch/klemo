@@ -66,6 +66,7 @@ import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildProgressBar
 import com.ivanherboch.klemo.ui.ChildRepeatButton
+import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoRadius
@@ -189,11 +190,7 @@ fun RoomBookScreen(
                             contentDescription = "Mot ${state.roomIndex + 1} sur ${state.roomWords.size}"
                         },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (isDecodable) {
-                        Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(if (tablet) 24.dp else 20.dp))
-                    }
                     ChildProgressBar(
                         progress = (state.roomIndex + 1).toFloat() / state.roomWords.size.coerceAtLeast(1),
                         fillColor = rc.border,
@@ -373,19 +370,20 @@ fun RoomBookScreen(
                 }
             }
 
-            // Flèches précédent / suivant ≥ 64 dp (76 dp sur tablette)
+            // Suivant : grand et vert, c'est le geste attendu. Précédent : plus petit et bleu.
             Row(
                 Modifier
                     .fillMaxWidth()
                     .widthIn(max = if (tablet) 920.dp else 640.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (tablet) 20.dp else 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 KlemoPillButton(
                     label = "",
-                    colors = KlemoGreen,
+                    colors = KlemoBlue,
                     onClick = onPrev,
-                    modifier = Modifier.weight(1f),
-                    height = if (tablet) 76.dp else 66.dp,
+                    modifier = Modifier.weight(0.6f),
+                    height = if (tablet) 72.dp else 64.dp,
                     icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                     iconSize = if (tablet) 42.dp else 36.dp,
                     contentDescription = "Mot précédent",
@@ -394,10 +392,10 @@ fun RoomBookScreen(
                     label = "",
                     colors = KlemoGreen,
                     onClick = onNext,
-                    modifier = Modifier.weight(1f),
-                    height = if (tablet) 76.dp else 66.dp,
+                    modifier = Modifier.weight(1.4f),
+                    height = if (tablet) 88.dp else 76.dp,
                     icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    iconSize = if (tablet) 42.dp else 36.dp,
+                    iconSize = if (tablet) 56.dp else 48.dp,
                     contentDescription = "Mot suivant",
                 )
             }
@@ -421,7 +419,7 @@ private fun ReadBySyllablesButton(
     val sink by animateDpAsState(targetSink, spring(stiffness = Spring.StiffnessHigh), label = "readSylSink")
     val effectiveSink = if (animEnabled) sink else targetSink
     val pill = RoundedCornerShape(50)
-    val height = if (tablet) 56.dp else 48.dp
+    val height = if (tablet) 72.dp else 64.dp
     val dots = syllableCount.coerceIn(2, 4)
 
     Box(Modifier.height(height)) {
@@ -448,7 +446,7 @@ private fun ReadBySyllablesButton(
                     fb?.key()
                     onClick()
                 }
-                .padding(horizontal = if (tablet) 20.dp else 16.dp)
+                .padding(horizontal = if (tablet) 28.dp else 24.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = "Écouter syllabe par syllabe puis le mot entier"
                 },
@@ -459,14 +457,14 @@ private fun ReadBySyllablesButton(
                 Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = null,
                 tint = Color(0xFFC2410C),
-                modifier = Modifier.size(if (tablet) 26.dp else 22.dp),
+                modifier = Modifier.size(if (tablet) 36.dp else 32.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 repeat(dots) { idx ->
                     val dotColor = if (idx % 2 == 0) SyllableKeyEvenBorder else SyllableKeyOddBorder
                     Box(
                         Modifier
-                            .size(width = if (tablet) 20.dp else 16.dp, height = if (tablet) 12.dp else 10.dp)
+                            .size(width = if (tablet) 26.dp else 22.dp, height = if (tablet) 16.dp else 14.dp)
                             .clip(RoundedCornerShape(50))
                             .background(dotColor),
                     )

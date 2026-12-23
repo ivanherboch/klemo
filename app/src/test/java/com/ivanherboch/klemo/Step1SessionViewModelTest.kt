@@ -40,7 +40,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-private class S1FakeProfiles : ProfileRepository {
+internal class S1FakeProfiles : ProfileRepository {
     val list = MutableStateFlow(listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 1)))
     override val profiles: Flow<List<ChildProfile>> = list
     override suspend fun create(name: String, avatarId: String, nowMs: Long): Long = 2L
@@ -51,7 +51,7 @@ private class S1FakeProfiles : ProfileRepository {
     override suspend fun delete(id: Long) = Unit
 }
 
-private class S1FakeProgress : ProgressRepository {
+internal class S1FakeProgress : ProgressRepository {
     val graphemes = MutableStateFlow<List<GraphemeProgress>>(emptyList())
     val words = MutableStateFlow<List<WordProgress>>(emptyList())
     override fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>> =
@@ -68,7 +68,7 @@ private class S1FakeProgress : ProgressRepository {
     }
 }
 
-private class S1FakeSettings : SettingsRepository {
+internal class S1FakeSettings : SettingsRepository {
     private val s = MutableStateFlow(KlemoSettings(activeProfileId = 1L, sessionMinutes = 5))
     override val settings: Flow<KlemoSettings> = s
     override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
@@ -80,7 +80,7 @@ private class S1FakeSettings : SettingsRepository {
     override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) = Unit
 }
 
-private class S1RecordingVoice : Voice {
+internal class S1RecordingVoice : Voice {
     override val engineInfo: StateFlow<VoiceEngineInfo> =
         MutableStateFlow(VoiceEngineInfo(offlineFrenchAvailable = true, voiceName = "fr-test")).asStateFlow()
     val speakingState = MutableStateFlow(false)

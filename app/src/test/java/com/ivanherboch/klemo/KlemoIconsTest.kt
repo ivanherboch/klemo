@@ -13,6 +13,7 @@ import com.ivanherboch.klemo.ui.icons.Stop as GenStop
 import com.ivanherboch.klemo.ui.icons.SystemUpdate as GenSystemUpdate
 import com.ivanherboch.klemo.ui.icons.ThumbDown as GenThumbDown
 import com.ivanherboch.klemo.ui.icons.ThumbUp as GenThumbUp
+import com.ivanherboch.klemo.ui.icons.TouchApp as GenTouchApp
 import com.ivanherboch.klemo.ui.icons.Upload as GenUpload
 import com.ivanherboch.klemo.ui.icons.VolumeOff as GenVolumeOff
 import com.ivanherboch.klemo.ui.icons.VolumeUp as GenVolumeUp
@@ -45,6 +46,7 @@ class KlemoIconsTest {
         check("SystemUpdate", Icons.Rounded.GenSystemUpdate, "rounded", "SystemUpdate", Icons.Rounded)
         check("ThumbDown", Icons.Rounded.GenThumbDown, "rounded", "ThumbDown", Icons.Rounded)
         check("ThumbUp", Icons.Rounded.GenThumbUp, "rounded", "ThumbUp", Icons.Rounded)
+        check("TouchApp", Icons.Rounded.GenTouchApp, "rounded", "TouchApp", Icons.Rounded)
         check("Upload", Icons.Rounded.GenUpload, "rounded", "Upload", Icons.Rounded)
         check("VpnKey", Icons.Rounded.GenVpnKey, "rounded", "VpnKey", Icons.Rounded)
     }

@@ -180,6 +180,17 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         return selected != null
     }
 
+    override fun unmute() {
+        val am = audioManager ?: return
+        runCatching {
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val gentle = (max * UNMUTE_FRACTION).toInt().coerceAtLeast(1)
+            // Affiche aussi le curseur Android : l'adulte voit ce qui change et peut ajuster.
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, gentle, AudioManager.FLAG_SHOW_UI)
+        }
+        refreshEnvironmentOnly()
+    }
+
     override fun setSpeechRate(rate: Float) {
         _speechRate.value = rate.coerceIn(0.5f, 1.5f)
     }
@@ -340,6 +351,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
 
     companion object {
         private const val TALKBACK_DELAY_MS = 250L
+
+        /** Volume rétabli depuis le bouton corail : audible, sans surprendre. */
+        private const val UNMUTE_FRACTION = 0.4f
 
         /** Ouvre l'écran Android d'installation d'une voix TTS (repli sur les réglages de synthèse). */
         fun openInstallFrenchVoice(context: Context): Boolean {

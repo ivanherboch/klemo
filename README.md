@@ -4,7 +4,16 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.3.0 — Tranche complète jouable de l'étape 1
+## État actuel : v0.10.0 — Jouer seul à 4-5 ans
+
+Les 6 étapes de lecture, l'abécédaire, la maison des mots et l'imagier sont jouables hors-ligne. Un enfant qui ne lit pas encore peut jouer seul :
+- **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
+- **Les gestes maladroits sont acceptés** : paume posée, doigt qui glisse, appuis répétés.
+- **Les réglages sont pour les parents** : cadenas à garder appuyé 2 s, puis une question écrite.
+
+Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-notes.md).
+
+## Historique : v0.3.0 — Tranche complète jouable de l'étape 1
 
 La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet final)** est entièrement jouable hors-ligne, prête pour un essai avec un enfant :
 - **Hub porte 1 & 9 exercices** : zéro texte d'interface, trousseau interactif des 9 sons, tracé de lettre guidé (glisser ou simple appui), **glisser-fusionner** les syllabes (`m → a`), écoute/choix et construction de syllabes et de mots, lecture anti-divulgation (`un mor se`) et intrus sonore.
@@ -19,7 +28,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 50 tests (contenu, Step 1, Room, sauvegarde, contrastes, 16 captures)
+./gradlew :app:testDebugUnitTest      # 117 tests (dont 60 captures Roborazzi)
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

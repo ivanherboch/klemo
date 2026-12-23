@@ -48,6 +48,8 @@ data class StepUiState(
     val mediaVolumeZero: Boolean = false,
     val session: ExerciseSessionState? = null,
     val highlightedWordId: String? = null,
+    /** Vrai quand l'enfant n'a plus rien touché malgré les relances : l'écran peut alors s'éteindre. */
+    val resting: Boolean = false,
     val nowMs: Long = 0L,
 )
 
@@ -58,6 +60,10 @@ data class StepUiState(
  * - Annonce les repères anti-miroir (`b, d, p, qu`) et célèbre la lecture de « Klémo » à l'étape 3.
  * - Met en surbrillance chaque photo lorsqu'elle est nommée pendant la consigne.
  * - Attend la fin complète de la voix avant d'avancer automatiquement.
+ * - Tolère les gestes des tout-petits : double-tap ignoré, « Bravo » jamais relancé, et l'écran suivant
+ *   n'accepte aucun appui pendant un court instant.
+ * - Relance doucement la consigne si l'enfant ne fait rien ([IDLE_REMINDERS] fois au plus).
+ * - Ne laisse jamais l'enfant bloqué : après une réponse montrée, la séance continue toute seule.
  * - Persiste la révision espacée (`SpacedReview`) sans jamais retirer une clé déjà gagnée.
  * - Débloque automatiquement l'étape suivante dès que toutes les clés de l'étape en cours sont gagnées.
  */
@@ -72,8 +78,18 @@ class StepSessionViewModel(
     private val stepFlow = MutableStateFlow(1)
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
     private val highlightedWordIdFlow = MutableStateFlow<String?>(null)
+    private val restingFlow = MutableStateFlow(false)
     private var speechJob: Job? = null
     private var advanceJob: Job? = null
+    private var idleJob: Job? = null
+    private var lockJob: Job? = null
+    private var remindersArmed = false
+    private var inputLocked = false
+    private var appPaused = false
+
+    /** Vrai tant que la question « Tu veux arrêter ? » est à l'écran. */
+    private var askingLeave = false
+    private var praiseIndex = 0
 
     private val activeProfileFlow = combine(profileRepo.profiles, settingsRepo.settings) { profiles, settings ->
         (profiles.firstOrNull { it.id == settings.activeProfileId } ?: profiles.firstOrNull()) to settings
@@ -86,9 +102,9 @@ class StepSessionViewModel(
     val state: StateFlow<StepUiState> = combine(
         combine(activeProfileFlow, stepFlow) { pair, st -> pair to st },
         graphemesFlow,
-        combine(sessionFlow, highlightedWordIdFlow) { s, h -> s to h },
+        combine(sessionFlow, highlightedWordIdFlow, restingFlow) { s, h, r -> Triple(s, h, r) },
         combine(voice.speaking, voice.engineInfo) { sp, info -> sp to info },
-    ) { (pair, step), gs, (session, highlightedWordId), (speaking, info) ->
+    ) { (pair, step), gs, (session, highlightedWordId, resting), (speaking, info) ->
         val (active, settings) = pair
         val map = gs.associate {
             it.graphemeId to GraphemeState(
@@ -111,6 +127,7 @@ class StepSessionViewModel(
             mediaVolumeZero = info.mediaVolumeZero,
             session = session,
             highlightedWordId = highlightedWordId,
+            resting = resting,
             nowMs = clockMs(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepUiState())
@@ -125,7 +142,8 @@ class StepSessionViewModel(
         if (exercises.isEmpty()) return
         val started = SessionEngine.start(mode, exercises)
         sessionFlow.value = started
-        promptExercise(started.current)
+        val intro = if (mode == SessionMode.GUIDED) "C'est parti !" else "${mode.spokenTitle} !"
+        promptExercise(started.current, intro = intro)
     }
 
     internal fun startSessionForTest(mode: SessionMode, exercises: List<Exercise>, step: Int = 1) {
@@ -136,11 +154,63 @@ class StepSessionViewModel(
 
     fun closeAll() {
         cancelTimers()
+        appPaused = false
+        askingLeave = false
         sessionFlow.value = null
         voice.stop()
     }
 
+    /** L'application passe à l'arrière-plan : Léo se tait et attend. */
+    fun onAppPaused() {
+        if (sessionFlow.value == null) return
+        appPaused = true
+        idleJob?.cancel()
+        cancelSpeech()
+        voice.stop()
+    }
+
+    /** Retour dans l'application : Léo redonne la consigne en cours. */
+    fun onAppResumed() {
+        if (!appPaused) return
+        appPaused = false
+        val sess = sessionFlow.value ?: return
+        if (askingLeave) {
+            askLeave()
+            return
+        }
+        // Une réponse trouvée ou montrée avance déjà toute seule vers l'exercice suivant.
+        if (sess.finished || !isSettled(sess)) repeatCurrent()
+    }
+
+    /** L'enfant touche l'écran : la relance repart de zéro. */
+    fun onChildActivity() {
+        if (remindersArmed) armIdleReminders()
+    }
+
+    /** L'enfant a touché « retour » en pleine séance : Léo demande avant de quitter. */
+    fun askLeave() {
+        cancelTimers()
+        askingLeave = true
+        speakInstruction("Tu veux arrêter ? Touche la maison. Pour continuer, touche le bouton vert !")
+    }
+
+    /** L'enfant préfère continuer : on reprend exactement là où il en était. */
+    fun stayInSession() {
+        askingLeave = false
+        val sess = sessionFlow.value ?: return
+        if (!sess.finished && isSettled(sess)) advance() else repeatCurrent()
+    }
+
+    /** Appui sur le mot avant toute erreur : encourage à lire sans jamais donner la réponse. */
+    fun encourageReading() {
+        speakInstruction("À toi de lire ! Suis les lettres avec ton doigt.")
+    }
+
+    private fun isSettled(sess: ExerciseSessionState): Boolean =
+        sess.feedback == FeedbackKind.CORRECT || sess.revealCorrect
+
     fun repeatCurrent() {
+        if (voice.engineInfo.value.mediaVolumeZero) voice.unmute()
         val sess = sessionFlow.value
         if (sess == null) {
             speakInstruction("Appuie sur le bouton vert pour jouer !")
@@ -215,8 +285,11 @@ class StepSessionViewModel(
     fun onChoiceSelected(choiceId: String) {
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
-        highlightedWordIdFlow.value = null
+        // Appuis répétés : ni double erreur, ni « Bravo » relancé en boucle.
+        if (inputLocked || cur.feedback == FeedbackKind.CORRECT) return
         val res = SessionEngine.submitChoice(cur, choiceId)
+        if (cur.revealCorrect && !res.solved) return
+        highlightedWordIdFlow.value = null
         sessionFlow.value = res.state
         handleAttemptResult(ex, res.solved, res.recordSuccess, res.needsPractice, res.feedback)
     }
@@ -224,6 +297,7 @@ class StepSessionViewModel(
     fun onTileTapped(tile: String) {
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
+        if (inputLocked || isSettled(cur)) return
         val res = SessionEngine.tapBuildTile(cur, tile)
         sessionFlow.value = res.state
         if (res.feedback == FeedbackKind.NONE) {
@@ -265,22 +339,82 @@ class StepSessionViewModel(
     fun onInteractiveCompleted() {
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
+        if (cur.feedback == FeedbackKind.CORRECT) return
         val res = SessionEngine.completeInteractive(cur)
         sessionFlow.value = res.state
         handleAttemptResult(ex, res.solved, res.recordSuccess, res.needsPractice, res.feedback)
     }
 
+    /** Bouton « suivant » : un double appui ne saute jamais un exercice. */
     fun nextExercise() {
+        if (inputLocked) return
+        advance()
+    }
+
+    private fun advance() {
         advanceJob?.cancel()
         highlightedWordIdFlow.value = null
         val cur = sessionFlow.value ?: return
         val next = SessionEngine.advance(cur)
         sessionFlow.value = next
+        // Le doigt encore posé sur l'ancien écran ne doit pas répondre au nouveau.
+        lockInput(NEW_EXERCISE_LOCK_MS)
         if (next.finished) {
+            stopReminders()
             speakCelebration(next)
         } else {
             promptExercise(next.current)
         }
+    }
+
+    /** Passe à la suite quand la voix a fini de parler, puis après [pauseMs]. */
+    private fun advanceAfterSpeech(pauseMs: Long) {
+        val speech = speechJob
+        advanceJob?.cancel()
+        advanceJob = viewModelScope.launch {
+            speech?.join()
+            voice.awaitIdle()
+            delay(pauseMs)
+            advance()
+        }
+    }
+
+    private fun lockInput(ms: Long) {
+        lockJob?.cancel()
+        inputLocked = true
+        lockJob = viewModelScope.launch {
+            delay(ms)
+            inputLocked = false
+        }
+    }
+
+    private fun armIdleReminders() {
+        idleJob?.cancel()
+        remindersArmed = true
+        restingFlow.value = false
+        idleJob = viewModelScope.launch {
+            repeat(IDLE_REMINDERS) {
+                awaitSilenceThen(IDLE_DELAY_MS)
+                val sess = sessionFlow.value ?: return@launch
+                if (sess.finished || isSettled(sess)) return@launch
+                promptExercise(sess.current, reminder = true)
+            }
+            awaitSilenceThen(IDLE_DELAY_MS)
+            restingFlow.value = true
+        }
+    }
+
+    private suspend fun awaitSilenceThen(ms: Long) {
+        speechJob?.join()
+        voice.awaitIdle()
+        delay(ms)
+    }
+
+    private fun stopReminders() {
+        idleJob?.cancel()
+        idleJob = null
+        remindersArmed = false
+        restingFlow.value = false
     }
 
     private fun handleAttemptResult(
@@ -355,26 +489,19 @@ class StepSessionViewModel(
 
         when (feedback) {
             FeedbackKind.CORRECT -> {
+                stopReminders()
                 speakAfterCorrect(ex)
-                if (solved) {
-                    val speech = speechJob
-                    advanceJob?.cancel()
-                    advanceJob = viewModelScope.launch {
-                        speech?.join()
-                        voice.awaitIdle()
-                        delay(650L)
-                        nextExercise()
-                    }
-                }
+                if (solved) advanceAfterSpeech(650L)
             }
             FeedbackKind.TRY_AGAIN -> {
+                lockInput(MISTAKE_LOCK_MS)
                 speakSequence {
                     if (ex is Exercise.WordMatchPicture) {
                         val w = WordCatalog.byId[ex.wordId]
                         if (w != null && w.syllables.size >= 2) {
-                            sayTts("Essaie encore ! Écoute la première syllabe :")
+                            sayTts("Essaie encore ! Écoute le début :")
                             sayWordTile(w.id, w.syllables.first())
-                            sayTts("Maintenant lis la suite !")
+                            sayTts("Touche les syllabes pour écouter la suite !")
                         } else {
                             sayTts("Essaie encore ! Regarde bien les lettres.")
                         }
@@ -385,6 +512,7 @@ class StepSessionViewModel(
                 }
             }
             FeedbackKind.FEWER_CHOICES -> {
+                lockInput(MISTAKE_LOCK_MS)
                 speakSequence {
                     if (ex is Exercise.WordMatchPicture) {
                         sayTts("J'enlève une image. Touche chaque syllabe pour t'aider !")
@@ -395,18 +523,26 @@ class StepSessionViewModel(
                 }
             }
             FeedbackKind.SHOW_ANSWER -> {
+                lockInput(MISTAKE_LOCK_MS)
+                stopReminders()
                 speakSequence {
-                    sayTts("Voici la bonne réponse !")
+                    sayTts("Regarde la bonne réponse !")
                     playAnswerReveal(ex)
                 }
+                advanceAfterSpeech(REVEAL_PAUSE_MS)
             }
             FeedbackKind.NONE -> Unit
         }
     }
 
-    private fun promptExercise(ex: Exercise?) {
+    /**
+     * Donne la consigne. [intro] n'est dite qu'au début de la séance ; une relance ([reminder])
+     * va droit à la question, sans renommer toutes les images.
+     */
+    private fun promptExercise(ex: Exercise?, intro: String? = null, reminder: Boolean = false) {
         if (ex == null) return
         speakSequence {
+            if (intro != null) sayTts(intro)
             when (ex) {
                 is Exercise.LetterListenChoose -> {
                     val isSingle = Progression.graphemeById[ex.graphemeId]?.isSingleLetter == true
@@ -414,10 +550,10 @@ class StepSessionViewModel(
                     sayClip(ex.graphemeId)
                 }
                 is Exercise.LetterPictureMatch -> {
-                    val isSingle = Progression.graphemeById[ex.graphemeId]?.isSingleLetter == true
-                    sayTts(if (isSingle) "Trouve un mot avec la lettre" else "Trouve le son")
+                    // La question vient en dernier : c'est elle que l'enfant doit garder en tête.
+                    if (!reminder) tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
+                    sayTts(if (ex.isInitial) "Touche l'image qui commence par" else "Touche l'image où tu entends")
                     sayClip(ex.graphemeId)
-                    tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
                 }
                 is Exercise.LetterTrace -> {
                     if (ex.graphemeId == "h") {
@@ -433,7 +569,7 @@ class StepSessionViewModel(
                     }
                 }
                 is Exercise.SyllableSlideBlend -> {
-                    sayTts("Glisse pour lire !")
+                    sayTts("Fais glisser la lettre orange !")
                     sayClip(ex.syllable.consonantId)
                     sayClip(ex.syllable.vowelId)
                 }
@@ -442,28 +578,32 @@ class StepSessionViewModel(
                     saySyllable(ex.target)
                 }
                 is Exercise.SyllableBuild -> {
-                    sayTts("Fabrique")
+                    sayTts("Touche les lettres pour fabriquer")
                     saySyllable(ex.target)
                 }
                 is Exercise.WordBuildSyllables -> {
                     val w = WordCatalog.byId[ex.wordId]
-                    sayTts("Fabrique le mot")
+                    sayTts("Touche les morceaux pour fabriquer")
                     if (w != null) sayTts(w.spoken)
                 }
                 is Exercise.WordMatchPicture -> {
                     // Ne jamais lire le mot avant que l'enfant le déchiffre !
-                    sayTts("Lis le mot et touche l'image !")
+                    sayTts("Lis le mot, puis touche la bonne image !")
                 }
                 is Exercise.WordOddOneOut -> {
-                    val isSingle = Progression.graphemeById[ex.sharedGraphemeId]?.isSingleLetter == true
-                    tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
-                    sayTts(if (isSingle) "Trois mots commencent par" else "Trois mots commencent par le son")
-                    sayClip(ex.sharedGraphemeId)
-                    sayTts("Trouve celui qui ne commence pas par")
+                    if (!reminder) {
+                        tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
+                        val isSingle = Progression.graphemeById[ex.sharedGraphemeId]?.isSingleLetter == true
+                        val howMany = if (ex.choiceWordIds.size >= 4) "Trois" else "Deux"
+                        sayTts("$howMany mots commencent par" + if (isSingle) "" else " le son")
+                        sayClip(ex.sharedGraphemeId)
+                    }
+                    sayTts("Touche l'image qui ne commence pas par")
                     sayClip(ex.sharedGraphemeId)
                 }
             }
         }
+        if (!reminder && !appPaused) armIdleReminders()
     }
 
     private suspend fun SequenceScope.playExerciseCueOnly(ex: Exercise) {
@@ -508,32 +648,34 @@ class StepSessionViewModel(
             when (ex) {
                 is Exercise.SyllableSlideBlend -> {
                     saySyllable(ex.syllable)
-                    sayTts("Bravo !")
+                    sayTts(nextPraise())
                 }
                 is Exercise.WordMatchPicture -> {
                     val w = WordCatalog.byId[ex.wordId]
-                    sayTts("Bravo !")
+                    sayTts(nextPraise())
                     if (w != null) sayTts(w.spokenWithArticle)
                 }
                 is Exercise.WordBuildSyllables -> {
                     val w = WordCatalog.byId[ex.wordId]
-                    sayTts("Bravo !")
+                    sayTts(nextPraise())
                     if (w != null) sayTts(w.spokenWithArticle)
                 }
                 is Exercise.LetterPictureMatch -> {
                     val w = WordCatalog.byId[ex.correctWordId]
-                    sayTts("Bravo !")
+                    sayTts(nextPraise())
                     if (w != null) sayTts(w.spokenWithArticle)
                 }
                 is Exercise.WordOddOneOut -> {
                     val w = WordCatalog.byId[ex.oddWordId]
-                    sayTts("Bravo !")
+                    sayTts(nextPraise())
                     if (w != null) sayTts(w.spokenWithArticle)
                 }
-                else -> sayTts("Bravo !")
+                else -> sayTts(nextPraise())
             }
         }
     }
+
+    private fun nextPraise(): String = PRAISES[praiseIndex++ % PRAISES.size]
 
     private fun speakCelebration(sess: ExerciseSessionState) {
         val countNew = sess.newlyMasteredGraphemes.size
@@ -553,6 +695,7 @@ class StepSessionViewModel(
     private fun speakSequence(block: suspend SequenceScope.() -> Unit) {
         speechJob?.cancel()
         highlightedWordIdFlow.value = null
+        if (appPaused) return
         speechJob = viewModelScope.launch {
             SequenceScope(voice).block()
         }
@@ -566,8 +709,11 @@ class StepSessionViewModel(
 
     private fun cancelTimers() {
         cancelSpeech()
+        stopReminders()
         advanceJob?.cancel()
         advanceJob = null
+        lockJob?.cancel()
+        inputLocked = false
     }
 
     private class SequenceScope(private val voice: Voice) {
@@ -642,5 +788,24 @@ class StepSessionViewModel(
                 onHighlight(null)
             }
         }
+    }
+
+    companion object {
+        /** Silence toléré avant que Léo ne redonne la consigne. */
+        const val IDLE_DELAY_MS = 12_000L
+
+        /** Nombre maximal de relances : Léo aide, il n'insiste pas. */
+        const val IDLE_REMINDERS = 2
+
+        /** Après une erreur, laisse le temps d'écouter et absorbe les doubles appuis. */
+        const val MISTAKE_LOCK_MS = 700L
+
+        /** Au changement d'écran, ignore le doigt encore en train de taper. */
+        const val NEW_EXERCISE_LOCK_MS = 450L
+
+        /** Temps pour regarder la réponse montrée avant de passer à la suite. */
+        const val REVEAL_PAUSE_MS = 2_500L
+
+        private val PRAISES = listOf("Bravo !", "Super !", "Bien joué !", "Génial !")
     }
 }

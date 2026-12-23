@@ -4,11 +4,18 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,24 +35,35 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.R
@@ -58,7 +76,6 @@ import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
-import com.ivanherboch.klemo.ui.ChildProgressBar
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.HeroLeoPlayStage
 import com.ivanherboch.klemo.ui.LocalCompactHeight
@@ -74,7 +91,15 @@ import com.ivanherboch.klemo.ui.WordCapsuleBadge
 import com.ivanherboch.klemo.ui.fontForStyle
 import com.ivanherboch.klemo.ui.formatForStyle
 import com.ivanherboch.klemo.ui.icons.VolumeOff
-import com.ivanherboch.klemo.ui.icons.VpnKey
+import com.ivanherboch.klemo.ui.onAnyTouch
+import com.ivanherboch.klemo.ui.rememberIdle
+import kotlinx.coroutines.delay
+
+/** Durée d'appui sur le cadenas : naturelle pour un adulte, trop longue pour un appui d'enfant. */
+internal const val PARENT_HOLD_MS = 2_000L
+
+/** Hésitation sur l'accueil avant que la main et Léo ne montrent le bouton vert. */
+internal const val HOME_HINT_MS = 9_000L
 
 /**
  * Écran principal de la zone enfant :
@@ -82,7 +107,9 @@ import com.ivanherboch.klemo.ui.icons.VpnKey
  * - Décor ensoleillé illustré (ciel pastel, nuages doux, soleil chaleureux, collines vert printemps).
  * - Léo le renardeau libre en héros avec son grand bouton vert 3D « Jouer ».
  * - 4 énormes cartes-jouets 3D illustrées (Lettres, Syllabes, Mots, Maison), sans défilement.
- * - Menu discret (☰) protégé par question parentale dans la barre haute.
+ * - Cadenas discret des parents : appui long puis question écrite. Un appui court ne fait que répondre
+ *   « C'est pour les grands ! » et affiche brièvement le mode d'emploi, à l'écrit, pour l'adulte.
+ * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
  * - Gros bouton « Réécouter » (≥ 64 dp, 72 dp sur tablette) toujours en haut à droite.
  */
 @Composable
@@ -97,7 +124,22 @@ fun ChildHomeScreen(
     onStartDirectMode: (SessionMode) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
     onOpenAlphabet: () -> Unit,
+    onParentLockTap: () -> Unit = {},
+    onIdleReminder: () -> Unit = {},
 ) {
+    var touches by remember { mutableIntStateOf(0) }
+    var reminded by remember { mutableStateOf(false) }
+    val showHand = rememberIdle(touches to state.speaking, HOME_HINT_MS, enabled = state.space == ChildSpace.MENU && !state.speaking)
+    LaunchedEffect(showHand) {
+        if (showHand && !reminded) {
+            reminded = true
+            onIdleReminder()
+        }
+    }
+    // Une fois montrée, la main reste jusqu'au prochain appui, même pendant que Léo parle.
+    var handShown by remember { mutableStateOf(false) }
+    LaunchedEffect(showHand) { if (showHand) handShown = true }
+    LaunchedEffect(touches) { handShown = false }
     val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
     val tablet = LocalIsTablet.current
@@ -117,7 +159,7 @@ fun ChildHomeScreen(
         BackHandler(onBack = onBackToMenu)
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onAnyTouch { touches++ }) {
         SunnyMeadowBackdrop(Modifier.fillMaxSize())
 
         Column(
@@ -133,6 +175,7 @@ fun ChildHomeScreen(
                     hasUpdateAvailable = hasUpdateAvailable,
                     tablet = tablet,
                     onOpenMenu = onOpenMenu,
+                    onParentLockTap = onParentLockTap,
                     onRepeat = onRepeat,
                 )
                 ChildSpace.HOUSE -> HouseSubTopBar(
@@ -162,11 +205,12 @@ fun ChildHomeScreen(
                                 compact = compact,
                                 onLeoClick = onRepeat,
                                 onQuickPlay = onQuickPlay,
+                                showHand = handShown,
                                 modifier = Modifier
                                     .width(
                                         when {
-                                            compact -> 168.dp
-                                            tablet -> 300.dp
+                                            compact -> 180.dp
+                                            tablet -> 320.dp
                                             else -> 248.dp
                                         },
                                     )
@@ -193,6 +237,7 @@ fun ChildHomeScreen(
                                 compact = false,
                                 onLeoClick = onRepeat,
                                 onQuickPlay = onQuickPlay,
+                                showHand = handShown,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -225,18 +270,32 @@ private fun ChildMenuTopBar(
     hasUpdateAvailable: Boolean,
     tablet: Boolean,
     onOpenMenu: () -> Unit,
+    onParentLockTap: () -> Unit,
     onRepeat: () -> Unit,
 ) {
     val c = LocalKlemo.current
+    var lockTaps by remember { mutableIntStateOf(0) }
+    var showParentHelp by remember { mutableStateOf(false) }
+    LaunchedEffect(lockTaps) {
+        if (lockTaps > 0) {
+            showParentHelp = true
+            delay(4_000L)
+            showParentHelp = false
+        }
+    }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MenuButton(
+        ParentLockButton(
             hasUpdateAvailable = hasUpdateAvailable,
             tablet = tablet,
-            onClick = onOpenMenu,
+            onShortTap = {
+                lockTaps++
+                onParentLockTap()
+            },
+            onOpen = onOpenMenu,
         )
 
         Box(
@@ -253,6 +312,18 @@ private fun ChildMenuTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
+                val voiceMissing = state.offlineFrenchAvailable == false
+                if (showParentHelp || voiceMissing) {
+                    Text(
+                        if (voiceMissing && !showParentHelp) "Parents : voix française à installer" else "Parents : gardez le doigt sur le cadenas",
+                        color = c.text,
+                        fontSize = if (tablet) 18.sp else 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                    return@Row
+                }
                 state.activeProfile?.let { p ->
                     AVATAR_RES[p.avatarId]?.let { res ->
                         Image(
@@ -285,32 +356,76 @@ private fun ChildMenuTopBar(
     }
 }
 
-/** Bouton menu discret ouvrant la feuille « Menu » (mise à jour directe GitHub + Espace parents). */
+/**
+ * Cadenas des parents (mise à jour directe GitHub + Espace parents) : il faut le garder appuyé
+ * [PARENT_HOLD_MS] ; un anneau se remplit pendant l'appui. TalkBack l'ouvre par un double appui, sans maintien
+ * (la question écrite protège toujours l'entrée).
+ */
 @Composable
-private fun MenuButton(
+private fun ParentLockButton(
     hasUpdateAvailable: Boolean,
     tablet: Boolean,
-    onClick: () -> Unit,
+    onShortTap: () -> Unit,
+    onOpen: () -> Unit,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
-    val btnSize = if (tablet) 58.dp else 50.dp
+    val currentShortTap by rememberUpdatedState(onShortTap)
+    val currentOpen by rememberUpdatedState(onOpen)
+    var holding by remember { mutableStateOf(false) }
+    val ring = remember { Animatable(0f) }
+    LaunchedEffect(holding) {
+        if (holding) ring.animateTo(1f, tween(PARENT_HOLD_MS.toInt(), easing = LinearEasing)) else ring.snapTo(0f)
+    }
+    val btnSize = if (tablet) 58.dp else 52.dp
     Box(
         Modifier
             .size(btnSize)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.88f))
             .border(if (tablet) 2.5.dp else 2.dp, c.outline, CircleShape)
-            .clickable(role = Role.Button) {
-                fb?.key()
-                onClick()
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    holding = true
+                    var ended = false
+                    var tapped = false
+                    // Le délai fait foi, pas l'anneau : couper les animations n'ouvre pas le cadenas.
+                    withTimeoutOrNull(PARENT_HOLD_MS) {
+                        tapped = waitForUpOrCancellation() != null
+                        ended = true
+                    }
+                    holding = false
+                    if (!ended) {
+                        fb?.key()
+                        currentOpen()
+                    } else if (tapped) {
+                        currentShortTap()
+                    }
+                }
             }
             .semantics {
-                contentDescription = if (hasUpdateAvailable) "Menu, mise à jour disponible" else "Menu"
+                role = Role.Button
+                contentDescription = if (hasUpdateAvailable) "Menu des parents, mise à jour disponible" else "Menu des parents"
+                onClick(label = "Ouvrir") {
+                    currentOpen()
+                    true
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Menu, contentDescription = null, tint = c.muted, modifier = Modifier.size(if (tablet) 30.dp else 26.dp))
+        Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+            if (ring.value > 0f) {
+                drawArc(
+                    color = c.blue,
+                    startAngle = -90f,
+                    sweepAngle = 360f * ring.value,
+                    useCenter = false,
+                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+        }
+        Icon(Icons.Rounded.Lock, contentDescription = null, tint = c.muted, modifier = Modifier.size(if (tablet) 28.dp else 24.dp))
         if (hasUpdateAvailable) {
             Box(
                 Modifier
@@ -332,39 +447,19 @@ private fun HouseSubTopBar(
     onBack: () -> Unit,
     onRepeat: () -> Unit,
 ) {
-    val c = LocalKlemo.current
-    val allWords = WordCatalog.all
-    val decodableCount = remember(state.unlockedStep) {
-        allWords.count { WordCatalog.isDecodableAt(it, state.unlockedStep) }
-    }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (tablet) 16.dp else 10.dp),
     ) {
         ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
-        Row(
-            Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(50))
-                .background(c.surface.copy(alpha = 0.94f))
-                .border(3.dp, Color(0xFF2DD4BF), RoundedCornerShape(50))
-                .padding(horizontal = if (tablet) 20.dp else 14.dp, vertical = if (tablet) 12.dp else 10.dp)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = "La maison des dix pièces, $decodableCount mots lisibles"
-                },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(Icons.Rounded.Home, contentDescription = null, tint = Color(0xFF0F766E), modifier = Modifier.size(if (tablet) 28.dp else 24.dp))
-            ChildProgressBar(
-                progress = decodableCount.toFloat() / allWords.size.coerceAtLeast(1),
-                fillColor = Color(0xFF14B8A6),
-                trackColor = Color(0xFFCCFBF1),
-                modifier = Modifier.weight(1f),
-                height = if (tablet) 12.dp else 10.dp,
-            )
-        }
+        // La même image que la carte touchée sur l'accueil : l'enfant sait où il est.
+        Image(
+            painterResource(R.drawable.menu_house),
+            contentDescription = "La maison des dix pièces",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.weight(1f).height(if (tablet) 84.dp else 68.dp),
+        )
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
     }
 }
@@ -638,6 +733,7 @@ private fun HouseSpace(
     onOpenRoom: (ThemeId) -> Unit,
 ) {
     val c = LocalKlemo.current
+    val fb = LocalFeedback.current
     val twoPane = LocalIsTwoPane.current
     val cols = if (twoPane) 5 else 2
     val rows = ThemeId.entries.chunked(cols)
@@ -671,51 +767,27 @@ private fun HouseSpace(
                                 .clip(shape)
                                 .background(rc.border),
                         )
-                        Column(
+                        Box(
                             Modifier
                                 .fillMaxSize()
                                 .padding(bottom = depth)
                                 .clip(shape)
                                 .background(c.surface)
                                 .border(if (tablet) 3.5.dp else 3.dp, rc.border, shape)
-                                .clickable(role = Role.Button) { onOpenRoom(theme) }
-                                .semantics { contentDescription = "${theme.spokenRoom}, $decodable mots lisibles sur $total" }
-                                .padding(horizontal = if (tablet) 12.dp else 8.dp, vertical = if (tablet) 10.dp else 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(if (tablet) 18.dp else 14.dp))
-                                    .background(Color.White),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (pic != null) {
-                                    Image(
-                                        painterResource(pic),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier.fillMaxSize(0.92f),
-                                    )
+                                .clickable(role = Role.Button) {
+                                    fb?.key()
+                                    onOpenRoom(theme)
                                 }
-                            }
-                            Spacer(Modifier.height(if (tablet) 8.dp else 4.dp))
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(if (tablet) 8.dp else 5.dp),
-                            ) {
-                                Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = rc.ink, modifier = Modifier.size(if (tablet) 20.dp else 14.dp))
-                                ChildProgressBar(
-                                    progress = decodable.toFloat() / total.coerceAtLeast(1),
-                                    fillColor = rc.border,
-                                    trackColor = rc.bg,
-                                    modifier = Modifier.weight(1f),
-                                    height = if (tablet) 10.dp else 7.dp,
+                                .semantics { contentDescription = "${theme.spokenRoom}, $decodable mots lisibles sur $total" }
+                                .padding(if (tablet) 10.dp else 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (pic != null) {
+                                Image(
+                                    painterResource(pic),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                             }
                         }

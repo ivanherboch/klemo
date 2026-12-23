@@ -15,13 +15,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,7 +35,9 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
@@ -45,12 +52,14 @@ import com.ivanherboch.klemo.feature.AppMenuSheet
 import com.ivanherboch.klemo.feature.ChildHomeScreen
 import com.ivanherboch.klemo.feature.ChildHomeState
 import com.ivanherboch.klemo.feature.ChildSpace
+import com.ivanherboch.klemo.feature.HOME_HINT_MS
 import com.ivanherboch.klemo.feature.ParentAreaContent
 import com.ivanherboch.klemo.feature.ParentAreaState
 import com.ivanherboch.klemo.feature.ParentGateDialog
 import com.ivanherboch.klemo.feature.RoomBookScreen
 import com.ivanherboch.klemo.feature.StepExerciseScreen
 import com.ivanherboch.klemo.feature.StepUiState
+import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
@@ -62,7 +71,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Captures Roborazzi Klémo v0.9.0 (logo renardeau Pixar, syllabes tactiles 3D, Galaxy Tab S11+ portrait/paysage, sans 6 portes). */
+/** Captures Roborazzi Klémo v0.10.0 (téléphone, paysage, Galaxy Tab S11+, grande police, mains guides et protections enfant). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -870,5 +879,156 @@ class KlemoScreenshotsTest {
             StepExerciseScreen(sampleStepUi(3, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_celebration_landscape"))
+    }
+
+    // ——— Aides visuelles et protections de la v0.10.0 ———
+
+    private fun phoneHome(state: ChildHomeState = sampleChild) = render {
+        ChildHomeScreen(
+            state = state,
+            onOpenMenu = {},
+            onSelectSpace = {},
+            onBackToMenu = {},
+            onRepeat = {},
+            onQuickPlay = {},
+            onStartDirectMode = {},
+            onOpenRoom = {},
+            onOpenAlphabet = {},
+        )
+    }
+
+    private fun exercise(step: Int, session: ExerciseSessionState, fontScale: Float = 1f, landscape: Boolean = false) =
+        render(isTwoPane = landscape, compactHeight = landscape, fontScale = fontScale) {
+            ChildZone {
+                StepExerciseScreen(sampleStepUi(step, session), session, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            }
+        }
+
+    private fun startedWordSession(): ExerciseSessionState {
+        val ex = Exercise.WordBuildSyllables("wb1", "lama", listOf("ma", "la", "si", "ro"))
+        return SessionEngine.start(SessionMode.WORDS, listOf(ex, ex.copy(id = "wb2"), ex.copy(id = "wb3")))
+            .copy(completedOriginalIds = setOf("wb1"), index = 1)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun childHomeHandPhone() {
+        phoneHome()
+        rule.mainClock.advanceTimeBy(HOME_HINT_MS + 500L)
+        rule.onRoot().captureRoboImage(shotFile("child_home_hand_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun childHomeParentHelpPhone() {
+        phoneHome()
+        rule.onNodeWithContentDescription("Menu des parents").performClick()
+        rule.onRoot().captureRoboImage(shotFile("child_home_parent_help_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun childHomeVoiceMissingPhone() {
+        phoneHome(sampleChild.copy(offlineFrenchAvailable = false))
+        rule.onRoot().captureRoboImage(shotFile("child_home_voice_missing_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun leaveSessionPhone() {
+        exercise(1, startedWordSession())
+        rule.onNodeWithContentDescription("Retour").performClick()
+        rule.onRoot().captureRoboImage(shotFile("leave_session_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w760dp-h360dp-land-xxhdpi")
+    fun leaveSessionLandscape() {
+        exercise(1, startedWordSession(), landscape = true)
+        rule.onNodeWithContentDescription("Retour").performClick()
+        rule.onRoot().captureRoboImage(shotFile("leave_session_landscape"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseTraceHandPhone() {
+        exercise(1, SessionEngine.start(SessionMode.LETTERS, listOf(Exercise.LetterTrace("t1", "a"))))
+        rule.mainClock.autoAdvance = false
+        rule.mainClock.advanceTimeBy(2_500L)
+        rule.onRoot().captureRoboImage(shotFile("exercise_trace_hand_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseSlideHandPhone() {
+        val ex = Exercise.SyllableSlideBlend("sl", StepContent.syllableByWritten.getValue("ma"))
+        exercise(1, SessionEngine.start(SessionMode.SYLLABLES, listOf(ex)))
+        rule.mainClock.advanceTimeBy(3_000L)
+        rule.onRoot().captureRoboImage(shotFile("exercise_slide_hand_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseSuccessConfettiPhone() {
+        val ex = Exercise.LetterListenChoose("e1", "m", listOf("m", "a", "s"))
+        val done = SessionEngine.submitChoice(SessionEngine.start(SessionMode.LETTERS, listOf(ex)), "m").state
+        rule.mainClock.autoAdvance = false
+        exercise(1, done)
+        rule.mainClock.advanceTimeBy(700L)
+        rule.onRoot().captureRoboImage(shotFile("exercise_success_confetti_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseRevealPhone() {
+        val ex = Exercise.WordOddOneOut("odd", "l", "pomme", listOf("lapin", "pomme", "lama"))
+        var st = SessionEngine.start(SessionMode.WORDS, listOf(ex))
+        for (wrong in listOf("lapin", "lama", "lama")) st = SessionEngine.submitChoice(st, wrong).state
+        exercise(1, st)
+        rule.onRoot().captureRoboImage(shotFile("exercise_reveal_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun exerciseWordBuildLargeFontPhone() {
+        exercise(1, startedWordSession(), fontScale = 1.6f)
+        rule.onRoot().captureRoboImage(shotFile("exercise_word_build_large_font_phone"))
+    }
+
+    private fun traceB(twoPane: Boolean, tablet: Boolean) {
+        render(isTwoPane = twoPane, isTablet = tablet) {
+            AlphabetScreen(state = sampleChild, onBack = {}, onRepeat = {}, onSpeakLetter = {}, onPlayLetters = {}, initialLetter = "b")
+        }
+        rule.onNodeWithContentDescription("Tracer la lettre b").performClick()
+        rule.onNodeWithContentDescription("Trace la lettre b avec ton doigt, ou touche le point orange").performTouchInput {
+            for (stroke in LetterStrokes.strokesFor("b", uppercase = true)) {
+                down(Offset(stroke.first().x * width, stroke.first().y * height))
+                stroke.forEach { moveTo(Offset(it.x * width, it.y * height)) }
+                up()
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun alphabetTraceDonePhone() {
+        traceB(twoPane = false, tablet = false)
+        rule.onRoot().captureRoboImage(shotFile("alphabet_trace_done_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun alphabetTraceDoneTabS11Land() {
+        traceB(twoPane = true, tablet = true)
+        rule.onRoot().captureRoboImage(shotFile("alphabet_trace_done_tab_s11_land"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun parentGateWrongPhone() {
+        render { ParentGateDialog(ParentGate.questions.first(), {}, {}) }
+        rule.onNodeWithText("Lundi").performClick()
+        rule.onRoot().captureRoboImage(shotFile("parent_gate_wrong_phone"))
     }
 }

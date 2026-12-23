@@ -157,12 +157,14 @@ object SessionEngine {
             else -> emptyList()
         }
         val wrongPool = pool.filter { it.lowercase() !in expected.toSet() && it !in state.eliminatedIds }
+        // Les premières tuiles bien placées restent en place : l'enfant ne recommence que ce qui coince.
+        val correctPrefix = updated.zip(expected).takeWhile { (placed, wanted) -> placed == wanted }.map { it.first }
         val nextAttempts = state.attemptsOnCurrent + 1
         return when (nextAttempts) {
             1 -> {
                 val next = state.copy(
                     attemptsOnCurrent = 1,
-                    assembledTiles = emptyList(),
+                    assembledTiles = correctPrefix,
                     lastWrongTiles = updated,
                     feedback = FeedbackKind.TRY_AGAIN,
                 )
@@ -172,7 +174,7 @@ object SessionEngine {
                 val toEliminate = wrongPool.firstOrNull()?.let { setOf(it) } ?: emptySet()
                 val next = state.copy(
                     attemptsOnCurrent = 2,
-                    assembledTiles = emptyList(),
+                    assembledTiles = correctPrefix,
                     lastWrongTiles = updated,
                     eliminatedIds = state.eliminatedIds + toEliminate,
                     feedback = FeedbackKind.FEWER_CHOICES,

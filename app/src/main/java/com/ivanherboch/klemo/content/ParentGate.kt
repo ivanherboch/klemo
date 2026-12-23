@@ -3,7 +3,7 @@ package com.ivanherboch.klemo.content
 import kotlin.random.Random
 
 /**
- * Question écrite pour l'accès à l'Espace parents (après un appui long de 3 secondes).
+ * Question écrite pour l'accès à l'Espace parents (après un appui long sur le cadenas de l'accueil).
  * Ne doit JAMAIS être lue à voix haute afin qu'un enfant non-lecteur ne puisse pas y répondre.
  */
 data class ParentQuestion(

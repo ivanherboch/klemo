@@ -123,12 +123,12 @@ class Step1ExercisesTest {
                                 assertTrue(ex.tilePool.size >= w.syllables.size)
                             }
                             is Exercise.WordOddOneOut -> {
-                                assertEquals(4, ex.choiceWordIds.size)
-                                assertEquals(4, ex.choiceWordIds.toSet().size)
+                                assertEquals("Trois images au plus pour un enfant de 4-5 ans", 3, ex.choiceWordIds.size)
+                                assertEquals(3, ex.choiceWordIds.toSet().size)
                                 assertTrue(ex.oddWordId in ex.choiceWordIds)
                                 val sharedSound = Progression.graphemeById[ex.sharedGraphemeId]?.soundId ?: ex.sharedGraphemeId
                                 val sameCount = ex.choiceWordIds.count { it != ex.oddWordId && StepContent.wordInitialSoundId(it) == sharedSound }
-                                assertEquals("Intrus invalide (étape $step) : $ex", 3, sameCount)
+                                assertEquals("Intrus invalide (étape $step) : $ex", 2, sameCount)
                                 assertFalse("L'intrus partage le son $sharedSound (étape $step)", StepContent.wordInitialSoundId(ex.oddWordId) == sharedSound)
                             }
                             is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild -> Unit
@@ -234,6 +234,12 @@ class Step1ExercisesTest {
         assertTrue(wrong.state.assembledTiles.isEmpty())
         assertEquals(listOf("ma", "la"), wrong.state.lastWrongTiles)
         st = wrong.state
+
+        // Une première syllabe juste reste en place après une erreur sur la suite
+        val partly = SessionEngine.tapBuildTile(SessionEngine.tapBuildTile(st, "la").state, "si")
+        assertEquals(FeedbackKind.FEWER_CHOICES, partly.feedback)
+        assertEquals(listOf("la"), partly.state.assembledTiles)
+        assertEquals(listOf("la", "si"), partly.state.lastWrongTiles)
 
         // Bonne construction : la + ma (efface lastWrongTiles)
         st = SessionEngine.tapBuildTile(st, "la").state

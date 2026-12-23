@@ -88,6 +88,7 @@ class ChildHomeViewModel(
     private val nav = MutableStateFlow(NavState())
     private val readingSyllableIndex = MutableStateFlow<Int?>(null)
     private var speechJob: Job? = null
+    private var greeted = false
 
     private val activeProfileFlow = combine(profileRepo.profiles, settingsRepo.settings) { profiles, settings ->
         profiles to (profiles.firstOrNull { it.id == settings.activeProfileId } ?: profiles.firstOrNull())
@@ -137,13 +138,46 @@ class ChildHomeViewModel(
 
     fun refreshVoiceStatus() = voice.refreshStatus()
 
+    /** Accueille l'enfant à voix haute dès l'ouverture : sans cela, un non-lecteur ne sait pas quoi faire. */
+    fun greet() {
+        if (greeted) return
+        greeted = true
+        voice.speakInstruction("Bonjour${spokenFirstName()} ! $PLAY_INVITATION", "greet")
+    }
+
+    /** L'enfant hésite sur l'accueil : Léo lui montre une fois le bouton vert. */
+    fun remindPlay() {
+        voice.speakInstruction(PLAY_INVITATION, "remind_play")
+    }
+
+    /** Appui court sur le cadenas : réponse claire pour l'enfant, sans rien ouvrir. */
+    fun sayParentsOnly() {
+        voice.speakInstruction("Ça, c'est pour les grands !", "parents_only")
+    }
+
+    /** Félicite l'enfant quand sa lettre est tracée dans l'abécédaire. */
+    fun praiseTrace(letter: AlphabetLetter) {
+        speechJob?.cancel()
+        readingSyllableIndex.value = null
+        voice.speakInstruction("Bravo ! Tu as tracé la lettre ${letter.spokenName} !", "trace_done_${letter.letter}")
+    }
+
+    /** L'application passe à l'arrière-plan : la voix s'arrête. */
+    fun onAppPaused() {
+        speechJob?.cancel()
+        voice.stop()
+    }
+
+    private fun spokenFirstName(): String =
+        state.value.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+
     fun selectSpace(space: ChildSpace) {
         speechJob?.cancel()
         readingSyllableIndex.value = null
         nav.value = nav.value.copy(space = space, openRoom = null, openAlphabet = false, roomIndex = 0)
         val msg = when (space) {
-            ChildSpace.MENU -> "Appuie sur jouer avec Léo, ou choisis un grand jeu !"
-            ChildSpace.HOUSE -> "La maison des mots ! Touche une pièce pour ouvrir son imagier."
+            ChildSpace.MENU -> PLAY_INVITATION
+            ChildSpace.HOUSE -> "La maison des mots ! Touche une image."
         }
         voice.speakInstruction(msg, "space_${space.name}")
     }
@@ -156,16 +190,15 @@ class ChildHomeViewModel(
     }
 
     fun repeatInstruction() {
+        if (voice.engineInfo.value.mediaVolumeZero) voice.unmute()
         val s = state.value
         val word = s.currentWord
         when {
-            s.openAlphabet -> voice.speakInstruction("Touche une lettre pour l'écouter, le crayon vert pour la tracer, ou le bouton vert pour jouer !", "repeat_alphabet")
+            s.openAlphabet -> voice.speakInstruction("Touche une lettre pour l'écouter. Pour la dessiner, touche le crayon orange !", "repeat_alphabet")
             s.openRoom != null && word != null -> speakWord(word)
-            s.space == ChildSpace.MENU -> {
-                val name = s.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-                voice.speakInstruction("Bonjour$name ! Appuie sur jouer avec Léo, ou choisis un grand jeu !", "repeat_menu")
-            }
-            else -> voice.speakInstruction("La maison des mots ! Touche une pièce.", "repeat_house")
+            s.space == ChildSpace.MENU ->
+                voice.speakInstruction("$PLAY_INVITATION Ou choisis une image !", "repeat_menu")
+            else -> voice.speakInstruction("La maison des mots ! Touche une image.", "repeat_house")
         }
     }
 
@@ -197,7 +230,7 @@ class ChildHomeViewModel(
         speechJob?.cancel()
         readingSyllableIndex.value = null
         nav.value = nav.value.copy(openAlphabet = true, openRoom = null, openMode = null)
-        voice.speakInstruction("L'abécédaire ! Touche une lettre pour l'écouter, le crayon vert pour la tracer, ou le bouton vert pour jouer !", "alphabet_open")
+        voice.speakInstruction("Les lettres ! Touche une lettre pour l'écouter.", "alphabet_open")
     }
 
     fun closeAlphabet() {
@@ -374,7 +407,8 @@ class ChildHomeViewModel(
         viewModelScope.launch {
             val id = profileRepo.create(clean, avatarId)
             settingsRepo.setActiveProfileId(id)
-            voice.speakInstruction("Bienvenue dans Clémo, $clean !", "welcome")
+            greeted = true
+            voice.speakInstruction("Bienvenue dans Clémo, $clean ! $PLAY_INVITATION", "welcome")
         }
     }
 
@@ -387,4 +421,9 @@ class ChildHomeViewModel(
         val openAlphabet: Boolean = false,
         val roomIndex: Int = 0,
     )
+
+    private companion object {
+        /** Une seule action à retenir, désignée par sa couleur et sa taille. */
+        const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
+    }
 }

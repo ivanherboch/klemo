@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -60,13 +60,16 @@ import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
+import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
+import com.ivanherboch.klemo.ui.KlemoPencil
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalCompactHeight
+import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
@@ -84,6 +87,8 @@ import kotlinx.coroutines.delay
  * - Mode grille : 26 lettres avec distinction visuelle voyelles/consonnes + carte mot-repère photo Montessori
  *   montrant la correspondance majuscule ↔ script et des touches-syllabes 3D parlantes.
  * - Mode tracé : ardoise carrée `LetterTracingCanvas` avec repère anti-miroir sur `b, d, p, q` en script/cursive.
+ *   Lettre finie : Léo félicite, et la grande flèche verte mène à la lettre suivante.
+ * - Une couleur, un sens : crayon orange pour tracer, vert pour jouer ou continuer, bleu pour écouter ou refaire.
  */
 @Composable
 fun AlphabetScreen(
@@ -95,6 +100,7 @@ fun AlphabetScreen(
     onSpeakSyllable: ((WordEntry, String) -> Unit)? = null,
     onSpeakWordBySyllables: ((WordEntry) -> Unit)? = null,
     initialLetter: String = "a",
+    onTraceCompleted: (AlphabetLetter) -> Unit = {},
 ) {
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
@@ -204,11 +210,22 @@ fun AlphabetScreen(
                     twoPane = twoPane,
                     tablet = tablet,
                     onSpeak = { onSpeakLetter(selectedLetter) },
-                    onCompleted = { traceCompleted = true },
+                    onCompleted = {
+                        traceCompleted = true
+                        onTraceCompleted(selectedLetter)
+                    },
                     onReset = {
                         traceCompleted = false
                         traceSessionKey++
                         onSpeakLetter(selectedLetter)
+                    },
+                    onNextLetter = {
+                        val all = AlphabetContent.letters
+                        val next = all[(all.indexOf(selectedLetter) + 1) % all.size]
+                        selectedLetter = next
+                        traceCompleted = false
+                        traceSessionKey++
+                        onSpeakLetter(next)
                     },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
@@ -509,7 +526,7 @@ private fun SelectedLetterCard(
             syllableWord()
             KlemoPillButton(
                 label = "",
-                colors = KlemoGreen,
+                colors = KlemoPencil,
                 onClick = onTrace,
                 modifier = Modifier.fillMaxWidth(0.75f),
                 height = if (tablet) 76.dp else 66.dp,
@@ -533,7 +550,7 @@ private fun SelectedLetterCard(
                 photoBadge()
                 KlemoPillButton(
                     label = "",
-                    colors = KlemoGreen,
+                    colors = KlemoPencil,
                     onClick = onTrace,
                     modifier = Modifier.size(if (tablet) 70.dp else 58.dp),
                     height = if (tablet) 70.dp else 58.dp,
@@ -681,8 +698,10 @@ private fun AlphabetTracingPane(
     onSpeak: () -> Unit,
     onCompleted: () -> Unit,
     onReset: () -> Unit,
+    onNextLetter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val fb = LocalFeedback.current
     val mood = when {
         completed -> LeoMood.CELEBRATING
         speaking -> LeoMood.SPEAKING
@@ -696,7 +715,8 @@ private fun AlphabetTracingPane(
                     display = letter.letter,
                     letterStyle = style,
                     completed = completed,
-                    onStrokeCompleted = onSpeak,
+                    // Un simple retour tactile entre deux traits : redire toute la lettre couperait l'élan.
+                    onStrokeCompleted = { fb?.key() },
                     onLetterCompleted = onCompleted,
                     modifier = Modifier
                         .widthIn(max = if (tablet) 640.dp else 460.dp)
@@ -705,22 +725,44 @@ private fun AlphabetTracingPane(
             }
         }
     }
+    // Une fois la lettre finie : refaire (bleu, petit) ou lettre suivante (vert, grand).
+    val afterTrace: @Composable () -> Unit = {
+        val small = if (tablet) 74.dp else 64.dp
+        val big = if (tablet) 88.dp else 76.dp
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (tablet) 18.dp else 12.dp),
+        ) {
+            KlemoPillButton(
+                label = "",
+                colors = KlemoBlue,
+                onClick = onReset,
+                modifier = Modifier.size(small),
+                height = small,
+                icon = Icons.Rounded.Refresh,
+                contentDescription = "Tracer encore",
+            )
+            KlemoPillButton(
+                label = "",
+                colors = KlemoGreen,
+                onClick = onNextLetter,
+                modifier = Modifier.width(big * 1.4f),
+                height = big,
+                icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                iconSize = if (tablet) 48.dp else 42.dp,
+                contentDescription = "Lettre suivante",
+            )
+        }
+    }
     if (twoPane) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (tablet) 28.dp else 18.dp)) {
             Column(
+                Modifier.widthIn(min = if (tablet) 220.dp else 184.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 LeoMascot(mood = mood, size = if (tablet) 168.dp else 124.dp, onClick = onSpeak)
-                KlemoPillButton(
-                    label = "",
-                    colors = KlemoGreen,
-                    onClick = onReset,
-                    modifier = Modifier.size(if (tablet) 74.dp else 64.dp),
-                    height = if (tablet) 74.dp else 64.dp,
-                    icon = if (completed) Icons.Rounded.Check else Icons.Rounded.Refresh,
-                    contentDescription = "Recommencer le tracé",
-                )
+                if (completed) afterTrace()
             }
             canvasBox(Modifier.weight(1f).fillMaxHeight())
         }
@@ -732,17 +774,7 @@ private fun AlphabetTracingPane(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LeoMascot(mood = mood, size = if (tablet) 140.dp else 90.dp, onClick = onSpeak)
-                if (completed) {
-                    KlemoPillButton(
-                        label = "",
-                        colors = KlemoGreen,
-                        onClick = onReset,
-                        modifier = Modifier.size(if (tablet) 74.dp else 64.dp),
-                        height = if (tablet) 74.dp else 64.dp,
-                        icon = Icons.Rounded.Refresh,
-                        contentDescription = "Tracer encore",
-                    )
-                }
+                if (completed) afterTrace()
             }
             canvasBox(Modifier.weight(1f).fillMaxWidth())
         }

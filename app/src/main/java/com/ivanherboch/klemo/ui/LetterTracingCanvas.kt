@@ -9,19 +9,21 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,13 +31,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -46,9 +55,20 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.icons.TouchApp
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
+
+/** Hésitation avant la première démonstration du geste, puis après un tracé commencé. */
+private const val DEMO_FIRST_MS = 1_800L
+private const val DEMO_AGAIN_MS = 4_000L
+private const val DEMO_LOOPS = 3
+private const val DEMO_HIDDEN = -1f
+
+/** Au-delà, un doigt immobile à côté d'un autre est une main posée, pas un appui. */
+private const val RESTING_MS = 450L
 
 /**
  * Ardoise de tracé tactile pour tout l'alphabet (A–Z) et les digrammes :
@@ -58,6 +78,8 @@ import kotlin.math.hypot
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
  * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
  * - Un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
+ * - Tous les doigts comptent : une paume ou un pouce posé sur l'ardoise ne bloque plus le tracé.
+ * - Si l'enfant hésite, une main montre le geste sur le trait à faire, puis s'efface.
  * - Respecte « Supprimer les animations ».
  */
 @Composable
@@ -82,6 +104,24 @@ fun LetterTracingCanvas(
     var activePointIdx by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
     var nudgeCount by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
     val nudgeScale = remember(graphemeId, letterStyle) { Animatable(1f) }
+    var touching by remember(graphemeId, letterStyle) { mutableStateOf(false) }
+    val demo = remember(graphemeId, letterStyle) { Animatable(DEMO_HIDDEN) }
+    val hand = rememberVectorPainter(Icons.Rounded.TouchApp)
+
+    LaunchedEffect(activeStrokeIdx, activePointIdx, touching, completed, animEnabled) {
+        demo.snapTo(DEMO_HIDDEN)
+        if (!animEnabled || touching || completed || activeStrokeIdx >= strokes.size) return@LaunchedEffect
+        val started = activeStrokeIdx > 0 || activePointIdx > 0
+        delay(if (started) DEMO_AGAIN_MS else DEMO_FIRST_MS)
+        val points = strokes[activeStrokeIdx].size - activePointIdx
+        repeat(DEMO_LOOPS) {
+            demo.snapTo(0f)
+            demo.animateTo(1f, tween((points * 70).coerceIn(700, 2_600)))
+            delay(350L)
+            demo.snapTo(DEMO_HIDDEN)
+            delay(1_600L)
+        }
+    }
 
     LaunchedEffect(nudgeCount) {
         if (animEnabled && nudgeCount > 0) {
@@ -190,19 +230,42 @@ fun LetterTracingCanvas(
                 .fillMaxSize()
                 .pointerInput(graphemeId, letterStyle, completed) {
                     if (completed) return@pointerInput
-                    detectTapGestures { offset ->
-                        stepByTapAt(offset, size.width.toFloat(), size.height.toFloat())
+                    val slop = 8.dp.toPx()
+                    awaitEachGesture {
+                        val w = size.width.toFloat()
+                        val h = size.height.toFloat()
+                        val downs = mutableMapOf<PointerId, PointerInputChange>()
+                        val tracing = mutableSetOf<PointerId>()
+                        val first = awaitFirstDown()
+                        downs[first.id] = first
+                        touching = true
+                        try {
+                            do {
+                                val event = awaitPointerEvent()
+                                for (change in event.changes) {
+                                    val down = downs.getOrPut(change.id) { change }
+                                    if (change.pressed) {
+                                        if (change.id !in tracing && (change.position - down.position).getDistance() > slop) {
+                                            tracing += change.id
+                                            stepByDrag(down.position, w, h)
+                                        }
+                                        if (change.id in tracing) {
+                                            // Points intermédiaires compris : un geste rapide ne saute aucun repère.
+                                            for (past in change.historical) stepByDrag(past.position, w, h)
+                                            stepByDrag(change.position, w, h)
+                                            change.consume()
+                                        }
+                                    } else if (change.previousPressed && change.id !in tracing) {
+                                        // Une paume posée longtemps à côté d'un autre doigt n'est pas un appui.
+                                        val resting = downs.size > 1 && change.uptimeMillis - down.uptimeMillis > RESTING_MS
+                                        if (!resting) stepByTapAt(change.position, w, h)
+                                    }
+                                }
+                            } while (event.changes.any { it.pressed })
+                        } finally {
+                            touching = false
+                        }
                     }
-                }
-                .pointerInput(graphemeId, letterStyle, completed) {
-                    if (completed) return@pointerInput
-                    detectDragGestures(
-                        onDragStart = { start -> stepByDrag(start, size.width.toFloat(), size.height.toFloat()) },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            stepByDrag(change.position, size.width.toFloat(), size.height.toFloat())
-                        },
-                    )
                 },
         ) {
             val w = size.width
@@ -304,6 +367,24 @@ fun LetterTracingCanvas(
                     }
                 } else {
                     drawCircle(Color.White, radius = 5.5.dp.toPx(), center = center)
+                }
+
+                // 6. Main qui montre le geste, du point orange jusqu'au bout du trait
+                if (demo.value >= 0f) {
+                    val along = curIdx + (pts.lastIndex - curIdx) * demo.value
+                    val from = pts[along.toInt().coerceIn(0, pts.lastIndex)]
+                    val to = pts[(along.toInt() + 1).coerceAtMost(pts.lastIndex)]
+                    val part = along - along.toInt()
+                    val tip = Offset((from.x + (to.x - from.x) * part) * w, (from.y + (to.y - from.y) * part) * h)
+                    val side = 72.dp.toPx()
+                    translate(tip.x - side * HAND_TIP_X, tip.y - side * HAND_TIP_Y) {
+                        with(hand) {
+                            scale(1.14f, 1.10f, pivot = Offset(side / 2f, side / 2f)) {
+                                draw(Size(side, side), colorFilter = ColorFilter.tint(HandHalo))
+                            }
+                            draw(Size(side, side), colorFilter = ColorFilter.tint(HandInk))
+                        }
+                    }
                 }
             }
         }

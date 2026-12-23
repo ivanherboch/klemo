@@ -791,7 +791,8 @@ object StepGenerator {
             stepSounds.any { it in pools } -> stepSounds.filter { it in pools }.random(rng)
             else -> pools.keys.random(rng)
         }
-        val same = pools.getValue(soundId).shuffled(rng).take(3)
+        // 2 mots semblables + 1 intrus : trois images, c'est ce qu'un enfant de 4–5 ans garde en mémoire.
+        val same = pools.getValue(soundId).shuffled(rng).take(2)
         val odd = pools
             .filterKeys { it != soundId }
             .values.flatten()

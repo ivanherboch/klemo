@@ -182,7 +182,10 @@ fun ChildRepeatButton(
     )
 }
 
-/** Scène héros libre : Léo le renardeau directement dans le ciel/pré + gros bouton vert 3D Jouer. */
+/**
+ * Scène héros libre : Léo le renardeau directement dans le ciel/pré + gros bouton vert 3D Jouer.
+ * [showHand] : une main montre où appuyer quand l'enfant hésite.
+ */
 @Composable
 fun HeroLeoPlayStage(
     speaking: Boolean,
@@ -194,6 +197,7 @@ fun HeroLeoPlayStage(
     leoSizeOverride: Dp? = null,
     playHeightOverride: Dp? = null,
     playContentDescription: String = "Jouer tout de suite avec Léo",
+    showHand: Boolean = false,
 ) {
     val tablet = LocalIsTablet.current
     val animate = rememberAnimationsEnabled()
@@ -215,14 +219,14 @@ fun HeroLeoPlayStage(
         tablet && stacked -> 224.dp
         tablet -> 152.dp
         stacked -> 184.dp
-        else -> 108.dp
+        else -> 124.dp
     }
     val playHeight = playHeightOverride ?: when {
-        compact -> 58.dp
-        tablet && stacked -> 86.dp
-        tablet -> 80.dp
-        stacked -> 78.dp
-        else -> 74.dp
+        compact -> 72.dp
+        tablet && stacked -> 108.dp
+        tablet -> 104.dp
+        stacked -> 92.dp
+        else -> 96.dp
     }
 
     val leoNode: @Composable () -> Unit = {
@@ -260,7 +264,9 @@ fun HeroLeoPlayStage(
                 height = playHeight,
                 onClick = onQuickPlay,
                 contentDescription = playContentDescription,
-                modifier = Modifier.fillMaxWidth(0.92f),
+                modifier = Modifier.fillMaxWidth(0.96f),
+                inviting = true,
+                showHand = showHand,
             )
         }
     } else {
@@ -274,19 +280,26 @@ fun HeroLeoPlayStage(
                 height = playHeight,
                 onClick = onQuickPlay,
                 contentDescription = playContentDescription,
-                modifier = if (tablet) Modifier.width(360.dp) else Modifier.weight(1f),
+                modifier = if (tablet) Modifier.width(400.dp) else Modifier.weight(1f),
+                inviting = true,
+                showHand = showHand,
             )
         }
     }
 }
 
-/** Gros bouton pilule vert 3D brillant avec triangle Play et petite étoile dorée. */
+/**
+ * Gros bouton pilule vert 3D brillant avec triangle Play et petite étoile dorée.
+ * [inviting] : il « respire » doucement, c'est l'action à faire. [showHand] : la main le montre.
+ */
 @Composable
 fun HeroPlayButton(
     height: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentDescription: String = "Jouer tout de suite avec Léo",
+    inviting: Boolean = false,
+    showHand: Boolean = false,
 ) {
     val fb = LocalFeedback.current
     val animations = rememberAnimationsEnabled()
@@ -301,8 +314,24 @@ fun HeroPlayButton(
     )
     val effectiveSink = if (animations) sink else targetSink
     val pill = RoundedCornerShape(50)
+    val breath = if (animations && inviting) {
+        rememberInfiniteTransition(label = "playBreath").animateFloat(
+            initialValue = 1f,
+            targetValue = 1.04f,
+            animationSpec = infiniteRepeatable(tween(1_100), RepeatMode.Reverse),
+            label = "playBreathScale",
+        )
+    } else null
 
-    Box(modifier.height(height)) {
+    Box(
+        modifier
+            .height(height)
+            .graphicsLayer {
+                val s = if (pressed) 1f else breath?.value ?: 1f
+                scaleX = s
+                scaleY = s
+            },
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -346,15 +375,23 @@ fun HeroPlayButton(
                     Icons.Rounded.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(if (height <= 60.dp) 38.dp else 46.dp),
+                    modifier = Modifier.size(if (height <= 60.dp) 38.dp else height * 0.62f),
                 )
                 Icon(
                     Icons.Rounded.Star,
                     contentDescription = null,
                     tint = Color(0xFFFDE047),
-                    modifier = Modifier.size(if (height <= 60.dp) 20.dp else 24.dp),
+                    modifier = Modifier.size(if (height <= 60.dp) 20.dp else height * 0.32f),
                 )
             }
+        }
+        if (showHand) {
+            HandHint(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(x = 26.dp, y = 30.dp),
+                size = 64.dp,
+            )
         }
     }
 }

@@ -1,3 +1,31 @@
+## Klémo 0.10.0 — Jouer seul à 4-5 ans : gestes pardonnés, aides muettes et cadenas pour les parents
+
+Revue complète de l'application avec une seule question : un enfant de 4 ou 5 ans, qui ne lit pas encore, peut-il jouer seul, sans se bloquer et sans sortir du jeu ?
+
+- **L'enfant sait toujours quoi faire** :
+  - Léo dit bonjour à l'ouverture et invite à appuyer sur « le gros bouton vert ». Si rien ne se passe, **une main animée** montre le bouton.
+  - En séance, la consigne est redite après 12 s de silence, deux fois au plus, puis l'écran peut se mettre en veille.
+  - Une main montre le geste à faire pour glisser une lettre et pour tracer.
+  - Un appui sur le haut-parleur remonte le son si le volume est à zéro.
+- **Les gestes maladroits fonctionnent** :
+  - Paume posée sur l'ardoise : elle n'empêche plus de tracer.
+  - Doigt qui glisse un peu en appuyant sur une syllabe : c'est un appui.
+  - Lettre glissée à moitié : elle finit son chemin toute seule.
+  - Appuis répétés après « Bravo » : ils ne retardent plus la suite. Double appui sur une erreur : une seule erreur comptée.
+- **Moins de frustration** :
+  - Les syllabes bien placées restent en place après une erreur.
+  - L'intrus se cherche parmi 3 images au lieu de 4.
+  - Quand la bonne réponse est montrée, la séance continue sans rien demander.
+  - Confettis, petits sons joués par le téléphone et félicitations variées. Le réglage des sons dans l'Espace parents agit maintenant sur ces effets.
+- **Impossible de sortir par accident** :
+  - Le menu `☰` devient un **cadenas à garder appuyé 2 s** ; un appui court ne fait que l'expliquer aux parents.
+  - Une mauvaise réponse à la question des parents ferme la porte : taper au hasard ne l'ouvre plus.
+  - Quitter une séance commencée demande une confirmation en images : maison bleue ou grand bouton vert.
+  - Les barres d'Android sont cachées pendant le jeu et l'écran reste allumé.
+- **Écrans plus simples** : boutons « suivant » plus grands et verts, crayon orange dans l'abécédaire, « lettre suivante » après un tracé, Maison sans barres ni clés. La grande police d'Android est limitée en zone enfant pour que rien ne soit coupé.
+- **Pour les parents** : aide pour bloquer la tablette sur Klémo (épinglage d'application) et avertissement visible quand la voix française hors-ligne manque.
+- **Vérifications** : **117 tests sur 117 réussis**, dont 60 captures (13 nouvelles) et 17 tests qui rejouent des gestes maladroits ; version de production compilée, lint sans erreur. Pas encore essayé sur un appareil réel ni avec un enfant.
+
 ## Klémo 0.9.0 — Logo renardeau Pixar, syllabes tactiles 3D, Galaxy Tab S11+, Q/S et suppression des 6 portes
 
 Simplification de la navigation enfant, nouveau logo renardeau Léo en style Pixar 3D, touches de syllabes tactiles immédiatement intuitives, corrections de prononciation sur `Q` et `S`, et affichage optimisé pour **Samsung Galaxy Tab S11+**.

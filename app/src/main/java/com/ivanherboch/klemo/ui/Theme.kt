@@ -123,6 +123,9 @@ val ROOM_COLORS: Map<ThemeId, RoomColors> = mapOf(
 // Couleurs 3D des boutons pilules (face / tranche basse de 6 dp) : texte blanc ≥ 4,5:1 sur chaque face.
 val KlemoBlue = Color(0xFF0369A1) to Color(0xFF024B73)
 val KlemoOrange = Color(0xFFC2410C) to Color(0xFF8F300A)
+
+/** Crayon de l'abécédaire : un orange franc, que l'enfant appelle bien « orange » (icône blanche ≥ 3:1). */
+val KlemoPencil = Color(0xFFEA580C) to Color(0xFF9A3412)
 val KlemoCoral = Color(0xFFD93829) to Color(0xFF9E281D)
 val KlemoGreen = Color(0xFF237A36) to Color(0xFF175326)
 
