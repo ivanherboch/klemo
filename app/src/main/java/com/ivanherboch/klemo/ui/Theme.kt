@@ -35,7 +35,7 @@ data class AccentRole(val text: Color, val fill: Color, val onFill: Color)
 data class RoomColors(val bg: Color, val border: Color, val ink: Color)
 
 /**
- * Palette sémantique Klémo (style « mode enfant » de ChessDuck).
+ * Palette sémantique Klémo.
  * Les couleurs de base [gold], [green], [blue], [red] servent aux éléments graphiques ;
  * tout texte d'accent passe par [goldText], [greenText]… ou par [role], qui garantissent le contraste WCAG AA.
  */

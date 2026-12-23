@@ -74,7 +74,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Captures Roborazzi Klémo v0.10.0 (téléphone, paysage, Galaxy Tab S11+, grande police, mains guides et protections enfant). */
+/** Captures Roborazzi de Klémo (téléphone, paysage, Galaxy Tab S11+, grande police, mains guides et protections enfant). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])

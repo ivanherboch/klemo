@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
-/** Vrai si le système a désactivé les animations (« Supprimer les animations »). */
+/** Faux si le système a désactivé les animations (« Supprimer les animations »). */
 @Composable
 fun rememberAnimationsEnabled(): Boolean {
     val context = LocalContext.current

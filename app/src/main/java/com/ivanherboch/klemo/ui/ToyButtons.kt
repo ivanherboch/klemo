@@ -51,7 +51,7 @@ import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 
 /**
- * Bouton pilule 3D Klémo (repris de KidButton dans ChessDuck) : face colorée sur une tranche basse
+ * Bouton pilule 3D Klémo : face colorée sur une tranche basse
  * plus sombre de 6 dp ; la face s'enfonce à l'appui avec un ressort raide (instantané si les
  * animations sont désactivées dans Android). Contenu blanc, retour haptique.
  */

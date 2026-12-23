@@ -1,3 +1,13 @@
+## Klémo 0.10.1 — Un code plus simple, la même application
+
+Cette version ne change rien à l'écran : tout le code a été réorganisé pour rendre les prochaines évolutions plus rapides et plus sûres.
+
+- **Code rangé par domaine** : séances, accueil, Espace parents et banc d'écoute ont chacun leur dossier. Les très longs fichiers sont découpés ; celui des exercices, de près de 2 000 lignes, compte maintenant un fichier par famille d'exercices.
+- **Composants communs** : cartes, touches 3D, boutons, pastilles, couleurs et tailles téléphone/tablette sont définis une seule fois.
+- **Nettoyage** : composants et options que plus rien n'utilisait supprimés.
+- **Tests ajoutés** : quatre pour le téléchargement des mises à jour, un pour le parcours complet, du premier lancement à l'Espace parents.
+- **Vérifications** : **122 tests sur 122 réussis**. Les 60 captures d'écran habituelles et 1 415 autres (téléphone et tablette, portrait et paysage) sont identiques à celles de la 0.10.0, au numéro de version près. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.10.0 — Jouer seul à 4-5 ans : gestes pardonnés, aides muettes et cadenas pour les parents
 
 Revue complète de l'application avec une seule question : un enfant de 4 ou 5 ans, qui ne lit pas encore, peut-il jouer seul, sans se bloquer et sans sortir du jeu ?
