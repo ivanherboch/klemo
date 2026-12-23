@@ -25,12 +25,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.FitInside
@@ -55,18 +56,19 @@ import com.ivanherboch.klemo.ui.card
  */
 @Composable
 internal fun MenuGrid(
-    state: ChildHomeState,
+    style: LetterStyle,
+    level: SchoolLevel,
+    step: Int,
     onOpenAlphabet: () -> Unit,
     onOpenGame: (SessionMode) -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenHouse: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val style = state.letterStyle
-    val preview = StepContent.previewForStep(state.activeTargetStep)
+    val preview = StepContent.previewForStep(step)
     val gap = adaptive(phone = 14.dp, compact = 10.dp, tablet = 20.dp)
     val art = Modifier.fillMaxSize(adaptive(phone = 0.84f, compact = 0.86f, tablet = 0.80f))
-    val modes = state.level.modes
+    val modes = level.modes
     val cards: List<@Composable RowScope.() -> Unit> = buildList {
         add { WorldCard(World.LETTERS, "Les lettres et l'abécédaire", onOpenAlphabet) { LettersArt(style) } }
         if (SessionMode.EARS in modes) add { WorldCard(World.EARS, "Jouer avec les syllabes à l'oreille", { onOpenGame(SessionMode.EARS) }) { DrumArt(art) } }
@@ -170,7 +172,7 @@ private fun SyllableArt(left: String, right: String, style: LetterStyle) {
 private fun WordArt(word: WordEntry, style: LetterStyle) {
     val sideBySide = LocalIsTwoPane.current && LocalCompactHeight.current
     val photo: @Composable () -> Unit = {
-        PICTURE_RES[word.pictureKey]?.let { Picture(it, Modifier.size(if (sideBySide) 76.dp else 112.dp)) }
+        word.photo?.let { Picture(it, Modifier.size(if (sideBySide) 76.dp else 112.dp)) }
     }
     val written: @Composable () -> Unit = {
         SyllableWordDisplay(word, style, fontSize = if (sideBySide) 24.sp else 31.sp, showArcs = !sideBySide)

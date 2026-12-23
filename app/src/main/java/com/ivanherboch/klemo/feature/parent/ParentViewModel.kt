@@ -156,8 +156,11 @@ class ParentViewModel(
         viewModelScope.launch { settingsRepo.setHapticsEnabled(enabled) }
     }
 
+    /** Le banc d'écoute a sa propre vitesse : en le quittant, Léo reprend celle que les parents ont choisie. */
+    fun restoreSpeechRate() = voice.setSpeechRate(state.value.settings.speechRate)
+
     fun testVoice() {
-        voice.setSpeechRate(state.value.settings.speechRate)
+        restoreSpeechRate()
         voice.speakInstruction("Bonjour ! Je m'appelle Clémo. Bienvenue avec Léo le renardeau.", "parent_test")
     }
 
@@ -179,7 +182,7 @@ class ParentViewModel(
         viewModelScope.launch {
             when (val result = updates.check()) {
                 is UpdateCheck.Available -> {
-                    settingsRepo.setUpdateCheck(System.currentTimeMillis(), result.release.version)
+                    settingsRepo.setUpdateAvailable(result.release.version)
                     extra.update { prev ->
                         val sameVersion = prev.updateRelease?.version == result.release.version
                         prev.copy(
@@ -192,7 +195,7 @@ class ParentViewModel(
                     }
                 }
                 UpdateCheck.UpToDate -> {
-                    settingsRepo.setUpdateCheck(System.currentTimeMillis(), "")
+                    settingsRepo.setUpdateAvailable("")
                     extra.update {
                         it.copy(
                             checkingUpdate = false,

@@ -69,7 +69,7 @@ class ContentIntegrityTest {
             val ga = Progression.graphemeById[a] ?: continue
             val gb = Progression.graphemeById[b] ?: continue
             if (ga.step == gb.step) {
-                val gap = kotlin.math.abs(ga.orderInStep - gb.orderInStep)
+                val gap = Progression.stepOf(ga.step).graphemeIds.let { kotlin.math.abs(it.indexOf(a) - it.indexOf(b)) }
                 assertTrue("Paire proche ($a, $b) trop rapprochée à l'étape ${ga.step} (écart=$gap)", gap >= 2)
             }
         }

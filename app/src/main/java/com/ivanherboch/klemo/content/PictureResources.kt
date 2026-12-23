@@ -1,6 +1,11 @@
 package com.ivanherboch.klemo.content
 
+import androidx.annotation.DrawableRes
 import com.ivanherboch.klemo.R
+
+/** Photo du mot ; nulle s'il n'en a pas. */
+@get:DrawableRes
+val WordEntry.photo: Int? get() = PICTURE_RES[pictureKey]
 
 /**
  * Liaisons explicites vers les images WebP : 167 visuels originaux Klémo, photographies studio type
@@ -166,7 +171,7 @@ val ROOM_RES: Map<ThemeId, Int> = mapOf(
     ThemeId.CORPS to R.drawable.room_corps,
     ThemeId.COULEURS to R.drawable.room_couleurs,
     ThemeId.ECOLE to R.drawable.room_ecole,
-    ThemeId.FAMILLE to R.drawable.room_famille,
+    ThemeId.FAMILLE to R.drawable.pic_famille,
     ThemeId.MAISON to R.drawable.room_maison,
     ThemeId.NATURE to R.drawable.room_nature,
     ThemeId.NOURRITURE to R.drawable.room_nourriture,

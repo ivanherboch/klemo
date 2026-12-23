@@ -197,7 +197,6 @@ private fun SlideTrack(
     onPlayPiece: (String) -> Unit,
     onMerge: () -> Unit,
 ) {
-    val c = LocalKlemo.current
     val density = LocalDensity.current
     val animations = rememberAnimationsEnabled()
     val consonant = Progression.displayToken(ex.syllable.consonantId)

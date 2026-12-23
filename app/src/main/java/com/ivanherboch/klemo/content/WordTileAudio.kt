@@ -103,10 +103,8 @@ object WordTileAudio {
     /** Source audio vérifiée d'une tuile ; à défaut de règle, la synthèse lit la tuile telle quelle. */
     fun of(wordId: String?, tile: String): TileAudio = explicitRule(wordId, tile) ?: TileAudio.Tts(tile)
 
-    /** Vrai si la tuile possède une règle audio explicite et vérifiée (sans repli TTS brut). */
-    fun isExplicit(wordId: String?, tile: String): Boolean = explicitRule(wordId, tile) != null
-
-    private fun explicitRule(wordId: String?, tile: String): TileAudio? {
+    /** Règle audio vérifiée de la tuile ; nulle si elle n'en a pas. */
+    internal fun explicitRule(wordId: String?, tile: String): TileAudio? {
         val lower = tile.lowercase()
         if (wordId != null) contextualWordTileOverrides[wordId to lower]?.let { return it }
         // Une voyelle accentuée seule joue le son pur : sans cela, la synthèse dirait « i accent circonflexe ».

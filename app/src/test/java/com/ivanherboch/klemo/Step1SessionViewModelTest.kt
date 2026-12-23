@@ -82,7 +82,7 @@ internal class S1FakeSettings : SettingsRepository {
     override suspend fun setSessionMinutes(minutes: Int) { s.value = s.value.copy(sessionMinutes = minutes) }
     override suspend fun setSoundEffectsEnabled(enabled: Boolean) = Unit
     override suspend fun setHapticsEnabled(enabled: Boolean) = Unit
-    override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) = Unit
+    override suspend fun setUpdateAvailable(version: String) = Unit
     override suspend fun finishLesson(track: LessonTrack, number: Int) {
         s.value = s.value.copy(lessonsDone = s.value.lessonsDone.finishing(track, number))
     }
@@ -129,7 +129,7 @@ class Step1SessionViewModelTest {
 
         val now = 100L * SpacedReview.DAY_MS
         // Pré-remplit les 8 premières clés maîtrisées + 's' à 2 jours sur 3
-        Step1Content.graphemeIds.dropLast(1).forEach { gid ->
+        Progression.stepOf(1).graphemeIds.dropLast(1).forEach { gid ->
             progress.saveGrapheme(
                 GraphemeProgress(
                     profileId = 1L,

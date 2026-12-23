@@ -81,7 +81,7 @@ class NurseryScreenshotsTest {
         change: ExerciseSessionState.() -> ExerciseSessionState = { this },
     ) {
         val session = ExerciseSessionState(SessionMode.EARS, listOf(exercise), totalPlanned = 6).change()
-        val state = StepUiState(loaded = true, session = session, level = SchoolLevel.MOYENNE, readingSyllableIndex = demo, speaking = demo != null)
+        val state = StepUiState(session = session, level = SchoolLevel.MOYENNE, readingSyllableIndex = demo, speaking = demo != null)
         shoot(name, device) { ChildZone { Box(Modifier.fillMaxSize()) { StepExerciseScreen(state, session, ExerciseActions()) } } }
     }
 
@@ -100,7 +100,7 @@ class NurseryScreenshotsTest {
         )
         ChildZone {
             Box(Modifier.fillMaxSize()) {
-                StepExerciseScreen(StepUiState(loaded = true, session = session, level = SchoolLevel.MOYENNE), session, ExerciseActions())
+                StepExerciseScreen(StepUiState(session = session, level = SchoolLevel.MOYENNE), session, ExerciseActions())
             }
         }
     }

@@ -93,7 +93,7 @@ fun ChildHomeScreen(
                     onOpenAlphabet = onOpenAlphabet,
                     onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
                 )
-                ChildSpace.HOUSE -> HouseSpace(state, onOpenRoom)
+                ChildSpace.HOUSE -> HouseSpace(state.unlockedStep, onOpenRoom)
             }
         }
     }
@@ -134,7 +134,7 @@ private fun MenuSpace(
     onOpenHouse: () -> Unit,
 ) {
     val hero: @Composable (Modifier) -> Unit = { HeroStage(state.speaking, showHand, onLeoClick, onQuickPlay, it) }
-    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state, onOpenAlphabet, onOpenGame, onOpenLessons, onOpenHouse, it) }
+    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state.letterStyle, state.level, state.activeTargetStep, onOpenAlphabet, onOpenGame, onOpenLessons, onOpenHouse, it) }
     if (LocalIsTwoPane.current) {
         Row(
             Modifier.fillMaxSize(),

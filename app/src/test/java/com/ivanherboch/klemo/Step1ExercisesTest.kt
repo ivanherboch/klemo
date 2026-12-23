@@ -21,13 +21,14 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
+import org.junit.Assert.assertNotNull
 
 /** Tests JVM purs du contenu, du générateur (étapes 1 à 6) et du moteur d'étayage. */
 class Step1ExercisesTest {
     @Test
     fun strokesAndSyllablesAreValid() {
-        assertEquals(9, Step1Content.graphemeIds.size)
-        for (gid in Step1Content.graphemeIds) {
+        assertEquals(9, Progression.stepOf(1).graphemeIds.size)
+        for (gid in Progression.stepOf(1).graphemeIds) {
             val strokes = LetterStrokes.strokesFor(gid)
             assertTrue("Aucun tracé pour $gid", strokes.isNotEmpty())
             for (s in strokes) {
@@ -44,9 +45,9 @@ class Step1ExercisesTest {
             assertEquals(syl.written, syl.consonantId + syl.vowelId)
             assertTrue(syl.spoken.isNotBlank())
         }
-        assertEquals("lot", Step1Content.syllableByWritten.getValue("lo").spoken)
-        assertEquals("mot", Step1Content.syllableByWritten.getValue("mo").spoken)
-        assertEquals("seau", Step1Content.syllableByWritten.getValue("so").spoken)
+        assertEquals("lot", StepContent.syllableByWritten.getValue("lo").spoken)
+        assertEquals("mot", StepContent.syllableByWritten.getValue("mo").spoken)
+        assertEquals("seau", StepContent.syllableByWritten.getValue("so").spoken)
 
         for (wid in Step1Content.noUSoundDistractors) {
             assertFalse("Distracteur sans u contient u : $wid", Step1Content.wordContainsGrapheme(wid, "u"))
@@ -284,10 +285,7 @@ class Step1ExercisesTest {
         // Chaque tuile de chaque mot multi-syllabique du catalogue doit avoir une résolution audio explicite
         for (word in WordCatalog.all.filter { it.syllables.size >= 2 }) {
             for (tile in word.syllables) {
-                assertTrue(
-                    "Tuile sans audio explicite : word=${word.id}, tile=$tile",
-                    WordTileAudio.isExplicit(word.id, tile),
-                )
+                assertNotNull("Tuile sans audio explicite : word=${word.id}, tile=$tile", WordTileAudio.explicitRule(word.id, tile))
             }
         }
 
@@ -323,6 +321,6 @@ class Step1ExercisesTest {
         }
 
         // Ordre étape 1 : a, l, i, m en tête, s toujours dernier
-        assertEquals(listOf("a", "l", "i", "m", "o", "r", "u", "é", "s"), Step1Content.graphemeIds)
+        assertEquals(listOf("a", "l", "i", "m", "o", "r", "u", "é", "s"), Progression.stepOf(1).graphemeIds)
     }
 }

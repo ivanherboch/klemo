@@ -46,7 +46,7 @@ class ProgrammeScreenshotsTest {
             val session = ExerciseSessionState(mode, listOf(exercise), totalPlanned = 6).change()
             ChildZone {
                 Box(Modifier.fillMaxSize()) {
-                    StepExerciseScreen(StepUiState(loaded = true, session = session, level = SchoolLevel.MOYENNE), session, ExerciseActions())
+                    StepExerciseScreen(StepUiState(session = session, level = SchoolLevel.MOYENNE), session, ExerciseActions())
                 }
             }
         }
@@ -172,7 +172,7 @@ class ProgrammeScreenshotsTest {
         val session = ExerciseSessionState(SessionMode.DISCOVER, listOf(feathers, dayNight, forms), index = 3, totalPlanned = 3, completedOriginalIds = setOf("a", "b", "c"))
         ChildZone {
             Box(Modifier.fillMaxSize()) {
-                StepExerciseScreen(StepUiState(loaded = true, session = session, level = SchoolLevel.MOYENNE), session, ExerciseActions())
+                StepExerciseScreen(StepUiState(session = session, level = SchoolLevel.MOYENNE), session, ExerciseActions())
             }
         }
     }

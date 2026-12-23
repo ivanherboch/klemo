@@ -30,6 +30,7 @@ import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.feature.home.AlphabetActions
@@ -199,7 +200,7 @@ class PetitsGestesEcranTest {
 
     @Test
     fun slideStartedByTheChildFinishesAlone() {
-        val ex = Exercise.SyllableSlideBlend("sl", com.ivanherboch.klemo.content.StepContent.syllableByWritten.getValue("ma"))
+        val ex = Exercise.SyllableSlideBlend("sl", StepContent.syllableByWritten.getValue("ma"))
         show { Session(SessionEngine.start(SessionMode.SYLLABLES, listOf(ex))) }
         node("Glisse m vers a").performTouchInput {
             down(center)

@@ -13,6 +13,8 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.photo
+import com.ivanherboch.klemo.content.photoWordIds
 import com.ivanherboch.klemo.content.spelledLetters
 import com.ivanherboch.klemo.feature.exercise.sayAnswer
 import com.ivanherboch.klemo.feature.exercise.sayCorrect
@@ -38,6 +40,15 @@ class ProgrammeTest {
     private fun Exercise.PickCard.faces() = cards + listOfNotNull(stage)
 
     private val gameModes = listOf(SessionMode.NUMBERS, SessionMode.DISCOVER)
+
+    /** Les photos se préparent pendant l'exercice d'avant : chaque mot annoncé doit en avoir une. */
+    @Test
+    fun everyPhotoPreparedInAdvanceExists() {
+        val exercises = SessionMode.entries.flatMap { mode -> StepGenerator.buildSession(3, mode, 10, emptyMap(), 0L, Random(5)) }
+        val words = exercises.flatMap { it.photoWordIds }
+        assertTrue(words.isNotEmpty())
+        assertEquals(emptyList<String>(), words.filter { WordCatalog.byId[it]?.photo == null })
+    }
 
     @Test
     fun everyQuestionHasOneRightCardAmongDifferentOnes() {

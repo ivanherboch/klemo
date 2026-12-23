@@ -72,7 +72,7 @@ private class FakeVoice : Voice {
     }
 }
 
-private class FakeReviewStore : VoiceReviewStore {
+internal class FakeReviewStore : VoiceReviewStore {
     private val _reviews = MutableStateFlow<Map<String, ItemReview>>(emptyMap())
     override val reviews: StateFlow<Map<String, ItemReview>> = _reviews.asStateFlow()
     private val _speechRate = MutableStateFlow(Voice.DEFAULT_SPEECH_RATE)

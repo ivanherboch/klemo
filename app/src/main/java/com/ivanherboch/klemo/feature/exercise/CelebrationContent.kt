@@ -42,13 +42,13 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.OralWords
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.isEarGame
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.FitInside
@@ -173,7 +173,7 @@ private fun HeardCard(session: ExerciseSessionState, onPlayWord: (String) -> Uni
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    PICTURE_RES[word.pictureKey]?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
+                    word.photo?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
                     SyllableDots(OralWords.count(word.id), size = adaptive(phone = 14.dp, compact = 12.dp, tablet = 20.dp), gap = 6.dp)
                 }
             }
@@ -239,7 +239,7 @@ private fun LearnedCard(lesson: Lesson, style: LetterStyle, actions: ExerciseAct
                         LearningText(card.syllable.written, style, 40.sp, maxLines = 1)
                     }
                     is LessonCard.Word -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        PICTURE_RES[card.word.pictureKey]?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
+                        card.word.photo?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
                         FitInside(Modifier.fillMaxWidth().height(adaptive(phone = 32.dp, compact = 28.dp, tablet = 48.dp))) {
                             LearningText(card.word.written, style, 26.sp, maxLines = 1)
                         }

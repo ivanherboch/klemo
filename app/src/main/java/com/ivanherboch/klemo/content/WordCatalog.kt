@@ -20,7 +20,6 @@ data class WordEntry(
     val graphemes: List<String>,
     val silentIndices: Set<Int>,
     val pictureKey: String,
-    val isSpecial: Boolean = false,
 ) {
     /** Première lettre, sans son accent : deux mots qui ne la partagent pas ne se confondent pas à l'œil. */
     val initial: Char get() = Normalizer.normalize(written, Normalizer.Form.NFD).first().lowercaseChar()
@@ -44,7 +43,6 @@ private fun word(
     graphemes: List<String>,
     spoken: String = written,
     pictureKey: String = "pic_$id",
-    isSpecial: Boolean = false,
 ): WordEntry {
     val silent = buildSet {
         var pos = 0
@@ -67,7 +65,6 @@ private fun word(
         graphemes = graphemes,
         silentIndices = silent,
         pictureKey = pictureKey,
-        isSpecial = isSpecial,
     )
 }
 
@@ -77,7 +74,7 @@ object WordCatalog {
     const val KLEMO_ID = "klemo"
 
     val specialWords: List<WordEntry> = listOf(
-        word(KLEMO_ID, "Klémo", "", ThemeId.FAMILLE, 3, listOf("Klé", "mo"), listOf("k", "l", "é", "m", "o"), spoken = "Clémo", isSpecial = true),
+        word(KLEMO_ID, "Klémo", "", ThemeId.FAMILLE, 3, listOf("Klé", "mo"), listOf("k", "l", "é", "m", "o"), spoken = "Clémo"),
     )
 
     val themedWords: List<WordEntry> = listOf(
@@ -256,8 +253,11 @@ object WordCatalog {
 
     val byId: Map<String, WordEntry> = all.associateBy { it.id }
 
-    fun wordsByTheme(theme: ThemeId): List<WordEntry> =
-        all.filter { it.theme == theme }.sortedWith(compareBy({ it.step }, { it.written }))
+    private val byTheme: Map<ThemeId, List<WordEntry>> =
+        all.sortedWith(compareBy({ it.step }, { it.written })).groupBy { it.theme }
+
+    /** Mots d'une famille, dans l'ordre des étapes. */
+    fun wordsByTheme(theme: ThemeId): List<WordEntry> = byTheme.getValue(theme)
 
     /** Règle déchiffrable : tous les graphèmes et lettres muettes du mot appartiennent à une étape ≤ [unlockedStep]. */
     fun isDecodableAt(entry: WordEntry, unlockedStep: Int): Boolean =

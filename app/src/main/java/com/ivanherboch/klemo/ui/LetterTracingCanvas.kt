@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -180,6 +181,7 @@ fun LetterTracingCanvas(
         }
     }
 
+    val active = strokes.getOrNull(activeStrokeIdx).takeUnless { completed }
     Box(
         modifier
             .card(ring = c.green.takeIf { completed })
@@ -234,16 +236,18 @@ fun LetterTracingCanvas(
                     }
                 },
         ) {
-            val active = strokes.getOrNull(activeStrokeIdx).takeUnless { completed }
             drawWritingLines()
             for (stroke in strokes) drawLetterStroke(stroke, TracingLane, width = 36.dp)
             if (active != null) drawDashedStroke(active)
             for (stroke in if (completed) strokes else strokes.take(activeStrokeIdx)) {
                 drawLetterStroke(stroke, if (completed) c.green else c.blue, width = 22.dp)
             }
-            if (active != null) {
+            if (active != null && activePointIdx > 0) drawLetterStroke(active.take(activePointIdx + 1), c.blue, width = 22.dp)
+        }
+        // Le point qui bat et la main ont leur propre calque : la lettre n'est pas redessinée à chaque image.
+        if (active != null) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
                 val index = activePointIdx.coerceIn(0, active.lastIndex)
-                if (activePointIdx > 0) drawLetterStroke(active.take(activePointIdx + 1), c.blue, width = 22.dp)
                 drawTarget(active, index, pulse = pulse?.value ?: 1f, scale = nudgeScale.value)
                 if (demo.value >= 0f) drawGuidingHand(hand, active, index, demo.value)
             }

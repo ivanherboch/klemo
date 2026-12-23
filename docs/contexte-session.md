@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.16.0` (`versionCode = 21`), publiée en release GitHub `v0.16.0`.
+- **Version actuelle du code** : `0.16.1` (`versionCode = 22`), publiée en release GitHub `v0.16.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -57,10 +57,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     mots déchiffrables à chaque étape, séances de maternelle plus courtes, conseils du ministère sur les écrans ; `sty`, `gne`, `gni`, `xi`, `xa` ne sont plus épelés.
 22. **[LIVRÉ v0.16.0]** **Tous les domaines du programme de maternelle** : jeux de nombres et de formes (`NumberGames`), jeux du monde depuis l'imagier (`WorldGames`),
     séance guidée qui mélange les domaines ; prénom de l'enfant à la place de « Klémo » dans le menu ; idées hors écran dans l'Espace parents.
+23. **[LIVRÉ v0.16.1]** **Corrections et fluidité, sans changement visible** : voix au démarrage et à la réouverture, changement d'enfant, banc d'écoute ;
+    photos gardées en mémoire, animations lues au dessin, profil de démarrage ; code mort retiré.
 
 ---
 
-## 3. Architecture actuelle (`v0.16.0`)
+## 3. Architecture actuelle (`v0.16.1`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -136,7 +138,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations) et `LeoDrawing.kt` (dessin), `HandHint.kt`, `Confetti.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
-  - Apprentissage : `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` (dessin de chaque `Face`), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
+  - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` (dessin de chaque `Face`), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
@@ -145,6 +147,15 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Une taille qui dépend de l'appareil passe par `adaptive(…)` ; une couleur de la zone enfant a un nom dans `Theme.kt`.
 - `ParcoursTest` traverse la vraie activité, du premier lancement au banc d'écoute : le compléter quand un écran s'ajoute.
 - Avant d'écrire une carte, une touche ou une pastille, chercher dans `ui/` : elle existe sans doute déjà.
+
+### Fluidité et état (à garder)
+- Une photo s'affiche avec `rememberPhoto` (jamais `painterResource`, qui la relit à chaque affichage) ; `PreloadPhotos` prépare celles de l'écran suivant, et
+  `Exercise.photoWordIds` dit lesquelles : le compléter avec chaque nouvel exercice.
+- La valeur d'une animation sans fin se lit dans `graphicsLayer { … }` ou dans le dessin d'un `Canvas`, jamais pendant la composition.
+- Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
+- Un `state` de ViewModel garde sa dernière valeur quand plus personne ne le regarde : pour composer une séance, relire l'enfant à la source (`activeProfile.first()`).
+- `AndroidVoice` : `offlineFrenchAvailable` vaut `null` tant que le moteur n'a pas répondu. Tout s'y passe sur le fil principal.
+- `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.
 
 ### Ressources et scripts
 - `scripts/slice_montessori_sheet.py` — découpe 3×3 des photos studio Montessori (`320×320` WebP) + `--check-all`.
@@ -183,7 +194,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 268 tests (dont 150 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 278 tests (dont 150 captures Roborazzi)
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 

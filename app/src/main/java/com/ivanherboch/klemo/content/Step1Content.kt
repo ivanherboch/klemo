@@ -2,7 +2,6 @@ package com.ivanherboch.klemo.content
 
 /** Contenu pédagogique vérifié à la main pour l'étape 1 (« Premières clés »). */
 object Step1Content {
-    val graphemeIds: List<String> = Progression.stepOf(1).graphemeIds // a, i, l, o, r, u, m, é, s
     val vowels: List<String> = listOf("a", "i", "o", "u", "é")
     val consonants: List<String> = listOf("l", "r", "m", "s")
 
@@ -29,8 +28,6 @@ object Step1Content {
         SyllableOption("su", "su", "s", "u"),
         SyllableOption("sé", "sé", "s", "é"),
     )
-
-    val syllableByWritten: Map<String, SyllableOption> = syllables.associateBy { it.written }
 
     /**
      * Syllabes inverses (VC) de l'étape 1 (attendu Éduscol CP période 1 : combiner CV et VC tôt

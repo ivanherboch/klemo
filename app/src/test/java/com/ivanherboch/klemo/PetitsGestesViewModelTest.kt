@@ -6,13 +6,18 @@ import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -191,8 +196,47 @@ class PetitsGestesViewModelTest {
         assertTrue(spoken().single().let { "Lina" in it && "bouton vert" in it })
     }
 
-    private fun TestScope.home(): ChildHomeViewModel {
-        val vm = ChildHomeViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice)
+    /** Le profil à peine créé, l'accueil s'affiche et veut dire bonjour : la bienvenue suffit. */
+    @Test
+    fun aNewChildIsWelcomedOnlyOnce() = runTest {
+        val list = S1FakeProfiles().apply { list.value = emptyList() }
+        val profiles = object : ProfileRepository by list {
+            override suspend fun create(name: String, avatarId: String, nowMs: Long): Long {
+                list.list.value = listOf(ChildProfile(1L, name, avatarId, nowMs))
+                // La base rend la main un peu après avoir prévenu l'écran.
+                delay(50)
+                return 1L
+            }
+        }
+        val vm = ChildHomeViewModel(profiles, S1FakeProgress(), S1FakeSettings(), voice)
+        backgroundScope.launch {
+            vm.state.first { it.profiles.isNotEmpty() }
+            vm.greet()
+        }
+        vm.createFirstProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        advanceUntilIdle()
+        assertTrue(spoken().toString(), spoken().single().startsWith("Bienvenue"))
+    }
+
+    /** Les parents changent d'enfant : Léo salue le nouveau, et l'abécédaire oublie la lettre du précédent. */
+    @Test
+    fun anotherChildIsGreetedAndGetsTheirOwnLetter() = runTest {
+        val profiles = S1FakeProfiles().apply { list.value += ChildProfile(2L, "Tom", "avatar_ours", 2000L) }
+        val settings = S1FakeSettings()
+        val vm = home(profiles, settings)
+        said(vm::greet)
+        said(vm::openAlphabet)
+        said(vm::nextLetter)
+        said(vm::backInAlphabet)
+        settings.setActiveProfileId(2L)
+        advanceUntilIdle()
+        assertTrue(said(vm::greet).single().startsWith("Bonjour Tom !"))
+        assertEquals(emptyList<String>(), said(vm::greet))
+        assertEquals("thé", said(vm::openAlphabet)[1])
+    }
+
+    private fun TestScope.home(profiles: S1FakeProfiles = S1FakeProfiles(), settings: S1FakeSettings = S1FakeSettings()): ChildHomeViewModel {
+        val vm = ChildHomeViewModel(profiles, S1FakeProgress(), settings, voice)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         return vm

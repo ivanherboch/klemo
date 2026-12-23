@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -52,8 +53,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.ExerciseSessionState
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordEntry
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.KlemoPeachBg
@@ -112,7 +113,7 @@ internal fun BuildLayout(
     val placed = wrongTiles ?: session.assembledTiles
 
     val media: @Composable () -> Unit = {
-        val picture = word?.let { PICTURE_RES[it.pictureKey] }
+        val picture = word?.photo
         if (picture != null) {
             WordPictureCard(picture, onListen)
         } else {
@@ -176,7 +177,6 @@ private fun rememberWrongTiles(session: ExerciseSessionState): List<String>? {
 /** Image du mot à construire ou à retrouver : la toucher fait réécouter le mot. */
 @Composable
 internal fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit) {
-    val c = LocalKlemo.current
     val fb = LocalFeedback.current
     Box(
         Modifier
@@ -304,15 +304,13 @@ private fun NextSlotMark() {
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
             label = "slotDotAlpha",
-        ).value
-    } else {
-        0.75f
-    }
+        )
+    } else null
     Box(
         Modifier
             .width(adaptive(phone = 28.dp, tablet = 36.dp))
             .height(adaptive(phone = 6.dp, tablet = 8.dp))
-            .alpha(pulse)
+            .graphicsLayer { alpha = pulse?.value ?: 0.75f }
             .clip(PillShape)
             .background(LocalKlemo.current.select),
     )

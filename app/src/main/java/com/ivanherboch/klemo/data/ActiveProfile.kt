@@ -4,8 +4,10 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** Enfants de l'appareil, enfant qui joue en ce moment et réglages, toujours cohérents entre eux. */
 data class ActiveProfile(
@@ -23,7 +25,7 @@ fun activeProfileFlow(profileRepo: ProfileRepository, settingsRepo: SettingsRepo
         ActiveProfile(profiles, active, settings)
     }
 
-/** Suit une donnée de l'enfant actif ; liste vide tant qu'aucun enfant n'existe. */
+/** Suit une donnée de l'enfant actif ; liste vide tant qu'aucun enfant n'existe. Un réglage qui change ne la fait pas relire. */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun <T> Flow<ActiveProfile>.observeForActive(query: (profileId: Long) -> Flow<List<T>>): Flow<List<T>> =
-    flatMapLatest { (_, active) -> if (active == null) flowOf(emptyList()) else query(active.id) }
+    map { it.active?.id }.distinctUntilChanged().flatMapLatest { id -> if (id == null) flowOf(emptyList()) else query(id) }

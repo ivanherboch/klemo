@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.OralWords
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.DrumPicture
 import com.ivanherboch.klemo.ui.HandHint
@@ -43,7 +43,7 @@ private const val DRUM_HINT_MS = 2_500L
 @Composable
 private fun EarStage(wordId: String, onListen: () -> Unit, modifier: Modifier, game: @Composable (Modifier) -> Unit) {
     val picture: @Composable () -> Unit = {
-        WordCatalog.byId[wordId]?.let { PICTURE_RES[it.pictureKey] }?.let { WordPictureCard(it, onListen) }
+        WordCatalog.byId[wordId]?.photo?.let { WordPictureCard(it, onListen) }
     }
     if (LocalIsTwoPane.current) {
         Row(
