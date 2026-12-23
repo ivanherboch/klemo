@@ -27,6 +27,7 @@ internal fun TraceLayout(
     onLetterCompleted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val open = LocalAnswersOpen.current
     LeoStage(
         mood = mood,
         onLeoClick = onLeoClick,
@@ -40,9 +41,11 @@ internal fun TraceLayout(
                 display = Progression.graphemeById[ex.graphemeId]?.display ?: ex.graphemeId,
                 letterStyle = style,
                 completed = completed,
+                enabled = open,
                 onStrokeCompleted = onStrokeCompleted,
                 onLetterCompleted = onLetterCompleted,
                 modifier = Modifier
+                    .answer(open || completed)
                     .widthIn(max = adaptive(phone = 460.dp, tablet = 620.dp))
                     .aspectRatio(1f, matchHeightConstraintsFirst = LocalIsTwoPane.current),
             )

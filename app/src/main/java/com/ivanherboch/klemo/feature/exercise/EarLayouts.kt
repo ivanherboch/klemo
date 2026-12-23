@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo.feature.exercise
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Exercise
@@ -89,9 +86,11 @@ internal fun DrumLayout(
                     onClick = onBeat,
                     color = Color.Transparent,
                     shape = RoundedCornerShape(adaptive(phone = 48.dp, tablet = 72.dp)),
+                    enabled = LocalAnswersOpen.current,
                     rippleColor = Color.White,
                     contentPadding = 6.dp,
                     modifier = Modifier
+                        .answer()
                         .widthIn(max = adaptive(phone = 340.dp, tablet = 520.dp))
                         .aspectRatio(1.2f, matchHeightConstraintsFirst = LocalIsTwoPane.current),
                 ) {
@@ -119,7 +118,7 @@ internal fun SyllableCountLayout(
         for (count in ex.choices) {
             DotsCard(
                 count = count,
-                status = ChoiceStatus(session, count.toString(), OralWords.count(ex.wordId).toString()),
+                status = choiceStatus(session, count.toString(), OralWords.count(ex.wordId).toString()),
                 onClick = { onChoice(count.toString()) },
                 modifier = Modifier.weight(1f, fill = false).fillMaxWidth().height(adaptive(phone = 116.dp, compact = 84.dp, tablet = 156.dp)),
             )
@@ -129,14 +128,13 @@ internal fun SyllableCountLayout(
 
 @Composable
 private fun DotsCard(count: Int, status: ChoiceStatus, onClick: () -> Unit, modifier: Modifier) {
-    val alpha by animateFloatAsState(status.targetAlpha, label = "dotsAlpha")
     ToyKey(
         contentDescription = if (count == 1) "1 syllabe" else "$count syllabes",
         color = if (status.highlighted) KlemoSuccessBg else Color.White,
         ring = LocalKlemo.current.green.takeIf { status.highlighted },
-        enabled = !status.eliminated,
+        enabled = status.enabled,
         onClick = onClick,
-        modifier = modifier.alpha(alpha),
+        modifier = modifier.answer(status),
     ) {
         // Même taille de rond partout : seul leur nombre change d'une carte à l'autre.
         val dot = adaptive(phone = 46.dp, compact = 38.dp, tablet = 64.dp)

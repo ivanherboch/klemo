@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.AlphabetContent
+import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.Lessons
@@ -26,6 +27,7 @@ import com.ivanherboch.klemo.feature.exercise.sayFewerChoices
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
 import com.ivanherboch.klemo.feature.exercise.sayTryAgain
 import com.ivanherboch.klemo.voice.SpeechSequence
+import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,7 +35,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /**
  * Règles de l'école que l'application ne doit jamais contredire ; leurs sources sont dans `docs/audit-pedagogique.md`.
@@ -48,9 +49,9 @@ class PedagogieTest {
             AlphabetContent.spelled.values
 
     private fun sessions(step: Int): List<Exercise> = SessionMode.entries.flatMap { mode ->
-        (0 until 30).flatMap { seed ->
+        (0 until 45).flatMap { seed ->
             fun lesson(of: SessionMode): Lesson = Lessons.at(of, step, seed % (2 * Lessons.count(of, step)))
-            StepGenerator.buildSession(step, mode, 10, emptyMap(), 0L, Random(seed), lesson(SessionMode.SYLLABLES), lesson(SessionMode.WORDS))
+            StepGenerator.buildSession(step, mode, 10, emptyMap(), 0L, Random(seed), lesson(SessionMode.SYLLABLES), lesson(SessionMode.WORDS), skills = allSkillsAt(Difficulty.entries[seed % 3]))
         }
     }
 
@@ -119,11 +120,13 @@ class PedagogieTest {
 
     // ---- Maternelle ----
 
+    /** Tous les niveaux d'aisance : un jeu simplifié ou corsé reste dans le programme de la classe. */
     private fun nurserySessions(level: SchoolLevel, firstName: String = "Hugo"): List<List<Exercise>> =
         (1..level.maxStep).flatMap { step ->
             level.modes.flatMap { mode ->
-                (0 until 40).map { seed ->
-                    StepGenerator.buildSession(step, mode, 10, emptyMap(), 0L, Random(seed), level = level, firstName = firstName)
+                (0 until 60).map { seed ->
+                    val skills = allSkillsAt(Difficulty.entries[seed % 3])
+                    StepGenerator.buildSession(step, mode, 10, emptyMap(), 0L, Random(seed), level = level, firstName = firstName, skills = skills)
                 }
             }
         }
@@ -152,7 +155,7 @@ class PedagogieTest {
         assertEquals(expected, named)
         for (ex in exercises.filterIsInstance<Exercise.LetterPictureMatch>()) {
             assertFalse("Son d'une consonne trop tôt : $ex", Progression.graphemeById.getValue(ex.graphemeId).isConsonant)
-            assertEquals(2, ex.choiceWordIds.size)
+            assertTrue("$ex", ex.choiceWordIds.size in 2..3)
         }
         assertEquals(listOf("h", "u", "g", "o"), lettersOfName("Hugo"))
         assertEquals(listOf("z", "o", "e", "l", "i"), lettersOfName("Zoé-Lili"))

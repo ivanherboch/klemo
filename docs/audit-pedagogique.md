@@ -77,6 +77,12 @@ La maternelle sert à « préparer l'apprentissage de la lecture et de l'écritu
 - Le vocabulaire, « prioritaire » en maternelle [Programme, p. 6] : l'imagier garde sa carte sur l'accueil, et son bouton vert lance des jeux de vocabulaire.
 - Aucune note, aucun chrono, aucune comparaison ; la réponse est montrée après quelques essais.
 
+## Ce que la 0.17.0 ajoute
+
+- **La difficulté suit l'enfant, à l'intérieur de sa classe.** Un jeu simplifié ou plus difficile garde les limites des tableaux ci-dessus : jamais plus de 6 objets en moyenne section, jamais plus de 10 ensuite, jamais un mot à lire en maternelle.
+- **L'enfant écoute la consigne en entier avant de répondre.**
+- Les parents voient ce qui est acquis et ce qui est en cours. Ces mots décrivent seulement les jeux de Klémo : ils ne remplacent pas l'évaluation de l'enseignant.
+
 ## Limites
 
 - **Le temps d'écran reste votre décision.** Même améliorée, l'application ne remplace ni les jeux, ni les livres, ni l'enseignant. À éviter : le matin avant l'école, pendant les repas, dans la chambre, avant de dormir.

@@ -1,18 +1,19 @@
 package com.ivanherboch.klemo
 
-import kotlinx.coroutines.test.runCurrent
-import com.ivanherboch.klemo.feature.home.ChildSpace
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
+import com.ivanherboch.klemo.data.SkillProgress
+import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
-import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
+import com.ivanherboch.klemo.feature.home.ChildSpace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -47,8 +49,10 @@ class PetitsGestesViewModelTest {
         Exercise.LetterListenChoose("e3", "s", listOf("m", "a", "s")),
     )
 
-    private fun TestScope.session(): StepSessionViewModel {
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice)
+    private val progress = S1FakeProgress()
+
+    private fun TestScope.session(exercises: List<Exercise> = this@PetitsGestesViewModelTest.exercises): StepSessionViewModel {
+        val vm = StepSessionViewModel(S1FakeProfiles(), progress, S1FakeSettings(), voice)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         vm.startSessionForTest(SessionMode.LETTERS, exercises)
@@ -127,6 +131,149 @@ class PetitsGestesViewModelTest {
         testScheduler.advanceTimeBy(15_000L)
         testScheduler.runCurrent()
         assertEquals("La séance doit repartir seule", 1, vm.sessionNow().index)
+    }
+
+    // ---- Écouter d'abord ----
+
+    /** Léo parle : chaque phrase dure jusqu'à [leoFinishes]. */
+    private fun TestScope.leoSpeaks(action: () -> Unit) {
+        voice.holdsSpeech = true
+        action()
+        testScheduler.runCurrent()
+    }
+
+    /** Léo va au bout de tout ce qu'il a à dire. */
+    private fun TestScope.leoFinishes(vm: StepSessionViewModel) {
+        repeat(30) {
+            if (!vm.state.value.listening) return
+            voice.speakingState.value = false
+            testScheduler.advanceTimeBy(400L)
+            testScheduler.runCurrent()
+        }
+        error("Léo ne finit jamais de parler")
+    }
+
+    @Test
+    fun nothingCanBeChosenBeforeTheEndOfTheInstruction() = runTest {
+        val vm = session()
+        leoSpeaks(vm::repeatCurrent)
+        assertTrue(vm.state.value.listening)
+        tap(vm, "a")
+        testScheduler.advanceTimeBy(1_000L)
+        tap(vm, "m")
+        assertEquals("Ni erreur ni réussite", 0 to FeedbackKind.NONE, vm.sessionNow().attemptsOnCurrent to vm.sessionNow().feedback)
+
+        leoFinishes(vm)
+        assertFalse(vm.state.value.listening)
+        tap(vm, "m")
+        assertEquals("Dès que Léo se tait, l'enfant répond", FeedbackKind.CORRECT, vm.sessionNow().feedback)
+    }
+
+    /** Vaut aussi pour l'exercice suivant et pour l'aide donnée après une erreur. */
+    @Test
+    fun everyInstructionAndEveryHintIsHeardToTheEnd() = runTest {
+        val vm = session()
+        leoSpeaks { vm.onChoiceSelected("a") }
+        testScheduler.advanceTimeBy(StepSessionViewModel.MISTAKE_LOCK_MS * 2)
+        tap(vm, "s")
+        assertEquals("« Essaie encore » n'est pas fini", 1, vm.sessionNow().attemptsOnCurrent)
+        leoFinishes(vm)
+        tap(vm, "m")
+        assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
+        while (vm.sessionNow().index == 0) {
+            voice.speakingState.value = false
+            testScheduler.advanceTimeBy(100L)
+            testScheduler.runCurrent()
+        }
+        testScheduler.advanceTimeBy(StepSessionViewModel.NEW_EXERCISE_LOCK_MS * 2)
+        tap(vm, "a")
+        assertEquals("La nouvelle consigne n'est pas finie", FeedbackKind.NONE, vm.sessionNow().feedback)
+        leoFinishes(vm)
+        tap(vm, "a")
+        assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
+    }
+
+    @Test
+    fun theDrumWaitsForLeoThenFollowsTheChildsOwnRhythm() = runTest {
+        val vm = session(listOf(Exercise.SyllableDrum("d", "pantalon")))
+        leoSpeaks(vm::repeatCurrent)
+        vm.onNextTap()
+        testScheduler.runCurrent()
+        assertEquals("Léo montre d'abord", 0, vm.sessionNow().assembledTiles.size)
+        leoFinishes(vm)
+        vm.onNextTap()
+        testScheduler.runCurrent()
+        assertTrue("La syllabe frappée se fait entendre", vm.state.value.speaking)
+        vm.onNextTap()
+        testScheduler.runCurrent()
+        assertEquals("Un coup n'attend pas la fin du précédent", 2, vm.sessionNow().assembledTiles.size)
+    }
+
+    @Test
+    fun touchingLeoWhileHeSpeaksDoesNotStartAllOver() = runTest {
+        val vm = session()
+        leoSpeaks(vm::repeatCurrent)
+        val before = voice.plays.size
+        vm.repeatCurrent()
+        vm.playWordHint("lama")
+        vm.encourageReading()
+        testScheduler.runCurrent()
+        assertEquals(before, voice.plays.size)
+        leoFinishes(vm)
+        vm.repeatCurrent()
+        testScheduler.runCurrent()
+        assertTrue(voice.plays.size > before)
+    }
+
+    /** Tablette sans voix : rien n'est dit, rien n'attend. Voix bloquée : la séance se rouvre quand même. */
+    @Test
+    fun aMissingOrStuckVoiceNeverBlocksTheChild() = runTest {
+        val vm = session()
+        vm.repeatCurrent()
+        testScheduler.advanceTimeBy(500L)
+        testScheduler.runCurrent()
+        assertFalse(vm.state.value.listening)
+        leoSpeaks(vm::repeatCurrent)
+        voice.holdsSpeech = false
+        testScheduler.advanceTimeBy(40_000L)
+        testScheduler.runCurrent()
+        assertFalse(vm.state.value.listening)
+        tap(vm, "m")
+        assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
+    }
+
+    // ---- Une difficulté qui suit l'enfant ----
+
+    private fun saved(skill: Skill) = progress.skills.value.singleOrNull { it.skillId == skill.id }
+
+    @Test
+    fun whatTheChildManagesIsRemembered() = runTest {
+        val vm = session()
+        tap(vm, "m")
+        assertEquals(SkillProgress(1L, SchoolLevel.CP.id, "letter", difficulty = 1, streak = 1, lastPlayedAt = saved(Skill.LETTER)!!.lastPlayedAt), saved(Skill.LETTER))
+        while (vm.sessionNow().index == 0) testScheduler.advanceTimeBy(100L)
+        for (wrong in listOf("m", "m", "s")) {
+            testScheduler.advanceTimeBy(StepSessionViewModel.MISTAKE_LOCK_MS + 400L)
+            tap(vm, wrong)
+        }
+        assertTrue(vm.sessionNow().revealCorrect)
+        assertEquals("La réponse a été montrée : plus facile", 0, saved(Skill.LETTER)!!.difficulty)
+        assertEquals("Dès cette séance", 2, (vm.sessionNow().queue[2] as Exercise.LetterListenChoose).choices.size)
+    }
+
+    @Test
+    fun theNextSessionFollowsWhatWasSavedForThisClass() = runTest {
+        fun choices(vm: StepSessionViewModel) = vm.sessionNow().queue.filterIsInstance<Exercise.LetterListenChoose>().map { it.choices.size }.toSet()
+        val vm = session()
+        progress.saveSkill(SkillProgress(1L, SchoolLevel.MOYENNE.id, "letter", difficulty = 0))
+        vm.startSession(SessionMode.LETTERS, step = 1)
+        testScheduler.runCurrent()
+        assertEquals("Une autre classe ne compte pas", setOf(3), choices(vm))
+
+        progress.saveSkill(SkillProgress(1L, SchoolLevel.CP.id, "letter", difficulty = 0))
+        vm.startSession(SessionMode.LETTERS, step = 1)
+        testScheduler.runCurrent()
+        assertEquals(setOf(2), choices(vm))
     }
 
     @Test

@@ -16,6 +16,7 @@ import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.Spread
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
@@ -75,7 +76,7 @@ class ProgrammeScreenshotsTest {
             }
         }
 
-    private fun pick(cards: List<Face>, right: Int = 0, stage: Face? = null, answer: String = "Réponse.") = Exercise.PickCard("p", "Question ?", answer, cards, right, stage)
+    private fun pick(cards: List<Face>, right: Int = 0, stage: Face? = null, answer: String = "Réponse.") = Exercise.PickCard("p", Skill.QUANTITY, "Question ?", answer, cards, right, stage)
 
     private val give = Exercise.GiveObjects("g", Countable.APPLE, 3)
     private val find = pick(listOf(Face.Group(3, Countable.PEAR, Spread.LOOSE, seed = 5), Face.Group(6, Countable.PEAR, Spread.DICE)))

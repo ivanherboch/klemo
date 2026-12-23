@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.16.1` (`versionCode = 22`), publiée en release GitHub `v0.16.1`.
+- **Version actuelle du code** : `0.17.0` (`versionCode = 23`), publiée en release GitHub `v0.17.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -59,10 +59,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     séance guidée qui mélange les domaines ; prénom de l'enfant à la place de « Klémo » dans le menu ; idées hors écran dans l'Espace parents.
 23. **[LIVRÉ v0.16.1]** **Corrections et fluidité, sans changement visible** : voix au démarrage et à la réouverture, changement d'enfant, banc d'écoute ;
     photos gardées en mémoire, animations lues au dessin, profil de démarrage ; code mort retiré.
+24. **[LIVRÉ v0.17.0]** **Difficulté qui suit l'enfant** (choix de l'auteur parmi cinq propositions) : 19 savoir-faire suivis par enfant et par classe (`Skill.kt`),
+    base Room v2, listes « acquis / en cours / à reprendre » dans l'Espace parents ; **les réponses attendent que Léo ait fini de parler**.
 
 ---
 
-## 3. Architecture actuelle (`v0.16.1`)
+## 3. Architecture actuelle (`v0.17.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -75,6 +77,10 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Nombres** (`NumberGames`) : jusqu'à 6 et en points de dé en moyenne section, jusqu'à 10 et en chiffres ensuite. Léo compte « une pomme, deux pommes », jamais
   « un, deux, trois » en montrant chaque objet. La photo d'une chose à compter n'en montre qu'une (ni citron, ni kiwi, ni olive : ils sont plusieurs sur la photo).
 - **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.later` réserve une question à la grande section.
+- **La difficulté suit l'enfant** (`Skill.kt`, `AdaptationTest`) : trois niveaux par savoir-faire. `NORMAL` est ce que la classe propose ; `EASY` et `HARD` restent dans son
+  programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
+  du premier coup de suite. Ce qui est `EASY` depuis un autre jour revient une fois par séance (`SkillBook.pick`, `revisit`). Un nouveau jeu déclare son `Exercise.skill`.
+- Les `id` de `Skill` et l'ordre de `Difficulty` sont enregistrés chez les familles : ne jamais les changer. Rien de cela ne se montre à l'enfant.
 - Les activités physiques et artistiques et la matière restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
 - **L'accueil ne grossit pas** : un nouveau contenu entre d'abord dans une carte existante ou dans la séance guidée.
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
@@ -99,6 +105,9 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - Apprendre avant d'interroger : un jeu de syllabes ou de mots suit toujours sa leçon et ne porte, au premier tour, que sur ce qu'elle vient de montrer, avec 2 choix
   et sans piège (`LessonsTest`). La difficulté ne monte qu'au tour suivant, quand toutes les leçons de l'étape sont faites.
 - Un texte destiné à l'adulte (nom d'une catégorie) peut s'ajouter à une image, en petit ; l'enfant ne doit jamais en avoir besoin.
+- **Écouter d'abord** : une consigne, une relance ou une aide se dit avec `speakSequence(listen = true)` ; `StepUiState.listening` est alors vrai et aucune réponse n'est
+  acceptée. À l'écran, `LocalAnswersOpen` et `Modifier.answer` mettent les réponses en retrait : tout nouvel exercice doit s'en servir. Un son déclenché par l'enfant
+  (`playAside`) ne le fait jamais attendre et ne coupe jamais une consigne.
 - Les appuis en trop sont ignorés : `MISTAKE_LOCK_MS`, `NEW_EXERCISE_LOCK_MS` (`StepSessionViewModel`).
 - Rien de ce qui est réservé aux parents ne s'ouvre par un appui court. Un appui de l'enfant ne change jamais de profil.
 - `HandHint` et `ConfettiBurst` respectent le réglage Android « Supprimer les animations ».
@@ -119,9 +128,10 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Exercise.kt` — les 15 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
   - `SchoolLevel.kt` — classe de l'enfant et lettres de son prénom ; `OralWords.kt` — mots des jeux d'oreille, par nombre de syllabes.
   - `Face.kt` — ce qu'une carte peut montrer (photo, objets, chiffre, forme, collier, scène) ; `NumberGames.kt` et `WorldGames.kt` — questions des deux nouveaux domaines.
+  - `Skill.kt` — savoir-faire, difficulté et ce qui revient (`SkillState`, `SkillBook`).
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales.
-- `data/` — `KlemoDatabase.kt` (Room v1), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
-  `GraphemeProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
+- `data/` — `KlemoDatabase.kt` (Room v2 ; schémas dans `app/schemas/`, migration automatique testée par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
+  `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles),
   `VoiceCatalog.kt` (206 éléments du banc d'écoute), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
@@ -194,7 +204,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 278 tests (dont 150 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 318 tests (dont 161 captures Roborazzi)
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
@@ -206,6 +216,8 @@ Commandes :
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
+   - **Attente de la voix v0.17.0** : l'enfant comprend-il que les cartes pâles attendent, les consignes longues (trois images nommées) l'impatientent-elles ?
+   - **Difficulté v0.17.0** : après une dizaine de séances, les listes de l'Espace parents correspondent-elles à ce que vous voyez, les jeux simplifiés suffisent-ils ?
    - **Nombres et monde v0.16.0** : le jeu « donne-moi trois pommes » est-il compris sans aide, dix objets en vrac trop difficiles ou non, dessins des saisons reconnus ou non,
      prénom lisible et reconnu.
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.

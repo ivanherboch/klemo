@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -70,6 +71,34 @@ data class WordProgress(
     val lastReadAt: Long = 0L,
 )
 
+/**
+ * Où en est un enfant dans un savoir-faire (`Skill`), pour une classe donnée : changer de classe repart de la difficulté
+ * normale de la nouvelle, et revenir en arrière retrouve l'ancienne. Une ligne n'existe que pour un jeu déjà rencontré.
+ */
+@Entity(
+    tableName = "skill_progress",
+    primaryKeys = ["profileId", "schoolLevel", "skillId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = ChildProfile::class,
+            parentColumns = ["id"],
+            childColumns = ["profileId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("profileId")],
+)
+data class SkillProgress(
+    val profileId: Long,
+    val schoolLevel: String,
+    val skillId: String,
+    /** Rang dans `Difficulty` : 0 facile, 1 normal, 2 difficile. */
+    val difficulty: Int = 1,
+    val streak: Int = 0,
+    val stumbles: Int = 0,
+    val lastPlayedAt: Long = 0L,
+)
+
 @Dao
 interface ProfileDao {
     @Query("SELECT * FROM child_profiles ORDER BY createdAt ASC, id ASC")
@@ -105,6 +134,9 @@ interface ProgressDao {
     @Query("SELECT * FROM word_progress WHERE profileId = :profileId")
     fun observeWords(profileId: Long): Flow<List<WordProgress>>
 
+    @Query("SELECT * FROM skill_progress WHERE profileId = :profileId")
+    fun observeSkills(profileId: Long): Flow<List<SkillProgress>>
+
     @Query("SELECT * FROM grapheme_progress")
     suspend fun allGraphemes(): List<GraphemeProgress>
 
@@ -113,6 +145,9 @@ interface ProgressDao {
 
     @Query("SELECT * FROM word_progress")
     suspend fun allWords(): List<WordProgress>
+
+    @Query("SELECT * FROM skill_progress")
+    suspend fun allSkills(): List<SkillProgress>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertGrapheme(progress: GraphemeProgress)
@@ -126,17 +161,30 @@ interface ProgressDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertWords(items: List<WordProgress>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSkill(progress: SkillProgress)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSkills(items: List<SkillProgress>)
+
     @Query("DELETE FROM grapheme_progress")
     suspend fun clearGraphemes()
 
     @Query("DELETE FROM word_progress")
     suspend fun clearWords()
+
+    @Query("DELETE FROM skill_progress")
+    suspend fun clearSkills()
 }
 
-/** Base Room locale de Klémo (v1). Les schémas sont exportés dans `app/schemas/`. */
+/**
+ * Base Room locale de Klémo. Les schémas sont exportés dans `app/schemas/`.
+ * v2 (0.17.0) : ajoute `skill_progress`, sans toucher aux autres tables.
+ */
 @Database(
-    entities = [ChildProfile::class, GraphemeProgress::class, WordProgress::class],
-    version = 1,
+    entities = [ChildProfile::class, GraphemeProgress::class, WordProgress::class, SkillProgress::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 abstract class KlemoDatabase : RoomDatabase() {

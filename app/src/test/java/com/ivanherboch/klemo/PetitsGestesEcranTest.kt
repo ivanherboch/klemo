@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +28,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.AlphabetContent
+import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.LetterStrokes
@@ -33,6 +38,9 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
+import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.AlphabetActions
 import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
@@ -40,9 +48,6 @@ import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
 import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
-import com.ivanherboch.klemo.feature.exercise.ExerciseActions
-import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
-import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.parent.WRONG_ANSWER_MS
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
@@ -99,13 +104,15 @@ class PetitsGestesEcranTest {
     )
 
     @Composable
-    private fun Session(session: ExerciseSessionState) = StepExerciseScreen(
-        state = StepUiState(session = session),
+    private fun Session(session: ExerciseSessionState, listening: Boolean = false) = StepExerciseScreen(
+        state = StepUiState(session = session, listening = listening),
         session = session,
         actions = ExerciseActions(
             onExit = { log += "sortie" },
             onChoiceSelected = { log += "choix:$it" },
             onTileTapped = { log += "tuile:$it" },
+            onNextTap = { log += "coup" },
+            onRepeat = { log += "léo" },
             onInteractiveCompleted = { log += "fait" },
             onAskLeave = { log += "question" },
             onStay = { log += "reste" },
@@ -209,6 +216,69 @@ class PetitsGestesEcranTest {
         }
         rule.waitForIdle()
         assertEquals(listOf("fait"), log)
+    }
+
+    /** Tant que Léo parle, aucune réponse ne réagit ; ensuite, toutes. */
+    private fun answersWaitForLeo(mode: SessionMode, ex: Exercise, expected: String, answer: () -> Unit) {
+        var listening by mutableStateOf(true)
+        show { Session(SessionEngine.start(mode, listOf(ex)), listening) }
+        answer()
+        rule.waitForIdle()
+        assertEquals("Léo parle encore", emptyList<String>(), log)
+        listening = false
+        rule.waitForIdle()
+        answer()
+        rule.waitForIdle()
+        assertEquals(listOf(expected), log)
+    }
+
+    @Test
+    fun lettersWaitForLeo() = answersWaitForLeo(SessionMode.LETTERS, Exercise.LetterListenChoose("l", "m", listOf("m", "a", "s")), "choix:m") {
+        node("Son m").performClick()
+    }
+
+    @Test
+    fun picturesWaitForLeo() = answersWaitForLeo(SessionMode.EARS, Exercise.RobotWord("r", "lapin", listOf("chat", "lapin")), "choix:chat") {
+        rule.onAllNodesWithContentDescription("Image à choisir")[0].performClick()
+    }
+
+    @Test
+    fun tilesWaitForLeo() = answersWaitForLeo(SessionMode.WORDS, lama, "tuile:la") {
+        node("Tuile la").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, -12.dp.toPx())) }
+            up()
+        }
+    }
+
+    @Test
+    fun theDrumWaitsForLeo() = answersWaitForLeo(SessionMode.EARS, Exercise.SyllableDrum("d", "pantalon"), "coup") {
+        node("Tambour : tape une fois par syllabe").performClick()
+    }
+
+    @Test
+    fun theObjectsToGiveWaitForLeo() = answersWaitForLeo(SessionMode.NUMBERS, Exercise.GiveObjects("g", Countable.APPLE, 3), "coup") {
+        node("Donner une pomme").performClick()
+    }
+
+    @Test
+    fun slidingWaitsForLeo() = answersWaitForLeo(SessionMode.SYLLABLES, Exercise.SyllableSlideBlend("sl", StepContent.syllableByWritten.getValue("ma")), "fait") {
+        node("Glisse m vers a").performTouchInput {
+            down(center)
+            repeat(6) { moveBy(Offset(8.dp.toPx(), 0f)) }
+            up()
+        }
+    }
+
+    @Test
+    fun tracingWaitsForLeo() = answersWaitForLeo(SessionMode.LETTERS, Exercise.LetterTrace("t", "l"), "fait") {
+        node("Trace la lettre l avec ton doigt, ou touche le point orange").performTouchInput {
+            for (stroke in LetterStrokes.strokesFor("l")) {
+                down(Offset(stroke.first().x * width, stroke.first().y * height))
+                stroke.forEach { moveTo(Offset(it.x * width, it.y * height)) }
+                up()
+            }
+        }
     }
 
     @Test

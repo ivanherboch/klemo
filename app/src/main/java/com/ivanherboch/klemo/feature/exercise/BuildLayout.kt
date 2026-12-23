@@ -182,7 +182,7 @@ internal fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit) {
         Modifier
             .size(adaptive(phone = if (LocalIsTwoPane.current) 208.dp else 184.dp, compact = 156.dp, tablet = 256.dp))
             .card()
-            .clickable(role = Role.Button) {
+            .clickable(enabled = LocalAnswersOpen.current, role = Role.Button) {
                 fb?.key()
                 onListen()
             }
@@ -280,7 +280,7 @@ private fun AssemblySlot(
                     else -> Modifier.dashedSlot(if (isNext) c.select else c.outlineStrong.copy(alpha = 0.55f), tileCorner())
                 },
             )
-            .clickable(enabled = tile != null && !solved && !showingWrong, role = Role.Button, onClick = onRemove)
+            .clickable(enabled = tile != null && !solved && !showingWrong && LocalAnswersOpen.current, role = Role.Button, onClick = onRemove)
             .padding(horizontal = 8.dp)
             .semantics {
                 contentDescription = if (tile != null) "Case ${index + 1} : $tile. Touche pour retirer." else "Case ${index + 1} vide"
@@ -356,6 +356,7 @@ private fun TileTray(
     onTileTap: (String) -> Unit,
 ) {
     val used = remember(pool, placed) { usedTileIndices(pool, placed) }
+    val open = LocalAnswersOpen.current
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 16.dp), Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 14.dp)),
@@ -366,7 +367,8 @@ private fun TileTray(
             DraggableTile(
                 tile = tile,
                 key = session.index to index,
-                enabled = index !in used && !eliminated && !session.isSettled,
+                enabled = open && index !in used && !eliminated && !session.isSettled,
+                ready = open || session.isSettled,
                 alpha = if (eliminated) 0f else if (index in used) 0.28f else 1f,
                 wholeWord = wholeWord,
                 style = style,
@@ -387,6 +389,7 @@ private fun DraggableTile(
     tile: String,
     key: Any,
     enabled: Boolean,
+    ready: Boolean,
     alpha: Float,
     wholeWord: Boolean,
     style: LetterStyle,
@@ -398,7 +401,8 @@ private fun DraggableTile(
     val height = adaptive(phone = 74.dp, compact = 64.dp, tablet = 88.dp)
     val minWidth = if (wholeWord) adaptive(phone = 88.dp, tablet = 112.dp) else adaptive(phone = 76.dp, tablet = 94.dp)
     val source = remember { MutableInteractionSource() }
-    var drag by remember(key, tile) { mutableStateOf(Offset.Zero) }
+    // Une tuile qui n'est plus à prendre revient à sa place, même si le doigt la tenait.
+    var drag by remember(key, tile, enabled) { mutableStateOf(Offset.Zero) }
     val send: () -> Unit = {
         fb?.key()
         onTap()
@@ -408,7 +412,7 @@ private fun DraggableTile(
             .offset { IntOffset(drag.x.roundToInt(), drag.y.roundToInt()) }
             .widthIn(min = minWidth)
             .height(height)
-            .alpha(alpha),
+            .answer(ready, alpha),
     ) {
         Box(
             Modifier

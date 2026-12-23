@@ -16,7 +16,17 @@ data class AttemptResult(
     val recordSuccess: Boolean = false,
     val needsPractice: Boolean = false,
     val feedback: FeedbackKind = state.feedback,
-)
+) {
+    /** Ce que cette réponse apprend sur l'enfant ; nul tant que l'exercice n'est pas fini. Un exercice repris ne compte pas deux fois. */
+    val outcome: Outcome?
+        get() = when {
+            state.current?.isRetry == true -> null
+            needsPractice -> Outcome.SHOWN
+            !recordSuccess -> null
+            state.attemptsOnCurrent == 0 -> Outcome.ALONE
+            else -> Outcome.HELPED
+        }
+}
 
 /** État immuable d'une séance d'exercices (aucune dépendance Android). */
 data class ExerciseSessionState(
@@ -55,10 +65,9 @@ data class ExerciseSessionState(
  * - 1re erreur : réécouter et réessayer ;
  * - 2e erreur : moins de choix (réduit à 2 choix pour un QCM, ou retire un distracteur en construction) ;
  *   s'il n'y a rien à retirer (2 choix dès le départ), la réponse est montrée tout de suite ;
- * - 3e erreur : montrer la réponse + replanifier l'exercice plus tard dans la séance (sans jamais punir).
+ * - 3e erreur : montrer la réponse + replanifier l'exercice, en plus simple, plus tard dans la séance (sans jamais punir).
  */
 object SessionEngine {
-    private const val RETRY_SUFFIX = "_retry"
 
     fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null): ExerciseSessionState =
         ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson)
@@ -154,7 +163,7 @@ object SessionEngine {
     )
 
     /** Réponse correcte et liste complète des identifiants proposés pour les exercices à choix. */
-    private fun choiceSpec(ex: Exercise): Pair<String, List<String>>? = when (ex) {
+    internal fun choiceSpec(ex: Exercise): Pair<String, List<String>>? = when (ex) {
         is Exercise.LetterListenChoose -> ex.graphemeId to ex.choices
         is Exercise.LetterPictureMatch -> ex.correctWordId to ex.choiceWordIds
         is Exercise.SyllableListenChoose -> ex.target.id to ex.choices.map { it.id }
@@ -213,7 +222,7 @@ object SessionEngine {
             )
             else -> AttemptResult(
                 revealed.copy(
-                    queue = queueRetryLater(state, ex),
+                    queue = easierQueue(state, ex, revealed.triedWrongIds),
                     attemptsOnCurrent = attempts,
                     revealCorrect = true,
                     feedback = FeedbackKind.SHOW_ANSWER,
@@ -225,10 +234,28 @@ object SessionEngine {
         }
     }
 
-    /** Le même exercice revient trois écrans plus loin, une seule fois. */
-    private fun queueRetryLater(state: ExerciseSessionState, ex: Exercise): List<Exercise> {
-        if (ex.id.endsWith(RETRY_SUFFIX)) return state.queue
-        val position = (state.index + 3).coerceAtMost(state.queue.size)
-        return state.queue.toMutableList().apply { add(position, ex.withId(ex.id + RETRY_SUFFIX)) }
+    /**
+     * Léo a dû montrer la réponse : les jeux du même savoir-faire qui restent n'ont plus que deux choix, et le même exercice
+     * revient trois écrans plus loin, une seule fois, sans le piège où l'enfant est tombé.
+     */
+    private fun easierQueue(state: ExerciseSessionState, ex: Exercise, tried: Set<String>): List<Exercise> {
+        val queue = state.queue.mapIndexedTo(mutableListOf()) { i, other ->
+            if (i > state.index && ex.skill != null && other.skill == ex.skill) simplified(other) else other
+        }
+        if (!ex.isRetry) queue.add((state.index + 3).coerceAtMost(queue.size), simplified(ex, avoid = tried).withId(ex.id + RETRY_SUFFIX))
+        return queue
+    }
+
+    /** Un seul piège, si possible en dehors de [avoid] ; pour un mot à construire, seulement ses syllabes. */
+    private fun simplified(ex: Exercise, avoid: Set<String> = emptySet()): Exercise {
+        val (right, choices) = choiceSpec(ex)?.let { (correctId, all) -> setOf(correctId) to all }
+            ?: (expectedTiles(ex).orEmpty().toSet() to tilePool(ex).map { it.lowercase() })
+        val traps = if (ex is Exercise.WordBuildSyllables) emptyList() else choices.filter { it !in right }.sortedBy { it in avoid }.take(1)
+        return ex.keeping(right + traps)
     }
 }
+
+private const val RETRY_SUFFIX = "_retry"
+
+/** L'exercice revient après avoir été montré. */
+private val Exercise.isRetry: Boolean get() = id.endsWith(RETRY_SUFFIX)

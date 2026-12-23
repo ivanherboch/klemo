@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo.feature.exercise
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,10 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Exercise
@@ -50,7 +47,7 @@ internal fun PickCardLayout(
     modifier: Modifier = Modifier,
 ) {
     val card: @Composable (Int, Modifier) -> Unit = { index, m ->
-        FaceCard(ex.cards[index], ChoiceStatus(session, index.toString(), ex.right.toString()), { onChoice(index.toString()) }, m)
+        FaceCard(ex.cards[index], choiceStatus(session, index.toString(), ex.right.toString()), { onChoice(index.toString()) }, m)
     }
     val game: @Composable (Modifier) -> Unit = { m ->
         val stage = ex.stage
@@ -95,15 +92,14 @@ private fun CardRow(count: Int, modifier: Modifier, card: @Composable (Int, Modi
 
 @Composable
 private fun FaceCard(face: Face, status: ChoiceStatus, onClick: () -> Unit, modifier: Modifier) {
-    val alpha by animateFloatAsState(status.targetAlpha, label = "faceAlpha")
     val paper = if (status.highlighted) KlemoSuccessBg else Color.White
     ToyKey(
         contentDescription = "Carte à choisir",
         color = paper,
         ring = LocalKlemo.current.green.takeIf { status.highlighted },
-        enabled = !status.eliminated,
+        enabled = status.enabled,
         onClick = onClick,
-        modifier = modifier.alpha(alpha),
+        modifier = modifier.answer(status),
     ) {
         FaceArt(face, Modifier.fillMaxSize().padding(adaptive(phone = 14.dp, tablet = 22.dp)), paper = paper)
         if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(4.dp))
@@ -137,8 +133,9 @@ internal fun GiveLayout(
     fun Stock(m: Modifier) = ToyKey(
         contentDescription = "Donner ${ex.thing.one}",
         onClick = onGive,
+        enabled = LocalAnswersOpen.current,
         contentPadding = inner,
-        modifier = m,
+        modifier = m.answer(),
     ) {
         ThingsArt(stock, ex.thing, Modifier.fillMaxSize(), visible = given until stock)
         if (showHand) HandHint(size = adaptive(phone = 78.dp, tablet = 110.dp))

@@ -1,3 +1,21 @@
+## Klémo 0.17.0 — Une difficulté qui suit l'enfant
+
+Klémo retient ce qui est réussi ou raté dans chaque jeu et s'y adapte, sans jamais dépasser le programme de la classe. Et Léo finit toujours sa phrase avant que l'enfant puisse répondre.
+
+- **Écouter d'abord, répondre ensuite**
+  - Pendant que Léo donne la consigne ou une aide, les réponses sont pâles et un peu plus petites : les toucher ne fait rien, et ne compte pas comme une erreur. Dès qu'il se tait, elles se redressent.
+  - Cela vaut pour tous les exercices : cartes, images, tuiles, tambour, objets à donner, lettre à tracer, syllabe à glisser.
+  - Les petits sons que l'enfant déclenche lui-même (un coup de tambour, une tuile) ne le font pas attendre.
+  - Si le téléphone n'a pas de voix, ou si elle se bloque, les réponses s'ouvrent quand même.
+- **Une difficulté qui s'adapte**, savoir-faire par savoir-faire (19 au total : reconnaître une lettre, compter les syllabes, comparer deux quantités…)
+  - Dès que Léo a dû montrer une réponse, ou après deux aides de suite, le jeu se simplifie : deux choix au lieu de trois, de plus petites quantités, Léo qui lit avec l'enfant. Le reste de la séance se simplifie aussi quand une réponse a été montrée.
+  - Après trois réussites de suite du premier coup, il devient un peu plus difficile.
+  - Ce qui a posé problème revient un autre jour, dans la séance du bouton vert.
+  - L'enfant ne voit rien de tout cela : ni niveau, ni note.
+- **Espace parents** : « Progression » montre ce qui est déjà acquis, ce qui est en cours et ce qui est à reprendre en douceur.
+- **Vos données** : profils, clés gagnées et leçons faites sont conservés. Les anciennes sauvegardes se restaurent toujours. Au départ, chaque jeu a la même difficulté qu'avant ; il faut quelques séances pour qu'elle s'ajuste.
+- **Vérifications** : **318 tests sur 318 réussis**, dont 40 nouveaux. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.16.1 — Corrections et fluidité
 
 Aucun nouveau contenu, et les écrans ne changent pas : cette version corrige des défauts trouvés en relisant tout le code, et allège l'affichage.
