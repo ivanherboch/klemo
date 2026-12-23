@@ -185,4 +185,24 @@ class VoiceLabViewModelTest {
         assertTrue(vm.state.value.reviews.isEmpty())
         collector.cancel()
     }
+
+    @Test
+    fun compareFilterGathersTheWordsWithVariantsAndKeepsTheChosenOne() = runTest {
+        val voice = FakeVoice()
+        val store = FakeReviewStore()
+        val vm = VoiceLabViewModel(voice, store)
+        backgroundScope.launch { vm.state.collect() }
+        vm.setFilter(ReviewFilter.COMPARE)
+        advanceUntilIdle()
+        assertEquals(setOf("mot_chaise", "mot_fraise", "mot_chemise", "mot_rose", "mot_tante"), vm.state.value.visibleItems.map { it.id }.toSet())
+
+        val chaise = vm.state.value.visibleItems.single { it.id == "mot_chaise" }
+        val variant = chaise.variants.first()
+        vm.updateSpoken(chaise.id, variant)
+        vm.play(chaise, PlaybackMode.TTS_PLAIN, variant)
+        advanceUntilIdle()
+        assertEquals(Triple(chaise.id, PlaybackMode.TTS_PLAIN, variant), voice.played.last())
+        assertEquals(variant, store.reviews.value[chaise.id]?.customSpoken)
+        assertTrue(vm.buildReport("test").contains(variant))
+    }
 }

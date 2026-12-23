@@ -48,6 +48,18 @@ object VoiceCatalog {
         VoiceItem("syl_pan", VoiceCategory.SYLLABLE, "pan", "pan", note = "étape 4 — an"),
     )
 
+    /**
+     * Mots dont la consonne finale est avalée (« chaise ») ou suivie d'un « e » trop marqué (« chaizeu ») :
+     * seule l'oreille, sur l'appareil, peut départager ces écritures.
+     */
+    private val wordVariants = mapOf(
+        "chaise" to listOf("chaize,", "chaize !", "chaizz", "chaise,", "chaizeu"),
+        "fraise" to listOf("fraize,", "fraize !", "fraizz", "fraise,", "fraizeu"),
+        "chemise" to listOf("chemize,", "chemize !", "chemizz", "chemise,", "chemizeu"),
+        "rose" to listOf("roze,", "roze !", "rozz", "rose,", "rozeu"),
+        "tante" to listOf("tante,", "tante !", "tantt", "tente", "tanteu"),
+    )
+
     val words: List<VoiceItem> = WordCatalog.all.map { w ->
         VoiceItem(
             id = "mot_${w.id}",
@@ -56,6 +68,7 @@ object VoiceCatalog {
             spoken = w.spoken,
             ipa = if (w.id == WordCatalog.KLEMO_ID) "klemo" else null,
             note = "étape ${w.step} · ${w.theme.label}${if (w.spoken != w.written) " · spoken ajusté" else ""}",
+            variants = wordVariants[w.id].orEmpty(),
         )
     }
 

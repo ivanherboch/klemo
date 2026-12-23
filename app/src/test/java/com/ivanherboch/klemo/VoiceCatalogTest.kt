@@ -61,15 +61,23 @@ class VoiceCatalogTest {
         assertEquals("ixe", soundSpoken["son_x"])
     }
 
-    /** Mots jugés « Mauvais » au banc d'écoute sur un Galaxy S24+ : la voix avalait leur consonne finale. */
+    /**
+     * Mots jugés au banc d'écoute sur un Galaxy S24+ : tels quels, la voix avale leur consonne finale ;
+     * écrits avec « eu », leur « e » s'entend trop. Le banc d'écoute propose des écritures à comparer.
+     */
     @Test
-    fun wordsWithASwallowedFinalConsonantSpellItOut() {
-        val expected = mapOf("chaise" to "chaizeu", "fraise" to "fraizeu", "chemise" to "chemizeu", "rose" to "rozeu", "tante" to "tanteu")
+    fun wordsWithADifficultFinalConsonantOfferVariantsToCompare() {
+        val expected = mapOf("chaise" to "chaize", "fraise" to "fraize", "chemise" to "chemize", "rose" to "roze", "tante" to "tante.")
         for ((id, spoken) in expected) {
             assertEquals(spoken, WordCatalog.byId.getValue(id).spoken)
-            assertEquals(spoken, VoiceCatalog.words.single { it.id == "mot_$id" }.spoken)
+            val item = VoiceCatalog.words.single { it.id == "mot_$id" }
+            assertEquals(spoken, item.spoken)
+            assertFalse("$id : le « e » ajouté est trop marqué", item.spoken.endsWith("eu"))
+            assertEquals("$id : variantes en double", item.variants.size + 1, (item.variants + item.spoken).toSet().size)
+            assertTrue("$id : pas assez de variantes", item.variants.size >= 4)
         }
-        assertEquals("une chaizeu", WordCatalog.byId.getValue("chaise").spokenWithArticle)
+        assertEquals(expected.keys.map { "mot_$it" }.toSet(), VoiceCatalog.all.filter { it.variants.isNotEmpty() }.map { it.id }.toSet())
+        assertEquals("une chaize", WordCatalog.byId.getValue("chaise").spokenWithArticle)
         assertEquals("« os » est bien dit tel quel", "os", WordCatalog.byId.getValue("os").spoken)
     }
 

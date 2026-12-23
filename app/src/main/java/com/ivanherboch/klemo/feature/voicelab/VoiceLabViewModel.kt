@@ -32,6 +32,9 @@ enum class ReviewFilter(val label: String) {
     UNRATED("À écouter"),
     GOOD("Bons"),
     BAD("Mauvais"),
+
+    /** Mots dont plusieurs prononciations sont proposées ([VoiceItem.variants]). */
+    COMPARE("À comparer"),
 }
 
 /** État immuable exposé à l'écran développeur d'écoute voix. */
@@ -58,6 +61,7 @@ data class VoiceLabState(
                 ReviewFilter.UNRATED -> verdict == Verdict.UNRATED
                 ReviewFilter.GOOD -> verdict == Verdict.GOOD
                 ReviewFilter.BAD -> verdict == Verdict.BAD
+                ReviewFilter.COMPARE -> item.variants.isNotEmpty()
             }
             catOk && filterOk
         }
