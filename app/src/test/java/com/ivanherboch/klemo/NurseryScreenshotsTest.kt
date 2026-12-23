@@ -12,10 +12,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.Tale
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
@@ -32,12 +36,12 @@ import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** Captures de la maternelle : accueil par classe, jeux d'oreille, et choix de la classe par les parents. */
 @RunWith(AndroidJUnit4::class)
@@ -120,6 +124,9 @@ class NurseryScreenshotsTest {
     }
 
     @Test @Config(qualifiers = PHONE)
+    fun petiteHomePhone() = home("home_ps_phone", SchoolLevel.PETITE, Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
     fun moyenneHomePhone() = home("home_ms_phone", SchoolLevel.MOYENNE, Device.PHONE)
 
     @Test @Config(qualifiers = SMALL)
@@ -183,6 +190,36 @@ class NurseryScreenshotsTest {
 
     @Test @Config(qualifiers = LANDSCAPE)
     fun endLandscape() = end("ear_end_landscape", Device.LANDSCAPE)
+
+    private fun line(line: Line, where: String, device: Device) = game("line_${line.name.lowercase()}_$where", Exercise.LineTrace("l", line), device)
+
+    @Test @Config(qualifiers = PHONE)
+    fun dotsPhone() = line(Line.DOTS, "phone", Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun uprightLinesPhone() = line(Line.UPRIGHT, "phone", Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun flatLinesPhone() = line(Line.FLAT, "phone", Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun circlePhone() = line(Line.CIRCLE, "phone", Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun loopsPhone() = line(Line.LOOPS, "phone", Device.PHONE)
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun loopsLandscape() = line(Line.LOOPS, "landscape", Device.LANDSCAPE)
+
+    @Test @Config(qualifiers = TABLET)
+    fun loopsTablet() = line(Line.LOOPS, "tab_s11_land", Device.TABLET)
+
+    /** Le bain, en trois images. */
+    @Test @Config(qualifiers = PHONE)
+    fun bathPhone() = game("tale_bath_phone", Exercise.PickCard("b", Skill.SEQUENCE, "?", "!", List(3) { Face.Step(Tale.BATH, it) }, right = 0), Device.PHONE)
+
+    @Test @Config(qualifiers = "w360dp-h2600dp-xhdpi")
+    fun parentsPetite() = parents("parents_ps", SchoolLevel.PETITE, Device.PHONE)
 
     @Test @Config(qualifiers = "w360dp-h2600dp-xhdpi")
     fun parentsMoyenne() = parents("parents_ms", SchoolLevel.MOYENNE, Device.PHONE)

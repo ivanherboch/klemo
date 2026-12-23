@@ -129,10 +129,20 @@ sealed interface Exercise {
         override val targetWordId: String? = null
     }
 
-    /** Frapper les syllabes sur le tambour, une par une : impossible de se tromper. */
+    /** Premiers tracés, avant les lettres. */
+    data class LineTrace(
+        override val id: String,
+        val line: Line,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
+    /** Frapper les syllabes sur le tambour, une par une : impossible de se tromper. [practised] : en petite section, frapper suffit ; ensuite, c'est pour compter. */
     data class SyllableDrum(
         override val id: String,
         val wordId: String,
+        val practised: Skill = Skill.COUNT_SYLLABLES,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String = wordId
@@ -234,7 +244,9 @@ val Exercise.practises: Skill
         is Exercise.LetterPictureMatch -> if (isInitial) Skill.FIRST_SOUND else Skill.HEAR_SOUND
         is Exercise.WordOddOneOut -> Skill.FIRST_SOUND
         is Exercise.LetterTrace -> Skill.TRACE_LETTER
-        is Exercise.SyllableDrum, is Exercise.SyllableCount -> Skill.COUNT_SYLLABLES
+        is Exercise.LineTrace -> Skill.TRACE_LINES
+        is Exercise.SyllableDrum -> practised
+        is Exercise.SyllableCount -> Skill.COUNT_SYLLABLES
         is Exercise.RobotWord -> Skill.JOIN_SYLLABLES
         is Exercise.SyllableSlideBlend, is Exercise.SyllableListenChoose -> Skill.SYLLABLE
         is Exercise.SyllableBuild -> Skill.WRITE_SYLLABLE
@@ -250,7 +262,7 @@ val Exercise.practises: Skill
 /** Savoir-faire que l'exercice met à l'épreuve ; nul pour une leçon ou un geste où l'on ne peut pas se tromper. */
 val Exercise.skill: Skill?
     get() = when (this) {
-        is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
+        is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
         is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
         -> null
         else -> practises
@@ -270,7 +282,7 @@ val Exercise.photoWordIds: List<String>
         is Exercise.PickCard -> (cards + listOfNotNull(stage)).flatMap { it.photoWordIds }
         is Exercise.Look -> cards.flatMap { it.photoWordIds }
         is Exercise.GiveObjects -> listOf(thing.wordId)
-        is Exercise.LetterListenChoose, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
+        is Exercise.LetterListenChoose, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
         is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace,
         -> emptyList()
     }
@@ -309,7 +321,7 @@ internal fun Exercise.keeping(ids: Set<String>): Exercise = when (this) {
         val kept = cards.indices.filter { it.toString() in ids }
         copy(cards = kept.map(cards::get), right = kept.indexOf(right), names = kept.mapNotNull(names::getOrNull))
     }
-    is Exercise.WordOddOneOut, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
+    is Exercise.WordOddOneOut, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
     is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
     -> this
 }
@@ -318,6 +330,7 @@ internal fun Exercise.keeping(ids: Set<String>): Exercise = when (this) {
 fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.LetterListenChoose -> copy(id = newId)
     is Exercise.LetterPictureMatch -> copy(id = newId)
+    is Exercise.LineTrace -> copy(id = newId)
     is Exercise.LetterTrace -> copy(id = newId)
     is Exercise.SyllableSlideBlend -> copy(id = newId)
     is Exercise.SyllableListenChoose -> copy(id = newId)

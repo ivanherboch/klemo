@@ -334,6 +334,18 @@ private fun ExerciseBody(
             onLetterCompleted = actions.onInteractiveCompleted,
             modifier = modifier,
         )
+        is Exercise.LineTrace -> TraceLayout(
+            sign = ex.line.sign,
+            name = ex.line.spoken,
+            mood = mood,
+            completed = solved,
+            style = style,
+            onLeoClick = actions.onRepeat,
+            onStrokeCompleted = {},
+            onLetterCompleted = actions.onInteractiveCompleted,
+            modifier = modifier,
+            display = null,
+        )
         is Exercise.SyllableSlideBlend -> SlideBlendLayout(
             ex = ex,
             mood = mood,

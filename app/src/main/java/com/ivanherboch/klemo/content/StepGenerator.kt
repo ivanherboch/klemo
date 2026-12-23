@@ -7,7 +7,7 @@ import kotlin.random.Random
 object StepGenerator {
     /**
      * [syllables] et [words] : les leçons que la séance fait pratiquer ; aucune syllabe et aucun mot ne vient d'ailleurs au premier tour.
-     * [firstName] : en moyenne section, on commence par les lettres du prénom.
+     * [firstName] : en petite et en moyenne section, on commence par les lettres du prénom.
      * [skills] : ce que l'enfant réussit déjà, pour simplifier ou corser chaque jeu sans sortir de sa classe.
      * [programme] : savoir-faire choisis par les parents pour le bouton « Jouer » ; vide, il suit le programme de la classe.
      */
@@ -26,7 +26,13 @@ object StepGenerator {
         programme: Set<Skill> = emptySet(),
     ): List<Exercise> {
         val safeStep = Progression.safeStep(step).coerceAtMost(level.maxStep)
-        val letters = if (level == SchoolLevel.MOYENNE) (lettersOfName(firstName) + NURSERY_VOWELS).distinct() else Progression.stepOf(safeStep).graphemeIds
+        val mine = lettersOfName(firstName)
+        val letters = when (level) {
+            // « Certaines lettres de son prénom » : les trois premières, puis toutes quand l'enfant est à l'aise.
+            SchoolLevel.PETITE -> mine.ifEmpty { NURSERY_VOWELS }.let { if (skills.difficulty(Skill.LETTER) == Difficulty.HARD) it else it.take(3) }
+            SchoolLevel.MOYENNE -> (mine + NURSERY_VOWELS).distinct()
+            else -> Progression.stepOf(safeStep).graphemeIds
+        }
         val composer = SessionComposer(
             setup = GameSetup(level, rng, skills, firstName),
             step = safeStep,
@@ -40,7 +46,7 @@ object StepGenerator {
         return if (mode == SessionMode.GUIDED && chosen.isNotEmpty()) composer.programme(chosen, count) else composer.compose(mode, count)
     }
 
-    /** Nombre de jeux, petites leçons non comprises. Une séance complète est plus courte en maternelle. */
+    /** Nombre de jeux, petites leçons non comprises. Une séance complète est plus courte en maternelle, et toutes le sont en petite section. */
     private fun exerciseCount(mode: SessionMode, sessionMinutes: Int, level: SchoolLevel): Int {
         val base = when {
             sessionMinutes <= 5 -> 5
@@ -48,6 +54,7 @@ object StepGenerator {
             else -> 7
         }
         return when {
+            level == SchoolLevel.PETITE -> if (mode == SessionMode.GUIDED) base else base - 1
             mode != SessionMode.GUIDED -> base
             level.isNursery -> base * 2 - 4
             else -> base * 2 - 2
@@ -74,11 +81,13 @@ private val NURSERY_VOWELS = listOf("a", "e", "i", "o", "u")
 
 /** Savoir-faire que Klémo propose d'emblée dans chaque classe ; les autres arrivent un par un, chacun avec sa petite leçon. */
 private val SchoolLevel.familiar: Set<Skill>
-    get() = setOf(
+    get() = if (this == SchoolLevel.PETITE) setOf(
+        Skill.VOCABULARY, Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.GIVE, Skill.SHAPE, Skill.LENGTH, Skill.TIME, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
+    ) else setOf(
         Skill.VOCABULARY, Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SOUND, Skill.LETTER, Skill.TRACE_LETTER, Skill.QUANTITY, Skill.GIVE, Skill.COMPARE,
         Skill.SHAPE, Skill.PATTERN, Skill.LENGTH, Skill.TIME, Skill.PLACE, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
     ) + when (this) {
-        SchoolLevel.MOYENNE -> emptySet()
+        SchoolLevel.PETITE, SchoolLevel.MOYENNE -> emptySet()
         SchoolLevel.GRANDE -> setOf(Skill.SYLLABLE, Skill.CALCULATE, Skill.NUMBER_LINE)
         SchoolLevel.CP -> setOf(Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.WORD, Skill.WRITE_WORD, Skill.CALCULATE, Skill.NUMBER_LINE)
     }
@@ -129,9 +138,10 @@ private class SessionComposer(
     private val looks = Looks(setup)
 
     /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
-    private val fewLetters = Turns(if (level == SchoolLevel.MOYENNE) ordered.take(1) + ordered.drop(1).shuffled(rng) else ordered)
+    private val fewLetters = Turns(if (setup.young) ordered.take(1) + ordered.drop(1).shuffled(rng) else ordered)
     private val tracedLetters = Turns(ordered)
     private val vowels = setup.deck(VOWELS_AT_WORD_START)
+    private val lines = setup.deck(Line.entries)
     private val syllablesInTurn = Turns(syllableLesson.syllables)
     private val wordsInTurn = Turns(wordLesson.words)
 
@@ -145,8 +155,12 @@ private class SessionComposer(
 
     private fun id() = "s${step}_${position++}"
 
-    /** Lettres, syllabes ou mots écrits à choisir : deux au premier tour d'une leçon, ou si l'enfant bute. */
-    private fun written(skill: Skill, gentle: Boolean = false): Int = if (gentle || skills.isEasy(skill)) 2 else 3
+    /** Lettres, syllabes ou mots écrits à choisir : deux au premier tour d'une leçon ou si l'enfant bute, et d'abord deux en petite section. */
+    private fun written(skill: Skill, gentle: Boolean = false): Int = when {
+        gentle || skills.isEasy(skill) -> 2
+        setup.youngest -> setup.cards(skill)
+        else -> 3
+    }
 
     fun compose(mode: SessionMode, count: Int): List<Exercise> = when (mode) {
         SessionMode.LETTERS -> letters(count)
@@ -156,6 +170,7 @@ private class SessionComposer(
         SessionMode.NUMBERS -> numbers(count)
         SessionMode.DISCOVER -> world(count)
         SessionMode.GUIDED -> when (level) {
+            SchoolLevel.PETITE -> guidedPetite(count)
             SchoolLevel.MOYENNE -> guidedMoyenne(count)
             SchoolLevel.GRANDE -> guidedGrande(count)
             SchoolLevel.CP -> guided(count)
@@ -173,6 +188,7 @@ private class SessionComposer(
             Skill.CLOSE_WORDS -> speech.closeWords(id())
             Skill.EMOTIONS -> speech.emotion(id())
             Skill.STORY -> speech.story(id())
+            Skill.BEAT_SYLLABLES -> Exercise.SyllableDrum(id(), oralWord((2..OralWords.maxCount).random(rng)), Skill.BEAT_SYLLABLES)
             Skill.COUNT_SYLLABLES -> countSyllables(oralWord(anyCount()))
             Skill.JOIN_SYLLABLES -> robotWord()
             Skill.FIRST_SYLLABLE -> sounds.firstSyllable(id())
@@ -183,6 +199,7 @@ private class SessionComposer(
             Skill.FIRST_NAME -> letters.firstName(id())
             Skill.LETTER -> listenToLetter(fewLetters.next())
             Skill.LETTER_TWINS -> letters.twins(id(), ordered)
+            Skill.TRACE_LINES -> Exercise.LineTrace(id(), lines.next())
             Skill.TRACE_LETTER -> traceLetter(tracedLetters.next())
             Skill.SYLLABLE -> listenToSyllable(syllablesInTurn.next())
             Skill.WRITE_SYLLABLE -> buildSyllable(syllablesInTurn.next())
@@ -218,7 +235,8 @@ private class SessionComposer(
             Skill.LANDSCAPE -> world.landscape(id())
             Skill.PLANTS -> world.plant(id())
             Skill.COLORS -> world.color(id())
-            Skill.ANIMALS, Skill.BODY, Skill.SENSES, Skill.HEALTH, Skill.THINGS, Skill.MATTER, Skill.SAFETY -> world.fact(id(), skill)
+            Skill.BODY -> world.body(id())
+            Skill.ANIMALS, Skill.SENSES, Skill.HEALTH, Skill.THINGS, Skill.MATTER, Skill.SAFETY -> world.fact(id(), skill)
         }
     }
 
@@ -280,6 +298,7 @@ private class SessionComposer(
 
     /** Reconnaître une lettre, l'entendre, la tracer ; puis, à tour de rôle, le prénom et la même lettre dans une autre écriture. */
     private fun letters(count: Int): List<Exercise> {
+        if (setup.youngest) return firstLetters(count)
         val games = List(count - 1) { i ->
             val turn = i / 3
             when (i % 3) {
@@ -291,8 +310,16 @@ private class SessionComposer(
         return games.take(3) + discovery(listOf(Skill.FIRST_NAME, Skill.LETTER_TWINS)) + games.drop(3)
     }
 
-    /** Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on joue avec les sons. */
+    /** Petite section : son prénom ou une de ses lettres, le geste, et l'on recommence. */
+    private fun firstLetters(count: Int): List<Exercise> {
+        val start = discovery(listOf(Skill.FIRST_NAME, Skill.LETTER))
+        val turns = Turns(listOf(Skill.TRACE_LINES, Skill.LETTER, Skill.FIRST_NAME).filter { isMet(it) || it in used })
+        return start + List(count - 1) { game(turns.next()) }
+    }
+
+    /** Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on joue avec les sons. En petite section, on frappe, et l'on distingue deux mots proches. */
     private fun ears(count: Int): List<Exercise> {
+        if (setup.youngest) return List(count) { if (it % 2 == 0) listOf(game(Skill.BEAT_SYLLABLES)) else lessonAndGame(Skill.CLOSE_WORDS) }.flatten()
         return tapAndCount(oralWord(2)) + discovery(pool(Domain.SOUNDS)) + List(count - 3) { turn(Domain.SOUNDS) }.flatten()
     }
 
@@ -311,6 +338,16 @@ private class SessionComposer(
     private fun tapAndCount(wordId: String): List<Exercise> {
         used += Skill.COUNT_SYLLABLES
         return listOf(Exercise.SyllableDrum(id(), wordId), countSyllables(wordId))
+    }
+
+    /** Séance de petite section, la plus courte : parler, frapper un mot, les nombres, une découverte et le monde ; puis son prénom ou un tracé, et une forme. */
+    private fun guidedPetite(count: Int): List<Exercise> {
+        val talk = turn(Domain.SPEECH)
+        val ear = game(Skill.BEAT_SYLLABLES)
+        val number = turn(*NUMBERS)
+        val around = turn(Domain.SPACE_TIME, Domain.WORLD)
+        val more = listOf(Domain.READING, Domain.SHAPES).take((count - 5).coerceAtLeast(0)).flatMap { turn(it) }
+        return talk + ear + number + discovery(level.skills) + around + more
     }
 
     /** Séance de moyenne section : une lettre de son prénom, l'oreille, les nombres, une découverte et le monde. Rien à lire. */
@@ -411,9 +448,9 @@ private class SessionComposer(
         val w0 = star ?: wordLesson.words[0]
         val w1 = wordLesson.words.first { it.id != w0.id }
         used += setOf(Skill.LETTER, Skill.FIRST_SOUND, Skill.TRACE_LETTER, Skill.SYLLABLE, Skill.WORD)
-        // Une seule nouveauté par séance : un jour les sons et les lettres, un jour les nombres, un jour le monde.
+        // Une seule nouveauté par séance : un jour les sons et les lettres, un jour les nombres, un jour le monde ; d'abord là où il reste un jeu jamais joué.
         val days = listOf(WRITTEN, NUMBERS, WORLD)
-        val news = days.filter { pool(*it).any(skills::awaitsReview) }.ifEmpty { days.filterNot { pool(*it).all(::isMet) } }.ifEmpty { days }.random(rng)
+        val news = days.filter { pool(*it).any(skills::awaitsReview) }.ifEmpty { days.filter { pool(*it).any { skill -> skills.lastPlayedAt(skill) == 0L } } }.ifEmpty { days }.random(rng)
         return listOf(
             { listOf(listenToLetter(g0)) },
             { if (news === WRITTEN) discovery(pool(*WRITTEN)) else listOf(matchLetterToPicture(g0)) },
@@ -434,8 +471,8 @@ private class SessionComposer(
 
     private fun listenToLetter(gid: String, knownKeys: Set<String> = mastered): Exercise {
         // Le « h » ne s'entend pas : on propose à la place le premier son audible de l'étape.
-        // En moyenne section, on ne cherche que son nom : le H de « Hugo » se demande comme les autres.
-        val audible = if (gid == Progression.SILENT_H && level != SchoolLevel.MOYENNE) {
+        // Jusqu'en moyenne section, on ne cherche que son nom : le H de « Hugo » se demande comme les autres.
+        val audible = if (gid == Progression.SILENT_H && !setup.young) {
             Progression.stepOf(step).graphemeIds.firstOrNull { it != Progression.SILENT_H } ?: "a"
         } else gid
         return Exercise.LetterListenChoose(id(), audible, letterChoices(audible, knownKeys))
@@ -454,6 +491,8 @@ private class SessionComposer(
             for (candidate in pool.shuffled(rng)) {
                 if (kept.size >= total) break
                 if (candidate.id == Progression.SILENT_H || isConfusable(target, candidate.id, knownKeys)) continue
+                // En petite section, deux lettres du prénom ne vont ensemble que si elles sont très différentes.
+                if (setup.youngest && kept.any { looksLike(it.id, candidate.id) }) continue
                 if (kept.none { it.soundsOrLooksLike(candidate) }) kept += candidate
             }
         }

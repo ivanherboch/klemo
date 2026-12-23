@@ -131,14 +131,14 @@ class PedagogieTest {
             }
         }
 
-    /** Lire des mots « est conduit au cours préparatoire » : la maternelle ne montre jamais un mot à lire, ni la moyenne section une syllabe. */
+    /** Lire des mots « est conduit au cours préparatoire » : la maternelle ne montre jamais un mot à lire, ni la petite et la moyenne section une syllabe. */
     @Test
     fun nurserySchoolNeverAsksToReadAWord() {
-        for (level in listOf(SchoolLevel.MOYENNE, SchoolLevel.GRANDE)) {
+        for (level in SchoolLevel.entries.filter { it.isNursery }) {
             for (ex in nurserySessions(level).flatten()) {
                 val reads = when (ex) {
                     is Exercise.WordMatchPicture, is Exercise.WordListenChoose, is Exercise.WordBuildSyllables -> true
-                    is Exercise.SyllableSlideBlend, is Exercise.SyllableListenChoose, is Exercise.SyllableBuild -> level == SchoolLevel.MOYENNE
+                    is Exercise.SyllableSlideBlend, is Exercise.SyllableListenChoose, is Exercise.SyllableBuild -> level <= SchoolLevel.MOYENNE
                     else -> false
                 }
                 assertFalse("$level : $ex", reads)

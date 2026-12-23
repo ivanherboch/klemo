@@ -74,6 +74,9 @@ class SavoirFaireScreenshotsTest {
         }
     }
 
+    @Test @Config(qualifiers = PHONE)
+    fun everySkillOfPetiteSection() = everySkill(SchoolLevel.PETITE, Device.PHONE, "ps_phone")
+
     @Test @Config(qualifiers = SMALL)
     fun everySkillSmall() = everySkill(SchoolLevel.CP, Device.PHONE, "small")
 

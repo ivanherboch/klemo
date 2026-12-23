@@ -14,7 +14,7 @@ import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.adaptive
 
-/** « Trace la lettre… », « Trace le chiffre… » : Léo et l'ardoise, la plus grande possible. [sign] : la lettre, le son ou le chiffre à tracer. */
+/** « Trace la lettre… », « Trace le chiffre… » : Léo et l'ardoise, la plus grande possible. [sign] : ce qu'il faut tracer ; [display] : son modèle, nul pour un trait. */
 @Composable
 internal fun TraceLayout(
     sign: String,
@@ -26,6 +26,7 @@ internal fun TraceLayout(
     onStrokeCompleted: () -> Unit,
     onLetterCompleted: () -> Unit,
     modifier: Modifier = Modifier,
+    display: String? = Progression.graphemeById[sign]?.display ?: sign,
 ) {
     val open = LocalAnswersOpen.current
     LeoStage(
@@ -38,7 +39,7 @@ internal fun TraceLayout(
         Box(m, contentAlignment = Alignment.Center) {
             LetterTracingCanvas(
                 graphemeId = sign,
-                display = Progression.graphemeById[sign]?.display ?: sign,
+                display = display,
                 name = name,
                 letterStyle = style,
                 completed = completed,

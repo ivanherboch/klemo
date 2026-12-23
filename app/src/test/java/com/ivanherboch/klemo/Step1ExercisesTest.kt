@@ -127,6 +127,7 @@ class Step1ExercisesTest {
                             is Exercise.Look -> assertEquals("Chaque carte a son nom : $ex", ex.cards.size, ex.names.size)
                             is Exercise.Recite -> assertTrue("$ex", ex.items.size in 6..12 && ex.items.none { it != it.lowercase() })
                             is Exercise.DigitTrace -> assertTrue("$ex", LetterStrokes.isTraceable(ex.digit.toString()))
+                            is Exercise.LineTrace -> assertTrue("$ex", LetterStrokes.isTraceable(ex.line.sign))
                             is Exercise.WordBuildSyllables -> {
                                 val w = WordCatalog.byId.getValue(ex.wordId)
                                 assertTrue(ex.tilePool.size >= w.syllables.size)

@@ -297,8 +297,35 @@ private fun Square.blossom(petals: Color, heart: Color, x: Float, y: Float) {
     circle(heart, x, y, 0.075f)
 }
 
+private val Foam = Color(0xFFBBD6F6)
+
+/** Un petit canard jaune, posé sur l'eau. */
+private fun Square.duck(x: Float, y: Float) {
+    oval(SunYellow, x, y, 0.2f, 0.12f)
+    circle(SunYellow, x + 0.06f, y - 0.09f, 0.06f)
+    circle(Ink, x + 0.075f, y - 0.1f, 0.012f)
+    polygon(Color(0xFFF08A24), x + 0.11f to y - 0.11f, x + 0.17f to y - 0.08f, x + 0.11f to y - 0.06f)
+}
+
 internal fun Square.step(face: Face.Step) {
     when (face.tale) {
+        Tale.BATH -> {
+            // Le robinet, puis l'eau ou la mousse derrière le bord, enfin la baignoire.
+            line(Stone, 0.86f to 0.62f, 0.86f to 0.24f, 0.05f)
+            line(Stone, 0.86f to 0.24f, 0.7f to 0.24f, 0.05f)
+            line(Stone, 0.7f to 0.24f, 0.7f to 0.31f, 0.05f)
+            if (face.rank == 1) {
+                line(Blue, 0.7f to 0.36f, 0.7f to 0.56f, 0.07f)
+                for ((x, y) in listOf(0.6f to 0.5f, 0.8f to 0.5f, 0.56f to 0.43f)) circle(Blue, x, y, 0.02f)
+            }
+            if (face.rank == 2) {
+                duck(0.3f, 0.45f)
+                for ((x, radius) in listOf(0.16f to 0.06f, 0.27f to 0.075f, 0.4f to 0.065f, 0.52f to 0.085f, 0.66f to 0.07f, 0.79f to 0.06f)) circle(Foam, x, 0.55f, radius)
+            }
+            rect(Faint, 0.1f, 0.58f, 0.8f, 0.32f, corner = 0.14f)
+            rect(Stone, 0.05f, 0.55f, 0.9f, 0.07f, corner = 0.035f)
+            for (x in listOf(0.26f, 0.74f)) line(Stone, x to 0.9f, x to 0.94f, 0.06f)
+        }
         Tale.FLOWER -> {
             ground()
             if (face.rank == 0) {

@@ -75,7 +75,8 @@ class AdaptationTest {
             "animals body things place time " +
             "category close_words emotions story first_syllable change_syllables rhyme hear_sound first_name letter_twins trace_letter write_syllable write_word " +
             "give same_quantity digit trace_digit counting one_more decompose share rank move assembly sort_size weight sequence week months left_right path landscape " +
-            "plants senses health matter safety colors"
+            "plants senses health matter safety colors " +
+            "beat_syllables trace_lines"
         assertEquals(saved.split(" ").toSet(), Skill.entries.map { it.id }.toSet())
         assertEquals(listOf("EASY", "NORMAL", "HARD"), Difficulty.entries.map { it.name })
         assertEquals("Des noms différents pour les parents", Skill.entries.size, Skill.entries.map { it.label }.distinct().size)
@@ -137,7 +138,8 @@ class AdaptationTest {
                     is Exercise.GiveObjects -> assertTrue("$ex", ex.count <= 5)
                     is Exercise.PickCard -> if (ex.skill == Skill.QUANTITY) {
                         val shown = (ex.stage ?: ex.cards[ex.right]) as Face.Group
-                        assertTrue("$level : $ex", shown.count <= if (level == SchoolLevel.MOYENNE) 3 else 5)
+                        val most = mapOf(SchoolLevel.PETITE to 2, SchoolLevel.MOYENNE to 3)[level] ?: 5
+                        assertTrue("$level : $ex", shown.count <= most)
                     }
                     else -> Unit
                 }

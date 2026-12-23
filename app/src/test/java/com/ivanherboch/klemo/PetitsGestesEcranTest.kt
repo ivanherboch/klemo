@@ -33,6 +33,7 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -289,6 +290,33 @@ class PetitsGestesEcranTest {
     @Test
     fun aDigitIsTracedLikeALetterOnceLeoHasSpoken() = answersWaitForLeo(SessionMode.NUMBERS, Exercise.DigitTrace("t", 4), "fait") {
         trace("Trace le chiffre 4 avec ton doigt, ou touche le point orange", "4")
+    }
+
+    /** Petite section : les points, les traits, le rond et les boucles se tracent avec le même doigt, et rien d'autre à l'écran. */
+    @Test
+    fun linesAreTracedOnceLeoHasSpoken() = answersWaitForLeo(SessionMode.LETTERS, Exercise.LineTrace("t", Line.LOOPS), "fait") {
+        trace("Trace des boucles avec ton doigt, ou touche le point orange", Line.LOOPS.sign)
+    }
+
+    @Test
+    fun everyLineCanBeFinished() {
+        for (line in Line.entries) assertTrue("$line", LetterStrokes.isTraceable(line.sign))
+        show {
+            LetterTracingCanvas(
+                graphemeId = Line.DOTS.sign,
+                display = null,
+                name = Line.DOTS.spoken,
+                letterStyle = LetterStyle.UPPERCASE,
+                completed = false,
+                onStrokeCompleted = { log += "point" },
+                onLetterCompleted = { log += "fini" },
+                modifier = Modifier.size(320.dp).testTag("ardoise"),
+            )
+        }
+        for (dot in LetterStrokes.strokesFor(Line.DOTS.sign)) {
+            rule.onNodeWithTag("ardoise").performTouchInput { click(Offset(dot.first().x * width, dot.first().y * height)) }
+        }
+        assertEquals(List(4) { "point" } + "fini", log)
     }
 
     private val countToSix = Exercise.Recite("c", Skill.COUNTING, listOf("un", "deux", "trois", "quatre", "cinq", "six"), (1..6).map { it.toString() })

@@ -50,7 +50,9 @@ internal class Looks(private val setup: GameSetup) {
         Skill.RANK -> look(id, skill, "On compte à partir du drapeau.", Face.Queue(listOf("chien", "lapin", "vache")) to "Le premier, c'est le chien. Le deuxième, c'est le lapin. Le troisième, c'est la vache.")
         Skill.MOVE -> look(id, skill, "Avancer d'une case, c'est aller sur la case d'après.", Face.Track(6, 2) to "Le pion est sur la case deux.", Face.Track(6, 3) to "Il avance d'une case : le voilà sur la case trois.")
 
-        Skill.SHAPE -> (Form.entries - setOfNotNull(Form.RECTANGLE.takeIf { young })).zip(Hue.entries) { form, hue -> Face.Figure(form, hue) to form.explained }
+        Skill.SHAPE -> if (setup.youngest) {
+            look(id, skill, "Regarde la forme, pas la couleur.", Face.Figure(Form.TRIANGLE, Hue.RED) to "un triangle rouge", Face.Figure(Form.TRIANGLE, Hue.BLUE) to "un triangle bleu : c'est la même forme", Face.Figure(Form.DISC, Hue.RED) to "un disque : ce n'est pas la même forme")
+        } else (Form.entries - setOfNotNull(Form.RECTANGLE.takeIf { young })).zip(Hue.entries) { form, hue -> Face.Figure(form, hue) to form.explained }
             .let { look(id, skill, "Une forme garde son nom, même quand elle tourne.", *it.toTypedArray()) }
         Skill.ASSEMBLY -> look(id, skill, "Avec des formes, on fabrique une image.", Face.Figure(Form.TRIANGLE, Hue.RED) to "un triangle", Face.Figure(Form.SQUARE, Hue.BLUE) to "un carré", Face.Assembly(Model.HOUSE, listOf(Hue.BLUE, Hue.RED, Hue.YELLOW)) to "une maison")
         Skill.PATTERN -> listOf(Hue.RED, Hue.BLUE).map { Face.Figure(Form.DISC, it) }.let { (a, b) ->
@@ -68,7 +70,9 @@ internal class Looks(private val setup: GameSetup) {
         } else {
             look(id, skill, "Quatre saisons, et l'année recommence.", *listOf(Moment.SPRING, Moment.SUMMER, Moment.AUTUMN, Moment.WINTER).map { Face.Scene(it) to it.explained }.toTypedArray())
         }
-        Skill.SEQUENCE -> look(id, skill, Tale.FLOWER.told, *Tale.FLOWER.steps.mapIndexed { rank, name -> Face.Step(Tale.FLOWER, rank) to name }.toTypedArray())
+        Skill.SEQUENCE -> (if (setup.youngest) Tale.BATH else Tale.FLOWER).let { tale ->
+            look(id, skill, tale.told, *tale.steps.mapIndexed { rank, name -> Face.Step(tale, rank) to name }.toTypedArray())
+        }
         Skill.PLACE -> places(id, skill, PlaceFamily.TABLE, "Écoute bien le petit mot : sur, sous, à côté.")
         Skill.LEFT_RIGHT -> places(id, skill, PlaceFamily.SIDES, "Lève ta main gauche, puis ta main droite.")
         Skill.PATH -> look(id, skill, "Chaque flèche fait avancer le pion d'une case.", Face.Board(Cell(0, 0), Cell(1, 1)) to "Le pion veut aller à la maison.", Face.Arrows(listOf(Heading.RIGHT, Heading.DOWN)) to "Il va à droite, puis en bas.")
@@ -79,12 +83,13 @@ internal class Looks(private val setup: GameSetup) {
         Skill.BODY -> photos(id, skill, listOf("main", "jambe", "ventre"), listOf("la main", "la jambe", "le ventre"), "Montre-les sur toi !")
         Skill.SENSES -> photos(id, skill, listOf("oreille", "nez", "langue", "main"), listOf("L'oreille entend.", "Le nez sent les odeurs.", "La langue goûte.", "La main touche."), "Et avec les yeux, tu vois !")
         Skill.HEALTH -> photos(id, skill, listOf("dent", "main", "lit"), listOf("On se brosse les dents.", "On se lave les mains.", "On dort bien."), "C'est comme cela qu'on prend soin de soi.")
-        Skill.THINGS -> photos(id, skill, listOf("stylo", "brosse", "regle"), listOf("Le stylo sert à écrire.", "La brosse sert à se coiffer.", "La règle sert à mesurer."), "Chaque objet sert à quelque chose.")
+        Skill.THINGS -> listOf("stylo" to "Le stylo sert à écrire.", "brosse" to "La brosse sert à se coiffer.", if (setup.youngest) "lit" to "Le lit sert à dormir." else "regle" to "La règle sert à mesurer.")
+            .let { things -> photos(id, skill, things.map { it.first }, things.map { it.second }, "Chaque objet sert à quelque chose.") }
         Skill.MATTER -> photos(id, skill, listOf("chaise", "pull", "livre"), listOf("La chaise est en bois.", "Le pull est en laine.", "Le livre est en papier."), "Les objets sont faits de matières différentes.")
         Skill.SAFETY -> photos(id, skill, listOf("four", "rue", "casque"), listOf("Le four brûle : on ne touche pas.", "Dans la rue, on donne la main.", "À vélo, on met un casque."), "Pour rester en sécurité, on demande à un adulte.")
         Skill.COLORS -> photos(id, skill, listOf("rouge", "bleu", "jaune"), listOf("le rouge", "le bleu", "le jaune"), "Cherche ces couleurs autour de toi !")
 
-        Skill.TRACE_LETTER, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.GIVE, Skill.TRACE_DIGIT, Skill.COUNTING, Skill.WEEK, Skill.MONTHS -> null
+        Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.TRACE_LETTER, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.GIVE, Skill.TRACE_DIGIT, Skill.COUNTING, Skill.WEEK, Skill.MONTHS -> null
     }
 
     private fun look(id: String, skill: Skill, moral: String, vararg cards: Pair<Face, String>) = Exercise.Look(id, skill, cards.map { it.first }, cards.map { it.second }, moral)

@@ -66,7 +66,7 @@ internal fun ProgrammeCard(state: ParentAreaState, onSetActive: (Boolean) -> Uni
             },
         )
         for (domain in Domain.entries) DomainRow(domain, level.skills.filter { it.domain == domain }, chosen, onChoose)
-        Caption("Seules les leçons du programme ${level.ofClass} sont proposées, avec celles des classes d'avant.")
+        Caption("Seules les leçons du programme ${level.ofClass} sont proposées${if (level == SchoolLevel.PETITE) "" else ", avec celles des classes d'avant"}.")
     }
 }
 

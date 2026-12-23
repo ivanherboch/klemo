@@ -60,6 +60,7 @@ private const val RESTING_MS = 450L
 
 /**
  * Ardoise de tracé tactile pour tout l'alphabet (A–Z), les digrammes et les chiffres ; [name] : « la lettre A », « le chiffre 7 ».
+ * - [display] nul : une page blanche, sans ligne d'écriture ni modèle, pour les premiers traits et les ronds.
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
  * - Toujours en capitales, comme en maternelle ; le petit modèle du coin montre la lettre dans l'écriture [letterStyle].
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
@@ -73,7 +74,7 @@ private const val RESTING_MS = 450L
 @Composable
 fun LetterTracingCanvas(
     graphemeId: String,
-    display: String,
+    display: String?,
     letterStyle: LetterStyle,
     completed: Boolean,
     onStrokeCompleted: () -> Unit,
@@ -243,7 +244,7 @@ fun LetterTracingCanvas(
                     }
                 },
         ) {
-            drawWritingLines()
+            if (display != null) drawWritingLines()
             for (stroke in strokes) drawLetterStroke(stroke, TracingLane, width = 36.dp)
             if (active != null) drawDashedStroke(active)
             for (stroke in if (completed) strokes else strokes.take(activeStrokeIdx)) {
@@ -261,7 +262,7 @@ fun LetterTracingCanvas(
         }
 
         // Petit modèle de la lettre ou du digramme dans le coin haut gauche
-        Box(
+        if (display != null) Box(
             Modifier
                 .align(Alignment.TopStart)
                 .padding(10.dp)

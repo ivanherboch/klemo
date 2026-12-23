@@ -3,7 +3,7 @@ package com.ivanherboch.klemo.content
 /** Jeux du langage oral : le vocabulaire, les familles de mots, les mots proches, les émotions et les petites histoires. */
 internal class SpeechGames(private val setup: GameSetup) {
     private val rng = setup.rng
-    private val stories = setup.deck(STORIES.filter { !setup.young || !it.later })
+    private val stories = setup.deck(STORIES.filter { it.from <= setup.level })
     private val feelings = setup.deck(FEELINGS)
 
     /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
@@ -37,9 +37,9 @@ internal class SpeechGames(private val setup: GameSetup) {
         }
     }
 
-    /** Reconnaître un visage ; en grande section ou à l'aise, deviner ce que ressent quelqu'un. */
+    /** Reconnaître un visage ; en grande section, ou à l'aise en moyenne section, deviner ce que ressent quelqu'un. */
     fun emotion(id: String): Exercise {
-        val guess = setup.skills.difficulty(Skill.EMOTIONS) == Difficulty.HARD || (!setup.young && !setup.skills.isEasy(Skill.EMOTIONS) && rng.nextBoolean())
+        val guess = (setup.skills.difficulty(Skill.EMOTIONS) == Difficulty.HARD && !setup.youngest) || (!setup.young && !setup.skills.isEasy(Skill.EMOTIONS) && rng.nextBoolean())
         if (guess) {
             val feeling = feelings.next()
             return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.shuffled(rng)) { Face.Mood(it) }
@@ -99,19 +99,26 @@ internal val FEELINGS: List<Feeling> = listOf(
     Feeling("Le copain de Léo déménage très loin.", Emotion.SADNESS, "Léo est triste : son copain va lui manquer.", listOf(Emotion.JOY, Emotion.FEAR)),
 )
 
-/** Deux phrases, une question, et la photo de la réponse. [later] : il faut deviner, ou ne pas se laisser prendre par un autre mot de l'histoire. */
-internal class ShortStory(val told: String, val question: String, val right: String, val answer: String, val wrong: List<String>, val later: Boolean = false)
+/**
+ * Deux phrases, une question, et la photo de la réponse. [from] : en petite section, ce que l'enfant vit chaque jour (le bain, le coucher) ;
+ * en grande section, il faut deviner, ou ne pas se laisser prendre par un autre mot de l'histoire.
+ */
+internal class ShortStory(val told: String, val question: String, val right: String, val answer: String, val wrong: List<String>, val from: SchoolLevel = SchoolLevel.PETITE)
 
 internal val STORIES: List<ShortStory> = listOf(
+    ShortStory("C'est le soir. Lina met son pyjama, puis elle va au lit.", "Qu'est-ce que Lina met ?", "pyjama", "Lina met son pyjama.", listOf("manteau", "botte", "casquette")),
+    ShortStory("Sami est dans son bain. Maman lui lave le dos.", "Qu'est-ce que maman lave ?", "dos", "Maman lave le dos de Sami.", listOf("nez", "oreille", "dent")),
+    ShortStory("Tom a fini de manger. Il se brosse les dents.", "Qu'est-ce que Tom se brosse ?", "dent", "Tom se brosse les dents.", listOf("main", "oreille", "jambe")),
+    ShortStory("Il pleut. Zoé met ses bottes, et elle saute dans l'eau.", "Qu'est-ce que Zoé met aux pieds ?", "botte", "Zoé met ses bottes.", listOf("gant", "casquette", "pull")),
     ShortStory("Le lapin a perdu quelque chose. Il cherche partout sa chaussette.", "Qu'est-ce que le lapin a perdu ?", "chaussette", "Le lapin a perdu sa chaussette.", listOf("chapeau", "gant", "robe")),
     ShortStory("Mamie prépare un gâteau. Sur le dessus, elle pose des fraises.", "Qu'est-ce que mamie pose sur le gâteau ?", "fraise", "Mamie pose des fraises sur le gâteau.", listOf("olive", "poisson", "fromage")),
-    ShortStory("Il y a de l'orage. Le chat a peur, et il se cache sous la table.", "Où est-ce que le chat se cache ?", "table", "Le chat se cache sous la table.", listOf("lit", "canape", "voiture")),
-    ShortStory("Papa part au travail. Il fait beau, alors il prend son vélo.", "Comment est-ce que papa part au travail ?", "velo", "Papa part au travail à vélo.", listOf("bus", "voiture", "train")),
-    ShortStory("Le mouton se promène dans l'herbe. Il rencontre une vache, et ils jouent ensemble.", "Qui est-ce que le mouton rencontre ?", "vache", "Le mouton rencontre une vache.", listOf("poule", "cheval", "chien")),
+    ShortStory("Il y a de l'orage. Le chat a peur, et il se cache sous la table.", "Où est-ce que le chat se cache ?", "table", "Le chat se cache sous la table.", listOf("lit", "canape", "voiture"), SchoolLevel.MOYENNE),
+    ShortStory("Papa part au travail. Il fait beau, alors il prend son vélo.", "Comment est-ce que papa part au travail ?", "velo", "Papa part au travail à vélo.", listOf("bus", "voiture", "train"), SchoolLevel.MOYENNE),
+    ShortStory("Le mouton se promène dans l'herbe. Il rencontre une vache, et ils jouent ensemble.", "Qui est-ce que le mouton rencontre ?", "vache", "Le mouton rencontre une vache.", listOf("poule", "cheval", "chien"), SchoolLevel.MOYENNE),
     ShortStory("Le bébé a faim. Maman lui donne une banane, et il sourit.", "Qu'est-ce que le bébé mange ?", "banane", "Le bébé mange une banane.", listOf("pomme", "pain", "citron")),
-    ShortStory("La petite fille plante un sapin dans le jardin. Chaque jour, elle l'arrose.", "Qu'est-ce que la petite fille arrose ?", "sapin", "Elle arrose son sapin.", listOf("iris", "chou", "velo")),
-    ShortStory("Zoé dessine un soleil. Ensuite, elle dessine une maison.", "Qu'est-ce que Zoé dessine en premier ?", "soleil", "Zoé dessine d'abord un soleil.", listOf("maison", "bateau", "chat"), later = true),
-    ShortStory("Tom met son manteau, son bonnet et ses gants. Il court dehors faire un bonhomme.", "Qu'est-ce qui est tombé du ciel ?", "neige", "C'est la neige : Tom va faire un bonhomme de neige.", listOf("soleil", "herbe", "rocher"), later = true),
-    ShortStory("Le bus est en panne. Alors les enfants montent dans le train.", "Comment est-ce que les enfants voyagent ?", "train", "Les enfants voyagent en train : le bus est en panne.", listOf("bus", "avion", "velo"), later = true),
-    ShortStory("Il fait nuit. Papa ferme les volets, et le bébé met son pyjama.", "Où est-ce que le bébé va maintenant ?", "lit", "Le bébé va dans son lit : c'est l'heure de dormir.", listOf("velo", "bus", "table"), later = true),
+    ShortStory("La petite fille plante un sapin dans le jardin. Chaque jour, elle l'arrose.", "Qu'est-ce que la petite fille arrose ?", "sapin", "Elle arrose son sapin.", listOf("iris", "chou", "velo"), SchoolLevel.MOYENNE),
+    ShortStory("Zoé dessine un soleil. Ensuite, elle dessine une maison.", "Qu'est-ce que Zoé dessine en premier ?", "soleil", "Zoé dessine d'abord un soleil.", listOf("maison", "bateau", "chat"), SchoolLevel.GRANDE),
+    ShortStory("Tom met son manteau, son bonnet et ses gants. Il court dehors faire un bonhomme.", "Qu'est-ce qui est tombé du ciel ?", "neige", "C'est la neige : Tom va faire un bonhomme de neige.", listOf("soleil", "herbe", "rocher"), SchoolLevel.GRANDE),
+    ShortStory("Le bus est en panne. Alors les enfants montent dans le train.", "Comment est-ce que les enfants voyagent ?", "train", "Les enfants voyagent en train : le bus est en panne.", listOf("bus", "avion", "velo"), SchoolLevel.GRANDE),
+    ShortStory("Il fait nuit. Papa ferme les volets, et le bébé met son pyjama.", "Où est-ce que le bébé va maintenant ?", "lit", "Le bébé va dans son lit : c'est l'heure de dormir.", listOf("velo", "bus", "table"), SchoolLevel.GRANDE),
 )

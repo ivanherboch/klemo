@@ -57,6 +57,7 @@ class ParcoursTest {
         // Les parents : appui long, question écrite, menu, espace, puis le programme, la classe et le banc d'écoute.
         ouvrirEspaceParents()
         choisirDesLecons()
+        petiteSection()
         rule.onNode(hasText("CP")).performScrollTo().performClick()
         await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
         rule.onNode(hasText("Banc d'écoute")).performScrollTo().performClick()
@@ -86,6 +87,20 @@ class ParcoursTest {
         await(described("Carte à choisir"))
         tap(described("Retour"))
         tap(described("Retour au grand menu"))
+    }
+
+    /** La petite section se choisit dans l'Espace parents : quatre cartes sans rien à lire, et une séance qui commence par un mot. */
+    private fun petiteSection() {
+        tapInPage("Petite section")
+        await(hasText("des traits et des ronds", substring = true))
+        rule.onNode(described("Retour")).performScrollTo().performClick() // Le bouton défile avec la page.
+        tap(described("Jouer avec les syllabes à l'oreille"))
+        tap(described("Tambour"))
+        tap(described("Retour"))
+        tap(described("Jouer tout de suite"))
+        await(described("Image à choisir") or described("Carte à choisir"))
+        tap(described("Retour"))
+        ouvrirEspaceParents()
     }
 
     /** Au CP : abécédaire, leçons, imagier, séance. */
