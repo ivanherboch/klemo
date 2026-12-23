@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,16 +51,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.icons.TouchApp
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlinx.coroutines.delay
 
 /** Hésitation avant la première démonstration du geste, puis après un tracé commencé. */
 private const val DEMO_FIRST_MS = 1_800L

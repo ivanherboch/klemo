@@ -47,6 +47,7 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaScreen
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.home.RoomBookScreen
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
@@ -225,25 +226,29 @@ class MainActivity : ComponentActivity() {
                                             StepExerciseScreen(
                                                 state = stepState,
                                                 session = activeSession,
-                                                onExit = {
-                                                    stepVm.closeAll()
-                                                    childVm.closeSession()
+                                                actions = remember(stepVm, childVm, openMode, targetStep) {
+                                                    ExerciseActions(
+                                                        onExit = {
+                                                            stepVm.closeAll()
+                                                            childVm.closeSession()
+                                                        },
+                                                        onRepeat = stepVm::repeatCurrent,
+                                                        onPlaySound = stepVm::playGraphemeSound,
+                                                        onPlaySyllable = stepVm::playSyllable,
+                                                        onPlayWordHint = stepVm::playWordHint,
+                                                        onPlayWordSyllable = stepVm::playWordSyllable,
+                                                        onChoiceSelected = stepVm::onChoiceSelected,
+                                                        onTileTapped = stepVm::onTileTapped,
+                                                        onRemoveSlot = stepVm::onRemoveSlot,
+                                                        onInteractiveCompleted = stepVm::onInteractiveCompleted,
+                                                        onNextExercise = stepVm::nextExercise,
+                                                        onReplaySession = { stepVm.startSession(openMode, targetStep) },
+                                                        onEncourageReading = stepVm::encourageReading,
+                                                        onChildActivity = stepVm::onChildActivity,
+                                                        onAskLeave = stepVm::askLeave,
+                                                        onStay = stepVm::stayInSession,
+                                                    )
                                                 },
-                                                onRepeat = { stepVm.repeatCurrent() },
-                                                onPlaySound = { stepVm.playGraphemeSound(it) },
-                                                onPlaySyllable = { stepVm.playSyllable(it) },
-                                                onPlayWordHint = { stepVm.playWordHint(it) },
-                                                onChoiceSelected = { stepVm.onChoiceSelected(it) },
-                                                onTileTapped = { stepVm.onTileTapped(it) },
-                                                onRemoveSlot = { stepVm.onRemoveSlot(it) },
-                                                onInteractiveCompleted = { stepVm.onInteractiveCompleted() },
-                                                onNextExercise = { stepVm.nextExercise() },
-                                                onReplaySession = { stepVm.startSession(activeSession.mode, targetStep) },
-                                                onPlayWordSyllable = { wid, syl -> stepVm.playWordSyllable(wid, syl) },
-                                                onChildActivity = { stepVm.onChildActivity() },
-                                                onAskLeave = { stepVm.askLeave() },
-                                                onStay = { stepVm.stayInSession() },
-                                                onEncourageReading = { stepVm.encourageReading() },
                                             )
                                         }
                                     } else {

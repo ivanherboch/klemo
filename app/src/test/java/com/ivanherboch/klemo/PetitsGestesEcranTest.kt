@@ -31,6 +31,7 @@ import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
 import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.parent.WRONG_ANSWER_MS
@@ -90,19 +91,14 @@ class PetitsGestesEcranTest {
     private fun Session(session: ExerciseSessionState) = StepExerciseScreen(
         state = StepUiState(session = session),
         session = session,
-        onExit = { log += "sortie" },
-        onRepeat = {},
-        onPlaySound = {},
-        onPlaySyllable = {},
-        onPlayWordHint = {},
-        onChoiceSelected = { log += "choix:$it" },
-        onTileTapped = { log += "tuile:$it" },
-        onRemoveSlot = {},
-        onInteractiveCompleted = { log += "fait" },
-        onNextExercise = {},
-        onReplaySession = {},
-        onAskLeave = { log += "question" },
-        onStay = { log += "reste" },
+        actions = ExerciseActions(
+            onExit = { log += "sortie" },
+            onChoiceSelected = { log += "choix:$it" },
+            onTileTapped = { log += "tuile:$it" },
+            onInteractiveCompleted = { log += "fait" },
+            onAskLeave = { log += "question" },
+            onStay = { log += "reste" },
+        ),
     )
 
     private val lama = Exercise.WordBuildSyllables("wb1", "lama", listOf("ma", "la", "si", "ro"))

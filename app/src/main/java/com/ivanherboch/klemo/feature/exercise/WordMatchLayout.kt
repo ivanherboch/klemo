@@ -1,0 +1,169 @@
+package com.ivanherboch.klemo.feature.exercise
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.WordEntry
+import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.KlemoSuccessBg
+import com.ivanherboch.klemo.ui.LeoMascot
+import com.ivanherboch.klemo.ui.LeoMood
+import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.SyllableWordDisplay
+import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.rememberFlash
+import kotlinx.coroutines.delay
+
+private const val TAPPED_SYLLABLE_MS = 700L
+
+/** Durée d'une syllabe sous le « doigt de lecture ». */
+private const val READING_FINGER_MS = 380L
+
+/** « Lis le mot, puis touche l'image » : le mot écrit et les photos à choisir. */
+@Composable
+internal fun WordMatchLayout(
+    ex: Exercise.WordMatchPicture,
+    mood: LeoMood,
+    session: ExerciseSessionState,
+    style: LetterStyle,
+    highlightedWordId: String?,
+    actions: ExerciseActions,
+    modifier: Modifier = Modifier,
+) {
+    val word = WordCatalog.byId[ex.wordId] ?: return
+    val leo: @Composable (Dp) -> Unit = { size ->
+        LeoMascot(mood = mood, size = size, showSpeakCue = false, onClick = actions.onRepeat)
+    }
+    val wordCard: @Composable () -> Unit = {
+        WordToReadCard(
+            word = word,
+            key = ex.id,
+            solved = session.isSettled,
+            // Dès la première erreur, Léo propose d'écouter les syllabes : elles répondent aussitôt.
+            syllablesSpeak = session.isSettled || session.attemptsOnCurrent >= 1,
+            style = style,
+            onPlayWord = { actions.onPlayWordHint(ex.wordId) },
+            onPlaySyllable = { actions.onPlayWordSyllable(word.id, it) },
+            onEncourageReading = actions.onEncourageReading,
+        )
+    }
+    val photos: @Composable (Modifier) -> Unit = { m ->
+        PhotoChoicesGrid(ex.choiceWordIds, correctId = ex.wordId, session, highlightedWordId, actions.onChoiceSelected, m)
+    }
+
+    if (LocalIsTwoPane.current) {
+        Row(
+            modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 26.dp)),
+        ) {
+            Column(
+                Modifier.weight(0.95f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 20.dp), Alignment.CenterVertically),
+            ) {
+                leo(adaptive(phone = 118.dp, compact = 84.dp, tablet = 150.dp))
+                wordCard()
+            }
+            photos(Modifier.weight(1.25f).fillMaxHeight())
+        }
+    } else {
+        Column(
+            modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 20.dp), Alignment.CenterVertically),
+        ) {
+            leo(adaptive(phone = 90.dp, tablet = 150.dp))
+            wordCard()
+            photos(Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+}
+
+/**
+ * Le mot à lire. Tant que l'enfant n'a pas essayé, le toucher fait glisser un « doigt de lecture » silencieux de gauche
+ * à droite ; ensuite ses syllabes se font entendre, puis le mot entier une fois la réponse connue.
+ */
+@Composable
+private fun WordToReadCard(
+    word: WordEntry,
+    key: Any,
+    solved: Boolean,
+    syllablesSpeak: Boolean,
+    style: LetterStyle,
+    onPlayWord: () -> Unit,
+    onPlaySyllable: (String) -> Unit,
+    onEncourageReading: () -> Unit,
+) {
+    val c = LocalKlemo.current
+    var highlighted by rememberFlash<Int>(key, TAPPED_SYLLABLE_MS, enabled = syllablesSpeak)
+    var readingRun by remember(key) { mutableIntStateOf(0) }
+    LaunchedEffect(key, readingRun) {
+        if (readingRun > 0 && !syllablesSpeak) {
+            for (index in word.syllables.indices) {
+                highlighted = index
+                delay(READING_FINGER_MS)
+            }
+            highlighted = null
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .card(if (solved) KlemoSuccessBg else Color.White, if (solved) c.green else c.outline)
+            .clickable(enabled = !syllablesSpeak || solved, role = Role.Button) {
+                if (solved) {
+                    onPlayWord()
+                } else {
+                    readingRun++
+                    onEncourageReading()
+                }
+            }
+            .padding(
+                horizontal = adaptive(phone = 16.dp, tablet = 24.dp),
+                vertical = adaptive(phone = 20.dp, compact = 14.dp, tablet = 24.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        SyllableWordDisplay(
+            word = word,
+            style = style,
+            fontSize = adaptive(phone = 44.sp, compact = 36.sp, tablet = 52.sp),
+            showArcs = true,
+            showArticle = true,
+            revealToTalkBack = solved,
+            highlightedSyllableIndex = highlighted,
+            onSyllableTap = if (syllablesSpeak) {
+                { index, syllable ->
+                    highlighted = index
+                    onPlaySyllable(syllable)
+                }
+            } else {
+                null
+            },
+        )
+    }
+}

@@ -1,7 +1,6 @@
 package com.ivanherboch.klemo.ui
 
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -30,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,9 +44,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +73,52 @@ val SyllableKeyActiveBorder = Color(0xFFF59E0B)
 val SyllableKeyActiveEdge = Color(0xFFD97706)
 val SyllableKeyActiveInk = Color(0xFF78350F)
 
+/** Couleurs d'une touche-syllabe : elles alternent d'une syllabe à l'autre et changent quand la syllabe s'illumine. */
+private class SyllableKeyColors(
+    val bg: Color,
+    val border: Color,
+    val edge: Color,
+    val ink: Color,
+    val silent: Color,
+    val accent: Color = edge,
+)
+
+@Composable
+private fun syllableKeyColors(index: Int, highlighted: Boolean): SyllableKeyColors = when {
+    highlighted -> SyllableKeyColors(
+        bg = SyllableKeyActiveBg,
+        border = SyllableKeyActiveBorder,
+        edge = SyllableKeyActiveEdge,
+        ink = SyllableKeyActiveInk,
+        silent = SyllableKeyActiveInk.copy(alpha = 0.72f),
+        accent = SyllableKeyActiveInk,
+    )
+    index % 2 == 0 -> SyllableKeyColors(
+        bg = SyllableKeyEvenBg,
+        border = SyllableKeyEvenBorder,
+        edge = SyllableKeyEvenEdge,
+        ink = SyllableKeyEvenInk,
+        silent = LocalKlemo.current.muted,
+    )
+    else -> SyllableKeyColors(
+        bg = SyllableKeyOddBg,
+        border = SyllableKeyOddBorder,
+        edge = SyllableKeyOddEdge,
+        ink = SyllableKeyOddInk,
+        silent = SyllableKeyOddSilent,
+    )
+}
+
+/** Lettres d'une syllabe : les muettes sont plus fines et plus pâles. [start] : position de la syllabe dans le mot. */
+private fun WordEntry.annotatedSyllable(text: String, start: Int, ink: Color, silent: Color): AnnotatedString = buildAnnotatedString {
+    text.forEachIndexed { i, letter ->
+        val isSilent = start + i in silentIndices
+        withStyle(SpanStyle(color = if (isSilent) silent else ink, fontWeight = if (isSilent) FontWeight.Normal else FontWeight.Bold)) {
+            append(letter)
+        }
+    }
+}
+
 /**
  * Affiche un mot syllabé pour l'enfant :
  * - En lecture seule ([onSyllableTap] == null) : texte alterné à deux couleurs + arcs courbes sous chaque syllabe.
@@ -94,7 +142,6 @@ fun SyllableWordDisplay(
     onSyllableTap: ((Int, String) -> Unit)? = null,
 ) {
     val c = LocalKlemo.current
-    val family = fontForStyle(style)
     val interactive = onSyllableTap != null
     val compactKeys = fontSize < 28.sp
     val baseSize = when {
@@ -103,134 +150,58 @@ fun SyllableWordDisplay(
         else -> fontSize
     }
     val effectiveSize = if (interactive && word.written.length >= 8) baseSize * 0.84f else baseSize
-    val silentColor = c.muted
-    val colorA = c.text
-    val colorB = c.blue
-
-    val spokenDescription = if (showArticle) word.spokenWithArticle else word.spoken
-    val a11yDescription = if (revealToTalkBack) {
-        spokenDescription
-    } else {
-        "Mot à lire : ${word.syllables.size} syllabe${if (word.syllables.size > 1) "s" else ""}"
-    }
-
-    val containerMod = if (!interactive) {
-        modifier.clearAndSetSemantics { contentDescription = a11yDescription }
-    } else {
-        modifier.semantics { contentDescription = a11yDescription }
+    val description = when {
+        !revealToTalkBack -> "Mot à lire : ${word.syllables.size} syllabe${if (word.syllables.size > 1) "s" else ""}"
+        showArticle -> word.spokenWithArticle
+        else -> word.spoken
     }
 
     FlowRow(
-        modifier = containerMod,
+        modifier = if (interactive) modifier.semantics { contentDescription = description }
+        else modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(if (interactive) (if (compactKeys) 6.dp else 10.dp) else 0.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(if (interactive) 8.dp else 0.dp, Alignment.CenterVertically),
     ) {
         if (showArticle && word.article.isNotEmpty()) {
-            val artText = if (word.article.endsWith("'")) word.article else "${word.article} "
-            Text(
-                text = formatForStyle(artText, style),
-                fontFamily = family,
+            LearningText(
+                text = if (word.article.endsWith("'")) word.article else "${word.article} ",
+                style = style,
                 fontSize = effectiveSize * if (interactive) 0.56f else 0.62f,
-                fontWeight = FontWeight.Medium,
+                weight = FontWeight.Medium,
                 color = c.muted,
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
                     .padding(end = if (interactive) 2.dp else 6.dp, bottom = if (interactive) 4.dp else 12.dp),
             )
         }
-        var offset = 0
-        word.syllables.forEachIndexed { idx, syl ->
-            val isEven = idx % 2 == 0
-            val isHighlighted = highlightAll || highlightedSyllableIndex == idx
-            val displayed = formatForStyle(syl, style)
-            val startOffset = offset
-            offset += syl.length
-
-            if (interactive) {
-                val bg = when {
-                    isHighlighted -> SyllableKeyActiveBg
-                    isEven -> SyllableKeyEvenBg
-                    else -> SyllableKeyOddBg
-                }
-                val borderCol = when {
-                    isHighlighted -> SyllableKeyActiveBorder
-                    isEven -> SyllableKeyEvenBorder
-                    else -> SyllableKeyOddBorder
-                }
-                val edgeCol = when {
-                    isHighlighted -> SyllableKeyActiveEdge
-                    isEven -> SyllableKeyEvenEdge
-                    else -> SyllableKeyOddEdge
-                }
-                val inkCol = when {
-                    isHighlighted -> SyllableKeyActiveInk
-                    isEven -> SyllableKeyEvenInk
-                    else -> SyllableKeyOddInk
-                }
-                val keySilentCol = when {
-                    isHighlighted -> SyllableKeyActiveInk.copy(alpha = 0.72f)
-                    isEven -> c.muted
-                    else -> SyllableKeyOddSilent
-                }
-                val annotated = buildAnnotatedString {
-                    for (i in displayed.indices) {
-                        val isSilent = (startOffset + i) in word.silentIndices
-                        pushStyle(
-                            SpanStyle(
-                                color = if (isSilent) keySilentCol else inkCol,
-                                fontWeight = if (isSilent) FontWeight.Normal else FontWeight.Bold,
-                            ),
-                        )
-                        append(displayed[i])
-                        pop()
-                    }
-                }
-                val sylDesc = if (revealToTalkBack) "Syllabe $syl, touche pour écouter" else "Syllabe ${idx + 1}, touche pour écouter"
+        var start = 0
+        word.syllables.forEachIndexed { index, syllable ->
+            val highlighted = highlightAll || highlightedSyllableIndex == index
+            val displayed = formatForStyle(syllable, style)
+            if (onSyllableTap != null) {
+                val colors = syllableKeyColors(index, highlighted)
                 SyllableKeyButton(
-                    annotated = annotated,
-                    family = family,
+                    text = word.annotatedSyllable(displayed, start, colors.ink, colors.silent),
+                    style = style,
                     fontSize = effectiveSize,
-                    letterSpacing = if (style == LetterStyle.CURSIVE) 0.sp else 1.sp,
-                    bg = bg,
-                    borderColor = borderCol,
-                    edgeColor = edgeCol,
-                    accentColor = if (isHighlighted) SyllableKeyActiveInk else edgeCol,
-                    isHighlighted = isHighlighted,
+                    colors = colors,
+                    highlighted = highlighted,
                     compact = compactKeys,
                     showArc = showArcs,
-                    contentDescription = sylDesc,
-                    onClick = { onSyllableTap!!(idx, syl) },
+                    contentDescription = "Syllabe ${if (revealToTalkBack) syllable else index + 1}, touche pour écouter",
+                    onClick = { onSyllableTap(index, syllable) },
                 )
             } else {
-                val sylColor = if (isEven) colorA else colorB
-                val annotated = buildAnnotatedString {
-                    for (i in displayed.indices) {
-                        val isSilent = (startOffset + i) in word.silentIndices
-                        pushStyle(
-                            SpanStyle(
-                                color = if (isSilent) silentColor else sylColor,
-                                fontWeight = if (isSilent) FontWeight.Normal else FontWeight.Bold,
-                            ),
-                        )
-                        append(displayed[i])
-                        pop()
-                    }
-                }
+                val color = if (index % 2 == 0) c.text else c.blue
                 Column(
                     modifier = Modifier.width(IntrinsicSize.Max),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = annotated,
-                        fontFamily = family,
-                        fontSize = effectiveSize,
-                        lineHeight = effectiveSize * 1.25f,
-                        letterSpacing = if (style == LetterStyle.CURSIVE) 0.sp else 1.sp,
-                    )
+                    SyllableText(word.annotatedSyllable(displayed, start, color, c.muted), style, effectiveSize, lineHeight = 1.25f)
                     if (showArcs) {
                         SyllableArc(
-                            color = sylColor,
-                            emphasized = isHighlighted,
+                            color = color,
+                            emphasized = highlighted,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 3.dp)
@@ -239,48 +210,50 @@ fun SyllableWordDisplay(
                     }
                 }
             }
+            start += syllable.length
         }
     }
 }
 
 @Composable
+private fun SyllableText(text: AnnotatedString, style: LetterStyle, fontSize: TextUnit, lineHeight: Float, maxLines: Int = Int.MAX_VALUE) {
+    Text(
+        text = text,
+        fontFamily = fontForStyle(style),
+        fontSize = fontSize,
+        lineHeight = fontSize * lineHeight,
+        letterSpacing = if (style == LetterStyle.CURSIVE) 0.sp else 1.sp,
+        maxLines = maxLines,
+    )
+}
+
+@Composable
 private fun SyllableKeyButton(
-    annotated: androidx.compose.ui.text.AnnotatedString,
-    family: androidx.compose.ui.text.font.FontFamily,
+    text: AnnotatedString,
+    style: LetterStyle,
     fontSize: TextUnit,
-    letterSpacing: TextUnit,
-    bg: Color,
-    borderColor: Color,
-    edgeColor: Color,
-    accentColor: Color,
-    isHighlighted: Boolean,
+    colors: SyllableKeyColors,
+    highlighted: Boolean,
     compact: Boolean,
     showArc: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
 ) {
     val fb = LocalFeedback.current
-    val animEnabled = rememberAnimationsEnabled()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val depth = if (compact) 4.dp else 5.dp
     val corner = RoundedCornerShape(if (compact) 14.dp else 18.dp)
-    val targetSink = if (pressed) depth else 0.dp
-    val sink by animateDpAsState(targetSink, spring(stiffness = Spring.StiffnessHigh), label = "sylSink")
-    val effectiveSink = if (animEnabled) sink else targetSink
-    val targetScale = if (animEnabled && isHighlighted && !pressed) 1.07f else 1f
+    val sink = rememberSink(pressed, depth)
     val scale by animateFloatAsState(
-        targetScale,
+        if (rememberAnimationsEnabled() && highlighted && !pressed) 1.07f else 1f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "sylScale",
     )
-    val speakerSize = when {
-        compact -> 11.dp
-        fontSize >= 44.sp -> 16.dp
-        else -> 13.dp
-    }
-    val hPad = if (compact) 11.dp else if (fontSize >= 44.sp) 18.dp else 14.dp
-    val minW = if (compact) 38.dp else if (fontSize >= 44.sp) 64.dp else 50.dp
+    val large = fontSize >= 44.sp
+    val speakerSize = if (compact) 11.dp else if (large) 16.dp else 13.dp
+    val hPad = if (compact) 11.dp else if (large) 18.dp else 14.dp
+    val minW = if (compact) 38.dp else if (large) 64.dp else 50.dp
 
     Box(
         Modifier
@@ -299,19 +272,19 @@ private fun SyllableKeyButton(
                 .offset(y = depth)
                 .shadow(if (pressed) 1.dp else 3.dp, corner)
                 .clip(corner)
-                .background(edgeColor),
+                .background(colors.edge),
         )
         // Face interactive de la touche
         Box(
             Modifier
                 .fillMaxWidth()
-                .offset(y = effectiveSink)
+                .offset(y = sink)
                 .clip(corner)
-                .background(bg)
-                .border(if (isHighlighted) 3.dp else 2.5.dp, borderColor, corner)
+                .background(colors.bg)
+                .border(if (highlighted) 3.dp else 2.5.dp, colors.border, corner)
                 .clickable(
                     interactionSource = source,
-                    indication = ripple(color = accentColor),
+                    indication = ripple(color = colors.accent),
                     role = Role.Button,
                 ) {
                     fb?.key()
@@ -326,14 +299,14 @@ private fun SyllableKeyButton(
                     .padding(horizontal = 8.dp, vertical = 3.dp)
                     .fillMaxWidth()
                     .height(if (compact) 5.dp else 8.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(PillShape)
                     .background(Color.White.copy(alpha = 0.55f)),
             )
             // Micro-icône haut-parleur signalant clairement que la syllabe parle
             Icon(
                 Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = null,
-                tint = accentColor.copy(alpha = if (isHighlighted) 1f else 0.78f),
+                tint = colors.accent.copy(alpha = if (highlighted) 1f else 0.78f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = if (compact) 3.dp else 4.dp, end = if (compact) 4.dp else 5.dp)
@@ -345,23 +318,16 @@ private fun SyllableKeyButton(
                     .padding(
                         start = hPad,
                         end = hPad,
-                        top = if (compact) 11.dp else if (fontSize >= 44.sp) 18.dp else 15.dp,
+                        top = if (compact) 11.dp else if (large) 18.dp else 15.dp,
                         bottom = if (compact) 4.dp else 6.dp,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = annotated,
-                    fontFamily = family,
-                    fontSize = fontSize,
-                    lineHeight = fontSize * 1.18f,
-                    letterSpacing = letterSpacing,
-                    maxLines = 1,
-                )
+                SyllableText(text, style, fontSize, lineHeight = 1.18f, maxLines = 1)
                 if (showArc) {
                     SyllableArc(
-                        color = accentColor,
-                        emphasized = isHighlighted,
+                        color = colors.accent,
+                        emphasized = highlighted,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 1.dp)

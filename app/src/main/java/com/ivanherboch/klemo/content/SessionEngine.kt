@@ -42,6 +42,9 @@ data class ExerciseSessionState(
 
     /** Réponse trouvée ou montrée : l'exercice en cours n'attend plus rien de l'enfant. */
     val isSettled: Boolean get() = feedback == FeedbackKind.CORRECT || revealCorrect
+
+    /** L'enfant vient de se tromper et peut réessayer. */
+    val isMistake: Boolean get() = feedback == FeedbackKind.TRY_AGAIN || feedback == FeedbackKind.FEWER_CHOICES
     val progressCount: Int get() = completedOriginalIds.size.coerceAtMost(totalPlanned)
 }
 

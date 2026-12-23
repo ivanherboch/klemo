@@ -79,7 +79,6 @@ data class KlemoColors(
 
 /** Échelle des rayons de coins Klémo. */
 object KlemoRadius {
-    val S = 8.dp
     val M = 12.dp
     val L = 16.dp
     val Card = 24.dp
@@ -132,6 +131,39 @@ val KlemoGreen = Color(0xFF237A36) to Color(0xFF175326)
 val KlemoPillDisabledFace = Color(0xFFDCEAF6)
 val KlemoPillDisabledEdge = Color(0xFFC3D7EA)
 val KlemoPillDisabledInk = Color(0xFF4A6785)
+
+// Teintes de la zone enfant : une couleur garde le même sens d'un écran à l'autre.
+
+/** Réponse trouvée : fond, encre et tranche de la carte. */
+val KlemoSuccessBg = Color(0xFFDCFCE7)
+val KlemoSuccessInk = Color(0xFF14532D)
+val KlemoSuccessEdge = Color(0xFF15803D)
+
+/** Clé gagnée. */
+val KlemoKeyBg = Color(0xFFFEF3C7)
+val KlemoKeyInk = Color(0xFFD97706)
+
+/** « On peut toucher pour écouter » : pastilles haut-parleur et voyelles de l'abécédaire. */
+val KlemoSkyBg = Color(0xFFE0F2FE)
+val KlemoSkyBorder = Color(0xFF38BDF8)
+val KlemoSkyInk = Color(0xFF0C4A6E)
+
+/** Voyelle mise en avant, en face de la consonne orange. */
+val KlemoVowelBg = Color(0xFFDBEAFE)
+
+/** Orange très clair : lettre choisie, morceaux à revoir. */
+val KlemoPeachBg = Color(0xFFFFF7ED)
+val KlemoPeachBorder = Color(0xFFFB923C)
+
+/** Emplacement encore vide, et celui qui attend le prochain morceau. */
+val KlemoEmptySlot = Color(0xFFDCEEFF)
+val KlemoNextSlot = Color(0xFFFFFBEB)
+
+/** Tranche d'une carte blanche. */
+val KlemoToyEdge = Color(0xFF8FBCE6)
+
+/** Voile marine derrière une question posée par-dessus l'écran. */
+val KlemoVeil = Color(0x991F3B57)
 
 val LocalKlemo = staticCompositionLocalOf { KlemoSkyColors }
 val LocalKlemoFont = staticCompositionLocalOf<FontFamily?> { null }
