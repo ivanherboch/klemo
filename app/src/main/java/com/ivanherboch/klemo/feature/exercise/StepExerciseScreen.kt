@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Star
@@ -56,6 +56,7 @@ import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.world
 import kotlinx.coroutines.flow.map
 
 /** Tout ce que l'enfant peut faire pendant une séance. */
@@ -83,7 +84,7 @@ class ExerciseActions(
 
 /**
  * Écran d'exercice unifié pour les 6 étapes (zéro texte d'interface, zéro défilement).
- * Monde ensoleillé de Léo, cartes-jouets 3D, doigt de lecture et mise en page tablette/paysage dédiée.
+ * Fond uni à la couleur du jeu choisi, cartes blanches, mise en page tablette/paysage dédiée.
  * Un appui sur « retour » en pleine séance demande d'abord confirmation, en images et à voix haute.
  */
 @Composable
@@ -109,6 +110,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
     val content = Modifier.widthIn(max = 1120.dp).fillMaxWidth()
 
     ChildScreen(
+        background = session.mode.world.page,
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.onAnyTouch(actions.onChildActivity),
@@ -163,7 +165,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
             // (la séance continue de toute façon toute seule une fois la voix terminée).
             if (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER) {
                 KlemoPillButton(
-                    colors = KlemoGreen,
+                    color = KlemoGreen,
                     onClick = actions.onNextExercise,
                     modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                     height = adaptive(phone = 72.dp, tablet = 82.dp),
@@ -209,7 +211,7 @@ private fun rememberEntrance(exerciseIndex: Int): Animatable<Float, AnimationVec
     return entrance
 }
 
-/** Chemin de la séance : les étapes se remplissent en vert jusqu'à l'étoile, qui s'allume à la fin. */
+/** Chemin de la séance : les étapes se remplissent en vert jusqu'à l'étoile, qui devient dorée à la fin. */
 @Composable
 private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifier) {
     val c = LocalKlemo.current
@@ -227,15 +229,18 @@ private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifie
                     .weight(1f)
                     .height(adaptive(phone = 14.dp, tablet = 16.dp))
                     .clip(PillShape)
-                    .background(if (filled) c.green else Color.White)
-                    .border(1.5.dp, if (filled) c.green else c.outline, PillShape),
+                    .background(if (filled) c.green else Color.White),
             )
         }
         Icon(
             Icons.Rounded.Star,
             contentDescription = null,
-            tint = if (done >= total) c.gold else c.outline,
-            modifier = Modifier.size(adaptive(phone = 30.dp, tablet = 38.dp)),
+            tint = if (done >= total) c.text else c.outline,
+            modifier = Modifier
+                .size(adaptive(phone = 34.dp, tablet = 42.dp))
+                .clip(CircleShape)
+                .background(if (done >= total) c.gold else Color.White)
+                .padding(adaptive(phone = 5.dp, tablet = 6.dp)),
         )
     }
 }

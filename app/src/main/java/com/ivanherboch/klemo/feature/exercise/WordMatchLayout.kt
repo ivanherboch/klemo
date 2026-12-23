@@ -133,7 +133,7 @@ private fun WordToReadCard(
     Box(
         Modifier
             .fillMaxWidth()
-            .card(if (solved) KlemoSuccessBg else Color.White, if (solved) c.green else c.outline)
+            .card(if (solved) KlemoSuccessBg else Color.White, ring = c.green.takeIf { solved })
             .clickable(enabled = !syllablesSpeak || solved, role = Role.Button) {
                 if (solved) {
                     onPlayWord()

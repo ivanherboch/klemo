@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.R
+import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.data.LetterStyle
 import java.util.Locale
@@ -31,8 +32,8 @@ import java.util.Locale
  */
 data class AccentRole(val text: Color, val fill: Color, val onFill: Color)
 
-/** Famille pastel d'une pièce de la maison (fond doux, bordure colorée 4 dp, encre contrastée ≥ 4,5:1). */
-data class RoomColors(val bg: Color, val border: Color, val ink: Color)
+/** Une pièce de la maison : [tile] sur le plan de la maison, [page] derrière son imagier, [accent] pour son avancée. */
+data class RoomColors(val tile: Color, val page: Color, val accent: Color)
 
 /**
  * Palette sémantique Klémo.
@@ -73,99 +74,116 @@ data class KlemoColors(
         green -> greenRole
         blue -> blueRole
         red -> redRole
-        else -> AccentRole(accent, accent, if (accent.luminance() > 0.4f) Color(0xFF1F3B57) else Color.White)
+        else -> AccentRole(accent, accent, if (accent.luminance() > 0.4f) Color(0xFF232A4D) else Color.White)
     }
 }
 
 /** Échelle des rayons de coins Klémo. */
 object KlemoRadius {
-    val M = 12.dp
-    val L = 16.dp
-    val Card = 24.dp
+    val M = 14.dp
+    val L = 20.dp
+    val Card = 32.dp
 }
 
-/** Palette principale de Klémo : ciel très doux, surfaces blanches, encre marine et or des clés. */
-val KlemoSkyColors = KlemoColors(
-    bg = Color(0xFFEBF6FF),
+/**
+ * Palette « papiers de couleur » : aplats francs, fonds pâles, encre bleu nuit. Ni dégradé, ni relief, ni reflet.
+ * Une bordure signale toujours un état (choisi, juste, à remplir), jamais une décoration.
+ */
+val KlemoPaperColors = KlemoColors(
+    bg = Color(0xFFF1F4FB),
     surface = Color(0xFFFFFFFF),
-    surfaceSubtle = Color(0xFFF4FAFF),
-    surfaceHi = Color(0xFFD6ECFF),
-    text = Color(0xFF1F3B57),
-    muted = Color(0xFF4A6785),
-    outline = Color(0xFF9CC9F0),
-    outlineStrong = Color(0xFF4A6785),
-    gold = Color(0xFFF59E0B),
-    green = Color(0xFF237A36),
-    blue = Color(0xFF0369A1),
-    red = Color(0xFFD93829),
-    select = Color(0xFFFF9F1C),
-    goldRole = AccentRole(Color(0xFF8A5A00), Color(0xFFF59E0B), Color(0xFF1F3B57)),
-    greenRole = AccentRole(Color(0xFF17602A), Color(0xFF237A36), Color.White),
-    blueRole = AccentRole(Color(0xFF075985), Color(0xFF0369A1), Color.White),
-    redRole = AccentRole(Color(0xFFA12A1E), Color(0xFFD93829), Color.White),
+    surfaceSubtle = Color(0xFFF6F8FD),
+    surfaceHi = Color(0xFFE3E9F7),
+    text = Color(0xFF232A4D),
+    muted = Color(0xFF555E85),
+    outline = Color(0xFFD2D9EB),
+    outlineStrong = Color(0xFF6B749B),
+    gold = Color(0xFFFFC940),
+    green = Color(0xFF1E8449),
+    blue = Color(0xFF2F62D9),
+    red = Color(0xFFD6362B),
+    select = Color(0xFFF07A24),
+    goldRole = AccentRole(Color(0xFF765000), Color(0xFFFFC940), Color(0xFF232A4D)),
+    greenRole = AccentRole(Color(0xFF12623A), Color(0xFF1E8449), Color.White),
+    blueRole = AccentRole(Color(0xFF234CB0), Color(0xFF2F62D9), Color.White),
+    redRole = AccentRole(Color(0xFF9F261D), Color(0xFFD6362B), Color.White),
 )
 
-/** 10 familles pastel pour les 10 pièces / thèmes (toutes vérifiées WCAG AA ≥ 4,5:1 dans ContrastTest). */
+/**
+ * Un univers de jeu garde sa couleur de l'accueil jusqu'au dernier écran : l'enfant sait où il est sans lire.
+ * [tile] : sa carte sur l'accueil ; [page] : le fond de ses écrans.
+ */
+enum class World(val tile: Color, val page: Color) {
+    HOME(Color(0xFFFFFFFF), Color(0xFFF1F4FB)),
+    /** La séance du bouton vert « Jouer ». */
+    PLAY(Color(0xFF1E8449), Color(0xFFD9F1E3)),
+    LETTERS(Color(0xFFFFC940), Color(0xFFFFEFC4)),
+    SYLLABLES(Color(0xFFFF9C86), Color(0xFFFFE1D9)),
+    WORDS(Color(0xFF8CC6F7), Color(0xFFD8ECFD)),
+    HOUSE(Color(0xFFB9A6F3), Color(0xFFE8E2FD)),
+}
+
+val SessionMode.world: World
+    get() = when (this) {
+        SessionMode.GUIDED -> World.PLAY
+        SessionMode.LETTERS -> World.LETTERS
+        SessionMode.SYLLABLES -> World.SYLLABLES
+        SessionMode.WORDS -> World.WORDS
+    }
+
+/** Les 10 pièces : chaque photo est teintée par sa carte, l'accent reste lisible sur le blanc (≥ 3:1, voir ContrastTest). */
 val ROOM_COLORS: Map<ThemeId, RoomColors> = mapOf(
-    ThemeId.ANIMAUX to RoomColors(Color(0xFFDCFCE7), Color(0xFF4ADE80), Color(0xFF14532D)),
-    ThemeId.MAISON to RoomColors(Color(0xFFDBEAFE), Color(0xFF60A5FA), Color(0xFF1E3A8A)),
-    ThemeId.NOURRITURE to RoomColors(Color(0xFFFFEDD5), Color(0xFFFB923C), Color(0xFF7C2D12)),
-    ThemeId.CORPS to RoomColors(Color(0xFFFFE4E6), Color(0xFFFB7185), Color(0xFF881337)),
-    ThemeId.VETEMENTS to RoomColors(Color(0xFFEDE9FE), Color(0xFFA78BFA), Color(0xFF4C1D95)),
-    ThemeId.ECOLE to RoomColors(Color(0xFFFEF3C7), Color(0xFFFBBF24), Color(0xFF78350F)),
-    ThemeId.TRANSPORTS to RoomColors(Color(0xFFE0F2FE), Color(0xFF38BDF8), Color(0xFF0C4A6E)),
-    ThemeId.NATURE to RoomColors(Color(0xFFECFCCB), Color(0xFFA3E635), Color(0xFF365314)),
-    ThemeId.FAMILLE to RoomColors(Color(0xFFFCE7F3), Color(0xFFF472B6), Color(0xFF831843)),
-    ThemeId.COULEURS to RoomColors(Color(0xFFCCFBF1), Color(0xFF2DD4BF), Color(0xFF134E4A)),
+    ThemeId.ANIMAUX to RoomColors(Color(0xFFCBEDD5), Color(0xFFDDF4E4), Color(0xFF2B9457)),
+    ThemeId.MAISON to RoomColors(Color(0xFFD0E2FC), Color(0xFFDFEBFD), Color(0xFF3B7BE0)),
+    ThemeId.NOURRITURE to RoomColors(Color(0xFFFFDDBB), Color(0xFFFFEAD5), Color(0xFFD66A12)),
+    ThemeId.CORPS to RoomColors(Color(0xFFFFD3D8), Color(0xFFFFE4E7), Color(0xFFDB4A5E)),
+    ThemeId.VETEMENTS to RoomColors(Color(0xFFDDD4FB), Color(0xFFEAE4FD), Color(0xFF7C5FDB)),
+    ThemeId.ECOLE to RoomColors(Color(0xFFFFE7A3), Color(0xFFFFF1C9), Color(0xFFA97800)),
+    ThemeId.TRANSPORTS to RoomColors(Color(0xFFC7E9F8), Color(0xFFDBF1FB), Color(0xFF1C87B0)),
+    ThemeId.NATURE to RoomColors(Color(0xFFDDEEB6), Color(0xFFEAF5D0), Color(0xFF64891A)),
+    ThemeId.FAMILLE to RoomColors(Color(0xFFFAD2E7), Color(0xFFFCE3F0), Color(0xFFC94A8E)),
+    ThemeId.COULEURS to RoomColors(Color(0xFFC3EEE5), Color(0xFFD9F5EF), Color(0xFF168A77)),
 )
 
-// Couleurs 3D des boutons pilules (face / tranche basse de 6 dp) : texte blanc ≥ 4,5:1 sur chaque face.
-val KlemoBlue = Color(0xFF0369A1) to Color(0xFF024B73)
-val KlemoOrange = Color(0xFFC2410C) to Color(0xFF8F300A)
+// Boutons : un aplat, une icône blanche (≥ 3:1) ou un libellé blanc (≥ 4,5:1). Le vert continue, le bleu est secondaire.
+val KlemoBlue = Color(0xFF2F62D9)
+val KlemoOrange = Color(0xFFC2480F)
 
 /** Crayon de l'abécédaire : un orange franc, que l'enfant appelle bien « orange » (icône blanche ≥ 3:1). */
-val KlemoPencil = Color(0xFFEA580C) to Color(0xFF9A3412)
-val KlemoCoral = Color(0xFFD93829) to Color(0xFF9E281D)
-val KlemoGreen = Color(0xFF237A36) to Color(0xFF175326)
+val KlemoPencil = Color(0xFFEA580C)
+val KlemoCoral = Color(0xFFD6362B)
+val KlemoGreen = Color(0xFF1E8449)
 
-val KlemoPillDisabledFace = Color(0xFFDCEAF6)
-val KlemoPillDisabledEdge = Color(0xFFC3D7EA)
-val KlemoPillDisabledInk = Color(0xFF4A6785)
+val KlemoPillDisabledFace = Color(0xFFDDE3F1)
+val KlemoPillDisabledInk = Color(0xFF555E85)
 
 // Teintes de la zone enfant : une couleur garde le même sens d'un écran à l'autre.
 
-/** Réponse trouvée : fond, encre et tranche de la carte. */
-val KlemoSuccessBg = Color(0xFFDCFCE7)
-val KlemoSuccessInk = Color(0xFF14532D)
-val KlemoSuccessEdge = Color(0xFF15803D)
+/** Réponse trouvée : fond et encre de la carte. */
+val KlemoSuccessBg = Color(0xFFD9F1E3)
+val KlemoSuccessInk = Color(0xFF12482B)
 
 /** Clé gagnée. */
-val KlemoKeyBg = Color(0xFFFEF3C7)
-val KlemoKeyInk = Color(0xFFD97706)
+val KlemoKeyBg = Color(0xFFFFE08A)
+val KlemoKeyInk = Color(0xFF6B4700)
 
-/** « On peut toucher pour écouter » : pastilles haut-parleur et voyelles de l'abécédaire. */
-val KlemoSkyBg = Color(0xFFE0F2FE)
-val KlemoSkyBorder = Color(0xFF38BDF8)
-val KlemoSkyInk = Color(0xFF0C4A6E)
+/** « On peut toucher pour écouter » : pastilles haut-parleur. */
+val KlemoSpeakBg = Color(0xFFE3EBFF)
 
-/** Voyelle mise en avant, en face de la consonne orange. */
-val KlemoVowelBg = Color(0xFFDBEAFE)
+/** Voyelle : toujours en bleu, face à la consonne encre ou orange. */
+val KlemoVowelBg = Color(0xFFD6E2FF)
+val KlemoVowelInk = Color(0xFF234CB0)
 
-/** Orange très clair : lettre choisie, morceaux à revoir. */
-val KlemoPeachBg = Color(0xFFFFF7ED)
-val KlemoPeachBorder = Color(0xFFFB923C)
+/** Consonne à glisser. */
+val KlemoConsonant = Color(0xFFF07A24)
 
-/** Emplacement encore vide, et celui qui attend le prochain morceau. */
-val KlemoEmptySlot = Color(0xFFDCEEFF)
-val KlemoNextSlot = Color(0xFFFFFBEB)
+/** Morceaux à revoir. */
+val KlemoPeachBg = Color(0xFFFFE3CF)
 
-/** Tranche d'une carte blanche. */
-val KlemoToyEdge = Color(0xFF8FBCE6)
+/** Voile bleu nuit derrière une question posée par-dessus l'écran. */
+val KlemoVeil = Color(0x99232A4D)
 
-/** Voile marine derrière une question posée par-dessus l'écran. */
-val KlemoVeil = Color(0x991F3B57)
-
-val LocalKlemo = staticCompositionLocalOf { KlemoSkyColors }
+val LocalKlemo = staticCompositionLocalOf { KlemoPaperColors }
 val LocalKlemoFont = staticCompositionLocalOf<FontFamily?> { null }
 val LocalIsTwoPane = staticCompositionLocalOf { false }
 val LocalCompactHeight = staticCompositionLocalOf { false }
@@ -175,14 +193,13 @@ fun isTwoPane(width: Dp, height: Dp): Boolean = width > height * 1.15f
 fun isCompactHeight(height: Dp): Boolean = height < 480.dp
 fun isTablet(width: Dp, height: Dp): Boolean = minOf(width, height) >= 600.dp
 
-/** Police Fredoka (Google Fonts, licence OFL), en graisses variables. */
+/** Police Outfit (Google Fonts, licence OFL) : dessin net, « a » et « g » d'écolier, « I » en simple bâton. */
 @OptIn(ExperimentalTextApi::class)
-val Fredoka = FontFamily(
-    Font(R.font.fredoka, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.fredoka, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.fredoka, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.fredoka, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
-    Font(R.font.fredoka, FontWeight.Black, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+val Outfit = FontFamily(
+    Font(R.font.outfit, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.outfit, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.outfit, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.outfit, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
 /** Police cursive scolaire française Playwrite France Moderne (Google Fonts, licence OFL). */
@@ -197,7 +214,7 @@ val PlaywriteFr = FontFamily(
 /** Police associée à un style d'écriture pédagogique. */
 fun fontForStyle(style: LetterStyle): FontFamily = when (style) {
     LetterStyle.CURSIVE -> PlaywriteFr
-    else -> Fredoka
+    else -> Outfit
 }
 
 /** Met en forme un texte d'apprentissage selon le style choisi (capitales, script, cursive). */
@@ -235,7 +252,7 @@ private fun Color.compositeOver(bg: Color): Color {
 private fun schemeOf(c: KlemoColors): ColorScheme = lightColorScheme(
     primary = c.goldRole.fill,
     onPrimary = c.goldRole.onFill,
-    primaryContainer = c.goldRole.fill.copy(alpha = 0.18f).compositeOver(c.surface),
+    primaryContainer = c.goldRole.fill.copy(alpha = 0.3f).compositeOver(c.surface),
     onPrimaryContainer = c.goldRole.text,
     secondary = c.blueRole.fill,
     onSecondary = c.blueRole.onFill,
@@ -264,8 +281,8 @@ private fun schemeOf(c: KlemoColors): ColorScheme = lightColorScheme(
 
 @Composable
 fun KlemoTheme(
-    colors: KlemoColors = KlemoSkyColors,
-    font: FontFamily = Fredoka,
+    colors: KlemoColors = KlemoPaperColors,
+    font: FontFamily = Outfit,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalKlemo provides colors, LocalKlemoFont provides font) {

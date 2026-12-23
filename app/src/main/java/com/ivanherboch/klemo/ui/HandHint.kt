@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.ui.icons.TouchApp
 
-/** Encre et liseré de la main qui montre le geste (lisible sur le vert, le blanc et le ciel). */
-internal val HandInk = Color(0xFF1F3B57)
+/** Encre et liseré de la main qui montre le geste (lisible sur toutes les couleurs). */
+internal val HandInk = Color(0xFF232A4D)
 internal val HandHalo = Color.White
 
 /** Position du bout de l'index dans l'icône, en fraction de sa taille. */

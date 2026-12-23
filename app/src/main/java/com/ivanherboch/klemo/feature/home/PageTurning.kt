@@ -67,7 +67,7 @@ internal fun PageButtons(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KlemoPillButton(
-            colors = KlemoBlue,
+            color = KlemoBlue,
             onClick = onPrev,
             modifier = Modifier.weight(0.6f),
             height = adaptive(phone = 64.dp, tablet = 72.dp),
@@ -77,7 +77,7 @@ internal fun PageButtons(
         )
         middle()
         KlemoPillButton(
-            colors = KlemoGreen,
+            color = KlemoGreen,
             onClick = onNext,
             modifier = Modifier.weight(1.4f),
             height = adaptive(phone = 76.dp, tablet = 88.dp),

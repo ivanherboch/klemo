@@ -6,7 +6,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -55,11 +54,12 @@ import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.HandHint
-import com.ivanherboch.klemo.ui.KlemoEmptySlot
-import com.ivanherboch.klemo.ui.KlemoOrange
-import com.ivanherboch.klemo.ui.KlemoSkyBorder
+import com.ivanherboch.klemo.ui.KlemoBlue
+import com.ivanherboch.klemo.ui.KlemoConsonant
+import com.ivanherboch.klemo.ui.KlemoSpeakBg
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoVowelBg
+import com.ivanherboch.klemo.ui.KlemoVowelInk
 import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
@@ -151,7 +151,7 @@ internal fun SlideBlendLayout(
                     .widthIn(max = adaptive(phone = 640.dp, tablet = 780.dp))
                     .fillMaxWidth()
                     .height(adaptive(phone = 210.dp, tablet = 250.dp))
-                    .card(if (blended) KlemoSuccessBg else Color.White, if (blended) c.green else c.outline)
+                    .card(if (blended) KlemoSuccessBg else Color.White, ring = c.green.takeIf { blended })
                     .then(if (blended) Modifier.clickable(role = Role.Button) { onLeoClick() } else Modifier)
                     .padding(adaptive(phone = 20.dp, tablet = 28.dp)),
                 contentAlignment = Alignment.Center,
@@ -233,7 +233,7 @@ private fun SlideTrack(
                 .padding(horizontal = 48.dp)
                 .height(adaptive(phone = 16.dp, tablet = 20.dp))
                 .clip(PillShape)
-                .background(KlemoEmptySlot)
+                .background(KlemoSpeakBg)
                 .clickable(role = Role.Button) { slide.slideAlone() },
         )
         Row(
@@ -245,7 +245,7 @@ private fun SlideTrack(
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = null,
-                    tint = KlemoSkyBorder.copy(alpha = 0.45f + index * 0.25f),
+                    tint = KlemoBlue.copy(alpha = 0.35f + index * 0.3f),
                     modifier = Modifier.size(adaptive(phone = 28.dp, tablet = 34.dp)),
                 )
             }
@@ -254,14 +254,13 @@ private fun SlideTrack(
         SoundTile(
             text = vowel,
             style = style,
-            ink = c.blue,
+            ink = KlemoVowelInk,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .widthIn(min = tileWidth)
                 .height(tileHeight)
                 .clip(SoundTileShape)
                 .background(KlemoVowelBg)
-                .border(4.dp, c.blue, SoundTileShape)
                 .clickable(role = Role.Button) { slide.slideAlone() }
                 .padding(horizontal = 12.dp)
                 .semantics { contentDescription = "Son $vowel, touche pour fusionner" },
@@ -275,7 +274,7 @@ private fun SlideTrack(
                 .offset { IntOffset(offset.roundToPx(), 0) }
                 .widthIn(min = tileWidth)
                 .height(tileHeight)
-                .card(c.select, KlemoOrange.first, shape = SoundTileShape)
+                .card(KlemoConsonant, shape = SoundTileShape)
                 .pointerInput(ex.id) {
                     detectHorizontalDragGestures(
                         onDragStart = {
@@ -309,7 +308,7 @@ private fun SlideTrack(
     }
 }
 
-private val SoundTileShape = RoundedCornerShape(22.dp)
+private val SoundTileShape = RoundedCornerShape(28.dp)
 
 @Composable
 private fun SoundTile(text: String, style: LetterStyle, ink: Color, modifier: Modifier) {

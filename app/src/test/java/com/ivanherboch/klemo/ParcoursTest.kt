@@ -51,7 +51,7 @@ class ParcoursTest {
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
 
-        // L'enfant : abécédaire, maison et imagier, séance.
+        // L'enfant : abécédaire, imagier, séance.
         tap(described("Les lettres et l'abécédaire"))
         tap(described("Lettre suivante"))
         await(described("Lettre b, une banane"))
@@ -61,7 +61,7 @@ class ParcoursTest {
         tap(described("Tracer la lettre m"))
         tap(described("Retour à la lettre"))
         tap(described("Retour au grand menu"))
-        tap(described("maison"))
+        tap(described("L'imagier"))
         tap(described("Le jardin des animaux"))
         tap(described("Retour"))
         tap(described("Retour au grand menu"))

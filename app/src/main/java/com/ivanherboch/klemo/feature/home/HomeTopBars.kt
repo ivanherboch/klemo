@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,9 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,15 +47,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.AVATAR_RES
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
+import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
-import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.adaptive
 import kotlinx.coroutines.delay
@@ -68,8 +65,6 @@ internal const val PARENT_HOLD_MS = 2_000L
 
 /** Temps d'affichage du mode d'emploi du cadenas après un appui court. */
 private const val PARENT_HELP_MS = 4_000L
-
-private val UpdateDot = Color(0xFF22C55E)
 
 /** Barre de l'accueil : cadenas des parents · qui joue · Réécouter. */
 @Composable
@@ -126,8 +121,7 @@ private fun IdentityPill(profile: ChildProfile?, parentMessage: String?) {
     Row(
         Modifier
             .clip(PillShape)
-            .background(Color.White.copy(alpha = 0.90f))
-            .border(adaptive(phone = 2.dp, tablet = 2.5.dp), c.outline.copy(alpha = 0.8f), PillShape)
+            .background(c.surface)
             .padding(horizontal = adaptive(phone = 12.dp, tablet = 16.dp), vertical = adaptive(phone = 6.dp, tablet = 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -151,7 +145,7 @@ private fun IdentityPill(profile: ChildProfile?, parentMessage: String?) {
             "Klémo",
             color = c.text,
             fontSize = adaptive(phone = 20.sp, tablet = 24.sp),
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
     }
@@ -177,8 +171,7 @@ private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit
         Modifier
             .size(adaptive(phone = 52.dp, tablet = 58.dp))
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.88f))
-            .border(adaptive(phone = 2.dp, tablet = 2.5.dp), c.outline, CircleShape)
+            .background(c.surface)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
@@ -224,18 +217,16 @@ private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit
         if (hasUpdateAvailable) {
             Box(
                 Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(5.dp)
+                    .align(BiasAlignment(0.55f, -0.55f))
                     .size(adaptive(phone = 12.dp, tablet = 14.dp))
                     .clip(CircleShape)
-                    .background(UpdateDot)
-                    .border(2.dp, Color.White, CircleShape),
+                    .background(KlemoGreen),
             )
         }
     }
 }
 
-/** Barre de la maison : retour · la même image que la carte touchée sur l'accueil, l'enfant sait où il est · Réécouter. */
+/** Barre de l'imagier : retour et Réécouter ; la couleur de la page dit où l'on est. */
 @Composable
 internal fun HouseTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: () -> Unit) {
     Row(
@@ -244,11 +235,7 @@ internal fun HouseTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: ()
         horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 16.dp)),
     ) {
         ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
-        Picture(
-            R.drawable.menu_house,
-            Modifier.weight(1f).height(adaptive(phone = 68.dp, tablet = 84.dp)),
-            contentDescription = "La maison des dix pièces",
-        )
+        Spacer(Modifier.weight(1f))
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
     }
 }

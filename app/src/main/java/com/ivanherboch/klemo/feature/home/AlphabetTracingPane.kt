@@ -132,7 +132,7 @@ private fun AfterTraceButtons(onReset: () -> Unit, onNextLetter: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 18.dp)),
     ) {
         KlemoPillButton(
-            colors = KlemoBlue,
+            color = KlemoBlue,
             onClick = onReset,
             modifier = Modifier.size(small),
             height = small,
@@ -140,7 +140,7 @@ private fun AfterTraceButtons(onReset: () -> Unit, onNextLetter: () -> Unit) {
             contentDescription = "Tracer encore",
         )
         KlemoPillButton(
-            colors = KlemoGreen,
+            color = KlemoGreen,
             onClick = onNextLetter,
             modifier = Modifier.width(big * 1.4f),
             height = big,

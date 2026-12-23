@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.ui
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,8 +34,7 @@ fun MissingVoiceCard(title: String, text: String, installLabel: String, onInstal
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(c.goldRole.fill.copy(alpha = 0.16f))
-            .border(2.dp, c.goldRole.text, shape)
+            .background(c.goldRole.fill.copy(alpha = 0.3f))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -1,8 +1,6 @@
 package com.ivanherboch.klemo.feature.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,27 +9,25 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.ROOM_RES
 import com.ivanherboch.klemo.content.ThemeId
-import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.FitInside
+import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.ROOM_COLORS
+import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
-import com.ivanherboch.klemo.ui.toyEdge
 
-/** Les dix pièces de la maison : 2 colonnes en portrait, 5 en paysage, toutes visibles sans défilement. */
+/** L'imagier, dix familles de mots : 2 colonnes en portrait, 5 en paysage, toutes visibles sans défilement. */
 @Composable
 internal fun HouseSpace(state: ChildHomeState, onOpenRoom: (ThemeId) -> Unit) {
     val twoPane = LocalIsTwoPane.current
@@ -53,30 +49,45 @@ internal fun HouseSpace(state: ChildHomeState, onOpenRoom: (ThemeId) -> Unit) {
     }
 }
 
+/** Les familles les plus parlantes pour un enfant qui ne lit pas encore. */
+private val IMAGIER_SAMPLES = listOf(ThemeId.ANIMAUX, ThemeId.NOURRITURE, ThemeId.TRANSPORTS, ThemeId.NATURE)
+
+/**
+ * L'imagier en petit : quatre de ses cartes, telles qu'on les retrouve sur l'écran qui s'ouvre.
+ * Sur l'accueil d'un téléphone couché, trois cartes en ligne restent plus grandes que quatre en carré.
+ */
+@Composable
+internal fun ImagierArt(modifier: Modifier = Modifier) {
+    val rows = if (LocalCompactHeight.current) listOf(IMAGIER_SAMPLES.take(3)) else IMAGIER_SAMPLES.chunked(2)
+    FitInside(modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in rows) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (theme in row) {
+                        val paper = ROOM_COLORS.getValue(theme).tile
+                        Box(Modifier.size(76.dp).clip(RoundedCornerShape(20.dp)).background(paper).padding(6.dp)) {
+                            ROOM_RES[theme]?.let { Picture(it, Modifier.fillMaxSize(), paper = paper) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Une pièce : sa photo posée sur un papier à sa couleur, la même que derrière son imagier. */
 @Composable
 private fun RoomCard(theme: ThemeId, contentDescription: String, onClick: () -> Unit, modifier: Modifier) {
-    val fb = LocalFeedback.current
-    val color = ROOM_COLORS.getValue(theme).border
-    val shape = RoundedCornerShape(adaptive(phone = 22.dp, tablet = 26.dp))
-    val depth = adaptive(phone = 4.dp, tablet = 6.dp)
-    Box(modifier) {
-        Box(Modifier.fillMaxSize().toyEdge(depth, shape, color, elevation = 3.dp))
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(bottom = depth)
-                .clip(shape)
-                .background(LocalKlemo.current.surface)
-                .border(adaptive(phone = 3.dp, tablet = 3.5.dp), color, shape)
-                .clickable(role = Role.Button) {
-                    fb?.key()
-                    onClick()
-                }
-                .semantics { this.contentDescription = contentDescription }
-                .padding(adaptive(phone = 7.dp, tablet = 10.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            ROOM_RES[theme]?.let { Picture(it, Modifier.fillMaxSize()) }
-        }
+    val paper = ROOM_COLORS.getValue(theme).tile
+    ToyKey(
+        contentDescription = contentDescription,
+        onClick = onClick,
+        color = paper,
+        shape = RoundedCornerShape(adaptive(phone = 28.dp, tablet = 36.dp)),
+        rippleColor = Color.White,
+        contentPadding = adaptive(phone = 8.dp, tablet = 14.dp),
+        modifier = modifier,
+    ) {
+        ROOM_RES[theme]?.let { Picture(it, Modifier.fillMaxSize(), paper = paper) }
     }
 }

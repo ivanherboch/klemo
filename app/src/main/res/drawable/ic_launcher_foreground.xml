@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tête de Léo, mêmes formes que ui/LeoDrawing.kt, centrée dans la zone sûre des icônes adaptatives. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.3289"
+        android:scaleY="0.3289"
+        android:translateX="14.53"
+        android:translateY="26.70">
+        <path android:fillColor="#FFF58634" android:pathData="M57,74C52,48 54,26 62,17C67,12 74,14 80,19C92,29 103,41 109,54ZM183,74C188,48 186,26 178,17C173,12 166,14 160,19C148,29 137,41 131,54Z" />
+        <path android:fillColor="#FF3A2A3F" android:pathData="M55.5,47C55,33 57,23 62,17C67,12 74,14 80,19C85,23.3 89.8,28 94,33C80,34 66,39 55.5,47ZM184.5,47C185,33 183,23 178,17C173,12 166,14 160,19C155,23.3 150.2,28 146,33C160,34 174,39 184.5,47Z" />
+        <path android:fillColor="#FFF58634" android:pathData="M120,40C76,40 44,64 44,98C44,130 80,153 120,153C160,153 196,130 196,98C196,64 164,40 120,40Z" />
+        <path android:fillColor="#FFFFF1DE" android:pathData="M44.3,102C66,92 102,98 120,124C138,98 174,92 195.7,102C193,132 158,153 120,153C82,153 47,132 44.3,102Z" />
+        <path android:fillColor="#8CFFB48A" android:pathData="M61,122a9,9 0,1 0,18 0a9,9 0,1 0,-18 0M161,122a9,9 0,1 0,18 0a9,9 0,1 0,-18 0" />
+        <path android:fillColor="#FF3A2A3F" android:pathData="M80.5,98a7.5,9.5 0,1 0,15 0a7.5,9.5 0,1 0,-15 0M144.5,98a7.5,9.5 0,1 0,15 0a7.5,9.5 0,1 0,-15 0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M88,94a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M152,94a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0" />
+        <path android:fillColor="#FF3A2A3F" android:pathData="M110,118C110,113.5 130,113.5 130,118C130,123 123.5,128 120,128C116.5,128 110,123 110,118Z" />
+        <path android:strokeColor="#FF3A2A3F" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M106,133C108,139 117,139.5 120,134C123,139.5 132,139 134,133" />
+    </group>
+</vector>

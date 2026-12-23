@@ -389,11 +389,8 @@ def check_all(out_dir: Path, verify_dir: Path | None) -> int:
         if sz < 1000:
             too_small.append((name, sz))
 
-    leo = out_dir / "leo_mascot.webp"
-    leo_sz = leo.stat().st_size if leo.is_file() else 0
-
     print(f"Attendus (PictureResources.kt) : {len(expected)} images WebP")
-    print(f"Présents : {len(expected) - len(missing)} | Total : {total_bytes / 1024 / 1024:.2f} Mo (+ leo_mascot.webp {leo_sz / 1024:.1f} Ko)")
+    print(f"Présents : {len(expected) - len(missing)} | Total : {total_bytes / 1024 / 1024:.2f} Mo")
     if missing:
         print(f"MANQUANTS ({len(missing)}) : {missing}", file=sys.stderr)
     if too_small:

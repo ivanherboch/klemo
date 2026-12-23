@@ -222,7 +222,7 @@ class ChildHomeViewModel(
 
     fun closeRoom() {
         navigate { copy(space = ChildSpace.HOUSE, openRoom = null, roomIndex = 0) }
-        voice.speakInstruction("Te voilà à la maison !", "room_close")
+        voice.speakInstruction("Touche une autre image !", "room_close")
     }
 
     fun prevWord() = turnPage(-1)
@@ -419,7 +419,7 @@ class ChildHomeViewModel(
 
         /** Une seule action à retenir, désignée par sa couleur et sa taille. */
         private const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
-        private const val HOUSE_INVITATION = "La maison des mots ! Touche une image."
+        private const val HOUSE_INVITATION = "Que veux-tu voir ? Touche une image."
         private const val BACK_TO_MENU = "Te voilà au grand menu !"
         private const val CHOOSE_LETTER = "Choisis une lettre !"
 

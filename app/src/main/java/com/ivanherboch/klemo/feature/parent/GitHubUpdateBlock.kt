@@ -92,7 +92,7 @@ fun GitHubUpdateBlock(state: ParentAreaState, actions: UpdateActions) {
             val ready = state.downloadedApkPath != null
             KlemoPillButton(
                 label = if (ready) "Installer Klémo ${release.version}" else "Mettre à jour (v${release.version})",
-                colors = KlemoGreen,
+                color = KlemoGreen,
                 onClick = actions.onInstallOrDownload,
                 modifier = Modifier.fillMaxWidth(),
                 height = 54.dp,

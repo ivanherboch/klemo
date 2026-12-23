@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.ui.HeroPlayButton
 import com.ivanherboch.klemo.ui.KlemoBlue
@@ -26,7 +26,6 @@ import com.ivanherboch.klemo.ui.KlemoVeil
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalCompactHeight
-import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 
@@ -54,7 +53,7 @@ internal fun LeaveSessionOverlay(
             Modifier
                 .padding(20.dp)
                 .widthIn(max = adaptive(phone = 420.dp, tablet = 560.dp))
-                .card(Color.White, LocalKlemo.current.outline, elevation = 12.dp)
+                .card(elevation = 12.dp, shape = RoundedCornerShape(adaptive(phone = 40.dp, tablet = 52.dp)))
                 .padding(if (compact) 14.dp else 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp),
@@ -70,7 +69,7 @@ internal fun LeaveSessionOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 KlemoPillButton(
-                    colors = KlemoBlue,
+                    color = KlemoBlue,
                     onClick = onLeave,
                     modifier = Modifier.weight(0.7f),
                     height = if (compact) 64.dp else 76.dp,

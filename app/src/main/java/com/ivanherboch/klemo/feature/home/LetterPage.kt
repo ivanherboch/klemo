@@ -23,8 +23,7 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.FittedLetter
 import com.ivanherboch.klemo.ui.KlemoRadius
-import com.ivanherboch.klemo.ui.KlemoSkyBorder
-import com.ivanherboch.klemo.ui.KlemoSkyInk
+import com.ivanherboch.klemo.ui.KlemoVowelInk
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
@@ -48,7 +47,7 @@ internal fun LetterPage(
     val c = LocalKlemo.current
     val word = WordCatalog.byId[entry.exampleWordId]
     val letter: @Composable (Modifier) -> Unit = { m ->
-        FittedLetter(entry.letter, style, m, color = if (entry.isVowel) KlemoSkyInk else c.text)
+        FittedLetter(entry.letter, style, m, color = if (entry.isVowel) KlemoVowelInk else c.text)
     }
     val photo: @Composable (Modifier) -> Unit = { m ->
         word?.let { PICTURE_RES[it.pictureKey] }?.let { Picture(it, m) }
@@ -56,12 +55,7 @@ internal fun LetterPage(
     Box(
         modifier
             .swipePages(entry.letter, onPrev, onNext)
-            .card(
-                background = c.surface,
-                borderColor = if (entry.isVowel) KlemoSkyBorder else c.outline,
-                elevation = 6.dp,
-                shape = RoundedCornerShape(adaptive(phone = KlemoRadius.Card, tablet = 30.dp)),
-            )
+            .card(shape = RoundedCornerShape(adaptive(phone = KlemoRadius.Card, tablet = 44.dp)))
             .clickable(role = Role.Button, onClick = onSpeak)
             .semantics(mergeDescendants = true) {
                 val example = word?.let { ", ${it.spokenWithArticle}" }.orEmpty()
@@ -85,9 +79,8 @@ internal fun LetterPage(
             }
         }
         SpeakerBadge(
-            size = adaptive(phone = 34.dp, tablet = 40.dp),
-            iconSize = adaptive(phone = 19.dp, tablet = 22.dp),
-            borderWidth = 2.dp,
+            size = adaptive(phone = 40.dp, tablet = 48.dp),
+            iconSize = adaptive(phone = 22.dp, tablet = 26.dp),
             modifier = Modifier.align(Alignment.TopEnd),
         )
     }

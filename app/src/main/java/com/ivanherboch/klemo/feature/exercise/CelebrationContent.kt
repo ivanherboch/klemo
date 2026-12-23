@@ -1,7 +1,6 @@
 package com.ivanherboch.klemo.feature.exercise
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +42,7 @@ import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoKeyBg
 import com.ivanherboch.klemo.ui.KlemoPillButton
+import com.ivanherboch.klemo.ui.KlemoVowelBg
 import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
@@ -109,7 +109,7 @@ private fun KlemoBanner(style: LetterStyle) {
     Row(
         Modifier
             .fillMaxWidth()
-            .card(KlemoKeyBg, LocalKlemo.current.gold)
+            .card(KlemoKeyBg)
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Bravo, tu sais lire Klémo !" },
         verticalAlignment = Alignment.CenterVertically,
@@ -119,9 +119,9 @@ private fun KlemoBanner(style: LetterStyle) {
             R.drawable.pic_klemo,
             Modifier
                 .size(adaptive(phone = 68.dp, compact = 54.dp, tablet = 84.dp))
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(Color.White)
-                .padding(4.dp),
+                .padding(6.dp),
         )
         SyllableWordDisplay(
             word = word,
@@ -133,7 +133,7 @@ private fun KlemoBanner(style: LetterStyle) {
     }
 }
 
-/** Sons travaillés pendant la séance ; ceux qui sont maîtrisés brillent en or. */
+/** Sons travaillés pendant la séance ; ceux qui sont maîtrisés sont dorés. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlaySound: (String) -> Unit) {
@@ -143,7 +143,7 @@ private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlaySo
     Column(
         Modifier
             .fillMaxWidth()
-            .card(Color.White, c.gold)
+            .card()
             .padding(adaptive(phone = 18.dp, compact = 12.dp, tablet = 24.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp)),
@@ -151,8 +151,12 @@ private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlaySo
         Icon(
             Icons.Rounded.VpnKey,
             contentDescription = null,
-            tint = c.gold,
-            modifier = Modifier.size(adaptive(phone = 44.dp, compact = 34.dp, tablet = 52.dp)),
+            tint = c.text,
+            modifier = Modifier
+                .size(adaptive(phone = 56.dp, compact = 42.dp, tablet = 68.dp))
+                .clip(CircleShape)
+                .background(c.gold)
+                .padding(adaptive(phone = 12.dp, compact = 9.dp, tablet = 14.dp)),
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
@@ -182,8 +186,7 @@ private fun SoundBubble(sound: String, isNew: Boolean, mastered: Boolean, style:
             .widthIn(min = size)
             .height(size)
             .clip(CircleShape)
-            .background(if (mastered) KlemoKeyBg else c.bg)
-            .border(3.dp, if (mastered) c.gold else c.outline, CircleShape)
+            .background(if (mastered) c.gold else KlemoVowelBg)
             .clickable(role = Role.Button) {
                 fb?.key()
                 onClick()
@@ -202,7 +205,6 @@ private fun SoundBubble(sound: String, isNew: Boolean, mastered: Boolean, style:
                 sound.length == 2 -> adaptive(phone = 22.sp, tablet = 28.sp)
                 else -> adaptive(phone = 26.sp, tablet = 32.sp)
             },
-            color = if (mastered) c.goldText else c.text,
         )
     }
 }
@@ -215,7 +217,7 @@ private fun EndButtons(onHome: () -> Unit, onReplay: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 20.dp)),
     ) {
         KlemoPillButton(
-            colors = KlemoBlue,
+            color = KlemoBlue,
             onClick = onHome,
             modifier = Modifier.weight(1f),
             height = height,
@@ -224,7 +226,7 @@ private fun EndButtons(onHome: () -> Unit, onReplay: () -> Unit) {
             contentDescription = "Retour au grand menu",
         )
         KlemoPillButton(
-            colors = KlemoGreen,
+            color = KlemoGreen,
             onClick = onReplay,
             modifier = Modifier.weight(1f),
             height = height,

@@ -65,7 +65,7 @@ internal fun ParentCard(title: String, content: @Composable ColumnScope.() -> Un
     Column(
         Modifier
             .fillMaxWidth()
-            .card(c.surface, c.outline, borderWidth = 3.dp, elevation = 3.dp)
+            .card(c.surface)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -113,7 +113,7 @@ private fun ProfileRow(profile: ChildProfile, active: Boolean, onSelect: () -> U
             .fillMaxWidth()
             .clip(shape)
             .background(if (active) c.blueRole.fill.copy(alpha = 0.12f) else c.surfaceSubtle)
-            .border(if (active) 2.dp else 1.dp, if (active) c.blue else c.outline, shape)
+            .then(if (active) Modifier.border(2.5.dp, c.blue, shape) else Modifier)
             .clickable(role = Role.Button, onClick = onSelect)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -263,7 +263,7 @@ internal fun AboutCard() {
         Caption("Confidentialité : aucune publicité, aucun compte, aucun suivi, aucun microphone. Toutes les données restent sur cet appareil.")
         Caption(
             "Licences :\n" +
-                "• Fredoka & Playwrite France Moderne (SIL OFL 1.1)\n" +
+                "• Outfit & Playwrite France Moderne (SIL OFL 1.1)\n" +
                 "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
                 "• Voix provisoires : Piper SIWIS (CC BY 4.0)\n" +
                 "• Icônes Material (Apache 2.0)",

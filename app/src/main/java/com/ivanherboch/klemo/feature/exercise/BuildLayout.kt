@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -53,9 +56,6 @@ import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
-import com.ivanherboch.klemo.ui.KlemoEmptySlot
-import com.ivanherboch.klemo.ui.KlemoNextSlot
-import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPeachBg
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoSuccessInk
@@ -71,9 +71,10 @@ import com.ivanherboch.klemo.ui.SpeakerBadge
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.dashedSlot
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberFlash
-import com.ivanherboch.klemo.ui.toyEdge
+import com.ivanherboch.klemo.ui.squish
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -180,7 +181,7 @@ private fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit) {
     Box(
         Modifier
             .size(adaptive(phone = if (LocalIsTwoPane.current) 208.dp else 184.dp, compact = 156.dp, tablet = 256.dp))
-            .card(Color.White, c.outline)
+            .card()
             .clickable(role = Role.Button) {
                 fb?.key()
                 onListen()
@@ -191,10 +192,8 @@ private fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit) {
     ) {
         Picture(picture, Modifier.fillMaxSize(0.90f))
         SpeakerBadge(
-            size = adaptive(phone = 30.dp, tablet = 36.dp),
-            iconSize = adaptive(phone = 18.dp, tablet = 20.dp),
-            borderWidth = 1.5.dp,
-            tint = c.blueText,
+            size = adaptive(phone = 36.dp, tablet = 44.dp),
+            iconSize = adaptive(phone = 20.dp, tablet = 24.dp),
             modifier = Modifier.align(Alignment.TopEnd),
         )
     }
@@ -263,18 +262,24 @@ private fun AssemblySlot(
 ) {
     val c = LocalKlemo.current
     val shape = tileShape()
-    val (background, border) = when {
-        solved -> KlemoSuccessBg to c.green
-        tile != null && showingWrong -> KlemoPeachBg to c.select
-        tile != null -> Color.White to c.blue
-        isNext -> KlemoNextSlot to c.select
-        else -> KlemoEmptySlot to c.outline
+    val background = when {
+        solved -> KlemoSuccessBg
+        tile != null && showingWrong -> KlemoPeachBg
+        tile != null -> Color.White
+        else -> Color.White.copy(alpha = 0.4f)
     }
     Box(
         modifier
             .clip(shape)
             .background(background)
-            .border(3.5.dp, border, shape)
+            .then(
+                when {
+                    solved -> Modifier.border(5.dp, c.green, shape)
+                    tile != null && showingWrong -> Modifier.border(5.dp, c.select, shape)
+                    tile != null -> Modifier
+                    else -> Modifier.dashedSlot(if (isNext) c.select else c.outlineStrong.copy(alpha = 0.55f), tileCorner())
+                },
+            )
             .clickable(enabled = tile != null && !solved && !showingWrong, role = Role.Button, onClick = onRemove)
             .padding(horizontal = 8.dp)
             .semantics {
@@ -320,7 +325,7 @@ private fun BuiltWordCard(word: WordEntry, style: LetterStyle, key: Any, onPlayS
     Row(
         Modifier
             .fillMaxWidth()
-            .card(KlemoSuccessBg, LocalKlemo.current.green, elevation = 4.dp)
+            .card(KlemoSuccessBg, ring = LocalKlemo.current.green)
             .padding(horizontal = 16.dp, vertical = adaptive(phone = 14.dp, compact = 10.dp, tablet = 14.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -394,7 +399,7 @@ private fun DraggableTile(
     val shape = tileShape()
     val height = adaptive(phone = 74.dp, compact = 64.dp, tablet = 88.dp)
     val minWidth = if (wholeWord) adaptive(phone = 88.dp, tablet = 112.dp) else adaptive(phone = 76.dp, tablet = 94.dp)
-    val depth = if (enabled) 5.dp else 0.dp
+    val source = remember { MutableInteractionSource() }
     var drag by remember(key, tile) { mutableStateOf(Offset.Zero) }
     val send: () -> Unit = {
         fb?.key()
@@ -407,16 +412,13 @@ private fun DraggableTile(
             .height(height)
             .alpha(alpha),
     ) {
-        if (enabled) {
-            Box(Modifier.matchParentSize().toyEdge(depth, shape, KlemoOrange.first, elevation = 3.dp))
-        }
         Box(
             Modifier
-                .height(height - depth)
+                .height(height)
                 .widthIn(min = minWidth)
+                .squish(source, enabled)
                 .clip(shape)
                 .background(Color.White)
-                .border(3.5.dp, if (enabled) c.select else c.outline, shape)
                 .pointerInput(key, tile, enabled) {
                     if (!enabled) return@pointerInput
                     detectDragGestures(
@@ -431,7 +433,7 @@ private fun DraggableTile(
                         },
                     )
                 }
-                .clickable(enabled = enabled, role = Role.Button, onClick = send)
+                .clickable(source, ripple(color = c.blue), enabled = enabled, role = Role.Button, onClick = send)
                 .padding(horizontal = adaptive(phone = 14.dp, tablet = 18.dp))
                 .semantics { contentDescription = "Tuile $tile" },
             contentAlignment = Alignment.Center,
@@ -442,7 +444,10 @@ private fun DraggableTile(
 }
 
 @Composable
-private fun tileShape(): Shape = RoundedCornerShape(adaptive(phone = 20.dp, tablet = 24.dp))
+private fun tileCorner(): Dp = adaptive(phone = 24.dp, tablet = 30.dp)
+
+@Composable
+private fun tileShape(): Shape = RoundedCornerShape(tileCorner())
 
 /** Taille d'écriture d'une tuile : une syllabe de mot longue est plus petite, pour tenir sur une ligne. */
 @Composable

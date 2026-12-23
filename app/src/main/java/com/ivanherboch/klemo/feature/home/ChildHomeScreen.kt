@@ -27,6 +27,7 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.rememberIdle
@@ -37,9 +38,9 @@ internal const val HOME_HINT_MS = 9_000L
 /**
  * Écran principal de la zone enfant :
  * - Aucun texte d'interface (seuls « Klémo », les prénoms et le contenu d'apprentissage apparaissent).
- * - Décor ensoleillé illustré (ciel pastel, nuages doux, soleil chaleureux, collines vert printemps).
- * - Léo le renardeau libre en héros avec son grand bouton vert 3D « Jouer ».
- * - 4 énormes cartes-jouets 3D illustrées (Lettres, Syllabes, Mots, Maison), sans défilement.
+ * - Fond uni très clair : seuls Léo, le bouton vert et les quatre cartes attirent l'œil.
+ * - Léo le renardeau et son grand bouton vert « Jouer ».
+ * - 4 énormes cartes de couleur (Lettres, Syllabes, Mots, Maison), sans défilement ; chaque couleur suit l'enfant dans l'univers.
  * - Cadenas discret des parents : appui long puis question écrite. Un appui court ne fait que répondre
  *   « C'est pour les grands ! » et affiche brièvement le mode d'emploi, à l'écrit, pour l'adulte.
  * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
@@ -65,6 +66,7 @@ fun ChildHomeScreen(
     if (state.space != ChildSpace.MENU) BackHandler(onBack = onBackToMenu)
 
     ChildScreen(
+        background = if (state.space == ChildSpace.HOUSE) World.HOUSE.page else World.HOME.page,
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
         modifier = Modifier.onAnyTouch { touches++ },
     ) {
@@ -116,7 +118,7 @@ private fun rememberPlayHint(touches: Int, state: ChildHomeState, onIdleReminder
     return handShown
 }
 
-/** Léo et son bouton vert, puis les quatre cartes-jouets : côte à côte en paysage, l'un sous l'autre en portrait. */
+/** Léo et son bouton vert, puis les quatre cartes de couleur : côte à côte en paysage, l'un sous l'autre en portrait. */
 @Composable
 private fun MenuSpace(
     state: ChildHomeState,

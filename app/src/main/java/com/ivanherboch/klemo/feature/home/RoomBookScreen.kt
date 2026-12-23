@@ -4,10 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,9 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,13 +44,11 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
+import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoKeyBg
 import com.ivanherboch.klemo.ui.KlemoKeyInk
-import com.ivanherboch.klemo.ui.KlemoOrange
-import com.ivanherboch.klemo.ui.KlemoPeachBg
-import com.ivanherboch.klemo.ui.KlemoPeachBorder
 import com.ivanherboch.klemo.ui.KlemoRadius
-import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.KlemoSpeakBg
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
@@ -64,17 +56,14 @@ import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.RoomColors
 import com.ivanherboch.klemo.ui.SpeakerBadge
-import com.ivanherboch.klemo.ui.SyllableKeyEvenBorder
-import com.ivanherboch.klemo.ui.SyllableKeyOddBorder
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
+import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.ui.icons.VpnKey
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
-import com.ivanherboch.klemo.ui.rememberSink
 import com.ivanherboch.klemo.ui.rememberSyllableSpotlight
-import com.ivanherboch.klemo.ui.toyEdge
 import com.ivanherboch.klemo.voice.speak
 import kotlinx.coroutines.launch
 
@@ -82,10 +71,10 @@ private const val TAPPED_SYLLABLE_MS = 750L
 private const val WAVE_DELAY_MS = 420L
 
 /**
- * Imagier parlant d'une pièce : une seule carte à la fois (zéro défilement),
- * monde ensoleillé de Léo, touches-syllabes 3D parlantes clairement séparées de la photo,
- * onde silencieuse d'invitation, bouton ludique « lire syllabe par syllabe puis le mot entier »,
- * glisser gauche/droite ou flèches pour tourner les pages, badge clé dorée sur les mots déchiffrables.
+ * Imagier parlant d'une pièce : une seule carte à la fois (zéro défilement), sur le fond coloré de la pièce,
+ * touches-syllabes parlantes clairement séparées de la photo, onde silencieuse d'invitation,
+ * bouton « lire syllabe par syllabe puis le mot entier », glisser gauche/droite ou flèches pour tourner les pages,
+ * badge clé dorée sur les mots déchiffrables.
  */
 @Composable
 fun RoomBookScreen(
@@ -104,6 +93,7 @@ fun RoomBookScreen(
     val roomColors = ROOM_COLORS.getValue(theme)
 
     ChildScreen(
+        background = roomColors.page,
         gap = adaptive(phone = 12.dp, tablet = 16.dp),
         verticalPadding = adaptive(phone = 10.dp, tablet = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -114,7 +104,7 @@ fun RoomBookScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            ChildBackButton(onClick = onBack, contentDescription = "Retour à la maison")
+            ChildBackButton(onClick = onBack, contentDescription = "Retour à l'imagier")
             RoomProgress(state.roomIndex, state.roomWords.size, roomColors)
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
         }
@@ -122,7 +112,6 @@ fun RoomBookScreen(
             WordPage(
                 word = word,
                 style = state.letterStyle,
-                borderColor = roomColors.border,
                 readingSyllableIndex = state.readingSyllableIndex,
                 onPrev = onPrev,
                 onNext = onNext,
@@ -142,18 +131,17 @@ private fun RoomProgress(index: Int, count: Int, colors: RoomColors) {
     Row(
         Modifier
             .clip(PillShape)
-            .background(LocalKlemo.current.surface.copy(alpha = 0.94f))
-            .border(3.dp, colors.border, PillShape)
-            .padding(horizontal = adaptive(phone = 14.dp, tablet = 20.dp), vertical = adaptive(phone = 10.dp, tablet = 12.dp))
+            .background(LocalKlemo.current.surface)
+            .padding(adaptive(phone = 6.dp, tablet = 7.dp))
             .semantics(mergeDescendants = true) { contentDescription = "Mot ${index + 1} sur $count" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChildProgressBar(
             progress = (index + 1).toFloat() / count.coerceAtLeast(1),
-            fillColor = colors.border,
-            trackColor = colors.bg,
-            modifier = Modifier.width(adaptive(phone = 120.dp, tablet = 240.dp)),
-            height = adaptive(phone = 10.dp, tablet = 12.dp),
+            fillColor = colors.accent,
+            trackColor = LocalKlemo.current.surface,
+            modifier = Modifier.width(adaptive(phone = 140.dp, tablet = 260.dp)),
+            height = adaptive(phone = 12.dp, tablet = 14.dp),
         )
     }
 }
@@ -192,7 +180,6 @@ private fun ChildProgressBar(
 private fun WordPage(
     word: WordEntry,
     style: LetterStyle,
-    borderColor: Color,
     readingSyllableIndex: Int?,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -219,12 +206,7 @@ private fun WordPage(
             scaleX = bounce.value
             scaleY = bounce.value
         }
-        .card(
-            background = LocalKlemo.current.surface,
-            borderColor = borderColor,
-            elevation = 6.dp,
-            shape = RoundedCornerShape(adaptive(phone = KlemoRadius.Card, tablet = 30.dp)),
-        )
+        .card(shape = RoundedCornerShape(adaptive(phone = KlemoRadius.Card, tablet = 44.dp)))
     val photo: @Composable (Modifier) -> Unit = { m ->
         PhotoZone(
             word = word,
@@ -310,10 +292,9 @@ private fun PhotoZone(word: WordEntry, onClick: () -> Unit, modifier: Modifier) 
     ) {
         PICTURE_RES[word.pictureKey]?.let { Picture(it, Modifier.fillMaxSize(0.90f)) }
         SpeakerBadge(
-            size = adaptive(phone = 34.dp, tablet = 40.dp),
-            iconSize = adaptive(phone = 19.dp, tablet = 22.dp),
-            borderWidth = 2.dp,
-            modifier = Modifier.align(Alignment.TopEnd).padding(adaptive(phone = 8.dp, tablet = 12.dp)),
+            size = adaptive(phone = 40.dp, tablet = 48.dp),
+            iconSize = adaptive(phone = 22.dp, tablet = 26.dp),
+            modifier = Modifier.align(Alignment.TopEnd),
         )
     }
 }
@@ -323,9 +304,9 @@ private fun PhotoZone(word: WordEntry, onClick: () -> Unit, modifier: Modifier) 
 private fun KeyBadge(modifier: Modifier) {
     Box(
         modifier
-            .padding(adaptive(phone = 14.dp, tablet = 20.dp))
-            .size(adaptive(phone = 38.dp, tablet = 46.dp))
-            .card(KlemoKeyBg, LocalKlemo.current.gold, borderWidth = 2.dp, elevation = 2.dp, shape = CircleShape)
+            .padding(adaptive(phone = 16.dp, tablet = 26.dp))
+            .size(adaptive(phone = 40.dp, tablet = 48.dp))
+            .card(KlemoKeyBg, shape = CircleShape)
             .semantics { contentDescription = "Mot déchiffrable avec tes clés" },
         contentAlignment = Alignment.Center,
     ) {
@@ -333,46 +314,34 @@ private fun KeyBadge(modifier: Modifier) {
     }
 }
 
-/** Bouton ludique sans texte déclenchant la lecture syllabe par syllabe puis du mot entier. */
+/** Bouton sans texte : un haut-parleur et une gommette par syllabe ; lit syllabe par syllabe, puis le mot entier. */
 @Composable
 private fun ReadBySyllablesButton(syllableCount: Int, onClick: () -> Unit) {
-    val fb = LocalFeedback.current
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val depth = 4.dp
-    val sink = rememberSink(pressed, depth)
-    val height = adaptive(phone = 64.dp, tablet = 72.dp)
-    Box(Modifier.height(height)) {
-        Box(Modifier.matchParentSize().toyEdge(depth, PillShape, KlemoOrange.first, elevation = 2.dp))
+    ToyKey(
+        contentDescription = "Écouter syllabe par syllabe puis le mot entier",
+        onClick = onClick,
+        color = KlemoSpeakBg,
+        shape = PillShape,
+        modifier = Modifier.height(adaptive(phone = 64.dp, tablet = 74.dp)),
+    ) {
         Row(
-            Modifier
-                .height(height - depth)
-                .offset(y = sink)
-                .clip(PillShape)
-                .background(KlemoPeachBg)
-                .border(2.5.dp, KlemoPeachBorder, PillShape)
-                .clickable(interactionSource = source, indication = ripple(color = KlemoPeachBorder), role = Role.Button) {
-                    fb?.key()
-                    onClick()
-                }
-                .padding(horizontal = adaptive(phone = 24.dp, tablet = 28.dp))
-                .semantics(mergeDescendants = true) { contentDescription = "Écouter syllabe par syllabe puis le mot entier" },
+            Modifier.padding(horizontal = adaptive(phone = 24.dp, tablet = 30.dp)),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 8.dp, tablet = 10.dp)),
+            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 14.dp)),
         ) {
             Icon(
                 Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = null,
-                tint = KlemoOrange.first,
+                tint = KlemoBlue,
                 modifier = Modifier.size(adaptive(phone = 32.dp, tablet = 36.dp)),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 repeat(syllableCount.coerceIn(2, 4)) { index ->
                     Box(
                         Modifier
-                            .size(width = adaptive(phone = 22.dp, tablet = 26.dp), height = adaptive(phone = 14.dp, tablet = 16.dp))
-                            .clip(PillShape)
-                            .background(if (index % 2 == 0) SyllableKeyEvenBorder else SyllableKeyOddBorder),
+                            .size(adaptive(phone = 16.dp, tablet = 20.dp))
+                            .clip(CircleShape)
+                            .background(if (index % 2 == 0) LocalKlemo.current.text else KlemoBlue),
                     )
                 }
             }
