@@ -1,8 +1,11 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import kotlinx.coroutines.Dispatchers
@@ -184,5 +187,91 @@ class PetitsGestesViewModelTest {
         advanceUntilIdle()
         assertEquals("Un seul bonjour par ouverture", 1, spoken().count { "Bonjour" in it })
         assertTrue(spoken().single().let { "Lina" in it && "bouton vert" in it })
+    }
+
+    private fun TestScope.home(): ChildHomeViewModel {
+        val vm = ChildHomeViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice)
+        backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+        return vm
+    }
+
+    /** Ce que Léo dit pendant [action], une fois qu'il a fini de parler. */
+    private fun TestScope.said(action: () -> Unit): List<String> {
+        val before = voice.plays.size
+        action()
+        advanceUntilIdle()
+        return spoken().drop(before)
+    }
+
+    @Test
+    fun alphabetShowsAndSaysOneLetterAtATime() = runTest {
+        val vm = home()
+        assertEquals(listOf("Les lettres !", "a", "comme un avion"), said(vm::openAlphabet))
+        assertEquals("a", vm.state.value.alphabetLetter.letter)
+        assertEquals(listOf("bé", "comme une banane"), said(vm::nextLetter))
+        assertEquals("b", vm.state.value.alphabetLetter.letter)
+        said(vm::prevLetter)
+        assertEquals("Avant a, on retrouve z", listOf("zède", "comme un zèbre"), said(vm::prevLetter))
+        assertEquals("Après z, on retrouve a", listOf("a", "comme un avion"), said(vm::nextLetter))
+    }
+
+    @Test
+    fun tappingTheArrowQuicklySaysOnlyTheLastLetter() = runTest {
+        val vm = home()
+        said(vm::openAlphabet)
+        voice.speakingState.value = true
+        repeat(3) { vm.nextLetter() }
+        testScheduler.runCurrent()
+        val before = voice.plays.size
+        voice.speakingState.value = false
+        advanceUntilIdle()
+        assertEquals("d", vm.state.value.alphabetLetter.letter)
+        assertEquals("Les mots de b et c ne reviennent pas", listOf("comme une dent"), spoken().drop(before))
+    }
+
+    @Test
+    fun alphabetBackGoesToTheLetterThenToTheMenuAndRemembersTheLetter() = runTest {
+        val vm = home()
+        said(vm::openAlphabet)
+        assertEquals(listOf("Choisis une lettre !"), said(vm::showAllLetters))
+        assertEquals(AlphabetPage.ALL_LETTERS, vm.state.value.alphabetPage)
+        assertEquals(listOf("Choisis une lettre !"), said(vm::repeatInstruction))
+        assertEquals(listOf("aime", "comme une maison"), said { vm.showLetter(AlphabetContent.byLetter.getValue("m")) })
+        assertEquals(AlphabetPage.LETTER, vm.state.value.alphabetPage)
+
+        said(vm::traceLetter)
+        assertEquals(listOf("Bravo ! Tu as tracé la lettre aime !"), said(vm::praiseTrace))
+        said(vm::nextLetter)
+        assertEquals("Sur l'ardoise, la flèche reste sur l'ardoise", AlphabetPage.TRACING, vm.state.value.alphabetPage)
+        said(vm::backInAlphabet)
+        assertEquals(AlphabetPage.LETTER, vm.state.value.alphabetPage)
+        assertTrue(vm.state.value.openAlphabet)
+        said(vm::backInAlphabet)
+        assertFalse(vm.state.value.openAlphabet)
+
+        said(vm::openAlphabet)
+        assertEquals("L'abécédaire se rouvre où l'enfant s'était arrêté", "n", vm.state.value.alphabetLetter.letter)
+    }
+
+    @Test
+    fun repeatInTheAlphabetSaysTheLetterThenWhatToDo() = runTest {
+        val vm = home()
+        said(vm::openAlphabet)
+        val repeated = said(vm::repeatInstruction)
+        assertEquals(listOf("a", "comme un avion"), repeated.take(2))
+        assertTrue(repeated.last().let { "flèche verte" in it && "crayon orange" in it })
+        assertEquals(3, repeated.size)
+    }
+
+    @Test
+    fun exercisesCallALetterByItsNameLikeTheAlphabet() = runTest {
+        val vm = session()
+        vm.startSessionForTest(SessionMode.LETTERS, listOf(Exercise.LetterListenChoose("y1", "y", listOf("y", "a", "s"))), step = 6)
+        assertEquals(listOf("Touche la lettre", "i grec"), said(vm::repeatCurrent).take(2))
+        for (letter in AlphabetContent.letters) {
+            val grapheme = Progression.graphemeById[letter.letter] ?: continue
+            if (letter.letter != "y") assertEquals("Nom de ${letter.letter}", letter.spokenName, grapheme.spoken)
+        }
     }
 }

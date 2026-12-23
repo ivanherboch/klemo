@@ -53,9 +53,14 @@ class ParcoursTest {
 
         // L'enfant : abécédaire, maison et imagier, séance.
         tap(described("Les lettres et l'abécédaire"))
-        tap(described("Tracer la lettre"))
-        tap(described("Retour"))
-        tap(described("Retour"))
+        tap(described("Lettre suivante"))
+        await(described("Lettre b, une banane"))
+        tap(described("Toutes les lettres"))
+        tap(described("Lettre m"))
+        await(described("Lettre m, une maison"))
+        tap(described("Tracer la lettre m"))
+        tap(described("Retour à la lettre"))
+        tap(described("Retour au grand menu"))
         tap(described("maison"))
         tap(described("Le jardin des animaux"))
         tap(described("Retour"))

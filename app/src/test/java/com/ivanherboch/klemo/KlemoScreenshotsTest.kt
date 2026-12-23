@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
@@ -47,6 +48,8 @@ import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.home.AlphabetActions
+import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.parent.AppMenuSheet
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
@@ -101,6 +104,9 @@ class KlemoScreenshotsTest {
         space = ChildSpace.MENU,
         offlineFrenchAvailable = true,
     )
+
+    private fun alphabetAt(letter: String, page: AlphabetPage = AlphabetPage.LETTER) =
+        sampleChild.copy(openAlphabet = true, alphabetPage = page, alphabetLetter = AlphabetContent.byLetter.getValue(letter))
 
     private val sampleRelease = AppRelease(
         version = "0.9.0",
@@ -434,16 +440,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
     fun alphabetTabS11Land() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            AlphabetScreen(
-                state = sampleChild,
-                onBack = {},
-                onRepeat = {},
-                onSpeakLetter = {},
-                onPlayLetters = {},
-                onSpeakSyllable = { _, _ -> },
-                onSpeakWordBySyllables = {},
-                initialLetter = "b",
-            )
+            AlphabetScreen(alphabetAt("b"), AlphabetActions())
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_tab_s11_land"))
     }
@@ -452,16 +449,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w876dp-h1400dp-port-xhdpi")
     fun alphabetTabS11Port() {
         render(isTwoPane = false, compactHeight = false, isTablet = true) {
-            AlphabetScreen(
-                state = sampleChild,
-                onBack = {},
-                onRepeat = {},
-                onSpeakLetter = {},
-                onPlayLetters = {},
-                onSpeakSyllable = { _, _ -> },
-                onSpeakWordBySyllables = {},
-                initialLetter = "b",
-            )
+            AlphabetScreen(alphabetAt("b"), AlphabetActions())
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_tab_s11_port"))
     }
@@ -638,16 +626,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun alphabetPhone() {
         render {
-            AlphabetScreen(
-                state = sampleChild,
-                onBack = {},
-                onRepeat = {},
-                onSpeakLetter = {},
-                onPlayLetters = {},
-                onSpeakSyllable = { _, _ -> },
-                onSpeakWordBySyllables = {},
-                initialLetter = "b",
-            )
+            AlphabetScreen(alphabetAt("b"), AlphabetActions())
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_phone"))
     }
@@ -656,16 +635,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun alphabetTablet() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            AlphabetScreen(
-                state = sampleChild,
-                onBack = {},
-                onRepeat = {},
-                onSpeakLetter = {},
-                onPlayLetters = {},
-                onSpeakSyllable = { _, _ -> },
-                onSpeakWordBySyllables = {},
-                initialLetter = "b",
-            )
+            AlphabetScreen(alphabetAt("b"), AlphabetActions())
         }
         rule.onRoot().captureRoboImage(shotFile("alphabet_tablet"))
     }
@@ -975,11 +945,31 @@ class KlemoScreenshotsTest {
         rule.onRoot().captureRoboImage(shotFile("exercise_word_build_large_font_phone"))
     }
 
+    @Test
+    @Config(qualifiers = "w760dp-h360dp-land-xxhdpi")
+    fun alphabetLandscape() {
+        render(isTwoPane = true, compactHeight = true) { AlphabetScreen(alphabetAt("a"), AlphabetActions()) }
+        rule.onRoot().captureRoboImage(shotFile("alphabet_landscape"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun alphabetAllLettersPhone() {
+        render { AlphabetScreen(alphabetAt("b", AlphabetPage.ALL_LETTERS), AlphabetActions()) }
+        rule.onRoot().captureRoboImage(shotFile("alphabet_all_letters_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun alphabetAllLettersTabS11Land() {
+        render(isTwoPane = true, isTablet = true) { AlphabetScreen(alphabetAt("b", AlphabetPage.ALL_LETTERS), AlphabetActions()) }
+        rule.onRoot().captureRoboImage(shotFile("alphabet_all_letters_tab_s11_land"))
+    }
+
     private fun traceB(twoPane: Boolean, tablet: Boolean) {
         render(isTwoPane = twoPane, isTablet = tablet) {
-            AlphabetScreen(state = sampleChild, onBack = {}, onRepeat = {}, onSpeakLetter = {}, onPlayLetters = {}, initialLetter = "b")
+            AlphabetScreen(alphabetAt("b", AlphabetPage.TRACING), AlphabetActions())
         }
-        rule.onNodeWithContentDescription("Tracer la lettre b").performClick()
         rule.onNodeWithContentDescription("Trace la lettre b avec ton doigt, ou touche le point orange").performTouchInput {
             for (stroke in LetterStrokes.strokesFor("b", uppercase = true)) {
                 down(Offset(stroke.first().x * width, stroke.first().y * height))

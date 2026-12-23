@@ -9,15 +9,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.LetterStrokes
@@ -26,6 +32,8 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.home.AlphabetActions
+import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
@@ -215,5 +223,46 @@ class PetitsGestesEcranTest {
             up(0)
         }
         rule.runOnIdle { assertEquals(listOf("lettre"), log) }
+    }
+
+    private fun showLetterB() = show {
+        AlphabetScreen(
+            state = ChildHomeState(loaded = true, openAlphabet = true, alphabetLetter = AlphabetContent.byLetter.getValue("b")),
+            actions = AlphabetActions(
+                onSpeakLetter = { log += "écoute" },
+                onPrevLetter = { log += "précédente" },
+                onNextLetter = { log += "suivante" },
+                onShowAllLetters = { log += "toutes" },
+                onTrace = { log += "crayon" },
+            ),
+        )
+    }
+
+    @Test
+    fun alphabetCardSpeaksWhereverItIsTouched() {
+        showLetterB()
+        val card = node("Lettre b, une banane. Touche pour écouter.")
+        for (spot in listOf(0.1f to 0.1f, 0.5f to 0.2f, 0.5f to 0.7f, 0.9f to 0.95f)) {
+            card.performTouchInput { click(Offset(width * spot.first, height * spot.second)) }
+        }
+        rule.runOnIdle { assertEquals(List(4) { "écoute" }, log) }
+    }
+
+    @Test
+    fun alphabetPageTurnsWithTheFingerOrTheArrows() {
+        showLetterB()
+        val card = node("Lettre b, une banane. Touche pour écouter.")
+        card.performTouchInput { swipeLeft() }
+        card.performTouchInput { swipeRight() }
+        node("Lettre suivante").performClick()
+        node("Lettre précédente").performClick()
+        rule.runOnIdle { assertEquals(listOf("suivante", "précédente", "suivante", "précédente"), log) }
+    }
+
+    /** L'abécédaire avait plus de trente touches : une lettre, sa photo et six boutons suffisent. */
+    @Test
+    fun alphabetShowsOnlyAFewThingsToTouch() {
+        showLetterB()
+        rule.onAllNodes(hasClickAction()).assertCountEquals(7)
     }
 }

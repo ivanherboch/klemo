@@ -1,3 +1,20 @@
+## Klémo 0.11.0 — Un abécédaire tout simple et une voix corrigée
+
+L'abécédaire montrait plus de trente choses à toucher à la fois. Il montre maintenant **une seule lettre**, en très grand, avec sa photo.
+
+- **Abécédaire** :
+  - On touche la carte n'importe où : Léo dit « bé, comme une banane ».
+  - La grande flèche verte ou un doigt qui glisse passe à la lettre suivante, comme dans l'imagier. Le crayon orange ouvre l'ardoise.
+  - Il s'ouvre en disant tout de suite la lettre, et reprend là où l'enfant s'était arrêté tant que l'application reste ouverte.
+  - La touche « abc » mène aux 26 lettres, plus grandes, et au jeu des lettres (bouton vert).
+  - Retirés de cet écran : la deuxième écriture de la lettre (« B b ») et les syllabes du mot. Les syllabes restent dans l'imagier, et le repère vert de `b`, `d`, `p`, `q` sur l'ardoise.
+- **Voix**, d'après une écoute complète sur Galaxy S24+ :
+  - `chaise`, `fraise`, `chemise`, `rose` et `tante` : la dernière consonne était avalée, Léo l'appuie maintenant (« chai-ze »).
+  - `R`, `S` et le mot `os` sont dits comme validé à l'écoute.
+  - `Y` s'appelle « i grec » aussi dans les exercices « Touche la lettre » et « Trace la lettre ».
+- **Banc d'écoute** : il fait entendre exactement les textes de l'application, et le bilan indique la vraie version.
+- **Vérifications** : **134 tests sur 134 réussis**. Les 26 lettres ont été contrôlées dans les 3 écritures sur 4 tailles d'écran. Les nouvelles prononciations restent à confirmer à l'oreille sur un téléphone.
+
 ## Klémo 0.10.1 — Un code plus simple, la même application
 
 Cette version ne change rien à l'écran : tout le code a été réorganisé pour rendre les prochaines évolutions plus rapides et plus sûres.
