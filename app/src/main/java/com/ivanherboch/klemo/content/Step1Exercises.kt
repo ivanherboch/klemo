@@ -163,14 +163,30 @@ object Step1Content {
 
     val syllableByWritten: Map<String, SyllableOption> = syllables.associateBy { it.written }
 
-    /** Mots de l'étape 1 dotés en priorité d'une vraie photo studio Montessori. */
-    private val photoPriorityIds: List<String> = listOf(
-        "lama", "morse", "mur", "sol", "salami", "os", "or",
-        "ami", "iris", "ile", "mare", "rue", "rame",
+    /**
+     * Syllabes inverses (VC) de l'étape 1 (attendu Éduscol CP période 1 : combiner CV et VC tôt
+     * pour éviter la lecture inversée `or` → `ro` ou `il` → `li`). Séparées de [syllables] afin de
+     * préserver les 20 syllabes CV de référence du `VoiceCatalog`.
+     */
+    val vcSyllables: List<SyllableOption> = listOf(
+        SyllableOption("al", "alle", "a", "l"),
+        SyllableOption("il", "il", "i", "l"),
+        SyllableOption("ol", "olle", "o", "l"),
+        SyllableOption("ar", "are", "a", "r"),
+        SyllableOption("or", "or", "o", "r"),
+        SyllableOption("ir", "ire", "i", "r"),
+        SyllableOption("ur", "ure", "u", "r"),
+        SyllableOption("os", "osse", "o", "s"),
+    )
+
+    /** Ordre pédagogique progressif des 13 mots de l'étape 1 (CV simples 2 syllabes → fermées → 3 syllabes). */
+    private val orderedStep1WordIds: List<String> = listOf(
+        "ami", "lama", "ile", "mare", "rame", "rue", "or", "os", "mur", "sol",
+        "iris", "morse", "salami",
     )
 
     val decodableWords: List<WordEntry> =
-        photoPriorityIds.mapNotNull { WordCatalog.byId[it] }
+        orderedStep1WordIds.mapNotNull { WordCatalog.byId[it] }
             .filter { WordCatalog.isDecodableAt(it, 1) }
 
     val multiSyllableWords: List<WordEntry> =

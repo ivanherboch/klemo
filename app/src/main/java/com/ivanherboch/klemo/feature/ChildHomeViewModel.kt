@@ -293,6 +293,30 @@ class ChildHomeViewModel(
         }
     }
 
+    /** Prononce une syllabe isolée d'un mot dans l'abécédaire ou l'imagier en respectant le contexte phonétique. */
+    fun speakWordSyllable(word: WordEntry, syllable: String) {
+        speechJob?.cancel()
+        val lower = syllable.lowercase()
+        when (val audio = com.ivanherboch.klemo.content.StepContent.audioForWordTile(word.id, syllable)) {
+            is com.ivanherboch.klemo.content.TileAudio.Clip -> {
+                val clipKey = Progression.graphemeById[audio.graphemeId]?.soundId ?: return
+                voice.play(
+                    VoiceItem(
+                        id = "syl_clip_${word.id}_$lower",
+                        category = VoiceCategory.SOUND,
+                        written = syllable,
+                        spoken = syllable,
+                        clipKey = clipKey,
+                    ),
+                    mode = PlaybackMode.CLIP_ONLY,
+                )
+            }
+            is com.ivanherboch.klemo.content.TileAudio.Tts -> {
+                voice.speakInstruction(audio.spoken, "syl_${word.id}_$lower")
+            }
+        }
+    }
+
     fun selectProfile(profileId: Long) {
         viewModelScope.launch {
             settingsRepo.setActiveProfileId(profileId)

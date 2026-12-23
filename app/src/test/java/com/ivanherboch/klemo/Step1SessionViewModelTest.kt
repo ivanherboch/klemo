@@ -327,4 +327,70 @@ class Step1SessionViewModelTest {
         assertEquals(1, vm.state.value.session!!.index)
         collectJob.cancel()
     }
+
+    @Test
+    fun oddOneOutPromptNamesTargetSoundExplicitly() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        val ex = Exercise.WordOddOneOut("odd_l", "l", "pomme", listOf("lapin", "lit", "pomme", "lama"))
+        vm.startSessionForTest(SessionMode.WORDS, listOf(ex), step = 1)
+        vm.repeatCurrent()
+        advanceUntilIdle()
+
+        val hasSonLClip = voice.plays.any { (item, mode) -> mode == PlaybackMode.CLIP_ONLY && item.clipKey == "son_l" }
+        val namesCriterion = voice.plays.any { (item, _) -> item.spoken.contains("commencent par", ignoreCase = true) }
+        assertTrue("La consigne de l'intrus doit jouer le son pur son_l", hasSonLClip)
+        assertTrue("La consigne de l'intrus doit expliciter le critère phonologique", namesCriterion)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun wordMatchFirstMistakeScaffoldsFirstSyllableOnly() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        val ex = Exercise.WordMatchPicture("wm_lama", "lama", listOf("lama", "ami", "ile"))
+        vm.startSessionForTest(SessionMode.WORDS, listOf(ex), step = 1)
+        vm.onChoiceSelected("ami")
+        advanceUntilIdle()
+
+        val spoken = voice.plays.map { it.first.spoken }
+        assertTrue("Doit donner la première syllabe 'la' : $spoken", spoken.any { it.equals("la", ignoreCase = true) })
+        assertTrue("Ne doit pas révéler le mot entier 'lama' : $spoken", spoken.none { it.contains("lama", ignoreCase = true) })
+        collectJob.cancel()
+    }
+
+    @Test
+    fun playWordSyllableAndGraphemeWithExampleWork() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        val settings = S1FakeSettings()
+        val voice = S1RecordingVoice()
+        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+
+        vm.playWordSyllable("maison", "son")
+        advanceUntilIdle()
+        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
+        assertEquals("zon", voice.plays.last().first.spoken)
+
+        voice.plays.clear()
+        vm.playGraphemeWithExample("y:j")
+        advanceUntilIdle()
+        assertTrue(voice.plays.any { (item, mode) -> mode == PlaybackMode.CLIP_ONLY && item.clipKey == "son_ill" })
+        assertTrue(voice.plays.any { (item, _) -> item.spoken.contains("kayak", ignoreCase = true) })
+        collectJob.cancel()
+    }
 }

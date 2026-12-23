@@ -53,9 +53,10 @@ import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
-import com.ivanherboch.klemo.ui.KlemoBlue
+import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoRadius
@@ -65,15 +66,18 @@ import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.SunnyMeadowBackdrop
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.fontForStyle
 import com.ivanherboch.klemo.ui.formatForStyle
-import com.ivanherboch.klemo.ui.icons.VolumeUp
+import kotlinx.coroutines.delay
 
 /**
  * Abécédaire parlant et tactile complet (26 lettres A–Z, zéro texte d'interface, zéro défilement) :
- * - Mode grille : toutes les 26 lettres visibles d'un coup d'œil + carte mot-repère photo Montessori.
- * - Mode tracé : ardoise plein écran `LetterTracingCanvas` avec repère anti-miroir sur `b, d, p, q`.
+ * - Monde ensoleillé de Léo cohérent avec l'accueil.
+ * - Mode grille : 26 lettres avec distinction visuelle voyelles/consonnes + carte mot-repère photo Montessori
+ *   montrant la correspondance majuscule ↔ script et permettant d'écouter chaque syllabe au toucher.
+ * - Mode tracé : ardoise plein écran `LetterTracingCanvas` avec repère anti-miroir sur `b, d, p, q` en script/cursive.
  */
 @Composable
 fun AlphabetScreen(
@@ -82,6 +86,7 @@ fun AlphabetScreen(
     onRepeat: () -> Unit,
     onSpeakLetter: (AlphabetLetter) -> Unit,
     onPlayLetters: (() -> Unit)? = null,
+    onSpeakSyllable: ((WordEntry, String) -> Unit)? = null,
     initialLetter: String = "a",
 ) {
     val c = LocalKlemo.current
@@ -104,163 +109,161 @@ fun AlphabetScreen(
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(c.bg)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
-    ) {
-        // Barre haute : retour discret · bouton vert Jouer (ou pilule « a · b · c ») · Réécouter (64 dp)
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+    Box(Modifier.fillMaxSize()) {
+        SunnyMeadowBackdrop(Modifier.fillMaxSize())
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         ) {
-            ChildBackButton(
-                onClick = {
-                    if (tracingMode) {
-                        tracingMode = false
-                        traceCompleted = false
-                    } else {
-                        onBack()
-                    }
-                },
-                contentDescription = if (tracingMode) "Retour à l'abécédaire" else "Retour au grand menu",
-            )
-            if (!tracingMode && onPlayLetters != null) {
-                KlemoPillButton(
-                    label = "",
-                    colors = KlemoGreen,
-                    onClick = onPlayLetters,
-                    modifier = Modifier.width(124.dp),
-                    height = 56.dp,
-                    icon = Icons.Rounded.PlayArrow,
-                    iconSize = 34.dp,
-                    contentDescription = "Jouer avec les lettres et leurs sons",
-                )
-            } else {
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(c.surface)
-                        .border(3.dp, c.outline, RoundedCornerShape(50))
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = "L'abécédaire des vingt-six lettres" },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    for (ch in listOf("a", "b", "c")) {
-                        val color = when (ch) {
-                            "a" -> c.blue
-                            "b" -> c.green
-                            else -> c.goldText
+            // Barre haute : retour discret · bouton vert Jouer (ou pilule « a · b · c ») · Réécouter (64 dp)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                ChildBackButton(
+                    onClick = {
+                        if (tracingMode) {
+                            tracingMode = false
+                            traceCompleted = false
+                        } else {
+                            onBack()
                         }
-                        Text(
-                            formatForStyle(ch, state.letterStyle),
-                            fontFamily = fontForStyle(state.letterStyle),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = color,
-                        )
+                    },
+                    contentDescription = if (tracingMode) "Retour à l'abécédaire" else "Retour au grand menu",
+                )
+                if (!tracingMode && onPlayLetters != null) {
+                    KlemoPillButton(
+                        label = "",
+                        colors = KlemoGreen,
+                        onClick = onPlayLetters,
+                        modifier = Modifier.width(124.dp),
+                        height = 56.dp,
+                        icon = Icons.Rounded.PlayArrow,
+                        iconSize = 34.dp,
+                        contentDescription = "Jouer avec les lettres et leurs sons",
+                    )
+                } else {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(c.surface)
+                            .border(3.dp, c.outline, RoundedCornerShape(50))
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = "L'abécédaire des vingt-six lettres" },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        for (ch in listOf("a", "b", "c")) {
+                            val color = when (ch) {
+                                "a" -> c.blue
+                                "b" -> c.green
+                                else -> c.goldText
+                            }
+                            Text(
+                                formatForStyle(ch, state.letterStyle),
+                                fontFamily = fontForStyle(state.letterStyle),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = color,
+                            )
+                        }
                     }
                 }
+                ChildRepeatButton(
+                    mediaVolumeZero = state.mediaVolumeZero,
+                    onRepeat = {
+                        if (tracingMode) {
+                            onSpeakLetter(selectedLetter)
+                        } else {
+                            onRepeat()
+                        }
+                    },
+                )
             }
-            KlemoPillButton(
-                label = "",
-                colors = KlemoBlue,
-                onClick = {
-                    if (tracingMode) {
+
+            if (tracingMode) {
+                AlphabetTracingPane(
+                    letter = selectedLetter,
+                    style = state.letterStyle,
+                    speaking = state.speaking,
+                    completed = traceCompleted,
+                    traceKey = traceSessionKey,
+                    twoPane = twoPane,
+                    onSpeak = { onSpeakLetter(selectedLetter) },
+                    onCompleted = { traceCompleted = true },
+                    onReset = {
+                        traceCompleted = false
+                        traceSessionKey++
                         onSpeakLetter(selectedLetter)
-                    } else {
-                        onRepeat()
-                    }
-                },
-                modifier = Modifier.size(64.dp),
-                height = 64.dp,
-                icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = "Réécouter",
-            )
-        }
-
-        if (state.mediaVolumeZero) {
-            VolumeZeroStrip()
-        }
-
-        if (tracingMode) {
-            AlphabetTracingPane(
-                letter = selectedLetter,
-                style = state.letterStyle,
-                speaking = state.speaking,
-                completed = traceCompleted,
-                traceKey = traceSessionKey,
-                twoPane = twoPane,
-                onSpeak = { onSpeakLetter(selectedLetter) },
-                onCompleted = { traceCompleted = true },
-                onReset = {
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            } else {
+                val onPickLetter: (AlphabetLetter) -> Unit = { entry ->
+                    selectedLetter = entry
+                    onSpeakLetter(entry)
+                }
+                val onStartTrace: () -> Unit = {
                     traceCompleted = false
                     traceSessionKey++
+                    tracingMode = true
                     onSpeakLetter(selectedLetter)
-                },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
-        } else {
-            val onPickLetter: (AlphabetLetter) -> Unit = { entry ->
-                selectedLetter = entry
-                onSpeakLetter(entry)
-            }
-            val onStartTrace: () -> Unit = {
-                traceCompleted = false
-                traceSessionKey++
-                tracingMode = true
-                onSpeakLetter(selectedLetter)
-            }
+                }
 
-            if (twoPane) {
-                Row(
-                    Modifier.weight(1f).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                if (twoPane) {
+                    Row(
+                        Modifier.weight(1f).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SelectedLetterCard(
+                            entry = selectedLetter,
+                            style = state.letterStyle,
+                            stacked = true,
+                            onSpeak = { onSpeakLetter(selectedLetter) },
+                            onSpeakSyllable = onSpeakSyllable,
+                            onTrace = onStartTrace,
+                            modifier = Modifier.weight(0.85f).fillMaxHeight(),
+                        )
+                        AlphabetGrid(
+                            selected = selectedLetter,
+                            masteredGraphemes = state.masteredGraphemes,
+                            style = state.letterStyle,
+                            rowCounts = listOf(7, 7, 6, 6),
+                            onSelect = onPickLetter,
+                            modifier = Modifier.weight(1.35f).fillMaxHeight(),
+                        )
+                    }
+                } else {
                     SelectedLetterCard(
                         entry = selectedLetter,
                         style = state.letterStyle,
-                        stacked = true,
+                        stacked = false,
                         onSpeak = { onSpeakLetter(selectedLetter) },
+                        onSpeakSyllable = onSpeakSyllable,
                         onTrace = onStartTrace,
-                        modifier = Modifier.weight(0.85f).fillMaxHeight(),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     AlphabetGrid(
                         selected = selectedLetter,
                         masteredGraphemes = state.masteredGraphemes,
                         style = state.letterStyle,
-                        rowCounts = listOf(7, 7, 6, 6),
+                        rowCounts = listOf(5, 5, 5, 5, 3, 3),
                         onSelect = onPickLetter,
-                        modifier = Modifier.weight(1.35f).fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                 }
-            } else {
-                SelectedLetterCard(
-                    entry = selectedLetter,
-                    style = state.letterStyle,
-                    stacked = false,
-                    onSpeak = { onSpeakLetter(selectedLetter) },
-                    onTrace = onStartTrace,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AlphabetGrid(
-                    selected = selectedLetter,
-                    masteredGraphemes = state.masteredGraphemes,
-                    style = state.letterStyle,
-                    rowCounts = listOf(5, 5, 5, 5, 3, 3),
-                    onSelect = onPickLetter,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
             }
         }
     }
 }
+
+private val VOWEL_LETTERS = setOf("a", "e", "i", "o", "u", "y")
 
 @Composable
 private fun SelectedLetterCard(
@@ -268,6 +271,7 @@ private fun SelectedLetterCard(
     style: LetterStyle,
     stacked: Boolean,
     onSpeak: () -> Unit,
+    onSpeakSyllable: ((WordEntry, String) -> Unit)?,
     onTrace: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -276,14 +280,34 @@ private fun SelectedLetterCard(
     val picRes = word?.let { PICTURE_RES[it.pictureKey] }
     val stemIdx = LetterStrokes.stemStrokeIndex(entry.letter, uppercase = style == LetterStyle.UPPERCASE)
     val shape = RoundedCornerShape(KlemoRadius.Card)
+    val isVowel = entry.letter in VOWEL_LETTERS
+    var highlightedSyl by remember(entry.letter) { mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.LaunchedEffect(highlightedSyl) {
+        if (highlightedSyl != null) {
+            delay(700L)
+            highlightedSyl = null
+        }
+    }
+
+    val companionText = if (style == LetterStyle.UPPERCASE) {
+        entry.letter.lowercase()
+    } else {
+        entry.letter.uppercase()
+    }
+    val companionFont = if (style == LetterStyle.UPPERCASE) {
+        fontForStyle(LetterStyle.SCRIPT)
+    } else {
+        fontForStyle(LetterStyle.UPPERCASE)
+    }
 
     val letterBadge: @Composable () -> Unit = {
         Box(
             Modifier
-                .size(if (stacked) 112.dp else 64.dp)
+                .width(if (stacked) 132.dp else 72.dp)
+                .height(if (stacked) 112.dp else 64.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFFE0F2FE))
-                .border(3.dp, c.outline, RoundedCornerShape(20.dp)),
+                .background(if (isVowel) Color(0xFFDBEAFE) else Color(0xFFE0F2FE))
+                .border(3.dp, if (isVowel) Color(0xFF38BDF8) else c.outline, RoundedCornerShape(20.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (stemIdx != null) {
@@ -296,13 +320,26 @@ private fun SelectedLetterCard(
                         .background(Color(0xFF14B8A6)),
                 )
             }
-            Text(
-                formatForStyle(entry.letter, style),
-                fontFamily = fontForStyle(style),
-                fontSize = if (stacked) 64.sp else 40.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.text,
-            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(if (stacked) 6.dp else 3.dp),
+            ) {
+                Text(
+                    formatForStyle(entry.letter, style),
+                    fontFamily = fontForStyle(style),
+                    fontSize = if (stacked) 56.sp else 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isVowel) Color(0xFF0C4A6E) else c.text,
+                )
+                Text(
+                    companionText,
+                    fontFamily = companionFont,
+                    fontSize = if (stacked) 30.sp else 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.blueText,
+                    modifier = Modifier.padding(bottom = if (stacked) 8.dp else 4.dp),
+                )
+            }
         }
     }
 
@@ -310,8 +347,14 @@ private fun SelectedLetterCard(
         if (word != null) {
             val wordFontSize = when {
                 stacked -> 34.sp
-                style == LetterStyle.UPPERCASE -> if (word.written.length >= 7) 17.sp else 19.sp
-                else -> 22.sp
+                style == LetterStyle.UPPERCASE -> if (word.written.length >= 6) 16.sp else 19.sp
+                else -> 21.sp
+            }
+            val sylTap: ((Int, String) -> Unit)? = onSpeakSyllable?.let { cb ->
+                { idx, syl ->
+                    highlightedSyl = idx
+                    cb(word, syl)
+                }
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -335,6 +378,8 @@ private fun SelectedLetterCard(
                     fontSize = wordFontSize,
                     showArcs = true,
                     showArticle = true,
+                    highlightedSyllableIndex = highlightedSyl,
+                    onSyllableTap = sylTap,
                 )
             }
         }
@@ -344,13 +389,14 @@ private fun SelectedLetterCard(
         .shadow(5.dp, shape)
         .clip(shape)
         .background(c.surface)
-        .border(4.dp, c.outline, shape)
+        .border(4.dp, if (isVowel) Color(0xFF38BDF8) else c.outline, shape)
         .clickable(role = Role.Button, onClick = onSpeak)
         .semantics {
             val wLabel = word?.spokenWithArticle.orEmpty()
-            contentDescription = "Lettre ${entry.letter}, $wLabel. Touche pour écouter."
+            val kind = if (isVowel) "voyelle" else "lettre"
+            contentDescription = "$kind ${entry.letter}, $wLabel. Touche pour écouter."
         }
-        .padding(horizontal = if (stacked) 14.dp else 10.dp, vertical = 10.dp)
+        .padding(horizontal = if (stacked) 14.dp else 8.dp, vertical = 10.dp)
 
     if (stacked) {
         Column(
@@ -375,7 +421,7 @@ private fun SelectedLetterCard(
         Row(
             base,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             letterBadge()
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -385,10 +431,10 @@ private fun SelectedLetterCard(
                 label = "",
                 colors = KlemoGreen,
                 onClick = onTrace,
-                modifier = Modifier.size(60.dp),
-                height = 60.dp,
+                modifier = Modifier.size(58.dp),
+                height = 58.dp,
                 icon = Icons.Rounded.Edit,
-                iconSize = 30.dp,
+                iconSize = 28.dp,
                 contentDescription = "Tracer la lettre ${entry.letter}",
             )
         }
@@ -437,47 +483,70 @@ private fun AlphabetGrid(
                     for (entry in row) {
                         val isSelected = entry.letter == selected.letter
                         val isMastered = entry.letter in masteredGraphemes
+                        val isVowel = entry.letter in VOWEL_LETTERS
                         val tileShape = RoundedCornerShape(16.dp)
                         val bg = when {
                             isSelected -> Color(0xFFFFF7ED)
                             isMastered -> Color(0xFFFEF3C7)
+                            isVowel -> Color(0xFFE0F2FE)
                             else -> c.surface
                         }
                         val borderColor = when {
                             isSelected -> c.select
                             isMastered -> c.gold
+                            isVowel -> Color(0xFF7DD3FC)
                             else -> c.outline
+                        }
+                        val edgeColor = when {
+                            isSelected -> Color(0xFFC2410C)
+                            isMastered -> Color(0xFFD97706)
+                            isVowel -> Color(0xFF38BDF8)
+                            else -> Color(0xFF9CC9F0)
                         }
                         val borderWidth = if (isSelected) 4.dp else 2.5.dp
                         Box(
                             Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
-                                .shadow(if (isSelected) 4.dp else 2.dp, tileShape)
-                                .clip(tileShape)
-                                .background(bg)
-                                .border(borderWidth, borderColor, tileShape)
-                                .clickable(role = Role.Button) { onSelect(entry) }
-                                .semantics {
-                                    this.contentDescription = if (isMastered) {
-                                        "Lettre ${entry.letter}, clé gagnée"
-                                    } else {
-                                        "Lettre ${entry.letter}"
-                                    }
-                                    this.selected = isSelected
-                                },
-                            contentAlignment = Alignment.Center,
+                                .fillMaxHeight(),
                         ) {
-                            Text(
-                                formatForStyle(entry.letter, style),
-                                fontFamily = fontForStyle(style),
-                                fontSize = if (maxInRow >= 7) 26.sp else 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = when {
-                                    isMastered && !isSelected -> c.goldText
-                                    else -> c.text
-                                },
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(top = 4.dp)
+                                    .clip(tileShape)
+                                    .background(edgeColor),
                             )
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = 4.dp)
+                                    .clip(tileShape)
+                                    .background(bg)
+                                    .border(borderWidth, borderColor, tileShape)
+                                    .clickable(role = Role.Button) { onSelect(entry) }
+                                    .semantics {
+                                        val kind = if (isVowel) "Voyelle" else "Lettre"
+                                        this.contentDescription = if (isMastered) {
+                                            "$kind ${entry.letter}, clé gagnée"
+                                        } else {
+                                            "$kind ${entry.letter}"
+                                        }
+                                        this.selected = isSelected
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    formatForStyle(entry.letter, style),
+                                    fontFamily = fontForStyle(style),
+                                    fontSize = if (maxInRow >= 7) 26.sp else 28.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        isMastered && !isSelected -> c.goldText
+                                        isVowel && !isSelected -> Color(0xFF0C4A6E)
+                                        else -> c.text
+                                    },
+                                )
+                            }
                         }
                     }
                 }

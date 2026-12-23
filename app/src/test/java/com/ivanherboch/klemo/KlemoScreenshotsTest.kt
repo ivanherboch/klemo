@@ -617,4 +617,39 @@ class KlemoScreenshotsTest {
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_klemo_celebration_phone"))
     }
+
+    @Test
+    @Config(qualifiers = "w760dp-h360dp-land-xxhdpi")
+    fun exerciseWordBuildLandscape() {
+        val ex = Exercise.WordBuildSyllables(
+            id = "wb_lama_land",
+            wordId = "lama",
+            tilePool = listOf("ma", "la", "si", "ro"),
+        )
+        val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6)
+        render(isTwoPane = true, compactHeight = true) {
+            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_word_build_landscape"))
+    }
+
+    @Test
+    @Config(qualifiers = "w760dp-h360dp-land-xxhdpi")
+    fun exerciseCelebrationLandscape() {
+        val sess = ExerciseSessionState(
+            mode = SessionMode.GUIDED,
+            queue = emptyList(),
+            index = 0,
+            totalPlanned = 10,
+            completedOriginalIds = (0 until 10).map { "g_$it" }.toSet(),
+            practicedGraphemes = setOf("k", "l", "é", "m", "o"),
+            newlyMasteredGraphemes = setOf("k"),
+            celebratedKlemo = true,
+            feedback = FeedbackKind.CORRECT,
+        )
+        render(isTwoPane = true, compactHeight = true) {
+            StepExerciseScreen(sampleStepUi(3, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        rule.onRoot().captureRoboImage(shotFile("exercise_celebration_landscape"))
+    }
 }

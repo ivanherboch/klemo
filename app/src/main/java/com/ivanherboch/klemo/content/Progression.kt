@@ -71,8 +71,8 @@ object Progression {
         StepDef(
             number = 1,
             title = "Premières clés",
-            summary = "a, i, l, o, r, u, m, é, s (et e muet final)",
-            graphemeIds = listOf("a", "i", "l", "o", "r", "u", "m", "é", "s"),
+            summary = "a, l, i, m, o, r, u, é, s (et e muet final)",
+            graphemeIds = listOf("a", "l", "i", "m", "o", "r", "u", "é", "s"),
             toolWords = listOf("un", "une", "le", "la", "l'", "du", "de la", "de l'"),
         ),
         StepDef(
@@ -113,14 +113,14 @@ object Progression {
     )
 
     val graphemes: List<GraphemeDef> = listOf(
-        // Étape 1
+        // Étape 1 (a, l, i, m, o, r, u, é, s — permet LA, LI, IL, AL, AMI et LAMA dès les 4 premiers sons)
         GraphemeDef("a", "a", "son_a", 1, 1, "a", false, "ami"),
-        GraphemeDef("i", "i", "son_i", 1, 2, "i", false, "iris"),
-        GraphemeDef("l", "l", "son_l", 1, 3, "l", false, "lama"),
-        GraphemeDef("o", "o", "son_o", 1, 4, "o", false, "or"),
-        GraphemeDef("r", "r", "son_r", 1, 5, "ʁ", false, "rue"),
-        GraphemeDef("u", "u", "son_u", 1, 6, "y", false, "mur"),
-        GraphemeDef("m", "m", "son_m", 1, 7, "m", false, "mare"),
+        GraphemeDef("l", "l", "son_l", 1, 2, "l", false, "lama"),
+        GraphemeDef("i", "i", "son_i", 1, 3, "i", false, "iris"),
+        GraphemeDef("m", "m", "son_m", 1, 4, "m", false, "mare"),
+        GraphemeDef("o", "o", "son_o", 1, 5, "o", false, "or"),
+        GraphemeDef("r", "r", "son_r", 1, 6, "ʁ", false, "rue"),
+        GraphemeDef("u", "u", "son_u", 1, 7, "y", false, "mur"),
         GraphemeDef("é", "é", "son_e_aigu", 1, 8, "e", false, "vélo"),
         GraphemeDef("s", "s", "son_s", 1, 9, "s", false, "sol"),
 

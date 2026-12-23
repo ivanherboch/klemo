@@ -1,6 +1,9 @@
 package com.ivanherboch.klemo.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,16 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +41,8 @@ import com.ivanherboch.klemo.data.LetterStyle
  * - deux couleurs contrastées alternées par syllabe (`#1F3B57` et `#0369A1`),
  * - un arc courbe sous chaque syllabe (jamais la couleur seule),
  * - lettres muettes en gris (`#4A6785`) ET plus fines (`FontWeight.Normal`),
- * - respecte le style choisi (script, capitales, cursive scolaire Playwrite France).
+ * - supporte le « doigt de lecture » ([highlightedSyllableIndex]) et le toucher par syllabe ([onSyllableTap]),
+ * - respecte le style choisi (majuscules, script, cursive scolaire Playwrite France).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -46,8 +54,11 @@ fun SyllableWordDisplay(
     showArcs: Boolean = true,
     showArticle: Boolean = false,
     revealToTalkBack: Boolean = true,
+    highlightedSyllableIndex: Int? = null,
+    onSyllableTap: ((Int, String) -> Unit)? = null,
 ) {
     val c = LocalKlemo.current
+    val fb = LocalFeedback.current
     val family = fontForStyle(style)
     val effectiveSize = when {
         style == LetterStyle.CURSIVE -> fontSize * 0.78f
@@ -65,8 +76,14 @@ fun SyllableWordDisplay(
         "Mot à lire : ${word.syllables.size} syllabe${if (word.syllables.size > 1) "s" else ""}"
     }
 
+    val containerMod = if (onSyllableTap == null) {
+        modifier.clearAndSetSemantics { contentDescription = a11yDescription }
+    } else {
+        modifier.semantics { contentDescription = a11yDescription }
+    }
+
     FlowRow(
-        modifier = modifier.clearAndSetSemantics { contentDescription = a11yDescription },
+        modifier = containerMod,
         horizontalArrangement = Arrangement.Center,
         verticalArrangement = Arrangement.Bottom,
     ) {
@@ -84,6 +101,7 @@ fun SyllableWordDisplay(
         var offset = 0
         word.syllables.forEachIndexed { idx, syl ->
             val sylColor = if (idx % 2 == 0) colorA else colorB
+            val isHighlighted = highlightedSyllableIndex == idx
             val displayed = formatForStyle(syl, style)
             val startOffset = offset
             val annotated = buildAnnotatedString {
@@ -102,8 +120,27 @@ fun SyllableWordDisplay(
             }
             offset += syl.length
 
+            val pillShape = RoundedCornerShape(10.dp)
+            var sylMod = Modifier
+                .width(IntrinsicSize.Max)
+                .clip(pillShape)
+            if (isHighlighted) {
+                sylMod = sylMod
+                    .background(Color(0xFFFEF3C7))
+                    .border(1.5.dp, Color(0xFFF59E0B), pillShape)
+            }
+            if (onSyllableTap != null) {
+                val sylDesc = if (revealToTalkBack) "Syllabe $syl" else "Syllabe ${idx + 1}"
+                sylMod = sylMod
+                    .clickable(role = Role.Button) {
+                        fb?.key()
+                        onSyllableTap(idx, syl)
+                    }
+                    .clearAndSetSemantics { contentDescription = sylDesc }
+            }
+
             Column(
-                modifier = Modifier.width(IntrinsicSize.Max),
+                modifier = sylMod,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -115,7 +152,8 @@ fun SyllableWordDisplay(
                 )
                 if (showArcs) {
                     SyllableArc(
-                        color = sylColor,
+                        color = if (isHighlighted) Color(0xFFD97706) else sylColor,
+                        emphasized = isHighlighted,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 3.dp)
@@ -128,11 +166,15 @@ fun SyllableWordDisplay(
 }
 
 @Composable
-private fun SyllableArc(color: Color, modifier: Modifier = Modifier) {
+private fun SyllableArc(
+    color: Color,
+    emphasized: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        val strokePx = 3.dp.toPx()
+        val strokePx = (if (emphasized) 4.5.dp else 3.dp).toPx()
         val insetX = strokePx / 2f
         val startY = strokePx / 2f
         val apexY = h - strokePx / 2f
@@ -143,7 +185,7 @@ private fun SyllableArc(color: Color, modifier: Modifier = Modifier) {
         }
         drawPath(
             path = path,
-            color = color.copy(alpha = 0.85f),
+            color = color.copy(alpha = if (emphasized) 1f else 0.85f),
             style = Stroke(width = strokePx, cap = StrokeCap.Round),
         )
     }

@@ -202,6 +202,34 @@ class StepSessionViewModel(
         )
     }
 
+    /** Joue le son pur du graphème suivi de son mot-repère (utile pour distinguer `y`/`y:j`, `w`/`w:v`, `c:s`, `g:j`, `s:z`). */
+    fun playGraphemeWithExample(gid: String) {
+        if (gid == "h") {
+            speakSequence { sayTts("hache, la lettre muette, comme dans l'herbe") }
+            return
+        }
+        val def = Progression.graphemeById[gid] ?: return
+        val example = WordCatalog.byId[def.exampleWordId]
+        speakSequence {
+            sayClip(gid)
+            if (example != null) {
+                sayTts("comme dans ${example.spokenWithArticle}", pauseMs = 160L)
+            }
+        }
+    }
+
+    /** Prononce une syllabe précise à l'intérieur d'un mot en respectant les règles contextuelles vérifiées. */
+    fun playWordSyllable(wordId: String, syllable: String) {
+        val lower = syllable.lowercase()
+        when (val audio = StepContent.audioForWordTile(wordId, syllable)) {
+            is TileAudio.Clip -> playGraphemeSound(audio.graphemeId)
+            is TileAudio.Tts -> {
+                cancelSpeech()
+                voice.speakInstruction(audio.spoken, "s_wsyl_${wordId}_$lower")
+            }
+        }
+    }
+
     fun playSyllable(syl: SyllableOption) {
         cancelSpeech()
         voice.play(
@@ -388,14 +416,29 @@ class StepSessionViewModel(
             }
             FeedbackKind.TRY_AGAIN -> {
                 speakSequence {
-                    sayTts("Essaie encore !")
-                    playExerciseCueOnly(ex)
+                    if (ex is Exercise.WordMatchPicture) {
+                        val w = WordCatalog.byId[ex.wordId]
+                        if (w != null && w.syllables.size >= 2) {
+                            sayTts("Essaie encore ! Écoute la première syllabe :")
+                            sayWordTile(w.id, w.syllables.first())
+                            sayTts("Maintenant lis la suite !")
+                        } else {
+                            sayTts("Essaie encore ! Regarde bien les lettres.")
+                        }
+                    } else {
+                        sayTts("Essaie encore !")
+                        playExerciseCueOnly(ex)
+                    }
                 }
             }
             FeedbackKind.FEWER_CHOICES -> {
                 speakSequence {
-                    sayTts("J'enlève un piège. Essaie encore !")
-                    playExerciseCueOnly(ex)
+                    if (ex is Exercise.WordMatchPicture) {
+                        sayTts("J'enlève une image. Touche chaque syllabe pour t'aider !")
+                    } else {
+                        sayTts("J'enlève un piège. Essaie encore !")
+                        playExerciseCueOnly(ex)
+                    }
                 }
             }
             FeedbackKind.SHOW_ANSWER -> {
@@ -457,7 +500,10 @@ class StepSessionViewModel(
                 }
                 is Exercise.WordOddOneOut -> {
                     tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
-                    sayTts("Trouve l'intrus !")
+                    sayTts("Trois mots commencent par le son")
+                    sayClip(ex.sharedGraphemeId)
+                    sayTts("Trouve celui qui ne commence pas par")
+                    sayClip(ex.sharedGraphemeId)
                 }
             }
         }
@@ -477,8 +523,8 @@ class StepSessionViewModel(
             is Exercise.WordBuildSyllables -> WordCatalog.byId[ex.wordId]?.let { sayTts(it.spoken) }
             is Exercise.WordMatchPicture -> sayTts("Lis doucement chaque syllabe.")
             is Exercise.WordOddOneOut -> {
-                tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
-                sayTts("Trouve l'intrus !")
+                sayTts("Cherche celui qui ne commence pas par")
+                sayClip(ex.sharedGraphemeId)
             }
         }
     }
@@ -615,6 +661,13 @@ class StepSessionViewModel(
                 mode = PlaybackMode.TTS_PLAIN,
                 spokenOverride = syl.spoken,
             )
+        }
+
+        suspend fun sayWordTile(wordId: String, tile: String) {
+            when (val audio = StepContent.audioForWordTile(wordId, tile)) {
+                is TileAudio.Clip -> sayClip(audio.graphemeId)
+                is TileAudio.Tts -> sayTts(audio.spoken)
+            }
         }
 
         /** Visite guidée : illumine chaque photo brièvement pendant que son nom est prononcé. */

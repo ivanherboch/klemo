@@ -287,4 +287,45 @@ class Step1ExercisesTest {
         assertEquals(TileAudio.Tts("beu"), StepContent.audioForWordTile("jambe", "be"))
         assertEquals(TileAudio.Tts("miille"), StepContent.audioForWordTile("famille", "mil"))
     }
+
+    @Test
+    fun vcSyllablesAndMicroProgressionWork() {
+        // 8 syllabes VC présentes à l'étape 1 sans modifier Step1Content.syllables (20 CV)
+        assertEquals(20, Step1Content.syllables.size)
+        assertEquals(8, Step1Content.vcSyllables.size)
+        val step1Syls = StepContent.syllablesByStep.getValue(1)
+        for (vc in Step1Content.vcSyllables) {
+            assertEquals(vc.written, vc.consonantId + vc.vowelId)
+            assertTrue("Syllabe VC ${vc.written} absente de l'étape 1", step1Syls.any { it.written == vc.written })
+        }
+
+        // Syllabes fermées en ou ajoutées à l'étape 2
+        val step2Syls = StepContent.syllablesByStep.getValue(2).map { it.written }.toSet()
+        for (ou in listOf("our", "oul", "ouf")) {
+            assertTrue("Syllabe $ou absente de l'étape 2", ou in step2Syls)
+        }
+
+        // Ordre étape 1 : a, l, i, m en tête, s toujours dernier
+        assertEquals(listOf("a", "l", "i", "m", "o", "r", "u", "é", "s"), Step1Content.graphemeIds)
+
+        // Micro-progression sur une toute première séance guidée étape 1 (emptyMap) :
+        // uniquement les mots construits avec {a, l, i, m} (+ î/muettes) : ami, lama, ile !
+        val now = 10L * SpacedReview.DAY_MS
+        val firstGuided = StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), now, Random(3))
+        val firstWordIds = firstGuided.mapNotNull { ex ->
+            when (ex) {
+                is Exercise.WordMatchPicture -> ex.wordId
+                is Exercise.WordBuildSyllables -> ex.wordId
+                else -> null
+            }
+        }
+        assertTrue("La première séance guidée doit proposer des mots", firstWordIds.isNotEmpty())
+        val earlyAllowed = setOf("ami", "lama", "ile")
+        for (wid in firstWordIds) {
+            assertTrue(
+                "Mot trop avancé pour la 1re séance étape 1 : $wid (attendu parmi $earlyAllowed)",
+                wid in earlyAllowed,
+            )
+        }
+    }
 }

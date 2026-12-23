@@ -57,6 +57,11 @@ private enum class RootScreen {
     VOICE_LAB,
 }
 
+private enum class GateDestination {
+    APP_MENU,
+    PARENT_AREA,
+}
+
 /** Activité principale de Klémo. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,7 +90,7 @@ class MainActivity : ComponentActivity() {
 
                         var screen by remember { mutableStateOf(RootScreen.CHILD) }
                         var showAppMenu by remember { mutableStateOf(false) }
-                        var gateQuestion by remember { mutableStateOf<ParentQuestion?>(null) }
+                        var pendingGate by remember { mutableStateOf<Pair<ParentQuestion, GateDestination>?>(null) }
 
                         val hasUpdateAvailable = parentState.updateRelease != null ||
                             AppUpdates.isNewer(childState.settings.updateAvailable, app.container.updates.currentVersion)
@@ -154,6 +159,7 @@ class MainActivity : ComponentActivity() {
                                     onRepeat = { childVm.repeatInstruction() },
                                     onSpeakLetter = { childVm.speakAlphabetLetter(it) },
                                     onPlayLetters = { childVm.openDirectMode(com.ivanherboch.klemo.content.SessionMode.LETTERS) },
+                                    onSpeakSyllable = { w, syl -> childVm.speakWordSyllable(w, syl) },
                                 )
                                 childState.openStep != null -> {
                                     val targetStep = childState.openStep!!
@@ -190,6 +196,7 @@ class MainActivity : ComponentActivity() {
                                             onInteractiveCompleted = { stepVm.onInteractiveCompleted() },
                                             onNextExercise = { stepVm.nextExercise() },
                                             onReplaySession = { stepVm.startSession(activeSession.mode, targetStep) },
+                                            onPlayWordSyllable = { wid, syl -> stepVm.playWordSyllable(wid, syl) },
                                         )
                                     } else {
                                         StepHubScreen(
@@ -199,7 +206,7 @@ class MainActivity : ComponentActivity() {
                                                 childVm.closeStep()
                                             },
                                             onRepeat = { stepVm.repeatCurrent() },
-                                            onPlaySound = { stepVm.playGraphemeSound(it) },
+                                            onPlaySound = { stepVm.playGraphemeWithExample(it) },
                                             onStartMode = { stepVm.startSession(it, targetStep) },
                                         )
                                     }
@@ -212,11 +219,12 @@ class MainActivity : ComponentActivity() {
                                     onNext = { childVm.nextWord() },
                                     onSpeakWord = { childVm.speakWord(it) },
                                     onRepeat = { childVm.repeatInstruction() },
+                                    onSpeakSyllable = { w, syl -> childVm.speakWordSyllable(w, syl) },
                                 )
                                 else -> ChildHomeScreen(
                                     state = childState,
                                     hasUpdateAvailable = hasUpdateAvailable,
-                                    onOpenMenu = { showAppMenu = true },
+                                    onOpenMenu = { pendingGate = ParentGate.pick() to GateDestination.APP_MENU },
                                     onSelectSpace = { childVm.selectSpace(it) },
                                     onBackToMenu = { childVm.backToMenu() },
                                     onRepeat = { childVm.repeatInstruction() },
@@ -236,20 +244,23 @@ class MainActivity : ComponentActivity() {
                                     onOpenGitHub = { url -> ApkInstaller.openUrlInBrowser(context, url) },
                                     onOpenParentArea = {
                                         showAppMenu = false
-                                        gateQuestion = ParentGate.pick()
+                                        screen = RootScreen.PARENT
                                     },
                                     onClose = { showAppMenu = false },
                                 )
                             }
 
-                            gateQuestion?.let { q ->
+                            pendingGate?.let { (q, dest) ->
                                 ParentGateDialog(
                                     question = q,
                                     onSuccess = {
-                                        gateQuestion = null
-                                        screen = RootScreen.PARENT
+                                        pendingGate = null
+                                        when (dest) {
+                                            GateDestination.APP_MENU -> showAppMenu = true
+                                            GateDestination.PARENT_AREA -> screen = RootScreen.PARENT
+                                        }
                                     },
-                                    onDismiss = { gateQuestion = null },
+                                    onDismiss = { pendingGate = null },
                                 )
                             }
                         }

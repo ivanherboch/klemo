@@ -1,3 +1,24 @@
+## Klémo 0.8.0 — Méthodes Éducation nationale, monde 3D unifié et imagier 100 % photo Montessori
+
+Revue pédagogique et ergonomique complète pour aligner **Klémo** sur les attendus officiels de l'**Éducation nationale** (BO du 31 octobre 2024 Cycle 1 GS / Cycle 2 CP 2025–2026 & Guide Éduscol CP) et offrir à un enfant de 4–5 ans un univers de jeu 100 % cohérent, ludique et sécurisé.
+
+- **Alignement pédagogique Éducation nationale** :
+  - **Ordre optimal de l'étape 1** (`a, l, i, m, o, r, u, é, s`) permettant de combiner `LA, LI, IL, AL, MA, MI` et de lire ses premiers mots **`AMI`**, **`LAMA`** et **`ÎLE`** dès les 4 premiers sons.
+  - **Micro-progression intra-étape (`StepGenerator`)** : la toute première séance guidée ne propose que des mots composés des graphèmes déjà vus + la fenêtre active des 4 premiers sons (fini `SALAMI` ou `MORSE` dès le premier jour !), puis s'élargit progressivement.
+  - **Syllabes inverses `VC` et fermées** : ajout des 8 syllabes `al, il, ol, ar, or, ir, ur, os` à l'étape 1 (en complément des 20 syllabes `CV`) et de `our, oul, ouf` à l'étape 2, conformément au Guide Éduscol CP période 1.
+  - **Consignes phonologiques explicites (`WordOddOneOut`)** : Léo nomme explicitement le son cible pur (*« Trois mots commencent par le son… Trouve celui qui ne commence pas par… »*) au lieu de demander un mystérieux *« intrus »*.
+  - **Étayage syllabique progressif (`WordMatchPicture`)** : toucher la carte-mot active le **« doigt de lecture »** visuel silencieux de gauche à droite ; à la 1re erreur, Léo donne la 1re syllabe ; à la 2e erreur, il retire une image et débloque le toucher vocal syllabe par syllabe.
+  - **Correspondance des écritures & voyelles/consonnes (`AlphabetScreen`)** : badge double graphie (`B b`) dans la carte mot-repère, distinction visuelle bleu ciel douce pour les 6 voyelles (`A, E, I, O, U, Y`), et écoute individuelle de chaque syllabe dans l'abécédaire comme dans l'imagier.
+  - **Graphèmes contextuels/homographes clarifiés (`StepHubScreen`)** : mini-photos mot-repère sur les clés ambiguës (`H`, `Y/Y` stylo vs kayak, `W/W` kiwi vs wagon, `S`, `C`, `G`, `E`) et lecture vocale *son + « comme dans… »* au toucher.
+- **UI/UX enfant 4–5 ans & sécurité** :
+  - **Protection du menu `☰`** derrière la question parentale (`ParentGateDialog`), évitant les sorties accidentelles vers GitHub ou les réglages (sans double question pour ouvrir l'Espace parents).
+  - **Monde ensoleillé 3D unifié (`ui/ChildWorld.kt`)** : décor `SunnyMeadowBackdrop` et bouton `ChildRepeatButton` (corail si volume = 0) déployés sur *Accueil*, *Abécédaire*, *Imagier*, *6 portes* et *Exercices*.
+  - **Cartes et tuiles 3D tactiles** : tranches basses qui s'enfoncent au toucher (`ChoiceTextCard`, `PhotoChoiceCard`, tuiles de construction et cartes-jouets du hub), auto-fusion à 78 % du glissement syllabique (`45 %` au relâchement), pastille son sur l'image du mot et mot unifié avec arcs à la réussite de `WordBuildSyllables`.
+  - **Maison des 10 pièces zéro défilement (`HouseSpace`)** : les 10 pièces tiennent désormais simultanément à l'écran en portrait (`5×2`) comme en paysage/tablette (`2×5`).
+  - **Paysage sans rognage** : dispositions horizontales 2 colonnes dédiées sur `BuildLayout`, `WordMatchPictureLayout` et `CelebrationContent` (avec clés dorées cliquables pour les réécouter).
+- **Imagier 100 % photographique Montessori (`167/167`)** : remplacement complet des 46 derniers vecteurs OpenMoji (*Transports*, *Nature*, *Famille*) par des photographies studio `320×320 RGB` sur fond blanc pur, suppression de `scripts/fetch_pictures.py` et de la mention transitoire OpenMoji.
+- **Vérifications** : **78/78 tests réussis** (dont nouveaux tests sur les syllabes `VC`, la micro-progression, `WordOddOneOut` explicite, l'étayage `WordMatchPicture`, `playWordSyllable`, `playGraphemeWithExample` et **31 captures Roborazzi** inspectées visuellement).
+
 ## Klémo 0.7.0 — Apprentissage par défaut en majuscules d'imprimerie (A, B, C)
 
 Pour faciliter les débuts dès 4–5 ans, l'apprentissage démarre désormais par défaut en **majuscules d'imprimerie (lettres capitales bâton : `A, B, C…`)**, tout en laissant *Script* et *Cursive* accessibles dans l'Espace parents.

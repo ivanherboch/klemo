@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,6 +18,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,6 +50,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,6 +92,7 @@ import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
+import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
@@ -99,6 +104,7 @@ import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.SunnyMeadowBackdrop
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.fontForStyle
 import com.ivanherboch.klemo.ui.formatForStyle
@@ -110,7 +116,7 @@ import kotlin.math.roundToInt
 
 /**
  * Écran d'exercice unifié pour les 6 portes (zéro texte d'interface, zéro défilement).
- * Affiche les 9 types d'activités ainsi que l'écran de célébration de fin de séance (avec jalon Klémo).
+ * Monde ensoleillé de Léo, cartes-jouets 3D, doigt de lecture et mise en page paysage dédiée.
  */
 @Composable
 fun StepExerciseScreen(
@@ -127,9 +133,10 @@ fun StepExerciseScreen(
     onInteractiveCompleted: () -> Unit,
     onNextExercise: () -> Unit,
     onReplaySession: () -> Unit,
+    onPlayWordSyllable: (String, String) -> Unit = { _, _ -> },
 ) {
     BackHandler(onBack = onExitToHub)
-    val c = LocalKlemo.current
+    val compact = LocalCompactHeight.current
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
 
@@ -154,89 +161,85 @@ fun StepExerciseScreen(
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(c.bg)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // Barre haute fixe : retour discret (64 dp) · barre de segments · Réécouter (64 dp)
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Box(Modifier.fillMaxSize()) {
+        SunnyMeadowBackdrop(Modifier.fillMaxSize())
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
         ) {
-            ChildBackButton(
-                onClick = onExitToHub,
-                contentDescription = "Retour",
-            )
-            ProgressSegments(
-                done = if (session.finished) session.totalPlanned else session.progressCount,
-                total = session.totalPlanned.coerceAtLeast(1),
-                modifier = Modifier.weight(1f),
-            )
-            KlemoPillButton(
-                label = "",
-                colors = KlemoBlue,
-                onClick = onRepeat,
-                modifier = Modifier.size(64.dp),
-                height = 64.dp,
-                icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = "Réécouter",
-            )
-        }
-
-        if (state.mediaVolumeZero) {
-            VolumeZeroStrip()
-        }
-
-        if (session.finished) {
-            CelebrationContent(
-                state = state,
-                session = session,
-                onHome = onExitToHub,
-                onReplay = onReplaySession,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
-        } else {
-            val ex = session.current ?: return@Column
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .graphicsLayer { translationX = shakeX.value },
+            // Barre haute fixe : retour discret (64 dp) · barre de segments · Réécouter (64 dp)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ExerciseBody(
-                    ex = ex,
-                    state = state,
-                    session = session,
+                ChildBackButton(
+                    onClick = onExitToHub,
+                    contentDescription = "Retour",
+                )
+                ProgressSegments(
+                    done = if (session.finished) session.totalPlanned else session.progressCount,
+                    total = session.totalPlanned.coerceAtLeast(1),
+                    modifier = Modifier.weight(1f),
+                )
+                ChildRepeatButton(
+                    mediaVolumeZero = state.mediaVolumeZero,
                     onRepeat = onRepeat,
-                    onPlaySound = onPlaySound,
-                    onPlaySyllable = onPlaySyllable,
-                    onPlayWordHint = onPlayWordHint,
-                    onChoiceSelected = onChoiceSelected,
-                    onTileTapped = onTileTapped,
-                    onRemoveSlot = onRemoveSlot,
-                    onInteractiveCompleted = onInteractiveCompleted,
-                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
-            // Bouton « Suivant » uniquement quand la réponse est révélée après 3 essais
-            // (sur bonne réponse, l'enchaînement attend la fin de la voix sans faire sauter l'écran).
-            if (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER) {
-                KlemoPillButton(
-                    label = "",
-                    colors = KlemoGreen,
-                    onClick = onNextExercise,
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 64.dp,
-                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                    iconSize = 36.dp,
-                    contentDescription = "Exercice suivant",
+            if (session.finished) {
+                CelebrationContent(
+                    state = state,
+                    session = session,
+                    onHome = onExitToHub,
+                    onReplay = onReplaySession,
+                    onPlaySound = onPlaySound,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
+            } else {
+                val ex = session.current ?: return@Column
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .graphicsLayer { translationX = shakeX.value },
+                ) {
+                    ExerciseBody(
+                        ex = ex,
+                        state = state,
+                        session = session,
+                        onRepeat = onRepeat,
+                        onPlaySound = onPlaySound,
+                        onPlaySyllable = onPlaySyllable,
+                        onPlayWordHint = onPlayWordHint,
+                        onPlayWordSyllable = onPlayWordSyllable,
+                        onChoiceSelected = onChoiceSelected,
+                        onTileTapped = onTileTapped,
+                        onRemoveSlot = onRemoveSlot,
+                        onInteractiveCompleted = onInteractiveCompleted,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                // Bouton « Suivant » uniquement quand la réponse est révélée après 3 essais
+                // (sur bonne réponse, l'enchaînement attend la fin de la voix sans faire sauter l'écran).
+                if (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER) {
+                    KlemoPillButton(
+                        label = "",
+                        colors = KlemoGreen,
+                        onClick = onNextExercise,
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 64.dp,
+                        icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                        iconSize = 36.dp,
+                        contentDescription = "Exercice suivant",
+                    )
+                }
             }
         }
     }
@@ -273,6 +276,7 @@ private fun ExerciseBody(
     onPlaySound: (String) -> Unit,
     onPlaySyllable: (SyllableOption) -> Unit,
     onPlayWordHint: (String) -> Unit,
+    onPlayWordSyllable: (String, String) -> Unit,
     onChoiceSelected: (String) -> Unit,
     onTileTapped: (String) -> Unit,
     onRemoveSlot: (Int) -> Unit,
@@ -349,6 +353,7 @@ private fun ExerciseBody(
             onLeoClick = { onPlaySyllable(ex.target) },
             onTileTap = onTileTapped,
             onRemoveSlot = onRemoveSlot,
+            onPlayWordSyllable = onPlayWordSyllable,
             modifier = modifier,
         )
         is Exercise.WordBuildSyllables -> BuildLayout(
@@ -362,19 +367,19 @@ private fun ExerciseBody(
             onLeoClick = { onPlayWordHint(ex.wordId) },
             onTileTap = onTileTapped,
             onRemoveSlot = onRemoveSlot,
+            onPlayWordSyllable = onPlayWordSyllable,
             modifier = modifier,
         )
         is Exercise.WordMatchPicture -> WordMatchPictureLayout(
+            mood = mood,
             ex = ex,
             session = session,
             style = style,
             highlightedWordId = state.highlightedWordId,
+            onLeoClick = onRepeat,
             onChoice = onChoiceSelected,
-            onWordHintIfSolved = {
-                if (session.feedback == FeedbackKind.CORRECT || session.revealCorrect) {
-                    onPlayWordHint(ex.wordId)
-                }
-            },
+            onPlayWordHint = { onPlayWordHint(ex.wordId) },
+            onPlayWordSyllable = onPlayWordSyllable,
             modifier = modifier,
         )
         is Exercise.WordOddOneOut -> PictureChoiceLayout(
@@ -506,6 +511,10 @@ private fun ChoiceTextCard(
     fontSize: Int = 48,
 ) {
     val c = LocalKlemo.current
+    val fb = LocalFeedback.current
+    val animEnabled = rememberAnimationsEnabled()
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
     val targetAlpha = when {
         eliminated -> 0f
         triedWrong && !highlighted -> 0.45f
@@ -513,31 +522,60 @@ private fun ChoiceTextCard(
     }
     val alpha by animateFloatAsState(targetAlpha, label = "choiceAlpha")
     val shape = RoundedCornerShape(KlemoRadius.Card)
+    val depth = if (eliminated || triedWrong) 0.dp else 5.dp
+    val targetSink = if (pressed && !eliminated) depth else 0.dp
+    val sink by animateDpAsState(targetSink, spring(stiffness = Spring.StiffnessHigh), label = "choiceSink")
+    val effectiveSink = if (animEnabled) sink else targetSink
     val borderColor = when {
         highlighted -> c.green
         triedWrong -> c.outline.copy(alpha = 0.55f)
         else -> c.outline
     }
-    Box(
-        modifier
-            .alpha(alpha)
-            .shadow(if (eliminated || triedWrong) 0.dp else 5.dp, shape)
-            .clip(shape)
-            .background(if (highlighted) Color(0xFFDCFCE7) else Color.White)
-            .border(if (highlighted) 5.dp else 4.dp, borderColor, shape)
-            .clickable(enabled = !eliminated, role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            fontFamily = fontForStyle(style),
-            fontSize = fontSize.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (highlighted) Color(0xFF14532D) else c.text,
-        )
-        if (highlighted) {
-            CheckBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
+    val edgeColor = when {
+        highlighted -> Color(0xFF15803D)
+        else -> Color(0xFF8FBCE6)
+    }
+    Box(modifier.alpha(alpha)) {
+        if (depth > 0.dp) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = depth)
+                    .shadow(if (pressed) 1.dp else 4.dp, shape)
+                    .clip(shape)
+                    .background(edgeColor),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(bottom = depth)
+                .offset(y = effectiveSink)
+                .clip(shape)
+                .background(if (highlighted) Color(0xFFDCFCE7) else Color.White)
+                .border(if (highlighted) 5.dp else 3.5.dp, borderColor, shape)
+                .clickable(
+                    interactionSource = source,
+                    indication = ripple(color = c.blue),
+                    enabled = !eliminated,
+                    role = Role.Button,
+                ) {
+                    fb?.key()
+                    onClick()
+                }
+                .semantics { this.contentDescription = contentDescription },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                fontFamily = fontForStyle(style),
+                fontSize = fontSize.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (highlighted) Color(0xFF14532D) else c.text,
+            )
+            if (highlighted) {
+                CheckBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
+            }
         }
     }
 }
@@ -701,7 +739,10 @@ private fun PhotoChoiceCard(
     modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
+    val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
     val targetAlpha = when {
         eliminated -> 0f
         triedWrong && !highlighted -> 0.45f
@@ -713,6 +754,10 @@ private fun PhotoChoiceCard(
     val word = WordCatalog.byId[wordId]
     val picRes = word?.let { PICTURE_RES[it.pictureKey] }
     val shape = RoundedCornerShape(KlemoRadius.Card)
+    val depth = if (eliminated || triedWrong) 0.dp else 5.dp
+    val targetSink = if (pressed && !eliminated) depth else 0.dp
+    val sink by animateDpAsState(targetSink, spring(stiffness = Spring.StiffnessHigh), label = "photoSink")
+    val effectiveSink = if (animEnabled) sink else targetSink
 
     val borderColor = when {
         highlighted -> c.green
@@ -720,7 +765,12 @@ private fun PhotoChoiceCard(
         triedWrong -> c.outline.copy(alpha = 0.55f)
         else -> c.outline
     }
-    val borderWidth = if (highlighted || (spokenHighlight && !eliminated)) 5.dp else 4.dp
+    val edgeColor = when {
+        highlighted -> Color(0xFF15803D)
+        spokenHighlight && !eliminated -> Color(0xFFC2410C)
+        else -> Color(0xFF8FBCE6)
+    }
+    val borderWidth = if (highlighted || (spokenHighlight && !eliminated)) 5.dp else 3.5.dp
 
     Box(
         modifier
@@ -728,28 +778,52 @@ private fun PhotoChoiceCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .alpha(alpha)
-            .shadow(if (eliminated || triedWrong) 0.dp else 5.dp, shape)
-            .clip(shape)
-            .background(Color.White)
-            .border(borderWidth, borderColor, shape)
-            .clickable(enabled = !eliminated, role = Role.Button, onClick = onClick)
-            .semantics {
-                contentDescription = if (revealLabel && word != null) word.spokenWithArticle else "Image à choisir"
-            }
-            .padding(10.dp),
-        contentAlignment = Alignment.Center,
+            .alpha(alpha),
     ) {
-        if (picRes != null) {
-            Image(
-                painterResource(picRes),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(0.92f),
+        if (depth > 0.dp) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = depth)
+                    .shadow(if (pressed) 1.dp else 4.dp, shape)
+                    .clip(shape)
+                    .background(edgeColor),
             )
         }
-        if (highlighted) {
-            CheckBadge(Modifier.align(Alignment.TopEnd))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(bottom = depth)
+                .offset(y = effectiveSink)
+                .clip(shape)
+                .background(Color.White)
+                .border(borderWidth, borderColor, shape)
+                .clickable(
+                    interactionSource = source,
+                    indication = ripple(color = c.blue),
+                    enabled = !eliminated,
+                    role = Role.Button,
+                ) {
+                    fb?.key()
+                    onClick()
+                }
+                .semantics {
+                    contentDescription = if (revealLabel && word != null) word.spokenWithArticle else "Image à choisir"
+                }
+                .padding(10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picRes != null) {
+                Image(
+                    painterResource(picRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(0.92f),
+                )
+            }
+            if (highlighted) {
+                CheckBadge(Modifier.align(Alignment.TopEnd))
+            }
         }
     }
 }
@@ -850,19 +924,34 @@ private fun SlideBlendLayout(
                 .clip(cardShape)
                 .background(if (blended) Color(0xFFDCFCE7) else Color.White)
                 .border(4.dp, if (blended) c.green else c.outline, cardShape)
+                .then(
+                    if (blended) Modifier.clickable(role = Role.Button) { onLeoClick() }
+                    else Modifier,
+                )
                 .padding(20.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (blended) {
+                val consDisp = Progression.displayToken(syl.consonantId)
+                val vowDisp = Progression.displayToken(syl.vowelId)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        formatForStyle(syl.written, style),
-                        fontFamily = fontForStyle(style),
-                        fontSize = 84.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF14532D),
-                    )
-                    Canvas(Modifier.width(140.dp).height(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            formatForStyle(consDisp, style),
+                            fontFamily = fontForStyle(style),
+                            fontSize = if (syl.written.length >= 4) 64.sp else 80.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = c.text,
+                        )
+                        Text(
+                            formatForStyle(vowDisp, style),
+                            fontFamily = fontForStyle(style),
+                            fontSize = if (syl.written.length >= 4) 64.sp else 80.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = c.blue,
+                        )
+                    }
+                    Canvas(Modifier.width(150.dp).height(18.dp)) {
                         val stroke = 5.dp.toPx()
                         val path = Path().apply {
                             moveTo(stroke, stroke)
@@ -900,22 +989,30 @@ private fun SlideBlendLayout(
                         label = "slideOffset",
                     )
 
-                    // Rail de guidage horizontal
+                    // Rail de guidage ludique avec chevrons
                     Box(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 48.dp)
-                            .height(14.dp)
+                            .height(16.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Color(0xFFDCEEFF))
                             .clickable(role = Role.Button) { startAutoSlide() },
                     )
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = null,
-                        tint = Color(0xFF60A5FA),
-                        modifier = Modifier.align(Alignment.Center).size(38.dp).clickable { startAutoSlide() },
-                    )
+                    Row(
+                        Modifier.align(Alignment.Center).clickable { startAutoSlide() },
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        repeat(3) { idx ->
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                tint = Color(0xFF38BDF8).copy(alpha = 0.45f + idx * 0.25f),
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
 
                     // Voyelle cible à droite (touchable pour lancer le glissement animé)
                     Box(
@@ -941,7 +1038,7 @@ private fun SlideBlendLayout(
                         )
                     }
 
-                    // Consonne glissable (son joué dès le début du geste ; tap = glissement animé)
+                    // Consonne glissable (auto-fusion dès 78 % sans devoir relever le doigt ; tap = animation)
                     Box(
                         Modifier
                             .offset { IntOffset(animatedOffset.roundToPx(), 0) }
@@ -959,13 +1056,18 @@ private fun SlideBlendLayout(
                                         }
                                     },
                                     onDragEnd = {
-                                        if (dragPx >= maxTravelPx * 0.55f) triggerBlend()
-                                        else dragPx = 0f
+                                        if (!triggered) {
+                                            if (dragPx >= maxTravelPx * 0.45f) triggerBlend()
+                                            else dragPx = 0f
+                                        }
                                     },
                                     onHorizontalDrag = { change, amount ->
                                         if (!autoSliding && !triggered) {
                                             change.consume()
                                             dragPx = (dragPx + amount).coerceIn(0f, maxTravelPx)
+                                            if (dragPx >= maxTravelPx * 0.78f) {
+                                                triggerBlend()
+                                            }
                                         }
                                     },
                                 )
@@ -1019,9 +1121,12 @@ private fun BuildLayout(
     onLeoClick: () -> Unit,
     onTileTap: (String) -> Unit,
     onRemoveSlot: (Int) -> Unit,
+    onPlayWordSyllable: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
+    val fb = LocalFeedback.current
+    val twoPane = LocalIsTwoPane.current
     val compact = LocalCompactHeight.current
     val animEnabled = rememberAnimationsEnabled()
     val density = LocalDensity.current
@@ -1029,7 +1134,6 @@ private fun BuildLayout(
     val word = pictureWordId?.let { WordCatalog.byId[it] }
     val picRes = word?.let { PICTURE_RES[it.pictureKey] }
 
-    // Laisse voir brièvement (700 ms) les tuiles posées à tort avant de vider les cases.
     var showingWrong by remember(session.index, session.attemptsOnCurrent) { mutableStateOf(false) }
     LaunchedEffect(session.index, session.attemptsOnCurrent, session.feedback) {
         val hasWrongFeedback = session.feedback == FeedbackKind.TRY_AGAIN || session.feedback == FeedbackKind.FEWER_CHOICES
@@ -1053,43 +1157,72 @@ private fun BuildLayout(
         ).value
     } else 0.75f
 
-    // Compte combien d'occurrences de chaque tuile sont déjà posées pour griser proprement celles utilisées
     val usedCounts = remember(displayedTiles) {
         displayedTiles.groupingBy { it.lowercase() }.eachCount().toMutableMap()
     }
     val dragThresholdPx = with(density) { 48.dp.toPx() }
 
-    Column(
-        modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
+    var highlightedSolvedSyl by remember(session.index) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(highlightedSolvedSyl) {
+        if (highlightedSolvedSyl != null) {
+            delay(700L)
+            highlightedSolvedSyl = null
+        }
+    }
+
+    val mediaCard: @Composable () -> Unit = {
         if (picRes != null) {
+            val cardSize = when {
+                compact -> 156.dp
+                twoPane -> 208.dp
+                else -> 184.dp
+            }
             Box(
                 Modifier
-                    .size(if (compact) 110.dp else 184.dp)
-                    .shadow(4.dp, RoundedCornerShape(KlemoRadius.Card))
+                    .size(cardSize)
+                    .shadow(5.dp, RoundedCornerShape(KlemoRadius.Card))
                     .clip(RoundedCornerShape(KlemoRadius.Card))
                     .background(Color.White)
                     .border(4.dp, c.outline, RoundedCornerShape(KlemoRadius.Card))
-                    .clickable(role = Role.Button, onClick = onLeoClick)
+                    .clickable(role = Role.Button) {
+                        fb?.key()
+                        onLeoClick()
+                    }
                     .semantics { contentDescription = "Touche pour réécouter le mot" }
                     .padding(10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(picRes), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(0.92f))
+                Image(
+                    painterResource(picRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(0.90f),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE0F2FE))
+                        .border(1.5.dp, Color(0xFF38BDF8), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = c.blueText, modifier = Modifier.size(18.dp))
+                }
             }
         } else {
-            LeoMascot(mood = mood, size = if (compact) 84.dp else 118.dp, onClick = onLeoClick)
+            LeoMascot(mood = mood, size = if (compact) 112.dp else 124.dp, onClick = onLeoClick)
         }
+    }
 
-        // Emplacements cibles (case active mise en avant, adaptatif pour 3–4 syllabes sans dépasser)
+    val slotsRow: @Composable () -> Unit = {
         val slotFontSize = when {
             isSyllableWord && expected.size >= 4 -> 22.sp
             isSyllableWord && expected.size == 3 -> 28.sp
-            isSyllableWord -> 36.sp
-            else -> 44.sp
+            isSyllableWord -> 34.sp
+            else -> 42.sp
         }
+        val slotHeight = if (compact) 68.dp else 82.dp
         val slotRowModifier = if (expected.size >= 3) Modifier.fillMaxWidth() else Modifier
         Row(
             slotRowModifier,
@@ -1115,15 +1248,15 @@ private fun BuildLayout(
                     else -> c.outline
                 }
                 val slotSizeMod = if (expected.size >= 3) {
-                    Modifier.weight(1f).widthIn(max = 108.dp).height(84.dp)
+                    Modifier.weight(1f).widthIn(max = 108.dp).height(slotHeight)
                 } else {
-                    Modifier.widthIn(min = if (isSyllableWord) 108.dp else 88.dp).height(84.dp)
+                    Modifier.widthIn(min = if (isSyllableWord) 104.dp else 86.dp).height(slotHeight)
                 }
                 Box(
                     slotSizeMod
                         .clip(shape)
                         .background(bgColor)
-                        .border(width = 4.dp, color = borderColor, shape = shape)
+                        .border(width = 3.5.dp, color = borderColor, shape = shape)
                         .clickable(enabled = placed != null && !isSolved && !showingWrong, role = Role.Button) { onRemoveSlot(idx) }
                         .padding(horizontal = 6.dp)
                         .semantics {
@@ -1153,91 +1286,196 @@ private fun BuildLayout(
                 }
             }
         }
+    }
 
-        // Réserve de tuiles tactiles (≥ 74 dp de haut) : tap OU glisser vers le haut
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            val remainingUsed = usedCounts.toMutableMap()
-            pool.forEachIndexed { idx, rawTile ->
-                val key = rawTile.lowercase()
-                val alreadyUsed = (remainingUsed[key] ?: 0) > 0
-                if (alreadyUsed) {
-                    remainingUsed[key] = (remainingUsed[key] ?: 1) - 1
-                }
-                val eliminated = rawTile in session.eliminatedIds
-                val enabled = !alreadyUsed && !eliminated && !isSolved
-                val shape = RoundedCornerShape(20.dp)
-                val tileFontSize = when {
-                    isSyllableWord && rawTile.length >= 5 -> 24.sp
-                    isSyllableWord && rawTile.length == 4 -> 28.sp
-                    isSyllableWord -> 32.sp
-                    rawTile.length >= 3 -> 32.sp
-                    rawTile.length == 2 -> 36.sp
-                    else -> 42.sp
-                }
-                var dragOffset by remember(session.index, idx, rawTile) { mutableStateOf(Offset.Zero) }
-                Box(
-                    Modifier
-                        .offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
-                        .widthIn(min = if (isSyllableWord) 88.dp else 76.dp)
-                        .height(74.dp)
-                        .alpha(if (eliminated) 0f else if (alreadyUsed) 0.28f else 1f)
-                        .shadow(if (enabled) 4.dp else 0.dp, shape)
-                        .clip(shape)
-                        .background(Color.White)
-                        .border(4.dp, if (enabled) c.select else c.outline, shape)
-                        .pointerInput(session.index, idx, rawTile, enabled) {
-                            if (!enabled) return@pointerInput
-                            detectDragGestures(
-                                onDragCancel = { dragOffset = Offset.Zero },
-                                onDragEnd = {
-                                    if (dragOffset.y <= -dragThresholdPx) {
-                                        onTileTap(rawTile)
-                                    }
-                                    dragOffset = Offset.Zero
-                                },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount
-                                },
+    val bottomArea: @Composable () -> Unit = {
+        if (isSolved && isSyllableWord && word != null) {
+            val shape = RoundedCornerShape(KlemoRadius.Card)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .shadow(4.dp, shape)
+                    .clip(shape)
+                    .background(Color(0xFFDCFCE7))
+                    .border(4.dp, c.green, shape)
+                    .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
+                SyllableWordDisplay(
+                    word = word,
+                    style = style,
+                    fontSize = if (compact) 30.sp else 38.sp,
+                    showArcs = true,
+                    showArticle = true,
+                    highlightedSyllableIndex = highlightedSolvedSyl,
+                    onSyllableTap = { idx, syl ->
+                        highlightedSolvedSyl = idx
+                        onPlayWordSyllable(word.id, syl)
+                    },
+                )
+                CheckBadge()
+            }
+        } else {
+            val tileHeight = if (compact) 64.dp else 74.dp
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val remainingUsed = usedCounts.toMutableMap()
+                pool.forEachIndexed { idx, rawTile ->
+                    val key = rawTile.lowercase()
+                    val alreadyUsed = (remainingUsed[key] ?: 0) > 0
+                    if (alreadyUsed) {
+                        remainingUsed[key] = (remainingUsed[key] ?: 1) - 1
+                    }
+                    val eliminated = rawTile in session.eliminatedIds
+                    val enabled = !alreadyUsed && !eliminated && !isSolved
+                    val shape = RoundedCornerShape(20.dp)
+                    val tileFontSize = when {
+                        isSyllableWord && rawTile.length >= 5 -> 24.sp
+                        isSyllableWord && rawTile.length == 4 -> 28.sp
+                        isSyllableWord -> if (compact) 28.sp else 32.sp
+                        rawTile.length >= 3 -> 32.sp
+                        rawTile.length == 2 -> 36.sp
+                        else -> if (compact) 36.sp else 42.sp
+                    }
+                    val depth = if (enabled) 5.dp else 0.dp
+                    var dragOffset by remember(session.index, idx, rawTile) { mutableStateOf(Offset.Zero) }
+                    Box(
+                        Modifier
+                            .offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
+                            .widthIn(min = if (isSyllableWord) 88.dp else 76.dp)
+                            .height(tileHeight)
+                            .alpha(if (eliminated) 0f else if (alreadyUsed) 0.28f else 1f),
+                    ) {
+                        if (depth > 0.dp) {
+                            Box(
+                                Modifier
+                                    .matchParentSize()
+                                    .padding(top = depth)
+                                    .shadow(3.dp, shape)
+                                    .clip(shape)
+                                    .background(Color(0xFFC2410C)),
                             )
                         }
-                        .clickable(enabled = enabled, role = Role.Button) { onTileTap(rawTile) }
-                        .padding(horizontal = 12.dp)
-                        .semantics { contentDescription = "Tuile $rawTile" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        formatForStyle(rawTile, style),
-                        fontFamily = fontForStyle(style),
-                        fontSize = tileFontSize,
-                        fontWeight = FontWeight.Bold,
-                        color = c.text,
-                        maxLines = 1,
-                    )
+                        Box(
+                            Modifier
+                                .height(tileHeight - depth)
+                                .widthIn(min = if (isSyllableWord) 88.dp else 76.dp)
+                                .clip(shape)
+                                .background(Color.White)
+                                .border(3.5.dp, if (enabled) c.select else c.outline, shape)
+                                .pointerInput(session.index, idx, rawTile, enabled) {
+                                    if (!enabled) return@pointerInput
+                                    detectDragGestures(
+                                        onDragCancel = { dragOffset = Offset.Zero },
+                                        onDragEnd = {
+                                            if (dragOffset.y <= -dragThresholdPx) {
+                                                onTileTap(rawTile)
+                                            }
+                                            dragOffset = Offset.Zero
+                                        },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            dragOffset += amount
+                                        },
+                                    )
+                                }
+                                .clickable(enabled = enabled, role = Role.Button) {
+                                    fb?.key()
+                                    onTileTap(rawTile)
+                                }
+                                .padding(horizontal = 14.dp)
+                                .semantics { contentDescription = "Tuile $rawTile" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                formatForStyle(rawTile, style),
+                                fontFamily = fontForStyle(style),
+                                fontSize = tileFontSize,
+                                fontWeight = FontWeight.Bold,
+                                color = c.text,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    if (twoPane) {
+        Row(
+            modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Box(Modifier.weight(0.75f), contentAlignment = Alignment.Center) {
+                mediaCard()
+            }
+            Column(
+                Modifier.weight(1.25f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 26.dp, Alignment.CenterVertically),
+            ) {
+                slotsRow()
+                bottomArea()
+            }
+        }
+    } else {
+        Column(
+            modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            mediaCard()
+            slotsRow()
+            bottomArea()
         }
     }
 }
 
 @Composable
 private fun WordMatchPictureLayout(
+    mood: LeoMood,
     ex: Exercise.WordMatchPicture,
     session: ExerciseSessionState,
     style: LetterStyle,
     highlightedWordId: String?,
+    onLeoClick: () -> Unit,
     onChoice: (String) -> Unit,
-    onWordHintIfSolved: () -> Unit,
+    onPlayWordHint: () -> Unit,
+    onPlayWordSyllable: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
     val twoPane = LocalIsTwoPane.current
+    val compact = LocalCompactHeight.current
     val word = WordCatalog.byId[ex.wordId] ?: return
     val revealOrSolved = session.feedback == FeedbackKind.CORRECT || session.revealCorrect
+    val allowSyllableTap = revealOrSolved || session.attemptsOnCurrent >= 2
+
+    // « Doigt de lecture » visuel silencieux de gauche à droite au toucher avant déblocage vocal
+    var readingFingerRun by remember(ex.id) { mutableStateOf(0) }
+    var highlightedSyl by remember(ex.id) { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(ex.id, readingFingerRun) {
+        if (readingFingerRun > 0 && !allowSyllableTap) {
+            for (idx in word.syllables.indices) {
+                highlightedSyl = idx
+                delay(380L)
+            }
+            highlightedSyl = null
+        }
+    }
+    LaunchedEffect(highlightedSyl, allowSyllableTap) {
+        if (allowSyllableTap && highlightedSyl != null) {
+            delay(700L)
+            highlightedSyl = null
+        }
+    }
 
     val wordCard: @Composable (Modifier) -> Unit = { m ->
         val shape = RoundedCornerShape(KlemoRadius.Card)
@@ -1247,24 +1485,60 @@ private fun WordMatchPictureLayout(
                 .clip(shape)
                 .background(if (revealOrSolved) Color(0xFFDCFCE7) else Color.White)
                 .border(4.dp, if (revealOrSolved) c.green else c.outline, shape)
-                .clickable(enabled = revealOrSolved, role = Role.Button, onClick = onWordHintIfSolved)
-                .padding(horizontal = 18.dp, vertical = 22.dp),
+                .clickable(
+                    enabled = !allowSyllableTap || revealOrSolved,
+                    role = Role.Button,
+                ) {
+                    if (revealOrSolved) {
+                        onPlayWordHint()
+                    } else if (!allowSyllableTap) {
+                        readingFingerRun++
+                    }
+                }
+                .padding(horizontal = 16.dp, vertical = if (compact) 14.dp else 20.dp),
             contentAlignment = Alignment.Center,
         ) {
             SyllableWordDisplay(
                 word = word,
                 style = style,
-                fontSize = 48.sp,
+                fontSize = if (compact) 36.sp else 46.sp,
                 showArcs = true,
                 showArticle = true,
                 revealToTalkBack = revealOrSolved,
+                highlightedSyllableIndex = highlightedSyl,
+                onSyllableTap = if (allowSyllableTap) {
+                    { idx, syl ->
+                        highlightedSyl = idx
+                        onPlayWordSyllable(word.id, syl)
+                    }
+                } else null,
             )
+            if (allowSyllableTap && !revealOrSolved) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFEF3C7))
+                        .border(1.5.dp, Color(0xFFF59E0B), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(16.dp))
+                }
+            }
         }
     }
 
     if (twoPane) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            wordCard(Modifier.weight(0.95f).fillMaxHeight(0.75f))
+            Column(
+                Modifier.weight(0.95f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                LeoMascot(mood = mood, size = if (compact) 84.dp else 118.dp, showSpeakCue = false, onClick = onLeoClick)
+                wordCard(Modifier.fillMaxWidth())
+            }
             PhotoChoicesGrid(
                 choiceWordIds = ex.choiceWordIds,
                 correctId = ex.wordId,
@@ -1280,8 +1554,9 @@ private fun WordMatchPictureLayout(
         Column(
             modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
         ) {
+            LeoMascot(mood = mood, size = 90.dp, showSpeakCue = false, onClick = onLeoClick)
             wordCard(Modifier.fillMaxWidth())
             PhotoChoicesGrid(
                 choiceWordIds = ex.choiceWordIds,
@@ -1304,19 +1579,17 @@ private fun CelebrationContent(
     session: ExerciseSessionState,
     onHome: () -> Unit,
     onReplay: () -> Unit,
+    onPlaySound: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
+    val fb = LocalFeedback.current
+    val twoPane = LocalIsTwoPane.current
+    val compact = LocalCompactHeight.current
     val shape = RoundedCornerShape(KlemoRadius.Card)
+    val practiced = session.practicedGraphemes.ifEmpty { session.newlyMasteredGraphemes }.sorted()
 
-    Column(
-        modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        LeoMascot(mood = LeoMood.CELEBRATING, size = if (session.celebratedKlemo) 118.dp else 140.dp)
-
-        // Jalon spécial étape 3 : l'enfant vient de lire « Klémo » !
+    val klemoBanner: @Composable () -> Unit = {
         if (session.celebratedKlemo) {
             val klemoWord = WordCatalog.byId["klemo"]
             if (klemoWord != null) {
@@ -1327,19 +1600,19 @@ private fun CelebrationContent(
                         .clip(shape)
                         .background(Color(0xFFFEF3C7))
                         .border(4.dp, c.gold, shape)
-                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                         .semantics(mergeDescendants = true) {
                             contentDescription = "Bravo, tu sais lire Klémo !"
                         },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
                 ) {
                     Image(
                         painterResource(R.drawable.pic_klemo),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .size(68.dp)
+                            .size(if (compact) 54.dp else 68.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color.White)
                             .padding(4.dp),
@@ -1347,16 +1620,16 @@ private fun CelebrationContent(
                     SyllableWordDisplay(
                         word = klemoWord,
                         style = state.letterStyle,
-                        fontSize = 36.sp,
+                        fontSize = if (compact) 28.sp else 36.sp,
                         showArcs = true,
                         showArticle = false,
                     )
                 }
             }
         }
+    }
 
-        // Trousseau visuel des clés travaillées pendant la séance
-        val practiced = session.practicedGraphemes.ifEmpty { session.newlyMasteredGraphemes }.sorted()
+    val keysCard: @Composable () -> Unit = {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -1364,11 +1637,11 @@ private fun CelebrationContent(
                 .clip(shape)
                 .background(Color.White)
                 .border(4.dp, c.gold, shape)
-                .padding(18.dp),
+                .padding(if (compact) 12.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
         ) {
-            Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(44.dp))
+            Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = c.gold, modifier = Modifier.size(if (compact) 34.dp else 44.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1377,16 +1650,21 @@ private fun CelebrationContent(
                     val isNew = gid in session.newlyMasteredGraphemes
                     val mastered = isNew || state.graphemeStates[gid]?.let { SpacedReview.isMastered(it) } == true
                     val disp = Progression.graphemeById[gid]?.display ?: Progression.displayToken(gid)
+                    val bubbleSize = if (compact) 48.dp else 58.dp
                     Box(
                         Modifier
-                            .widthIn(min = 58.dp)
-                            .height(58.dp)
+                            .widthIn(min = bubbleSize)
+                            .height(bubbleSize)
                             .clip(CircleShape)
                             .background(if (mastered) Color(0xFFFEF3C7) else c.bg)
                             .border(3.dp, if (mastered) c.gold else c.outline, CircleShape)
+                            .clickable(role = Role.Button) {
+                                fb?.key()
+                                onPlaySound(gid)
+                            }
                             .padding(horizontal = 10.dp)
                             .semantics {
-                                contentDescription = if (isNew) "Nouvelle clé gagnée : $disp" else "Son travaillé : $disp"
+                                contentDescription = if (isNew) "Nouvelle clé gagnée : $disp, touche pour écouter" else "Son travaillé : $disp, touche pour écouter"
                             },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1401,14 +1679,16 @@ private fun CelebrationContent(
                 }
             }
         }
+    }
 
+    val actionButtons: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             KlemoPillButton(
                 label = "",
                 colors = KlemoBlue,
                 onClick = onHome,
                 modifier = Modifier.weight(1f),
-                height = 68.dp,
+                height = if (compact) 58.dp else 68.dp,
                 icon = Icons.Rounded.Home,
                 contentDescription = "Retour aux premières clés",
             )
@@ -1417,10 +1697,46 @@ private fun CelebrationContent(
                 colors = KlemoGreen,
                 onClick = onReplay,
                 modifier = Modifier.weight(1f),
-                height = 68.dp,
+                height = if (compact) 58.dp else 68.dp,
                 icon = Icons.Rounded.PlayArrow,
                 contentDescription = "Rejouer une séance",
             )
+        }
+    }
+
+    if (twoPane) {
+        Row(
+            modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Column(
+                Modifier.weight(0.85f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                LeoMascot(mood = LeoMood.CELEBRATING, size = if (compact) 112.dp else 148.dp)
+                klemoBanner()
+            }
+            Column(
+                Modifier.weight(1.15f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            ) {
+                keysCard()
+                actionButtons()
+            }
+        }
+    } else {
+        Column(
+            modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            LeoMascot(mood = LeoMood.CELEBRATING, size = if (session.celebratedKlemo) 118.dp else 140.dp)
+            klemoBanner()
+            keysCard()
+            actionButtons()
         }
     }
 }

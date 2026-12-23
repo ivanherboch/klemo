@@ -34,7 +34,7 @@ object StepContent {
 
     /** Syllabes CV vérifiées par étape (chaque `consonantId` et `vowelId` appartient à `Progression.graphemeById`). */
     val syllablesByStep: Map<Int, List<SyllableOption>> = mapOf(
-        1 to Step1Content.syllables,
+        1 to Step1Content.syllables + Step1Content.vcSyllables,
         2 to listOf(
             SyllableOption("fa", "fa", "f", "a"),
             SyllableOption("fi", "fi", "f", "i"),
@@ -84,6 +84,10 @@ object StepContent {
             SyllableOption("me", "meuh", "m", "e"),
             SyllableOption("re", "reu", "r", "e"),
             SyllableOption("se", "ceux", "s", "e"),
+            // Syllabes inverses / fermées en « ou » (ours, four, poule, boule)
+            SyllableOption("our", "oure", "ou", "r"),
+            SyllableOption("oul", "oule", "ou", "l"),
+            SyllableOption("ouf", "ouffe", "ou", "f"),
         ),
         3 to listOf(
             SyllableOption("pa", "pas", "p", "a"),
@@ -426,8 +430,6 @@ object StepContent {
 
 /** Générateur pur Kotlin de séances progressives pour toutes les étapes (1 à 6). */
 object StepGenerator {
-    private val photoFirstWords = listOf("lama", "morse", "mur", "sol", "salami", "os", "or")
-
     fun buildSession(
         step: Int,
         mode: SessionMode,
@@ -453,13 +455,81 @@ object StepGenerator {
 
         val orderedGraphemes = prioritizeGraphemes(stepGids, graphemeStates, nowMs)
         val mastered = graphemeStates.values.filter { SpacedReview.isMastered(it) }.map { it.graphemeId }.toSet()
+        val allowed = allowedStepGraphemes(safeStep, orderedGraphemes, graphemeStates)
 
         return when (mode) {
             SessionMode.LETTERS -> buildLettersSession(safeStep, orderedGraphemes, mastered, count, rng)
-            SessionMode.SYLLABLES -> buildSyllablesSession(safeStep, orderedGraphemes, count, rng)
-            SessionMode.WORDS -> buildWordsSession(safeStep, count, rng)
+            SessionMode.SYLLABLES -> buildSyllablesSession(safeStep, orderedGraphemes, allowed, count, rng)
+            SessionMode.WORDS -> buildWordsSession(safeStep, allowed, count, rng)
             SessionMode.REVIEW -> buildReviewSession(safeStep, orderedGraphemes, mastered, count, rng)
-            SessionMode.GUIDED -> buildGuidedSession(safeStep, orderedGraphemes, mastered, count, rng)
+            SessionMode.GUIDED -> buildGuidedSession(safeStep, orderedGraphemes, mastered, allowed, count, rng)
+        }
+    }
+
+    /**
+     * Ensemble des graphèmes autorisés pour la micro-progression intra-étape :
+     * étapes précédentes + graphèmes de l'étape déjà pratiqués (≥ 1 jour réussi ou maîtrisés)
+     * + fenêtre active des 4 premiers graphèmes de `ordered` (à l'étape 1 vierge : `a, l, i, m`).
+     */
+    private fun allowedStepGraphemes(
+        step: Int,
+        ordered: List<String>,
+        states: Map<String, GraphemeState>,
+    ): Set<String> {
+        val out = mutableSetOf<String>()
+        Progression.graphemes.filter { it.step < step }.forEach { out.add(it.id) }
+        Progression.stepOf(step).graphemeIds.forEach { gid ->
+            val st = states[gid]
+            if (st != null && (st.successDays >= 1 || SpacedReview.isMastered(st))) {
+                out.add(gid)
+            }
+        }
+        out.addAll(ordered.take(4))
+        return out
+    }
+
+    private fun isMicroDecodable(word: WordEntry, step: Int, allowed: Set<String>): Boolean =
+        word.graphemes.all { tok ->
+            if (tok.startsWith("~")) return@all true
+            val tokStep = Progression.graphemeStep(tok) ?: return@all false
+            if (tokStep < step) return@all true
+            if (tok in allowed) return@all true
+            when (tok) {
+                "î", "ï" -> "i" in allowed
+                "â", "à" -> "a" in allowed
+                "û", "ù" -> "u" in allowed
+                "ô" -> "o" in allowed
+                "ê" -> "è" in allowed || "ê" in allowed
+                "ë" -> "e" in allowed
+                else -> false
+            }
+        }
+
+    private fun wordSimplicityScore(word: WordEntry): Int {
+        val sylPenalty = (word.syllables.size - 2).coerceAtLeast(0) * 10
+        val clusterPenalty = (word.graphemes.count { !it.startsWith("~") } - word.syllables.size).coerceAtLeast(0)
+        return sylPenalty + clusterPenalty
+    }
+
+    /** Trie les mots de façon progressive : micro-déchiffrables d'abord, puis par paliers de simplicité. */
+    private fun selectProgressiveWords(
+        pool: List<WordEntry>,
+        step: Int,
+        allowed: Set<String>,
+        rng: Random,
+    ): List<WordEntry> {
+        if (pool.isEmpty()) return pool
+        val micro = pool.filter { isMicroDecodable(it, step, allowed) }
+        val rest = pool.filterNot { it in micro }
+        fun orderBySimplicity(list: List<WordEntry>): List<WordEntry> =
+            list.groupBy { wordSimplicityScore(it) }
+                .toSortedMap()
+                .values
+                .flatMap { it.shuffled(rng) }
+        return if (micro.isNotEmpty()) {
+            orderBySimplicity(micro) + orderBySimplicity(rest)
+        } else {
+            orderBySimplicity(pool)
         }
     }
 
@@ -641,8 +711,23 @@ object StepGenerator {
         makeLetterListen(id, step, gid, mastered, rng)
     }
 
-    private fun makeSyllableForGrapheme(step: Int, gid: String, used: Set<String>, rng: Random): SyllableOption {
+    private fun makeSyllableForGrapheme(
+        step: Int,
+        gid: String,
+        used: Set<String>,
+        rng: Random,
+        allowed: Set<String>? = null,
+    ): SyllableOption {
         val stepSyls = StepContent.syllablesByStep[step].orEmpty()
+        if (allowed != null) {
+            val allowedSyls = stepSyls.filter { it.consonantId in allowed && it.vowelId in allowed }
+            val allowedMatchFresh = allowedSyls.filter { (it.consonantId == gid || it.vowelId == gid) && it.written !in used }
+            if (allowedMatchFresh.isNotEmpty()) return allowedMatchFresh.random(rng)
+            val allowedMatchAny = allowedSyls.filter { it.consonantId == gid || it.vowelId == gid }
+            if (allowedMatchAny.isNotEmpty()) return allowedMatchAny.random(rng)
+            val allowedFresh = allowedSyls.filter { it.written !in used }
+            if (allowedFresh.isNotEmpty()) return allowedFresh.random(rng)
+        }
         val matchingFresh = stepSyls.filter { (it.consonantId == gid || it.vowelId == gid) && it.written !in used }
         if (matchingFresh.isNotEmpty()) return matchingFresh.random(rng)
         val matchingAny = stepSyls.filter { it.consonantId == gid || it.vowelId == gid }
@@ -683,13 +768,12 @@ object StepGenerator {
 
     private fun makeWordMatch(id: String, step: Int, word: WordEntry, rng: Random): Exercise.WordMatchPicture {
         val pool = StepContent.decodableWordsForStep(step)
-        val others = pool
+        val distractors = pool
             .filter { it.id != word.id }
-            .let { list ->
-                if (step == 1) list.sortedBy { if (it.id in photoFirstWords) 0 else 1 } else list
-            }
-        val preferred = if (step == 1) others.take(6).shuffled(rng) else others.shuffled(rng)
-        val distractors = (preferred + others).distinctBy { it.id }.take(2).map { it.id }
+            .shuffled(rng)
+            .distinctBy { it.id }
+            .take(2)
+            .map { it.id }
         return Exercise.WordMatchPicture(id, word.id, (listOf(word.id) + distractors).shuffled(rng))
     }
 
@@ -736,13 +820,14 @@ object StepGenerator {
     private fun buildSyllablesSession(
         step: Int,
         ordered: List<String>,
+        allowed: Set<String>,
         count: Int,
         rng: Random,
     ): List<Exercise> {
         val used = mutableSetOf<String>()
         return (0 until count).map { i ->
             val gid = ordered[i % ordered.size]
-            val syl = makeSyllableForGrapheme(step, gid, used, rng)
+            val syl = makeSyllableForGrapheme(step, gid, used, rng, allowed)
             used.add(syl.written)
             when (i % 3) {
                 0 -> Exercise.SyllableSlideBlend("s${step}_s_slide_$i", syl)
@@ -752,9 +837,9 @@ object StepGenerator {
         }
     }
 
-    private fun buildWordsSession(step: Int, count: Int, rng: Random): List<Exercise> {
-        val decodablePool = StepContent.decodableWordsForStep(step).shuffled(rng)
-        val multiPool = StepContent.multiSyllableWordsForStep(step).shuffled(rng)
+    private fun buildWordsSession(step: Int, allowed: Set<String>, count: Int, rng: Random): List<Exercise> {
+        val decodablePool = selectProgressiveWords(StepContent.decodableWordsForStep(step), step, allowed, rng)
+        val multiPool = selectProgressiveWords(StepContent.multiSyllableWordsForStep(step), step, allowed, rng)
         val klemo = WordCatalog.byId["klemo"]
         return (0 until count).map { i ->
             if (step == 3 && i == 0 && klemo != null) {
@@ -796,6 +881,7 @@ object StepGenerator {
         step: Int,
         ordered: List<String>,
         mastered: Set<String>,
+        allowed: Set<String>,
         count: Int,
         rng: Random,
     ): List<Exercise> {
@@ -803,11 +889,11 @@ object StepGenerator {
         val g1 = ordered.getOrElse(1) { g0 }
         val g2 = ordered.getOrElse(2) { g0 }
         val used = mutableSetOf<String>()
-        val s0 = makeSyllableForGrapheme(step, g0, used, rng).also { used.add(it.written) }
-        val s1 = makeSyllableForGrapheme(step, g1, used, rng).also { used.add(it.written) }
-        val s2 = makeSyllableForGrapheme(step, g2, used, rng).also { used.add(it.written) }
-        val words = StepContent.decodableWordsForStep(step).shuffled(rng)
-        val multi = StepContent.multiSyllableWordsForStep(step).shuffled(rng)
+        val s0 = makeSyllableForGrapheme(step, g0, used, rng, allowed).also { used.add(it.written) }
+        val s1 = makeSyllableForGrapheme(step, g1, used, rng, allowed).also { used.add(it.written) }
+        val s2 = makeSyllableForGrapheme(step, g2, used, rng, allowed).also { used.add(it.written) }
+        val words = selectProgressiveWords(StepContent.decodableWordsForStep(step), step, allowed, rng)
+        val multi = selectProgressiveWords(StepContent.multiSyllableWordsForStep(step), step, allowed, rng)
         val klemo = WordCatalog.byId["klemo"]
 
         val wordMatchFirst = if (step == 3 && klemo != null) klemo else words[0]

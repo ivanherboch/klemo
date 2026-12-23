@@ -450,7 +450,7 @@ fun ParentAreaContent(
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                "Licences :\n• Fredoka & Playwrite France Moderne (SIL OFL 1.1)\n• Imagier réaliste & mascotte Léo : visuels originaux Klémo\n• OpenMoji (CC BY-SA 4.0 — openmoji.org, transitoire sur 46 mots)\n• Voix provisoires : Piper SIWIS (CC BY 4.0)\n• Icônes Material (Apache 2.0)",
+                "Licences :\n• Fredoka & Playwrite France Moderne (SIL OFL 1.1)\n• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n• Voix provisoires : Piper SIWIS (CC BY 4.0)\n• Icônes Material (Apache 2.0)",
                 color = c.muted,
                 style = MaterialTheme.typography.bodySmall,
             )
