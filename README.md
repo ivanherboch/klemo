@@ -1,12 +1,12 @@
 # Klémo
 
-**Klémo** (« la clé des mots », prononcé `[klemo]`) est une application Android conçue pour apprendre à lire le français aux enfants de 4 à 7 ans : lettres et sons, syllabes, puis mots classés par thème, avec accompagnement vocal hors-ligne.
+**Klémo** (« la clé des mots », prononcé `[klemo]`) est une application Android pour les enfants de 4 à 7 ans. Elle suit le programme de l'école française : lettres, sons et lecture, nombres et formes, découverte du monde, avec accompagnement vocal hors-ligne.
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.15.0 — Comme dans sa classe
+## État actuel : v0.16.0 — Tout le programme de maternelle
 
-Les jeux d'oreille, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
+Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la moyenne section au CP ([audit](docs/audit-pedagogique.md)).
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
@@ -30,7 +30,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 226 tests (dont 121 captures Roborazzi)
+./gradlew :app:testDebugUnitTest      # 268 tests (dont 150 captures Roborazzi)
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

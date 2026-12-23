@@ -12,6 +12,7 @@ import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.initialOfName
+import com.ivanherboch.klemo.content.spelledLetters
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
@@ -157,6 +158,19 @@ class ChildHomeViewModel(
         voice.speakInstruction("Bonjour$firstName ! $PLAY_INVITATION", "greet")
     }
 
+    /** L'enfant touche son prénom : Léo nomme ses lettres, dans l'ordre, puis le dit en entier. */
+    fun spellName() {
+        val name = state.value.activeProfile?.name?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        hush()
+        speechJob = viewModelScope.launch {
+            for (letter in spelledLetters(name)) {
+                voice.speakInstruction(letter.spokenName, "name_${letter.letter}")
+                pauseAfterSpeech()
+            }
+            voice.speakInstruction("$name !", "name_whole")
+        }
+    }
+
     /** L'enfant hésite sur l'accueil : Léo lui montre une fois le bouton vert. */
     fun remindPlay() {
         voice.speakInstruction(PLAY_INVITATION, "remind_play")
@@ -228,7 +242,7 @@ class ChildHomeViewModel(
         navigate { copy(openMode = null, sessionNonce = sessionNonce + 1) }
     }
 
-    /** Ouvre directement un jeu sans leçon (lettres, jeux d'oreille ou séance guidée) sur l'étape active. */
+    /** Ouvre directement un jeu sans leçon (lettres, jeux d'oreille, nombres, monde ou séance guidée) sur l'étape active. */
     fun openDirectMode(mode: SessionMode) {
         val step = state.value.activeTargetStep
         navigate { copy(openMode = mode, openStep = step, sessionNonce = sessionNonce + 1, openRoom = null) }
@@ -241,7 +255,11 @@ class ChildHomeViewModel(
     fun closeSession(finished: Boolean = false) {
         if (nav.value.openLessons != null && !finished) return nextLesson()
         navigate { copy(openMode = null, openLessons = null) }
-        val message = if (nav.value.openAlphabet) "Te voilà à l'abécédaire !" else BACK_TO_MENU
+        val message = when {
+            nav.value.openAlphabet -> "Te voilà à l'abécédaire !"
+            nav.value.space == ChildSpace.HOUSE -> "Te voilà à l'imagier !"
+            else -> BACK_TO_MENU
+        }
         voice.speakInstruction(message, "session_close")
     }
 
@@ -461,7 +479,7 @@ class ChildHomeViewModel(
 
         /** Une seule action à retenir, désignée par sa couleur et sa taille. */
         private const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
-        private const val HOUSE_INVITATION = "Que veux-tu voir ? Touche une image."
+        private const val HOUSE_INVITATION = "Touche une image pour la regarder, ou le bouton vert pour jouer !"
         private const val BACK_TO_MENU = "Te voilà au grand menu !"
         private const val CHOOSE_LETTER = "Choisis une lettre !"
 

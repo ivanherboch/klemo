@@ -122,6 +122,7 @@ enum class World(val tile: Color, val page: Color) {
     WORDS(Color(0xFF8CC6F7), Color(0xFFD8ECFD)),
     HOUSE(Color(0xFFB9A6F3), Color(0xFFE8E2FD)),
     EARS(Color(0xFF74D0C8), Color(0xFFD5F2EF)),
+    NUMBERS(Color(0xFFF8A5CB), Color(0xFFFDE3EF)),
 }
 
 val SessionMode.world: World
@@ -131,6 +132,9 @@ val SessionMode.world: World
         SessionMode.SYLLABLES -> World.SYLLABLES
         SessionMode.WORDS -> World.WORDS
         SessionMode.EARS -> World.EARS
+        SessionMode.NUMBERS -> World.NUMBERS
+        // Les jeux du monde s'ouvrent depuis l'imagier.
+        SessionMode.DISCOVER -> World.HOUSE
     }
 
 /** Les 10 pièces : chaque photo est teintée par sa carte, l'accent reste lisible sur le blanc (≥ 3:1, voir ContrastTest). */

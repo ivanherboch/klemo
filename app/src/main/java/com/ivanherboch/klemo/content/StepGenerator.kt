@@ -88,6 +88,9 @@ private class SessionComposer(
     /** Deux choix suffisent en moyenne section, trois ensuite. */
     private val choices = if (level == SchoolLevel.MOYENNE) 2 else 3
 
+    private val numbers = NumberGames(level, rng)
+    private val world = WorldGames(level, rng)
+
     /** Mots des jeux d'oreille pas encore utilisés dans cette séance. */
     private val oralWordsLeft = OralWords.byCount.mapValues { (_, ids) -> ids.shuffled(rng).toMutableList() }
 
@@ -96,6 +99,8 @@ private class SessionComposer(
         SessionMode.SYLLABLES -> syllables(count)
         SessionMode.WORDS -> words(count)
         SessionMode.EARS -> ears(count)
+        SessionMode.NUMBERS -> numbers.session(count) { "s${step}_n_$it" }
+        SessionMode.DISCOVER -> world.session(count) { "s${step}_d_$it" }
         SessionMode.GUIDED -> when (level) {
             SchoolLevel.MOYENNE -> guidedMoyenne(count)
             SchoolLevel.GRANDE -> guidedGrande(count)
@@ -150,46 +155,42 @@ private class SessionComposer(
         ).take(count)
     }
 
-    /** Séance de moyenne section : les lettres de son prénom, et beaucoup d'oreille. Rien à lire. */
+    /** Séance de moyenne section : une lettre de son prénom, l'oreille, les nombres et le monde. Rien à lire. */
     private fun guidedMoyenne(count: Int): List<Exercise> {
-        val letters = fewLetters()
-        val l0 = letters[0]
-        val l1 = letters.getOrElse(1) { l0 }
-        val first = oralWord(2)
-        val second = oralWord(anyCount())
+        val letter = fewLetters().first()
+        val word = oralWord(2)
         fun id(position: Int) = "s${step}_m_$position"
         return listOf(
-            listenToLetter(id(0), l0),
-            traceLetter(id(1), l0),
-            Exercise.SyllableDrum(id(2), first),
-            countSyllables(id(3), first),
-            robotWord(id(4)),
-            firstStepPicture(id(5), VOWELS_AT_WORD_START.random(rng)),
-            listenToLetter(id(6), l1),
-            traceLetter(id(7), l1),
-            Exercise.SyllableDrum(id(8), second),
-            countSyllables(id(9), second),
+            listenToLetter(id(0), letter),
+            traceLetter(id(1), letter),
+            Exercise.SyllableDrum(id(2), word),
+            countSyllables(id(3), word),
+            numbers.number(id(4)),
+            world.any(id(5)),
+            robotWord(id(6)),
+            numbers.figure(id(7)),
+            firstStepPicture(id(8), VOWELS_AT_WORD_START.random(rng)),
+            world.any(id(9)),
         ).take(count)
     }
 
-    /** Séance de grande section : une lettre et son son, l'oreille, puis une syllabe fabriquée en faisant glisser la consonne. */
+    /** Séance de grande section : une lettre et son son, l'oreille, les nombres, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
     private fun guidedGrande(count: Int): List<Exercise> {
         val g0 = ordered[0]
-        val g1 = ordered.getOrElse(1) { g0 }
         val s0 = syllableLesson.syllables[0]
-        val first = oralWord(anyCount())
+        val word = oralWord(anyCount())
         fun id(position: Int) = "s${step}_g_$position"
         return listOf(
             listenToLetter(id(0), g0),
             matchLetterToPicture(id(1), g0),
-            traceLetter(id(2), g0),
-            Exercise.SyllableDrum(id(3), first),
-            countSyllables(id(4), first),
-            Exercise.SyllableSlideBlend(id(5), s0),
-            listenToSyllable(id(6), s0),
-            robotWord(id(7)),
-            oddOneOut(id(8), preferredGid = g0),
-            traceLetter(id(9), g1),
+            Exercise.SyllableDrum(id(2), word),
+            countSyllables(id(3), word),
+            numbers.number(id(4)),
+            world.any(id(5)),
+            Exercise.SyllableSlideBlend(id(6), s0),
+            listenToSyllable(id(7), s0),
+            numbers.figure(id(8)),
+            traceLetter(id(9), g0),
         ).take(count)
     }
 
@@ -243,10 +244,9 @@ private class SessionComposer(
         return games + buildWord(id(count - 1), last)
     }
 
-    /** Séance complète : lettre, son, tracé, puis syllabes et mots tirés des leçons, du plus simple au plus complet. */
+    /** Séance complète : lettre, son, tracé, puis syllabes et mots tirés des leçons, avec un jeu de nombres et un jeu du monde pour souffler. */
     private fun guided(count: Int): List<Exercise> {
         val g0 = ordered[0]
-        val g1 = ordered.getOrElse(1) { g0 }
         val (s0, s1) = syllableLesson.syllables
         // À l'étape 3, l'enfant lit toujours le nom de son jeu.
         val star = if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null
@@ -259,13 +259,13 @@ private class SessionComposer(
             traceLetter(id(2), g0),
             Exercise.SyllableSlideBlend(id(3), s0),
             listenToSyllable(id(4), s0),
-            matchWordToPicture(id(5), w0),
-            findWrittenWord(id(6), w0),
-            if (wordLesson.isGentle) Exercise.SyllableSlideBlend(id(7), s1) else oddOneOut(id(7), preferredGid = g0),
-            if (syllableLesson.isGentle) listenToSyllable(id(8), s1) else buildSyllable(id(8), s1),
-            listenToLetter(id(9), g1),
-            matchWordToPicture(id(10), w1),
-            traceLetter(id(11), g1),
+            numbers.number(id(5)),
+            matchWordToPicture(id(6), w0),
+            findWrittenWord(id(7), w0),
+            world.any(id(8)),
+            if (wordLesson.isGentle) Exercise.SyllableSlideBlend(id(9), s1) else oddOneOut(id(9), preferredGid = g0),
+            if (syllableLesson.isGentle) listenToSyllable(id(10), s1) else buildSyllable(id(10), s1),
+            matchWordToPicture(id(11), w1),
         ).take(count)
     }
 

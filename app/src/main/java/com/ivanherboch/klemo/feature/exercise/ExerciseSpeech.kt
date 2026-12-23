@@ -102,6 +102,11 @@ internal suspend fun SpeechSequence.sayPrompt(
             sayOralSyllables(ex.wordId)
             say("Touche la bonne image !")
         }
+        is Exercise.PickCard -> say(ex.question)
+        is Exercise.GiveObjects -> {
+            say("Donne-moi ${ex.thing.amount(ex.count)} !")
+            if (!reminder) say("Touche les ${ex.thing.many}.")
+        }
     }
 }
 
@@ -161,7 +166,8 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
             say("${syllableCountPhrase(ex.wordId)} !")
         }
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
-        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum -> Unit
+        is Exercise.PickCard -> say(ex.answer)
+        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum, is Exercise.GiveObjects -> Unit
     }
 }
 
@@ -179,6 +185,10 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         say("${syllableCountPhrase(ex.wordId)} !")
         return
     }
+    if (ex is Exercise.GiveObjects) {
+        say("${ex.thing.amount(ex.count)}, merci !")
+        return
+    }
     say(praise())
     when (ex) {
         is Exercise.WordMatchPicture -> sayWord(ex.wordId)
@@ -188,6 +198,7 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.WordOddOneOut -> sayWord(ex.oddWordId)
         is Exercise.SyllableCount -> say("${syllableCountPhrase(ex.wordId)} !")
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
+        is Exercise.PickCard -> say(ex.answer)
         else -> Unit
     }
 }
@@ -210,6 +221,8 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.WordMatchPicture -> if (ex.readAloud) sayWord(ex.wordId) else say("Lis doucement chaque syllabe.")
         is Exercise.WordOddOneOut -> say("Cherche celui qui ne commence pas pareil.")
         is Exercise.SyllableDrum, is Exercise.SyllableCount, is Exercise.RobotWord -> ex.targetWordId?.let { sayOralSyllables(it) }
+        is Exercise.PickCard -> say(ex.question)
+        is Exercise.GiveObjects -> say(ex.thing.amount(ex.count))
     }
 }
 
@@ -235,6 +248,8 @@ private fun bravoPhrase(session: ExerciseSessionState): String {
         session.lesson?.mode == SessionMode.SYLLABLES -> "Bravo ! Tu connais de nouvelles syllabes !"
         session.lesson?.mode == SessionMode.WORDS -> "Bravo ! Tu connais de nouveaux mots !"
         session.mode == SessionMode.EARS -> "Bravo ! Tu as de bonnes oreilles !"
+        session.mode == SessionMode.NUMBERS -> "Bravo ! Tu connais bien les nombres et les formes !"
+        session.mode == SessionMode.DISCOVER -> "Bravo ! Tu connais plein de choses !"
         else -> "Bravo ! Tu as terminé ta séance !"
     }
 }

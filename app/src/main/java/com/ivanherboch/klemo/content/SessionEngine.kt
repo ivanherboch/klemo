@@ -63,12 +63,13 @@ object SessionEngine {
     fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null): ExerciseSessionState =
         ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson)
 
-    /** Tuiles attendues pour les exercices de construction, ou syllabes à frapper. */
+    /** Tuiles attendues pour les exercices de construction, syllabes à frapper ou objets à donner. */
     fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
         is Exercise.SyllableBuild ->
             listOf(ex.target.consonantId, ex.target.vowelId).map { Progression.displayToken(it).lowercase() }
         is Exercise.WordBuildSyllables -> WordCatalog.byId.getValue(ex.wordId).syllables.map { it.lowercase() }
         is Exercise.SyllableDrum -> OralWords.syllables(ex.wordId)
+        is Exercise.GiveObjects -> (1..ex.count).map(ex.thing::amount)
         else -> null
     }
 
@@ -116,10 +117,10 @@ object SessionEngine {
         }
     }
 
-    /** Un coup de tambour : la syllabe suivante du mot, quel que soit l'endroit touché. */
-    fun beatDrum(state: ExerciseSessionState): AttemptResult {
-        val ex = state.current as? Exercise.SyllableDrum ?: return AttemptResult(state)
-        val next = OralWords.syllables(ex.wordId).getOrNull(state.assembledTiles.size)
+    /** Un coup de tambour ou un objet donné : la syllabe ou la quantité suivante, quel que soit l'endroit touché. */
+    fun tapNext(state: ExerciseSessionState): AttemptResult {
+        val ex = state.current?.takeIf { it is Exercise.SyllableDrum || it is Exercise.GiveObjects } ?: return AttemptResult(state)
+        val next = expectedTiles(ex)?.getOrNull(state.assembledTiles.size)
         return if (next == null) AttemptResult(state) else tapBuildTile(state, next)
     }
 
@@ -162,6 +163,7 @@ object SessionEngine {
         is Exercise.WordOddOneOut -> ex.oddWordId to ex.choiceWordIds
         is Exercise.SyllableCount -> OralWords.count(ex.wordId).toString() to ex.choices.map { it.toString() }
         is Exercise.RobotWord -> ex.wordId to ex.choiceWordIds
+        is Exercise.PickCard -> ex.right.toString() to ex.cards.indices.map { it.toString() }
         else -> null
     }
 

@@ -88,10 +88,11 @@ class PetitsGestesEcranTest {
         onBackToMenu = {},
         onRepeat = {},
         onQuickPlay = { log += "jouer" },
-        onOpenEars = { log += "oreille" },
+        onOpenGame = { log += it.name },
         onOpenLessons = {},
         onOpenRoom = {},
         onOpenAlphabet = {},
+        onNameTap = { log += "prénom" },
         onParentLockTap = { log += "cadenas" },
         onIdleReminder = { log += "relance" },
     )
@@ -127,6 +128,15 @@ class PetitsGestesEcranTest {
         rule.mainClock.advanceTimeBy(PARENT_HOLD_MS)
         lock.performTouchInput { up() }
         rule.runOnIdle { assertEquals(listOf("menu"), log) }
+    }
+
+    /** Le prénom se voit, et se touche pour être épelé ; il ne change jamais d'enfant. */
+    @Test
+    fun theChildsNameIsOnTheHomeScreen() {
+        show { Home() }
+        rule.onNodeWithText("LINA").assertIsDisplayed()
+        node("Ton prénom : Lina, touche pour entendre ses lettres").performClick()
+        rule.runOnIdle { assertEquals(listOf("prénom"), log) }
     }
 
     @Test

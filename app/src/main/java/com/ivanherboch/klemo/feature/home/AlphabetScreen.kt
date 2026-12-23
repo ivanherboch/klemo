@@ -76,15 +76,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
             )
             when (state.alphabetPage) {
                 AlphabetPage.LETTER -> AllLettersKey(style, actions.onShowAllLetters)
-                AlphabetPage.ALL_LETTERS -> KlemoPillButton(
-                    color = KlemoGreen,
-                    onClick = actions.onPlayLetters,
-                    modifier = Modifier.width(adaptive(phone = 124.dp, tablet = 156.dp)),
-                    height = adaptive(phone = 56.dp, tablet = 68.dp),
-                    icon = Icons.Rounded.PlayArrow,
-                    iconSize = adaptive(phone = 34.dp, tablet = 40.dp),
-                    contentDescription = "Jouer avec les lettres et leurs sons",
-                )
+                AlphabetPage.ALL_LETTERS -> PlayPill("Jouer avec les lettres et leurs sons", actions.onPlayLetters)
                 AlphabetPage.TRACING -> Unit
             }
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
@@ -129,6 +121,18 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
         }
     }
 }
+
+/** « Jouer », au milieu de la barre haute : on joue avec ce qu'on vient de regarder. */
+@Composable
+internal fun PlayPill(contentDescription: String, onClick: () -> Unit) = KlemoPillButton(
+    color = KlemoGreen,
+    onClick = onClick,
+    modifier = Modifier.width(adaptive(phone = 124.dp, tablet = 156.dp)),
+    height = adaptive(phone = 56.dp, tablet = 68.dp),
+    icon = Icons.Rounded.PlayArrow,
+    iconSize = adaptive(phone = 34.dp, tablet = 40.dp),
+    contentDescription = contentDescription,
+)
 
 /** Touche « a b c » : elle ouvre le choix parmi toutes les lettres. */
 @Composable

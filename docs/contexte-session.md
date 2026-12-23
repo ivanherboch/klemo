@@ -7,13 +7,13 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 
 ## 1. Le projet en bref
 
-- **Application Android francophone d'apprentissage de la lecture** (4 à 7 ans), hors-ligne :
-  lettres et sons → syllabes → mots classés par thème (champs lexicaux), avec voix.
+- **Application Android francophone pour les 4 à 7 ans**, hors-ligne et avec voix : lettres et sons → syllabes → mots, jeux d'oreille,
+  nombres et formes, découverte du monde, selon la classe de l'enfant.
 - **Nom** : écrit **« Klémo »** avec son accent partout où une personne le lit ; `klemo` sans accent
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.15.0` (`versionCode = 20`), publiée en release GitHub `v0.15.0`.
+- **Version actuelle du code** : `0.16.0` (`versionCode = 21`), publiée en release GitHub `v0.16.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -55,10 +55,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     trois écritures dans l'abécédaire, tracé toujours en capitales, cursive à boucles.
 21. **[LIVRÉ v0.15.0]** **Second audit, à partir des textes officiels** : classe de l'enfant (`SchoolLevel`), jeux d'oreille (tambour, ronds, robot), lettres du prénom,
     mots déchiffrables à chaque étape, séances de maternelle plus courtes, conseils du ministère sur les écrans ; `sty`, `gne`, `gni`, `xi`, `xa` ne sont plus épelés.
+22. **[LIVRÉ v0.16.0]** **Tous les domaines du programme de maternelle** : jeux de nombres et de formes (`NumberGames`), jeux du monde depuis l'imagier (`WorldGames`),
+    séance guidée qui mélange les domaines ; prénom de l'enfant à la place de « Klémo » dans le menu ; idées hors écran dans l'Espace parents.
 
 ---
 
-## 3. Architecture actuelle (`v0.15.0`)
+## 3. Architecture actuelle (`v0.16.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -68,6 +70,11 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **La classe décide du contenu** (`SchoolLevel.modes`, `maxStep`) : aucun mot à lire en maternelle, aucune syllabe écrite en moyenne section. La classe est rangée dans les
   réglages (`school_levels`) ; `KlemoSettings.openStepOf` limite l'étape ouverte sans toucher à la progression enregistrée.
 - **Jeux d'oreille** (`OralWords`) : rien d'écrit, le mot sans article, jamais de mot qui finit par un « e » muet (son nombre de syllabes dépend de l'accent), images connues.
+- **Nombres** (`NumberGames`) : jusqu'à 6 et en points de dé en moyenne section, jusqu'à 10 et en chiffres ensuite. Léo compte « une pomme, deux pommes », jamais
+  « un, deux, trois » en montrant chaque objet. La photo d'une chose à compter n'en montre qu'une (ni citron, ni kiwi, ni olive : ils sont plusieurs sur la photo).
+- **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.later` réserve une question à la grande section.
+- Les activités physiques et artistiques et la matière restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
+- **L'accueil ne grossit pas** : un nouveau contenu entre d'abord dans une carte existante ou dans la séance guidée.
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
 - L'ardoise est en capitales, quelle que soit l'écriture choisie pour lire.
@@ -107,8 +114,9 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Step1Content.kt`, `SyllableTables.kt`, `StepContent.kt` — syllabes vérifiées à la main et aperçus des cartes du menu ; `WordTileAudio.kt` — son de chaque tuile de mot.
   - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
     de leçons de l'étape désigne le tour suivant, plus difficile.
-  - `Exercise.kt` — les 13 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
+  - `Exercise.kt` — les 15 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
   - `SchoolLevel.kt` — classe de l'enfant et lettres de son prénom ; `OralWords.kt` — mots des jeux d'oreille, par nombre de syllabes.
+  - `Face.kt` — ce qu'une carte peut montrer (photo, objets, chiffre, forme, collier, scène) ; `NumberGames.kt` et `WorldGames.kt` — questions des deux nouveaux domaines.
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales.
 - `data/` — `KlemoDatabase.kt` (Room v1), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
@@ -116,7 +124,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   `VoiceCatalog.kt` (206 éléments du banc d'écoute), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
-    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
+    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir, objets à donner) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
   - `home/` : `ChildHomeViewModel.kt` ; menu (`ChildHomeScreen.kt`, `HomeTopBars.kt`, `HeroStage.kt`, `MenuGrid.kt`, `HouseSpace.kt`) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
     `PageTurning.kt` (glisser et flèches, communs à l'abécédaire, à l'imagier et aux leçons).
@@ -128,7 +136,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations) et `LeoDrawing.kt` (dessin), `HandHint.kt`, `Confetti.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
-  - Apprentissage : `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
+  - Apprentissage : `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` (dessin de chaque `Face`), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
@@ -175,7 +183,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 226 tests (dont 121 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 268 tests (dont 150 captures Roborazzi)
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
@@ -187,9 +195,12 @@ Commandes :
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
+   - **Nombres et monde v0.16.0** : le jeu « donne-moi trois pommes » est-il compris sans aide, dix objets en vrac trop difficiles ou non, dessins des saisons reconnus ou non,
+     prénom lisible et reconnu.
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
+   - **v0.16.0** : prénom épelé, « une pomme, deux pommes », questions sur le monde (liaisons, intonation).
    - **v0.15.0** : `stylo`, `montagne`, `taxi`, les syllabes du tambour et du robot (surtout « pa, pi, yon »).
    - **Contrôler une syllabe sans téléphone** : `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=fr&q=…` donne une voix Google proche de celle du téléphone
      (n'envoyer que des syllabes, une par seconde). Une syllabe seule qui dure plus de 0,6 s est presque toujours épelée lettre par lettre.

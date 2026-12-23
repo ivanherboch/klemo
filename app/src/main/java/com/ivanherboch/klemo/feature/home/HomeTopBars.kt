@@ -11,13 +11,16 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
@@ -35,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,20 +47,32 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.AVATAR_RES
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
+import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
+import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.fontForStyle
+import com.ivanherboch.klemo.ui.formatForStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -66,13 +82,14 @@ internal const val PARENT_HOLD_MS = 2_000L
 /** Temps d'affichage du mode d'emploi du cadenas après un appui court. */
 private const val PARENT_HELP_MS = 4_000L
 
-/** Barre de l'accueil : cadenas des parents · qui joue · Réécouter. */
+/** Barre de l'accueil : cadenas des parents · prénom de l'enfant · Réécouter. */
 @Composable
 internal fun MenuTopBar(
     state: ChildHomeState,
     hasUpdateAvailable: Boolean,
     onOpenMenu: () -> Unit,
     onParentLockTap: () -> Unit,
+    onNameTap: () -> Unit,
     onRepeat: () -> Unit,
 ) {
     var lockTaps by remember { mutableIntStateOf(0) }
@@ -98,56 +115,84 @@ internal fun MenuTopBar(
             onOpen = onOpenMenu,
         )
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            IdentityPill(
-                profile = state.activeProfile,
-                parentMessage = when {
-                    showParentHelp -> "Parents : gardez le doigt sur le cadenas"
-                    state.offlineFrenchAvailable == false -> "Parents : voix française à installer"
-                    else -> null
-                },
-            )
+            val profile = state.activeProfile
+            when {
+                showParentHelp -> ParentMessage("Parents : gardez le doigt sur le cadenas")
+                state.offlineFrenchAvailable == false -> ParentMessage("Parents : voix française à installer")
+                profile != null -> NameTag(profile, state.letterStyle, onNameTap)
+            }
         }
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
     }
 }
 
+/** Quelques mots écrits pour l'adulte, à la place du prénom. */
+@Composable
+private fun ParentMessage(text: String) = Text(
+    text,
+    color = LocalKlemo.current.text,
+    fontSize = adaptive(phone = 14.sp, tablet = 18.sp),
+    fontWeight = FontWeight.SemiBold,
+    textAlign = TextAlign.Center,
+    maxLines = 2,
+    modifier = Modifier
+        .clip(PillShape)
+        .background(LocalKlemo.current.surface)
+        .padding(horizontal = adaptive(phone = 12.dp, tablet = 16.dp), vertical = adaptive(phone = 6.dp, tablet = 8.dp)),
+)
+
+/** Au-delà, le prénom prend la place du compagnon. */
+private const val LONG_NAME = 10
+private val AFTER_FIRST_PART = Regex("([- ])")
+
+/** Les couleurs des lettres du menu et des syllabes, l'une après l'autre. */
+private val NAME_INKS = listOf(KlemoOrange, KlemoBlue, Color(0xFF0F766E), Color(0xFF7A3FC0))
+
 /**
- * Identité statique légère : ne change jamais de profil au simple tap enfant.
- * [parentMessage], écrit, la remplace quand il faut dire quelque chose à l'adulte.
+ * Le prénom de l'enfant, comme son étiquette en classe : son compagnon, puis ses lettres en couleur, dans l'écriture choisie.
+ * Un appui les nomme une à une ; jamais il ne change de profil.
  */
 @Composable
-private fun IdentityPill(profile: ChildProfile?, parentMessage: String?) {
-    val c = LocalKlemo.current
-    Row(
-        Modifier
-            .clip(PillShape)
-            .background(c.surface)
-            .padding(horizontal = adaptive(phone = 12.dp, tablet = 16.dp), vertical = adaptive(phone = 6.dp, tablet = 8.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+private fun NameTag(profile: ChildProfile, style: LetterStyle, onClick: () -> Unit) {
+    val height = adaptive(phone = 52.dp, tablet = 64.dp)
+    // Un prénom long prend toute la place, et un prénom composé passe à la ligne : jamais de points de suspension ni de mot coupé.
+    val long = profile.name.length > LONG_NAME
+    val name = formatForStyle(profile.name, style).let { if (long) it.replaceFirst(AFTER_FIRST_PART, "$1\n") else it }
+    ToyKey(
+        contentDescription = "Ton prénom : ${profile.name}, touche pour entendre ses lettres",
+        onClick = onClick,
+        shape = PillShape,
+        modifier = Modifier.height(height),
     ) {
-        if (parentMessage != null) {
-            Text(
-                parentMessage,
-                color = c.text,
-                fontSize = adaptive(phone = 14.sp, tablet = 18.sp),
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
+        Row(
+            Modifier.padding(start = if (long) 14.dp else 5.dp, end = adaptive(phone = 14.dp, tablet = 22.dp)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 8.dp, tablet = 12.dp)),
+        ) {
+            if (!long && profile.avatarId in AVATAR_RES) Avatar(profile.avatarId, size = height - 10.dp)
+            BasicText(
+                buildAnnotatedString {
+                    var ink = 0
+                    for (letter in name) {
+                        val color = NAME_INKS[ink % NAME_INKS.size]
+                        withStyle(SpanStyle(color = color)) { append(letter) }
+                        if (letter.isLetter()) ink++
+                    }
+                },
+                style = TextStyle(
+                    fontFamily = fontForStyle(style),
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = if (style == LetterStyle.CURSIVE || long) 0.sp else 1.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = if (style == LetterStyle.CURSIVE) TextUnit.Unspecified else 1.1.em,
+                ),
+                maxLines = if (long) 2 else 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = adaptive(phone = 28.sp, tablet = 34.sp), stepSize = 1.sp),
+                // La cursive a de longues hampes et de longs jambages : elle occupe toute la hauteur de l'étiquette.
+                modifier = Modifier.weight(1f, fill = false).heightIn(max = height),
             )
-            return@Row
         }
-        if (profile != null && profile.avatarId in AVATAR_RES) {
-            Avatar(profile.avatarId, size = adaptive(phone = 32.dp, tablet = 40.dp), contentDescription = profile.name)
-            Spacer(Modifier.width(adaptive(phone = 6.dp, tablet = 10.dp)))
-        }
-        Text(
-            "Klémo",
-            color = c.text,
-            fontSize = adaptive(phone = 20.sp, tablet = 24.sp),
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
     }
 }
 
@@ -226,16 +271,16 @@ private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit
     }
 }
 
-/** Barre de l'imagier : retour et Réécouter ; la couleur de la page dit où l'on est. */
+/** Barre de l'imagier : retour, jouer avec ce qu'on y a vu (comme dans l'abécédaire), et Réécouter. */
 @Composable
-internal fun HouseTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: () -> Unit) {
+internal fun HouseTopBar(state: ChildHomeState, onBack: () -> Unit, onPlay: () -> Unit, onRepeat: () -> Unit) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 16.dp)),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
-        Spacer(Modifier.weight(1f))
+        PlayPill("Jouer avec les images du monde", onPlay)
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
     }
 }

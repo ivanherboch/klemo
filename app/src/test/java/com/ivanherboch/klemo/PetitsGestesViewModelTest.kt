@@ -216,6 +216,23 @@ class PetitsGestesViewModelTest {
         assertEquals("aime", said(vm::openAlphabet)[1])
     }
 
+    /** Moyenne section : « nommer les lettres de son prénom ». */
+    @Test
+    fun touchingTheFirstNameSpellsIt() = runTest {
+        val said = home().let { vm -> said(vm::spellName) }
+        assertEquals(AlphabetContent.byLetter.let { a -> listOf("l", "i", "n", "a").map { a.getValue(it).spokenName } } + "Lina !", said)
+    }
+
+    /** Les jeux du monde partent de l'imagier et y ramènent. */
+    @Test
+    fun theWorldGameComesBackToTheImagier() = runTest {
+        val vm = home()
+        said { vm.selectSpace(ChildSpace.HOUSE) }
+        said { vm.openDirectMode(SessionMode.DISCOVER) }
+        assertEquals(listOf("Te voilà à l'imagier !"), said { vm.closeSession() })
+        assertEquals(ChildSpace.HOUSE, vm.state.value.space)
+    }
+
     @Test
     fun alphabetShowsAndSaysOneLetterAtATime() = runTest {
         val vm = home()

@@ -40,6 +40,7 @@ import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.NumbersArt
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.ToyKey
@@ -48,15 +49,15 @@ import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 
 /**
- * Trois ou quatre énormes cartes de couleur (zéro défilement), celles de la classe de l'enfant : en moyenne section, rien à lire ;
+ * Quatre ou cinq énormes cartes de couleur (zéro défilement), celles de la classe de l'enfant : en moyenne section, rien à lire ;
  * les syllabes écrites arrivent en grande section et les mots au CP. Chacune montre ce qu'on y apprend, sans décor :
- * des lettres, un tambour, deux sons collés, un mot sous sa photo, des photos de l'imagier. Sa couleur est celle de tous les écrans qu'elle ouvre.
+ * des lettres, un tambour, deux sons collés, un mot sous sa photo, un dé et des formes, des photos de l'imagier. Sa couleur est celle de tous les écrans qu'elle ouvre.
  */
 @Composable
 internal fun MenuGrid(
     state: ChildHomeState,
     onOpenAlphabet: () -> Unit,
-    onOpenEars: () -> Unit,
+    onOpenGame: (SessionMode) -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenHouse: () -> Unit,
     modifier: Modifier = Modifier,
@@ -68,7 +69,7 @@ internal fun MenuGrid(
     val modes = state.level.modes
     val cards: List<@Composable RowScope.() -> Unit> = buildList {
         add { WorldCard(World.LETTERS, "Les lettres et l'abécédaire", onOpenAlphabet) { LettersArt(style) } }
-        if (SessionMode.EARS in modes) add { WorldCard(World.EARS, "Jouer avec les syllabes à l'oreille", onOpenEars) { DrumArt(art) } }
+        if (SessionMode.EARS in modes) add { WorldCard(World.EARS, "Jouer avec les syllabes à l'oreille", { onOpenGame(SessionMode.EARS) }) { DrumArt(art) } }
         if (SessionMode.SYLLABLES in modes) add {
             WorldCard(World.SYLLABLES, "Apprendre les syllabes", { onOpenLessons(SessionMode.SYLLABLES) }) {
                 SyllableArt(Progression.displayToken(preview.slideConsonant), Progression.displayToken(preview.slideVowel), style)
@@ -79,10 +80,11 @@ internal fun MenuGrid(
                 WordCatalog.byId[preview.wordId]?.let { WordArt(it, style) }
             }
         }
-        // Avec trois cartes, l'imagier prend toute la largeur : le vocabulaire est la priorité de la maternelle.
+        add { WorldCard(World.NUMBERS, "Jouer avec les nombres et les formes", { onOpenGame(SessionMode.NUMBERS) }) { NumbersArt(art) } }
+        // Avec un nombre impair de cartes, l'imagier prend toute la largeur : le vocabulaire est la priorité de la maternelle.
         val wide = size % 2 == 0 && LocalIsTwoPane.current
         add {
-            WorldCard(World.HOUSE, "L'imagier : animaux, nourriture, transports, nature…", onOpenHouse) { ImagierArt(art, inOneRow = wide) }
+            WorldCard(World.HOUSE, "L'imagier et le monde : animaux, nourriture, transports, nature…", onOpenHouse) { ImagierArt(art, inOneRow = wide) }
         }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {

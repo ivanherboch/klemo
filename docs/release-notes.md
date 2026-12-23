@@ -1,3 +1,18 @@
+## Klémo 0.16.0 — Tout le programme de maternelle
+
+Klémo ne s'arrête plus à la lecture : les nombres, les formes, l'espace, le temps et le monde vivant arrivent, toujours selon la classe. L'accueil ne gagne qu'une seule carte. L'[audit complet](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) compare l'application au programme, domaine par domaine.
+
+- **Le prénom de l'enfant** remplace « Klémo » en haut du menu, avec son animal et des lettres de couleur, dans l'écriture choisie. L'enfant le touche, et Léo épelle les lettres.
+- **Nouvelle carte, les nombres et les formes** (un dé, un triangle, un carré) :
+  - donner à Léo le bon nombre de pommes, trouver la carte de quatre poires, comparer, ajouter, enlever ;
+  - reconnaître les formes, le crayon le plus long, la perle qui continue le collier ;
+  - jusqu'à 6 avec des points de dé en moyenne section, jusqu'à 10 avec des chiffres ensuite.
+- **L'imagier devient aussi un jeu** : son bouton vert lance des questions sur les mots, les animaux, le corps, les objets, le jour et la nuit, les saisons, et « sur, sous, à côté ».
+- **Le bouton vert de l'accueil** mélange maintenant tous les domaines dans une même séance courte. Un enfant qui ne touche que lui voit de tout.
+- **Espace parents** : des idées pour ce qui se vit sans écran (bouger, créer, toucher, compter de vrais objets).
+- **Au CP**, les nombres et le monde sont une révision de la maternelle, pas le programme de mathématiques du CP.
+- **Vérifications** : **268 tests sur 268 réussis**, dont 42 nouveaux. Pas encore essayé ni écouté sur un appareil réel.
+
 ## Klémo 0.15.0 — Comme dans sa classe
 
 L'audit pédagogique a été refait à partir des textes de l'Éducation nationale. En maternelle, on écoute, on nomme et on trace ; lire des mots s'apprend au CP. Klémo suit maintenant cet ordre. L'[audit complet](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) donne les sources.

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.R
+import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
@@ -48,6 +50,7 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.isEarGame
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
@@ -146,7 +149,7 @@ private fun KlemoBanner(style: LetterStyle) {
     }
 }
 
-/** Une nouvelle clé dorée passe avant tout ; sinon, une leçon remontre ce qu'elle a appris, les jeux d'oreille leurs mots, et les autres séances leurs sons. */
+/** Une nouvelle clé dorée passe avant tout ; sinon, une leçon remontre ce qu'elle a appris, les jeux d'oreille leurs mots, les jeux sans lettre leurs cartes, et les autres séances leurs sons. */
 @Composable
 private fun RewardCard(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions) {
     val lesson = session.lesson
@@ -154,6 +157,7 @@ private fun RewardCard(state: StepUiState, session: ExerciseSessionState, action
         session.newlyMasteredGraphemes.isNotEmpty() -> KeysCard(state, session, actions.onPlayLetterName)
         lesson != null -> LearnedCard(lesson, state.letterStyle, actions)
         session.mode == SessionMode.EARS -> HeardCard(session, actions.onPlayWordHint)
+        session.practicedGraphemes.isEmpty() -> FoundCard(session, actions.onPlayAnswer)
         else -> KeysCard(state, session, actions.onPlayLetterName)
     }
 }
@@ -172,6 +176,19 @@ private fun HeardCard(session: ExerciseSessionState, onPlayWord: (String) -> Uni
                     PICTURE_RES[word.pictureKey]?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
                     SyllableDots(OralWords.count(word.id), size = adaptive(phone = 14.dp, compact = 12.dp, tablet = 20.dp), gap = 6.dp)
                 }
+            }
+        }
+    }
+}
+
+/** Trois cartes trouvées dans les jeux de nombres ou du monde ; chacune redit sa phrase. */
+@Composable
+private fun FoundCard(session: ExerciseSessionState, onPlayAnswer: (String) -> Unit) {
+    val found = session.queue.filterIsInstance<Exercise.PickCard>().distinctBy { it.answer }.take(3)
+    EndCard {
+        for (ex in found) {
+            EndTile("${ex.answer} Touche pour écouter", onClick = { onPlayAnswer(ex.answer) }) {
+                FaceArt(ex.cards[ex.right], Modifier.fillMaxSize(), paper = KlemoKeyBg)
             }
         }
     }
