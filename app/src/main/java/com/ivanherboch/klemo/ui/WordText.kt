@@ -5,26 +5,20 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -34,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -54,66 +47,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.ui.icons.VolumeUp
 
-// Palette WCAG AA/AAA des touches-syllabes 3D parlantes.
-val SyllableKeyEvenBg = Color(0xFFEBF6FF)
-val SyllableKeyEvenBorder = Color(0xFF38BDF8)
-val SyllableKeyEvenEdge = Color(0xFF0284C7)
-val SyllableKeyEvenInk = Color(0xFF0C4A6E)
-
-val SyllableKeyOddBg = Color(0xFFECFDF5)
-val SyllableKeyOddBorder = Color(0xFF34D399)
-val SyllableKeyOddEdge = Color(0xFF059669)
-val SyllableKeyOddInk = Color(0xFF064E3B)
-val SyllableKeyOddSilent = Color(0xFF3D6B5E)
-
-val SyllableKeyActiveBg = Color(0xFFFEF08A)
-val SyllableKeyActiveBorder = Color(0xFFF59E0B)
-val SyllableKeyActiveEdge = Color(0xFFD97706)
-val SyllableKeyActiveInk = Color(0xFF78350F)
+// Touches-syllabes : bleu pâle et lilas en alternance, or pour la syllabe qu'on entend (contrastes vérifiés dans ContrastTest).
+val SyllableKeyEvenBg = Color(0xFFDCE6FF)
+val SyllableKeyEvenInk = Color(0xFF232A4D)
+val SyllableKeyOddBg = Color(0xFFE9E1FF)
+val SyllableKeyOddInk = Color(0xFF234CB0)
+val SyllableKeySilent = Color(0xFF555E85)
+val SyllableKeyActiveBg = Color(0xFFFFC940)
+val SyllableKeyActiveInk = Color(0xFF232A4D)
 
 /** Couleurs d'une touche-syllabe : elles alternent d'une syllabe à l'autre et changent quand la syllabe s'illumine. */
-private class SyllableKeyColors(
-    val bg: Color,
-    val border: Color,
-    val edge: Color,
-    val ink: Color,
-    val silent: Color,
-    val accent: Color = edge,
-)
+private class SyllableKeyColors(val bg: Color, val ink: Color, val silent: Color)
 
-@Composable
 private fun syllableKeyColors(index: Int, highlighted: Boolean): SyllableKeyColors = when {
-    highlighted -> SyllableKeyColors(
-        bg = SyllableKeyActiveBg,
-        border = SyllableKeyActiveBorder,
-        edge = SyllableKeyActiveEdge,
-        ink = SyllableKeyActiveInk,
-        silent = SyllableKeyActiveInk.copy(alpha = 0.72f),
-        accent = SyllableKeyActiveInk,
-    )
-    index % 2 == 0 -> SyllableKeyColors(
-        bg = SyllableKeyEvenBg,
-        border = SyllableKeyEvenBorder,
-        edge = SyllableKeyEvenEdge,
-        ink = SyllableKeyEvenInk,
-        silent = LocalKlemo.current.muted,
-    )
-    else -> SyllableKeyColors(
-        bg = SyllableKeyOddBg,
-        border = SyllableKeyOddBorder,
-        edge = SyllableKeyOddEdge,
-        ink = SyllableKeyOddInk,
-        silent = SyllableKeyOddSilent,
-    )
+    highlighted -> SyllableKeyColors(SyllableKeyActiveBg, SyllableKeyActiveInk, SyllableKeyActiveInk.copy(alpha = 0.75f))
+    index % 2 == 0 -> SyllableKeyColors(SyllableKeyEvenBg, SyllableKeyEvenInk, SyllableKeySilent)
+    else -> SyllableKeyColors(SyllableKeyOddBg, SyllableKeyOddInk, SyllableKeySilent)
 }
 
 /** Lettres d'une syllabe : les muettes sont plus fines et plus pâles. [start] : position de la syllabe dans le mot. */
 private fun WordEntry.annotatedSyllable(text: String, start: Int, ink: Color, silent: Color): AnnotatedString = buildAnnotatedString {
     text.forEachIndexed { i, letter ->
         val isSilent = start + i in silentIndices
-        withStyle(SpanStyle(color = if (isSilent) silent else ink, fontWeight = if (isSilent) FontWeight.Normal else FontWeight.Bold)) {
+        withStyle(SpanStyle(color = if (isSilent) silent else ink, fontWeight = if (isSilent) FontWeight.Normal else FontWeight.SemiBold)) {
             append(letter)
         }
     }
@@ -122,8 +79,8 @@ private fun WordEntry.annotatedSyllable(text: String, start: Int, ink: Color, si
 /**
  * Affiche un mot syllabé pour l'enfant :
  * - En lecture seule ([onSyllableTap] == null) : texte alterné à deux couleurs + arcs courbes sous chaque syllabe.
- * - En mode interactif ([onSyllableTap] != null) : chaque syllabe devient une vraie **touche-jouet 3D parlante**
- *   avec tranche basse qui s'enfonce, reflet lumineux, micro-icône haut-parleur et arc intégré.
+ * - En mode interactif ([onSyllableTap] != null) : chaque syllabe devient une touche parlante, un papier de couleur
+ *   avec son arc, qui s'écrase sous le doigt et devient doré quand on l'entend.
  * - Supporte le « doigt de lecture » ([highlightedSyllableIndex]) et la mise en évidence globale ([highlightAll]).
  * - Lettres muettes plus fines et atténuées (jamais la couleur seule).
  */
@@ -241,100 +198,44 @@ private fun SyllableKeyButton(
 ) {
     val fb = LocalFeedback.current
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val depth = if (compact) 4.dp else 5.dp
-    val corner = RoundedCornerShape(if (compact) 14.dp else 18.dp)
-    val sink = rememberSink(pressed, depth)
     val scale by animateFloatAsState(
-        if (rememberAnimationsEnabled() && highlighted && !pressed) 1.07f else 1f,
+        if (rememberAnimationsEnabled() && highlighted) 1.07f else 1f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "sylScale",
     )
     val large = fontSize >= 44.sp
-    val speakerSize = if (compact) 11.dp else if (large) 16.dp else 13.dp
-    val hPad = if (compact) 11.dp else if (large) 18.dp else 14.dp
-    val minW = if (compact) 38.dp else if (large) 64.dp else 50.dp
-
-    Box(
+    Column(
         Modifier
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
+            .squish(source)
             .width(IntrinsicSize.Max)
-            .widthIn(min = minW)
-            .padding(bottom = depth),
-    ) {
-        // Tranche 3D basse
-        Box(
-            Modifier
-                .matchParentSize()
-                .offset(y = depth)
-                .shadow(if (pressed) 1.dp else 3.dp, corner)
-                .clip(corner)
-                .background(colors.edge),
-        )
-        // Face interactive de la touche
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .offset(y = sink)
-                .clip(corner)
-                .background(colors.bg)
-                .border(if (highlighted) 3.dp else 2.5.dp, colors.border, corner)
-                .clickable(
-                    interactionSource = source,
-                    indication = ripple(color = colors.accent),
-                    role = Role.Button,
-                ) {
-                    fb?.key()
-                    onClick()
-                }
-                .clearAndSetSemantics { this.contentDescription = contentDescription },
-        ) {
-            // Reflet brillant doux en haut
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                    .fillMaxWidth()
-                    .height(if (compact) 5.dp else 8.dp)
-                    .clip(PillShape)
-                    .background(Color.White.copy(alpha = 0.55f)),
-            )
-            // Micro-icône haut-parleur signalant clairement que la syllabe parle
-            Icon(
-                Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = null,
-                tint = colors.accent.copy(alpha = if (highlighted) 1f else 0.78f),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = if (compact) 3.dp else 4.dp, end = if (compact) 4.dp else 5.dp)
-                    .size(speakerSize),
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = hPad,
-                        end = hPad,
-                        top = if (compact) 11.dp else if (large) 18.dp else 15.dp,
-                        bottom = if (compact) 4.dp else 6.dp,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                SyllableText(text, style, fontSize, lineHeight = 1.18f, maxLines = 1)
-                if (showArc) {
-                    SyllableArc(
-                        color = colors.accent,
-                        emphasized = highlighted,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 1.dp)
-                            .height(if (compact) 7.dp else 10.dp),
-                    )
-                }
+            .widthIn(min = if (compact) 48.dp else if (large) 72.dp else 58.dp)
+            .clip(RoundedCornerShape(if (compact) 16.dp else 24.dp))
+            .background(colors.bg)
+            .clickable(interactionSource = source, indication = ripple(color = colors.ink), role = Role.Button) {
+                fb?.key()
+                onClick()
             }
+            .clearAndSetSemantics { this.contentDescription = contentDescription }
+            .padding(
+                horizontal = if (compact) 11.dp else if (large) 18.dp else 14.dp,
+                vertical = if (compact) 6.dp else 10.dp,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SyllableText(text, style, fontSize, lineHeight = 1.18f, maxLines = 1)
+        if (showArc) {
+            SyllableArc(
+                color = colors.ink,
+                emphasized = highlighted,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 1.dp)
+                    .height(if (compact) 7.dp else 10.dp),
+            )
         }
     }
 }

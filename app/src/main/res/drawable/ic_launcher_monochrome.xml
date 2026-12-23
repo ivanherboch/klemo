@@ -1,30 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Version monochrome (icônes thématiques Android 13+) de la tête du renardeau Léo. -->
+<!-- Version monochrome (icônes thématiques Android 13+) : la tête de Léo, yeux, museau et bas du masque découpés. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="
-            M34,30
-            C36,28 40,30 45,38
-            C48,36.8 51,36.2 54,36.2
-            C57,36.2 60,36.8 63,38
-            C68,30 72,28 74,30
-            C76.5,32.5 76,41 72.5,48.5
-            C76.8,51.2 80,54.8 80,57.5
-            C80,60.5 76,63 72,64.8
-            C67.5,71.2 60.8,76 54,76
-            C47.2,76 40.5,71.2 36,64.8
-            C32,63 28,60.5 28,57.5
-            C28,54.8 31.2,51.2 35.5,48.5
-            C32,41 31.5,32.5 34,30 Z
-            M37.5,36.5 C36.5,39.5 37.2,43.5 39,46.8 C41,44.5 42.8,42.8 44.2,41.6 C41.5,38 39,36.2 37.5,36.5 Z
-            M70.5,36.5 C69,36.2 66.5,38 63.8,41.6 C65.2,42.8 67,44.5 69,46.8 C70.8,43.5 71.5,39.5 70.5,36.5 Z
-            M45.5,52.5 A3.3,3.3 0 1,0 45.5,59.1 A3.3,3.3 0 1,0 45.5,52.5 Z
-            M62.5,52.5 A3.3,3.3 0 1,0 62.5,59.1 A3.3,3.3 0 1,0 62.5,52.5 Z
-            M50.5,63 C50.5,61.6 52,61 54,61 C56,61 57.5,61.6 57.5,63 C57.5,64.8 55.8,66.6 54,66.6 C52.2,66.6 50.5,64.8 50.5,63 Z" />
+    <group
+        android:scaleX="0.3289"
+        android:scaleY="0.3289"
+        android:translateX="14.53"
+        android:translateY="26.70">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M56,68C52,45 54,26 62,17C67,12 74,14 80,19C90,27.5 99,36 105,45L88,46C75,50 64,57 56,68ZM184,68C188,45 186,26 178,17C173,12 166,14 160,19C150,27.5 141,36 135,45L152,46C165,50 176,57 184,68Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M120,40C76,40 44,64 44,98C44,130 80,153 120,153C160,153 196,130 196,98C196,64 164,40 120,40ZM79,98a9,11 0,1 0,18 0a9,11 0,1 0,-18 0M143,98a9,11 0,1 0,18 0a9,11 0,1 0,-18 0M108,118C108,112.5 132,112.5 132,118C132,124 124,130 120,130C116,130 108,124 108,118Z" />
+    </group>
 </vector>

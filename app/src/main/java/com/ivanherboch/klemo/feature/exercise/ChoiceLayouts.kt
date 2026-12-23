@@ -1,7 +1,6 @@
 package com.ivanherboch.klemo.feature.exercise
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -29,12 +27,8 @@ import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
-import com.ivanherboch.klemo.ui.KlemoColors
-import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
-import com.ivanherboch.klemo.ui.KlemoSuccessEdge
 import com.ivanherboch.klemo.ui.KlemoSuccessInk
-import com.ivanherboch.klemo.ui.KlemoToyEdge
 import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
@@ -60,14 +54,6 @@ private class ChoiceStatus(session: ExerciseSessionState, id: String, correctId:
         else -> 1f
     }
 
-    /** Un choix écarté reste à plat : il n'invite plus à appuyer. */
-    val depth = if (eliminated || triedWrong) 0.dp else 5.dp
-
-    fun borderColor(colors: KlemoColors) = when {
-        highlighted -> colors.green
-        triedWrong -> colors.outline.copy(alpha = 0.55f)
-        else -> colors.outline
-    }
 }
 
 /** « Touche la lettre… » ou « Touche la syllabe… » : une rangée de grandes cartes écrites. */
@@ -125,16 +111,14 @@ private fun ChoiceTextCard(
     val alpha by animateFloatAsState(status.targetAlpha, label = "choiceAlpha")
     ToyKey(
         contentDescription = choice.description,
-        edgeColor = if (status.highlighted) KlemoSuccessEdge else KlemoToyEdge,
-        border = BorderStroke(if (status.highlighted) 5.dp else 3.5.dp, status.borderColor(c)),
-        face = SolidColor(if (status.highlighted) KlemoSuccessBg else Color.White),
-        depth = status.depth,
+        color = if (status.highlighted) KlemoSuccessBg else Color.White,
+        ring = c.green.takeIf { status.highlighted },
         enabled = !status.eliminated,
         onClick = onClick,
         modifier = modifier.alpha(alpha),
     ) {
         LearningText(choice.text, style, fontSize.sp, color = if (status.highlighted) KlemoSuccessInk else c.text)
-        if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
+        if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
     }
 }
 
@@ -235,13 +219,7 @@ private fun PhotoChoiceCard(
     val scale by animateFloatAsState(if (named && animations) 1.04f else 1f, label = "photoScale")
     ToyKey(
         contentDescription = if (revealLabel && word != null) word.spokenWithArticle else "Image à choisir",
-        edgeColor = when {
-            status.highlighted -> KlemoSuccessEdge
-            named -> KlemoOrange.first
-            else -> KlemoToyEdge
-        },
-        border = BorderStroke(if (status.highlighted || named) 5.dp else 3.5.dp, if (named) c.select else status.borderColor(c)),
-        depth = status.depth,
+        ring = if (status.highlighted) c.green else c.select.takeIf { named },
         enabled = !status.eliminated,
         contentPadding = 10.dp,
         onClick = onClick,

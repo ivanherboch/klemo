@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -31,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -61,7 +59,7 @@ private const val RESTING_MS = 450L
 /**
  * Ardoise de tracé tactile pour tout l'alphabet (A–Z) et les digrammes :
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
- * - Repère anti-miroir visuel sur `b, d, p, q` (barre droite en vert d'eau doux, ventre en bleu ciel).
+ * - Repère anti-miroir visuel sur `b, d, p, q` (barre droite en vert doux, ventre en bleu pâle).
  * - Ligne de sous-sol discrète si la lettre descend (`g, j, p, q, y`).
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
  * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
@@ -188,7 +186,7 @@ fun LetterTracingCanvas(
 
     Box(
         modifier
-            .card(Color.White, if (completed) c.green else c.outline)
+            .card(ring = c.green.takeIf { completed })
             .semantics {
                 contentDescription = if (completed) {
                     "Lettre $display tracée"
@@ -243,7 +241,7 @@ fun LetterTracingCanvas(
             val active = strokes.getOrNull(activeStrokeIdx).takeUnless { completed }
             drawWritingLines(uppercase, hasDescender)
             strokes.forEachIndexed { i, stroke ->
-                drawLetterStroke(stroke, if (i == stemIdx) TracingStem else KlemoEmptySlot, width = 36.dp)
+                drawLetterStroke(stroke, if (i == stemIdx) TracingStem else TracingLane, width = 36.dp)
             }
             if (active != null) drawDashedStroke(active)
             for (stroke in if (completed) strokes else strokes.take(activeStrokeIdx)) {
@@ -261,12 +259,11 @@ fun LetterTracingCanvas(
         Box(
             Modifier
                 .align(Alignment.TopStart)
-                .padding(12.dp)
-                .widthIn(min = 48.dp)
-                .height(48.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .padding(10.dp)
+                .widthIn(min = 44.dp)
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .background(c.bg)
-                .border(2.dp, c.outline, RoundedCornerShape(14.dp))
                 .padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -274,7 +271,7 @@ fun LetterTracingCanvas(
                 text = formatForStyle(display, letterStyle),
                 fontFamily = fontForStyle(letterStyle),
                 fontSize = if (display.length >= 2) 22.sp else 26.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = c.text,
             )
         }

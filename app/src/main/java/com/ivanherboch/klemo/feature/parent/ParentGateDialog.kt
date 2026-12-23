@@ -23,13 +23,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.ParentQuestion
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.KlemoButton
+import com.ivanherboch.klemo.ui.KlemoVeil
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.card
 import kotlinx.coroutines.delay
@@ -61,7 +61,7 @@ fun ParentGateDialog(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0x661F3B57))
+            .background(KlemoVeil)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() },
         contentAlignment = Alignment.Center,
     ) {
@@ -69,7 +69,7 @@ fun ParentGateDialog(
             Modifier
                 .padding(20.dp)
                 .widthIn(max = 420.dp)
-                .card(c.surface, c.outline, elevation = 16.dp)
+                .card(c.surface, elevation = 12.dp)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

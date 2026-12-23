@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Écran de démarrage (API SplashScreen) : fond bleu ciel du thème Klémo. -->
+    <!-- Écran de démarrage (API SplashScreen) : fond très clair de l’accueil. -->
     <style name="Theme.Klemo.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/start_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
@@ -11,5 +11,5 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
-    <color name="start_background">#EBF6FF</color>
+    <color name="start_background">#F1F4FB</color>
 </resources>

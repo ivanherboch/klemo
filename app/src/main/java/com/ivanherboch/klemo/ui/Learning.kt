@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -17,7 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -37,7 +38,7 @@ fun LearningText(
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
     color: Color = LocalKlemo.current.text,
-    weight: FontWeight = FontWeight.Bold,
+    weight: FontWeight = FontWeight.SemiBold,
     maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
@@ -63,7 +64,7 @@ fun FittedLetter(
     Box(modifier, contentAlignment = Alignment.Center) {
         BasicText(
             text = formatForStyle(letter, style),
-            style = TextStyle(color = color, fontFamily = fontForStyle(style), fontWeight = FontWeight.Bold),
+            style = TextStyle(color = color, fontFamily = fontForStyle(style), fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = maxSize, stepSize = 2.sp),
@@ -71,10 +72,20 @@ fun FittedLetter(
     }
 }
 
-/** Image d'apprentissage affichée en entier ; sa description est portée par la carte qui la contient. */
+/**
+ * Image d'apprentissage affichée en entier ; sa description est portée par la carte qui la contient.
+ * [paper] : couleur de la carte. Toutes les photos sont prises sur fond blanc pur : multipliées par cette couleur,
+ * elles semblent posées dessus, sans rectangle blanc.
+ */
 @Composable
-fun Picture(@DrawableRes res: Int, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    Image(painterResource(res), contentDescription = contentDescription, contentScale = ContentScale.Fit, modifier = modifier)
+fun Picture(@DrawableRes res: Int, modifier: Modifier = Modifier, contentDescription: String? = null, paper: Color? = null) {
+    Image(
+        painterResource(res),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Fit,
+        colorFilter = paper?.let { ColorFilter.tint(it, BlendMode.Modulate) },
+        modifier = modifier,
+    )
 }
 
 /** Pastille haut-parleur : ce qu'elle décore se fait entendre au toucher. */
@@ -83,18 +94,15 @@ fun SpeakerBadge(
     size: Dp,
     iconSize: Dp,
     modifier: Modifier = Modifier,
-    borderWidth: Dp? = null,
-    tint: Color = LocalKlemo.current.blue,
 ) {
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(KlemoSkyBg)
-            .then(if (borderWidth != null) Modifier.border(borderWidth, KlemoSkyBorder, CircleShape) else Modifier),
+            .background(KlemoSpeakBg),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
+        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = KlemoBlue, modifier = Modifier.size(iconSize))
     }
 }
 
@@ -105,8 +113,7 @@ fun CheckBadge(modifier: Modifier = Modifier) {
         modifier
             .size(34.dp)
             .clip(CircleShape)
-            .background(LocalKlemo.current.green)
-            .border(2.dp, Color.White, CircleShape),
+            .background(KlemoGreen),
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))

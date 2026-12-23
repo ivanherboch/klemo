@@ -46,7 +46,7 @@ fun AppMenuSheet(state: ParentAreaState, updates: UpdateActions, onOpenParentAre
                 Caption("Profils, progression, style des lettres, voix, banc d'écoute et sauvegarde.")
                 KlemoPillButton(
                     label = "Ouvrir l'Espace parents",
-                    colors = KlemoBlue,
+                    color = KlemoBlue,
                     onClick = onOpenParentArea,
                     modifier = Modifier.fillMaxWidth(),
                     height = 52.dp,
@@ -64,7 +64,7 @@ private fun MenuCard(title: String, content: @Composable ColumnScope.() -> Unit)
     Column(
         Modifier
             .fillMaxWidth()
-            .card(c.surfaceSubtle, c.outline, borderWidth = 2.dp, elevation = 2.dp)
+            .card(c.bg)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

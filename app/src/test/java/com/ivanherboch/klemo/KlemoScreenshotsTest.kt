@@ -157,7 +157,7 @@ class KlemoScreenshotsTest {
     fun iconPreview() {
         render {
             Row(
-                Modifier.fillMaxSize().background(Color(0xFFF1F5F9)).padding(24.dp),
+                Modifier.fillMaxSize().background(Color(0xFFFFFFFF)).padding(24.dp),
                 horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -191,9 +191,9 @@ class KlemoScreenshotsTest {
                         contentScale = ContentScale.Crop,
                     )
                 }
-                // Aperçu écran de démarrage SplashScreen (cercle 2/3 sur fond #EBF6FF).
+                // Aperçu écran de démarrage SplashScreen (cercle 2/3 sur fond #F1F4FB).
                 Box(
-                    Modifier.size(136.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFFEBF6FF)),
+                    Modifier.size(136.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFFF1F4FB)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(Modifier.size(92.dp).clip(CircleShape)) {

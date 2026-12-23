@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -46,8 +47,9 @@ import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.LeoMascot
-import com.ivanherboch.klemo.ui.SunnyMeadowBackdrop
+import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
+import com.ivanherboch.klemo.ui.world
 
 private enum class RootScreen { CHILD, PARENT, VOICE_LAB }
 
@@ -77,7 +79,7 @@ fun KlemoRoot(container: AppContainer) {
     Box(Modifier.fillMaxSize()) {
         when {
             !childState.loaded -> {
-                SunnyMeadowBackdrop(Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(World.HOME.page))
                 LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
             }
             childState.profiles.isEmpty() -> {
@@ -213,7 +215,7 @@ private fun SessionRoot(mode: SessionMode, step: Int, nonce: Int, onClose: () ->
     val session = state.session
     KeepScreenOn(session != null && !session.finished && !state.resting)
     if (session == null) {
-        SunnyMeadowBackdrop(Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(mode.world.page))
         return
     }
     val actions = remember(vm, mode, step, onClose) {

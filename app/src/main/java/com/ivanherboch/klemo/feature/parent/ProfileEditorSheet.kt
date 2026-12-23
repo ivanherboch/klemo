@@ -37,7 +37,7 @@ internal fun ProfileEditorSheet(profile: ChildProfile?, onSave: (name: String, a
         Spacer(Modifier.height(14.dp))
         KlemoPillButton(
             label = "Enregistrer",
-            colors = KlemoBlue,
+            color = KlemoBlue,
             onClick = { onSave(name, avatarId) },
             enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),

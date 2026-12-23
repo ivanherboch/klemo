@@ -29,11 +29,11 @@ private data class ConfettiPiece(
 )
 
 private val CONFETTI_COLORS = listOf(
-    Color(0xFFFF9F1C),
-    Color(0xFF38BDF8),
-    Color(0xFF34D399),
-    Color(0xFFFDE047),
-    Color(0xFFFB7185),
+    Color(0xFFFFC940),
+    Color(0xFFFF9C86),
+    Color(0xFF8CC6F7),
+    Color(0xFFB9A6F3),
+    Color(0xFF3FAE73),
 )
 
 /**

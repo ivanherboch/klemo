@@ -43,6 +43,8 @@ data class VoiceItem(
     val ipa: String? = null,
     val clipKey: String? = null,
     val note: String = "",
+    /** Autres textes à essayer d'un appui dans le banc d'écoute, quand aucun n'a encore convaincu à l'oreille. */
+    val variants: List<String> = emptyList(),
 )
 
 /** État du moteur vocal et de l'environnement sonore de l'appareil. */

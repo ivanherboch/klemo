@@ -1,3 +1,19 @@
+## Klémo 0.12.0 — Un nouveau visage : des couleurs franches, un Léo qui vit
+
+L'application a été entièrement redessinée, pour être plus jolie, plus moderne et moins chargée, tout en restant enfantine.
+
+- **Une couleur par univers** : jaune pour les lettres, corail pour les syllabes, bleu pour les mots, lilas pour l'imagier. La couleur de la carte touchée devient le fond de tous les écrans qu'elle ouvre.
+- **Moins de décor** : plus de ciel, de nuages ni de collines, plus de faux relief, de reflets ni de contours partout. Un contour veut maintenant toujours dire quelque chose : juste, choisi ou à remplir.
+- **Léo redessiné** en formes simples. Il cligne des yeux, sa bouche bouge quand il parle, sa queue remue, et il lève les bras quand c'est réussi. L'icône de l'application reprend sa tête.
+- **Un accueil qui montre ce qu'on y fait** : des lettres, deux sons collés, un mot syllabé sous sa photo, et quatre photos pour l'imagier (la maison n'était pas parlante).
+- **Une police plus nette**, Outfit, à la place de Fredoka. La cursive scolaire ne change pas.
+- **Des photos posées sur la couleur**, sans rectangle blanc autour.
+- **Voix** :
+  - `chaise`, `fraise`, `chemise`, `rose` et `tante` n'ont plus de « e » ajouté à la fin.
+  - Banc d'écoute : le filtre « À comparer » réunit ces 5 mots, avec 6 prononciations chacun à écouter d'un appui. Celle qui reste choisie part dans le bilan.
+  - `R` et `S` sont confirmés à l'écoute.
+- **Vérifications** : **136 tests sur 136 réussis**. Tous les écrans ont été contrôlés en images, du petit téléphone à la tablette, et l'accueil dans les 3 écritures. Pas encore essayé sur un appareil réel ; les 5 mots restent à confirmer à l'oreille.
+
 ## Klémo 0.11.0 — Un abécédaire tout simple et une voix corrigée
 
 L'abécédaire montrait plus de trente choses à toucher à la fois. Il montre maintenant **une seule lettre**, en très grand, avec sa photo.

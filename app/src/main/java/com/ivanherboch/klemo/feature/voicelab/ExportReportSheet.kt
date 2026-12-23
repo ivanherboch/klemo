@@ -50,14 +50,14 @@ internal fun ExportReportSheet(report: String, onClose: () -> Unit) {
         EqualRow {
             KlemoPillButton(
                 label = "Partager",
-                colors = KlemoBlue,
+                color = KlemoBlue,
                 onClick = { shareReport(context, report) },
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.Share,
             )
             KlemoPillButton(
                 label = "Copier",
-                colors = KlemoGreen,
+                color = KlemoGreen,
                 onClick = { copyReport(context, report) },
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.ContentCopy,

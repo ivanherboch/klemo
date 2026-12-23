@@ -2,7 +2,6 @@ package com.ivanherboch.klemo.feature.voicelab
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,6 +45,7 @@ import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.MissingVoiceCard
 import com.ivanherboch.klemo.ui.SpeechRateChips
+import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.icons.DeleteOutline
 import com.ivanherboch.klemo.ui.icons.Hearing
@@ -67,7 +67,7 @@ internal fun HeaderCard(state: VoiceLabState, compact: Boolean, actions: VoiceLa
     Column(
         Modifier
             .fillMaxWidth()
-            .card(c.surface, c.outline, elevation = 4.dp)
+            .card(c.surface)
             .padding(if (compact) 12.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -82,7 +82,7 @@ internal fun HeaderCard(state: VoiceLabState, compact: Boolean, actions: VoiceLa
                     modifier = Modifier
                         .size(if (compact) 40.dp else 48.dp)
                         .clip(RoundedCornerShape(KlemoRadius.M))
-                        .background(c.bg),
+                        .background(World.WORDS.tile),
                 )
             }
             Column(Modifier.weight(1f)) {
@@ -151,7 +151,6 @@ private fun MutedCard() {
             .fillMaxWidth()
             .clip(shape)
             .background(c.redRole.fill.copy(alpha = 0.14f))
-            .border(2.dp, c.redRole.text, shape)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -176,7 +175,7 @@ internal fun ControlsCard(state: VoiceLabState, actions: VoiceLabActions) {
     Column(
         Modifier
             .fillMaxWidth()
-            .card(c.surface, c.outline, borderWidth = 3.dp, elevation = 3.dp)
+            .card(c.surface)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -185,7 +184,7 @@ internal fun ControlsCard(state: VoiceLabState, actions: VoiceLabActions) {
         EqualRow {
             KlemoPillButton(
                 label = if (state.autoPlayRunning) "Arrêter" else "Tout lire",
-                colors = if (state.autoPlayRunning) KlemoCoral else KlemoBlue,
+                color = if (state.autoPlayRunning) KlemoCoral else KlemoBlue,
                 onClick = actions.onTogglePlayAll,
                 modifier = Modifier.weight(1f),
                 height = 54.dp,
@@ -193,7 +192,7 @@ internal fun ControlsCard(state: VoiceLabState, actions: VoiceLabActions) {
             )
             KlemoPillButton(
                 label = "Exporter",
-                colors = KlemoGreen,
+                color = KlemoGreen,
                 onClick = actions.onOpenExport,
                 modifier = Modifier.weight(1f),
                 height = 54.dp,

@@ -5,13 +5,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabActions
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabState
@@ -127,6 +131,22 @@ class VoiceLabRobolectricTest {
         rule.onNodeWithText("Corriger la prononciation").performScrollTo()
         rule.waitForIdle()
         rule.onRoot().captureRoboImage(shotFile("phone_portrait_editor"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun phonePortraitCompare() {
+        render(
+            VoiceLabState(
+                selectedFilter = ReviewFilter.COMPARE,
+                reviews = mapOf("mot_chaise" to ItemReview(customSpoken = "chaize,")),
+                engineInfo = readyEngine,
+            ),
+        )
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("chaise"))
+        rule.onNodeWithText("chaizeu").performScrollTo()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage(shotFile("phone_portrait_variants"))
     }
 
     @Test

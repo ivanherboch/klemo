@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
+import com.ivanherboch.klemo.ui.ChipRow
 import com.ivanherboch.klemo.ui.EqualRow
 import com.ivanherboch.klemo.ui.InfoPill
 import com.ivanherboch.klemo.ui.KlemoBlue
@@ -59,16 +60,16 @@ import com.ivanherboch.klemo.voice.VoiceSource
 internal fun VoiceItemCard(item: VoiceItem, review: ItemReview, playing: VoiceSource?, editing: Boolean, actions: VoiceLabActions) {
     val c = LocalKlemo.current
     val spoken = review.customSpoken ?: item.spoken
-    val borderColor = when {
+    val ring = when {
         playing != null -> c.select
         review.verdict == Verdict.GOOD -> c.green
         review.verdict == Verdict.BAD -> c.red
-        else -> c.outline
+        else -> null
     }
     Column(
         Modifier
             .fillMaxWidth()
-            .card(c.surface, borderColor, elevation = if (playing != null) 6.dp else 2.dp)
+            .card(c.surface, ring, ringWidth = 3.dp)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -80,6 +81,7 @@ internal fun VoiceItemCard(item: VoiceItem, review: ItemReview, playing: VoiceSo
             if (review.comment.isNotBlank() && !editing) Caption("Remarque : ${review.comment}", color = c.blueText)
         }
         ListenButtons(item, spoken, actions)
+        if (item.variants.isNotEmpty() && !editing) VariantChips(item, spoken, actions)
         EqualRow {
             VerdictButton("Bon", Icons.Rounded.ThumbUp, c.green, chosen = review.verdict == Verdict.GOOD) {
                 actions.onSetVerdict(item.id, Verdict.GOOD)
@@ -124,6 +126,23 @@ private fun ItemHeading(item: VoiceItem, modified: Boolean, playing: VoiceSource
     }
 }
 
+/** Prononciations à comparer : un appui fait entendre la variante et la garde pour le bilan. */
+@Composable
+private fun VariantChips(item: VoiceItem, spoken: String, actions: VoiceLabActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Caption("Touchez pour comparer, puis laissez choisie la meilleure :")
+        ChipRow(
+            options = listOf(item.spoken) + item.variants,
+            isSelected = { it == spoken },
+            label = { it },
+            onSelect = { variant ->
+                actions.onUpdateSpoken(item.id, variant)
+                actions.onPlay(item, PlaybackMode.TTS_PLAIN, variant)
+            },
+        )
+    }
+}
+
 /** Boutons d'écoute : comparaison directe Clip / TTS / IPA pour les sons, voix de synthèse pour le reste. */
 @Composable
 private fun ListenButtons(item: VoiceItem, spoken: String, actions: VoiceLabActions) {
@@ -155,7 +174,7 @@ private fun ListenButtons(item: VoiceItem, spoken: String, actions: VoiceLabActi
 @Composable
 private fun RowScope.ListenButton(
     label: String,
-    colors: Pair<Color, Color>,
+    color: Color,
     icon: ImageVector,
     description: String,
     weight: Float = 1f,
@@ -164,7 +183,7 @@ private fun RowScope.ListenButton(
 ) {
     KlemoPillButton(
         label = label,
-        colors = colors,
+        color = color,
         onClick = onClick,
         modifier = Modifier.weight(weight),
         height = 50.dp,

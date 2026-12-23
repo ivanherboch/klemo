@@ -4,12 +4,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoColors
+import com.ivanherboch.klemo.ui.KlemoConsonant
 import com.ivanherboch.klemo.ui.KlemoCoral
 import com.ivanherboch.klemo.ui.KlemoGreen
+import com.ivanherboch.klemo.ui.KlemoKeyBg
+import com.ivanherboch.klemo.ui.KlemoKeyInk
 import com.ivanherboch.klemo.ui.KlemoOrange
+import com.ivanherboch.klemo.ui.KlemoPaperColors
+import com.ivanherboch.klemo.ui.KlemoPeachBg
+import com.ivanherboch.klemo.ui.KlemoPencil
 import com.ivanherboch.klemo.ui.KlemoPillDisabledFace
 import com.ivanherboch.klemo.ui.KlemoPillDisabledInk
-import com.ivanherboch.klemo.ui.KlemoSkyColors
+import com.ivanherboch.klemo.ui.KlemoSpeakBg
+import com.ivanherboch.klemo.ui.KlemoSuccessBg
+import com.ivanherboch.klemo.ui.KlemoSuccessInk
+import com.ivanherboch.klemo.ui.KlemoVowelBg
+import com.ivanherboch.klemo.ui.KlemoVowelInk
 import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.SyllableKeyActiveBg
 import com.ivanherboch.klemo.ui.SyllableKeyActiveInk
@@ -17,11 +27,12 @@ import com.ivanherboch.klemo.ui.SyllableKeyEvenBg
 import com.ivanherboch.klemo.ui.SyllableKeyEvenInk
 import com.ivanherboch.klemo.ui.SyllableKeyOddBg
 import com.ivanherboch.klemo.ui.SyllableKeyOddInk
-import com.ivanherboch.klemo.ui.SyllableKeyOddSilent
+import com.ivanherboch.klemo.ui.SyllableKeySilent
+import com.ivanherboch.klemo.ui.World
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Contrastes WCAG 2.1 AA : palette Klémo, boutons 3D, touches-syllabes et 10 familles pastel de pièces. */
+/** Contrastes WCAG 2.1 AA : palette Klémo, boutons, univers, touches-syllabes et 10 pièces. */
 class ContrastTest {
     private val failures = ArrayList<String>()
 
@@ -72,27 +83,42 @@ class ContrastTest {
 
     @Test
     fun klemoPaletteAndRoomsAndSyllableKeysMeetWcagAA() {
-        palette("Klémo Ciel", KlemoSkyColors)
-        val pills = mapOf(
-            "bleu" to KlemoBlue,
-            "orange" to KlemoOrange,
-            "corail" to KlemoCoral,
-            "vert" to KlemoGreen,
-        )
-        for ((name, pair) in pills) {
-            check("Bouton 3D $name", Color.White, pair.first)
+        val ink = KlemoPaperColors.text
+        palette("Klémo", KlemoPaperColors)
+        for ((name, color) in mapOf("bleu" to KlemoBlue, "orange" to KlemoOrange, "corail" to KlemoCoral, "vert" to KlemoGreen)) {
+            check("Bouton $name", Color.White, color)
         }
-        check("Bouton 3D désactivé", KlemoPillDisabledInk, KlemoPillDisabledFace)
+        check("Crayon, icône", Color.White, KlemoPencil, 3f)
+        check("Bouton désactivé", KlemoPillDisabledInk, KlemoPillDisabledFace)
 
-        for ((theme, rc) in ROOM_COLORS) {
-            check("Pièce ${theme.label} encre/fond", rc.ink, rc.bg)
-            check("Pièce ${theme.label} encre/blanc", rc.ink, Color.White)
+        for (world in World.entries) {
+            check("Univers $world, encre/page", ink, world.page)
+            // Les touches de la barre haute et du bas de page se détachent de chaque fond.
+            for ((name, color) in mapOf("bleu" to KlemoBlue, "vert" to KlemoGreen, "crayon" to KlemoPencil)) {
+                check("Univers $world, touche $name/page", color, world.page, 2.8f)
+            }
         }
-        check("Touche-syllabe paire encre/fond", SyllableKeyEvenInk, SyllableKeyEvenBg)
-        check("Touche-syllabe paire muette/fond", KlemoSkyColors.muted, SyllableKeyEvenBg)
-        check("Touche-syllabe impaire encre/fond", SyllableKeyOddInk, SyllableKeyOddBg)
-        check("Touche-syllabe impaire muette/fond", SyllableKeyOddSilent, SyllableKeyOddBg)
-        check("Touche-syllabe active encre/fond", SyllableKeyActiveInk, SyllableKeyActiveBg)
+        for (world in listOf(World.LETTERS, World.SYLLABLES, World.WORDS, World.HOUSE)) check("Carte $world, encre", ink, world.tile)
+        for ((name, color) in mapOf("bleu" to KlemoBlue, "orange" to KlemoOrange)) {
+            check("Carte des lettres, $name", color, World.LETTERS.tile, 3f)
+        }
+        for ((theme, room) in ROOM_COLORS) {
+            check("Pièce ${theme.label}, avancée/blanc", room.accent, Color.White, 3f)
+            check("Pièce ${theme.label}, encre/page", ink, room.page)
+        }
+
+        check("Réussite", KlemoSuccessInk, KlemoSuccessBg)
+        check("À revoir", ink, KlemoPeachBg)
+        check("Clé gagnée", KlemoKeyInk, KlemoKeyBg)
+        check("Voyelle", KlemoVowelInk, KlemoVowelBg)
+        check("Pastille haut-parleur", KlemoBlue, KlemoSpeakBg, 3f)
+        check("Consonne à glisser (grande lettre)", ink, KlemoConsonant)
+
+        check("Touche-syllabe paire", SyllableKeyEvenInk, SyllableKeyEvenBg)
+        check("Touche-syllabe paire muette", SyllableKeySilent, SyllableKeyEvenBg)
+        check("Touche-syllabe impaire", SyllableKeyOddInk, SyllableKeyOddBg)
+        check("Touche-syllabe impaire muette", SyllableKeySilent, SyllableKeyOddBg)
+        check("Touche-syllabe active", SyllableKeyActiveInk, SyllableKeyActiveBg)
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 }

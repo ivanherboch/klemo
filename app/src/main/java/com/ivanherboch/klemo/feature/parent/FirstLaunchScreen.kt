@@ -70,7 +70,7 @@ fun FirstLaunchScreen(
             Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
-                .card(c.surface, c.outline, elevation = 6.dp)
+                .card(c.surface)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -113,7 +113,7 @@ fun FirstLaunchScreen(
             AvatarPicker(avatarId, onSelect = { avatarId = it }, size = 62.dp)
             KlemoPillButton(
                 label = "Commencer",
-                colors = if (name.isNotBlank()) KlemoGreen else KlemoBlue,
+                color = if (name.isNotBlank()) KlemoGreen else KlemoBlue,
                 onClick = { onCreateProfile(name, avatarId) },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),

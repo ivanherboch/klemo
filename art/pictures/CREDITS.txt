@@ -17,9 +17,9 @@ Klémo — Crédits visuels (v0.2.1)
      pic_or, pic_gris, pic_noir, pic_jaune, pic_blanc, pic_brun,
      pic_rouge, pic_bleu, pic_vert, pic_rose, pic_orange, pic_violet.
 
-3. Mascotte Léo le renardeau (app/src/main/res/drawable-nodpi/leo_mascot.webp) :
-   - Illustration originale Klémo (référence : art/leo_reference.jpg).
-   - Détourage transparent : scripts/prepare_mascot.py.
+3. Mascotte Léo le renardeau :
+   - Dessin vectoriel original Klémo (ui/LeoDrawing.kt et drawable/ic_launcher_foreground.xml).
+   - Anciennes illustrations conservées : art/leo_reference.jpg et art/klemo_logo_pixar.jpg.
 
 4. Illustrations OpenMoji transitoires (46 mots restants dans Transports, Nature et Famille) :
    - Source : OpenMoji (https://openmoji.org/), licence CC BY-SA 4.0.

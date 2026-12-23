@@ -1,7 +1,6 @@
 package com.ivanherboch.klemo.feature.home
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +20,9 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
+import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
+import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPencil
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.LearningText
@@ -29,6 +30,7 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.ToyKey
+import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 
 private val VOWELS = setOf("a", "e", "i", "o", "u", "y")
@@ -62,7 +64,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
     val letter = state.alphabetLetter
     val style = state.letterStyle
 
-    ChildScreen(gap = adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp)) {
+    ChildScreen(background = World.LETTERS.page, gap = adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -75,7 +77,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
             when (state.alphabetPage) {
                 AlphabetPage.LETTER -> AllLettersKey(style, actions.onShowAllLetters)
                 AlphabetPage.ALL_LETTERS -> KlemoPillButton(
-                    colors = KlemoGreen,
+                    color = KlemoGreen,
                     onClick = actions.onPlayLetters,
                     modifier = Modifier.width(adaptive(phone = 124.dp, tablet = 156.dp)),
                     height = adaptive(phone = 56.dp, tablet = 68.dp),
@@ -94,7 +96,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
                 LetterPage(letter, style, actions.onSpeakLetter, actions.onPrevLetter, actions.onNextLetter, content)
                 PageButtons("Lettre précédente", "Lettre suivante", actions.onPrevLetter, actions.onNextLetter) {
                     KlemoPillButton(
-                        colors = KlemoPencil,
+                        color = KlemoPencil,
                         onClick = actions.onTrace,
                         modifier = Modifier.weight(0.8f),
                         height = adaptive(phone = 64.dp, tablet = 72.dp),
@@ -134,14 +136,12 @@ private fun AllLettersKey(style: LetterStyle, onClick: () -> Unit) {
     val c = LocalKlemo.current
     ToyKey(
         contentDescription = "Toutes les lettres",
-        edgeColor = c.outline,
-        border = BorderStroke(3.dp, c.outline),
         onClick = onClick,
         modifier = Modifier.size(width = adaptive(phone = 124.dp, tablet = 156.dp), height = adaptive(phone = 58.dp, tablet = 68.dp)),
         shape = PillShape,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((letter, color) in listOf("a" to c.blue, "b" to c.green, "c" to c.goldText)) {
+            for ((letter, color) in listOf("a" to c.text, "b" to KlemoBlue, "c" to KlemoOrange)) {
                 LearningText(letter, style, adaptive(phone = 22.sp, tablet = 28.sp), color = color)
             }
         }
