@@ -76,6 +76,14 @@ class ParcoursTest {
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
+        tap(described("Jouer avec les nombres et les formes"))
+        tap(described("Donner "))
+        tap(described("Retour"))
+        tap(described("L'imagier"))
+        tap(described("Jouer avec les images du monde"))
+        await(described("Carte à choisir"))
+        tap(described("Retour"))
+        tap(described("Retour au grand menu"))
     }
 
     /** Au CP : abécédaire, leçons, imagier, séance. */

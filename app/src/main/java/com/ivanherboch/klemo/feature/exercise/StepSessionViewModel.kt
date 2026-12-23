@@ -265,18 +265,18 @@ class StepSessionViewModel(
         }
     }
 
-    /** Coup de tambour : Léo dit la syllabe frappée ; après la dernière, il redit le mot et compte. */
-    fun onDrumBeat() {
+    /** Coup de tambour ou objet donné : Léo dit la syllabe frappée ou la quantité atteinte (« deux pommes ») ; à la fin, il conclut. */
+    fun onNextTap() {
         val cur = sessionFlow.value ?: return
-        val ex = cur.current as? Exercise.SyllableDrum ?: return
+        val ex = cur.current ?: return
         if (inputLocked || cur.isSettled) return
-        val result = SessionEngine.beatDrum(cur)
+        val result = SessionEngine.tapNext(cur)
         if (result.solved) {
             applyResult(ex, result)
         } else {
             sessionFlow.value = result.state
-            val beat = result.state.assembledTiles
-            speakNow(beat.last(), "s_drum_${ex.wordId}_${beat.size}")
+            val taps = result.state.assembledTiles
+            taps.lastOrNull()?.let { speakNow(it, "s_tap_${ex.id}_${taps.size}") }
         }
     }
 
@@ -511,6 +511,9 @@ class StepSessionViewModel(
         cancelSpeech()
         voice.speak(syl.toVoiceItem(SpeechSequence.syllableVoiceId(syl)))
     }
+
+    /** Fin de séance : une carte trouvée se réécoute, avec sa phrase. */
+    fun playAnswer(answer: String) = speakNow(answer, "s_answer_${answer.hashCode()}")
 
     /** Dans les jeux d'oreille, le mot est dit sans article : « un » compterait pour une syllabe de plus. */
     fun playWordHint(wordId: String) {

@@ -206,10 +206,11 @@ private fun ChildRoot(
                 onBackToMenu = vm::backToMenu,
                 onRepeat = vm::repeatInstruction,
                 onQuickPlay = vm::quickPlay,
-                onOpenEars = { vm.openDirectMode(SessionMode.EARS) },
+                onOpenGame = vm::openDirectMode,
                 onOpenLessons = vm::openLessons,
                 onOpenRoom = vm::openRoom,
                 onOpenAlphabet = vm::openAlphabet,
+                onNameTap = vm::spellName,
                 onParentLockTap = vm::sayParentsOnly,
                 onIdleReminder = onIdleReminder,
             )
@@ -296,7 +297,8 @@ private fun SessionRoot(
             onChoiceSelected = vm::onChoiceSelected,
             onTileTapped = vm::onTileTapped,
             onRemoveSlot = vm::onRemoveSlot,
-            onDrumBeat = vm::onDrumBeat,
+            onNextTap = vm::onNextTap,
+            onPlayAnswer = vm::playAnswer,
             onInteractiveCompleted = vm::onInteractiveCompleted,
             onNextExercise = vm::nextExercise,
             onReplaySession = {

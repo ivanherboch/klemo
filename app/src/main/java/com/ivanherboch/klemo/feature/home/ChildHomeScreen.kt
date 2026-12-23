@@ -37,10 +37,10 @@ internal const val HOME_HINT_MS = 9_000L
 
 /**
  * Écran principal de la zone enfant :
- * - Aucun texte d'interface (seuls « Klémo », les prénoms et le contenu d'apprentissage apparaissent).
+ * - Aucun texte d'interface (seuls le prénom de l'enfant et le contenu d'apprentissage apparaissent).
  * - Fond uni très clair : seuls Léo, le bouton vert et les cartes attirent l'œil.
  * - Léo le renardeau et son grand bouton vert « Jouer ».
- * - 3 ou 4 énormes cartes de couleur, selon la classe, sans défilement ; chaque couleur suit l'enfant dans l'univers.
+ * - 4 ou 5 énormes cartes de couleur, selon la classe, sans défilement ; chaque couleur suit l'enfant dans l'univers.
  * - Cadenas discret des parents : appui long puis question écrite. Un appui court ne fait que répondre
  *   « C'est pour les grands ! » et affiche brièvement le mode d'emploi, à l'écrit, pour l'adulte.
  * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
@@ -55,10 +55,11 @@ fun ChildHomeScreen(
     onBackToMenu: () -> Unit,
     onRepeat: () -> Unit,
     onQuickPlay: () -> Unit,
-    onOpenEars: () -> Unit,
+    onOpenGame: (SessionMode) -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
     onOpenAlphabet: () -> Unit,
+    onNameTap: () -> Unit = {},
     onParentLockTap: () -> Unit = {},
     onIdleReminder: () -> Unit = {},
 ) {
@@ -72,8 +73,8 @@ fun ChildHomeScreen(
         modifier = Modifier.onAnyTouch { touches++ },
     ) {
         when (state.space) {
-            ChildSpace.MENU -> MenuTopBar(state, hasUpdateAvailable, onOpenMenu, onParentLockTap, onRepeat)
-            ChildSpace.HOUSE -> HouseTopBar(state, onBack = onBackToMenu, onRepeat = onRepeat)
+            ChildSpace.MENU -> MenuTopBar(state, hasUpdateAvailable, onOpenMenu, onParentLockTap, onNameTap, onRepeat)
+            ChildSpace.HOUSE -> HouseTopBar(state, onBack = onBackToMenu, onPlay = { onOpenGame(SessionMode.DISCOVER) }, onRepeat = onRepeat)
         }
         AnimatedContent(
             targetState = state.space,
@@ -87,7 +88,7 @@ fun ChildHomeScreen(
                     showHand = showHand,
                     onLeoClick = onRepeat,
                     onQuickPlay = onQuickPlay,
-                    onOpenEars = onOpenEars,
+                    onOpenGame = onOpenGame,
                     onOpenLessons = onOpenLessons,
                     onOpenAlphabet = onOpenAlphabet,
                     onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
@@ -127,13 +128,13 @@ private fun MenuSpace(
     showHand: Boolean,
     onLeoClick: () -> Unit,
     onQuickPlay: () -> Unit,
-    onOpenEars: () -> Unit,
+    onOpenGame: (SessionMode) -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenAlphabet: () -> Unit,
     onOpenHouse: () -> Unit,
 ) {
     val hero: @Composable (Modifier) -> Unit = { HeroStage(state.speaking, showHand, onLeoClick, onQuickPlay, it) }
-    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state, onOpenAlphabet, onOpenEars, onOpenLessons, onOpenHouse, it) }
+    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state, onOpenAlphabet, onOpenGame, onOpenLessons, onOpenHouse, it) }
     if (LocalIsTwoPane.current) {
         Row(
             Modifier.fillMaxSize(),

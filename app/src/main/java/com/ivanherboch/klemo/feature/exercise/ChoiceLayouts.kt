@@ -134,24 +134,23 @@ internal fun PictureChoiceLayout(
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LeoStage(
-        mood = mood,
-        onLeoClick = onLeoClick,
-        sideLeo = adaptive(phone = 120.dp, tablet = 160.dp),
-        topLeo = adaptive(phone = 104.dp, tablet = 152.dp),
-        sideGap = adaptive(phone = 16.dp, tablet = 24.dp),
-        modifier = modifier,
-    ) { m ->
+    PictureStage(mood, onLeoClick, modifier) { m ->
         PhotoChoicesGrid(choiceWordIds, correctId, session, highlightedWordId, onChoice, m)
     }
 }
 
-/**
- * Grille réactive des choix photo sans jamais rogner ni déborder :
- * - 4 images : 2×2.
- * - 3 images en portrait : pyramide 2 + 1 dimensionnée selon min(largeur, hauteur).
- * - 3 images en paysage/tablette : 1 ligne de 3 grandes cartes carrées bornées par la hauteur disponible.
- */
+/** Léo et de grandes images à toucher. */
+@Composable
+internal fun PictureStage(mood: LeoMood, onLeoClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) = LeoStage(
+    mood = mood,
+    onLeoClick = onLeoClick,
+    sideLeo = adaptive(phone = 120.dp, tablet = 160.dp),
+    topLeo = adaptive(phone = 104.dp, tablet = 152.dp),
+    sideGap = adaptive(phone = 16.dp, tablet = 24.dp),
+    modifier = modifier,
+    content = content,
+)
+
 @Composable
 internal fun PhotoChoicesGrid(
     choiceWordIds: List<String>,
@@ -160,31 +159,40 @@ internal fun PhotoChoicesGrid(
     highlightedWordId: String?,
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = ChoiceGrid(choiceWordIds.size, modifier) { index, m ->
+    val wordId = choiceWordIds[index]
+    PhotoChoiceCard(
+        wordId = wordId,
+        status = ChoiceStatus(session, wordId, correctId),
+        spokenHighlight = wordId == highlightedWordId,
+        revealLabel = session.isSettled,
+        onClick = { onChoice(wordId) },
+        modifier = m,
+    )
+}
+
+/**
+ * Grille réactive de [count] cartes carrées, sans jamais rogner ni déborder :
+ * - 4 cartes : 2×2.
+ * - 3 cartes en portrait : pyramide 2 + 1 dimensionnée selon min(largeur, hauteur).
+ * - 3 cartes en paysage/tablette : 1 ligne de 3 grandes cartes carrées bornées par la hauteur disponible.
+ */
+@Composable
+internal fun ChoiceGrid(count: Int, modifier: Modifier = Modifier, card: @Composable (Int, Modifier) -> Unit) {
     val gap = adaptive(phone = 12.dp, tablet = 18.dp)
-    val photo: @Composable (String, Modifier) -> Unit = { wordId, m ->
-        PhotoChoiceCard(
-            wordId = wordId,
-            status = ChoiceStatus(session, wordId, correctId),
-            spokenHighlight = wordId == highlightedWordId,
-            revealLabel = session.isSettled,
-            onClick = { onChoice(wordId) },
-            modifier = m,
-        )
-    }
-    val columns = if (choiceWordIds.size == 3 && !LocalIsTwoPane.current) 2 else choiceWordIds.size.coerceAtLeast(1)
-    if (choiceWordIds.size == 4) {
+    val columns = if (count == 3 && !LocalIsTwoPane.current) 2 else count.coerceAtLeast(1)
+    if (count == 4) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
-            for (row in choiceWordIds.chunked(2)) {
+            for (row in (0 until count).chunked(2)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    for (wordId in row) photo(wordId, Modifier.weight(1f).fillMaxHeight())
+                    for (index in row) card(index, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
         return
     }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val rows = choiceWordIds.chunked(columns)
+        val rows = (0 until count).chunked(columns)
         val byWidth = (maxWidth - gap * (columns - 1)) / columns
         val byHeight = if (constraints.hasBoundedHeight) (maxHeight - gap * (rows.size - 1)) / rows.size.coerceAtLeast(1) else byWidth
         val cardSize = minOf(byWidth, byHeight).coerceAtLeast(if (rows.size > 1) 96.dp else 100.dp)
@@ -194,7 +202,7 @@ internal fun PhotoChoicesGrid(
         ) {
             for (row in rows) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    for (wordId in row) photo(wordId, Modifier.size(cardSize))
+                    for (index in row) card(index, Modifier.size(cardSize))
                 }
             }
         }

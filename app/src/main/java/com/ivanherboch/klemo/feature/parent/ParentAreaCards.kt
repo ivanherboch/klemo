@@ -134,10 +134,12 @@ private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolea
 /** Ce que l'enfant fait dans Klémo selon sa classe. */
 private val SchoolLevel.summary: String
     get() = when (this) {
-        SchoolLevel.MOYENNE -> "Les lettres du prénom et les voyelles, les syllabes à l'oreille (frapper, compter, réunir) et le vocabulaire. " +
-            "Rien à lire : à cet âge, c'est normal."
-        SchoolLevel.GRANDE -> "La même chose, puis les sons qui durent (l, m, r, s, f, ch, v…) et les premières syllabes écrites. Lire des mots s'apprend au CP."
-        SchoolLevel.CP -> "Lire des syllabes, puis des mots dont toutes les lettres sont déjà apprises, étape par étape."
+        SchoolLevel.MOYENNE -> "Les lettres du prénom et les voyelles, les syllabes à l'oreille, les quantités jusqu'à 6, les premières formes, " +
+            "le vocabulaire et le monde. Rien à lire : à cet âge, c'est normal."
+        SchoolLevel.GRANDE -> "La même chose, puis les sons qui durent (l, m, r, s, f, ch, v…), les premières syllabes écrites, les nombres et les chiffres jusqu'à 10, " +
+            "les saisons. Lire des mots s'apprend au CP."
+        SchoolLevel.CP -> "Lire des syllabes, puis des mots dont toutes les lettres sont déjà apprises, étape par étape. " +
+            "Les nombres jusqu'à 10 et le monde sont une révision de la maternelle."
     }
 
 /** La classe de l'enfant, qui décide du contenu de l'accueil et des séances. */
@@ -247,6 +249,15 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
+/** Domaines du programme de maternelle qui demandent un corps, des mains et de vrais objets : des idées pour la maison. */
+private val OFF_SCREEN = listOf(
+    "Bouger" to "courir, sauter, grimper, lancer une balle, danser.",
+    "Créer" to "dessiner, modeler, découper, chanter, jouer d'un instrument.",
+    "Compter pour de vrai" to "mettre la table, distribuer les parts, jouer au dé et aux petits chevaux.",
+    "Toucher et essayer" to "cuisiner, transvaser de l'eau, faire fondre un glaçon, planter une graine.",
+    "Se repérer" to "nommer le jour chaque matin, raconter sa journée dans l'ordre.",
+)
+
 /** Ce que le ministère de l'Éducation nationale conseille aux familles (« Bien grandir avec les écrans »), et comment rester dans l'application. */
 @Composable
 internal fun PlayTogetherCard(level: SchoolLevel) {
@@ -264,6 +275,10 @@ internal fun PlayTogetherCard(level: SchoolLevel) {
             style = MaterialTheme.typography.bodyMedium,
         )
         Caption("À éviter à tout âge : le matin avant l'école, pendant les repas, dans la chambre et avant de dormir.")
+        if (level.isNursery) {
+            SectionTitle("Le reste du programme se vit sans écran")
+            for ((domain, idea) in OFF_SCREEN) Caption("$domain : $idea", color = LocalKlemo.current.text)
+        }
         SectionTitle("Rester dans Klémo")
         Caption(
             "Activez l'épinglage d'application dans les réglages de sécurité d'Android, puis, dans les applications récentes, touchez " +

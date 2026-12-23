@@ -47,23 +47,7 @@ class NurseryScreenshotsTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private enum class Device(val twoPane: Boolean = false, val compact: Boolean = false, val tablet: Boolean = false) {
-        PHONE, LANDSCAPE(twoPane = true, compact = true), TABLET(twoPane = true, tablet = true), TABLET_PORT(tablet = true)
-    }
-
-    private fun shoot(name: String, device: Device, content: @Composable () -> Unit) {
-        rule.setContent {
-            CompositionLocalProvider(
-                LocalIsTwoPane provides device.twoPane,
-                LocalCompactHeight provides device.compact,
-                LocalIsTablet provides device.tablet,
-            ) { KlemoTheme(content = content) }
-        }
-        rule.waitForIdle()
-        val dir = System.getenv("SHOT_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: File("build/screenshots")
-        dir.mkdirs()
-        rule.onRoot().captureRoboImage(File(dir, "$name.png"))
-    }
+    private fun shoot(name: String, device: Device, content: @Composable () -> Unit) = rule.shoot(name, device, content)
 
     private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
 
@@ -81,7 +65,7 @@ class NurseryScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onOpenEars = {},
+                onOpenGame = {},
                 onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
@@ -211,12 +195,4 @@ class NurseryScreenshotsTest {
 
     @Test @Config(qualifiers = TABLET)
     fun firstLaunchTablet() = firstLaunch("first_launch_tab_s11_land", Device.TABLET)
-
-    private companion object {
-        const val PHONE = "w360dp-h760dp-xxhdpi"
-        const val SMALL = "w320dp-h600dp-xhdpi"
-        const val LANDSCAPE = "w760dp-h360dp-land-xxhdpi"
-        const val TABLET = "w1400dp-h876dp-land-xhdpi"
-        const val TABLET_PORT = "w876dp-h1400dp-port-xhdpi"
-    }
 }

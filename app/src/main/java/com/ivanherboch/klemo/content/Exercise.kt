@@ -9,6 +9,12 @@ enum class SessionMode(val spokenTitle: String) {
 
     /** Jeux d'oreille : frapper, compter et réunir les syllabes d'un mot, sans rien lire. */
     EARS("Les jeux d'oreille"),
+
+    /** Quantités, formes, motifs et longueurs. */
+    NUMBERS("Les nombres et les formes"),
+
+    /** Le vocabulaire, le vivant, le corps, les objets, l'espace et le temps. */
+    DISCOVER("Le monde"),
 }
 
 /** Syllabe avec son texte affiché, sa prononciation TTS corrigée et les deux graphèmes qu'elle assemble. */
@@ -21,7 +27,7 @@ data class SyllableOption(
     val id: String get() = written
 }
 
-/** Les 13 types d'exercices de Klémo (sans dépendance Android). */
+/** Les 15 types d'exercices de Klémo (sans dépendance Android). */
 sealed interface Exercise {
     val id: String
     val targetGraphemeIds: List<String>
@@ -151,6 +157,33 @@ sealed interface Exercise {
         override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String = wordId
     }
+
+    /**
+     * Une question de Léo, avec une grande image ([stage]) s'il en faut une, et deux ou trois cartes dont une seule convient.
+     * Tous les jeux de nombres, de formes et du monde passent par là : l'enfant n'a qu'un seul geste à connaître.
+     * [answer] : la phrase entière, dite à la réussite comme à la correction.
+     */
+    data class PickCard(
+        override val id: String,
+        val question: String,
+        val answer: String,
+        val cards: List<Face>,
+        val right: Int,
+        val stage: Face? = null,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
+    /** « Donne-moi trois pommes » : chaque appui en donne une, et Léo s'arrête au compte. Impossible de se tromper. */
+    data class GiveObjects(
+        override val id: String,
+        val thing: Countable,
+        val count: Int,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
 }
 
 /** Jeu d'oreille : l'enfant écoute les syllabes d'un mot, dit sans article, et rien n'est écrit. */
@@ -175,4 +208,6 @@ fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.SyllableDrum -> copy(id = newId)
     is Exercise.SyllableCount -> copy(id = newId)
     is Exercise.RobotWord -> copy(id = newId)
+    is Exercise.PickCard -> copy(id = newId)
+    is Exercise.GiveObjects -> copy(id = newId)
 }

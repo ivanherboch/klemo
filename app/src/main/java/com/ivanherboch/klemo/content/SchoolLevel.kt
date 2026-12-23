@@ -8,9 +8,9 @@ import java.text.Normalizer
  * [maxStep] : dernière étape de lecture que cette classe peut ouvrir.
  */
 enum class SchoolLevel(val id: String, val label: String, val maxStep: Int, val modes: Set<SessionMode>) {
-    MOYENNE("ms", "Moyenne section", 1, setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.EARS)),
-    GRANDE("gs", "Grande section", 2, setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.EARS, SessionMode.SYLLABLES)),
-    CP("cp", "CP", Progression.LAST_STEP, setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.SYLLABLES, SessionMode.WORDS)),
+    MOYENNE("ms", "Moyenne section", 1, setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.EARS, SessionMode.NUMBERS, SessionMode.DISCOVER)),
+    GRANDE("gs", "Grande section", 2, SessionMode.entries.toSet() - SessionMode.WORDS),
+    CP("cp", "CP", Progression.LAST_STEP, SessionMode.entries.toSet() - SessionMode.EARS),
     ;
 
     val isNursery: Boolean get() = this != CP
@@ -32,6 +32,10 @@ fun lettersOfName(name: String): List<String> =
         .map { it.toString() }
         .filter { it in AlphabetContent.byLetter && it in Progression.graphemeById }
         .distinct()
+
+/** Toutes les lettres du prénom, répétitions comprises, comme on l'épelle. */
+fun spelledLetters(name: String): List<AlphabetLetter> =
+    Normalizer.normalize(name.lowercase().replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD).mapNotNull { AlphabetContent.byLetter[it.toString()] }
 
 /** Première lettre du prénom dans l'abécédaire ; le A pour un prénom écrit dans un autre alphabet. */
 fun initialOfName(name: String): AlphabetLetter =

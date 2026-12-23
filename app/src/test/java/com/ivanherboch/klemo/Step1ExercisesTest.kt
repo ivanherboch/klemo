@@ -138,7 +138,8 @@ class Step1ExercisesTest {
                             }
                             is Exercise.SyllableCount -> assertTrue("$ex", OralWords.count(ex.wordId) in ex.choices && ex.choices.toSet().size == 3)
                             is Exercise.RobotWord -> assertTrue("$ex", ex.wordId in ex.choiceWordIds && ex.choiceWordIds.toSet().size == 3)
-                            is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild, is Exercise.SyllableDrum -> Unit
+                            is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild, is Exercise.SyllableDrum, is Exercise.GiveObjects -> Unit
+                            is Exercise.PickCard -> assertTrue("$ex", ex.cards.size in 2..3 && ex.right in ex.cards.indices)
                         }
                     }
                 }
