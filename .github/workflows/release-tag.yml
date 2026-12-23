@@ -1,37 +1,114 @@
 name: Compiler et publier la release (tag)
 
-# Mode clé définitive : pousser un tag vX.Y.Z compile, teste, signe avec les secrets
-# KLEMO_* et publie la release GitHub correspondante.
+# Publication automatique, entièrement dans GitHub Actions :
+# - une fusion dans main qui modifie app/build.gradle.kts publie vX.Y.Z, si cette release n'existe pas encore ;
+# - un tag vX.Y.Z ou un lancement manuel publie vX.Y.Z, ou remplace les APK de la release existante.
+# L'APK n'est publié que s'il porte la clé des versions déjà installées : jamais la clé debug.
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
+    # Ce filtre ne concerne que main : GitHub ne l'applique pas aux tags.
+    paths:
+      - 'app/build.gradle.kts'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+# Une seule publication à la fois.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# « bash » explicite : une erreur au milieu d'un tube arrête aussi l'étape.
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  release-tag:
+  version:
     runs-on: ubuntu-latest
-    env:
-      HAS_KEYSTORE: ${{ secrets.KLEMO_KEYSTORE_BASE64 != '' }}
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
-      - name: Ignorer si le keystore n'est pas configuré
-        if: ${{ env.HAS_KEYSTORE != 'true' }}
-        run: |
-          echo "Secret KLEMO_KEYSTORE_BASE64 absent : compilation signée ignorée pour le tag $GITHUB_REF_NAME."
       - uses: actions/checkout@v4
-        if: ${{ env.HAS_KEYSTORE == 'true' }}
-      - name: Configurer JDK 17
-        if: ${{ env.HAS_KEYSTORE == 'true' }}
-        uses: actions/setup-java@v4
+      - name: Déterminer la version à publier
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts)
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Version illisible : « $version »."
+            exit 1
+          fi
+
+          publish=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
+            if found=$(gh release view "v$version" --json url --jq .url 2>&1); then
+              publish=false
+              echo "::notice::La release v$version existe déjà : rien à publier ($found)."
+            elif [[ "$found" != *"release not found"* ]]; then
+              echo "::error::Impossible de savoir si la release v$version existe : $found"
+              exit 1
+            fi
+          fi
+          echo "Version $version, publication : $publish"
+          {
+            echo "version=$version"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    if: ${{ needs.version.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      APK: app/build/outputs/apk/release/app-release.apk
+      # Empreinte publique du certificat de toutes les versions publiées depuis v0.1.0.
+      CERT_SHA256: 8ed728aa066ffa513044a48de9bfcca73d5abc28cf8bc36dbdea4da120e5cefa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la présence des 4 secrets de signature
+        env:
+          KLEMO_KEYSTORE_BASE64: ${{ secrets.KLEMO_KEYSTORE_BASE64 }}
+          KLEMO_STORE_PASSWORD: ${{ secrets.KLEMO_STORE_PASSWORD }}
+          KLEMO_KEY_ALIAS: ${{ secrets.KLEMO_KEY_ALIAS }}
+          KLEMO_KEY_PASSWORD: ${{ secrets.KLEMO_KEY_PASSWORD }}
+        run: |
+          missing=()
+          for name in KLEMO_KEYSTORE_BASE64 KLEMO_STORE_PASSWORD KLEMO_KEY_ALIAS KLEMO_KEY_PASSWORD; do
+            [[ "${!name}" =~ [^[:space:]] ]] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Secrets absents ou vides : ${missing[*]}. Rien n'est compilé ni publié (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          echo "Les 4 secrets de signature sont présents."
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - name: Cache Robolectric android-all
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-
       - uses: gradle/actions/setup-gradle@v4
-        if: ${{ env.HAS_KEYSTORE == 'true' }}
       - name: Tester, compiler et signer
-        if: ${{ env.HAS_KEYSTORE == 'true' }}
         env:
           KLEMO_KEYSTORE_BASE64: ${{ secrets.KLEMO_KEYSTORE_BASE64 }}
           KLEMO_STORE_PASSWORD: ${{ secrets.KLEMO_STORE_PASSWORD }}
@@ -41,20 +118,34 @@ jobs:
           echo "$KLEMO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/klemo-release.jks"
           export KLEMO_STORE_FILE="$RUNNER_TEMP/klemo-release.jks"
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
-          version="${GITHUB_REF_NAME#v}"
-          mkdir -p releases
-          cp app/build/outputs/apk/release/app-release.apk "releases/Klemo-$version.apk"
-          cp app/build/outputs/apk/release/app-release.apk Klemo.apk
+      - name: Vérifier la signature de l'APK
+        run: |
+          apksigner=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          certs=$("$apksigner" verify --print-certs "$APK")
+          echo "$certs"
+          if [[ "$certs" == *"Android Debug"* ]]; then
+            echo "::error::APK signé avec la clé debug : rien n'est publié."
+            exit 1
+          fi
+          # Un seul certificat est accepté, et c'est celui des versions déjà installées.
+          found=$(grep -oiE 'certificate SHA-256 digest: [0-9a-f]{64}' <<< "$certs" | awk '{print tolower($NF)}' | sort -u | paste -sd ' ' - || true)
+          if [ "$found" != "$CERT_SHA256" ]; then
+            echo "::error::Clé de signature inattendue (${found:-aucune empreinte}) : Android refuserait la mise à jour. Rien n'est publié."
+            exit 1
+          fi
+          echo "Signature conforme : $found"
       - name: Créer ou mettre à jour la release
-        if: ${{ env.HAS_KEYSTORE == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$GITHUB_REF_NAME"
-          version="${tag#v}"
-          apk="releases/Klemo-$version.apk"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$apk" Klemo.apk --clobber
+          tag="v$VERSION"
+          cp "$APK" "Klemo-$VERSION.apk"
+          cp "$APK" Klemo.apk
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" "Klemo-$VERSION.apk" Klemo.apk --target "$GITHUB_SHA" --title "Klémo $VERSION" --notes-file docs/release-notes.md
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
+            echo "::warning::La release $tag a été créée pendant la compilation : elle est laissée telle quelle."
           else
-            gh release create "$tag" "$apk" Klemo.apk --target "$GITHUB_SHA" --title "Klémo $version" --notes-file docs/release-notes.md
+            gh release upload "$tag" "Klemo-$VERSION.apk" Klemo.apk --clobber
+            gh release edit "$tag" --notes-file docs/release-notes.md
           fi

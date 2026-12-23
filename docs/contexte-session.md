@@ -111,12 +111,25 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 ## 4. Signature, compilation, tests et releases
 
-- **Signature prototype** : clé RSA-4096 temporaire hors dépôt (référencée par `keystore.properties`,
-  ignoré par `.gitignore`, même empreinte SHA-256 depuis `v0.1.0`). Ne jamais versionner de `.jks`,
-  `.keystore`, `keystore.properties` ou `local.properties`.
-- **Passage à la clé définitive** : ajouter les 4 secrets GitHub Actions (`KLEMO_KEYSTORE_BASE64`,
-  `KLEMO_STORE_PASSWORD`, `KLEMO_KEY_ALIAS`, `KLEMO_KEY_PASSWORD`) et pousser un tag `vX.Y.Z`
-  (déclenche `.github/workflows/release-tag.yml`).
+- **Clé de signature** : clé RSA-4096 hors dépôt, la même depuis `v0.1.0`. Empreinte SHA-256 du certificat :
+  `8ed728aa066ffa513044a48de9bfcca73d5abc28cf8bc36dbdea4da120e5cefa`. Avec une autre clé, Android refuse la mise à jour
+  de l'application installée. Ne jamais versionner de `.jks`, `.keystore`, `keystore.properties` ou `local.properties`.
+- **Secrets** : `KLEMO_KEYSTORE_BASE64`, `KLEMO_STORE_PASSWORD`, `KLEMO_KEY_ALIAS` et `KLEMO_KEY_PASSWORD` sont configurés sur GitHub
+  et lisibles par GitHub Actions seulement. Une session Claude Code ne peut ni les lire, ni signer, ni pousser un tag : elle n'en a pas besoin.
+
+### Publier une version (automatique)
+
+1. Sur une branche : changer `versionCode` et `versionName` dans `app/build.gradle.kts`, ajouter la section `## Klémo X.Y.Z` en tête de
+   `docs/release-notes.md`, pousser, et attendre que le workflow `Tests` réussisse.
+2. Ouvrir une PR et la fusionner dans `main`.
+3. `.github/workflows/release-tag.yml` démarre seul, parce que `app/build.gradle.kts` a changé : il vérifie les 4 secrets, teste, compile, signe,
+   contrôle l'empreinte SHA-256, puis crée le tag et la release `vX.Y.Z` avec `Klemo-X.Y.Z.apk` et `Klemo.apk`.
+
+- Si la release `vX.Y.Z` existe déjà, une fusion dans `main` ne recompile rien et n'écrase rien.
+- Secret manquant, clé debug ou autre clé : le workflow échoue avec un message clair et rien n'est publié.
+- Lancement manuel (onglet Actions → « Compiler et publier la release (tag) » → *Run workflow*) ou tag `vX.Y.Z` : même chaîne, mais les APK et les notes
+  d'une release existante sont remplacés.
+- `release.yml` (ancien mode : APK signé à la main et déposé dans `releases/`) reste en place, mais n'est plus nécessaire. Ne plus déposer d'APK dans `releases/`.
 
 Commandes :
 ```bash
