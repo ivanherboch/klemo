@@ -1,0 +1,375 @@
+package com.ivanherboch.klemo.feature.exercise
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.ui.ChildBackButton
+import com.ivanherboch.klemo.ui.ChildRepeatButton
+import com.ivanherboch.klemo.ui.ChildScreen
+import com.ivanherboch.klemo.ui.ConfettiBurst
+import com.ivanherboch.klemo.ui.KlemoGreen
+import com.ivanherboch.klemo.ui.KlemoPillButton
+import com.ivanherboch.klemo.ui.LeoMood
+import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.onAnyTouch
+import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import kotlinx.coroutines.flow.map
+
+/** Tout ce que l'enfant peut faire pendant une séance. */
+@Immutable
+class ExerciseActions(
+    val onExit: () -> Unit = {},
+    val onRepeat: () -> Unit = {},
+    val onPlaySound: (String) -> Unit = {},
+    val onPlaySyllable: (SyllableOption) -> Unit = {},
+    val onPlayWordHint: (String) -> Unit = {},
+    /** Syllabe touchée dans un mot : identifiant du mot, puis syllabe. */
+    val onPlayWordSyllable: (String, String) -> Unit = { _, _ -> },
+    val onChoiceSelected: (String) -> Unit = {},
+    val onTileTapped: (String) -> Unit = {},
+    val onRemoveSlot: (Int) -> Unit = {},
+    val onInteractiveCompleted: () -> Unit = {},
+    val onNextExercise: () -> Unit = {},
+    val onReplaySession: () -> Unit = {},
+    val onEncourageReading: () -> Unit = {},
+    /** Un doigt s'est posé quelque part : l'enfant est bien là. */
+    val onChildActivity: () -> Unit = {},
+    val onAskLeave: () -> Unit = {},
+    val onStay: () -> Unit = {},
+)
+
+/**
+ * Écran d'exercice unifié pour les 6 étapes (zéro texte d'interface, zéro défilement).
+ * Monde ensoleillé de Léo, cartes-jouets 3D, doigt de lecture et mise en page tablette/paysage dédiée.
+ * Un appui sur « retour » en pleine séance demande d'abord confirmation, en images et à voix haute.
+ */
+@Composable
+fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions) {
+    var askingLeave by remember { mutableStateOf(false) }
+    val requestExit: () -> Unit = {
+        val started = session.progressCount > 0 || session.attemptsOnCurrent > 0
+        if (session.finished || !started) {
+            actions.onExit()
+        } else {
+            askingLeave = true
+            actions.onAskLeave()
+        }
+    }
+    val stay: () -> Unit = {
+        askingLeave = false
+        actions.onStay()
+    }
+    BackHandler { if (askingLeave) stay() else requestExit() }
+    FeedbackVibration(session)
+    val shakeX = rememberMistakeShake(session)
+    val entrance = rememberEntrance(session.index)
+    val content = Modifier.widthIn(max = 1120.dp).fillMaxWidth()
+
+    ChildScreen(
+        gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.onAnyTouch(actions.onChildActivity),
+        overlay = {
+            ConfettiBurst(
+                burstKey = when {
+                    session.finished -> "finished"
+                    session.feedback == FeedbackKind.CORRECT -> session.index
+                    else -> null
+                },
+                modifier = Modifier.fillMaxSize(),
+                pieces = if (session.finished) 60 else 26,
+            )
+            if (askingLeave) {
+                LeaveSessionOverlay(state.speaking, onStay = stay, onLeave = actions.onExit, onRepeat = actions.onAskLeave)
+            }
+        },
+    ) {
+        // Barre haute fixe : retour discret · chemin de la séance · Réécouter
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 18.dp)),
+        ) {
+            ChildBackButton(onClick = requestExit, contentDescription = "Retour")
+            ProgressSegments(
+                done = if (session.finished) session.totalPlanned else session.progressCount,
+                total = session.totalPlanned.coerceAtLeast(1),
+                modifier = Modifier.weight(1f),
+            )
+            ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
+        }
+
+        val exercise = session.current
+        if (session.finished) {
+            CelebrationContent(state, session, actions, Modifier.weight(1f).then(content))
+        } else if (exercise != null) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .then(content)
+                    .graphicsLayer {
+                        translationX = shakeX.value + (1f - entrance.value) * 48.dp.toPx()
+                        alpha = entrance.value
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                ExerciseBody(exercise, state, session, actions, Modifier.fillMaxSize())
+            }
+
+            // Bouton « Suivant » uniquement quand la réponse est révélée après 3 essais
+            // (la séance continue de toute façon toute seule une fois la voix terminée).
+            if (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER) {
+                KlemoPillButton(
+                    colors = KlemoGreen,
+                    onClick = actions.onNextExercise,
+                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                    height = adaptive(phone = 72.dp, tablet = 82.dp),
+                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                    iconSize = 42.dp,
+                    contentDescription = "Exercice suivant",
+                )
+            }
+        }
+    }
+}
+
+/** Vibration douce lors d'une erreur ou d'une réussite. */
+@Composable
+private fun FeedbackVibration(session: ExerciseSessionState) {
+    val fb = LocalFeedback.current
+    LaunchedEffect(session.index, session.attemptsOnCurrent, session.feedback) {
+        if (session.isMistake) fb?.error() else if (session.feedback == FeedbackKind.CORRECT) fb?.success()
+    }
+}
+
+/** Secousse horizontale discrète après une erreur (respecte « Supprimer les animations »). */
+@Composable
+private fun rememberMistakeShake(session: ExerciseSessionState): Animatable<Float, AnimationVector1D> {
+    val animations = rememberAnimationsEnabled()
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(session.index, session.attemptsOnCurrent) {
+        if (animations && session.isMistake) {
+            for (target in listOf(-12f, 12f, -8f, 8f, 0f)) shake.animateTo(target, tween(45))
+        } else {
+            shake.snapTo(0f)
+        }
+    }
+    return shake
+}
+
+/** Chaque nouvel exercice arrive par la droite : l'enfant voit que la question a changé. */
+@Composable
+private fun rememberEntrance(exerciseIndex: Int): Animatable<Float, AnimationVector1D> {
+    val animations = rememberAnimationsEnabled()
+    val entrance = remember(exerciseIndex) { Animatable(if (animations) 0f else 1f) }
+    LaunchedEffect(exerciseIndex) { entrance.animateTo(1f, tween(280)) }
+    return entrance
+}
+
+/** Chemin de la séance : les étapes se remplissent en vert jusqu'à l'étoile, qui s'allume à la fin. */
+@Composable
+private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifier) {
+    val c = LocalKlemo.current
+    Row(
+        modifier
+            .padding(horizontal = 4.dp)
+            .semantics { contentDescription = "$done exercices réussis sur $total" },
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(total) { index ->
+            val filled = index < done
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(adaptive(phone = 14.dp, tablet = 16.dp))
+                    .clip(PillShape)
+                    .background(if (filled) c.green else Color.White)
+                    .border(1.5.dp, if (filled) c.green else c.outline, PillShape),
+            )
+        }
+        Icon(
+            Icons.Rounded.Star,
+            contentDescription = null,
+            tint = if (done >= total) c.gold else c.outline,
+            modifier = Modifier.size(adaptive(phone = 30.dp, tablet = 38.dp)),
+        )
+    }
+}
+
+/** Mise en page propre à chaque type d'exercice. */
+@Composable
+private fun ExerciseBody(
+    ex: Exercise,
+    state: StepUiState,
+    session: ExerciseSessionState,
+    actions: ExerciseActions,
+    modifier: Modifier = Modifier,
+) {
+    val mood = when {
+        session.feedback == FeedbackKind.CORRECT -> LeoMood.CELEBRATING
+        state.speaking && !session.isMistake -> LeoMood.SPEAKING
+        else -> LeoMood.IDLE
+    }
+    val solved = session.feedback == FeedbackKind.CORRECT
+    val style = state.letterStyle
+    val twoPane = LocalIsTwoPane.current
+
+    @Composable
+    fun PictureChoices(choiceWordIds: List<String>, correctId: String) = PictureChoiceLayout(
+        mood = mood,
+        choiceWordIds = choiceWordIds,
+        correctId = correctId,
+        session = session,
+        highlightedWordId = state.highlightedWordId,
+        onLeoClick = actions.onRepeat,
+        onChoice = actions.onChoiceSelected,
+        modifier = modifier,
+    )
+
+    when (ex) {
+        is Exercise.LetterListenChoose -> TextChoiceLayout(
+            mood = mood,
+            choices = ex.choices.map(::letterChoice),
+            correctId = ex.graphemeId,
+            session = session,
+            style = style,
+            cardHeight = adaptive(phone = if (twoPane) 150.dp else 136.dp, tablet = 200.dp),
+            onLeoClick = actions.onRepeat,
+            onChoice = actions.onChoiceSelected,
+            modifier = modifier,
+        )
+        is Exercise.SyllableListenChoose -> TextChoiceLayout(
+            mood = mood,
+            choices = ex.choices.map(::syllableChoice),
+            correctId = ex.target.id,
+            session = session,
+            style = style,
+            cardHeight = adaptive(phone = if (twoPane) 144.dp else 128.dp, tablet = 200.dp),
+            onLeoClick = actions.onRepeat,
+            onChoice = actions.onChoiceSelected,
+            modifier = modifier,
+        )
+        is Exercise.LetterPictureMatch -> PictureChoices(ex.choiceWordIds, ex.correctWordId)
+        is Exercise.WordOddOneOut -> PictureChoices(ex.choiceWordIds, ex.oddWordId)
+        is Exercise.LetterTrace -> TraceLayout(
+            ex = ex,
+            mood = mood,
+            completed = solved,
+            style = style,
+            onLeoClick = actions.onRepeat,
+            onStrokeCompleted = { actions.onPlaySound(ex.graphemeId) },
+            onLetterCompleted = actions.onInteractiveCompleted,
+            modifier = modifier,
+        )
+        is Exercise.SyllableSlideBlend -> SlideBlendLayout(
+            ex = ex,
+            mood = mood,
+            blended = solved,
+            style = style,
+            onLeoClick = actions.onRepeat,
+            onPlaySound = actions.onPlaySound,
+            onBlended = actions.onInteractiveCompleted,
+            modifier = modifier,
+        )
+        is Exercise.SyllableBuild -> BuildLayout(
+            mood = mood,
+            word = null,
+            expected = SessionEngine.expectedTiles(ex).orEmpty(),
+            pool = ex.tilePool,
+            session = session,
+            style = style,
+            onListen = { actions.onPlaySyllable(ex.target) },
+            onTileTap = actions.onTileTapped,
+            onRemoveSlot = actions.onRemoveSlot,
+            onPlayWordSyllable = actions.onPlayWordSyllable,
+            modifier = modifier,
+        )
+        is Exercise.WordBuildSyllables -> BuildLayout(
+            mood = mood,
+            word = WordCatalog.byId[ex.wordId],
+            expected = SessionEngine.expectedTiles(ex).orEmpty(),
+            pool = ex.tilePool,
+            session = session,
+            style = style,
+            onListen = { actions.onPlayWordHint(ex.wordId) },
+            onTileTap = actions.onTileTapped,
+            onRemoveSlot = actions.onRemoveSlot,
+            onPlayWordSyllable = actions.onPlayWordSyllable,
+            modifier = modifier,
+        )
+        is Exercise.WordMatchPicture -> WordMatchLayout(
+            ex = ex,
+            mood = mood,
+            session = session,
+            style = style,
+            highlightedWordId = state.highlightedWordId,
+            actions = actions,
+            modifier = modifier,
+        )
+    }
+}
+
+/** Plus le son s'écrit long, plus il est petit : il tient toujours dans sa carte. */
+private fun letterChoice(graphemeId: String): TextChoice {
+    val text = Progression.graphemeById[graphemeId]?.display ?: Progression.displayToken(graphemeId)
+    val fontSize = when (text.length) {
+        0, 1 -> 54
+        2 -> 44
+        3 -> 38
+        else -> 32
+    }
+    return TextChoice(graphemeId, text, description = "Son $text", fontSize = fontSize)
+}
+
+private fun syllableChoice(syllable: SyllableOption): TextChoice {
+    val fontSize = when (syllable.written.length) {
+        0, 1, 2 -> 48
+        3 -> 38
+        else -> 32
+    }
+    return TextChoice(syllable.id, syllable.written, description = "Syllabe ${syllable.spoken}", fontSize = fontSize)
+}

@@ -41,15 +41,12 @@ fun EmptyState(
     icon: ImageVector,
     title: String,
     message: String,
-    modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-    secondaryLabel: String? = null,
-    onSecondary: (() -> Unit)? = null,
+    onAction: () -> Unit = {},
 ) {
     val c = LocalKlemo.current
     Column(
-        modifier
+        Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(KlemoRadius.Card))
             .background(c.surface)
@@ -71,11 +68,8 @@ fun EmptyState(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
-        if (actionLabel != null && onAction != null) {
-            KlemoButton(actionLabel, onAction, Modifier.fillMaxWidth(), accent = c.blue, filled = true)
-        }
-        if (secondaryLabel != null && onSecondary != null) {
-            KlemoButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth().padding(top = 8.dp), variant = ButtonVariant.OUTLINED)
+        if (actionLabel != null) {
+            KlemoButton(actionLabel, onAction, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY)
         }
     }
 }
@@ -88,7 +82,6 @@ fun ConfirmDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    dismissLabel: String = "Annuler",
 ) {
     val c = LocalKlemo.current
     AlertDialog(
@@ -102,7 +95,7 @@ fun ConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(dismissLabel, color = c.text, style = MaterialTheme.typography.labelLarge)
+                Text("Annuler", color = c.text, style = MaterialTheme.typography.labelLarge)
             }
         },
         containerColor = c.surface,

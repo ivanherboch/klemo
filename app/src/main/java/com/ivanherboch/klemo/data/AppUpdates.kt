@@ -49,7 +49,6 @@ class AppUpdates(
     }
 
     companion object {
-        const val REPO_URL = "https://github.com/ivanherboch/klemo"
         const val REPO_RELEASES_URL = "https://github.com/ivanherboch/klemo/releases"
         const val LATEST_URL = "https://api.github.com/repos/ivanherboch/klemo/releases/latest"
 
@@ -61,6 +60,11 @@ class AppUpdates(
         )
 
         private val APK_ZIP_MAGIC = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+        private const val MAX_REDIRECTS = 5
+        private const val INVALID_REDIRECT = "Redirection de téléchargement invalide"
+        private const val PROGRESS_STEP_BYTES = 32 * 1024L
+        internal const val USER_AGENT = "Klemo-Android"
 
         fun isNewer(a: String, b: String): Boolean {
             fun parts(v: String) = v.trim().removePrefix("v").split('.').map { p -> p.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
@@ -88,6 +92,7 @@ class AppUpdates(
             }.getOrDefault(false)
         }
 
+        /** Télécharge l'APK dans un fichier `.part`, le vérifie, puis lui donne son nom définitif. */
         suspend fun downloadApk(
             url: String,
             destFile: File,
@@ -96,85 +101,68 @@ class AppUpdates(
         ): File = withContext(Dispatchers.IO) {
             val dir = destFile.parentFile ?: throw IOException("Dossier de mise à jour invalide")
             dir.mkdirs()
-            // Nettoie les anciens fichiers APK ou téléchargements incomplets.
-            dir.listFiles()?.forEach { f ->
-                if (f.isFile && (f.name.endsWith(".apk") || f.name.endsWith(".part"))) {
-                    f.delete()
-                }
-            }
-
-            var currentUrl = url
-            var conn: HttpURLConnection? = null
-            var redirects = 0
+            deleteOldDownloads(dir)
+            val conn = openFollowingRedirects(url, validateHost)
+            val partFile = File(dir, "${destFile.name}.part")
             try {
-                while (true) {
-                    if (validateHost && !isAllowedDownloadUrl(currentUrl)) {
-                        throw IOException("Hôte de téléchargement non autorisé")
-                    }
-                    val next = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                        instanceFollowRedirects = false
-                        connectTimeout = 10_000
-                        readTimeout = 20_000
-                        setRequestProperty("Accept", "application/octet-stream")
-                        setRequestProperty("User-Agent", "Klemo-Android")
-                    }
-                    val code = next.responseCode
-                    if (code in setOf(301, 302, 303, 307, 308)) {
-                        val loc = next.getHeaderField("Location")
-                        next.disconnect()
-                        if (loc.isNullOrBlank() || redirects >= 5) {
-                            throw IOException("Redirection de téléchargement invalide")
-                        }
-                        currentUrl = URL(URL(currentUrl), loc).toString()
-                        redirects++
-                        continue
-                    }
-                    if (code != HttpURLConnection.HTTP_OK) {
-                        next.disconnect()
-                        throw UpdateHttpException(code)
-                    }
-                    conn = next
-                    break
-                }
-
-                val totalBytes = conn.contentLengthLong
-                val partFile = File(dir, "${destFile.name}.part")
-                var downloaded = 0L
-                var lastReport = 0L
-                try {
-                    conn.inputStream.use { input ->
-                        partFile.outputStream().use { output ->
-                            val buf = ByteArray(16 * 1024)
-                            while (true) {
-                                val read = input.read(buf)
-                                if (read < 0) break
-                                output.write(buf, 0, read)
-                                downloaded += read
-                                if (downloaded - lastReport >= 32 * 1024L) {
-                                    lastReport = downloaded
-                                    onProgress(downloaded, totalBytes)
-                                }
-                            }
-                        }
-                    }
-                    onProgress(downloaded, totalBytes)
-                    if (!isValidApkFile(partFile)) {
-                        partFile.delete()
-                        throw IOException("Fichier APK invalide")
-                    }
-                    if (destFile.exists()) destFile.delete()
-                    if (!partFile.renameTo(destFile)) {
-                        partFile.copyTo(destFile, overwrite = true)
-                        partFile.delete()
-                    }
-                    destFile
-                } catch (e: Exception) {
-                    partFile.delete()
-                    throw e
-                }
+                conn.saveTo(partFile, onProgress)
+                if (!isValidApkFile(partFile)) throw IOException("Fichier APK invalide")
+                if (destFile.exists()) destFile.delete()
+                if (!partFile.renameTo(destFile)) partFile.copyTo(destFile, overwrite = true)
+                destFile
             } finally {
-                conn?.disconnect()
+                partFile.delete()
+                conn.disconnect()
             }
+        }
+
+        private fun deleteOldDownloads(dir: File) {
+            dir.listFiles()?.filter { it.isFile && (it.name.endsWith(".apk") || it.name.endsWith(".part")) }?.forEach { it.delete() }
+        }
+
+        /** Suit les redirections à la main : chaque hôte traversé est vérifié avant d'être contacté. */
+        private fun openFollowingRedirects(url: String, validateHost: Boolean): HttpURLConnection {
+            var currentUrl = url
+            repeat(MAX_REDIRECTS + 1) {
+                if (validateHost && !isAllowedDownloadUrl(currentUrl)) throw IOException("Hôte de téléchargement non autorisé")
+                val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 10_000
+                    readTimeout = 20_000
+                    setRequestProperty("Accept", "application/octet-stream")
+                    setRequestProperty("User-Agent", USER_AGENT)
+                }
+                val code = conn.responseCode
+                if (code == HttpURLConnection.HTTP_OK) return conn
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (code !in REDIRECT_CODES) throw UpdateHttpException(code)
+                if (location.isNullOrBlank()) throw IOException(INVALID_REDIRECT)
+                currentUrl = URL(URL(currentUrl), location).toString()
+            }
+            throw IOException(INVALID_REDIRECT)
+        }
+
+        private fun HttpURLConnection.saveTo(file: File, onProgress: (Long, Long) -> Unit) {
+            val totalBytes = contentLengthLong
+            var downloaded = 0L
+            var lastReport = 0L
+            inputStream.use { input ->
+                file.outputStream().use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        if (downloaded - lastReport >= PROGRESS_STEP_BYTES) {
+                            lastReport = downloaded
+                            onProgress(downloaded, totalBytes)
+                        }
+                    }
+                }
+            }
+            onProgress(downloaded, totalBytes)
         }
 
         fun parseRelease(json: String): AppRelease? {
@@ -213,7 +201,7 @@ private suspend fun fetchLatestRelease(): String = withContext(Dispatchers.IO) {
         c.connectTimeout = 8_000
         c.readTimeout = 8_000
         c.setRequestProperty("Accept", "application/vnd.github+json")
-        c.setRequestProperty("User-Agent", "Klemo-Android")
+        c.setRequestProperty("User-Agent", AppUpdates.USER_AGENT)
         val code = c.responseCode
         if (code != HttpURLConnection.HTTP_OK) throw UpdateHttpException(code)
         c.inputStream.bufferedReader().use { it.readText() }

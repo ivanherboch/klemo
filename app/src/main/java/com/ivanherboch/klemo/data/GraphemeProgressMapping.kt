@@ -1,0 +1,26 @@
+package com.ivanherboch.klemo.data
+
+import com.ivanherboch.klemo.content.GraphemeState
+
+/** Ligne enregistrée → état utilisé par la révision espacée. */
+fun GraphemeProgress.toState(): GraphemeState = GraphemeState(
+    graphemeId = graphemeId,
+    successDays = successDays,
+    lastSuccessDay = lastSuccessDay,
+    masteredAt = masteredAt,
+    srsStage = srsStage,
+    nextReviewAt = nextReviewAt,
+    lastReviewedAt = lastReviewedAt,
+)
+
+/** État de la révision espacée → ligne à enregistrer pour l'enfant [profileId]. */
+fun GraphemeState.toProgress(profileId: Long): GraphemeProgress = GraphemeProgress(
+    profileId = profileId,
+    graphemeId = graphemeId,
+    successDays = successDays,
+    lastSuccessDay = lastSuccessDay,
+    masteredAt = masteredAt,
+    srsStage = srsStage,
+    nextReviewAt = nextReviewAt,
+    lastReviewedAt = lastReviewedAt,
+)

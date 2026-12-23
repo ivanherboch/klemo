@@ -7,19 +7,18 @@ package com.ivanherboch.klemo.content
 enum class ThemeId(
     val id: String,
     val label: String,
-    val roomName: String,
     val spokenRoom: String,
 ) {
-    ANIMAUX("animaux", "Animaux", "Jardin", "Le jardin des animaux"),
-    MAISON("maison", "Maison", "Salon", "Le salon"),
-    NOURRITURE("nourriture", "Nourriture", "Cuisine", "La cuisine"),
-    CORPS("corps", "Corps", "Salle de bain", "La salle de bain"),
-    VETEMENTS("vetements", "Vêtements", "Chambre", "La chambre"),
-    ECOLE("ecole", "École", "Bureau", "Le bureau"),
-    TRANSPORTS("transports", "Transports", "Garage", "Le garage"),
-    NATURE("nature", "Nature", "Parc", "Le parc"),
-    FAMILLE("famille", "Famille", "Séjour", "Le séjour"),
-    COULEURS("couleurs", "Couleurs", "Atelier", "L'atelier des couleurs"),
+    ANIMAUX("animaux", "Animaux", "Le jardin des animaux"),
+    MAISON("maison", "Maison", "Le salon"),
+    NOURRITURE("nourriture", "Nourriture", "La cuisine"),
+    CORPS("corps", "Corps", "La salle de bain"),
+    VETEMENTS("vetements", "Vêtements", "La chambre"),
+    ECOLE("ecole", "École", "Le bureau"),
+    TRANSPORTS("transports", "Transports", "Le garage"),
+    NATURE("nature", "Nature", "Le parc"),
+    FAMILLE("famille", "Famille", "Le séjour"),
+    COULEURS("couleurs", "Couleurs", "L'atelier des couleurs"),
 }
 
 /** Définition d'un graphème (une lettre ou un groupe de lettres insécable). */
@@ -71,6 +70,11 @@ val CONFUSABLE_PAIRS: List<Pair<String, String>> = listOf(
  * - Étape 6 : `h` muet, `gn`, `y`, `ph`, `ain/ein`, `ill/ail/eil/eill/euill`, `oin`, `ien`, `x`, `w`.
  */
 object Progression {
+    /** Seule lettre sans son : Léo la nomme, mais ne la fait jamais deviner à l'oreille. */
+    const val SILENT_H = "h"
+
+    const val LAST_STEP = 6
+
     val steps: List<StepDef> = listOf(
         StepDef(
             number = 1,
@@ -221,6 +225,18 @@ object Progression {
         "ë" to 6,
     )
 
+    /** Voyelle de base dont chaque accent secondaire partage le son. */
+    val accentedVowelBase: Map<String, String> = mapOf(
+        "î" to "i",
+        "ï" to "i",
+        "û" to "u",
+        "ù" to "u",
+        "â" to "a",
+        "à" to "a",
+        "ô" to "o",
+        "ë" to "e",
+    )
+
     /** Étape à partir de laquelle chaque lettre muette grisée peut apparaître. */
     val silentLetterStep: Map<String, Int> = mapOf(
         "e" to 1,
@@ -239,6 +255,9 @@ object Progression {
 
     val toolWords: Set<String> = steps.flatMap { it.toolWords }.toSet()
 
+    /** Ramène un numéro d'étape dans les étapes existantes. */
+    fun safeStep(step: Int): Int = step.coerceIn(1, LAST_STEP)
+
     fun stepOf(number: Int): StepDef = steps.first { it.number == number }
 
     fun graphemeStep(token: String): Int? = when {
@@ -250,11 +269,5 @@ object Progression {
     fun displayToken(token: String): String = when {
         token.startsWith("~") -> token.removePrefix("~")
         else -> token.substringBefore(':')
-    }
-
-    /** Position linéaire d'un graphème dans la progression globale (utile pour tester l'écart anti-confusions). */
-    fun globalOrder(graphemeId: String): Int {
-        val g = graphemeById[graphemeId] ?: return -1
-        return g.step * 100 + g.orderInStep
     }
 }

@@ -3,8 +3,8 @@ package com.ivanherboch.klemo.content
 import com.ivanherboch.klemo.R
 
 /**
- * Liaisons explicites vers les images WebP : photographies studio type Montessori + tablettes
- * couleur en bois (121 visuels originaux Klémo) et illustrations OpenMoji transitoires sur 46 mots.
+ * Liaisons explicites vers les images WebP : 167 visuels originaux Klémo, photographies studio type
+ * Montessori et tablettes de couleur en bois.
  * Garantit que R8 (`isShrinkResources = true`) conserve l'ensemble de la banque visuelle.
  */
 val PICTURE_RES: Map<String, Int> = mapOf(

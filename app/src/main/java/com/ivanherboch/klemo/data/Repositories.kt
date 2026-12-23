@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.data
 
+import com.ivanherboch.klemo.content.Progression
 import kotlinx.coroutines.flow.Flow
 
 /** Dépôt des profils enfants (testable avec un faux). */
@@ -29,7 +30,7 @@ class RoomProfileRepository(private val db: KlemoDatabase) : ProfileRepository {
         db.profiles().rename(id, name.trim(), avatarId)
 
     override suspend fun setUnlockedStep(id: Long, step: Int) =
-        db.profiles().setUnlockedStep(id, step.coerceIn(1, 6))
+        db.profiles().setUnlockedStep(id, Progression.safeStep(step))
 
     override suspend fun delete(id: Long) = db.profiles().deleteById(id)
 }
@@ -45,13 +46,7 @@ class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository
         db.progress().upsertGrapheme(progress)
 
     override suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long) {
-        val current = db.progress().allWords().firstOrNull { it.profileId == profileId && it.wordId == wordId }
-        val next = WordProgress(
-            profileId = profileId,
-            wordId = wordId,
-            readCount = (current?.readCount ?: 0) + 1,
-            lastReadAt = nowMs,
-        )
-        db.progress().upsertWord(next)
+        val current = db.progress().word(profileId, wordId) ?: WordProgress(profileId, wordId)
+        db.progress().upsertWord(current.copy(readCount = current.readCount + 1, lastReadAt = nowMs))
     }
 }

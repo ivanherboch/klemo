@@ -41,7 +41,7 @@ class ContentIntegrityTest {
     fun allWordsReconstructAndRespectDecodableRule() {
         assertEquals(150, WordCatalog.themedWords.size)
         assertEquals(151, WordCatalog.all.size)
-        assertEquals(13, WordCatalog.wordsForStep(1).size)
+        assertEquals(13, WordCatalog.all.count { it.step == 1 })
 
         val ids = WordCatalog.all.map { it.id }
         assertEquals("Identifiants de mots dupliqués", ids.size, ids.toSet().size)

@@ -1,0 +1,87 @@
+package com.ivanherboch.klemo
+
+import android.content.Context
+import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Parcours complet dans la vraie activité : premier lancement, écrans de l'enfant, cadenas et espaces des parents. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w360dp-h760dp-mdpi")
+class ParcoursTest {
+    init {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
+
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun described(text: String) = hasContentDescription(text, substring = true)
+
+    private fun await(matcher: SemanticsMatcher) =
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun tap(matcher: SemanticsMatcher) {
+        await(matcher)
+        rule.onNode(matcher).performClick()
+    }
+
+    @Test
+    fun duPremierLancementAuBancDEcoute() {
+        await(hasText("Bienvenue dans Klémo"))
+        rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
+        rule.onNode(hasText("Commencer")).performScrollTo().performClick()
+
+        // L'enfant : abécédaire, maison et imagier, séance.
+        tap(described("Les lettres et l'abécédaire"))
+        tap(described("Tracer la lettre"))
+        tap(described("Retour"))
+        tap(described("Retour"))
+        tap(described("maison"))
+        tap(described("Le jardin des animaux"))
+        tap(described("Retour"))
+        tap(described("Retour au grand menu"))
+        tap(described("Jouer tout de suite"))
+        await(described("exercices réussis sur"))
+        tap(described("Retour"))
+
+        // Les parents : appui long, question écrite, menu, espace, banc d'écoute, puis retour chez l'enfant.
+        await(described("Menu des parents"))
+        rule.onNode(described("Menu des parents")).performTouchInput { longClick(durationMillis = PARENT_HOLD_MS + 200L) }
+        await(hasText("Espace parents"))
+        val question = ParentGate.questions.first { rule.onAllNodesWithText(it.prompt).fetchSemanticsNodes().isNotEmpty() }
+        tap(hasText(question.choices[question.correctIndex]))
+        // La feuille du menu a sa propre fenêtre, où Robolectric ne transmet pas les touchers simulés.
+        await(hasText("Ouvrir l'Espace parents"))
+        rule.onNode(hasText("Ouvrir l'Espace parents")).performSemanticsAction(SemanticsActions.OnClick)
+        await(hasText("Progression de Lina"))
+        rule.onNode(hasText("Banc d'écoute")).performScrollTo().performClick()
+        tap(described("Retour à l'Espace parents"))
+        await(hasText("Progression de Lina"))
+        tap(described("Retour"))
+        await(described("Jouer tout de suite"))
+    }
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+    }
+}

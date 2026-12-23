@@ -26,14 +26,15 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.feature.ChildHomeScreen
-import com.ivanherboch.klemo.feature.ChildHomeState
-import com.ivanherboch.klemo.feature.HOME_HINT_MS
-import com.ivanherboch.klemo.feature.PARENT_HOLD_MS
-import com.ivanherboch.klemo.feature.ParentGateDialog
-import com.ivanherboch.klemo.feature.StepExerciseScreen
-import com.ivanherboch.klemo.feature.StepUiState
-import com.ivanherboch.klemo.feature.WRONG_ANSWER_MS
+import com.ivanherboch.klemo.feature.home.ChildHomeScreen
+import com.ivanherboch.klemo.feature.home.ChildHomeState
+import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
+import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
+import com.ivanherboch.klemo.feature.parent.ParentGateDialog
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
+import com.ivanherboch.klemo.feature.exercise.StepUiState
+import com.ivanherboch.klemo.feature.parent.WRONG_ANSWER_MS
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
@@ -90,19 +91,14 @@ class PetitsGestesEcranTest {
     private fun Session(session: ExerciseSessionState) = StepExerciseScreen(
         state = StepUiState(session = session),
         session = session,
-        onExit = { log += "sortie" },
-        onRepeat = {},
-        onPlaySound = {},
-        onPlaySyllable = {},
-        onPlayWordHint = {},
-        onChoiceSelected = { log += "choix:$it" },
-        onTileTapped = { log += "tuile:$it" },
-        onRemoveSlot = {},
-        onInteractiveCompleted = { log += "fait" },
-        onNextExercise = {},
-        onReplaySession = {},
-        onAskLeave = { log += "question" },
-        onStay = { log += "reste" },
+        actions = ExerciseActions(
+            onExit = { log += "sortie" },
+            onChoiceSelected = { log += "choix:$it" },
+            onTileTapped = { log += "tuile:$it" },
+            onInteractiveCompleted = { log += "fait" },
+            onAskLeave = { log += "question" },
+            onStay = { log += "reste" },
+        ),
     )
 
     private val lama = Exercise.WordBuildSyllables("wb1", "lama", listOf("ma", "la", "si", "ro"))

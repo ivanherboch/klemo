@@ -1,0 +1,46 @@
+package com.ivanherboch.klemo.feature.parent
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.AVATAR_IDS
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.ui.AvatarPicker
+import com.ivanherboch.klemo.ui.KlemoBlue
+import com.ivanherboch.klemo.ui.KlemoPillButton
+import com.ivanherboch.klemo.ui.KlemoSheet
+import com.ivanherboch.klemo.ui.KlemoTextField
+import com.ivanherboch.klemo.ui.SectionTitle
+import kotlinx.coroutines.flow.first
+
+/** Création ([profile] nul) ou modification d'un profil enfant : prénom et compagnon. */
+@Composable
+internal fun ProfileEditorSheet(profile: ChildProfile?, onSave: (name: String, avatarId: String) -> Unit, onClose: () -> Unit) {
+    var name by remember(profile) { mutableStateOf(profile?.name.orEmpty()) }
+    var avatarId by remember(profile) { mutableStateOf(profile?.avatarId ?: AVATAR_IDS.first()) }
+    KlemoSheet(title = if (profile == null) "Nouveau profil" else "Modifier le profil", onClose = onClose) {
+        KlemoTextField(
+            value = name,
+            onValueChange = { name = it.take(MAX_NAME_LENGTH) },
+            label = "Prénom de l'enfant",
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SectionTitle("Compagnon")
+        AvatarPicker(avatarId, onSelect = { avatarId = it }, size = 58.dp)
+        Spacer(Modifier.height(14.dp))
+        KlemoPillButton(
+            label = "Enregistrer",
+            colors = KlemoBlue,
+            onClick = { onSave(name, avatarId) },
+            enabled = name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}

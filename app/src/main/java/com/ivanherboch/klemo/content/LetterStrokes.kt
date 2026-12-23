@@ -4,6 +4,9 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** Point normalisé (0..1) d'un tracé de lettre. */
+data class StrokePoint(val x: Float, val y: Float)
+
 /**
  * Trajectoires script scolaires normalisées (0..1) pour les 26 lettres de l'alphabet,
  * les lettres accentuées (`é, è, ê, ç`) et les graphèmes à 2 lettres (ex. `ou, ch, on, gn`).

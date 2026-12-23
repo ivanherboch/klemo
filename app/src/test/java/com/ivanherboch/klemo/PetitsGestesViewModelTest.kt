@@ -3,8 +3,8 @@ package com.ivanherboch.klemo
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.SessionMode
-import com.ivanherboch.klemo.feature.ChildHomeViewModel
-import com.ivanherboch.klemo.feature.StepSessionViewModel
+import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
+import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect

@@ -12,8 +12,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.ivanherboch.klemo.feature.VoiceLabContent
-import com.ivanherboch.klemo.feature.VoiceLabState
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabActions
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabState
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
@@ -55,25 +56,7 @@ class VoiceLabRobolectricTest {
             CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, fontScale)) {
                 KlemoTheme {
                     Box(Modifier.fillMaxSize()) {
-                        VoiceLabContent(
-                            state = state,
-                            isTwoPane = isTwoPane,
-                            compactHeight = compactHeight,
-                            onPlay = { _, _, _ -> },
-                            onTogglePlayAll = {},
-                            onStop = {},
-                            onSelectCategory = {},
-                            onSelectFilter = {},
-                            onSetVerdict = { _, _ -> },
-                            onToggleEdit = {},
-                            onUpdateSpoken = { _, _ -> },
-                            onUpdateComment = { _, _ -> },
-                            onSetSpeechRate = {},
-                            onRefreshStatus = {},
-                            onInstallVoice = {},
-                            onOpenExport = {},
-                            onAskClear = {},
-                        )
+                        VoiceLabContent(state, isTwoPane, compactHeight, VoiceLabActions())
                     }
                 }
             }

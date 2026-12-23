@@ -1,0 +1,51 @@
+package com.ivanherboch.klemo.feature.exercise
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.LeoMood
+import com.ivanherboch.klemo.ui.LetterTracingCanvas
+import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.adaptive
+
+/** « Trace la lettre… » : Léo et l'ardoise, la plus grande possible. */
+@Composable
+internal fun TraceLayout(
+    ex: Exercise.LetterTrace,
+    mood: LeoMood,
+    completed: Boolean,
+    style: LetterStyle,
+    onLeoClick: () -> Unit,
+    onStrokeCompleted: () -> Unit,
+    onLetterCompleted: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LeoStage(
+        mood = mood,
+        onLeoClick = onLeoClick,
+        sideLeo = adaptive(phone = 128.dp, tablet = 172.dp),
+        topLeo = adaptive(phone = 96.dp, tablet = 152.dp),
+        modifier = modifier,
+    ) { m ->
+        Box(m, contentAlignment = Alignment.Center) {
+            LetterTracingCanvas(
+                graphemeId = ex.graphemeId,
+                display = Progression.graphemeById[ex.graphemeId]?.display ?: ex.graphemeId,
+                letterStyle = style,
+                completed = completed,
+                onStrokeCompleted = onStrokeCompleted,
+                onLetterCompleted = onLetterCompleted,
+                modifier = Modifier
+                    .widthIn(max = adaptive(phone = 460.dp, tablet = 620.dp))
+                    .aspectRatio(1f, matchHeightConstraintsFirst = LocalIsTwoPane.current),
+            )
+        }
+    }
+}

@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.data
 
 import androidx.room.withTransaction
+import com.ivanherboch.klemo.content.Progression
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -134,7 +135,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
                         name = it.getString("name"),
                         avatarId = it.getString("avatarId"),
                         createdAt = it.getLong("createdAt"),
-                        unlockedUpToStep = it.getInt("unlockedUpToStep").coerceIn(1, 6),
+                        unlockedUpToStep = Progression.safeStep(it.getInt("unlockedUpToStep")),
                     )
                 },
                 graphemes = objects(o, "graphemes").map {

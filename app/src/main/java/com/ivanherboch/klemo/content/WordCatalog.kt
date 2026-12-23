@@ -27,14 +27,6 @@ data class WordEntry(
             article.endsWith("'") -> "$article$spoken"
             else -> "$article $spoken"
         }
-
-    /** Texte affiché avec l'article (ex. « un lama », « l'or »). */
-    val displayWithArticle: String
-        get() = when {
-            article.isEmpty() -> written
-            article.endsWith("'") -> "$article$written"
-            else -> "$article $written"
-        }
 }
 
 private fun word(
@@ -76,8 +68,11 @@ private fun word(
 
 /** Catalogue de Klémo v1 : 150 mots concrets (12 à 15 par thème) + le mot jalon « Klémo » (étape 3). */
 object WordCatalog {
+    /** Mot jalon : le jour où l'enfant lit le nom de son jeu, on le fête. */
+    const val KLEMO_ID = "klemo"
+
     val specialWords: List<WordEntry> = listOf(
-        word("klemo", "Klémo", "", ThemeId.FAMILLE, 3, listOf("Klé", "mo"), listOf("k", "l", "é", "m", "o"), spoken = "Clémo", isSpecial = true),
+        word(KLEMO_ID, "Klémo", "", ThemeId.FAMILLE, 3, listOf("Klé", "mo"), listOf("k", "l", "é", "m", "o"), spoken = "Clémo", isSpecial = true),
     )
 
     val themedWords: List<WordEntry> = listOf(
@@ -259,16 +254,10 @@ object WordCatalog {
     fun wordsByTheme(theme: ThemeId): List<WordEntry> =
         all.filter { it.theme == theme }.sortedWith(compareBy({ it.step }, { it.written }))
 
-    fun wordsForStep(step: Int): List<WordEntry> =
-        all.filter { it.step == step }
-
     /** Règle déchiffrable : tous les graphèmes et lettres muettes du mot appartiennent à une étape ≤ [unlockedStep]. */
     fun isDecodableAt(entry: WordEntry, unlockedStep: Int): Boolean =
         entry.step <= unlockedStep && entry.graphemes.all { tok ->
             val st = Progression.graphemeStep(tok)
             st != null && st <= unlockedStep
         }
-
-    fun decodableCountForTheme(theme: ThemeId, unlockedStep: Int): Int =
-        wordsByTheme(theme).count { isDecodableAt(it, unlockedStep) }
 }

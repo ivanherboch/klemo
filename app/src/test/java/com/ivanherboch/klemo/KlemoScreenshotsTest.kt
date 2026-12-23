@@ -47,18 +47,21 @@ import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.feature.AlphabetScreen
-import com.ivanherboch.klemo.feature.AppMenuSheet
-import com.ivanherboch.klemo.feature.ChildHomeScreen
-import com.ivanherboch.klemo.feature.ChildHomeState
-import com.ivanherboch.klemo.feature.ChildSpace
-import com.ivanherboch.klemo.feature.HOME_HINT_MS
-import com.ivanherboch.klemo.feature.ParentAreaContent
-import com.ivanherboch.klemo.feature.ParentAreaState
-import com.ivanherboch.klemo.feature.ParentGateDialog
-import com.ivanherboch.klemo.feature.RoomBookScreen
-import com.ivanherboch.klemo.feature.StepExerciseScreen
-import com.ivanherboch.klemo.feature.StepUiState
+import com.ivanherboch.klemo.feature.home.AlphabetScreen
+import com.ivanherboch.klemo.feature.parent.AppMenuSheet
+import com.ivanherboch.klemo.feature.home.ChildHomeScreen
+import com.ivanherboch.klemo.feature.home.ChildHomeState
+import com.ivanherboch.klemo.feature.home.ChildSpace
+import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
+import com.ivanherboch.klemo.feature.parent.ParentAreaActions
+import com.ivanherboch.klemo.feature.parent.ParentAreaContent
+import com.ivanherboch.klemo.feature.parent.ParentAreaState
+import com.ivanherboch.klemo.feature.parent.UpdateActions
+import com.ivanherboch.klemo.feature.parent.ParentGateDialog
+import com.ivanherboch.klemo.feature.home.RoomBookScreen
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
+import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
@@ -71,7 +74,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Captures Roborazzi Klémo v0.10.0 (téléphone, paysage, Galaxy Tab S11+, grande police, mains guides et protections enfant). */
+/** Captures Roborazzi de Klémo (téléphone, paysage, Galaxy Tab S11+, grande police, mains guides et protections enfant). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -280,11 +283,8 @@ class KlemoScreenshotsTest {
                 state = sampleParent.copy(
                     updateStatus = "Version 0.9.0 disponible.",
                     updateRelease = sampleRelease,
-                    updateUrl = sampleRelease.apkUrl,
                 ),
-                onCheckUpdates = {},
-                onInstallOrDownload = {},
-                onOpenGitHub = {},
+                updates = UpdateActions(),
                 onOpenParentArea = {},
                 onClose = {},
             )
@@ -510,7 +510,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.WordMatchPicture("wm_morse_s11_l", "morse", listOf("lama", "morse", "mur"))
         val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6, attemptsOnCurrent = 2)
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_word_match_tab_s11_land"))
     }
@@ -521,7 +521,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.WordMatchPicture("wm_morse_s11_p", "morse", listOf("lama", "morse", "mur"))
         val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6, attemptsOnCurrent = 2)
         render(isTwoPane = false, compactHeight = false, isTablet = true) {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_word_match_tab_s11_port"))
     }
@@ -536,7 +536,7 @@ class KlemoScreenshotsTest {
         )
         val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6)
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_word_build_tab_s11_land"))
     }
@@ -547,7 +547,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.SyllableSlideBlend("s_mon_s11", StepContent.syllableByWritten.getValue("mon"))
         val sess = ExerciseSessionState(SessionMode.SYLLABLES, listOf(ex), index = 0, totalPlanned = 6)
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            StepExerciseScreen(sampleStepUi(4, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(4, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_syllable_slide_tab_s11_land"))
     }
@@ -558,7 +558,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.LetterTrace("t_b_s11", "b")
         val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
         render(isTwoPane = false, compactHeight = false, isTablet = true) {
-            StepExerciseScreen(sampleStepUi(3, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(3, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_trace_tab_s11_port"))
     }
@@ -567,7 +567,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
     fun parentAreaTabS11Land() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, ParentAreaActions())
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_tab_s11_land"))
     }
@@ -596,7 +596,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun parentAreaPhone() {
         render {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, ParentAreaActions())
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_phone"))
     }
@@ -605,7 +605,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun parentAreaLargeFont() {
         render(fontScale = 1.6f) {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, ParentAreaActions())
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_large_font"))
     }
@@ -676,7 +676,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.LetterTrace("t_m", "m")
         val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
         render {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_letter_trace_phone"))
     }
@@ -687,7 +687,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.LetterTrace("t_a", "a")
         val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
         render {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_trace_a_phone"))
     }
@@ -698,7 +698,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.LetterTrace("t_b", "b")
         val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
         render {
-            StepExerciseScreen(sampleStepUi(3, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(3, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_trace_b_phone"))
     }
@@ -709,7 +709,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.SyllableSlideBlend("s_ma", Step1Content.syllableByWritten.getValue("ma"))
         val sess = ExerciseSessionState(SessionMode.SYLLABLES, listOf(ex), index = 0, totalPlanned = 6)
         render {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_syllable_slide_phone"))
     }
@@ -720,7 +720,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.SyllableSlideBlend("s_mon", StepContent.syllableByWritten.getValue("mon"))
         val sess = ExerciseSessionState(SessionMode.SYLLABLES, listOf(ex), index = 0, totalPlanned = 6)
         render {
-            StepExerciseScreen(sampleStepUi(4, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(4, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_slide_step4_phone"))
     }
@@ -731,7 +731,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.WordMatchPicture("wm_morse", "morse", listOf("lama", "morse", "mur"))
         val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6)
         render {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_word_match_phone"))
     }
@@ -742,7 +742,7 @@ class KlemoScreenshotsTest {
         val ex = Exercise.WordMatchPicture("wm_morse", "morse", listOf("lama", "morse", "mur"))
         val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6)
         render(isTwoPane = true, compactHeight = true) {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_word_match_landscape"))
     }
@@ -762,17 +762,7 @@ class KlemoScreenshotsTest {
             StepExerciseScreen(
                 state = sampleStepUi(1, sess).copy(speaking = true, highlightedWordId = "lapin"),
                 session = sess,
-                onExit = {},
-                onRepeat = {},
-                onPlaySound = {},
-                onPlaySyllable = {},
-                onPlayWordHint = {},
-                onChoiceSelected = {},
-                onTileTapped = {},
-                onRemoveSlot = {},
-                onInteractiveCompleted = {},
-                onNextExercise = {},
-                onReplaySession = {},
+                actions = ExerciseActions(),
             )
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_letter_picture_phone"))
@@ -791,17 +781,7 @@ class KlemoScreenshotsTest {
             StepExerciseScreen(
                 state = sampleStepUi(1, sess),
                 session = sess,
-                onExit = {},
-                onRepeat = {},
-                onPlaySound = {},
-                onPlaySyllable = {},
-                onPlayWordHint = {},
-                onChoiceSelected = {},
-                onTileTapped = {},
-                onRemoveSlot = {},
-                onInteractiveCompleted = {},
-                onNextExercise = {},
-                onReplaySession = {},
+                actions = ExerciseActions(),
             )
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_word_build_phone"))
@@ -821,7 +801,7 @@ class KlemoScreenshotsTest {
             feedback = FeedbackKind.CORRECT,
         )
         render {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_celebration_phone"))
     }
@@ -841,7 +821,7 @@ class KlemoScreenshotsTest {
             feedback = FeedbackKind.CORRECT,
         )
         render {
-            StepExerciseScreen(sampleStepUi(3, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(3, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_klemo_celebration_phone"))
     }
@@ -856,7 +836,7 @@ class KlemoScreenshotsTest {
         )
         val sess = ExerciseSessionState(SessionMode.WORDS, listOf(ex), index = 0, totalPlanned = 6)
         render(isTwoPane = true, compactHeight = true) {
-            StepExerciseScreen(sampleStepUi(1, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(1, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_word_build_landscape"))
     }
@@ -876,7 +856,7 @@ class KlemoScreenshotsTest {
             feedback = FeedbackKind.CORRECT,
         )
         render(isTwoPane = true, compactHeight = true) {
-            StepExerciseScreen(sampleStepUi(3, sess), sess, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            StepExerciseScreen(sampleStepUi(3, sess), sess, ExerciseActions())
         }
         rule.onRoot().captureRoboImage(shotFile("exercise_celebration_landscape"))
     }
@@ -900,7 +880,7 @@ class KlemoScreenshotsTest {
     private fun exercise(step: Int, session: ExerciseSessionState, fontScale: Float = 1f, landscape: Boolean = false) =
         render(isTwoPane = landscape, compactHeight = landscape, fontScale = fontScale) {
             ChildZone {
-                StepExerciseScreen(sampleStepUi(step, session), session, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+                StepExerciseScreen(sampleStepUi(step, session), session, ExerciseActions())
             }
         }
 
