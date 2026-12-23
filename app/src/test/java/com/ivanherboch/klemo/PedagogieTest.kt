@@ -178,7 +178,7 @@ class PedagogieTest {
             for (minutes in listOf(5, 7, 10)) {
                 val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(3), level = level, firstName = "Lina")
                 assertTrue("$level, $minutes min", games.count { it.isEarGame } >= 2)
-                assertTrue("Plus court qu'au CP", games.size <= 10)
+                assertTrue("Plus court qu'au CP", games.count { it !is Exercise.Look } <= 10)
                 val drum = games.indexOfFirst { it is Exercise.SyllableDrum }
                 assertEquals("On frappe le mot avant de le compter", games[drum].targetWordId, games[drum + 1].targetWordId)
             }

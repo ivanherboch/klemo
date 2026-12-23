@@ -1,0 +1,117 @@
+package com.ivanherboch.klemo.content
+
+/** Jeux du langage oral : le vocabulaire, les familles de mots, les mots proches, les émotions et les petites histoires. */
+internal class SpeechGames(private val setup: GameSetup) {
+    private val rng = setup.rng
+    private val stories = setup.deck(STORIES.filter { !setup.young || !it.later })
+    private val feelings = setup.deck(FEELINGS)
+
+    /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
+    fun name(id: String): Exercise {
+        val family = WordCatalog.wordsByTheme(NAMED_THEMES.random(rng)).shuffled(rng)
+        return whereIs(id, Skill.VOCABULARY, family.first().id, family.drop(1).map { it.id })
+    }
+
+    /** D'abord « qu'est-ce qui est un animal ? » ; ensuite, à partir de la grande section ou si l'enfant est à l'aise, l'intrus de la famille. */
+    fun category(id: String): Exercise {
+        val (family, other) = Family.entries.shuffled(rng)
+        val members = family.wordIds.shuffled(rng)
+        val hard = setup.skills.difficulty(Skill.CATEGORY) == Difficulty.HARD
+        val oddOne = hard || (!setup.young && !setup.skills.isEasy(Skill.CATEGORY) && rng.nextBoolean())
+        if (oddOne) {
+            val odd = other.wordIds.random(rng)
+            val answer = "L'intrus, c'est ${entry(odd).spokenWithThe} : ce n'est pas ${family.one}."
+            return setup.photos(id, Skill.CATEGORY, "Cherche l'intrus. Qu'est-ce qui n'est pas ${family.one} ?", answer, odd, members.take(2), count = 3)
+        }
+        val right = members.first()
+        val wrong = (Family.entries - family).shuffled(rng).map { it.wordIds.random(rng) }
+        return setup.photos(id, Skill.CATEGORY, "Qu'est-ce qui est ${family.one} ?", "${entry(right).spokenWithThe.capitalized()}, c'est ${family.one}.", right, wrong)
+    }
+
+    /** « Gâteau » ou « bateau » : un seul son change. */
+    fun closeWords(id: String): Exercise {
+        val (family, other) = CLOSE_WORDS.shuffled(rng)
+        val (right, twin) = family.shuffled(rng)
+        return setup.pick(id, Skill.CLOSE_WORDS, "Écoute bien. Où est ${entry(right).spokenWithThe} ?", "C'est ${entry(right).spokenWithThe}.", right, listOf(twin, (family - right - twin).firstOrNull() ?: other.random(rng))) {
+            Face.Photo(it)
+        }
+    }
+
+    /** Reconnaître un visage ; en grande section ou à l'aise, deviner ce que ressent quelqu'un. */
+    fun emotion(id: String): Exercise {
+        val guess = setup.skills.difficulty(Skill.EMOTIONS) == Difficulty.HARD || (!setup.young && !setup.skills.isEasy(Skill.EMOTIONS) && rng.nextBoolean())
+        if (guess) {
+            val feeling = feelings.next()
+            return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.shuffled(rng)) { Face.Mood(it) }
+        }
+        val known = if (setup.young) Emotion.entries - Emotion.FEAR else Emotion.entries
+        val right = known.random(rng)
+        return setup.pick(id, Skill.EMOTIONS, right.asked, right.explained, right, (known - right).shuffled(rng)) { Face.Mood(it) }
+    }
+
+    fun story(id: String): Exercise {
+        val story = stories.next()
+        return setup.photos(id, Skill.STORY, "Écoute l'histoire. ${story.told} ${story.question}", story.answer, story.right, story.wrong)
+    }
+
+    private fun whereIs(id: String, skill: Skill, right: String, wrong: List<String>) =
+        setup.photos(id, skill, "Où vois-tu ${entry(right).spokenWithArticle} ?", "C'est ${entry(right).spokenWithArticle}.", right, wrong)
+
+    private companion object {
+        /** Familles dont chaque photo ne peut porter qu'un seul nom. */
+        val NAMED_THEMES = listOf(ThemeId.ANIMAUX, ThemeId.NOURRITURE, ThemeId.VETEMENTS)
+    }
+}
+
+/** Familles de mots, sans aucune image qui pourrait aller dans deux d'entre elles. */
+internal enum class Family(val one: String, val wordIds: List<String>) {
+    ANIMALS("un animal", listOf("chat", "chien", "vache", "lapin", "mouton", "poule", "girafe", "ours")),
+    FRUITS("un fruit", listOf("pomme", "poire", "banane", "fraise", "kiwi", "citron")),
+    CLOTHES("un vêtement", listOf("robe", "pull", "manteau", "pantalon", "jupe", "chemise")),
+    VEHICLES("un véhicule", listOf("velo", "moto", "bus", "voiture", "camion", "train")),
+    FURNITURE("un meuble", listOf("table", "chaise", "lit", "canape")),
+    SCHOOL("un objet de l'école", listOf("stylo", "gomme", "cahier", "trousse", "colle")),
+}
+
+/** Mots qui se ressemblent à l'oreille et dont chacun a sa photo. */
+internal val CLOSE_WORDS: List<List<String>> = listOf(
+    listOf("gateau", "bateau", "manteau"),
+    listOf("pain", "main", "train"),
+    listOf("dent", "gant", "banc"),
+    listOf("lapin", "sapin"),
+    listOf("roue", "joue"),
+    listOf("cou", "chou"),
+    listOf("bille", "fille"),
+    listOf("pomme", "gomme"),
+    listOf("poire", "poule"),
+    listOf("papa", "papi"),
+)
+
+/** Une petite scène, et ce que ressent la personne ; les pièges ne conviendraient à personne dans ce cas. */
+internal class Feeling(val scene: String, val right: Emotion, val answer: String, val wrong: List<Emotion>)
+
+internal val FEELINGS: List<Feeling> = listOf(
+    Feeling("Tom a perdu son doudou.", Emotion.SADNESS, "Tom est triste : son doudou lui manque.", listOf(Emotion.JOY, Emotion.ANGER)),
+    Feeling("C'est l'anniversaire de Lina.", Emotion.JOY, "Lina est joyeuse : c'est la fête.", listOf(Emotion.SADNESS, Emotion.ANGER, Emotion.FEAR)),
+    Feeling("Zoé entend un gros orage dans la nuit.", Emotion.FEAR, "Zoé a peur du bruit de l'orage.", listOf(Emotion.JOY, Emotion.ANGER)),
+    Feeling("Sami voit son frère casser exprès sa belle tour.", Emotion.ANGER, "Sami est en colère : ce n'est pas juste.", listOf(Emotion.JOY, Emotion.FEAR)),
+    Feeling("Nour retrouve sa mamie après un long voyage.", Emotion.JOY, "Nour est joyeuse : sa mamie est là.", listOf(Emotion.SADNESS, Emotion.ANGER, Emotion.FEAR)),
+    Feeling("Le copain de Léo déménage très loin.", Emotion.SADNESS, "Léo est triste : son copain va lui manquer.", listOf(Emotion.JOY, Emotion.FEAR)),
+)
+
+/** Deux phrases, une question, et la photo de la réponse. [later] : il faut deviner, ou ne pas se laisser prendre par un autre mot de l'histoire. */
+internal class ShortStory(val told: String, val question: String, val right: String, val answer: String, val wrong: List<String>, val later: Boolean = false)
+
+internal val STORIES: List<ShortStory> = listOf(
+    ShortStory("Le lapin a perdu quelque chose. Il cherche partout sa chaussette.", "Qu'est-ce que le lapin a perdu ?", "chaussette", "Le lapin a perdu sa chaussette.", listOf("chapeau", "gant", "robe")),
+    ShortStory("Mamie prépare un gâteau. Sur le dessus, elle pose des fraises.", "Qu'est-ce que mamie pose sur le gâteau ?", "fraise", "Mamie pose des fraises sur le gâteau.", listOf("olive", "poisson", "fromage")),
+    ShortStory("Il y a de l'orage. Le chat a peur, et il se cache sous la table.", "Où est-ce que le chat se cache ?", "table", "Le chat se cache sous la table.", listOf("lit", "canape", "voiture")),
+    ShortStory("Papa part au travail. Il fait beau, alors il prend son vélo.", "Comment est-ce que papa part au travail ?", "velo", "Papa part au travail à vélo.", listOf("bus", "voiture", "train")),
+    ShortStory("Le mouton se promène dans l'herbe. Il rencontre une vache, et ils jouent ensemble.", "Qui est-ce que le mouton rencontre ?", "vache", "Le mouton rencontre une vache.", listOf("poule", "cheval", "chien")),
+    ShortStory("Le bébé a faim. Maman lui donne une banane, et il sourit.", "Qu'est-ce que le bébé mange ?", "banane", "Le bébé mange une banane.", listOf("pomme", "pain", "citron")),
+    ShortStory("La petite fille plante un sapin dans le jardin. Chaque jour, elle l'arrose.", "Qu'est-ce que la petite fille arrose ?", "sapin", "Elle arrose son sapin.", listOf("iris", "chou", "velo")),
+    ShortStory("Zoé dessine un soleil. Ensuite, elle dessine une maison.", "Qu'est-ce que Zoé dessine en premier ?", "soleil", "Zoé dessine d'abord un soleil.", listOf("maison", "bateau", "chat"), later = true),
+    ShortStory("Tom met son manteau, son bonnet et ses gants. Il court dehors faire un bonhomme.", "Qu'est-ce qui est tombé du ciel ?", "neige", "C'est la neige : Tom va faire un bonhomme de neige.", listOf("soleil", "herbe", "rocher"), later = true),
+    ShortStory("Le bus est en panne. Alors les enfants montent dans le train.", "Comment est-ce que les enfants voyagent ?", "train", "Les enfants voyagent en train : le bus est en panne.", listOf("bus", "avion", "velo"), later = true),
+    ShortStory("Il fait nuit. Papa ferme les volets, et le bébé met son pyjama.", "Où est-ce que le bébé va maintenant ?", "lit", "Le bébé va dans son lit : c'est l'heure de dormir.", listOf("velo", "bus", "table"), later = true),
+)

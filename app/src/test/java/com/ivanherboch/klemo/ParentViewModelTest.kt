@@ -4,6 +4,7 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
@@ -89,6 +90,9 @@ private class FakeSettingsRepo : SettingsRepository {
     override suspend fun finishLesson(track: LessonTrack, number: Int) = Unit
     override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
         s.value = s.value.copy(schoolLevels = s.value.schoolLevels + (profileId to level))
+    }
+    override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
+        s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
     }
 }
 
@@ -177,6 +181,35 @@ class ParentViewModelTest {
         vm.setSchoolLevel(SchoolLevel.GRANDE)
         advanceUntilIdle()
         assertEquals(listOf(Skill.CALCULATE), vm.state.value.skills.map { it.skill })
+    }
+
+    /** Les leçons choisies restent notées quand on revient au programme de la classe, et chaque enfant a les siennes. */
+    @Test
+    fun parentsChooseTheLessonsOfEachChild() = runTest {
+        val vm = ParentViewModel(FakeProfileRepo(), FakeProgressRepo(), FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        backgroundScope.launch { vm.state.collect() }
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        advanceUntilIdle()
+        fun programme() = vm.state.value.settings.run { programmeOf(vm.state.value.activeProfile) }
+        assertEquals("D'office : le programme de la classe", emptySet<Skill>(), programme())
+
+        vm.setProgrammeActive(true)
+        vm.chooseLessons(listOf(Skill.SHAPE, Skill.PATTERN, Skill.WEEK), true)
+        vm.chooseLessons(listOf(Skill.PATTERN), false)
+        advanceUntilIdle()
+        assertEquals(setOf(Skill.SHAPE, Skill.WEEK), programme())
+        vm.setProgrammeActive(false)
+        advanceUntilIdle()
+        assertEquals(emptySet<Skill>(), programme())
+        vm.setProgrammeActive(true)
+        advanceUntilIdle()
+        assertEquals("Rien n'est à refaire", setOf(Skill.SHAPE, Skill.WEEK), programme())
+
+        val lina = vm.state.value.activeProfile!!.id
+        vm.addProfile("Sacha", "avatar_lapin", SchoolLevel.GRANDE)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.activeProfile!!.id != lina)
+        assertEquals(emptySet<Skill>(), programme())
     }
 
     @Test

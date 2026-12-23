@@ -8,6 +8,7 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
@@ -97,6 +98,9 @@ internal class S1FakeSettings : SettingsRepository {
     }
     override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
         s.value = s.value.copy(schoolLevels = s.value.schoolLevels + (profileId to level))
+    }
+    override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
+        s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
     }
 }
 

@@ -24,13 +24,19 @@ internal const val TABLET_PORT = "w876dp-h1400dp-port-xhdpi"
 
 /** Enregistre [content] dans `SHOT_DIR`, ou à défaut dans `build/screenshots`. */
 internal fun ComposeContentTestRule.shoot(name: String, device: Device, content: @Composable () -> Unit) {
-    setContent {
-        CompositionLocalProvider(
-            LocalIsTwoPane provides device.twoPane,
-            LocalCompactHeight provides device.compact,
-            LocalIsTablet provides device.tablet,
-        ) { KlemoTheme(content = content) }
-    }
+    prepare(device, content)
+    capture(name)
+}
+
+internal fun ComposeContentTestRule.prepare(device: Device, content: @Composable () -> Unit) = setContent {
+    CompositionLocalProvider(
+        LocalIsTwoPane provides device.twoPane,
+        LocalCompactHeight provides device.compact,
+        LocalIsTablet provides device.tablet,
+    ) { KlemoTheme(content = content) }
+}
+
+internal fun ComposeContentTestRule.capture(name: String) {
     waitForIdle()
     val dir = System.getenv("SHOT_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: File("build/screenshots")
     dir.mkdirs()

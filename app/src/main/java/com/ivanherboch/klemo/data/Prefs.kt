@@ -13,6 +13,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.voice.Voice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -68,6 +70,27 @@ internal object SchoolLevelsFormat {
     }.toMap()
 }
 
+/**
+ * Leçons choisies par les parents pour le bouton « Jouer ». [active] faux : l'enfant suit le programme de sa classe, et le choix
+ * est gardé pour plus tard.
+ */
+data class CustomProgramme(val skills: Set<Skill> = emptySet(), val active: Boolean = false)
+
+/** Programme de chaque enfant, sur une ligne : `1:on:letter.digit,2:off:shape`. Ce qui n'est pas lisible est ignoré. */
+internal object ProgrammesFormat {
+    fun write(programmes: Map<Long, CustomProgramme>): String = programmes.entries.joinToString(",") { (profileId, programme) ->
+        "$profileId:${if (programme.active) ON else OFF}:${programme.skills.sorted().joinToString(".") { it.id }}"
+    }
+
+    fun read(text: String?): Map<Long, CustomProgramme> = text.orEmpty().split(",").mapNotNull { entry ->
+        val (profile, active, skills) = entry.split(":").takeIf { it.size == 3 } ?: return@mapNotNull null
+        (profile.toLongOrNull() ?: return@mapNotNull null) to CustomProgramme(skills.split(".").mapNotNull(Skill::of).toSet(), active == ON)
+    }.toMap()
+
+    private const val ON = "on"
+    private const val OFF = "off"
+}
+
 /** Réglages globaux de l'application (persistés localement dans DataStore). */
 @Immutable
 data class KlemoSettings(
@@ -81,6 +104,8 @@ data class KlemoSettings(
     val lessonsDone: LessonsDone = emptyMap(),
     /** Classes choisies par les parents, par identifiant de profil ; voir [levelOf]. */
     val schoolLevels: Map<Long, SchoolLevel> = emptyMap(),
+    /** Leçons choisies par les parents, par identifiant de profil ; voir [programmeOf]. */
+    val programmes: Map<Long, CustomProgramme> = emptyMap(),
 ) {
     /** Classe de l'enfant : celle choisie, sinon celle que suggèrent les étapes déjà ouvertes. */
     fun levelOf(profile: ChildProfile?): SchoolLevel =
@@ -88,6 +113,12 @@ data class KlemoSettings(
 
     /** Dernière étape ouverte à l'enfant : sa classe la limite, sans rien effacer de ce qu'il avait déjà atteint. */
     fun openStepOf(profile: ChildProfile?): Int = (profile?.unlockedUpToStep ?: 1).coerceAtMost(levelOf(profile).maxStep)
+
+    /** Savoir-faire que le bouton « Jouer » fait travailler, dans la limite de la classe ; vide : tout le programme de la classe. */
+    fun programmeOf(profile: ChildProfile?): Set<Skill> {
+        val programme = programmes[profile?.id]?.takeIf { it.active } ?: return emptySet()
+        return programme.skills intersect levelOf(profile).skills.toSet()
+    }
 }
 
 /** Interface de réglages (testable avec un faux). */
@@ -105,6 +136,9 @@ interface SettingsRepository {
     /** L'enfant a terminé sa leçon numéro [number]. */
     suspend fun finishLesson(track: LessonTrack, number: Int)
     suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel)
+
+    /** [change] part toujours du dernier programme enregistré : deux appuis rapides comptent tous les deux. */
+    suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme)
 }
 
 /** Implémentation DataStore Preferences de [SettingsRepository] avec export/import pour la sauvegarde. */
@@ -118,6 +152,7 @@ class Prefs(private val context: Context) : SettingsRepository {
     private val kUpdateAvailable = stringPreferencesKey("update_available")
     private val kLessonsDone = stringPreferencesKey("lessons_done")
     private val kSchoolLevels = stringPreferencesKey("school_levels")
+    private val kProgrammes = stringPreferencesKey("programmes")
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
         KlemoSettings(
@@ -130,6 +165,7 @@ class Prefs(private val context: Context) : SettingsRepository {
             updateAvailable = p[kUpdateAvailable].orEmpty(),
             lessonsDone = LessonsDoneFormat.read(p[kLessonsDone]),
             schoolLevels = SchoolLevelsFormat.read(p[kSchoolLevels]),
+            programmes = ProgrammesFormat.read(p[kProgrammes]),
         )
     }
 
@@ -173,6 +209,13 @@ class Prefs(private val context: Context) : SettingsRepository {
         }
     }
 
+    override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
+        context.klemoSettingsStore.edit {
+            val programmes = ProgrammesFormat.read(it[kProgrammes])
+            it[kProgrammes] = ProgrammesFormat.write(programmes + (profileId to change(programmes[profileId] ?: CustomProgramme())))
+        }
+    }
+
     /** Instantané typé des réglages pour `UserBackup`. */
     suspend fun snapshot(): Map<String, Any> {
         val p = context.klemoSettingsStore.data.first()
@@ -185,6 +228,7 @@ class Prefs(private val context: Context) : SettingsRepository {
         p[kHaptics]?.let { map[kHaptics.name] = it }
         p[kLessonsDone]?.let { map[kLessonsDone.name] = it }
         p[kSchoolLevels]?.let { map[kSchoolLevels.name] = it }
+        p[kProgrammes]?.let { map[kProgrammes.name] = it }
         return map
     }
 
@@ -197,9 +241,10 @@ class Prefs(private val context: Context) : SettingsRepository {
             (values[kSessionMinutes.name] as? Int)?.let { p[kSessionMinutes] = it.coerceIn(3, 15) }
             (values[kSoundEffects.name] as? Boolean)?.let { p[kSoundEffects] = it }
             (values[kHaptics.name] as? Boolean)?.let { p[kHaptics] = it }
-            // Une ancienne sauvegarde n'a ni leçons ni classes : celles de l'appareil ne correspondent plus aux profils restaurés.
+            // Une ancienne sauvegarde n'a ni leçons, ni classes, ni programmes : ceux de l'appareil ne correspondent plus aux profils restaurés.
             p[kLessonsDone] = (values[kLessonsDone.name] as? String).orEmpty()
             p[kSchoolLevels] = (values[kSchoolLevels.name] as? String).orEmpty()
+            p[kProgrammes] = (values[kProgrammes.name] as? String).orEmpty()
         }
     }
 }

@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.LeoMood
@@ -15,10 +14,11 @@ import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.adaptive
 
-/** « Trace la lettre… » : Léo et l'ardoise, la plus grande possible. */
+/** « Trace la lettre… », « Trace le chiffre… » : Léo et l'ardoise, la plus grande possible. [sign] : la lettre, le son ou le chiffre à tracer. */
 @Composable
 internal fun TraceLayout(
-    ex: Exercise.LetterTrace,
+    sign: String,
+    name: String,
     mood: LeoMood,
     completed: Boolean,
     style: LetterStyle,
@@ -37,8 +37,9 @@ internal fun TraceLayout(
     ) { m ->
         Box(m, contentAlignment = Alignment.Center) {
             LetterTracingCanvas(
-                graphemeId = ex.graphemeId,
-                display = Progression.graphemeById[ex.graphemeId]?.display ?: ex.graphemeId,
+                graphemeId = sign,
+                display = Progression.graphemeById[sign]?.display ?: sign,
+                name = name,
                 letterStyle = style,
                 completed = completed,
                 enabled = open,

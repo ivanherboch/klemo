@@ -27,7 +27,7 @@ data class SyllableOption(
     val id: String get() = written
 }
 
-/** Les 15 types d'exercices de Klémo (sans dépendance Android). */
+/** Les 18 types d'exercices de Klémo (sans dépendance Android). */
 sealed interface Exercise {
     val id: String
     val targetGraphemeIds: List<String>
@@ -162,6 +162,7 @@ sealed interface Exercise {
      * Une question de Léo, avec une grande image ([stage]) s'il en faut une, et deux ou trois cartes dont une seule convient.
      * Tous les jeux de nombres, de formes et du monde passent par là : l'enfant n'a qu'un seul geste à connaître.
      * [answer] : la phrase entière, dite à la réussite comme à la correction.
+     * [names] : ce que montrent les cartes, dit par Léo avant la question quand il faut écouter les mots ; vide sinon.
      */
     data class PickCard(
         override val id: String,
@@ -171,6 +172,42 @@ sealed interface Exercise {
         val cards: List<Face>,
         val right: Int,
         val stage: Face? = null,
+        val names: List<String> = emptyList(),
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
+    /**
+     * La petite leçon avant un jeu : Léo nomme chaque carte ([names]), puis dit ce qu'il faut retenir ([moral]).
+     * Rien à trouver : l'enfant réécoute les cartes qu'il veut, puis touche la flèche verte.
+     */
+    data class Look(
+        override val id: String,
+        val taught: Skill,
+        val cards: List<Face>,
+        val names: List<String>,
+        val moral: String,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
+    /** Réciter les nombres, les jours ou les mois : chaque appui ajoute un wagon et dit la suite. Impossible de se tromper. */
+    data class Recite(
+        override val id: String,
+        val recited: Skill,
+        val items: List<String>,
+        /** Ce qui est écrit sur chaque wagon : un nombre en chiffres, ou rien. */
+        val marks: List<String> = emptyList(),
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
+    data class DigitTrace(
+        override val id: String,
+        val digit: Int,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String? = null
@@ -190,17 +227,33 @@ sealed interface Exercise {
 /** Jeu d'oreille : l'enfant écoute les syllabes d'un mot, dit sans article, et rien n'est écrit. */
 val Exercise.isEarGame: Boolean get() = this is Exercise.SyllableDrum || this is Exercise.SyllableCount || this is Exercise.RobotWord
 
-/** Savoir-faire que l'exercice met à l'épreuve ; nul pour un geste où l'on ne peut pas se tromper. */
-val Exercise.skill: Skill?
+/** Savoir-faire que l'exercice fait travailler. */
+val Exercise.practises: Skill
     get() = when (this) {
         is Exercise.LetterListenChoose -> Skill.LETTER
-        is Exercise.LetterPictureMatch, is Exercise.WordOddOneOut -> Skill.FIRST_SOUND
-        is Exercise.SyllableCount -> Skill.COUNT_SYLLABLES
+        is Exercise.LetterPictureMatch -> if (isInitial) Skill.FIRST_SOUND else Skill.HEAR_SOUND
+        is Exercise.WordOddOneOut -> Skill.FIRST_SOUND
+        is Exercise.LetterTrace -> Skill.TRACE_LETTER
+        is Exercise.SyllableDrum, is Exercise.SyllableCount -> Skill.COUNT_SYLLABLES
         is Exercise.RobotWord -> Skill.JOIN_SYLLABLES
-        is Exercise.SyllableListenChoose, is Exercise.SyllableBuild -> Skill.SYLLABLE
-        is Exercise.WordMatchPicture, is Exercise.WordListenChoose, is Exercise.WordBuildSyllables -> Skill.WORD
+        is Exercise.SyllableSlideBlend, is Exercise.SyllableListenChoose -> Skill.SYLLABLE
+        is Exercise.SyllableBuild -> Skill.WRITE_SYLLABLE
+        is Exercise.WordMatchPicture, is Exercise.WordListenChoose -> Skill.WORD
+        is Exercise.WordBuildSyllables -> Skill.WRITE_WORD
         is Exercise.PickCard -> skill
-        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum, is Exercise.GiveObjects -> null
+        is Exercise.Look -> taught
+        is Exercise.Recite -> recited
+        is Exercise.DigitTrace -> Skill.TRACE_DIGIT
+        is Exercise.GiveObjects -> Skill.GIVE
+    }
+
+/** Savoir-faire que l'exercice met à l'épreuve ; nul pour une leçon ou un geste où l'on ne peut pas se tromper. */
+val Exercise.skill: Skill?
+    get() = when (this) {
+        is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
+        is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+        -> null
+        else -> practises
     }
 
 /** Mots dont l'exercice montre la photo : elles se préparent pendant l'exercice d'avant. */
@@ -214,18 +267,23 @@ val Exercise.photoWordIds: List<String>
         is Exercise.SyllableDrum -> listOf(wordId)
         is Exercise.SyllableCount -> listOf(wordId)
         is Exercise.RobotWord -> choiceWordIds
-        is Exercise.PickCard -> (cards + listOfNotNull(stage)).mapNotNull { it.photoWordId }
+        is Exercise.PickCard -> (cards + listOfNotNull(stage)).flatMap { it.photoWordIds }
+        is Exercise.Look -> cards.flatMap { it.photoWordIds }
         is Exercise.GiveObjects -> listOf(thing.wordId)
         is Exercise.LetterListenChoose, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
-        is Exercise.SyllableListenChoose, is Exercise.SyllableBuild,
+        is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace,
         -> emptyList()
     }
 
-private val Face.photoWordId: String?
+private val Face.photoWordIds: List<String>
     get() = when (this) {
-        is Face.Photo -> wordId
-        is Face.Group -> thing?.wordId
-        else -> null
+        is Face.Photo -> listOf(wordId)
+        is Face.Group -> listOfNotNull(thing?.wordId)
+        is Face.HiddenBox -> listOf(thing.wordId)
+        is Face.Shares -> listOf(thing.wordId)
+        is Face.Queue -> wordIds
+        is Face.Balance -> listOf(heavy, light)
+        else -> emptyList()
     }
 
 /** Graphèmes entendus d'un mot (lettres muettes et accents secondaires exclus). */
@@ -249,9 +307,11 @@ internal fun Exercise.keeping(ids: Set<String>): Exercise = when (this) {
     is Exercise.RobotWord -> copy(choiceWordIds = choiceWordIds.filter { it in ids })
     is Exercise.PickCard -> {
         val kept = cards.indices.filter { it.toString() in ids }
-        copy(cards = kept.map(cards::get), right = kept.indexOf(right))
+        copy(cards = kept.map(cards::get), right = kept.indexOf(right), names = kept.mapNotNull(names::getOrNull))
     }
-    is Exercise.WordOddOneOut, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum, is Exercise.GiveObjects -> this
+    is Exercise.WordOddOneOut, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
+    is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+    -> this
 }
 
 /** Retourne une copie d'un exercice avec un nouvel identifiant (utilisé pour les rappels différés). */
@@ -270,5 +330,8 @@ fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.SyllableCount -> copy(id = newId)
     is Exercise.RobotWord -> copy(id = newId)
     is Exercise.PickCard -> copy(id = newId)
+    is Exercise.Look -> copy(id = newId)
+    is Exercise.Recite -> copy(id = newId)
+    is Exercise.DigitTrace -> copy(id = newId)
     is Exercise.GiveObjects -> copy(id = newId)
 }

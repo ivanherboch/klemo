@@ -4,11 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
@@ -131,6 +133,17 @@ class ParentViewModel(
     fun setSchoolLevel(level: SchoolLevel) {
         val active = state.value.activeProfile ?: return
         viewModelScope.launch { settingsRepo.setSchoolLevel(active.id, level) }
+    }
+
+    /** Vrai : « Jouer » suit les leçons choisies ; faux : le programme de la classe, sans oublier ce choix. */
+    fun setProgrammeActive(active: Boolean) = updateProgramme { it.copy(active = active) }
+
+    fun chooseLessons(skills: Collection<Skill>, chosen: Boolean) =
+        updateProgramme { it.copy(skills = if (chosen) it.skills + skills else it.skills - skills.toSet()) }
+
+    private fun updateProgramme(change: (CustomProgramme) -> CustomProgramme) {
+        val active = state.value.activeProfile ?: return
+        viewModelScope.launch { settingsRepo.updateProgramme(active.id, change) }
     }
 
     fun setUnlockedStep(step: Int) {

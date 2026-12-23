@@ -1,0 +1,55 @@
+package com.ivanherboch.klemo.content
+
+import kotlin.random.Random
+
+/** Ce qu'il faut savoir de l'enfant pour composer un jeu : sa classe, son aisance dans chaque savoir-faire et son prénom. */
+internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: SkillBook, val firstName: String = "") {
+    val young = level == SchoolLevel.MOYENNE
+
+    /** Deux cartes en moyenne section ou si l'enfant bute, trois ensuite ou s'il est très à l'aise. */
+    fun cards(skill: Skill): Int = when (skills.difficulty(skill)) {
+        Difficulty.EASY -> 2
+        Difficulty.NORMAL -> if (young) 2 else 3
+        Difficulty.HARD -> 3
+    }
+
+    /** Les cartes sont mélangées : la bonne n'est jamais toujours à la même place. [name] : ce que Léo dit de chaque carte avant la question. */
+    fun <T> pick(
+        id: String,
+        skill: Skill,
+        question: String,
+        answer: String,
+        right: T,
+        wrong: List<T>,
+        stage: Face? = null,
+        count: Int = cards(skill),
+        name: ((T) -> String)? = null,
+        card: (T) -> Face,
+    ): Exercise.PickCard {
+        val all = (wrong.take(count - 1) + right).shuffled(rng)
+        return Exercise.PickCard(id, skill, question, answer, all.map(card), right = all.indexOf(right), stage = stage, names = name?.let(all::map).orEmpty())
+    }
+
+    /** La bonne réponse et des pièges, tous montrés par leur photo. */
+    fun photos(id: String, skill: Skill, question: String, answer: String, right: String, wrong: List<String>, stage: Face? = null, named: Boolean = false, count: Int = cards(skill)) =
+        pick(id, skill, question, answer, right, wrong.shuffled(rng), stage, count, name = if (named) ::spoken else null) { Face.Photo(it) }
+
+    fun <T> deck(cards: List<T>) = Deck(cards, rng)
+}
+
+/** Un paquet de cartes mélangées : rien ne revient tant qu'il en reste. */
+internal class Deck<T>(private val cards: List<T>, private val rng: Random) {
+    private val left = mutableListOf<T>()
+
+    fun next(): T {
+        if (left.isEmpty()) left += cards.shuffled(rng)
+        return left.removeAt(0)
+    }
+}
+
+internal fun entry(wordId: String): WordEntry = WordCatalog.byId.getValue(wordId)
+
+/** Le mot seul, sans article, comme on le dit quand on écoute ses sons. */
+internal fun spoken(wordId: String): String = entry(wordId).spoken
+
+internal fun String.capitalized(): String = replaceFirstChar { it.uppercase() }

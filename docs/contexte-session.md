@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.17.0` (`versionCode = 23`), publiée en release GitHub `v0.17.0`.
+- **Version actuelle du code** : `0.18.0` (`versionCode = 24`), publiée en release GitHub `v0.18.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -61,10 +61,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     photos gardées en mémoire, animations lues au dessin, profil de démarrage ; code mort retiré.
 24. **[LIVRÉ v0.17.0]** **Difficulté qui suit l'enfant** (choix de l'auteur parmi cinq propositions) : 19 savoir-faire suivis par enfant et par classe (`Skill.kt`),
     base Room v2, listes « acquis / en cours / à reprendre » dans l'Espace parents ; **les réponses attendent que Léo ait fini de parler**.
+25. **[LIVRÉ v0.18.0]** **Tout le programme de maternelle qui se prête à un écran** : 57 savoir-faire en 7 domaines, chacun avec sa petite leçon (`Looks.kt`) et ses jeux ;
+    **programme personnalisé** par enfant dans l'Espace parents (`ProgrammeCard.kt`) ; tableau savoir-faire ↔ page du programme dans l'audit.
 
 ---
 
-## 3. Architecture actuelle (`v0.17.0`)
+## 3. Architecture actuelle (`v0.18.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -81,7 +83,13 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
   du premier coup de suite. Ce qui est `EASY` depuis un autre jour revient une fois par séance (`SkillBook.pick`, `revisit`). Un nouveau jeu déclare son `Exercise.skill`.
 - Les `id` de `Skill` et l'ordre de `Difficulty` sont enregistrés chez les familles : ne jamais les changer. Rien de cela ne se montre à l'enfant.
-- Les activités physiques et artistiques et la matière restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
+- **Un savoir-faire = une entrée de `Skill`** (domaine, première classe, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans le tableau
+  de l'audit avec la page du programme. `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
+  `SavoirFaireScreenshotsTest` dessine chacun sur petit téléphone, téléphone couché et tablette.
+- **Séance guidée** (`StepGenerator`) : une seule nouveauté par séance, sa leçon puis son jeu ; ensuite, un savoir-faire à reprendre au plus revient avec sa leçon.
+- **Programme personnalisé** (`CustomProgramme` dans `Prefs.kt`) : il ne change que le bouton « Jouer », ne propose que les savoir-faire de la classe et des classes d'avant,
+  et, vide, laisse le programme de la classe. Il est compris dans la sauvegarde.
+- Les activités physiques et artistiques, les solides, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
 - **L'accueil ne grossit pas** : un nouveau contenu entre d'abord dans une carte existante ou dans la séance guidée.
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
@@ -125,30 +133,32 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Step1Content.kt`, `SyllableTables.kt`, `StepContent.kt` — syllabes vérifiées à la main et aperçus des cartes du menu ; `WordTileAudio.kt` — son de chaque tuile de mot.
   - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
     de leçons de l'étape désigne le tour suivant, plus difficile.
-  - `Exercise.kt` — les 15 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
+  - `Exercise.kt` — les 18 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
   - `SchoolLevel.kt` — classe de l'enfant et lettres de son prénom ; `OralWords.kt` — mots des jeux d'oreille, par nombre de syllabes.
-  - `Face.kt` — ce qu'une carte peut montrer (photo, objets, chiffre, forme, collier, scène) ; `NumberGames.kt` et `WorldGames.kt` — questions des deux nouveaux domaines.
+  - `Face.kt` — ce qu'une carte peut montrer (photo, objets, chiffre, forme, collier, scène, train, piste, chemin…).
+  - Questions, un fichier par famille : `SpeechGames.kt`, `SoundGames.kt`, `LetterGames.kt`, `NumberGames.kt` (nombres, formes, tailles), `WorldGames.kt` (temps, espace, monde) ;
+    `GameSetup.kt` — classe, difficulté et hasard communs à tous ; `Looks.kt` — la petite leçon de chaque savoir-faire.
   - `Skill.kt` — savoir-faire, difficulté et ce qui revient (`SkillState`, `SkillBook`).
-  - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales.
+  - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
 - `data/` — `KlemoDatabase.kt` (Room v2 ; schémas dans `app/schemas/`, migration automatique testée par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles),
   `VoiceCatalog.kt` (206 éléments du banc d'écoute), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
-    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir, objets à donner) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
+    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
   - `home/` : `ChildHomeViewModel.kt` ; menu (`ChildHomeScreen.kt`, `HomeTopBars.kt`, `HeroStage.kt`, `MenuGrid.kt`, `HouseSpace.kt`) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
     `PageTurning.kt` (glisser et flèches, communs à l'abécédaire, à l'imagier et aux leçons).
   - `lesson/` : `LessonViewModel.kt`, `LessonScreen.kt` (`LessonActions`), `LessonPages.kt` (page d'une syllabe ou d'un mot), `LessonGrid.kt` (touche du haut et choix d'une leçon).
-  - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`), `ParentAreaCards.kt` (une carte par rubrique), `ProfileEditorSheet.kt`,
+  - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`), `ParentAreaCards.kt` (une carte par rubrique), `ProgrammeCard.kt` (choix des leçons), `ProfileEditorSheet.kt`,
     `BackupFiles.kt`, `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `AppMenuSheet.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`, partagé par le menu et l'Espace parents).
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations) et `LeoDrawing.kt` (dessin), `HandHint.kt`, `Confetti.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
-  - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` (dessin de chaque `Face`), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
+  - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
@@ -204,7 +214,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 318 tests (dont 161 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 351 tests et 458 captures Roborazzi
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
@@ -216,6 +226,9 @@ Commandes :
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
+   - **Nouveaux jeux v0.18.0** : lesquels sont compris sans aide, lesquels lassent ; gauche et droite, chemins fléchés, objets cachés et syllabe enlevée sont les plus difficiles.
+     Une leçon regardée avant le jeu aide-t-elle, ou l'enfant veut-il la passer ?
+   - **Programme personnalisé v0.18.0** : retrouvez-vous facilement les leçons voulues, la séance vous paraît-elle assez variée avec deux ou trois leçons ?
    - **Attente de la voix v0.17.0** : l'enfant comprend-il que les cartes pâles attendent, les consignes longues (trois images nommées) l'impatientent-elles ?
    - **Difficulté v0.17.0** : après une dizaine de séances, les listes de l'Espace parents correspondent-elles à ce que vous voyez, les jeux simplifiés suffisent-ils ?
    - **Nombres et monde v0.16.0** : le jeu « donne-moi trois pommes » est-il compris sans aide, dix objets en vrac trop difficiles ou non, dessins des saisons reconnus ou non,
@@ -223,6 +236,7 @@ Commandes :
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
+   - **v0.18.0** : syllabes dites seules (« commence pareil », syllabe enlevée), rimes, jours, mois et nombres récités, petites histoires.
    - **v0.16.0** : prénom épelé, « une pomme, deux pommes », questions sur le monde (liaisons, intonation).
    - **v0.15.0** : `stylo`, `montagne`, `taxi`, les syllabes du tambour et du robot (surtout « pa, pi, yon »).
    - **Contrôler une syllabe sans téléphone** : `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=fr&q=…` donne une voix Google proche de celle du téléphone

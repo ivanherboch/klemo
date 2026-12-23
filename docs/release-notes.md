@@ -1,3 +1,25 @@
+## Klémo 0.18.0 — Tout le programme de maternelle, et le vôtre
+
+Klémo passe de 19 à **57 savoir-faire**, chacun avec sa leçon et ses jeux. Et vous pouvez choisir ceux que travaille le bouton vert.
+
+- **38 savoir-faire de plus**, pris dans le programme officiel et rangés en 7 domaines
+  - **Parler et comprendre** : familles de mots, mots proches, émotions, petites histoires.
+  - **Entendre les sons des mots** : même première syllabe, syllabe enlevée ou changée, rimes, voyelle cachée dans un mot.
+  - **Lettres** : retrouver son prénom, relier une lettre dans plusieurs écritures.
+  - **Nombres** : trouver autant, tracer les chiffres, réciter, un de plus ou de moins, ce qui est caché, partager, premier et deuxième, avancer sur une piste.
+  - **Formes et tailles** : assemblages, ranger du plus court au plus long, lourd et léger.
+  - **Temps et espace** : histoire dans l'ordre, jours, mois, gauche et droite, chemins fléchés, paysages.
+  - **Monde** : plantes, santé, matières, dangers, couleurs.
+- **On apprend avant de jouer** : la première fois, Léo montre et nomme quelques images, sans rien demander. Le bouton vert apporte une seule nouveauté par séance.
+- **Un programme personnalisé** : Espace parents → « Programme de… », puis « Leçons choisies »
+  - Touchez un domaine et choisissez une ou plusieurs leçons. Le bouton « Jouer » ne prend plus que celles-là, à tour de rôle.
+  - Seules les leçons de la classe de l'enfant, et des classes d'avant, sont proposées. Chaque enfant a son programme.
+  - « Toute la classe » reste le choix conseillé, et vous pouvez y revenir à tout moment.
+- **L'accueil ne change pas** : les nouvelles leçons arrivent dans la séance du bouton vert.
+- **Vos données** : profils, progrès et clés gagnées sont conservés. Les programmes choisis sont compris dans la sauvegarde.
+- **Ce qui reste à faire sans écran** : parler, bouger, dessiner, manipuler, écrire en cursive. L'[audit](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) donne la liste complète, avec les pages du programme.
+- **Vérifications** : **351 tests sur 351 réussis**. Pas encore essayé sur un appareil réel ; les nouvelles phrases de Léo n'ont pas été écoutées.
+
 ## Klémo 0.17.0 — Une difficulté qui suit l'enfant
 
 Klémo retient ce qui est réussi ou raté dans chaque jeu et s'y adapte, sans jamais dépasser le programme de la classe. Et Léo finit toujours sa phrase avant que l'enfant puisse répondre.

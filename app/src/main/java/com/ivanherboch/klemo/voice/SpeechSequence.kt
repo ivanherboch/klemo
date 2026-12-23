@@ -104,13 +104,18 @@ internal class SpeechSequence(private val voice: Voice) {
      * Visite guidée : illumine chaque photo pendant que son nom est prononcé, sans article. Dans « un avion »,
      * la liaison ferait entendre « navion », alors que l'enfant doit écouter le début du mot.
      */
-    suspend fun tourPictures(wordIds: List<String>, onHighlight: (String?) -> Unit) {
+    suspend fun tourPictures(wordIds: List<String>, onHighlight: (String?) -> Unit) =
+        tour(wordIds.mapNotNull { id -> WordCatalog.byId[id]?.let { id to it.spoken } }, onHighlight)
+
+    /** La même visite sur des cartes qui ne sont pas toutes des photos : [onHighlight] reçoit le numéro de la carte. */
+    suspend fun tourCards(names: List<String>, onHighlight: (String?) -> Unit) = tour(names.mapIndexed { index, name -> index.toString() to name }, onHighlight)
+
+    private suspend fun tour(stops: List<Pair<String, String>>, onHighlight: (String?) -> Unit) {
         try {
-            for (wordId in wordIds) {
-                val word = WordCatalog.byId[wordId] ?: continue
+            for ((id, name) in stops) {
                 pauseBetween(PICTURE_PAUSE_MS)
-                onHighlight(wordId)
-                voice.speakInstruction(word.spoken, "s_tour_$wordId")
+                onHighlight(id)
+                voice.speakInstruction(name, "s_tour_$id")
                 voice.awaitIdle()
             }
         } finally {

@@ -1,0 +1,397 @@
+package com.ivanherboch.klemo
+
+import com.ivanherboch.klemo.content.Cell
+import com.ivanherboch.klemo.content.CLOSE_WORDS
+import com.ivanherboch.klemo.content.Countable
+import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.Domain
+import com.ivanherboch.klemo.content.Emotion
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.FAR_STARTS
+import com.ivanherboch.klemo.content.FEELINGS
+import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.Family
+import com.ivanherboch.klemo.content.Form
+import com.ivanherboch.klemo.content.HEARD_IN
+import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.PICTURE_RES
+import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.RHYMES
+import com.ivanherboch.klemo.content.SAME_START
+import com.ivanherboch.klemo.content.STORIES
+import com.ivanherboch.klemo.content.SYLLABLE_CHANGES
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SkillBook
+import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.StepContent
+import com.ivanherboch.klemo.content.StepGenerator
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.Writing
+import com.ivanherboch.klemo.content.along
+import com.ivanherboch.klemo.content.looksLike
+import com.ivanherboch.klemo.content.numberWord
+import com.ivanherboch.klemo.content.photoWordIds
+import com.ivanherboch.klemo.content.practises
+import com.ivanherboch.klemo.content.rankWord
+import com.ivanherboch.klemo.content.skill
+import com.ivanherboch.klemo.content.skills
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.CustomProgramme
+import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.data.ProgrammesFormat
+import com.ivanherboch.klemo.feature.exercise.sayAnswer
+import com.ivanherboch.klemo.feature.exercise.sayCorrect
+import com.ivanherboch.klemo.feature.exercise.sayPrompt
+import com.ivanherboch.klemo.voice.SpeechSequence
+import kotlin.random.Random
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tous les savoir-faire du programme : chacun a sa leçon et ses jeux, dans les limites de la classe, et les parents peuvent choisir. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SavoirFaireTest {
+    /** Une séance qui ne fait travailler que [skill], comme quand les parents le choisissent. */
+    private fun only(skill: Skill, level: SchoolLevel, seed: Int, difficulty: Difficulty = Difficulty.NORMAL, minutes: Int = 10, firstName: String = "Lina") =
+        StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(seed), level = level, firstName = firstName, skills = allSkillsAt(difficulty), programme = setOf(skill))
+
+    private fun picks(skill: Skill, level: SchoolLevel): List<Exercise.PickCard> =
+        Difficulty.entries.flatMap { difficulty -> (0 until 25).flatMap { only(skill, level, it, difficulty) } }.filterIsInstance<Exercise.PickCard>()
+
+    private fun <T> Exercise.PickCard.right(): T = cards[right].let { @Suppress("UNCHECKED_CAST") (it as T) }
+
+    private val levels = SchoolLevel.entries
+
+    // ---- Exhaustivité ----
+
+    @Test
+    fun everySkillHasALessonThenGamesInEveryClass() {
+        for (level in levels) for (skill in level.skills) for (difficulty in Difficulty.entries) for (seed in 0 until 4) {
+            val session = only(skill, level, seed, difficulty)
+            val where = "$level, $skill, $difficulty"
+            assertTrue("$where : un seul savoir-faire", session.all { it.practises == skill || (skill == Skill.SYLLABLE || skill == Skill.WRITE_SYLLABLE) && it is Exercise.SyllableSlideBlend })
+            val lesson = session.first()
+            assertTrue("$where : on apprend avant de jouer", skill.isGesture || lesson is Exercise.Look || lesson is Exercise.SyllableSlideBlend)
+            assertTrue("$where : au moins deux jeux", session.count { it !is Exercise.Look } >= 2)
+            assertEquals("$where : un geste n'est jamais jugé", skill.isGesture, session.none { it.skill != null })
+            for (ex in session) {
+                assertEquals("$where : photo absente", emptyList<String>(), ex.photoWordIds.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
+                SessionEngine.choiceSpec(ex)?.let { (right, choices) ->
+                    assertTrue("$where : $ex", right in choices && choices.size in 2..3 && choices.distinct().size == choices.size)
+                    if (difficulty == Difficulty.EASY) assertEquals("$where : $ex", 2, choices.size)
+                }
+                if (ex is Exercise.PickCard) {
+                    assertEquals("$where : deux cartes pareilles", ex.cards.size, ex.cards.map(::meaning).distinct().size)
+                    assertTrue("$where : $ex", ex.question.endsWith("?") && ex.answer.last() in ".!" && (ex.names.isEmpty() || ex.names.size == ex.cards.size))
+                }
+                if (ex is Exercise.Look) assertTrue("$where : $ex", ex.cards.size in 1..4 && ex.names.size == ex.cards.size && ex.names.all { it.isNotBlank() } && ex.moral.last() in ".!")
+            }
+        }
+    }
+
+    private fun meaning(face: Face): Any = when (face) {
+        is Face.Group -> face.count
+        is Face.Figure -> if (face.form == Form.DISC) face.form to face.color else face.form
+        is Face.Pencil -> face.length
+        is Face.PencilRow -> face.pencils.map { it.length }
+        else -> face
+    }
+
+    /** Les attendus de l'école : ce qui commence en moyenne section, puis ce qui attend la grande section et le CP. */
+    @Test
+    fun eachClassHasItsOwnSkills() {
+        val grande = setOf(
+            Skill.CHANGE_SYLLABLES, Skill.RHYME, Skill.HEAR_SOUND, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.CALCULATE, Skill.MONTHS, Skill.LEFT_RIGHT, Skill.PATH, Skill.LANDSCAPE,
+        )
+        val cp = setOf(Skill.WORD, Skill.WRITE_WORD)
+        assertEquals(Skill.entries.toSet() - grande - cp, SchoolLevel.MOYENNE.skills.toSet())
+        assertEquals(Skill.entries.toSet() - cp, SchoolLevel.GRANDE.skills.toSet())
+        assertEquals(Skill.entries, SchoolLevel.CP.skills)
+        for (level in levels) for (domain in Domain.entries) assertTrue("$level : $domain", level.skills.count { it.domain == domain } >= 4)
+    }
+
+    /** Un programme déjà choisi n'ouvre jamais une leçon d'une classe suivante. */
+    @Test
+    fun theClassAlwaysLimitsTheProgramme() {
+        val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), 0L, Random(1), level = SchoolLevel.MOYENNE, programme = setOf(Skill.WORD, Skill.RHYME, Skill.SHAPE))
+        assertEquals(setOf(Skill.SHAPE), session.map { it.practises }.toSet())
+        val nothingLeft = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), 0L, Random(1), level = SchoolLevel.MOYENNE, programme = setOf(Skill.WORD))
+        assertTrue("Rien de sa classe : le programme habituel", nothingLeft.any { it is Exercise.SyllableDrum })
+    }
+
+    // ---- Une nouveauté à la fois ----
+
+    /** Avec le seul bouton vert, chaque savoir-faire de la classe finit par arriver, un par séance et toujours expliqué d'abord. */
+    @Test
+    fun theGreenButtonReachesEverySkillOneAtATime() {
+        for (level in levels) {
+            val rng = Random(7)
+            val met = mutableMapOf<Skill, SkillState>()
+            var sessions = 0
+            while (!met.keys.containsAll(level.skills) && sessions < 150) {
+                val now = sessions * SpacedReview.DAY_MS
+                val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), now, rng, level = level, firstName = "Lina", skills = SkillBook(met.toMap(), now))
+                val fresh = session.filterIsInstance<Exercise.Look>().map { it.taught }
+                assertTrue("$level : une seule nouveauté, ici $fresh", fresh.size <= 1)
+                for ((i, ex) in session.withIndex()) if (ex is Exercise.Look) assertEquals("$level : le jeu suit sa leçon", ex.taught, session[i + 1].practises)
+                for (ex in session) if (ex.skill != null || ex.practises.isGesture) met[ex.practises] = SkillState(ex.practises, lastPlayedAt = now)
+                sessions++
+            }
+            assertEquals("$level : jamais rencontrés", emptySet<Skill>(), level.skills.toSet() - met.keys)
+            assertTrue("$level : $sessions séances", sessions <= 60)
+        }
+    }
+
+    /** Choisies en nombre, les leçons passent toutes, à tour de rôle. */
+    @Test
+    fun aLongProgrammeIsWorkedThroughInTurns() {
+        val chosen = SchoolLevel.MOYENNE.skills.filter { it.domain == Domain.NUMBERS }.toSet()
+        val played = mutableMapOf<Skill, SkillState>()
+        for (day in 0 until 5) {
+            val now = (day + 1) * SpacedReview.DAY_MS
+            val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), now, Random(day), level = SchoolLevel.MOYENNE, skills = SkillBook(played.toMap(), now), programme = chosen)
+            val today = session.map { it.practises }.distinct()
+            assertEquals("Peu de leçons à la fois", 4, today.size)
+            for (skill in today) {
+                assertTrue("$skill : deux jeux au moins", session.count { it !is Exercise.Look && it.practises == skill } >= 2)
+                played[skill] = SkillState(skill, lastPlayedAt = now)
+            }
+        }
+        assertEquals(chosen, played.keys)
+    }
+
+    // ---- Une seule bonne réponse, et elle est vraie ----
+
+    @Test
+    fun hiddenThingsAndEqualSharesAreRight() {
+        for (level in levels) {
+            val most = if (level == SchoolLevel.MOYENNE) 6 else 10
+            for (ex in picks(Skill.DECOMPOSE, level)) {
+                val box = ex.stage as Face.HiddenBox
+                val hidden = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
+                assertTrue("$ex", box.visible + hidden <= most && ex.question.startsWith("Il y a ${box.thing.amount(box.visible + hidden)} en tout"))
+            }
+            for (ex in picks(Skill.SHARE, level)) {
+                val equal = ex.cards.map { (it as Face.Shares).plates }.map { it.distinct().size == 1 }
+                assertEquals("$ex", listOf(ex.right), equal.indices.filter { equal[it] })
+                assertEquals("Le même nombre à partager : $ex", 1, ex.cards.map { (it as Face.Shares).plates.sum() }.distinct().size)
+                assertTrue(ex.cards.all { (it as Face.Shares).plates.sum() <= most })
+            }
+            for (ex in picks(Skill.SAME_QUANTITY, level)) assertEquals("$ex", (ex.stage as Face.Group).count, ex.right<Face.Group>().count)
+        }
+    }
+
+    @Test
+    fun ranksMovesAndDigitsAreRight() {
+        for (level in levels) {
+            for (ex in picks(Skill.RANK, level)) {
+                val queue = (ex.stage as Face.Queue).wordIds
+                assertEquals("Chaque animal une seule fois", queue.size, queue.distinct().size)
+                val rank = queue.indexOf(ex.right<Face.Photo>().wordId) + 1
+                assertTrue("$ex", ex.question.endsWith("Qui est le ${rankWord(rank)} ?"))
+            }
+            for (ex in picks(Skill.MOVE, level)) {
+                val track = ex.stage as Face.Track
+                val arrival = ex.right<Face.Digit>().value
+                val steps = arrival - track.at
+                assertTrue("La case d'arrivée se voit : $ex", arrival in track.shown && track.at in track.shown)
+                assertTrue("$ex", arrival in 1..track.cells && steps != 0 && steps in -3..3 && (steps > 0) == ("avance" in ex.question))
+                assertTrue("$ex", numberWord(track.at) in ex.question && numberWord(arrival) in ex.answer)
+                if (level == SchoolLevel.MOYENNE) assertTrue("Une ou deux cases, jusqu'à six : $ex", steps in -2..2 && track.cells == 6)
+            }
+            for (ex in picks(Skill.DIGIT, level)) {
+                val values = ex.cards.map { (it as Face.Digit).value }
+                assertFalse("6 et 9 se confondent : $ex", values[ex.right] in listOf(6, 9) && values.containsAll(listOf(6, 9)))
+                assertTrue(values.max() <= if (level == SchoolLevel.MOYENNE) 6 else 10)
+            }
+        }
+    }
+
+    @Test
+    fun shapesSizesAndWeightsAreRight() {
+        for (level in levels) {
+            for (ex in picks(Skill.ASSEMBLY, level)) assertEquals("$ex", listOf(ex.right), ex.cards.indices.filter { ex.cards[it] == ex.stage })
+            for (ex in picks(Skill.SORT_SIZE, level)) {
+                val rows = ex.cards.map { row -> (row as Face.PencilRow).pencils.map { it.length } }
+                assertEquals("$ex", listOf(ex.right), rows.indices.filter { rows[it] == rows[it].sorted() })
+            }
+            for (ex in picks(Skill.WEIGHT, level)) {
+                val balance = ex.stage as Face.Balance
+                assertEquals("$ex", if ("lourd" in ex.question) balance.heavy else balance.light, ex.right<Face.Photo>().wordId)
+            }
+        }
+    }
+
+    @Test
+    fun arrowsLeadToTheHouseOnlyOnce() {
+        for (level in listOf(SchoolLevel.GRANDE, SchoolLevel.CP)) for (ex in picks(Skill.PATH, level)) {
+            val board = ex.stage as Face.Board
+            assertTrue("Pas déjà arrivé", board.from != board.home)
+            for ((i, card) in ex.cards.withIndex()) {
+                val cells = board.from.along((card as Face.Arrows).moves)
+                assertTrue("Le pion reste sur le quadrillage : $ex", cells.all { it.x in 0..2 && it.y in 0..2 })
+                assertEquals("$ex", i == ex.right, board.home in cells)
+            }
+            val moves = ex.right<Face.Arrows>().moves
+            assertEquals(board.home, board.from.along(moves).last())
+            assertEquals("Pas de détour : $ex", moves.size, kotlin.math.abs(board.home.x - board.from.x) + kotlin.math.abs(board.home.y - board.from.y))
+        }
+        assertEquals(listOf(Cell(1, 0), Cell(1, 1)), Cell(0, 0).along(listOf(com.ivanherboch.klemo.content.Heading.RIGHT, com.ivanherboch.klemo.content.Heading.DOWN)))
+    }
+
+    // ---- Mots et sons ----
+
+    @Test
+    fun everyWordListHasItsPictures() {
+        val words = CLOSE_WORDS.flatten() + Family.entries.flatMap { it.wordIds } + SAME_START.values.flatten() + FAR_STARTS + RHYMES.values.flatten() + HEARD_IN.values.flatten() +
+            STORIES.flatMap { it.wrong + it.right } + SYLLABLE_CHANGES.flatMap { listOf(it.from, it.right) + it.alsoClose }
+        assertEquals(emptyList<String>(), words.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
+        val families = Family.entries.flatMap { it.wordIds }
+        assertEquals("Un mot n'a qu'une famille", families.size, families.distinct().size)
+        for (story in STORIES) assertTrue(story.question, story.wrong.size >= 2 && story.right !in story.wrong)
+        for (feeling in FEELINGS) assertTrue(feeling.scene, feeling.right !in feeling.wrong && feeling.wrong.size >= 2)
+        assertEquals("Chaque émotion se devine", Emotion.entries.toSet(), FEELINGS.map { it.right }.toSet())
+    }
+
+    @Test
+    fun soundGamesNeverHideASecondAnswer() {
+        fun Exercise.PickCard.wordIds() = cards.map { (it as Face.Photo).wordId }
+        for (level in listOf(SchoolLevel.GRANDE, SchoolLevel.CP)) for (ex in picks(Skill.RHYME, level)) {
+            val family = RHYMES.values.single { (ex.stage as Face.Photo).wordId in it }
+            assertEquals("$ex", listOf(ex.right), ex.wordIds().indices.filter { ex.wordIds()[it] in family })
+            assertEquals("Léo nomme chaque image", ex.cards.size, ex.names.size)
+        }
+        for (level in levels) for (ex in picks(Skill.FIRST_SYLLABLE, level)) {
+            val family = SAME_START.values.single { (ex.stage as Face.Photo).wordId in it }
+            assertEquals("$ex", listOf(ex.right), ex.wordIds().indices.filter { ex.wordIds()[it] in family })
+            assertEquals(ex.cards.size, ex.names.size)
+        }
+        for ((graphemeId, words) in HEARD_IN) {
+            val sound = Progression.graphemeById.getValue(graphemeId).soundId
+            for (word in words) {
+                assertTrue("$word : on n'y entend pas $graphemeId", sound in StepContent.wordSoundIds(word))
+                assertTrue("$word commence par $graphemeId : ce serait un autre jeu", StepContent.wordInitialSoundId(word) != sound)
+            }
+        }
+    }
+
+    // ---- Lettres ----
+
+    @Test
+    fun theFirstNameIsFoundAmongOthers() {
+        for (name in listOf("Lina", "Zoé", "Marie-Lou", "Al", "")) for (ex in (0 until 30).flatMap { only(Skill.FIRST_NAME, SchoolLevel.MOYENNE, it, firstName = name) }.filterIsInstance<Exercise.PickCard>()) {
+            val shown = name.ifEmpty { "Léo" }
+            assertTrue("$ex", shown in ex.question && shown in ex.answer)
+            when (val stage = ex.stage) {
+                is Face.LetterStrip -> assertEquals("$ex", stage.letters[stage.missing], ex.right<Face.Letter>().letter)
+                else -> assertEquals("$ex", shown, ex.right<Face.Label>().text)
+            }
+        }
+    }
+
+    @Test
+    fun lettersInAnotherWritingAreNeverLookalikes() {
+        for (level in levels) for (ex in picks(Skill.LETTER_TWINS, level)) {
+            val right = ex.right<Face.Letter>()
+            assertEquals((ex.stage as Face.Letter).letter, right.letter)
+            assertTrue("$ex", ex.cards.map { it as Face.Letter }.none { it != right && looksLike(it.letter, right.letter) })
+            if (level == SchoolLevel.MOYENNE) assertEquals("La cursive attend la grande section", Writing.SCRIPT, right.writing)
+        }
+    }
+
+    /** Les chiffres se tracent d'un seul trait ou deux, sans saut, et tiennent sur l'ardoise. */
+    @Test
+    fun everyDigitCanBeTraced() {
+        for (digit in 1..9) {
+            assertTrue(LetterStrokes.isTraceable("$digit"))
+            val strokes = LetterStrokes.strokesFor("$digit")
+            assertTrue("$digit", strokes.size in 1..2)
+            for (stroke in strokes) {
+                assertTrue("$digit", stroke.all { it.x in 0.1f..0.9f && it.y in 0.1f..0.9f })
+                for ((a, b) in stroke.zipWithNext()) assertTrue("$digit : le trait saute de $a à $b", kotlin.math.hypot(b.x - a.x, b.y - a.y) < 0.12f)
+            }
+        }
+        val traced = (0 until 40).flatMap { only(Skill.TRACE_DIGIT, SchoolLevel.MOYENNE, it) }.map { (it as Exercise.DigitTrace).digit }.toSet()
+        assertEquals("Moyenne section : jusqu'à six", (1..6).toSet(), traced)
+    }
+
+    // ---- Voix ----
+
+    @Test
+    fun reciteSaysTheNextItemAtEachTap() = runTest {
+        val week = only(Skill.WEEK, SchoolLevel.MOYENNE, 1).first() as Exercise.Recite
+        var state = SessionEngine.start(SessionMode.GUIDED, listOf(week))
+        for (day in listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi")) {
+            val tap = SessionEngine.tapNext(state)
+            assertFalse(tap.solved)
+            assertEquals(day, tap.state.assembledTiles.last())
+            state = tap.state
+        }
+        assertTrue(SessionEngine.tapNext(state).solved)
+        assertEquals(listOf("dimanche", "Et la semaine recommence !"), said { sayCorrect(week) { "Bravo !" } })
+        assertEquals("vingt et un", numberWord(21))
+        assertEquals("trente", numberWord(30))
+    }
+
+    @Test
+    fun aLessonNamesEachCardThenSaysWhatToRemember() = runTest {
+        val lesson = only(Skill.SAFETY, SchoolLevel.MOYENNE, 1).first() as Exercise.Look
+        val shown = mutableListOf<String?>()
+        assertEquals(lesson.names + lesson.moral + "Touche la flèche verte pour jouer !", said { sayPrompt(lesson, reminder = false, onHighlight = shown::add, onSyllable = {}) })
+        assertEquals("Chaque carte s'allume à son tour", listOf("0", "1", "2", null), shown)
+        assertEquals("Une relance va droit au but", listOf("Touche la flèche verte pour jouer !"), said { sayPrompt(lesson, reminder = true, onHighlight = {}, onSyllable = {}) })
+    }
+
+    /** Aucune phrase ne laisse passer un mot mal formé : « de avion », « le orange », deux espaces ou un article en double. */
+    @Test
+    fun sentencesAreWellFormed() = runTest {
+        val broken = Regex("\\b(de|le|la|du|que) [aeiouhéèêœ](?!uit\\b|ui)\\w*|  | \\.|\\b(le le|la la|un un)\\b|l' ", RegexOption.IGNORE_CASE)
+        val allowed = Regex("la ou |de un |de une |que un |haut|huit|onze|le a |du a ")
+        val sentences = levels.flatMap { level ->
+            level.skills.flatMap { skill -> (0 until 12).flatMap { only(skill, level, it, Difficulty.entries[it % 3]) } }
+        }.flatMap { ex ->
+            when (ex) {
+                is Exercise.PickCard -> listOf(ex.question, ex.answer) + ex.names
+                is Exercise.Look -> ex.names + ex.moral
+                else -> said { sayPrompt(ex, reminder = false, onHighlight = {}, onSyllable = {}); sayAnswer(ex) }
+            }
+        }.distinct()
+        assertTrue(sentences.size > 500)
+        assertEquals(emptyList<String>(), sentences.filter { broken.containsMatchIn(it.replace(allowed, "x")) })
+    }
+
+    private suspend fun said(what: suspend SpeechSequence.() -> Unit): List<String> {
+        val voice = S1RecordingVoice()
+        with(SpeechSequence(voice)) { what() }
+        return voice.plays.map { it.first.spoken }
+    }
+
+    // ---- Choix des parents ----
+
+    @Test
+    fun theProgrammeIsKeptOnOneLineAndIgnoresWhatItCannotRead() {
+        val programmes = mapOf(1L to CustomProgramme(setOf(Skill.SHAPE, Skill.LETTER), active = true), 12L to CustomProgramme(setOf(Skill.WEEK)), 3L to CustomProgramme(active = true))
+        assertEquals(programmes, ProgrammesFormat.read(ProgrammesFormat.write(programmes)))
+        assertEquals("1:on:letter.shape", ProgrammesFormat.write(mapOf(1L to CustomProgramme(setOf(Skill.SHAPE, Skill.LETTER), true))))
+        assertEquals(mapOf(2L to CustomProgramme(setOf(Skill.SHAPE), true)), ProgrammesFormat.read("x:on:shape,2:on:shape.jeu_disparu,5:on"))
+        assertTrue(ProgrammesFormat.read(null).isEmpty())
+    }
+
+    @Test
+    fun theClassProgrammeComesBackWithoutLosingTheChoice() {
+        val child = ChildProfile(1L, "Lina", "avatar_renard", 0L)
+        fun settings(programme: CustomProgramme, level: SchoolLevel = SchoolLevel.MOYENNE) = KlemoSettings(schoolLevels = mapOf(1L to level), programmes = mapOf(1L to programme))
+        val chosen = setOf(Skill.SHAPE, Skill.RHYME)
+        assertEquals("La rime attend la grande section", setOf(Skill.SHAPE), settings(CustomProgramme(chosen, true)).programmeOf(child))
+        assertEquals(chosen, settings(CustomProgramme(chosen, true), SchoolLevel.GRANDE).programmeOf(child))
+        assertEquals(emptySet<Skill>(), settings(CustomProgramme(chosen, false)).programmeOf(child))
+        assertEquals(emptySet<Skill>(), settings(CustomProgramme(chosen, true)).programmeOf(child.copy(id = 2L)))
+    }
+}

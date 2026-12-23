@@ -31,6 +31,18 @@ data class WordEntry(
             article.endsWith("'") -> "$article$spoken"
             else -> "$article $spoken"
         }
+
+    /** Le même mot quand on sait déjà duquel on parle : « le lapin », « la pomme », « l'avion ». */
+    val spokenWithThe: String
+        get() = when {
+            article.endsWith("l'") || initial in "aeiou" -> "l'$spoken"
+            article in FEMININE -> "la $spoken"
+            else -> "le $spoken"
+        }
+
+    private companion object {
+        val FEMININE = setOf("une", "la", "de la")
+    }
 }
 
 private fun word(

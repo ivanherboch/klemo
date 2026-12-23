@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.BackupFormatException
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.LetterStyle
@@ -13,6 +15,7 @@ import com.ivanherboch.klemo.data.Prefs
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.data.WordProgress
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -50,11 +53,14 @@ class UserBackupTest {
         val skill = SkillProgress(pid, "ms", "compare", difficulty = 0, streak = 2, stumbles = 1, lastPlayedAt = 9_800L)
         db.progress().upsertSkill(skill)
         prefs.setLetterStyle(LetterStyle.CURSIVE)
+        val programme = CustomProgramme(setOf(Skill.SHAPE, Skill.WEEK), active = true)
+        prefs.updateProgramme(pid) { programme }
 
         val json = backup.exportJson("0.2.0", now = 10_000L)
 
         // Altère la base avant ré-import.
         db.profiles().deleteById(pid)
+        prefs.updateProgramme(pid) { CustomProgramme() }
         assertEquals(0, db.profiles().all().size)
 
         val restored = backup.importJson(json)
@@ -64,6 +70,7 @@ class UserBackupTest {
         assertEquals(1, db.progress().allGraphemes().size)
         assertEquals(1, db.progress().allWords().size)
         assertEquals(listOf(skill), db.progress().allSkills())
+        assertEquals(mapOf(pid to programme), prefs.settings.first().programmes)
 
         // Un fichier invalide doit échouer sans rien effacer.
         var threw = false

@@ -7,7 +7,11 @@ import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.capitalized
+import com.ivanherboch.klemo.content.numberWord
+import com.ivanherboch.klemo.content.syllableAmount
 import com.ivanherboch.klemo.voice.SpeechSequence
 
 /** Ce qui suit « Touche » ou « Trace » : « la lettre » aime, « le son » ou, et rien devant « deux aile ». */
@@ -102,7 +106,19 @@ internal suspend fun SpeechSequence.sayPrompt(
             sayOralSyllables(ex.wordId)
             say("Touche la bonne image !")
         }
-        is Exercise.PickCard -> say(ex.question)
+        is Exercise.PickCard -> {
+            if (!reminder) tourCards(ex.names, onHighlight)
+            say(ex.question)
+        }
+        is Exercise.Look -> {
+            if (!reminder) {
+                tourCards(ex.names, onHighlight)
+                say(ex.moral)
+            }
+            say("Touche la flèche verte pour jouer !")
+        }
+        is Exercise.Recite -> say("${reciting(ex)} Touche le train !")
+        is Exercise.DigitTrace -> say("Trace le chiffre ${numberWord(ex.digit)} !")
         is Exercise.GiveObjects -> {
             say("Donne-moi ${ex.thing.amount(ex.count)} !")
             if (!reminder) say("Touche les ${ex.thing.many}.")
@@ -110,11 +126,19 @@ internal suspend fun SpeechSequence.sayPrompt(
     }
 }
 
-/** « Deux syllabes ». */
-private fun syllableCountPhrase(wordId: String): String = when (OralWords.count(wordId)) {
-    1 -> "Une syllabe"
-    2 -> "Deux syllabes"
-    else -> "Trois syllabes"
+private val Exercise.Recite.isCountdown: Boolean get() = marks.lastOrNull() == "1"
+
+private fun reciting(ex: Exercise.Recite): String = when (ex.recited) {
+    Skill.WEEK -> "Dis avec moi les jours de la semaine."
+    Skill.MONTHS -> "Dis avec moi les mois de l'année."
+    else -> if (ex.isCountdown) "On compte à l'envers, de ${ex.items.first()} à un." else "Compte avec moi, de ${ex.items.first()} à ${ex.items.last()}."
+}
+
+/** Ce que Léo dit quand le train est complet, après le dernier wagon. */
+private fun recited(ex: Exercise.Recite): String = when (ex.recited) {
+    Skill.WEEK -> "Et la semaine recommence !"
+    Skill.MONTHS -> "Et l'année recommence !"
+    else -> if (ex.isCountdown) "Zéro ! Décollage !" else "Bravo, tu as compté jusqu'à ${ex.items.last()} !"
 }
 
 /** Le mot tel qu'il est écrit, sans son article. */
@@ -163,11 +187,13 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         is Exercise.WordOddOneOut -> sayWord(ex.oddWordId)
         is Exercise.SyllableCount -> {
             sayOralSyllables(ex.wordId)
-            say("${syllableCountPhrase(ex.wordId)} !")
+            say("${syllableAmount(ex.wordId).capitalized()} !")
         }
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
-        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum, is Exercise.GiveObjects -> Unit
+        is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
+        is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+        -> Unit
     }
 }
 
@@ -182,7 +208,12 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         // Le dernier coup de tambour s'entend comme les autres, puis le mot entier.
         say(OralWords.syllables(ex.wordId).last())
         sayBareWord(ex.wordId)
-        say("${syllableCountPhrase(ex.wordId)} !")
+        say("${syllableAmount(ex.wordId).capitalized()} !")
+        return
+    }
+    if (ex is Exercise.Recite) {
+        say(ex.items.last())
+        say(recited(ex))
         return
     }
     if (ex is Exercise.GiveObjects) {
@@ -196,9 +227,10 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.WordBuildSyllables -> sayWord(ex.wordId)
         is Exercise.LetterPictureMatch -> sayWord(ex.correctWordId)
         is Exercise.WordOddOneOut -> sayWord(ex.oddWordId)
-        is Exercise.SyllableCount -> say("${syllableCountPhrase(ex.wordId)} !")
+        is Exercise.SyllableCount -> say("${syllableAmount(ex.wordId).capitalized()} !")
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
+        is Exercise.DigitTrace -> say("C'est le chiffre ${numberWord(ex.digit)}.")
         else -> Unit
     }
 }
@@ -222,6 +254,8 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.WordOddOneOut -> say("Cherche celui qui ne commence pas pareil.")
         is Exercise.SyllableDrum, is Exercise.SyllableCount, is Exercise.RobotWord -> ex.targetWordId?.let { sayOralSyllables(it) }
         is Exercise.PickCard -> say(ex.question)
+        is Exercise.DigitTrace -> say(numberWord(ex.digit))
+        is Exercise.Look, is Exercise.Recite -> Unit
         is Exercise.GiveObjects -> say(ex.thing.amount(ex.count))
     }
 }
