@@ -85,11 +85,10 @@ class LessonsTest {
 
     /** Retour d'un enfant de 4 ans : « île », « or », « ami » dès la première question, c'était trop. */
     @Test
-    fun firstWordsAreFamiliarAndRegular() {
+    fun firstWordsStartWithTheEasiest() {
         val words = firstRound(SessionMode.WORDS, 1).flatMap { it.words }.map { it.id }
-        assertEquals(listOf("papa", "velo", "lama"), words.take(3))
-        assertEquals("Assez de leçons pour ne pas tourner en rond", 6, Lessons.count(SessionMode.WORDS, 1))
-        for (id in listOf("ile", "or", "os", "iris", "mare", "rame", "morse", "sol")) assertFalse(id, id in words)
+        assertEquals(listOf("lama", "mur", "sol"), words.take(3))
+        for (id in listOf("ile", "or")) assertFalse(id, id in words)
     }
 
     @Test

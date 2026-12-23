@@ -63,11 +63,12 @@ object SessionEngine {
     fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null): ExerciseSessionState =
         ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson)
 
-    /** Tuiles attendues pour les exercices de construction. */
+    /** Tuiles attendues pour les exercices de construction, ou syllabes à frapper. */
     fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
         is Exercise.SyllableBuild ->
             listOf(ex.target.consonantId, ex.target.vowelId).map { Progression.displayToken(it).lowercase() }
         is Exercise.WordBuildSyllables -> WordCatalog.byId.getValue(ex.wordId).syllables.map { it.lowercase() }
+        is Exercise.SyllableDrum -> OralWords.syllables(ex.wordId)
         else -> null
     }
 
@@ -115,6 +116,13 @@ object SessionEngine {
         }
     }
 
+    /** Un coup de tambour : la syllabe suivante du mot, quel que soit l'endroit touché. */
+    fun beatDrum(state: ExerciseSessionState): AttemptResult {
+        val ex = state.current as? Exercise.SyllableDrum ?: return AttemptResult(state)
+        val next = OralWords.syllables(ex.wordId).getOrNull(state.assembledTiles.size)
+        return if (next == null) AttemptResult(state) else tapBuildTile(state, next)
+    }
+
     fun removeBuildSlot(state: ExerciseSessionState, slotIndex: Int): ExerciseSessionState {
         if (state.revealCorrect || state.feedback == FeedbackKind.CORRECT) return state
         if (slotIndex !in state.assembledTiles.indices) return state
@@ -152,6 +160,8 @@ object SessionEngine {
         is Exercise.WordMatchPicture -> ex.wordId to ex.choiceWordIds
         is Exercise.WordListenChoose -> ex.wordId to ex.choiceWordIds
         is Exercise.WordOddOneOut -> ex.oddWordId to ex.choiceWordIds
+        is Exercise.SyllableCount -> OralWords.count(ex.wordId).toString() to ex.choices.map { it.toString() }
+        is Exercise.RobotWord -> ex.wordId to ex.choiceWordIds
         else -> null
     }
 

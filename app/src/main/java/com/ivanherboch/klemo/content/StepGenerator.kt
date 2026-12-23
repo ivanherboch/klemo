@@ -2,9 +2,12 @@ package com.ivanherboch.klemo.content
 
 import kotlin.random.Random
 
-/** Générateur pur Kotlin de séances progressives pour toutes les étapes (1 à 6). */
+/** Générateur pur Kotlin de séances progressives, pour chaque classe et toutes les étapes (1 à 6). */
 object StepGenerator {
-    /** [syllables] et [words] : les leçons que la séance fait pratiquer ; aucune syllabe et aucun mot ne vient d'ailleurs au premier tour. */
+    /**
+     * [syllables] et [words] : les leçons que la séance fait pratiquer ; aucune syllabe et aucun mot ne vient d'ailleurs au premier tour.
+     * [firstName] : en moyenne section, on commence par les lettres du prénom.
+     */
     fun buildSession(
         step: Int,
         mode: SessionMode,
@@ -14,25 +17,34 @@ object StepGenerator {
         rng: Random = Random.Default,
         syllables: Lesson = Lessons.at(SessionMode.SYLLABLES, step, 0),
         words: Lesson = Lessons.at(SessionMode.WORDS, step, 0),
+        level: SchoolLevel = SchoolLevel.CP,
+        firstName: String = "",
     ): List<Exercise> {
-        val safeStep = Progression.safeStep(step)
+        val safeStep = Progression.safeStep(step).coerceAtMost(level.maxStep)
+        val letters = if (level == SchoolLevel.MOYENNE) (lettersOfName(firstName) + NURSERY_VOWELS).distinct() else Progression.stepOf(safeStep).graphemeIds
         val composer = SessionComposer(
+            level = level,
             step = safeStep,
-            ordered = prioritizeGraphemes(Progression.stepOf(safeStep).graphemeIds, graphemeStates, nowMs),
+            ordered = prioritizeGraphemes(letters, graphemeStates, nowMs),
             mastered = graphemeStates.values.filter { SpacedReview.isMastered(it) }.map { it.graphemeId }.toSet(),
             syllableLesson = syllables,
             wordLesson = words,
             rng = rng,
         )
-        return composer.compose(mode, exerciseCount(mode, sessionMinutes))
+        return composer.compose(mode, exerciseCount(mode, sessionMinutes, level))
     }
 
-    private fun exerciseCount(mode: SessionMode, sessionMinutes: Int): Int {
-        val guided = mode == SessionMode.GUIDED
+    /** Une séance complète est plus courte en maternelle. */
+    private fun exerciseCount(mode: SessionMode, sessionMinutes: Int, level: SchoolLevel): Int {
+        val base = when {
+            sessionMinutes <= 5 -> 5
+            sessionMinutes <= 7 -> 6
+            else -> 7
+        }
         return when {
-            sessionMinutes <= 5 -> if (guided) 8 else 5
-            sessionMinutes <= 7 -> if (guided) 10 else 6
-            else -> if (guided) 12 else 7
+            mode != SessionMode.GUIDED -> base
+            level.isNursery -> base * 2 - 4
+            else -> base * 2 - 2
         }
     }
 
@@ -51,12 +63,19 @@ object StepGenerator {
     }
 }
 
+/** Les voyelles, seules lettres dont la moyenne section fait aussi entendre le son. */
+private val NURSERY_VOWELS = listOf("a", "e", "i", "o", "u")
+
+/** Voyelles que l'on entend bien au début d'un mot connu : avion, île, olive, étoile. */
+private val VOWELS_AT_WORD_START = listOf("a", "i", "o", "é")
+
 /**
- * Compose une séance pour une étape et un enfant donnés.
- * [ordered] : sons de l'étape, du plus urgent au moins urgent ; [mastered] : clés déjà gagnées ;
+ * Compose une séance pour une classe, une étape et un enfant donnés.
+ * [ordered] : lettres et sons à travailler, du plus urgent au moins urgent ; [mastered] : clés déjà gagnées ;
  * [syllableLesson] et [wordLesson] : ce que l'enfant vient d'apprendre, ou revoit.
  */
 private class SessionComposer(
+    private val level: SchoolLevel,
     private val step: Int,
     private val ordered: List<String>,
     private val mastered: Set<String>,
@@ -66,11 +85,22 @@ private class SessionComposer(
 ) {
     private val stepSyllables = StepContent.syllablesByStep[step].orEmpty()
 
+    /** Deux choix suffisent en moyenne section, trois ensuite. */
+    private val choices = if (level == SchoolLevel.MOYENNE) 2 else 3
+
+    /** Mots des jeux d'oreille pas encore utilisés dans cette séance. */
+    private val oralWordsLeft = OralWords.byCount.mapValues { (_, ids) -> ids.shuffled(rng).toMutableList() }
+
     fun compose(mode: SessionMode, count: Int): List<Exercise> = when (mode) {
-        SessionMode.LETTERS -> letters(count)
+        SessionMode.LETTERS -> if (level == SchoolLevel.MOYENNE) lettersOfMyName(count) else letters(count)
         SessionMode.SYLLABLES -> syllables(count)
         SessionMode.WORDS -> words(count)
-        SessionMode.GUIDED -> guided(count)
+        SessionMode.EARS -> ears(count)
+        SessionMode.GUIDED -> when (level) {
+            SchoolLevel.MOYENNE -> guidedMoyenne(count)
+            SchoolLevel.GRANDE -> guidedGrande(count)
+            SchoolLevel.CP -> guided(count)
+        }
     }
 
     // ---- Séances ----
@@ -82,6 +112,85 @@ private class SessionComposer(
             1 -> matchLetterToPicture("s${step}_l_pic_$i", gid)
             else -> traceLetter("s${step}_l_trace_$i", gid)
         }
+    }
+
+    /** Moyenne section : reconnaître une lettre, la tracer, puis écouter une voyelle au début d'un mot. */
+    private fun lettersOfMyName(count: Int): List<Exercise> {
+        val letters = fewLetters()
+        val vowels = VOWELS_AT_WORD_START.shuffled(rng)
+        return List(count) { i ->
+            val turn = i / 3
+            when (i % 3) {
+                0 -> listenToLetter("s${step}_l_listen_$i", letters[turn % letters.size])
+                1 -> traceLetter("s${step}_l_trace_$i", letters[turn % letters.size])
+                else -> firstStepPicture("s${step}_l_pic_$i", vowels[turn % vowels.size])
+            }
+        }
+    }
+
+    /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
+    private fun fewLetters(): List<String> = ordered.take(1) + ordered.drop(1).shuffled(rng)
+
+    /**
+     * Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on en réunit d'autres dites « en robot ».
+     * La grande section cherche aussi l'intrus : le mot qui ne commence pas comme les autres.
+     */
+    private fun ears(count: Int): List<Exercise> {
+        fun id(position: Int) = "s${step}_e_$position"
+        val first = oralWord(2)
+        val second = oralWord(anyCount())
+        return listOf(
+            Exercise.SyllableDrum(id(0), first),
+            countSyllables(id(1), first),
+            robotWord(id(2)),
+            if (level == SchoolLevel.GRANDE) oddOneOut(id(3), preferredGid = null) else Exercise.SyllableDrum(id(3), second),
+            countSyllables(id(4), second),
+            robotWord(id(5)),
+            if (level == SchoolLevel.GRANDE) oddOneOut(id(6), preferredGid = null) else Exercise.SyllableDrum(id(6), oralWord(anyCount())),
+        ).take(count)
+    }
+
+    /** Séance de moyenne section : les lettres de son prénom, et beaucoup d'oreille. Rien à lire. */
+    private fun guidedMoyenne(count: Int): List<Exercise> {
+        val letters = fewLetters()
+        val l0 = letters[0]
+        val l1 = letters.getOrElse(1) { l0 }
+        val first = oralWord(2)
+        val second = oralWord(anyCount())
+        fun id(position: Int) = "s${step}_m_$position"
+        return listOf(
+            listenToLetter(id(0), l0),
+            traceLetter(id(1), l0),
+            Exercise.SyllableDrum(id(2), first),
+            countSyllables(id(3), first),
+            robotWord(id(4)),
+            firstStepPicture(id(5), VOWELS_AT_WORD_START.random(rng)),
+            listenToLetter(id(6), l1),
+            traceLetter(id(7), l1),
+            Exercise.SyllableDrum(id(8), second),
+            countSyllables(id(9), second),
+        ).take(count)
+    }
+
+    /** Séance de grande section : une lettre et son son, l'oreille, puis une syllabe fabriquée en faisant glisser la consonne. */
+    private fun guidedGrande(count: Int): List<Exercise> {
+        val g0 = ordered[0]
+        val g1 = ordered.getOrElse(1) { g0 }
+        val s0 = syllableLesson.syllables[0]
+        val first = oralWord(anyCount())
+        fun id(position: Int) = "s${step}_g_$position"
+        return listOf(
+            listenToLetter(id(0), g0),
+            matchLetterToPicture(id(1), g0),
+            traceLetter(id(2), g0),
+            Exercise.SyllableDrum(id(3), first),
+            countSyllables(id(4), first),
+            Exercise.SyllableSlideBlend(id(5), s0),
+            listenToSyllable(id(6), s0),
+            robotWord(id(7)),
+            oddOneOut(id(8), preferredGid = g0),
+            traceLetter(id(9), g1),
+        ).take(count)
     }
 
     /** Premier tour : on fabrique chaque syllabe en la glissant, puis on la reconnaît. Ensuite, on la reconnaît et on l'écrit. */
@@ -164,7 +273,8 @@ private class SessionComposer(
 
     private fun listenToLetter(id: String, gid: String, knownKeys: Set<String> = mastered): Exercise {
         // Le « h » ne s'entend pas : on propose à la place le premier son audible de l'étape.
-        val audible = if (gid == Progression.SILENT_H) {
+        // En moyenne section, on ne cherche que son nom : le H de « Hugo » se demande comme les autres.
+        val audible = if (gid == Progression.SILENT_H && level != SchoolLevel.MOYENNE) {
             Progression.stepOf(step).graphemeIds.firstOrNull { it != Progression.SILENT_H } ?: "a"
         } else gid
         return Exercise.LetterListenChoose(id, audible, letterChoices(audible, knownKeys))
@@ -185,7 +295,7 @@ private class SessionComposer(
                 if (kept.none { it.soundsOrLooksLike(candidate) }) kept += candidate
             }
         }
-        addFrom(Progression.stepOf(step).graphemeIds.mapNotNull { Progression.graphemeById[it] })
+        addFrom(ordered.mapNotNull { Progression.graphemeById[it] })
         if (kept.size < total) addFrom(Progression.graphemes.filter { it.step <= step && it.id != Progression.SILENT_H })
         return kept.map { it.id }.shuffled(rng)
     }
@@ -225,7 +335,7 @@ private class SessionComposer(
             .distinct()
             .filter { it != correct && Step1Content.wordInitialSound(it) != gid && it in WordCatalog.byId }
             .shuffled(rng)
-            .take(2)
+            .take(choices - 1)
         return pictureMatch(id, gid, isInitial = true, correct, distractors, reference)
     }
 
@@ -268,6 +378,30 @@ private class SessionComposer(
 
     private fun traceLetter(id: String, gid: String): Exercise =
         if (LetterStrokes.isTraceable(gid)) Exercise.LetterTrace(id, gid) else listenToLetter(id, gid)
+
+    // ---- Oreille ----
+
+    private fun anyCount(): Int = OralWords.byCount.keys.random(rng)
+
+    /** Un mot de [count] syllabes, encore jamais entendu dans la séance. */
+    private fun oralWord(count: Int): String {
+        val left = oralWordsLeft.getValue(count)
+        return if (left.isEmpty()) OralWords.byCount.getValue(count).random(rng) else left.removeAt(0)
+    }
+
+    private fun countSyllables(id: String, wordId: String): Exercise {
+        val right = OralWords.count(wordId)
+        val others = (OralWords.byCount.keys - right).shuffled(rng).take(choices - 1)
+        return Exercise.SyllableCount(id, wordId, (others + right).sorted())
+    }
+
+    /** Deux ou trois syllabes à réunir ; aucune autre image ne commence par la même. */
+    private fun robotWord(id: String): Exercise {
+        val wordId = oralWord((2..OralWords.maxCount).random(rng))
+        fun start(of: String) = OralWords.syllables(of).first()
+        val others = OralWords.all.filter { start(it) != start(wordId) }.shuffled(rng).take(choices - 1)
+        return Exercise.RobotWord(id, wordId, (others + wordId).shuffled(rng))
+    }
 
     // ---- Syllabes ----
 

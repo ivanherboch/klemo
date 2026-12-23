@@ -4,10 +4,10 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.14.0 — Jouer seul à 4-5 ans
+## État actuel : v0.15.0 — Comme dans sa classe
 
-Les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Un enfant qui ne lit pas encore peut jouer seul :
-- **La même méthode qu'à l'école** : l'application suit les programmes de maternelle et de CP ([audit](docs/audit-pedagogique.md)).
+Les jeux d'oreille, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
+- **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la moyenne section au CP ([audit](docs/audit-pedagogique.md)).
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
 - **Les gestes maladroits sont acceptés** : paume posée, doigt qui glisse, appuis répétés.
@@ -30,7 +30,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 187 tests (dont 96 captures Roborazzi)
+./gradlew :app:testDebugUnitTest      # 226 tests (dont 121 captures Roborazzi)
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

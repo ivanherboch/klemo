@@ -106,6 +106,7 @@ class LessonScreenshotsTest {
             onBackToMenu = {},
             onRepeat = {},
             onQuickPlay = {},
+            onOpenEars = {},
             onOpenLessons = {},
             onOpenRoom = {},
             onOpenAlphabet = {},

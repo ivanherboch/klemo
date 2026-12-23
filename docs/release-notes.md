@@ -1,3 +1,23 @@
+## Klémo 0.15.0 — Comme dans sa classe
+
+L'audit pédagogique a été refait à partir des textes de l'Éducation nationale. En maternelle, on écoute, on nomme et on trace ; lire des mots s'apprend au CP. Klémo suit maintenant cet ordre. L'[audit complet](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) donne les sources.
+
+- **La classe de l'enfant** se choisit dans l'Espace parents (ou à la création du profil). Elle décide de ce qui s'affiche, et en changer n'efface rien.
+  - **Moyenne section** : les lettres de son prénom et les voyelles, les jeux d'oreille, l'imagier. Rien à lire.
+  - **Grande section** : la même chose, plus les sons qui durent et les premières syllabes écrites.
+  - **CP** : les syllabes et les mots, étape par étape, comme avant.
+  - Pour un profil existant, Klémo part des étapes déjà ouvertes : étape 1, moyenne section ; étape 2, grande section ; au-delà, CP. **À vérifier après la mise à jour.**
+- **Nouveau, les jeux d'oreille** (la carte avec le tambour), sans rien d'écrit :
+  - **Le tambour** : Léo dit « pan-ta-lon », l'enfant tape une fois par syllabe et voit les ronds arriver.
+  - **Combien de syllabes ?** : toucher la carte qui a le bon nombre de ronds.
+  - **Le robot** : Léo dit « la… pin », l'enfant touche la bonne image.
+- **Abécédaire** : il s'ouvre sur la première lettre du prénom.
+- **Séances de maternelle plus courtes**, qui finissent par « À bientôt ! » au lieu de proposer de recommencer.
+- **Mots du CP** : à l'étape 1, seulement des mots dont toutes les lettres sont déjà apprises (`lama`, `mur`, `sol`, `salami`…).
+- **Espace parents** : la carte « Jouer avec votre enfant » donne les conseils du ministère sur les écrans.
+- **Voix** : `sty` (stylo) était épelé « esse-té-i ». Le contrôle des 242 syllabes a trouvé quatre autres cas, corrigés aussi : `gne` et `gni` (montagne), `xi` (taxi) et `xa`.
+- **Vérifications** : **226 tests sur 226 réussis**, dont 35 nouveaux. La voix a été contrôlée avec la version web de la voix de Google, proche de celle du téléphone mais pas identique. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.14.0 — La même méthode qu'à l'école
 
 L'application a été comparée aux programmes officiels de maternelle et de CP. L'[audit complet](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) donne les sources. Aucun écran ni bouton n'est ajouté pour l'enfant.

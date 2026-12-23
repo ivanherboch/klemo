@@ -201,7 +201,7 @@ object Progression {
 
         // Étape 6
         GraphemeDef("h", "h", "son_e", 6, 1, "", false, "herbe", "hache"),
-        GraphemeDef("gn", "gn", "son_gn", 6, 2, "ɲ", true, "montagne", "gneu"),
+        GraphemeDef("gn", "gn", "son_gn", 6, 2, "ɲ", true, "montagne", "gneux"),
         GraphemeDef("y", "y", "son_i", 6, 3, "i", false, "stylo", "i"),
         GraphemeDef("y:j", "y", "son_ill", 6, 4, "j", false, "kayak", "yeux"),
         GraphemeDef("ph", "ph", "son_f", 6, 5, "f", true, "téléphone", "effe"),

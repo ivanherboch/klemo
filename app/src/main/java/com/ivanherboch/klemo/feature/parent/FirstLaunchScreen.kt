@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.AVATAR_IDS
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.ui.AvatarPicker
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
@@ -51,11 +52,12 @@ fun FirstLaunchScreen(
     offlineFrenchAvailable: Boolean?,
     onInstallVoice: () -> Unit,
     onRefreshVoice: () -> Unit,
-    onCreateProfile: (name: String, avatarId: String) -> Unit,
+    onCreateProfile: (name: String, avatarId: String, level: SchoolLevel) -> Unit,
 ) {
     val c = LocalKlemo.current
     var name by remember { mutableStateOf("") }
     var avatarId by remember { mutableStateOf(AVATAR_IDS.first()) }
+    var level by remember { mutableStateOf(SchoolLevel.MOYENNE) }
 
     Box(
         Modifier
@@ -104,6 +106,10 @@ fun FirstLaunchScreen(
                 label = "Prénom de l'enfant",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Sa classe", color = c.muted, style = MaterialTheme.typography.labelLarge)
+                SchoolLevelChoice(level, onSelect = { level = it })
+            }
             Text(
                 "Choisissez un compagnon",
                 color = c.muted,
@@ -114,7 +120,7 @@ fun FirstLaunchScreen(
             KlemoPillButton(
                 label = "Commencer",
                 color = if (name.isNotBlank()) KlemoGreen else KlemoBlue,
-                onClick = { onCreateProfile(name, avatarId) },
+                onClick = { onCreateProfile(name, avatarId, level) },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 height = 60.dp,

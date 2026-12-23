@@ -88,6 +88,7 @@ class PetitsGestesEcranTest {
         onBackToMenu = {},
         onRepeat = {},
         onQuickPlay = { log += "jouer" },
+        onOpenEars = { log += "oreille" },
         onOpenLessons = {},
         onOpenRoom = {},
         onOpenAlphabet = {},

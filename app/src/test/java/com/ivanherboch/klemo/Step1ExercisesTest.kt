@@ -4,6 +4,7 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -135,7 +136,9 @@ class Step1ExercisesTest {
                                 assertEquals("Intrus invalide (étape $step) : $ex", 2, sameCount)
                                 assertFalse("L'intrus partage le son $sharedSound (étape $step)", StepContent.wordInitialSoundId(ex.oddWordId) == sharedSound)
                             }
-                            is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild -> Unit
+                            is Exercise.SyllableCount -> assertTrue("$ex", OralWords.count(ex.wordId) in ex.choices && ex.choices.toSet().size == 3)
+                            is Exercise.RobotWord -> assertTrue("$ex", ex.wordId in ex.choiceWordIds && ex.choiceWordIds.toSet().size == 3)
+                            is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild, is Exercise.SyllableDrum -> Unit
                         }
                     }
                 }
@@ -265,7 +268,7 @@ class Step1ExercisesTest {
     fun syllableAndWordTileTtsAudioAreExplicitAndSafe() {
         val bannedSpoken = setOf(
             "gnu", "guet", "dos", "vi", "chu", "fu", "ca", "ka", "ku",
-            "gi", "ji", "se", "me", "ru", "mu", "be", "her", "ksa", "ksi",
+            "gi", "ji", "se", "me", "ru", "mu", "be", "her", "ksa", "ksi", "kssa", "kssi", "gni", "gneu", "stie",
         )
         for (syl in StepContent.allSyllables) {
             assertFalse(

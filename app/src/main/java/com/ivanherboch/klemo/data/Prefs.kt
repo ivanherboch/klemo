@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.voice.Voice
 import kotlinx.coroutines.flow.Flow
@@ -57,6 +58,16 @@ internal object LessonsDoneFormat {
     }.toMap()
 }
 
+/** Classe de chaque enfant, sur une ligne : `1:ms,2:cp`. Ce qui n'est pas lisible est ignoré. */
+internal object SchoolLevelsFormat {
+    fun write(levels: Map<Long, SchoolLevel>): String = levels.entries.joinToString(",") { (profileId, level) -> "$profileId:${level.id}" }
+
+    fun read(text: String?): Map<Long, SchoolLevel> = text.orEmpty().split(",").mapNotNull { entry ->
+        val (profile, level) = entry.split(":").takeIf { it.size == 2 } ?: return@mapNotNull null
+        (profile.toLongOrNull() ?: return@mapNotNull null) to (SchoolLevel.of(level) ?: return@mapNotNull null)
+    }.toMap()
+}
+
 /** Réglages globaux de l'application (persistés localement dans DataStore). */
 @Immutable
 data class KlemoSettings(
@@ -69,7 +80,16 @@ data class KlemoSettings(
     val lastUpdateCheck: Long = 0L,
     val updateAvailable: String = "",
     val lessonsDone: LessonsDone = emptyMap(),
-)
+    /** Classes choisies par les parents, par identifiant de profil ; voir [levelOf]. */
+    val schoolLevels: Map<Long, SchoolLevel> = emptyMap(),
+) {
+    /** Classe de l'enfant : celle choisie, sinon celle que suggèrent les étapes déjà ouvertes. */
+    fun levelOf(profile: ChildProfile?): SchoolLevel =
+        schoolLevels[profile?.id] ?: SchoolLevel.suggestedFor(profile?.unlockedUpToStep ?: 1)
+
+    /** Dernière étape ouverte à l'enfant : sa classe la limite, sans rien effacer de ce qu'il avait déjà atteint. */
+    fun openStepOf(profile: ChildProfile?): Int = (profile?.unlockedUpToStep ?: 1).coerceAtMost(levelOf(profile).maxStep)
+}
 
 /** Interface de réglages (testable avec un faux). */
 interface SettingsRepository {
@@ -84,6 +104,7 @@ interface SettingsRepository {
 
     /** L'enfant a terminé sa leçon numéro [number]. */
     suspend fun finishLesson(track: LessonTrack, number: Int)
+    suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel)
 }
 
 /** Implémentation DataStore Preferences de [SettingsRepository] avec export/import pour la sauvegarde. */
@@ -97,6 +118,7 @@ class Prefs(private val context: Context) : SettingsRepository {
     private val kLastUpdate = longPreferencesKey("last_update_check")
     private val kUpdateAvailable = stringPreferencesKey("update_available")
     private val kLessonsDone = stringPreferencesKey("lessons_done")
+    private val kSchoolLevels = stringPreferencesKey("school_levels")
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
         KlemoSettings(
@@ -109,6 +131,7 @@ class Prefs(private val context: Context) : SettingsRepository {
             lastUpdateCheck = p[kLastUpdate] ?: 0L,
             updateAvailable = p[kUpdateAvailable].orEmpty(),
             lessonsDone = LessonsDoneFormat.read(p[kLessonsDone]),
+            schoolLevels = SchoolLevelsFormat.read(p[kSchoolLevels]),
         )
     }
 
@@ -149,6 +172,12 @@ class Prefs(private val context: Context) : SettingsRepository {
         }
     }
 
+    override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
+        context.klemoSettingsStore.edit {
+            it[kSchoolLevels] = SchoolLevelsFormat.write(SchoolLevelsFormat.read(it[kSchoolLevels]) + (profileId to level))
+        }
+    }
+
     /** Instantané typé des réglages pour `UserBackup`. */
     suspend fun snapshot(): Map<String, Any> {
         val p = context.klemoSettingsStore.data.first()
@@ -160,6 +189,7 @@ class Prefs(private val context: Context) : SettingsRepository {
         p[kSoundEffects]?.let { map[kSoundEffects.name] = it }
         p[kHaptics]?.let { map[kHaptics.name] = it }
         p[kLessonsDone]?.let { map[kLessonsDone.name] = it }
+        p[kSchoolLevels]?.let { map[kSchoolLevels.name] = it }
         return map
     }
 
@@ -172,8 +202,9 @@ class Prefs(private val context: Context) : SettingsRepository {
             (values[kSessionMinutes.name] as? Int)?.let { p[kSessionMinutes] = it.coerceIn(3, 15) }
             (values[kSoundEffects.name] as? Boolean)?.let { p[kSoundEffects] = it }
             (values[kHaptics.name] as? Boolean)?.let { p[kHaptics] = it }
-            // Une sauvegarde d'avant la 0.13.0 n'a pas de leçons : celles de l'appareil ne correspondent plus aux profils restaurés.
+            // Une ancienne sauvegarde n'a ni leçons ni classes : celles de l'appareil ne correspondent plus aux profils restaurés.
             p[kLessonsDone] = (values[kLessonsDone.name] as? String).orEmpty()
+            p[kSchoolLevels] = (values[kSchoolLevels.name] as? String).orEmpty()
         }
     }
 }

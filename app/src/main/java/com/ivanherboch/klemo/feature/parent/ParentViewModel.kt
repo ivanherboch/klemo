@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature.parent
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
@@ -17,6 +18,7 @@ import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.toState
 import com.ivanherboch.klemo.voice.Voice
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +26,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
 
 @Immutable
 data class ParentAreaState(
@@ -99,20 +100,32 @@ class ParentViewModel(
         viewModelScope.launch { settingsRepo.setActiveProfileId(id) }
     }
 
-    fun addProfile(name: String, avatarId: String) {
+    fun addProfile(name: String, avatarId: String, level: SchoolLevel) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        viewModelScope.launch { settingsRepo.setActiveProfileId(profileRepo.create(clean, avatarId)) }
+        viewModelScope.launch {
+            val id = profileRepo.create(clean, avatarId)
+            settingsRepo.setSchoolLevel(id, level)
+            settingsRepo.setActiveProfileId(id)
+        }
     }
 
-    fun renameProfile(id: Long, name: String, avatarId: String) {
+    fun editProfile(id: Long, name: String, avatarId: String, level: SchoolLevel) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        viewModelScope.launch { profileRepo.rename(id, clean, avatarId) }
+        viewModelScope.launch {
+            profileRepo.rename(id, clean, avatarId)
+            settingsRepo.setSchoolLevel(id, level)
+        }
     }
 
     fun deleteProfile(id: Long) {
         viewModelScope.launch { profileRepo.delete(id) }
+    }
+
+    fun setSchoolLevel(level: SchoolLevel) {
+        val active = state.value.activeProfile ?: return
+        viewModelScope.launch { settingsRepo.setSchoolLevel(active.id, level) }
     }
 
     fun setUnlockedStep(step: Int) {

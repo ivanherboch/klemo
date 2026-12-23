@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.voice
 
+import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.TileAudio
@@ -82,6 +83,20 @@ internal class SpeechSequence(private val voice: Voice) {
         }
     }
 
+    /** Les syllabes d'un mot des jeux d'oreille, l'une après l'autre ; [onSyllable] reçoit la syllabe qu'on entend, puis `null`. */
+    suspend fun sayOralSyllables(wordId: String, onSyllable: (Int?) -> Unit = {}) {
+        try {
+            OralWords.syllables(wordId).forEachIndexed { index, syllable ->
+                pauseBetween(ROBOT_PAUSE_MS)
+                onSyllable(index)
+                voice.speakInstruction(syllable, "s_oral_${wordId}_$index")
+                voice.awaitIdle()
+            }
+        } finally {
+            onSyllable(null)
+        }
+    }
+
     /** Attend la fin de ce qui vient d'être dit. */
     suspend fun finish() = voice.awaitIdle()
 
@@ -108,6 +123,9 @@ internal class SpeechSequence(private val voice: Voice) {
         private const val SENTENCE_PAUSE_MS = 180L
         private const val PICTURE_PAUSE_MS = 150L
         private const val SYLLABLE_PAUSE_MS = 260L
+
+        /** Assez long pour bien séparer les syllabes, assez court pour qu'un enfant les réunisse. */
+        private const val ROBOT_PAUSE_MS = 320L
 
         fun syllableVoiceId(syllable: SyllableOption): String = "s_syl_${syllable.written}"
     }

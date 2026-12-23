@@ -3,7 +3,9 @@ package com.ivanherboch.klemo.feature.exercise
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.voice.SpeechSequence
@@ -85,7 +87,29 @@ internal suspend fun SpeechSequence.sayPrompt(
             }
             say("Touche l'image qui ne commence pas pareil !")
         }
+        // Léo montre d'abord, l'enfant refait ensuite.
+        is Exercise.SyllableDrum -> {
+            sayBareWord(ex.wordId)
+            sayOralSyllables(ex.wordId, onSyllable)
+            say("À toi ! Tape les syllabes sur le tambour.")
+        }
+        is Exercise.SyllableCount -> say("Combien de syllabes dans ${WordCatalog.byId.getValue(ex.wordId).spoken} ?")
+        is Exercise.RobotWord -> {
+            if (!reminder) {
+                tourPictures(ex.choiceWordIds, onHighlight)
+                say("Écoute, je parle comme un robot :")
+            }
+            sayOralSyllables(ex.wordId)
+            say("Touche la bonne image !")
+        }
     }
+}
+
+/** « Deux syllabes ». */
+private fun syllableCountPhrase(wordId: String): String = when (OralWords.count(wordId)) {
+    1 -> "Une syllabe"
+    2 -> "Deux syllabes"
+    else -> "Trois syllabes"
 }
 
 /** Le mot tel qu'il est écrit, sans son article. */
@@ -132,7 +156,12 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         is Exercise.WordMatchPicture -> sayWord(ex.wordId)
         is Exercise.WordListenChoose -> sayBareWord(ex.wordId)
         is Exercise.WordOddOneOut -> sayWord(ex.oddWordId)
-        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend -> Unit
+        is Exercise.SyllableCount -> {
+            sayOralSyllables(ex.wordId)
+            say("${syllableCountPhrase(ex.wordId)} !")
+        }
+        is Exercise.RobotWord -> sayBareWord(ex.wordId)
+        is Exercise.LetterTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum -> Unit
     }
 }
 
@@ -143,6 +172,13 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         return
     }
     if (ex is Exercise.SyllableSlideBlend) saySyllable(ex.syllable)
+    if (ex is Exercise.SyllableDrum) {
+        // Le dernier coup de tambour s'entend comme les autres, puis le mot entier.
+        say(OralWords.syllables(ex.wordId).last())
+        sayBareWord(ex.wordId)
+        say("${syllableCountPhrase(ex.wordId)} !")
+        return
+    }
     say(praise())
     when (ex) {
         is Exercise.WordMatchPicture -> sayWord(ex.wordId)
@@ -150,6 +186,8 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.WordBuildSyllables -> sayWord(ex.wordId)
         is Exercise.LetterPictureMatch -> sayWord(ex.correctWordId)
         is Exercise.WordOddOneOut -> sayWord(ex.oddWordId)
+        is Exercise.SyllableCount -> say("${syllableCountPhrase(ex.wordId)} !")
+        is Exercise.RobotWord -> sayBareWord(ex.wordId)
         else -> Unit
     }
 }
@@ -171,18 +209,32 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         // Léo a déjà dit les syllabes : il les réunit pour l'enfant qui n'y est pas arrivé.
         is Exercise.WordMatchPicture -> if (ex.readAloud) sayWord(ex.wordId) else say("Lis doucement chaque syllabe.")
         is Exercise.WordOddOneOut -> say("Cherche celui qui ne commence pas pareil.")
+        is Exercise.SyllableDrum, is Exercise.SyllableCount, is Exercise.RobotWord -> ex.targetWordId?.let { sayOralSyllables(it) }
     }
 }
 
-/** Phrase de fin de séance : le nom du jeu d'abord, puis les clés gagnées, enfin ce que la leçon a appris. */
-internal fun celebrationPhrase(session: ExerciseSessionState): String {
+/**
+ * Phrase de fin de séance : le nom du jeu d'abord, puis les clés gagnées, enfin ce que la leçon a appris.
+ * En maternelle, la séance s'arrête là : Léo dit au revoir au lieu de proposer la suite.
+ */
+internal fun celebrationPhrase(session: ExerciseSessionState, level: SchoolLevel): String {
+    val bravo = bravoPhrase(session)
+    return when {
+        level.isNursery -> "$bravo À bientôt !"
+        session.lesson != null && session.newlyMasteredGraphemes.isEmpty() && !session.celebratedKlemo -> "$bravo $NEXT_LESSON"
+        else -> bravo
+    }
+}
+
+private fun bravoPhrase(session: ExerciseSessionState): String {
     val newKeys = session.newlyMasteredGraphemes.size
     return when {
         session.celebratedKlemo -> "Bravo ! Tu sais lire Clémo, et tu as terminé ta séance !"
         newKeys > 1 -> "Bravo ! Tu as gagné $newKeys nouvelles clés dorées !"
         newKeys == 1 -> "Bravo ! Tu as gagné une nouvelle clé dorée !"
-        session.lesson?.mode == SessionMode.SYLLABLES -> "Bravo ! Tu connais de nouvelles syllabes ! $NEXT_LESSON"
-        session.lesson?.mode == SessionMode.WORDS -> "Bravo ! Tu connais de nouveaux mots ! $NEXT_LESSON"
+        session.lesson?.mode == SessionMode.SYLLABLES -> "Bravo ! Tu connais de nouvelles syllabes !"
+        session.lesson?.mode == SessionMode.WORDS -> "Bravo ! Tu connais de nouveaux mots !"
+        session.mode == SessionMode.EARS -> "Bravo ! Tu as de bonnes oreilles !"
         else -> "Bravo ! Tu as terminé ta séance !"
     }
 }

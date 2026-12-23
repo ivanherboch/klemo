@@ -38,9 +38,9 @@ internal const val HOME_HINT_MS = 9_000L
 /**
  * Écran principal de la zone enfant :
  * - Aucun texte d'interface (seuls « Klémo », les prénoms et le contenu d'apprentissage apparaissent).
- * - Fond uni très clair : seuls Léo, le bouton vert et les quatre cartes attirent l'œil.
+ * - Fond uni très clair : seuls Léo, le bouton vert et les cartes attirent l'œil.
  * - Léo le renardeau et son grand bouton vert « Jouer ».
- * - 4 énormes cartes de couleur (Lettres, Syllabes, Mots, Maison), sans défilement ; chaque couleur suit l'enfant dans l'univers.
+ * - 3 ou 4 énormes cartes de couleur, selon la classe, sans défilement ; chaque couleur suit l'enfant dans l'univers.
  * - Cadenas discret des parents : appui long puis question écrite. Un appui court ne fait que répondre
  *   « C'est pour les grands ! » et affiche brièvement le mode d'emploi, à l'écrit, pour l'adulte.
  * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
@@ -55,6 +55,7 @@ fun ChildHomeScreen(
     onBackToMenu: () -> Unit,
     onRepeat: () -> Unit,
     onQuickPlay: () -> Unit,
+    onOpenEars: () -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
     onOpenAlphabet: () -> Unit,
@@ -86,6 +87,7 @@ fun ChildHomeScreen(
                     showHand = showHand,
                     onLeoClick = onRepeat,
                     onQuickPlay = onQuickPlay,
+                    onOpenEars = onOpenEars,
                     onOpenLessons = onOpenLessons,
                     onOpenAlphabet = onOpenAlphabet,
                     onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
@@ -118,19 +120,20 @@ private fun rememberPlayHint(touches: Int, state: ChildHomeState, onIdleReminder
     return handShown
 }
 
-/** Léo et son bouton vert, puis les quatre cartes de couleur : côte à côte en paysage, l'un sous l'autre en portrait. */
+/** Léo et son bouton vert, puis les cartes de couleur : côte à côte en paysage, l'un sous l'autre en portrait. */
 @Composable
 private fun MenuSpace(
     state: ChildHomeState,
     showHand: Boolean,
     onLeoClick: () -> Unit,
     onQuickPlay: () -> Unit,
+    onOpenEars: () -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenAlphabet: () -> Unit,
     onOpenHouse: () -> Unit,
 ) {
     val hero: @Composable (Modifier) -> Unit = { HeroStage(state.speaking, showHand, onLeoClick, onQuickPlay, it) }
-    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state, onOpenAlphabet, onOpenLessons, onOpenHouse, it) }
+    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state, onOpenAlphabet, onOpenEars, onOpenLessons, onOpenHouse, it) }
     if (LocalIsTwoPane.current) {
         Row(
             Modifier.fillMaxSize(),

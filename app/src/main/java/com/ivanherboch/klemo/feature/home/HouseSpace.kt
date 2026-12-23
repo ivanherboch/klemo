@@ -61,11 +61,16 @@ private val IMAGIER_SAMPLES = listOf(ThemeId.ANIMAUX, ThemeId.NOURRITURE, ThemeI
 
 /**
  * L'imagier en petit : quatre de ses cartes, telles qu'on les retrouve sur l'écran qui s'ouvre.
- * Sur l'accueil d'un téléphone couché, trois cartes en ligne restent plus grandes que quatre en carré.
+ * Sur l'accueil d'un téléphone couché, trois cartes en ligne restent plus grandes que quatre en carré ;
+ * sur une carte bien plus large que haute ([inOneRow]), elles tiennent toutes les quatre côte à côte.
  */
 @Composable
-internal fun ImagierArt(modifier: Modifier = Modifier) {
-    val rows = if (LocalCompactHeight.current) listOf(IMAGIER_SAMPLES.take(3)) else IMAGIER_SAMPLES.chunked(2)
+internal fun ImagierArt(modifier: Modifier = Modifier, inOneRow: Boolean = false) {
+    val rows = when {
+        inOneRow -> listOf(IMAGIER_SAMPLES)
+        LocalCompactHeight.current -> listOf(IMAGIER_SAMPLES.take(3))
+        else -> IMAGIER_SAMPLES.chunked(2)
+    }
     FitInside(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (row in rows) {

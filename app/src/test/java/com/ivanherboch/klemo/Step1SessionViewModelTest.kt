@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
@@ -73,7 +74,7 @@ internal class S1FakeProgress : ProgressRepository {
 }
 
 internal class S1FakeSettings : SettingsRepository {
-    private val s = MutableStateFlow(KlemoSettings(activeProfileId = 1L, sessionMinutes = 5))
+    private val s = MutableStateFlow(KlemoSettings(activeProfileId = 1L, sessionMinutes = 5, schoolLevels = mapOf(1L to SchoolLevel.CP)))
     override val settings: StateFlow<KlemoSettings> = s
     override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
     override suspend fun setLetterStyle(style: LetterStyle) { s.value = s.value.copy(letterStyle = style) }
@@ -84,6 +85,9 @@ internal class S1FakeSettings : SettingsRepository {
     override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) = Unit
     override suspend fun finishLesson(track: LessonTrack, number: Int) {
         s.value = s.value.copy(lessonsDone = s.value.lessonsDone.finishing(track, number))
+    }
+    override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
+        s.value = s.value.copy(schoolLevels = s.value.schoolLevels + (profileId to level))
     }
 }
 

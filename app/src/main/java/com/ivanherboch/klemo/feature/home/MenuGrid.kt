@@ -32,6 +32,7 @@ import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoOrange
@@ -47,13 +48,15 @@ import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 
 /**
- * Quatre énormes cartes de couleur (toujours 2 × 2, zéro défilement). Chacune montre ce qu'on y apprend, sans décor :
- * des lettres, deux sons collés, un mot sous sa photo, quatre photos de l'imagier. Sa couleur est celle de tous les écrans qu'elle ouvre.
+ * Trois ou quatre énormes cartes de couleur (zéro défilement), celles de la classe de l'enfant : en moyenne section, rien à lire ;
+ * les syllabes écrites arrivent en grande section et les mots au CP. Chacune montre ce qu'on y apprend, sans décor :
+ * des lettres, un tambour, deux sons collés, un mot sous sa photo, des photos de l'imagier. Sa couleur est celle de tous les écrans qu'elle ouvre.
  */
 @Composable
 internal fun MenuGrid(
     state: ChildHomeState,
     onOpenAlphabet: () -> Unit,
+    onOpenEars: () -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenHouse: () -> Unit,
     modifier: Modifier = Modifier,
@@ -61,19 +64,31 @@ internal fun MenuGrid(
     val style = state.letterStyle
     val preview = StepContent.previewForStep(state.activeTargetStep)
     val gap = adaptive(phone = 14.dp, compact = 10.dp, tablet = 20.dp)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            WorldCard(World.LETTERS, "Les lettres et l'abécédaire", onOpenAlphabet) { LettersArt(style) }
+    val art = Modifier.fillMaxSize(adaptive(phone = 0.84f, compact = 0.86f, tablet = 0.80f))
+    val modes = state.level.modes
+    val cards: List<@Composable RowScope.() -> Unit> = buildList {
+        add { WorldCard(World.LETTERS, "Les lettres et l'abécédaire", onOpenAlphabet) { LettersArt(style) } }
+        if (SessionMode.EARS in modes) add { WorldCard(World.EARS, "Jouer avec les syllabes à l'oreille", onOpenEars) { DrumArt(art) } }
+        if (SessionMode.SYLLABLES in modes) add {
             WorldCard(World.SYLLABLES, "Apprendre les syllabes", { onOpenLessons(SessionMode.SYLLABLES) }) {
                 SyllableArt(Progression.displayToken(preview.slideConsonant), Progression.displayToken(preview.slideVowel), style)
             }
         }
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        if (SessionMode.WORDS in modes) add {
             WorldCard(World.WORDS, "Apprendre les mots", { onOpenLessons(SessionMode.WORDS) }) {
                 WordCatalog.byId[preview.wordId]?.let { WordArt(it, style) }
             }
-            WorldCard(World.HOUSE, "L'imagier : animaux, nourriture, transports, nature…", onOpenHouse) {
-                ImagierArt(Modifier.fillMaxSize(adaptive(phone = 0.84f, compact = 0.86f, tablet = 0.80f)))
+        }
+        // Avec trois cartes, l'imagier prend toute la largeur : le vocabulaire est la priorité de la maternelle.
+        val wide = size % 2 == 0 && LocalIsTwoPane.current
+        add {
+            WorldCard(World.HOUSE, "L'imagier : animaux, nourriture, transports, nature…", onOpenHouse) { ImagierArt(art, inOneRow = wide) }
+        }
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        for (row in cards.chunked(2)) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (card in row) card()
             }
         }
     }

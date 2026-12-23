@@ -51,11 +51,40 @@ class ParcoursTest {
         await(hasText("Bienvenue dans Klémo"))
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
+        moyenneSection()
 
-        // L'enfant : abécédaire, leçons, imagier, séance.
+        // Les parents : appui long, question écrite, menu, espace, puis la classe et le banc d'écoute.
+        ouvrirEspaceParents()
+        rule.onNode(hasText("CP")).performScrollTo().performClick()
+        await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
+        rule.onNode(hasText("Banc d'écoute")).performScrollTo().performClick()
+        tap(described("Retour à l'Espace parents"))
+        await(hasText("Progression de Lina"))
+        tap(described("Retour"))
+        await(described("Jouer tout de suite"))
+        cp()
+    }
+
+    /** Classe proposée d'office : rien à lire. Léo ouvre l'abécédaire sur la première lettre du prénom. */
+    private fun moyenneSection() {
+        await(described("Jouer avec les syllabes à l'oreille"))
+        rule.onNode(described("Apprendre les syllabes")).assertDoesNotExist()
+        rule.onNode(described("Apprendre les mots")).assertDoesNotExist()
+        tap(described("Les lettres et l'abécédaire"))
+        await(described("Lettre l, un lapin"))
+        tap(described("Retour au grand menu"))
+        tap(described("Jouer avec les syllabes à l'oreille"))
+        tap(described("Tambour"))
+        tap(described("Retour"))
+    }
+
+    /** Au CP : abécédaire, leçons, imagier, séance. */
+    private fun cp() {
         tap(described("Les lettres et l'abécédaire"))
         tap(described("Lettre suivante"))
-        await(described("Lettre b, une banane"))
+        await(described("Lettre m, une maison"))
+        tap(described("Lettre suivante"))
+        await(described("Lettre n, "))
         tap(described("Toutes les lettres"))
         tap(described("Lettre m"))
         await(described("Lettre m, une maison"))
@@ -72,8 +101,10 @@ class ParcoursTest {
         tap(described("Jouer tout de suite"))
         await(described("exercices réussis sur"))
         tap(described("Retour"))
+        await(described("Jouer tout de suite"))
+    }
 
-        // Les parents : appui long, question écrite, menu, espace, banc d'écoute, puis retour chez l'enfant.
+    private fun ouvrirEspaceParents() {
         await(described("Menu des parents"))
         rule.onNode(described("Menu des parents")).performTouchInput { longClick(durationMillis = PARENT_HOLD_MS + 200L) }
         await(hasText("Espace parents"))
@@ -83,11 +114,6 @@ class ParcoursTest {
         await(hasText("Ouvrir l'Espace parents"))
         rule.onNode(hasText("Ouvrir l'Espace parents")).performSemanticsAction(SemanticsActions.OnClick)
         await(hasText("Progression de Lina"))
-        rule.onNode(hasText("Banc d'écoute")).performScrollTo().performClick()
-        tap(described("Retour à l'Espace parents"))
-        await(hasText("Progression de Lina"))
-        tap(described("Retour"))
-        await(described("Jouer tout de suite"))
     }
 
     /** On apprend d'abord : trois pages, puis le bouton vert ; quitter le jeu ramène à la leçon. */
@@ -111,10 +137,10 @@ class ParcoursTest {
 
     private fun apprendreDesMots() {
         tap(described("Apprendre les mots"))
-        await(described("Mot un papa."))
-        tap(described("Mot suivant"))
-        tap(described("Mot suivant"))
         await(described("Mot un lama."))
+        tap(described("Mot suivant"))
+        tap(described("Mot suivant"))
+        await(described("Mot le sol."))
         tap(described("Jouer avec ce que tu viens d'apprendre"))
         await(described("exercices réussis sur"))
         tap(described("Retour"))

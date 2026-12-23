@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.AVATAR_IDS
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.ui.AvatarPicker
 import com.ivanherboch.klemo.ui.KlemoBlue
@@ -22,9 +23,15 @@ import kotlinx.coroutines.flow.first
 
 /** Création ([profile] nul) ou modification d'un profil enfant : prénom et compagnon. */
 @Composable
-internal fun ProfileEditorSheet(profile: ChildProfile?, onSave: (name: String, avatarId: String) -> Unit, onClose: () -> Unit) {
+internal fun ProfileEditorSheet(
+    profile: ChildProfile?,
+    currentLevel: SchoolLevel,
+    onSave: (name: String, avatarId: String, level: SchoolLevel) -> Unit,
+    onClose: () -> Unit,
+) {
     var name by remember(profile) { mutableStateOf(profile?.name.orEmpty()) }
     var avatarId by remember(profile) { mutableStateOf(profile?.avatarId ?: AVATAR_IDS.first()) }
+    var level by remember(profile) { mutableStateOf(currentLevel) }
     KlemoSheet(title = if (profile == null) "Nouveau profil" else "Modifier le profil", onClose = onClose) {
         KlemoTextField(
             value = name,
@@ -32,13 +39,15 @@ internal fun ProfileEditorSheet(profile: ChildProfile?, onSave: (name: String, a
             label = "Prénom de l'enfant",
             modifier = Modifier.fillMaxWidth(),
         )
+        SectionTitle("Sa classe")
+        SchoolLevelChoice(level, onSelect = { level = it })
         SectionTitle("Compagnon")
         AvatarPicker(avatarId, onSelect = { avatarId = it }, size = 58.dp)
         Spacer(Modifier.height(14.dp))
         KlemoPillButton(
             label = "Enregistrer",
             color = KlemoBlue,
-            onClick = { onSave(name, avatarId) },
+            onClick = { onSave(name, avatarId, level) },
             enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         )
