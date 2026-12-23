@@ -173,9 +173,9 @@ private fun rememberWrongTiles(session: ExerciseSessionState): List<String>? {
     return session.lastWrongTiles.takeIf { showing }
 }
 
-/** Image du mot à construire : la toucher fait réécouter le mot. */
+/** Image du mot à construire ou à retrouver : la toucher fait réécouter le mot. */
 @Composable
-private fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit) {
+internal fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     Box(

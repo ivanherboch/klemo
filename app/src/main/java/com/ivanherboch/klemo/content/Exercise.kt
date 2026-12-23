@@ -18,7 +18,7 @@ data class SyllableOption(
     val id: String get() = written
 }
 
-/** Les 9 types d'exercices de Klémo (sans dépendance Android). */
+/** Les 10 types d'exercices de Klémo (sans dépendance Android). */
 sealed interface Exercise {
     val id: String
     val targetGraphemeIds: List<String>
@@ -87,12 +87,24 @@ sealed interface Exercise {
         override val targetWordId: String = wordId
     }
 
+    /** [readAloud] : Léo lit les syllabes avec l'enfant, qui n'a plus qu'à les réunir ; aucune lettre n'est alors créditée. */
     data class WordMatchPicture(
         override val id: String,
         val wordId: String,
         val choiceWordIds: List<String>,
+        val readAloud: Boolean = false,
     ) : Exercise {
-        override val targetGraphemeIds: List<String> get() = readGraphemesOf(wordId)
+        override val targetGraphemeIds: List<String> get() = if (readAloud) emptyList() else readGraphemesOf(wordId)
+        override val targetWordId: String = wordId
+    }
+
+    /** Une image, le mot dit par Léo, et deux ou trois mots écrits : l'enfant reconnaît le bon sans tout déchiffrer. */
+    data class WordListenChoose(
+        override val id: String,
+        val wordId: String,
+        val choiceWordIds: List<String>,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String = wordId
     }
 
@@ -121,5 +133,6 @@ fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.SyllableBuild -> copy(id = newId)
     is Exercise.WordBuildSyllables -> copy(id = newId)
     is Exercise.WordMatchPicture -> copy(id = newId)
+    is Exercise.WordListenChoose -> copy(id = newId)
     is Exercise.WordOddOneOut -> copy(id = newId)
 }

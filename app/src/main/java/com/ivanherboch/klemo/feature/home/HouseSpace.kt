@@ -11,17 +11,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.ROOM_RES
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.ToyKey
@@ -75,7 +82,20 @@ internal fun ImagierArt(modifier: Modifier = Modifier) {
     }
 }
 
-/** Une pièce : sa photo posée sur un papier à sa couleur, la même que derrière son imagier. */
+/** Nom d'une famille de mots, écrit normalement : il s'adresse à l'adulte qui accompagne, pas à l'enfant. */
+@Composable
+internal fun RoomName(theme: ThemeId, fontSize: TextUnit, modifier: Modifier = Modifier) = Text(
+    theme.label,
+    color = LocalKlemo.current.text,
+    fontSize = fontSize,
+    lineHeight = fontSize * 1.15f,
+    fontWeight = FontWeight.SemiBold,
+    textAlign = TextAlign.Center,
+    maxLines = 1,
+    modifier = modifier,
+)
+
+/** Une pièce : sa photo posée sur un papier à sa couleur, la même que derrière son imagier, et son nom pour l'adulte. */
 @Composable
 private fun RoomCard(theme: ThemeId, contentDescription: String, onClick: () -> Unit, modifier: Modifier) {
     val paper = ROOM_COLORS.getValue(theme).tile
@@ -88,6 +108,9 @@ private fun RoomCard(theme: ThemeId, contentDescription: String, onClick: () -> 
         contentPadding = adaptive(phone = 8.dp, tablet = 14.dp),
         modifier = modifier,
     ) {
-        ROOM_RES[theme]?.let { Picture(it, Modifier.fillMaxSize(), paper = paper) }
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            ROOM_RES[theme]?.let { Picture(it, Modifier.weight(1f).fillMaxWidth(), paper = paper) }
+            RoomName(theme, fontSize = adaptive(phone = 17.sp, compact = 16.sp, tablet = 24.sp), modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }

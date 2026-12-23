@@ -57,6 +57,10 @@ data class ChildHomeState(
     val openRoom: ThemeId? = null,
     val openMode: SessionMode? = null,
     val openStep: Int = 1,
+    /** Leçons ouvertes (syllabes ou mots) ; elles attendent derrière la séance qui les fait pratiquer. */
+    val openLessons: SessionMode? = null,
+    val lessonNumber: Int = 0,
+    /** Change à chaque ouverture d'une séance ou d'une leçon, pour repartir d'un écran neuf. */
     val sessionNonce: Int = 0,
     val openAlphabet: Boolean = false,
     val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
@@ -117,6 +121,8 @@ class ChildHomeViewModel(
             openRoom = n.openRoom,
             openMode = n.openMode,
             openStep = n.openStep,
+            openLessons = n.openLessons,
+            lessonNumber = n.lessonNumber,
             sessionNonce = n.sessionNonce,
             openAlphabet = n.openAlphabet,
             alphabetPage = n.alphabetPage,
@@ -198,7 +204,28 @@ class ChildHomeViewModel(
         voice.speakInstruction(BACK_TO_MENU, "back_menu")
     }
 
-    /** Ouvre directement un mode de jeu (Lettres, Syllabes, Mots ou Guidé) sur l'étape active. */
+    /** Ouvre les leçons de syllabes ou de mots de l'étape active : on apprend d'abord, on joue ensuite. */
+    fun openLessons(mode: SessionMode) {
+        val step = state.value.activeTargetStep
+        navigate { copy(openLessons = mode, openStep = step, sessionNonce = sessionNonce + 1, openRoom = null, openMode = null) }
+    }
+
+    fun closeLessons() {
+        navigate { copy(openLessons = null) }
+        voice.speakInstruction(BACK_TO_MENU, "lessons_close")
+    }
+
+    /** L'enfant a vu toute la leçon [number] : il joue avec ce qu'il vient d'apprendre. */
+    fun playLesson(number: Int) {
+        navigate { copy(openMode = openLessons, lessonNumber = number, sessionNonce = sessionNonce + 1) }
+    }
+
+    /** La séance est finie et l'enfant continue : la leçon suivante s'ouvre. */
+    fun nextLesson() {
+        navigate { copy(openMode = null, sessionNonce = sessionNonce + 1) }
+    }
+
+    /** Ouvre directement un jeu sans leçon (lettres ou séance guidée) sur l'étape active. */
     fun openDirectMode(mode: SessionMode) {
         val step = state.value.activeTargetStep
         navigate { copy(openMode = mode, openStep = step, sessionNonce = sessionNonce + 1, openRoom = null) }
@@ -207,8 +234,10 @@ class ChildHomeViewModel(
     /** Lance directement la séance guidée de l'étape active depuis l'accueil en un seul appui. */
     fun quickPlay() = openDirectMode(SessionMode.GUIDED)
 
-    fun closeSession() {
-        navigate { copy(openMode = null) }
+    /** Quitter un jeu commencé ramène à sa leçon, qui parle d'elle-même ; une fois le jeu fini ([finished]), au grand menu. */
+    fun closeSession(finished: Boolean = false) {
+        if (nav.value.openLessons != null && !finished) return nextLesson()
+        navigate { copy(openMode = null, openLessons = null) }
         val message = if (nav.value.openAlphabet) "Te voilà à l'abécédaire !" else BACK_TO_MENU
         voice.speakInstruction(message, "session_close")
     }
@@ -406,6 +435,8 @@ class ChildHomeViewModel(
         val openRoom: ThemeId? = null,
         val openMode: SessionMode? = null,
         val openStep: Int = 1,
+        val openLessons: SessionMode? = null,
+        val lessonNumber: Int = 0,
         val sessionNonce: Int = 0,
         val openAlphabet: Boolean = false,
         val alphabetPage: AlphabetPage = AlphabetPage.LETTER,

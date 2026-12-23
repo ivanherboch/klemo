@@ -58,17 +58,6 @@ object StepContent {
         return exact + earlier
     }
 
-    /** Mots multi-syllabiques (2–3 syllabes privilégiées) pour la construction de mots d'une étape. */
-    fun multiSyllableWordsForStep(step: Int): List<WordEntry> {
-        if (step == 1) return Step1Content.multiSyllableWords
-        val pool = decodableWordsForStep(step)
-        val exact23 = pool.filter { it.step == step && it.syllables.size in 2..3 }
-        if (exact23.size >= 4) return exact23
-        val all23 = pool.filter { it.syllables.size in 2..3 }
-        if (all23.isNotEmpty()) return all23
-        return pool.filter { it.syllables.size >= 2 }
-    }
-
     /** Pool de syllabes distractrices issues des mots déchiffrables jusqu'à `step`. */
     fun syllableDistractorsForStep(step: Int): List<String> {
         if (step == 1) return Step1Content.syllableDistractors

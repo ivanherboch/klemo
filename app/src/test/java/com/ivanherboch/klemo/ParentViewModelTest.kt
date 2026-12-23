@@ -4,6 +4,7 @@ import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
@@ -78,6 +79,7 @@ private class FakeSettingsRepo : SettingsRepository {
     override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) {
         s.value = s.value.copy(lastUpdateCheck = timestamp, updateAvailable = availableVersion)
     }
+    override suspend fun finishLesson(track: LessonTrack, number: Int) = Unit
 }
 
 private class DummyVoice : Voice {

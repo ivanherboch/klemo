@@ -1,96 +1,13 @@
 package com.ivanherboch.klemo.feature.exercise
 
-import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Progression
-import com.ivanherboch.klemo.content.SyllableOption
-import com.ivanherboch.klemo.content.TileAudio
+import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.WordCatalog
-import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
-import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.speak
-import com.ivanherboch.klemo.voice.toVoiceItem
-import kotlinx.coroutines.delay
-
-/** Suite de phrases et de sons dits l'un après l'autre, sans que Léo ne se coupe la parole. */
-internal class SpeechSequence(private val voice: Voice) {
-    private var first = true
-
-    private suspend fun pauseBetween(ms: Long = SENTENCE_PAUSE_MS) {
-        if (!first) {
-            voice.awaitIdle()
-            delay(ms)
-        }
-        first = false
-    }
-
-    suspend fun say(text: String) {
-        pauseBetween()
-        voice.speakInstruction(text, "s_tts_${text.hashCode()}")
-    }
-
-    suspend fun sayGrapheme(graphemeId: String) {
-        if (graphemeId == Progression.SILENT_H) {
-            pauseBetween()
-            voice.speakInstruction(SILENT_H_SPOKEN, SILENT_H_ID)
-            return
-        }
-        val def = Progression.graphemeById[graphemeId] ?: return
-        pauseBetween()
-        voice.speak(def.toVoiceItem("s_clip_$graphemeId"))
-    }
-
-    /** « La lettre… » appelle son nom, comme dans l'abécédaire : « i grec », là où [sayGrapheme] dirait le son « i ». */
-    suspend fun sayLetterOrSound(graphemeId: String) {
-        val letter = AlphabetContent.byLetter[graphemeId]
-        if (letter == null || graphemeId == Progression.SILENT_H) return sayGrapheme(graphemeId)
-        pauseBetween()
-        voice.speak(letter.toVoiceItem("s_clip_$graphemeId"))
-    }
-
-    suspend fun saySyllable(syllable: SyllableOption) {
-        pauseBetween()
-        voice.speak(syllable.toVoiceItem(syllableVoiceId(syllable)))
-    }
-
-    suspend fun sayWordTile(wordId: String, tile: String) {
-        when (val audio = WordTileAudio.of(wordId, tile)) {
-            is TileAudio.Clip -> sayGrapheme(audio.graphemeId)
-            is TileAudio.Tts -> say(audio.spoken)
-        }
-    }
-
-    /** Dit un mot avec son article, comme sur les images : « un lama ». */
-    suspend fun sayWord(wordId: String) {
-        WordCatalog.byId[wordId]?.let { say(it.spokenWithArticle) }
-    }
-
-    /** Visite guidée : illumine chaque photo pendant que son nom est prononcé. */
-    suspend fun tourPictures(wordIds: List<String>, onHighlight: (String?) -> Unit) {
-        try {
-            for (wordId in wordIds) {
-                val word = WordCatalog.byId[wordId] ?: continue
-                pauseBetween(PICTURE_PAUSE_MS)
-                onHighlight(wordId)
-                voice.speakInstruction(word.spokenWithArticle, "s_tour_$wordId")
-                voice.awaitIdle()
-            }
-        } finally {
-            onHighlight(null)
-        }
-    }
-
-    companion object {
-        const val SILENT_H_ID = "s_silent_h"
-        private const val SENTENCE_PAUSE_MS = 180L
-        private const val PICTURE_PAUSE_MS = 150L
-
-        fun syllableVoiceId(syllable: SyllableOption): String = "s_syl_${syllable.written}"
-    }
-}
+import com.ivanherboch.klemo.voice.SpeechSequence
 
 private fun isSingleLetter(graphemeId: String): Boolean =
     Progression.graphemeById[graphemeId]?.isSingleLetter == true
@@ -103,6 +20,7 @@ internal suspend fun SpeechSequence.sayPrompt(
     letterStyle: LetterStyle,
     reminder: Boolean,
     onHighlight: (String?) -> Unit,
+    onSyllable: (Int?) -> Unit,
 ) {
     when (ex) {
         is Exercise.LetterListenChoose -> {
@@ -140,10 +58,19 @@ internal suspend fun SpeechSequence.sayPrompt(
         }
         is Exercise.WordBuildSyllables -> {
             say("Touche les morceaux pour fabriquer")
-            WordCatalog.byId[ex.wordId]?.let { say(it.spoken) }
+            sayBareWord(ex.wordId)
         }
-        // Ne jamais lire le mot avant que l'enfant le déchiffre !
-        is Exercise.WordMatchPicture -> say("Lis le mot, puis touche la bonne image !")
+        // Seul, l'enfant déchiffre : on ne lit jamais le mot avant lui. À deux, Léo dit les syllabes et l'enfant les réunit.
+        is Exercise.WordMatchPicture -> if (ex.readAloud) {
+            readSyllables(WordCatalog.byId.getValue(ex.wordId), onSyllable)
+            say("Touche la bonne image !")
+        } else {
+            say("Lis le mot, puis touche la bonne image !")
+        }
+        is Exercise.WordListenChoose -> {
+            say("Touche le mot")
+            sayBareWord(ex.wordId)
+        }
         is Exercise.WordOddOneOut -> {
             if (!reminder) {
                 tourPictures(ex.choiceWordIds, onHighlight)
@@ -157,9 +84,14 @@ internal suspend fun SpeechSequence.sayPrompt(
     }
 }
 
+/** Le mot tel qu'il est écrit, sans son article. */
+private suspend fun SpeechSequence.sayBareWord(wordId: String) {
+    WordCatalog.byId[wordId]?.let { say(it.spoken) }
+}
+
 /** 1re erreur : on encourage et on redonne juste ce qu'il faut réécouter. */
 internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise) {
-    if (ex !is Exercise.WordMatchPicture) {
+    if (ex !is Exercise.WordMatchPicture || ex.readAloud) {
         say("Essaie encore !")
         sayCue(ex)
         return
@@ -176,7 +108,7 @@ internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise) {
 
 /** 2e erreur : l'enfant comprend pourquoi un choix vient de disparaître. */
 internal suspend fun SpeechSequence.sayFewerChoices(ex: Exercise) {
-    if (ex is Exercise.WordMatchPicture) {
+    if (ex is Exercise.WordMatchPicture && !ex.readAloud) {
         say("J'enlève une image. Touche chaque syllabe pour t'aider !")
     } else {
         say("J'enlève un piège. Essaie encore !")
@@ -194,6 +126,7 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         is Exercise.SyllableBuild -> saySyllable(ex.target)
         is Exercise.WordBuildSyllables -> sayWord(ex.wordId)
         is Exercise.WordMatchPicture -> sayWord(ex.wordId)
+        is Exercise.WordListenChoose -> sayBareWord(ex.wordId)
         is Exercise.WordOddOneOut -> sayWord(ex.oddWordId)
         is Exercise.LetterTrace, is Exercise.SyllableSlideBlend -> Unit
     }
@@ -209,6 +142,7 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
     say(praise())
     when (ex) {
         is Exercise.WordMatchPicture -> sayWord(ex.wordId)
+        is Exercise.WordListenChoose -> sayWord(ex.wordId)
         is Exercise.WordBuildSyllables -> sayWord(ex.wordId)
         is Exercise.LetterPictureMatch -> sayWord(ex.correctWordId)
         is Exercise.WordOddOneOut -> sayWord(ex.oddWordId)
@@ -226,8 +160,10 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)
         is Exercise.SyllableListenChoose -> saySyllable(ex.target)
         is Exercise.SyllableBuild -> saySyllable(ex.target)
-        is Exercise.WordBuildSyllables -> WordCatalog.byId[ex.wordId]?.let { say(it.spoken) }
-        is Exercise.WordMatchPicture -> say("Lis doucement chaque syllabe.")
+        is Exercise.WordBuildSyllables -> sayBareWord(ex.wordId)
+        is Exercise.WordListenChoose -> sayBareWord(ex.wordId)
+        // Léo a déjà dit les syllabes : il les réunit pour l'enfant qui n'y est pas arrivé.
+        is Exercise.WordMatchPicture -> if (ex.readAloud) sayWord(ex.wordId) else say("Lis doucement chaque syllabe.")
         is Exercise.WordOddOneOut -> {
             say("Cherche celui qui ne commence pas par")
             sayGrapheme(ex.sharedGraphemeId)
@@ -235,13 +171,17 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
     }
 }
 
-/** Phrase de fin de séance : le nom du jeu d'abord, puis les clés gagnées. */
+/** Phrase de fin de séance : le nom du jeu d'abord, puis les clés gagnées, enfin ce que la leçon a appris. */
 internal fun celebrationPhrase(session: ExerciseSessionState): String {
     val newKeys = session.newlyMasteredGraphemes.size
     return when {
         session.celebratedKlemo -> "Bravo ! Tu sais lire Clémo, et tu as terminé ta séance !"
         newKeys > 1 -> "Bravo ! Tu as gagné $newKeys nouvelles clés dorées !"
         newKeys == 1 -> "Bravo ! Tu as gagné une nouvelle clé dorée !"
+        session.lesson?.mode == SessionMode.SYLLABLES -> "Bravo ! Tu connais de nouvelles syllabes ! $NEXT_LESSON"
+        session.lesson?.mode == SessionMode.WORDS -> "Bravo ! Tu connais de nouveaux mots ! $NEXT_LESSON"
         else -> "Bravo ! Tu as terminé ta séance !"
     }
 }
+
+private const val NEXT_LESSON = "Pour continuer, touche la flèche verte !"

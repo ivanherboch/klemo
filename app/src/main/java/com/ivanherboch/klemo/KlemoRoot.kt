@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ParentQuestion
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
@@ -37,6 +38,9 @@ import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.home.RoomBookScreen
+import com.ivanherboch.klemo.feature.lesson.LessonActions
+import com.ivanherboch.klemo.feature.lesson.LessonScreen
+import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.AppMenuSheet
 import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
 import com.ivanherboch.klemo.feature.parent.ParentAreaScreen
@@ -139,7 +143,7 @@ fun KlemoRoot(container: AppContainer) {
     }
 }
 
-/** Zone enfant : une séance, l'abécédaire, une pièce de l'imagier, ou à défaut le grand menu. */
+/** Zone enfant : une séance, une leçon, l'abécédaire, une pièce de l'imagier, ou à défaut le grand menu. */
 @Composable
 private fun ChildRoot(
     vm: ChildHomeViewModel,
@@ -149,9 +153,18 @@ private fun ChildRoot(
     onIdleReminder: () -> Unit,
 ) {
     val openMode = state.openMode
+    val openLessons = state.openLessons
     val openRoom = state.openRoom
     when {
-        openMode != null -> SessionRoot(openMode, state.openStep, state.sessionNonce, onClose = vm::closeSession)
+        openMode != null -> SessionRoot(
+            mode = openMode,
+            step = state.openStep,
+            lessonNumber = state.lessonNumber,
+            nonce = state.sessionNonce,
+            onClose = vm::closeSession,
+            onNextLesson = vm::nextLesson,
+        )
+        openLessons != null -> LessonRoot(openLessons, state.openStep, state.sessionNonce, onBack = vm::closeLessons, onPlay = vm::playLesson)
         state.openAlphabet -> ChildZone {
             AlphabetScreen(
                 state = state,
@@ -193,7 +206,7 @@ private fun ChildRoot(
                 onBackToMenu = vm::backToMenu,
                 onRepeat = vm::repeatInstruction,
                 onQuickPlay = vm::quickPlay,
-                onStartDirectMode = vm::openDirectMode,
+                onOpenLessons = vm::openLessons,
                 onOpenRoom = vm::openRoom,
                 onOpenAlphabet = vm::openAlphabet,
                 onParentLockTap = vm::sayParentsOnly,
@@ -203,12 +216,60 @@ private fun ChildRoot(
     }
 }
 
-/** Séance d'exercices ; [nonce] change à chaque ouverture, pour repartir d'une séance neuve. */
+/** Leçon de syllabes ou de mots ; [nonce] change à chaque ouverture, pour reprendre à la première leçon pas encore faite. */
 @Composable
-private fun SessionRoot(mode: SessionMode, step: Int, nonce: Int, onClose: () -> Unit) {
+private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> Unit, onPlay: (lessonNumber: Int) -> Unit) {
+    val vm: LessonViewModel = viewModel(factory = KlemoViewModels.Factory)
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(nonce, step, mode) { vm.open(mode, step) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppPaused() }
+
+    val open = state
+    if (open == null) {
+        Box(Modifier.fillMaxSize().background(mode.world.page))
+        return
+    }
+    val lessonNumber = open.lesson.number
+    val actions = remember(vm, lessonNumber, onBack, onPlay) {
+        LessonActions(
+            onBack = {
+                if (!vm.backToPage()) {
+                    vm.close()
+                    onBack()
+                }
+            },
+            onRepeat = vm::repeat,
+            onPrev = vm::prevPage,
+            onNext = vm::nextPage,
+            onPlay = {
+                vm.close()
+                onPlay(lessonNumber)
+            },
+            onPiece = vm::playPiece,
+            onWord = vm::playWord,
+            onChoose = vm::chooseLesson,
+            onSelect = vm::selectLesson,
+        )
+    }
+    ChildZone { LessonScreen(open, actions) }
+}
+
+/**
+ * Séance d'exercices ; [nonce] change à chaque ouverture, pour repartir d'une séance neuve.
+ * Après une leçon, « continuer » n'en rejoue pas une au hasard : [onNextLesson] apprend d'abord la suite.
+ */
+@Composable
+private fun SessionRoot(
+    mode: SessionMode,
+    step: Int,
+    lessonNumber: Int,
+    nonce: Int,
+    onClose: (finished: Boolean) -> Unit,
+    onNextLesson: () -> Unit,
+) {
     val vm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step) }
+    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lessonNumber) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppPaused() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppResumed() }
 
@@ -218,11 +279,12 @@ private fun SessionRoot(mode: SessionMode, step: Int, nonce: Int, onClose: () ->
         Box(Modifier.fillMaxSize().background(mode.world.page))
         return
     }
-    val actions = remember(vm, mode, step, onClose) {
+    val actions = remember(vm, mode, step, onClose, onNextLesson) {
         ExerciseActions(
             onExit = {
+                val finished = vm.state.value.session?.finished == true
                 vm.closeAll()
-                onClose()
+                onClose(finished)
             },
             onRepeat = vm::repeatCurrent,
             onPlaySound = vm::playGraphemeSound,
@@ -234,7 +296,14 @@ private fun SessionRoot(mode: SessionMode, step: Int, nonce: Int, onClose: () ->
             onRemoveSlot = vm::onRemoveSlot,
             onInteractiveCompleted = vm::onInteractiveCompleted,
             onNextExercise = vm::nextExercise,
-            onReplaySession = { vm.startSession(mode, step) },
+            onReplaySession = {
+                if (mode.hasLessons) {
+                    vm.closeAll()
+                    onNextLesson()
+                } else {
+                    vm.startSession(mode, step)
+                }
+            },
             onEncourageReading = vm::encourageReading,
             onChildActivity = vm::onChildActivity,
             onAskLeave = vm::askLeave,
