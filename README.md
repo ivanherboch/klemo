@@ -1,14 +1,14 @@
 # Klémo
 
-**Klémo** (« la clé des mots », prononcé `[klemo]`) est une application Android pour les enfants de 4 à 7 ans. Elle suit le programme de l'école française : lettres, sons et lecture, nombres et formes, découverte du monde, avec accompagnement vocal hors-ligne.
+**Klémo** (« la clé des mots », prononcé `[klemo]`) est une application Android pour les enfants de 3 à 7 ans. Elle suit le programme de l'école française : lettres, sons et lecture, nombres et formes, découverte du monde, avec accompagnement vocal hors-ligne.
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.18.0 — Tout le programme de maternelle, et le vôtre
+## État actuel : v0.19.0 — La petite section
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
-- **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la moyenne section au CP ([audit](docs/audit-pedagogique.md)).
-- **57 savoir-faire en 7 domaines**, du langage aux nombres et à la découverte du monde, chacun avec sa petite leçon et ses jeux.
+- **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
+- **59 savoir-faire en 7 domaines**, du langage aux nombres et à la découverte du monde, chacun avec sa petite leçon et ses jeux.
 - **Un programme au choix des parents** : toute la classe, ou seulement certaines leçons.
 - **Une difficulté qui suit l'enfant** : un jeu se simplifie quand il bloque, se corse quand il est facile, et ce qui a posé problème revient plus tard, sans dépasser la classe.
 - **On écoute avant de répondre** : les réponses s'ouvrent quand Léo a fini de parler.
@@ -34,7 +34,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 351 tests et 458 captures Roborazzi
+./gradlew :app:testDebugUnitTest      # 378 tests et 526 captures Roborazzi
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

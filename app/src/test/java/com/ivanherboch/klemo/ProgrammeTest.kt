@@ -48,6 +48,12 @@ class ProgrammeTest {
 
     private fun Exercise.PickCard.faces() = cards + listOfNotNull(stage)
 
+    private fun mostIn(level: SchoolLevel) = when (level) {
+        SchoolLevel.PETITE -> 4
+        SchoolLevel.MOYENNE -> 6
+        else -> 10
+    }
+
     private val gameModes = listOf(SessionMode.NUMBERS, SessionMode.DISCOVER)
 
     /** Les photos se préparent pendant l'exercice d'avant : chaque mot annoncé doit en avoir une. */
@@ -65,7 +71,7 @@ class ProgrammeTest {
             for (mode in gameModes) {
                 for (ex in picks(level, mode)) {
                     // « Plus que », « le plus lourd », « à gauche » : on compare toujours deux choses. Autant et les chemins se comptent sur de grandes cartes.
-                    val two = level == SchoolLevel.MOYENNE || ex.skill in setOf(Skill.COMPARE, Skill.SAME_QUANTITY, Skill.WEIGHT, Skill.LEFT_RIGHT, Skill.PATH)
+                    val two = level <= SchoolLevel.MOYENNE || ex.skill in setOf(Skill.COMPARE, Skill.SAME_QUANTITY, Skill.WEIGHT, Skill.LEFT_RIGHT, Skill.PATH)
                     assertEquals("$ex", if (two) 2 else 3, ex.cards.size)
                 }
                 for (ex in allPicks(level, mode)) {
@@ -86,12 +92,14 @@ class ProgrammeTest {
         else -> face
     }
 
-    /** Moyenne section : jusqu'à six ; grande section : jusqu'à dix. Le zéro n'est pas encore un nombre de choses. */
+    /** Petite section : jusqu'à quatre ; moyenne section : jusqu'à six ; grande section : jusqu'à dix. Le zéro n'est pas encore un nombre de choses. */
     @Test
     fun quantitiesStayWithinTheClass() {
         for (level in SchoolLevel.entries) {
-            val most = if (level == SchoolLevel.MOYENNE) 6 else 10
+            val most = mostIn(level)
+            // En petite section, « ne pas se limiter aux petites collections » quand on compare d'un coup d'œil : voir PetiteSectionTest.
             val exercises = Difficulty.entries.flatMap { sessions(level, SessionMode.NUMBERS, it) + sessions(level, SessionMode.GUIDED, it) }.flatten()
+                .filter { level != SchoolLevel.PETITE || it.practises != Skill.COMPARE }
             val counts = exercises.flatMap { ex ->
                 when (ex) {
                     is Exercise.GiveObjects -> listOf(ex.count)
@@ -176,7 +184,7 @@ class ProgrammeTest {
         val moments = young.flatMap { it.cards }.filterIsInstance<Face.Scene>().map { it.moment }.toSet()
         assertEquals("Le jour et la nuit, l'été et l'hiver", setOf(Moment.DAY, Moment.NIGHT, Moment.SUMMER, Moment.WINTER), moments)
         assertTrue("La boîte attend la grande section", young.flatMap { it.cards }.none { it is Face.BallAt && it.place.family != PlaceFamily.TABLE })
-        val later = FACTS.filter { it.later }.map { it.question }
+        val later = FACTS.filter { it.from > SchoolLevel.MOYENNE }.map { it.question }
         assertTrue(young.none { it.question in later })
         assertTrue("Tout finit par être demandé en grande section", allPicks(SchoolLevel.GRANDE, SessionMode.DISCOVER).map { it.question }.containsAll(FACTS.map { it.question }))
     }
@@ -225,7 +233,8 @@ class ProgrammeTest {
                     if (level.isNursery || minutes > 5) {
                         assertTrue("$level, $minutes min : pas de monde", domains.any { it in setOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD) })
                     }
-                    assertTrue("$level, $minutes min : pas de lettre", games.any { it is Exercise.LetterListenChoose })
+                    // En petite section, les lettres de son prénom ne sont qu'une découverte parmi d'autres.
+                    if (level > SchoolLevel.PETITE) assertTrue("$level, $minutes min : pas de lettre", games.any { it is Exercise.LetterListenChoose })
                 }
             }
         }

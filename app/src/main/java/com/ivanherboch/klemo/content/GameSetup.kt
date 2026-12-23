@@ -4,9 +4,13 @@ import kotlin.random.Random
 
 /** Ce qu'il faut savoir de l'enfant pour composer un jeu : sa classe, son aisance dans chaque savoir-faire et son prénom. */
 internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: SkillBook, val firstName: String = "") {
-    val young = level == SchoolLevel.MOYENNE
+    /** Petite ou moyenne section. */
+    val young = level <= SchoolLevel.MOYENNE
 
-    /** Deux cartes en moyenne section ou si l'enfant bute, trois ensuite ou s'il est très à l'aise. */
+    /** Petite section : jusqu'à trois ou quatre, des différences qui sautent aux yeux, et ce que l'enfant vit chaque jour. */
+    val youngest = level == SchoolLevel.PETITE
+
+    /** Deux cartes en petite et en moyenne section ou si l'enfant bute, trois ensuite ou s'il est très à l'aise. */
     fun cards(skill: Skill): Int = when (skills.difficulty(skill)) {
         Difficulty.EASY -> 2
         Difficulty.NORMAL -> if (young) 2 else 3

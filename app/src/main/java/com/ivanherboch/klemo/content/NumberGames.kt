@@ -2,7 +2,7 @@ package com.ivanherboch.klemo.content
 
 /**
  * Jeux de nombres, de formes, de tailles et de motifs, d'après le programme de maternelle.
- * Moyenne section : jusqu'à six, deux cartes. Ensuite : jusqu'à dix, trois cartes.
+ * Petite section : jusqu'à trois, puis quatre. Moyenne section : jusqu'à six, deux cartes. Ensuite : jusqu'à dix, trois cartes.
  * Un nombre est toujours dit avec ce que l'on compte (« trois pommes »), jamais comme le numéro d'un objet.
  * Chaque jeu se simplifie ou se corse selon l'enfant, sans jamais dépasser le plus grand nombre de sa classe.
  */
@@ -10,9 +10,13 @@ internal class NumberGames(private val setup: GameSetup) {
     private val rng = setup.rng
     private val skills = setup.skills
     private val young = setup.young
-    private val most = if (young) 6 else 10
+    private val youngest = setup.youngest
+    private val most = if (youngest) 4 else if (young) 6 else 10
     private val things = setup.deck(Countable.entries)
-    private val models = setup.deck(Model.entries)
+
+    /** Quatre pièces au plus en petite section. */
+    private val knownModels = Model.entries.filter { !youngest || it.pieces <= 4 }
+    private val models = setup.deck(knownModels)
     private val weights = setup.deck(WEIGHTS)
     private val animals = setup.deck(QUEUE_ANIMALS)
 
@@ -50,13 +54,7 @@ internal class NumberGames(private val setup: GameSetup) {
 
     fun compare(id: String): Exercise {
         val thing = things.next()
-        val gap = when (skills.difficulty(Skill.COMPARE)) {
-            Difficulty.EASY -> 3
-            Difficulty.NORMAL -> if (young) 2 else 1
-            Difficulty.HARD -> 1
-        }
-        val few = (1..most - gap).random(rng)
-        val many = (few + gap..minOf(most, few + gap + 2)).random(rng)
+        val (few, many) = if (youngest) farApart() else closeQuantities()
         val larger = rng.nextBoolean()
         val (right, wrong) = if (larger) many to few else few to many
         val word = if (larger) "plus" else "moins"
@@ -65,12 +63,32 @@ internal class NumberGames(private val setup: GameSetup) {
         ) { group(it, thing) }
     }
 
+    private fun closeQuantities(): Pair<Int, Int> {
+        val gap = when (skills.difficulty(Skill.COMPARE)) {
+            Difficulty.EASY -> 3
+            Difficulty.NORMAL -> if (young) 2 else 1
+            Difficulty.HARD -> 1
+        }
+        val few = (1..most - gap).random(rng)
+        return few to (few + gap..minOf(most, few + gap + 2)).random(rng)
+    }
+
+    /** Petite section : au moins deux fois plus d'un côté que de l'autre. Cela se voit sans compter, alors on dépasse quatre. */
+    private fun farApart(): Pair<Int, Int> {
+        val (few, times) = when (skills.difficulty(Skill.COMPARE)) {
+            Difficulty.EASY -> 1..2 to 4
+            Difficulty.NORMAL -> 1..2 to 3
+            Difficulty.HARD -> 2..4 to 2
+        }
+        return few.random(rng).let { it to it * times }
+    }
+
     /** Une collection et une boîte fermée : on connaît le tout, on cherche ce qui est caché. */
     fun decompose(id: String): Exercise {
         val thing = things.next()
         val total = when (skills.difficulty(Skill.DECOMPOSE)) {
-            Difficulty.EASY -> 2..3
-            Difficulty.NORMAL -> if (young) 3..5 else 4..7
+            Difficulty.EASY -> if (youngest) 2..2 else 2..3
+            Difficulty.NORMAL -> if (youngest) 2..3 else if (young) 3..5 else 4..7
             Difficulty.HARD -> most - 1..most
         }.random(rng)
         val hidden = (1..total - 1).random(rng)
@@ -101,15 +119,16 @@ internal class NumberGames(private val setup: GameSetup) {
     fun digit(id: String): Exercise {
         val right = amounts(Skill.DIGIT).random(rng)
         // Le 6 et le 9 se retournent l'un dans l'autre : pas ensemble.
-        val wrong = (1..most).filter { it != right && it + right != 15 }.shuffled(rng)
+        val wrong = (1..if (youngest) amounts(Skill.DIGIT).last else most).filter { it != right && it + right != 15 }.shuffled(rng)
         return setup.pick(id, Skill.DIGIT, "Où est écrit le nombre ${numberWord(right)} ?", "C'est le nombre ${numberWord(right)}.", right, wrong, card = Face::Digit)
     }
 
     fun traceDigit(id: String) = Exercise.DigitTrace(id, (1..minOf(most, 9)).random(rng))
 
-    /** La comptine jusqu'à douze en moyenne section ; ensuite jusqu'à trente, par morceaux, et à rebours. */
+    /** La comptine jusqu'à six en petite section, jusqu'à douze en moyenne section ; ensuite jusqu'à trente, par morceaux, et à rebours. */
     fun counting(id: String): Exercise {
-        val numbers = (if (young) listOf(1..6, 1..10, 1..12) else listOf(1..10, 11..20, 21..30, 10 downTo 1)).random(rng).toList()
+        val stretches = if (youngest) listOf(1..6) else if (young) listOf(1..6, 1..10, 1..12) else listOf(1..10, 11..20, 21..30, 10 downTo 1)
+        val numbers = stretches.random(rng).toList()
         return Exercise.Recite(id, Skill.COUNTING, numbers.map(::numberWord), numbers.map { it.toString() })
     }
 
@@ -202,18 +221,18 @@ internal class NumberGames(private val setup: GameSetup) {
 
     /** Petites quantités si l'enfant bute, les plus grandes de la classe s'il est à l'aise. */
     private fun amounts(skill: Skill): IntRange = when (skills.difficulty(skill)) {
-        Difficulty.EASY -> 1..if (young) 3 else 5
-        Difficulty.NORMAL -> if (young) 2..4 else 3..8
+        Difficulty.EASY -> 1..if (youngest) 2 else if (young) 3 else 5
+        Difficulty.NORMAL -> if (youngest) 1..3 else if (young) 2..4 else 3..8
         Difficulty.HARD -> most / 2..most
     }
 
-    /** Des constellations de dé en moyenne section, et tant que l'enfant de grande section bute ; des chiffres ensuite. */
+    /** Des constellations de dé jusqu'en moyenne section, et tant que l'enfant de grande section bute ; des chiffres ensuite. */
     private fun answers(skill: Skill): (Int) -> Face =
         if (young || (setup.level == SchoolLevel.GRANDE && skills.isEasy(skill))) { count -> Face.Group(count) } else Face::Digit
 
     private fun group(count: Int, thing: Countable) = Face.Group(count, thing, Spread.entries.random(rng), seed = rng.nextInt(1_000))
 
-    /** Quantités voisines ; en moyenne section au-delà de trois, et dans un jeu simplifié, l'écart est d'au moins deux pour se voir sans compter. */
+    /** Quantités voisines ; jusqu'en moyenne section au-delà de trois, et dans un jeu simplifié, l'écart est d'au moins deux pour se voir sans compter. */
     private fun nearby(right: Int, skill: Skill): List<Int> {
         val gap = if ((young && right > 3) || skills.isEasy(skill)) 2 else 1
         val far = (1..most).filter { it != right }.sortedBy { kotlin.math.abs(it - right) }
@@ -222,7 +241,10 @@ internal class NumberGames(private val setup: GameSetup) {
 
     // ---- Formes, motifs et tailles ----
 
-    /** Chaque carte a sa couleur et sa position : seule la forme compte. Simplifié, le jeu garde toutes les formes droites. */
+    /**
+     * Chaque carte a sa couleur et sa position : seule la forme compte. Simplifié, le jeu garde toutes les formes droites.
+     * En petite section, on cherche la même forme qu'un modèle, sans avoir à connaître son nom.
+     */
     fun shape(id: String): Exercise {
         val known = if (young) Form.entries - Form.RECTANGLE else Form.entries
         val right = known.random(rng)
@@ -230,7 +252,10 @@ internal class NumberGames(private val setup: GameSetup) {
         val wrong = known.filter { it != right && !(right == Form.RECTANGLE && it == Form.SQUARE) }.shuffled(rng)
         val paints = Hue.entries.shuffled(rng).iterator()
         val turns = if (skills.isEasy(Skill.SHAPE)) listOf(0) else listOf(0, 20, 45, 90, 160)
-        return setup.pick(id, Skill.SHAPE, "Où est le ${right.spoken} ?", right.explained, right, wrong) {
+        val question = if (youngest) "Regarde cette forme. Où est la même ?" else "Où est le ${right.spoken} ?"
+        val answer = if (youngest) "C'est la même forme : un ${right.spoken}." else right.explained
+        val stage = if (youngest) Face.Figure(right, paints.next()) else null
+        return setup.pick(id, Skill.SHAPE, question, answer, right, wrong, stage) {
             Face.Figure(it, paints.next(), turn = turns.random(rng), variant = rng.nextInt(3))
         }
     }
@@ -241,19 +266,19 @@ internal class NumberGames(private val setup: GameSetup) {
         val colors = Hue.entries.shuffled(rng).let { hues -> List(model.pieces) { hues[it % hues.size] } }
         val right = Face.Assembly(model, colors)
         val swapped = listOf(1, 2).map { shift -> Face.Assembly(model, colors.drop(shift) + colors.take(shift)) }.filter { it != right }.distinct()
-        val others = (Model.entries - model).shuffled(rng).map { other -> Face.Assembly(other, List(other.pieces) { colors[it % colors.size] }) }
+        val others = (knownModels - model).shuffled(rng).map { other -> Face.Assembly(other, List(other.pieces) { colors[it % colors.size] }) }
         val wrong = when (skills.difficulty(Skill.ASSEMBLY)) {
             Difficulty.EASY -> others
             Difficulty.NORMAL -> if (young) others else swapped.take(1) + others
-            Difficulty.HARD -> swapped + others
+            Difficulty.HARD -> if (youngest) others else swapped + others
         }
         return setup.pick(id, Skill.ASSEMBLY, "Où est le même assemblage ?", "C'est le même : les formes et les couleurs sont à la même place.", right, wrong, stage = right) { it }
     }
 
-    /** Moyenne section, ou jeu simplifié : deux perles qui alternent, à prolonger. Ensuite : un motif de trois, avec un trou à combler. */
+    /** Petite et moyenne section, ou jeu simplifié : deux perles qui alternent, à prolonger. Ensuite : un motif de trois, avec un trou à combler. */
     fun necklace(id: String): Exercise {
         val difficulty = skills.difficulty(Skill.PATTERN)
-        val alternating = difficulty == Difficulty.EASY || (young && difficulty == Difficulty.NORMAL)
+        val alternating = youngest || difficulty == Difficulty.EASY || (young && difficulty == Difficulty.NORMAL)
         val prolong = young || alternating
         val (a, b, c) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
         val motif = if (alternating) listOf(a, b) else listOf(listOf(a, a, b), listOf(a, b, b), listOf(a, b, c)).random(rng)
@@ -267,7 +292,8 @@ internal class NumberGames(private val setup: GameSetup) {
     }
 
     fun pencils(id: String): Exercise {
-        val lengths = if (setup.cards(Skill.LENGTH) == 2) listOf(1f, 0.5f) else listOf(1f, 0.74f, 0.5f)
+        // Petite section : deux longueurs très différentes, toujours.
+        val lengths = if (youngest || setup.cards(Skill.LENGTH) == 2) listOf(1f, 0.5f) else listOf(1f, 0.74f, 0.5f)
         val longest = rng.nextBoolean()
         val right = if (longest) lengths.first() else lengths.last()
         val paints = Hue.entries.shuffled(rng).iterator()

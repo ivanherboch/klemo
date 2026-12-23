@@ -138,6 +138,8 @@ private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolea
 /** Ce que l'enfant fait dans Klémo selon sa classe. */
 private val SchoolLevel.summary: String
     get() = when (this) {
+        SchoolLevel.PETITE -> "Des mots et de petites histoires, son prénom, les syllabes frappées dans les mains, des traits et des ronds, les quantités jusqu'à 3 puis 4, " +
+            "les formes, le jour et la nuit, et le monde. Deux images au choix, des séances plus courtes, et rien à lire."
         SchoolLevel.MOYENNE -> "Les lettres du prénom et les voyelles, les syllabes à l'oreille, les quantités et les chiffres jusqu'à 6, les formes, " +
             "le vocabulaire, le temps, l'espace et le monde. Rien à lire : à cet âge, c'est normal."
         SchoolLevel.GRANDE -> "La même chose, puis les rimes, les sons qui durent (l, m, r, s, f, ch, v…), les premières syllabes écrites, les nombres et les chiffres jusqu'à 10, " +
@@ -313,6 +315,7 @@ internal fun PlayTogetherCard(level: SchoolLevel) {
             color = LocalKlemo.current.text,
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (level == SchoolLevel.PETITE) Caption("Avant 3 ans, il demande de s'en passer tout à fait. En petite section, une séance de 5 minutes suffit largement.", color = LocalKlemo.current.text)
         Caption("À éviter à tout âge : le matin avant l'école, pendant les repas, dans la chambre et avant de dormir.")
         if (level.isNursery) {
             SectionTitle("Le reste du programme se vit sans écran")

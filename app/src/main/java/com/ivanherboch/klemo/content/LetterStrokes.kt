@@ -7,9 +7,18 @@ import kotlin.math.sin
 /** Point normalisé (0..1) d'un tracé de lettre. */
 data class StrokePoint(val x: Float, val y: Float)
 
+/** Les tracés de petite section, sur une page blanche : ni lettre ni ligne d'écriture. [sign] : leur place dans [LetterStrokes]. */
+enum class Line(val sign: String, val spoken: String, val like: String) {
+    DOTS(".", "des points", "comme la neige"),
+    UPRIGHT("|", "des traits debout", "comme la pluie"),
+    FLAT("-", "des traits couchés", "comme une route"),
+    CIRCLE("○", "un rond", "comme le soleil"),
+    LOOPS("∞", "des boucles", "comme la laine du mouton"),
+}
+
 /**
  * Trajectoires normalisées (0..1) des lettres capitales : les 26 lettres, les lettres accentuées (`é, è, ê, ç`),
- * les graphèmes à 2 lettres (`ou, ch, on, gn`), et les chiffres de 1 à 9.
+ * les graphèmes à 2 lettres (`ou, ch, on, gn`), les chiffres de 1 à 9, et les tracés de petite section ([Line]).
  *
  * À l'école, on trace d'abord les capitales, puis la cursive avec l'enseignant ; le script se lit, il ne s'écrit pas.
  * L'ardoise reste donc en capitales, quelle que soit l'écriture choisie pour lire.
@@ -17,6 +26,8 @@ data class StrokePoint(val x: Float, val y: Float)
  * Pur Kotlin, zéro dépendance Android.
  */
 object LetterStrokes {
+    private const val LOOP_STEPS = 28
+
     private fun arc(
         cx: Float,
         cy: Float,
@@ -198,7 +209,21 @@ object LetterStrokes {
             arc(cx = 0.53f, cy = 0.47f, rx = 0.24f, ry = 0.29f, startDeg = -45f, endDeg = -315f, steps = 18),
             arc(cx = 0.53f, cy = 0.84f, rx = 0.08f, ry = 0.08f, startDeg = -110f, endDeg = 135f, steps = 8),
         ),
-    ) + digitStrokes()
+    ) + digitStrokes() + lineStrokes()
+
+    /** De haut en bas, de gauche à droite, et des ronds qui tournent comme ceux des lettres. */
+    private fun lineStrokes(): Map<Char, List<List<StrokePoint>>> = mapOf(
+        '.' to listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.50f to 0.50f, 0.28f to 0.72f, 0.72f to 0.72f).map { (x, y) -> line(x, y, x, y + 0.005f, steps = 1) },
+        '|' to listOf(0.26f, 0.50f, 0.74f).map { line(it, 0.18f, it, 0.80f, steps = 12) },
+        '-' to listOf(0.26f, 0.50f, 0.74f).map { line(0.18f, it, 0.82f, it, steps = 12) },
+        '○' to listOf(arc(cx = 0.50f, cy = 0.50f, rx = 0.31f, ry = 0.31f, startDeg = -90f, endDeg = -450f, steps = 36)),
+        '∞' to listOf(
+            (0..LOOP_STEPS * 2).map { i ->
+                val turns = i.toFloat() / LOOP_STEPS
+                StrokePoint(x = 0.24f + 0.26f * turns + 0.17f * sin(2 * PI * turns).toFloat(), y = 0.50f + 0.24f * cos(2 * PI * turns).toFloat())
+            },
+        ),
+    )
 
     /** Les chiffres tels qu'on les écrit à l'école en France : un « 1 » avec son trait, un « 7 » avec sa barre. */
     private fun digitStrokes(): Map<Char, List<List<StrokePoint>>> = mapOf(

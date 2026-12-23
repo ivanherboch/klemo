@@ -63,11 +63,17 @@ class SavoirFaireTest {
         StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(seed), level = level, firstName = firstName, skills = allSkillsAt(difficulty), programme = setOf(skill))
 
     private fun picks(skill: Skill, level: SchoolLevel): List<Exercise.PickCard> =
-        Difficulty.entries.flatMap { difficulty -> (0 until 25).flatMap { only(skill, level, it, difficulty) } }.filterIsInstance<Exercise.PickCard>()
+        if (skill !in level.skills) emptyList() else Difficulty.entries.flatMap { difficulty -> (0 until 25).flatMap { only(skill, level, it, difficulty) } }.filterIsInstance<Exercise.PickCard>()
 
     private fun <T> Exercise.PickCard.right(): T = cards[right].let { @Suppress("UNCHECKED_CAST") (it as T) }
 
     private val levels = SchoolLevel.entries
+
+    private fun mostIn(level: SchoolLevel) = when (level) {
+        SchoolLevel.PETITE -> 4
+        SchoolLevel.MOYENNE -> 6
+        else -> 10
+    }
 
     // ---- Exhaustivité ----
 
@@ -104,17 +110,28 @@ class SavoirFaireTest {
         else -> face
     }
 
-    /** Les attendus de l'école : ce qui commence en moyenne section, puis ce qui attend la grande section et le CP. */
+    /** Les attendus de l'école : ce qui commence en petite et en moyenne section, puis ce qui attend la grande section et le CP. */
     @Test
     fun eachClassHasItsOwnSkills() {
         val grande = setOf(
             Skill.CHANGE_SYLLABLES, Skill.RHYME, Skill.HEAR_SOUND, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.CALCULATE, Skill.MONTHS, Skill.LEFT_RIGHT, Skill.PATH, Skill.LANDSCAPE,
         )
         val cp = setOf(Skill.WORD, Skill.WRITE_WORD)
-        assertEquals(Skill.entries.toSet() - grande - cp, SchoolLevel.MOYENNE.skills.toSet())
-        assertEquals(Skill.entries.toSet() - cp, SchoolLevel.GRANDE.skills.toSet())
-        assertEquals(Skill.entries, SchoolLevel.CP.skills)
-        for (level in levels) for (domain in Domain.entries) assertTrue("$level : $domain", level.skills.count { it.domain == domain } >= 4)
+        val moyenne = setOf(
+            Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE, Skill.FIRST_SOUND, Skill.LETTER_TWINS, Skill.TRACE_LETTER, Skill.TRACE_DIGIT, Skill.SHARE,
+            Skill.NUMBER_LINE, Skill.RANK, Skill.MOVE, Skill.SORT_SIZE, Skill.WEIGHT, Skill.WEEK, Skill.SENSES, Skill.SAFETY,
+        )
+        // Remplacés ensuite par « Compter les syllabes » et « Tracer les lettres ».
+        val petiteOnly = setOf(Skill.BEAT_SYLLABLES, Skill.TRACE_LINES)
+        assertEquals(Skill.entries.toSet() - moyenne - grande - cp, SchoolLevel.PETITE.skills.toSet())
+        assertEquals(Skill.entries.toSet() - petiteOnly - grande - cp, SchoolLevel.MOYENNE.skills.toSet())
+        assertEquals(Skill.entries.toSet() - petiteOnly - cp, SchoolLevel.GRANDE.skills.toSet())
+        assertEquals(Skill.entries - petiteOnly, SchoolLevel.CP.skills)
+        // Petite section : à l'oreille, « frapper les syllabes d'un mot dans ses mains », et rien d'autre.
+        for (level in levels) for (domain in Domain.entries) {
+            val least = if (level == SchoolLevel.PETITE) (if (domain == Domain.SOUNDS) 1 else 3) else 4
+            assertTrue("$level : $domain", level.skills.count { it.domain == domain } >= least)
+        }
     }
 
     /** Un programme déjà choisi n'ouvre jamais une leçon d'une classe suivante. */
@@ -131,8 +148,8 @@ class SavoirFaireTest {
     /** Avec le seul bouton vert, chaque savoir-faire de la classe finit par arriver, un par séance et toujours expliqué d'abord. */
     @Test
     fun theGreenButtonReachesEverySkillOneAtATime() {
-        for (level in levels) {
-            val rng = Random(7)
+        for (level in levels) for (seed in 0 until 12) {
+            val rng = Random(seed)
             val met = mutableMapOf<Skill, SkillState>()
             var sessions = 0
             while (!met.keys.containsAll(level.skills) && sessions < 150) {
@@ -172,7 +189,7 @@ class SavoirFaireTest {
     @Test
     fun hiddenThingsAndEqualSharesAreRight() {
         for (level in levels) {
-            val most = if (level == SchoolLevel.MOYENNE) 6 else 10
+            val most = mostIn(level)
             for (ex in picks(Skill.DECOMPOSE, level)) {
                 val box = ex.stage as Face.HiddenBox
                 val hidden = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
@@ -209,7 +226,7 @@ class SavoirFaireTest {
             for (ex in picks(Skill.DIGIT, level)) {
                 val values = ex.cards.map { (it as Face.Digit).value }
                 assertFalse("6 et 9 se confondent : $ex", values[ex.right] in listOf(6, 9) && values.containsAll(listOf(6, 9)))
-                assertTrue(values.max() <= if (level == SchoolLevel.MOYENNE) 6 else 10)
+                assertTrue(values.max() <= mostIn(level))
             }
         }
     }
@@ -286,7 +303,7 @@ class SavoirFaireTest {
 
     @Test
     fun theFirstNameIsFoundAmongOthers() {
-        for (name in listOf("Lina", "Zoé", "Marie-Lou", "Al", "")) for (ex in (0 until 30).flatMap { only(Skill.FIRST_NAME, SchoolLevel.MOYENNE, it, firstName = name) }.filterIsInstance<Exercise.PickCard>()) {
+        for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE)) for (name in listOf("Lina", "Zoé", "Marie-Lou", "Al", "")) for (ex in (0 until 30).flatMap { only(Skill.FIRST_NAME, level, it, firstName = name) }.filterIsInstance<Exercise.PickCard>()) {
             val shown = name.ifEmpty { "Léo" }
             assertTrue("$ex", shown in ex.question && shown in ex.answer)
             when (val stage = ex.stage) {

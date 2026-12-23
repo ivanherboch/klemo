@@ -7,13 +7,13 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 
 ## 1. Le projet en bref
 
-- **Application Android francophone pour les 4 à 7 ans**, hors-ligne et avec voix : lettres et sons → syllabes → mots, jeux d'oreille,
+- **Application Android francophone pour les 3 à 7 ans**, hors-ligne et avec voix : lettres et sons → syllabes → mots, jeux d'oreille,
   nombres et formes, découverte du monde, selon la classe de l'enfant.
 - **Nom** : écrit **« Klémo »** avec son accent partout où une personne le lit ; `klemo` sans accent
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.18.0` (`versionCode = 24`), publiée en release GitHub `v0.18.0`.
+- **Version actuelle du code** : `0.19.0` (`versionCode = 25`), publiée en release GitHub `v0.19.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -63,27 +63,32 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     base Room v2, listes « acquis / en cours / à reprendre » dans l'Espace parents ; **les réponses attendent que Léo ait fini de parler**.
 25. **[LIVRÉ v0.18.0]** **Tout le programme de maternelle qui se prête à un écran** : 57 savoir-faire en 7 domaines, chacun avec sa petite leçon (`Looks.kt`) et ses jeux ;
     **programme personnalisé** par enfant dans l'Espace parents (`ProgrammeCard.kt`) ; tableau savoir-faire ↔ page du programme dans l'audit.
+26. **[LIVRÉ v0.19.0]** **La petite section** (objectifs « à aborder avant 4 ans ») : `SchoolLevel.PETITE`, 31 savoir-faire, deux gestes qui lui sont réservés (frapper les syllabes,
+    tracer des traits et des ronds) ; `PetiteSectionTest` vérifie ses limites.
 
 ---
 
-## 3. Architecture actuelle (`v0.18.0`)
+## 3. Architecture actuelle (`v0.19.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
 - **Nommer n'est pas lire** : le nom d'une consonne (`SpeechSequence.sayName`) ne sert qu'à la présenter ou à la tracer. Jamais avant une syllabe, ni après « commence par ».
 - Une voyelle se dit seule (`saySound`) ; une consonne s'entend dans une syllabe, ou dans un mot-repère (« commence comme lapin »).
 - Dans un jeu d'écoute, une image est nommée sans article, à cause de la liaison (« un avion »).
-- **La classe décide du contenu** (`SchoolLevel.modes`, `maxStep`) : aucun mot à lire en maternelle, aucune syllabe écrite en moyenne section. La classe est rangée dans les
+- **La classe décide du contenu** (`SchoolLevel.modes`, `maxStep`) : aucun mot à lire en maternelle, aucune syllabe écrite avant la grande section. La classe est rangée dans les
   réglages (`school_levels`) ; `KlemoSettings.openStepOf` limite l'étape ouverte sans toucher à la progression enregistrée.
 - **Jeux d'oreille** (`OralWords`) : rien d'écrit, le mot sans article, jamais de mot qui finit par un « e » muet (son nombre de syllabes dépend de l'accent), images connues.
+- **Petite section** (`GameSetup.youngest`, `PetiteSectionTest`) : deux cartes, trois seulement en `HARD` ; quantités jusqu'à 3, voire 4 ; deux collections à comparer vont au moins du
+  simple au double ; jour et nuit sans saisons ; frapper les syllabes sans les compter ; trois premières lettres du prénom ; séances plus courtes. Elle n'est jamais attribuée d'office :
+  une famille qui n'a rien choisi reste en moyenne section (`suggestedFor`).
 - **Nombres** (`NumberGames`) : jusqu'à 6 et en points de dé en moyenne section, jusqu'à 10 et en chiffres ensuite. Léo compte « une pomme, deux pommes », jamais
   « un, deux, trois » en montrant chaque objet. La photo d'une chose à compter n'en montre qu'une (ni citron, ni kiwi, ni olive : ils sont plusieurs sur la photo).
-- **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.later` réserve une question à la grande section.
+- **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.from` et `ShortStory.from` donnent la première classe d'une question.
 - **La difficulté suit l'enfant** (`Skill.kt`, `AdaptationTest`) : trois niveaux par savoir-faire. `NORMAL` est ce que la classe propose ; `EASY` et `HARD` restent dans son
   programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
   du premier coup de suite. Ce qui est `EASY` depuis un autre jour revient une fois par séance (`SkillBook.pick`, `revisit`). Un nouveau jeu déclare son `Exercise.skill`.
 - Les `id` de `Skill` et l'ordre de `Difficulty` sont enregistrés chez les familles : ne jamais les changer. Rien de cela ne se montre à l'enfant.
-- **Un savoir-faire = une entrée de `Skill`** (domaine, première classe, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans le tableau
+- **Un savoir-faire = une entrée de `Skill`** (domaine, première classe `from`, dernière classe `until` pour un geste que la suite remplace, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans le tableau
   de l'audit avec la page du programme. `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
   `SavoirFaireScreenshotsTest` dessine chacun sur petit téléphone, téléphone couché et tablette.
 - **Séance guidée** (`StepGenerator`) : une seule nouveauté par séance, sa leçon puis son jeu ; ensuite, un savoir-faire à reprendre au plus revient avec sa leçon.
@@ -214,7 +219,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 351 tests et 458 captures Roborazzi
+./gradlew --no-daemon :app:testDebugUnitTest   # 378 tests et 526 captures Roborazzi
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
@@ -226,6 +231,7 @@ Commandes :
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
+   - **Petite section v0.19.0** : à essayer avec un enfant de 3 ans, à deux. Le tambour et les traits sont-ils compris sans aide, deux images suffisent-elles, 5 minutes est-ce trop long ?
    - **Nouveaux jeux v0.18.0** : lesquels sont compris sans aide, lesquels lassent ; gauche et droite, chemins fléchés, objets cachés et syllabe enlevée sont les plus difficiles.
      Une leçon regardée avant le jeu aide-t-elle, ou l'enfant veut-il la passer ?
    - **Programme personnalisé v0.18.0** : retrouvez-vous facilement les leçons voulues, la séance vous paraît-elle assez variée avec deux ou trois leçons ?
@@ -236,6 +242,7 @@ Commandes :
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
+   - **v0.19.0** : « Trace un rond, comme le soleil ! », « Où est la main ? », les quatre histoires du quotidien.
    - **v0.18.0** : syllabes dites seules (« commence pareil », syllabe enlevée), rimes, jours, mois et nombres récités, petites histoires.
    - **v0.16.0** : prénom épelé, « une pomme, deux pommes », questions sur le monde (liaisons, intonation).
    - **v0.15.0** : `stylo`, `montagne`, `taxi`, les syllabes du tambour et du robot (surtout « pa, pi, yon »).

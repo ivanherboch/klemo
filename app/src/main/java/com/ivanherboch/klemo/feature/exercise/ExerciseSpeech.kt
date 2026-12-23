@@ -119,6 +119,7 @@ internal suspend fun SpeechSequence.sayPrompt(
         }
         is Exercise.Recite -> say("${reciting(ex)} Touche le train !")
         is Exercise.DigitTrace -> say("Trace le chiffre ${numberWord(ex.digit)} !")
+        is Exercise.LineTrace -> say("Trace ${ex.line.spoken}, ${ex.line.like} !")
         is Exercise.GiveObjects -> {
             say("Donne-moi ${ex.thing.amount(ex.count)} !")
             if (!reminder) say("Touche les ${ex.thing.many}.")
@@ -191,7 +192,7 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         }
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
-        is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
+        is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
         is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
         -> Unit
     }
@@ -231,6 +232,7 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
         is Exercise.DigitTrace -> say("C'est le chiffre ${numberWord(ex.digit)}.")
+        is Exercise.LineTrace -> say("Tu as tracé ${ex.line.spoken}.")
         else -> Unit
     }
 }
@@ -255,6 +257,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.SyllableDrum, is Exercise.SyllableCount, is Exercise.RobotWord -> ex.targetWordId?.let { sayOralSyllables(it) }
         is Exercise.PickCard -> say(ex.question)
         is Exercise.DigitTrace -> say(numberWord(ex.digit))
+        is Exercise.LineTrace -> say(ex.line.spoken)
         is Exercise.Look, is Exercise.Recite -> Unit
         is Exercise.GiveObjects -> say(ex.thing.amount(ex.count))
     }

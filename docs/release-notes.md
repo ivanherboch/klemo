@@ -1,3 +1,23 @@
+## Klémo 0.19.0 — La petite section
+
+Klémo accueille les enfants dès 3 ans. La nouvelle classe suit les objectifs « à aborder avant 4 ans » du programme officiel de l'école maternelle.
+
+- **Une classe de plus** : Espace parents → « Sa classe » → « Petite section ». Elle est aussi proposée à la création d'un profil.
+- **31 savoir-faire**, pris dans le programme, avec ses limites
+  - **Parler et comprendre** : des mots, des familles de mots, les émotions, de très courtes histoires de tous les jours (le bain, le coucher).
+  - **Lettres** : retrouver son prénom et ses premières lettres. Rien à lire.
+  - **Nombres** : jusqu'à 3, puis 4 quand l'enfant est à l'aise ; réciter jusqu'à 6.
+  - **Formes** : retrouver la même forme, continuer un collier de deux couleurs, voir le plus long.
+  - **Temps, espace et monde** : le jour et la nuit, sur et sous, les animaux, le corps, les couleurs.
+- **Deux gestes nouveaux**, réservés à cette classe
+  - Frapper les syllabes d'un mot sur le tambour, sans avoir à les compter.
+  - Tracer des points, des traits, des ronds et des boucles, avant les lettres.
+- **Plus simple et plus court** : deux images au choix, trois seulement quand tout est facile, et moins de jeux par séance.
+- **Rien ne change pour les autres classes**, sauf quelques questions, quatre petites histoires et une suite d'images (le bain) en plus. Au CP, le bouton vert fait aussi découvrir tous les jeux en moins de séances.
+- **Vos données** : profils, classe choisie, progrès et clés gagnées sont conservés.
+- **Les écrans à cet âge** : le ministère les proscrit avant 3 ans et les déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. Une séance de 5 minutes, à deux, suffit largement.
+- **Vérifications** : **378 tests sur 378 réussis**. Pas encore essayé sur un appareil réel ; les nouvelles phrases de Léo n'ont pas été écoutées.
+
 ## Klémo 0.18.0 — Tout le programme de maternelle, et le vôtre
 
 Klémo passe de 19 à **57 savoir-faire**, chacun avec sa leçon et ses jeux. Et vous pouvez choisir ceux que travaille le bouton vert.

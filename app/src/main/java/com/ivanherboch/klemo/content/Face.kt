@@ -155,12 +155,13 @@ enum class Moment(val asked: String, val explained: String) {
 /** Assemblages de formes, de trois à cinq pièces comme en maternelle. */
 enum class Model(val pieces: Int) { HOUSE(3), BOAT(3), FIR(3), ROCKET(4), ROBOT(5) }
 
-/** Petites histoires en trois images : [steps] les nomme dans l'ordre. */
-enum class Tale(val opening: String, val steps: List<String>, val told: String) {
+/** Petites histoires en trois images : [steps] les nomme dans l'ordre. [daily] : ce que vit l'enfant, dès la petite section. */
+enum class Tale(val opening: String, val steps: List<String>, val told: String, val daily: Boolean = false) {
+    BATH("C'est l'heure du bain.", listOf("la baignoire vide", "l'eau qui coule", "le bain plein de mousse"), "D'abord la baignoire est vide, ensuite l'eau coule, et enfin le bain est prêt.", daily = true),
     FLOWER("Une fleur pousse.", listOf("la graine", "la tige", "la fleur"), "D'abord la graine, ensuite la tige, et enfin la fleur."),
-    APPLE("On mange une pomme.", listOf("la pomme entière", "la pomme croquée", "le trognon"), "D'abord la pomme entière, ensuite la pomme croquée, et enfin le trognon."),
+    APPLE("On mange une pomme.", listOf("la pomme entière", "la pomme croquée", "le trognon"), "D'abord la pomme entière, ensuite la pomme croquée, et enfin le trognon.", daily = true),
     CANDLE("Une bougie brûle.", listOf("la grande bougie", "la bougie moyenne", "la petite bougie"), "D'abord la grande bougie. Elle fond, et à la fin elle est toute petite."),
-    SNOWMAN("On fait un bonhomme de neige.", listOf("une boule", "deux boules", "le bonhomme fini"), "D'abord une boule, ensuite deux boules, et enfin le bonhomme fini."),
+    SNOWMAN("On fait un bonhomme de neige.", listOf("une boule", "deux boules", "le bonhomme fini"), "D'abord une boule, ensuite deux boules, et enfin le bonhomme fini.", daily = true),
 }
 
 data class Cell(val x: Int, val y: Int) {

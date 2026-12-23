@@ -14,27 +14,37 @@ enum class Domain(val label: String) {
 /**
  * Un savoir-faire du programme, avec sa petite leçon et ses jeux. Les attendus de chaque classe sont dans `docs/audit-pedagogique.md`.
  * [id] : enregistré, ne jamais le changer. [label] : pour les parents. [from] : première classe où il se travaille.
+ * [until] : dernière classe, pour un geste de petite section qui laisse ensuite la place au jeu qui le prolonge.
  * [isGesture] : on trace, on récite ou on donne sans pouvoir se tromper ; Klémo ne dit donc jamais qu'il est acquis.
  */
-enum class Skill(val id: String, val label: String, val domain: Domain, val from: SchoolLevel = SchoolLevel.MOYENNE, val isGesture: Boolean = false) {
+enum class Skill(
+    val id: String,
+    val label: String,
+    val domain: Domain,
+    val from: SchoolLevel = SchoolLevel.PETITE,
+    val until: SchoolLevel = SchoolLevel.CP,
+    val isGesture: Boolean = false,
+) {
     VOCABULARY("vocabulary", "Associer un mot à son image", Domain.SPEECH),
     CATEGORY("category", "Ranger les mots par famille", Domain.SPEECH),
     CLOSE_WORDS("close_words", "Distinguer deux mots proches", Domain.SPEECH),
     EMOTIONS("emotions", "Reconnaître les émotions", Domain.SPEECH),
     STORY("story", "Comprendre une petite histoire", Domain.SPEECH),
 
-    COUNT_SYLLABLES("count_syllables", "Compter les syllabes", Domain.SOUNDS),
-    JOIN_SYLLABLES("join_syllables", "Réunir des syllabes", Domain.SOUNDS),
-    FIRST_SYLLABLE("first_syllable", "Entendre la même première syllabe", Domain.SOUNDS),
+    BEAT_SYLLABLES("beat_syllables", "Frapper les syllabes d'un mot", Domain.SOUNDS, until = SchoolLevel.PETITE, isGesture = true),
+    COUNT_SYLLABLES("count_syllables", "Compter les syllabes", Domain.SOUNDS, SchoolLevel.MOYENNE),
+    JOIN_SYLLABLES("join_syllables", "Réunir des syllabes", Domain.SOUNDS, SchoolLevel.MOYENNE),
+    FIRST_SYLLABLE("first_syllable", "Entendre la même première syllabe", Domain.SOUNDS, SchoolLevel.MOYENNE),
     CHANGE_SYLLABLES("change_syllables", "Enlever ou changer une syllabe", Domain.SOUNDS, SchoolLevel.GRANDE),
     RHYME("rhyme", "Trouver une rime", Domain.SOUNDS, SchoolLevel.GRANDE),
-    FIRST_SOUND("first_sound", "Entendre le début d'un mot", Domain.SOUNDS),
+    FIRST_SOUND("first_sound", "Entendre le début d'un mot", Domain.SOUNDS, SchoolLevel.MOYENNE),
     HEAR_SOUND("hear_sound", "Entendre un son dans un mot", Domain.SOUNDS, SchoolLevel.GRANDE),
 
     FIRST_NAME("first_name", "Reconnaître son prénom", Domain.READING),
     LETTER("letter", "Reconnaître une lettre", Domain.READING),
-    LETTER_TWINS("letter_twins", "Relier une lettre dans plusieurs écritures", Domain.READING),
-    TRACE_LETTER("trace_letter", "Tracer les lettres", Domain.READING, isGesture = true),
+    LETTER_TWINS("letter_twins", "Relier une lettre dans plusieurs écritures", Domain.READING, SchoolLevel.MOYENNE),
+    TRACE_LINES("trace_lines", "Tracer des traits, des ronds et des boucles", Domain.READING, until = SchoolLevel.PETITE, isGesture = true),
+    TRACE_LETTER("trace_letter", "Tracer les lettres", Domain.READING, SchoolLevel.MOYENNE, isGesture = true),
     SYLLABLE("syllable", "Reconnaître une syllabe écrite", Domain.READING, SchoolLevel.GRANDE),
     WRITE_SYLLABLE("write_syllable", "Écrire une syllabe", Domain.READING, SchoolLevel.GRANDE),
     WORD("word", "Reconnaître un mot écrit", Domain.READING, SchoolLevel.CP),
@@ -45,26 +55,26 @@ enum class Skill(val id: String, val label: String, val domain: Domain, val from
     SAME_QUANTITY("same_quantity", "Trouver autant d'objets", Domain.NUMBERS),
     COMPARE("compare", "Comparer deux quantités", Domain.NUMBERS),
     DIGIT("digit", "Lire les chiffres", Domain.NUMBERS),
-    TRACE_DIGIT("trace_digit", "Tracer les chiffres", Domain.NUMBERS, isGesture = true),
+    TRACE_DIGIT("trace_digit", "Tracer les chiffres", Domain.NUMBERS, SchoolLevel.MOYENNE, isGesture = true),
     COUNTING("counting", "Réciter les nombres", Domain.NUMBERS, isGesture = true),
     ONE_MORE("one_more", "Un de plus, un de moins", Domain.NUMBERS),
     DECOMPOSE("decompose", "Trouver ce qui est caché", Domain.NUMBERS),
     CALCULATE("calculate", "Ajouter et enlever", Domain.NUMBERS, SchoolLevel.GRANDE),
-    SHARE("share", "Partager en parts égales", Domain.NUMBERS),
-    NUMBER_LINE("number_line", "Suivre la suite des nombres", Domain.NUMBERS),
-    RANK("rank", "Premier, deuxième, troisième", Domain.NUMBERS),
-    MOVE("move", "Avancer et reculer sur une piste", Domain.NUMBERS),
+    SHARE("share", "Partager en parts égales", Domain.NUMBERS, SchoolLevel.MOYENNE),
+    NUMBER_LINE("number_line", "Suivre la suite des nombres", Domain.NUMBERS, SchoolLevel.MOYENNE),
+    RANK("rank", "Premier, deuxième, troisième", Domain.NUMBERS, SchoolLevel.MOYENNE),
+    MOVE("move", "Avancer et reculer sur une piste", Domain.NUMBERS, SchoolLevel.MOYENNE),
 
     SHAPE("shape", "Reconnaître une forme", Domain.SHAPES),
     ASSEMBLY("assembly", "Retrouver un assemblage de formes", Domain.SHAPES),
     PATTERN("pattern", "Continuer un collier", Domain.SHAPES),
     LENGTH("length", "Comparer des longueurs", Domain.SHAPES),
-    SORT_SIZE("sort_size", "Ranger du plus court au plus long", Domain.SHAPES),
-    WEIGHT("weight", "Comparer lourd et léger", Domain.SHAPES),
+    SORT_SIZE("sort_size", "Ranger du plus court au plus long", Domain.SHAPES, SchoolLevel.MOYENNE),
+    WEIGHT("weight", "Comparer lourd et léger", Domain.SHAPES, SchoolLevel.MOYENNE),
 
     TIME("time", "Le jour, la nuit et les saisons", Domain.SPACE_TIME),
     SEQUENCE("sequence", "Remettre une histoire dans l'ordre", Domain.SPACE_TIME),
-    WEEK("week", "Réciter les jours de la semaine", Domain.SPACE_TIME, isGesture = true),
+    WEEK("week", "Réciter les jours de la semaine", Domain.SPACE_TIME, SchoolLevel.MOYENNE, isGesture = true),
     MONTHS("months", "Réciter les mois de l'année", Domain.SPACE_TIME, SchoolLevel.GRANDE, isGesture = true),
     PLACE("place", "Se repérer : sur, sous, à côté", Domain.SPACE_TIME),
     LEFT_RIGHT("left_right", "La gauche et la droite", Domain.SPACE_TIME, SchoolLevel.GRANDE),
@@ -74,11 +84,11 @@ enum class Skill(val id: String, val label: String, val domain: Domain, val from
     ANIMALS("animals", "Connaître les animaux", Domain.WORLD),
     PLANTS("plants", "Connaître les plantes", Domain.WORLD),
     BODY("body", "Connaître le corps et la famille", Domain.WORLD),
-    SENSES("senses", "Les cinq sens", Domain.WORLD),
+    SENSES("senses", "Les cinq sens", Domain.WORLD, SchoolLevel.MOYENNE),
     HEALTH("health", "Prendre soin de soi", Domain.WORLD),
     THINGS("things", "Savoir à quoi servent les objets", Domain.WORLD),
     MATTER("matter", "Connaître les matières", Domain.WORLD),
-    SAFETY("safety", "Éviter les dangers", Domain.WORLD),
+    SAFETY("safety", "Éviter les dangers", Domain.WORLD, SchoolLevel.MOYENNE),
     COLORS("colors", "Connaître les couleurs", Domain.WORLD),
     ;
 
@@ -90,7 +100,7 @@ enum class Skill(val id: String, val label: String, val domain: Domain, val from
 }
 
 /** Tout ce qui se travaille dans une classe : ce que l'on y découvre, et ce que l'on y consolide des classes d'avant. */
-val SchoolLevel.skills: List<Skill> get() = Skill.entries.filter { it.from <= this }
+val SchoolLevel.skills: List<Skill> get() = Skill.entries.filter { this in it.from..it.until }
 
 /**
  * Difficulté d'un jeu. [NORMAL] est ce que la classe de l'enfant propose ; les deux autres restent dans son programme :
