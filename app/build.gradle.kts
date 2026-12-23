@@ -72,7 +72,14 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         val roborazziRecord = providers.gradleProperty("roborazzi.test.record").orElse("true").get()
-        unitTests.all { it.systemProperty("roborazzi.test.record", roborazziRecord) }
+        val robolectricRepoUrl =
+            providers.gradleProperty("robolectric.dependency.repo.url")
+                .orElse("https://maven-central.storage-download.googleapis.com/maven2")
+                .get()
+        unitTests.all {
+            it.systemProperty("roborazzi.test.record", roborazziRecord)
+            it.systemProperty("robolectric.dependency.repo.url", robolectricRepoUrl)
+        }
     }
 }
 
