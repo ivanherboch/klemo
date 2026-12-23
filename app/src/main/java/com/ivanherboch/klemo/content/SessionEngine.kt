@@ -22,6 +22,8 @@ data class AttemptResult(
 data class ExerciseSessionState(
     val mode: SessionMode,
     val queue: List<Exercise>,
+    /** Leçon apprise juste avant, que cette séance fait pratiquer ; nulle pour les autres séances. */
+    val lesson: Lesson? = null,
     val index: Int = 0,
     val totalPlanned: Int = queue.size,
     val completedOriginalIds: Set<String> = emptySet(),
@@ -52,13 +54,14 @@ data class ExerciseSessionState(
  * Moteur de séance pure Kotlin appliquant l'étayage bienveillant en 3 essais :
  * - 1re erreur : réécouter et réessayer ;
  * - 2e erreur : moins de choix (réduit à 2 choix pour un QCM, ou retire un distracteur en construction) ;
+ *   s'il n'y a rien à retirer (2 choix dès le départ), la réponse est montrée tout de suite ;
  * - 3e erreur : montrer la réponse + replanifier l'exercice plus tard dans la séance (sans jamais punir).
  */
 object SessionEngine {
     private const val RETRY_SUFFIX = "_retry"
 
-    fun start(mode: SessionMode, exercises: List<Exercise>): ExerciseSessionState =
-        ExerciseSessionState(mode = mode, queue = exercises)
+    fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null): ExerciseSessionState =
+        ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson)
 
     /** Tuiles attendues pour les exercices de construction. */
     fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
@@ -147,6 +150,7 @@ object SessionEngine {
         is Exercise.LetterPictureMatch -> ex.correctWordId to ex.choiceWordIds
         is Exercise.SyllableListenChoose -> ex.target.id to ex.choices.map { it.id }
         is Exercise.WordMatchPicture -> ex.wordId to ex.choiceWordIds
+        is Exercise.WordListenChoose -> ex.wordId to ex.choiceWordIds
         is Exercise.WordOddOneOut -> ex.oddWordId to ex.choiceWordIds
         else -> null
     }
@@ -185,12 +189,13 @@ object SessionEngine {
         toEliminate: () -> List<String>,
     ): AttemptResult {
         val attempts = state.attemptsOnCurrent + 1
-        return when (attempts) {
-            1 -> AttemptResult(retry.copy(attemptsOnCurrent = attempts, feedback = FeedbackKind.TRY_AGAIN))
-            2 -> AttemptResult(
+        val traps = if (attempts == 2) toEliminate() else emptyList()
+        return when {
+            attempts == 1 -> AttemptResult(retry.copy(attemptsOnCurrent = attempts, feedback = FeedbackKind.TRY_AGAIN))
+            traps.isNotEmpty() -> AttemptResult(
                 retry.copy(
                     attemptsOnCurrent = attempts,
-                    eliminatedIds = state.eliminatedIds + toEliminate(),
+                    eliminatedIds = state.eliminatedIds + traps,
                     feedback = FeedbackKind.FEWER_CHOICES,
                 ),
             )

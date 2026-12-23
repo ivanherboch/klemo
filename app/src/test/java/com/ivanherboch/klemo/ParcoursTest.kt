@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
 import org.junit.Rule
 import org.junit.Test
@@ -51,7 +52,7 @@ class ParcoursTest {
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
 
-        // L'enfant : abécédaire, imagier, séance.
+        // L'enfant : abécédaire, leçons, imagier, séance.
         tap(described("Les lettres et l'abécédaire"))
         tap(described("Lettre suivante"))
         await(described("Lettre b, une banane"))
@@ -61,7 +62,10 @@ class ParcoursTest {
         tap(described("Tracer la lettre m"))
         tap(described("Retour à la lettre"))
         tap(described("Retour au grand menu"))
+        apprendreDesSyllabes()
+        apprendreDesMots()
         tap(described("L'imagier"))
+        for (theme in ThemeId.entries) await(hasText(theme.label))
         tap(described("Le jardin des animaux"))
         tap(described("Retour"))
         tap(described("Retour au grand menu"))
@@ -84,6 +88,37 @@ class ParcoursTest {
         await(hasText("Progression de Lina"))
         tap(described("Retour"))
         await(described("Jouer tout de suite"))
+    }
+
+    /** On apprend d'abord : trois pages, puis le bouton vert ; quitter le jeu ramène à la leçon. */
+    private fun apprendreDesSyllabes() {
+        tap(described("Apprendre les syllabes"))
+        await(described("Syllabe ma."))
+        rule.onNode(described("Syllabe précédente")).assertDoesNotExist()
+        tap(described("Syllabe suivante"))
+        await(described("Syllabe mi."))
+        tap(described("Toutes les leçons"))
+        tap(described("Leçon la, li, lo"))
+        await(described("Syllabe la."))
+        tap(described("Syllabe suivante"))
+        tap(described("Syllabe suivante"))
+        await(described("Syllabe lo."))
+        tap(described("Jouer avec ce que tu viens d'apprendre"))
+        await(described("exercices réussis sur"))
+        tap(described("Retour"))
+        tap(described("Retour au grand menu"))
+    }
+
+    private fun apprendreDesMots() {
+        tap(described("Apprendre les mots"))
+        await(described("Mot un papa."))
+        tap(described("Mot suivant"))
+        tap(described("Mot suivant"))
+        await(described("Mot un lama."))
+        tap(described("Jouer avec ce que tu viens d'apprendre"))
+        await(described("exercices réussis sur"))
+        tap(described("Retour"))
+        tap(described("Retour au grand menu"))
     }
 
     private companion object {

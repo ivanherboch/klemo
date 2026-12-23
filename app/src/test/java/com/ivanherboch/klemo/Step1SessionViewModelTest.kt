@@ -9,7 +9,9 @@ import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.data.finishing
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
@@ -70,7 +72,7 @@ internal class S1FakeProgress : ProgressRepository {
 
 internal class S1FakeSettings : SettingsRepository {
     private val s = MutableStateFlow(KlemoSettings(activeProfileId = 1L, sessionMinutes = 5))
-    override val settings: Flow<KlemoSettings> = s
+    override val settings: StateFlow<KlemoSettings> = s
     override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
     override suspend fun setLetterStyle(style: LetterStyle) { s.value = s.value.copy(letterStyle = style) }
     override suspend fun setSpeechRate(rate: Float) { s.value = s.value.copy(speechRate = rate) }
@@ -78,6 +80,9 @@ internal class S1FakeSettings : SettingsRepository {
     override suspend fun setSoundEffectsEnabled(enabled: Boolean) = Unit
     override suspend fun setHapticsEnabled(enabled: Boolean) = Unit
     override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) = Unit
+    override suspend fun finishLesson(track: LessonTrack, number: Int) {
+        s.value = s.value.copy(lessonsDone = s.value.lessonsDone.finishing(track, number))
+    }
 }
 
 internal class S1RecordingVoice : Voice {
@@ -89,11 +94,15 @@ internal class S1RecordingVoice : Voice {
     override val lastSource: StateFlow<VoiceSource> = MutableStateFlow(VoiceSource.NONE).asStateFlow()
     override val speechRate: StateFlow<Float> = MutableStateFlow(0.85f).asStateFlow()
     val plays = mutableListOf<Pair<VoiceItem, PlaybackMode>>()
+
+    /** Vrai : chaque phrase dure jusqu'à ce que le test remette [speakingState] à faux. */
+    var holdsSpeech = false
     override fun prepare() = Unit
     override fun refreshStatus() = Unit
     override fun setSpeechRate(rate: Float) = Unit
     override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
         plays.add(item to mode)
+        if (holdsSpeech) speakingState.value = true
     }
     override fun stop() = Unit
 }

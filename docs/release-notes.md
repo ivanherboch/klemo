@@ -1,3 +1,21 @@
+## Klémo 0.13.0 — On apprend d'abord, on joue ensuite
+
+Les syllabes et les mots commençaient directement par des questions. Ils commencent maintenant par de **petites leçons**, où il n'y a rien à réussir.
+
+- **Syllabes** :
+  - Une leçon montre 2 ou 3 syllabes (`ma`, `mi`, `mo`), une par page. Léo dit la première lettre, la deuxième, puis les deux ensemble, « comme dans maman », avec une photo quand un mot du catalogue s'y prête. Les deux morceaux s'écartent puis se collent.
+  - À la dernière page, le bouton vert lance un jeu qui porte **seulement sur ces syllabes**, avec 2 réponses au choix au lieu de 3.
+- **Mots** :
+  - Même principe : 2 ou 3 mots par leçon, une photo et un mot par page, que Léo lit en entier puis syllabe par syllabe.
+  - On commence par `papa`, `vélo`, `lama`. `île` et `or` ne font plus partie des premiers mots, et deux mots d'une même leçon ne commencent jamais par la même lettre.
+  - Dans le jeu, Léo lit le mot avec l'enfant, puis celui-ci touche la bonne image parmi 2. Nouvel exercice : entendre un mot et le retrouver parmi 2 mots écrits. Pour construire un mot, seuls les bons morceaux sont proposés.
+- **Une difficulté qui monte doucement** : l'application retient les leçons faites, pour chaque enfant. Les 3 réponses, les morceaux en trop et la lecture sans aide n'arrivent qu'une fois toutes les leçons de l'étape terminées, même si l'enfant en choisit une au hasard.
+- **Choisir une leçon** : la touche du haut ouvre toutes les leçons de l'étape. Celles qui sont faites sont dorées.
+- **Bouton vert « Jouer » de l'accueil** : mêmes règles plus faciles.
+- **Imagier** : le **nom de chaque catégorie** est écrit sous sa photo et en haut de ses pages, pour les adultes (Animaux, Maison, Nourriture, Corps, Vêtements, École, Transports, Nature, Famille, Couleurs).
+- **Corrigé** : la première séance après l'ouverture de l'application ne tenait pas compte de la durée choisie ni des sons à revoir.
+- **Vérifications** : **187 tests sur 187 réussis**, dont le contenu de toutes les leçons des 6 étapes. Écrans contrôlés en images, du petit téléphone à la tablette. Pas encore essayé sur un appareil réel, ni écouté avec la voix du téléphone.
+
 ## Klémo 0.12.0 — Un nouveau visage : des couleurs franches, un Léo qui vit
 
 L'application a été entièrement redessinée, pour être plus jolie, plus moderne et moins chargée, tout en restant enfantine.

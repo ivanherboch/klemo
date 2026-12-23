@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo
 
+import kotlinx.coroutines.test.runCurrent
+import com.ivanherboch.klemo.feature.home.ChildSpace
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
@@ -228,6 +230,38 @@ class PetitsGestesViewModelTest {
         advanceUntilIdle()
         assertEquals("d", vm.state.value.alphabetLetter.letter)
         assertEquals("Les mots de b et c ne reviennent pas", listOf("comme une dent"), spoken().drop(before))
+    }
+
+    /** Apprendre, jouer, apprendre la suite : quitter un jeu commencé ramène à sa leçon, jamais plus loin d'un coup. */
+    @Test
+    fun aLessonLeadsToItsGameThenToTheNextLesson() = runTest {
+        val vm = home()
+        vm.openLessons(SessionMode.SYLLABLES)
+        runCurrent()
+        assertEquals(SessionMode.SYLLABLES, vm.state.value.openLessons)
+        assertEquals("On n'interroge pas avant d'avoir appris", null, vm.state.value.openMode)
+        val firstOpening = vm.state.value.sessionNonce
+
+        vm.playLesson(4)
+        runCurrent()
+        assertEquals(SessionMode.SYLLABLES, vm.state.value.openMode)
+        assertEquals(4, vm.state.value.lessonNumber)
+
+        vm.closeSession(finished = false)
+        runCurrent()
+        assertEquals("Retour à la leçon", SessionMode.SYLLABLES to null, vm.state.value.openLessons to vm.state.value.openMode)
+        assertTrue("La leçon s'ouvre de nouveau", vm.state.value.sessionNonce > firstOpening)
+
+        vm.playLesson(4)
+        vm.nextLesson()
+        runCurrent()
+        assertEquals("Leçon suivante", SessionMode.SYLLABLES to null, vm.state.value.openLessons to vm.state.value.openMode)
+
+        vm.playLesson(5)
+        vm.closeSession(finished = true)
+        runCurrent()
+        assertEquals("Fini : retour au grand menu", null to null, vm.state.value.openLessons to vm.state.value.openMode)
+        assertEquals(ChildSpace.MENU, vm.state.value.space)
     }
 
     @Test

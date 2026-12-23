@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.voice.Voice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,32 @@ enum class LetterStyle(val id: String, val label: String) {
     }
 }
 
+/** Un parcours de leçons : un enfant, un mode (syllabes ou mots) et une étape. */
+data class LessonTrack(val profileId: Long, val mode: SessionMode, val step: Int)
+
+/** Leçons déjà faites, de la plus ancienne à la plus récente. */
+typealias LessonsDone = Map<LessonTrack, List<Int>>
+
+/** Ajoute la leçon [number], ou la remet en dernier si elle vient d'être refaite. */
+fun LessonsDone.finishing(track: LessonTrack, number: Int): LessonsDone = this + (track to this[track].orEmpty() - number + number)
+
+/** Leçons faites, sur une ligne : `1:SYLLABLES:1=0.1.2,1:WORDS:1=0`. Ce qui n'est pas lisible est ignoré. */
+internal object LessonsDoneFormat {
+    fun write(done: LessonsDone): String =
+        done.entries.joinToString(",") { (track, numbers) -> "${track.profileId}:${track.mode.name}:${track.step}=${numbers.joinToString(".")}" }
+
+    fun read(text: String?): LessonsDone = text.orEmpty().split(",").mapNotNull { entry ->
+        val (key, value) = entry.split("=").takeIf { it.size == 2 } ?: return@mapNotNull null
+        val (profile, mode, step) = key.split(":").takeIf { it.size == 3 } ?: return@mapNotNull null
+        val track = LessonTrack(
+            profileId = profile.toLongOrNull() ?: return@mapNotNull null,
+            mode = SessionMode.entries.firstOrNull { it.name == mode } ?: return@mapNotNull null,
+            step = step.toIntOrNull() ?: return@mapNotNull null,
+        )
+        track to value.split(".").mapNotNull { number -> number.toIntOrNull()?.takeIf { it >= 0 } }.distinct()
+    }.toMap()
+}
+
 /** Réglages globaux de l'application (persistés localement dans DataStore). */
 @Immutable
 data class KlemoSettings(
@@ -41,6 +68,7 @@ data class KlemoSettings(
     val hapticsEnabled: Boolean = true,
     val lastUpdateCheck: Long = 0L,
     val updateAvailable: String = "",
+    val lessonsDone: LessonsDone = emptyMap(),
 )
 
 /** Interface de réglages (testable avec un faux). */
@@ -53,6 +81,9 @@ interface SettingsRepository {
     suspend fun setSoundEffectsEnabled(enabled: Boolean)
     suspend fun setHapticsEnabled(enabled: Boolean)
     suspend fun setUpdateCheck(timestamp: Long, availableVersion: String)
+
+    /** L'enfant a terminé sa leçon numéro [number]. */
+    suspend fun finishLesson(track: LessonTrack, number: Int)
 }
 
 /** Implémentation DataStore Preferences de [SettingsRepository] avec export/import pour la sauvegarde. */
@@ -65,6 +96,7 @@ class Prefs(private val context: Context) : SettingsRepository {
     private val kHaptics = booleanPreferencesKey("haptics_enabled")
     private val kLastUpdate = longPreferencesKey("last_update_check")
     private val kUpdateAvailable = stringPreferencesKey("update_available")
+    private val kLessonsDone = stringPreferencesKey("lessons_done")
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
         KlemoSettings(
@@ -76,6 +108,7 @@ class Prefs(private val context: Context) : SettingsRepository {
             hapticsEnabled = p[kHaptics] ?: true,
             lastUpdateCheck = p[kLastUpdate] ?: 0L,
             updateAvailable = p[kUpdateAvailable].orEmpty(),
+            lessonsDone = LessonsDoneFormat.read(p[kLessonsDone]),
         )
     }
 
@@ -110,6 +143,12 @@ class Prefs(private val context: Context) : SettingsRepository {
         }
     }
 
+    override suspend fun finishLesson(track: LessonTrack, number: Int) {
+        context.klemoSettingsStore.edit {
+            it[kLessonsDone] = LessonsDoneFormat.write(LessonsDoneFormat.read(it[kLessonsDone]).finishing(track, number))
+        }
+    }
+
     /** Instantané typé des réglages pour `UserBackup`. */
     suspend fun snapshot(): Map<String, Any> {
         val p = context.klemoSettingsStore.data.first()
@@ -120,6 +159,7 @@ class Prefs(private val context: Context) : SettingsRepository {
         p[kSessionMinutes]?.let { map[kSessionMinutes.name] = it }
         p[kSoundEffects]?.let { map[kSoundEffects.name] = it }
         p[kHaptics]?.let { map[kHaptics.name] = it }
+        p[kLessonsDone]?.let { map[kLessonsDone.name] = it }
         return map
     }
 
@@ -132,6 +172,8 @@ class Prefs(private val context: Context) : SettingsRepository {
             (values[kSessionMinutes.name] as? Int)?.let { p[kSessionMinutes] = it.coerceIn(3, 15) }
             (values[kSoundEffects.name] as? Boolean)?.let { p[kSoundEffects] = it }
             (values[kHaptics.name] as? Boolean)?.let { p[kHaptics] = it }
+            // Une sauvegarde d'avant la 0.13.0 n'a pas de leçons : celles de l'appareil ne correspondent plus aux profils restaurés.
+            p[kLessonsDone] = (values[kLessonsDone.name] as? String).orEmpty()
         }
     }
 }

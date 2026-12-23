@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.12.0` (`versionCode = 17`), publiée en release GitHub `v0.12.0`.
+- **Version actuelle du code** : `0.13.0` (`versionCode = 18`), publiée en release GitHub `v0.13.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -49,10 +49,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     5 mots dont la consonne finale était avalée, `r`, `s`, `os` et `y` selon le bilan d'écoute complet (206/206) sur SM-S926B.
 18. **[LIVRÉ v0.12.0]** **Refonte graphique « papiers de couleur »** : une couleur par univers, aplats sans décor ni relief, Léo vectoriel animé, icône assortie,
     police Outfit, mosaïque de photos à la place de la maison ; variantes de prononciation à comparer dans le banc d'écoute.
+19. **[LIVRÉ v0.13.0]** **Leçons de syllabes et de mots** (retour de l'enfant de l'auteur : ces deux modes interrogeaient avant d'apprendre) : 2 ou 3 éléments par leçon,
+    un par page, puis un jeu à 2 choix sur ces seuls éléments ; leçons faites retenues par enfant ; noms des catégories de l'imagier pour les adultes.
 
 ---
 
-## 3. Architecture actuelle (`v0.12.0`)
+## 3. Architecture actuelle (`v0.13.0`)
 
 ### Règles graphiques (demande de l'auteur : joli, moderne, pas kitsch, enfantin)
 - **Une couleur par univers** (`World` dans `Theme.kt`) : `tile` pour la carte de l'accueil, `page` pour le fond des écrans qu'elle ouvre. `ChildScreen(background = …)`.
@@ -69,6 +71,9 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - Le vert est toujours « continuer » ; le bleu est secondaire (réécouter, revenir, recommencer).
 - Après une erreur, ce qui est juste reste en place ; aucune étape ne doit attendre un appui que l'enfant ne devinerait pas.
 - Une seule chose à la fois : une page montre un élément à apprendre et quelques gros boutons ; les choix nombreux (26 lettres) restent derrière une touche.
+- Apprendre avant d'interroger : un jeu de syllabes ou de mots suit toujours sa leçon et ne porte, au premier tour, que sur ce qu'elle vient de montrer, avec 2 choix
+  et sans piège (`LessonsTest`). La difficulté ne monte qu'au tour suivant, quand toutes les leçons de l'étape sont faites.
+- Un texte destiné à l'adulte (nom d'une catégorie) peut s'ajouter à une image, en petit ; l'enfant ne doit jamais en avoir besoin.
 - Les appuis en trop sont ignorés : `MISTAKE_LOCK_MS`, `NEW_EXERCISE_LOCK_MS` (`StepSessionViewModel`).
 - Rien de ce qui est réservé aux parents ne s'ouvre par un appui court. Un appui de l'enfant ne change jamais de profil.
 - `HandHint` et `ConfettiBurst` respectent le réglage Android « Supprimer les animations ».
@@ -79,23 +84,26 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 - `KlemoApp.kt` — `AppContainer` (une instance de chaque service) et `KlemoViewModels.Factory`.
 - `MainActivity.kt` — prépare la fenêtre (bord à bord, touches de volume, taille d'écran), puis appelle `KlemoRoot`.
-- `KlemoRoot.kt` — aiguillage : premier lancement, zone enfant (menu, abécédaire, imagier, séance), menu et espaces des parents
+- `KlemoRoot.kt` — aiguillage : premier lancement, zone enfant (menu, abécédaire, leçons, imagier, séance), menu et espaces des parents
   derrière la question parentale ; barres Android, écran allumé, réglages des sons et vibrations.
 - `content/` (pur Kotlin, aucune dépendance Android) :
   - `Progression.kt` (6 étapes, thèmes), `WordCatalog.kt` (151 mots), `PictureResources.kt` (167 photos), `AlphabetContent.kt` (A–Z), `ParentGate.kt`.
   - `Step1Content.kt`, `SyllableTables.kt`, `StepContent.kt` — syllabes vérifiées à la main et aperçus des cartes du menu ; `WordTileAudio.kt` — son de chaque tuile de mot.
-  - `Exercise.kt` — les 9 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
+  - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
+    de leçons de l'étape désigne le tour suivant, plus difficile.
+  - `Exercise.kt` — les 10 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés capitales et script, barre anti-miroir `b/d/p/q`.
 - `data/` — `KlemoDatabase.kt` (Room v1), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
-- `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot),
+- `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles),
   `VoiceCatalog.kt` (206 éléments du banc d'écoute), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
-    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt` ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
+    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt` ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
   - `home/` : `ChildHomeViewModel.kt` ; menu (`ChildHomeScreen.kt`, `HomeTopBars.kt`, `HeroStage.kt`, `MenuGrid.kt`, `HouseSpace.kt`) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
-    `PageTurning.kt` (glisser et flèches, communs à l'abécédaire et à l'imagier).
+    `PageTurning.kt` (glisser et flèches, communs à l'abécédaire, à l'imagier et aux leçons).
+  - `lesson/` : `LessonViewModel.kt`, `LessonScreen.kt` (`LessonActions`), `LessonPages.kt` (page d'une syllabe ou d'un mot), `LessonGrid.kt` (touche du haut et choix d'une leçon).
   - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`), `ParentAreaCards.kt` (une carte par rubrique), `ProfileEditorSheet.kt`,
     `BackupFiles.kt`, `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `AppMenuSheet.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`, partagé par le menu et l'Espace parents).
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
@@ -103,7 +111,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations) et `LeoDrawing.kt` (dessin), `HandHint.kt`, `Confetti.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
-  - Apprentissage : `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
+  - Apprentissage : `SyllablePieces.kt` (deux morceaux qui se collent), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
@@ -150,7 +158,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 136 tests (dont 64 captures Roborazzi)
+./gradlew --no-daemon :app:testDebugUnitTest   # 187 tests (dont 96 captures Roborazzi)
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
@@ -162,7 +170,9 @@ Commandes :
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés (notamment `b, d, p, q` avec repère menthe et `g, j, p, q, y` avec ligne de sous-sol).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
+   - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
+   - **v0.13.0** : enchaînement « ème », « a », « ma », « comme dans maman » et lecture d'un mot syllabe par syllabe (rythme, pauses).
    - **v0.12.0, à confirmer** (la voix Google ne peut pas être écoutée dans une session) : `chaize`, `fraize`, `chemize`, `roze`, `tante.`.
      Tels quels, ces mots avaient leur consonne finale avalée ; avec « eu » (`chaizeu`), le « e » était trop marqué. Le filtre « À comparer » du banc
      d'écoute propose 6 écritures par mot (`wordVariants` dans `VoiceCatalog.kt`) : reprendre dans `WordCatalog.kt` celles que l'auteur choisit,

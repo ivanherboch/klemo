@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
@@ -34,10 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Lesson
+import com.ivanherboch.klemo.content.LessonCard
+import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoKeyBg
@@ -51,6 +56,7 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
+import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.icons.VpnKey
@@ -85,8 +91,8 @@ internal fun CelebrationContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
             ) {
-                KeysCard(state, session, actions.onPlaySound)
-                EndButtons(onHome = actions.onExit, onReplay = actions.onReplaySession)
+                RewardCard(state, session, actions)
+                EndButtons(nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
             }
         }
     } else {
@@ -96,8 +102,8 @@ internal fun CelebrationContent(
                 size = adaptive(phone = if (session.celebratedKlemo) 118.dp else 140.dp, tablet = 176.dp),
             )
             if (session.celebratedKlemo) KlemoBanner(state.letterStyle)
-            KeysCard(state, session, actions.onPlaySound)
-            EndButtons(onHome = actions.onExit, onReplay = actions.onReplaySession)
+            RewardCard(state, session, actions)
+            EndButtons(nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
         }
     }
 }
@@ -130,6 +136,58 @@ private fun KlemoBanner(style: LetterStyle) {
             showArcs = true,
             showArticle = false,
         )
+    }
+}
+
+/** Une nouvelle clé dorée passe avant tout ; sinon, une leçon remontre ce qu'elle a appris, et les autres séances leurs sons. */
+@Composable
+private fun RewardCard(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions) {
+    val lesson = session.lesson
+    if (lesson == null || session.newlyMasteredGraphemes.isNotEmpty()) KeysCard(state, session, actions.onPlaySound)
+    else LearnedCard(lesson, state.letterStyle, actions)
+}
+
+/** Les syllabes ou les mots de la leçon, à écouter encore. */
+@Composable
+private fun LearnedCard(lesson: Lesson, style: LetterStyle, actions: ExerciseActions) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .card()
+            .padding(adaptive(phone = 14.dp, compact = 10.dp, tablet = 24.dp)),
+        horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 18.dp), Alignment.CenterHorizontally),
+    ) {
+        for (card in lesson.cards) {
+            val description = when (card) {
+                is LessonCard.Syllable -> "Syllabe apprise : ${card.syllable.written}, touche pour écouter"
+                is LessonCard.Word -> "Mot appris : ${card.word.written}, touche pour écouter"
+            }
+            ToyKey(
+                contentDescription = description,
+                onClick = {
+                    when (card) {
+                        is LessonCard.Syllable -> actions.onPlaySyllable(card.syllable)
+                        is LessonCard.Word -> actions.onPlayWordHint(card.word.id)
+                    }
+                },
+                color = KlemoKeyBg,
+                shape = RoundedCornerShape(adaptive(phone = 24.dp, tablet = 32.dp)),
+                contentPadding = adaptive(phone = 10.dp, compact = 8.dp, tablet = 16.dp),
+                modifier = Modifier.weight(1f).widthIn(max = 220.dp).height(adaptive(phone = 132.dp, compact = 112.dp, tablet = 200.dp)),
+            ) {
+                when (card) {
+                    is LessonCard.Syllable -> FitInside(Modifier.fillMaxWidth(0.86f).fillMaxHeight(0.62f)) {
+                        LearningText(card.syllable.written, style, 40.sp, maxLines = 1)
+                    }
+                    is LessonCard.Word -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PICTURE_RES[card.word.pictureKey]?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
+                        FitInside(Modifier.fillMaxWidth().height(adaptive(phone = 32.dp, compact = 28.dp, tablet = 48.dp))) {
+                            LearningText(card.word.written, style, 26.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -210,7 +268,7 @@ private fun SoundBubble(sound: String, isNew: Boolean, mastered: Boolean, style:
 }
 
 @Composable
-private fun EndButtons(onHome: () -> Unit, onReplay: () -> Unit) {
+private fun EndButtons(nextLesson: Boolean, onHome: () -> Unit, onReplay: () -> Unit) {
     val height = adaptive(phone = 78.dp, compact = 64.dp, tablet = 88.dp)
     Row(
         Modifier.widthIn(max = 720.dp).fillMaxWidth(),
@@ -230,9 +288,9 @@ private fun EndButtons(onHome: () -> Unit, onReplay: () -> Unit) {
             onClick = onReplay,
             modifier = Modifier.weight(1f),
             height = height,
-            icon = Icons.Rounded.PlayArrow,
+            icon = if (nextLesson) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.PlayArrow,
             iconSize = adaptive(phone = 48.dp, compact = 38.dp, tablet = 48.dp),
-            contentDescription = "Rejouer une séance",
+            contentDescription = if (nextLesson) "Leçon suivante" else "Rejouer une séance",
         )
     }
 }

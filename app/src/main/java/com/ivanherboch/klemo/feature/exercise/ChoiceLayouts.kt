@@ -42,7 +42,7 @@ import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 internal data class TextChoice(val id: String, val text: String, val description: String, val fontSize: Int)
 
 /** Ce que l'enfant voit d'un choix, selon ses essais. */
-private class ChoiceStatus(session: ExerciseSessionState, id: String, correctId: String) {
+internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId: String) {
     /** Bonne réponse trouvée ou montrée. */
     val highlighted = id == correctId && session.isSettled
     val eliminated = id in session.eliminatedIds
@@ -53,7 +53,6 @@ private class ChoiceStatus(session: ExerciseSessionState, id: String, correctId:
         triedWrong -> 0.45f
         else -> 1f
     }
-
 }
 
 /** « Touche la lettre… » ou « Touche la syllabe… » : une rangée de grandes cartes écrites. */
@@ -69,7 +68,8 @@ internal fun TextChoiceLayout(
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val extraSize = adaptive(phone = 0, tablet = 14)
+    // Deux choix seulement : la place gagnée profite aux lettres.
+    val extraSize = adaptive(phone = 0, tablet = 14) + if (choices.size == 2) 14 else 0
     LeoStage(
         mood = mood,
         onLeoClick = onLeoClick,

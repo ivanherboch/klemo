@@ -105,6 +105,7 @@ class ContrastTest {
         for ((theme, room) in ROOM_COLORS) {
             check("Pièce ${theme.label}, avancée/blanc", room.accent, Color.White, 3f)
             check("Pièce ${theme.label}, encre/page", ink, room.page)
+            check("Pièce ${theme.label}, nom/carte", ink, room.tile)
         }
 
         check("Réussite", KlemoSuccessInk, KlemoSuccessBg)

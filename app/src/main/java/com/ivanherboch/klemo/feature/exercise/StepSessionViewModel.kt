@@ -8,6 +8,8 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.Lesson
+import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -17,7 +19,10 @@ import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordTileAudio
+import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.LessonTrack
+import com.ivanherboch.klemo.data.LessonsDone
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
@@ -27,6 +32,7 @@ import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.toProgress
 import com.ivanherboch.klemo.data.toState
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
+import com.ivanherboch.klemo.voice.SpeechSequence
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.speak
 import com.ivanherboch.klemo.voice.toVoiceItem
@@ -36,20 +42,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @Immutable
 data class StepUiState(
+    /** Vrai une fois l'enfant, ses réglages et sa progression lus : une séance composée avant l'ignorerait. */
+    val loaded: Boolean = false,
     val step: Int = 1,
     val activeProfile: ChildProfile? = null,
     val letterStyle: LetterStyle = LetterStyle.UPPERCASE,
     val sessionMinutes: Int = 7,
+    val lessonsDone: LessonsDone = emptyMap(),
     val graphemeStates: Map<String, GraphemeState> = emptyMap(),
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
     val session: ExerciseSessionState? = null,
     val highlightedWordId: String? = null,
+    /** Syllabe que Léo est en train de lire dans le mot affiché. */
+    val readingSyllableIndex: Int? = null,
     /** Vrai quand l'enfant n'a plus rien touché malgré les relances : l'écran peut alors s'éteindre. */
     val resting: Boolean = false,
     val nowMs: Long = 0L,
@@ -72,14 +84,16 @@ data class StepUiState(
 class StepSessionViewModel(
     private val profileRepo: ProfileRepository,
     private val progressRepo: ProgressRepository,
-    settingsRepo: SettingsRepository,
+    private val settingsRepo: SettingsRepository,
     private val voice: Voice,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
     private val stepFlow = MutableStateFlow(1)
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
     private val highlightedWordIdFlow = MutableStateFlow<String?>(null)
+    private val readingSyllableFlow = MutableStateFlow<Int?>(null)
     private val restingFlow = MutableStateFlow(false)
+    private var startJob: Job? = null
     private var speechJob: Job? = null
     private var advanceJob: Job? = null
     private var idleJob: Job? = null
@@ -97,37 +111,62 @@ class StepSessionViewModel(
     val state: StateFlow<StepUiState> = combine(
         combine(activeProfile, stepFlow) { profile, step -> profile to step },
         activeProfile.observeForActive(progressRepo::observeGraphemes),
-        combine(sessionFlow, highlightedWordIdFlow, restingFlow) { s, h, r -> Triple(s, h, r) },
+        combine(sessionFlow, highlightedWordIdFlow, readingSyllableFlow, restingFlow, ::SessionView),
         combine(voice.speaking, voice.engineInfo) { speaking, info -> speaking to info },
-    ) { (profile, step), graphemes, (session, highlightedWordId, resting), (speaking, info) ->
+    ) { (profile, step), graphemes, view, (speaking, info) ->
         StepUiState(
+            loaded = true,
             step = step,
             activeProfile = profile.active,
             letterStyle = profile.settings.letterStyle,
             sessionMinutes = profile.settings.sessionMinutes,
+            lessonsDone = profile.settings.lessonsDone,
             graphemeStates = graphemes.associate { it.graphemeId to it.toState() },
             speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
-            session = session,
-            highlightedWordId = highlightedWordId,
-            resting = resting,
+            session = view.session,
+            highlightedWordId = view.highlightedWordId,
+            readingSyllableIndex = view.readingSyllableIndex,
+            resting = view.resting,
             nowMs = clockMs(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepUiState())
 
     // ---- Vie de la séance ----
 
-    fun startSession(mode: SessionMode, step: Int = stepFlow.value) {
+    /** [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots. */
+    fun startSession(mode: SessionMode, step: Int = stepFlow.value, lessonNumber: Int = 0) {
         val safeStep = Progression.safeStep(step)
         cancelTimers()
         stepFlow.value = safeStep
-        val s = state.value
-        val exercises = StepGenerator.buildSession(safeStep, mode, s.sessionMinutes, s.graphemeStates, clockMs())
-        if (exercises.isEmpty()) return
-        val started = SessionEngine.start(mode, exercises)
-        sessionFlow.value = started
-        val intro = if (mode == SessionMode.GUIDED) "C'est parti !" else "${mode.spokenTitle} !"
-        promptExercise(started.current, intro = intro)
+        startJob = viewModelScope.launch {
+            val s = state.first { it.loaded }
+            val lesson = if (mode.hasLessons) Lessons.at(mode, safeStep, lessonNumber) else null
+            fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, safeStep, s)
+            val exercises = StepGenerator.buildSession(
+                step = safeStep,
+                mode = mode,
+                sessionMinutes = s.sessionMinutes,
+                graphemeStates = s.graphemeStates,
+                nowMs = clockMs(),
+                syllables = lessonFor(SessionMode.SYLLABLES),
+                words = lessonFor(SessionMode.WORDS),
+            )
+            val started = SessionEngine.start(mode, exercises, lesson)
+            sessionFlow.value = started
+            val intro = when {
+                mode == SessionMode.GUIDED -> "C'est parti !"
+                lesson != null -> "On joue !"
+                else -> "${mode.spokenTitle} !"
+            }
+            promptExercise(started.current, intro = intro)
+        }
+    }
+
+    /** Hors leçon, on pioche parmi les leçons déjà faites et les suivantes toutes proches : les séances varient sans rien montrer de trop loin. */
+    private fun lessonToReview(mode: SessionMode, step: Int, s: StepUiState): Lesson {
+        val done = s.activeProfile?.let { s.lessonsDone[LessonTrack(it.id, mode, step)] }.orEmpty()
+        return Lessons.nearby(mode, step, done, ahead = NEARBY_LESSONS).random()
     }
 
     internal fun startSessionForTest(mode: SessionMode, exercises: List<Exercise>, step: Int = 1) {
@@ -137,6 +176,7 @@ class StepSessionViewModel(
     }
 
     fun closeAll() {
+        startJob?.cancel()
         cancelTimers()
         appPaused = false
         askingLeave = false
@@ -326,6 +366,11 @@ class StepSessionViewModel(
     private fun graphemeState(graphemeId: String): GraphemeState =
         state.value.graphemeStates[graphemeId] ?: GraphemeState(graphemeId)
 
+    private fun saveLessonDone(lesson: Lesson) {
+        val profileId = state.value.activeProfile?.id ?: return
+        viewModelScope.launch { settingsRepo.finishLesson(LessonTrack(profileId, lesson.mode, lesson.step), lesson.number) }
+    }
+
     // ---- Enchaînement, verrous et relances ----
 
     private fun advance() {
@@ -338,6 +383,7 @@ class StepSessionViewModel(
         lockInput(NEW_EXERCISE_LOCK_MS)
         if (next.finished) {
             stopReminders()
+            next.lesson?.let(::saveLessonDone)
             speakInstruction(celebrationPhrase(next))
         } else {
             promptExercise(next.current)
@@ -460,7 +506,13 @@ class StepSessionViewModel(
         if (ex == null) return
         speakSequence {
             if (intro != null) say(intro)
-            sayPrompt(ex, state.value.letterStyle, reminder) { highlightedWordIdFlow.value = it }
+            sayPrompt(
+                ex,
+                state.value.letterStyle,
+                reminder,
+                onHighlight = { highlightedWordIdFlow.value = it },
+                onSyllable = { readingSyllableFlow.value = it },
+            )
         }
         if (!reminder && !appPaused) armIdleReminders()
     }
@@ -472,8 +524,7 @@ class StepSessionViewModel(
     }
 
     private fun speakSequence(block: suspend SpeechSequence.() -> Unit) {
-        speechJob?.cancel()
-        highlightedWordIdFlow.value = null
+        cancelSpeech()
         if (appPaused) return
         speechJob = viewModelScope.launch { SpeechSequence(voice).block() }
     }
@@ -482,7 +533,16 @@ class StepSessionViewModel(
         speechJob?.cancel()
         speechJob = null
         highlightedWordIdFlow.value = null
+        readingSyllableFlow.value = null
     }
+
+    /** Ce que la séance change à l'écran. */
+    private class SessionView(
+        val session: ExerciseSessionState?,
+        val highlightedWordId: String?,
+        val readingSyllableIndex: Int?,
+        val resting: Boolean,
+    )
 
     companion object {
         /** Silence toléré avant que Léo ne redonne la consigne. */
@@ -502,6 +562,9 @@ class StepSessionViewModel(
 
         /** Temps pour regarder la réponse montrée avant de passer à la suite. */
         const val REVEAL_PAUSE_MS = 2_500L
+
+        /** Leçons à venir que la séance « Jouer » peut déjà faire découvrir. */
+        private const val NEARBY_LESSONS = 3
 
         private val PRAISES = listOf("Bravo !", "Super !", "Bien joué !", "Génial !")
     }

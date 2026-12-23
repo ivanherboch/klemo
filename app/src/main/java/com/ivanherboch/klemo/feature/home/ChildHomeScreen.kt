@@ -55,7 +55,7 @@ fun ChildHomeScreen(
     onBackToMenu: () -> Unit,
     onRepeat: () -> Unit,
     onQuickPlay: () -> Unit,
-    onStartDirectMode: (SessionMode) -> Unit,
+    onOpenLessons: (SessionMode) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
     onOpenAlphabet: () -> Unit,
     onParentLockTap: () -> Unit = {},
@@ -86,7 +86,7 @@ fun ChildHomeScreen(
                     showHand = showHand,
                     onLeoClick = onRepeat,
                     onQuickPlay = onQuickPlay,
-                    onStartDirectMode = onStartDirectMode,
+                    onOpenLessons = onOpenLessons,
                     onOpenAlphabet = onOpenAlphabet,
                     onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
                 )
@@ -125,12 +125,12 @@ private fun MenuSpace(
     showHand: Boolean,
     onLeoClick: () -> Unit,
     onQuickPlay: () -> Unit,
-    onStartDirectMode: (SessionMode) -> Unit,
+    onOpenLessons: (SessionMode) -> Unit,
     onOpenAlphabet: () -> Unit,
     onOpenHouse: () -> Unit,
 ) {
     val hero: @Composable (Modifier) -> Unit = { HeroStage(state.speaking, showHand, onLeoClick, onQuickPlay, it) }
-    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state, onOpenAlphabet, onStartDirectMode, onOpenHouse, it) }
+    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state, onOpenAlphabet, onOpenLessons, onOpenHouse, it) }
     if (LocalIsTwoPane.current) {
         Row(
             Modifier.fillMaxSize(),

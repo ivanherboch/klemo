@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,7 +106,7 @@ fun RoomBookScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             ChildBackButton(onClick = onBack, contentDescription = "Retour à l'imagier")
-            RoomProgress(state.roomIndex, state.roomWords.size, roomColors)
+            RoomProgress(theme, state.roomIndex, state.roomWords.size, roomColors)
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -125,23 +126,24 @@ fun RoomBookScreen(
     }
 }
 
-/** Avancée dans les mots de la pièce, sans chiffre. */
+/** Nom de la catégorie, pour l'adulte, et avancée dans ses mots, sans chiffre. */
 @Composable
-private fun RoomProgress(index: Int, count: Int, colors: RoomColors) {
-    Row(
+private fun RoomProgress(theme: ThemeId, index: Int, count: Int, colors: RoomColors) {
+    Column(
         Modifier
             .clip(PillShape)
             .background(LocalKlemo.current.surface)
-            .padding(adaptive(phone = 6.dp, tablet = 7.dp))
-            .semantics(mergeDescendants = true) { contentDescription = "Mot ${index + 1} sur $count" },
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = adaptive(phone = 18.dp, tablet = 26.dp), vertical = adaptive(phone = 6.dp, tablet = 8.dp))
+            .semantics(mergeDescendants = true) { contentDescription = "${theme.label}, mot ${index + 1} sur $count" },
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        RoomName(theme, fontSize = adaptive(phone = 16.sp, tablet = 21.sp))
         ChildProgressBar(
             progress = (index + 1).toFloat() / count.coerceAtLeast(1),
             fillColor = colors.accent,
-            trackColor = LocalKlemo.current.surface,
-            modifier = Modifier.width(adaptive(phone = 140.dp, tablet = 260.dp)),
-            height = adaptive(phone = 12.dp, tablet = 14.dp),
+            trackColor = colors.page,
+            modifier = Modifier.width(adaptive(phone = 116.dp, tablet = 220.dp)),
+            height = adaptive(phone = 8.dp, tablet = 10.dp),
         )
     }
 }
@@ -231,11 +233,7 @@ private fun WordPage(
             SyllableWordDisplay(
                 word = word,
                 style = style,
-                fontSize = when {
-                    word.syllables.size >= 4 -> adaptive(phone = 32.sp, tablet = 42.sp)
-                    word.syllables.size == 3 -> adaptive(phone = 38.sp, tablet = 58.sp)
-                    else -> adaptive(phone = 44.sp, tablet = 58.sp)
-                },
+                fontSize = wordFontSize(word),
                 showArcs = true,
                 showArticle = true,
                 highlightedSyllableIndex = spotlight.index,
@@ -279,9 +277,17 @@ private fun WordPage(
     }
 }
 
+/** Taille d'un mot en touches-syllabes sous sa photo : plus il a de syllabes, plus elles sont petites. */
+@Composable
+internal fun wordFontSize(word: WordEntry): TextUnit = when {
+    word.syllables.size >= 4 -> adaptive(phone = 32.sp, tablet = 42.sp)
+    word.syllables.size == 3 -> adaptive(phone = 38.sp, tablet = 58.sp)
+    else -> adaptive(phone = 44.sp, tablet = 58.sp)
+}
+
 /** Photo du mot : la toucher fait entendre le mot entier. */
 @Composable
-private fun PhotoZone(word: WordEntry, onClick: () -> Unit, modifier: Modifier) {
+internal fun PhotoZone(word: WordEntry, onClick: () -> Unit, modifier: Modifier) {
     Box(
         modifier
             .clip(RoundedCornerShape(adaptive(phone = KlemoRadius.L, tablet = 22.dp)))

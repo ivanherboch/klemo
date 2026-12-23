@@ -54,7 +54,7 @@ import com.ivanherboch.klemo.ui.card
 internal fun MenuGrid(
     state: ChildHomeState,
     onOpenAlphabet: () -> Unit,
-    onStartDirectMode: (SessionMode) -> Unit,
+    onOpenLessons: (SessionMode) -> Unit,
     onOpenHouse: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,12 +64,12 @@ internal fun MenuGrid(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             WorldCard(World.LETTERS, "Les lettres et l'abécédaire", onOpenAlphabet) { LettersArt(style) }
-            WorldCard(World.SYLLABLES, "Jouer avec les syllabes", { onStartDirectMode(SessionMode.SYLLABLES) }) {
+            WorldCard(World.SYLLABLES, "Apprendre les syllabes", { onOpenLessons(SessionMode.SYLLABLES) }) {
                 SyllableArt(Progression.displayToken(preview.slideConsonant), Progression.displayToken(preview.slideVowel), style)
             }
         }
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            WorldCard(World.WORDS, "Jouer avec les mots", { onStartDirectMode(SessionMode.WORDS) }) {
+            WorldCard(World.WORDS, "Apprendre les mots", { onOpenLessons(SessionMode.WORDS) }) {
                 WordCatalog.byId[preview.wordId]?.let { WordArt(it, style) }
             }
             WorldCard(World.HOUSE, "L'imagier : animaux, nourriture, transports, nature…", onOpenHouse) {

@@ -88,7 +88,7 @@ class PetitsGestesEcranTest {
         onBackToMenu = {},
         onRepeat = {},
         onQuickPlay = { log += "jouer" },
-        onStartDirectMode = {},
+        onOpenLessons = {},
         onOpenRoom = {},
         onOpenAlphabet = {},
         onParentLockTap = { log += "cadenas" },

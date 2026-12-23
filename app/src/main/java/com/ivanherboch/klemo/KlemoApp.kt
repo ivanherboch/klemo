@@ -15,9 +15,10 @@ import com.ivanherboch.klemo.data.RoomProfileRepository
 import com.ivanherboch.klemo.data.RoomProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UserBackup
-import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
-import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
+import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
+import com.ivanherboch.klemo.feature.lesson.LessonViewModel
+import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.voice.AndroidVoice
@@ -82,6 +83,10 @@ object KlemoViewModels {
         initializer {
             val c = container()
             StepSessionViewModel(c.profiles, c.progress, c.settings, c.voice)
+        }
+        initializer {
+            val c = container()
+            LessonViewModel(c.profiles, c.settings, c.voice)
         }
     }
 }

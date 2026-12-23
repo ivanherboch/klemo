@@ -58,9 +58,6 @@ object Step1Content {
         orderedStep1WordIds.mapNotNull { WordCatalog.byId[it] }
             .filter { WordCatalog.isDecodableAt(it, 1) }
 
-    val multiSyllableWords: List<WordEntry> =
-        decodableWords.filter { it.syllables.size >= 2 }
-
     /** Distracteurs de syllabes simples et sans confusion pour construire les mots de l'étape 1. */
     val syllableDistractors: List<String> = listOf(
         "la", "ma", "li", "mi", "sa", "si", "ra", "ri", "lo", "mo", "ro", "so", "lu", "mu", "ru", "su",

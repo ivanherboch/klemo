@@ -222,7 +222,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -242,7 +242,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -261,7 +261,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -281,7 +281,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -328,7 +328,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -348,7 +348,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -370,7 +370,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -390,7 +390,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -409,7 +409,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -428,7 +428,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -571,7 +571,7 @@ class KlemoScreenshotsTest {
                 onBackToMenu = {},
                 onRepeat = {},
                 onQuickPlay = {},
-                onStartDirectMode = {},
+                onOpenLessons = {},
                 onOpenRoom = {},
                 onOpenAlphabet = {},
             )
@@ -841,7 +841,7 @@ class KlemoScreenshotsTest {
             onBackToMenu = {},
             onRepeat = {},
             onQuickPlay = {},
-            onStartDirectMode = {},
+            onOpenLessons = {},
             onOpenRoom = {},
             onOpenAlphabet = {},
         )

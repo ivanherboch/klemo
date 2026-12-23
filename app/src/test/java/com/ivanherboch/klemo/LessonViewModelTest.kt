@@ -1,0 +1,152 @@
+package com.ivanherboch.klemo
+
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.data.LessonTrack
+import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
+import com.ivanherboch.klemo.feature.lesson.LessonUiState
+import com.ivanherboch.klemo.feature.lesson.LessonViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** Ce que Léo dit et montre pendant une leçon, puis la séance qui la suit. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LessonViewModelTest {
+    private val settings = S1FakeSettings()
+    private val voice = S1RecordingVoice()
+
+    @Before fun setUp() { Dispatchers.setMain(StandardTestDispatcher()) }
+    @After fun tearDown() { Dispatchers.resetMain() }
+
+    private val spoken: List<String> get() = voice.plays.map { it.first.spoken }
+
+    private fun TestScope.opened(mode: SessionMode): LessonViewModel {
+        val vm = LessonViewModel(S1FakeProfiles(), settings, voice)
+        backgroundScope.launch { vm.state.collect() }
+        vm.open(mode, step = 1)
+        advanceUntilIdle()
+        return vm
+    }
+
+    @Test
+    fun syllablePageSpellsThenJoinsThenIllustrates() = runTest {
+        val vm = opened(SessionMode.SYLLABLES)
+        assertEquals(listOf("On apprend des syllabes !", "aime", "a", "ma", "comme dans maman", "Touche la flèche verte !"), spoken)
+        assertNull("Plus rien n'est éclairé une fois que Léo se tait", vm.state.value!!.spokenPiece)
+
+        voice.plays.clear()
+        vm.nextPage()
+        vm.nextPage()
+        advanceUntilIdle()
+        assertTrue(vm.state.value!!.isLastPage)
+        assertEquals("Maintenant, on joue ! Touche le bouton vert.", spoken.last())
+        vm.nextPage()
+        advanceUntilIdle()
+        assertEquals("La dernière page ne déborde pas", 2, vm.state.value!!.page)
+    }
+
+    @Test
+    fun wordPageReadsWholeThenSyllablesThenWhole() = runTest {
+        val vm = opened(SessionMode.WORDS)
+        vm.nextPage()
+        voice.plays.clear()
+        advanceUntilIdle()
+        assertEquals(listOf("un vélo", "vé", "lot", "un vélo"), spoken)
+
+        voice.plays.clear()
+        vm.playPiece(1)
+        advanceUntilIdle()
+        assertEquals(listOf("lot"), spoken)
+    }
+
+    @Test
+    fun theSpokenPieceIsLitWhileLeoSpeaks() = runTest {
+        val vm = opened(SessionMode.SYLLABLES)
+        voice.holdsSpeech = true
+        vm.playPiece(1)
+        advanceTimeBy(5_000)
+        assertEquals("Éclairé tant que Léo parle", 1, vm.state.value!!.spokenPiece)
+        voice.speakingState.value = false
+        runCurrent()
+        assertNull(vm.state.value!!.spokenPiece)
+
+        vm.repeat()
+        val lit = mutableListOf<Int?>()
+        repeat(3) {
+            advanceTimeBy(1_000)
+            lit += vm.state.value!!.spokenPiece
+            voice.speakingState.value = false
+        }
+        assertEquals("M, puis A, puis la syllabe entière", listOf(0, 1, LessonUiState.WHOLE), lit)
+    }
+
+    @Test
+    fun theNextLessonToLearnOpensFirst() = runTest {
+        val track = LessonTrack(1L, SessionMode.SYLLABLES, 1)
+        for (number in 0..3) settings.finishLesson(track, number)
+        val vm = opened(SessionMode.SYLLABLES)
+        assertEquals(4, vm.state.value!!.lesson.number)
+
+        vm.chooseLesson()
+        advanceUntilIdle()
+        assertTrue(vm.state.value!!.choosing)
+        vm.selectLesson(Lessons.at(SessionMode.SYLLABLES, 1, 1))
+        advanceUntilIdle()
+        assertFalse(vm.state.value!!.choosing)
+        assertEquals("la", vm.state.value!!.lesson.syllables.first().written)
+        assertFalse("Rien à refermer", vm.backToPage())
+    }
+
+    @Test
+    fun playingALessonToTheEndRecordsIt() = runTest {
+        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice)
+        backgroundScope.launch { vm.state.collect() }
+        vm.startSession(SessionMode.WORDS, step = 1, lessonNumber = 0)
+        advanceUntilIdle()
+        assertEquals("On joue !", spoken.first())
+        assertTrue("Léo lit papa avec l'enfant : $spoken", spoken.containsAll(listOf("pas", "Touche la bonne image !")))
+        var guard = 0
+        while (vm.state.value.session?.finished == false && guard++ < 20) {
+            val session = vm.state.value.session!!
+            when (val ex = session.current!!) {
+                is Exercise.WordBuildSyllables ->
+                    WordCatalog.byId.getValue(ex.wordId).syllables.forEach { vm.onTileTapped(it) }
+                else -> vm.onChoiceSelected(ex.targetWordId!!)
+            }
+            advanceUntilIdle()
+        }
+        assertTrue(vm.state.value.session!!.finished)
+        assertEquals(listOf(0), settings.settings.value.lessonsDone[LessonTrack(1L, SessionMode.WORDS, 1)])
+        assertTrue(spoken.last().contains("nouveaux mots"))
+    }
+
+    /** La toute première séance après le lancement tient déjà compte des réglages et des progrès de l'enfant. */
+    @Test
+    fun theFirstSessionWaitsForTheChildsProgress() = runTest {
+        settings.setSessionMinutes(10)
+        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice)
+        backgroundScope.launch { vm.state.collect() }
+        vm.startSession(SessionMode.GUIDED, step = 1)
+        advanceUntilIdle()
+        assertEquals(12, vm.state.value.session!!.totalPlanned)
+    }
+}

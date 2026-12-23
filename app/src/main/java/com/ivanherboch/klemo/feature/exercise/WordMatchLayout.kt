@@ -50,6 +50,7 @@ internal fun WordMatchLayout(
     session: ExerciseSessionState,
     style: LetterStyle,
     highlightedWordId: String?,
+    readingSyllableIndex: Int?,
     actions: ExerciseActions,
     modifier: Modifier = Modifier,
 ) {
@@ -62,8 +63,9 @@ internal fun WordMatchLayout(
             word = word,
             key = ex.id,
             solved = session.isSettled,
-            // Dès la première erreur, Léo propose d'écouter les syllabes : elles répondent aussitôt.
-            syllablesSpeak = session.isSettled || session.attemptsOnCurrent >= 1,
+            // Quand Léo lit avec l'enfant, et dès la première erreur quand il lit seul, les syllabes s'écoutent.
+            syllablesSpeak = ex.readAloud || session.isSettled || session.attemptsOnCurrent >= 1,
+            readingSyllableIndex = readingSyllableIndex,
             style = style,
             onPlayWord = { actions.onPlayWordHint(ex.wordId) },
             onPlaySyllable = { actions.onPlayWordSyllable(word.id, it) },
@@ -113,6 +115,7 @@ private fun WordToReadCard(
     key: Any,
     solved: Boolean,
     syllablesSpeak: Boolean,
+    readingSyllableIndex: Int?,
     style: LetterStyle,
     onPlayWord: () -> Unit,
     onPlaySyllable: (String) -> Unit,
@@ -155,7 +158,7 @@ private fun WordToReadCard(
             showArcs = true,
             showArticle = true,
             revealToTalkBack = solved,
-            highlightedSyllableIndex = highlighted,
+            highlightedSyllableIndex = readingSyllableIndex ?: highlighted,
             onSyllableTap = if (syllablesSpeak) {
                 { index, syllable ->
                     highlighted = index

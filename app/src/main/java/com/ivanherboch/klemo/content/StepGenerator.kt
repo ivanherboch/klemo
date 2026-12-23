@@ -4,6 +4,7 @@ import kotlin.random.Random
 
 /** Générateur pur Kotlin de séances progressives pour toutes les étapes (1 à 6). */
 object StepGenerator {
+    /** [syllables] et [words] : les leçons que la séance fait pratiquer ; aucune syllabe et aucun mot ne vient d'ailleurs au premier tour. */
     fun buildSession(
         step: Int,
         mode: SessionMode,
@@ -11,14 +12,16 @@ object StepGenerator {
         graphemeStates: Map<String, GraphemeState>,
         nowMs: Long,
         rng: Random = Random.Default,
+        syllables: Lesson = Lessons.at(SessionMode.SYLLABLES, step, 0),
+        words: Lesson = Lessons.at(SessionMode.WORDS, step, 0),
     ): List<Exercise> {
         val safeStep = Progression.safeStep(step)
-        val ordered = prioritizeGraphemes(Progression.stepOf(safeStep).graphemeIds, graphemeStates, nowMs)
         val composer = SessionComposer(
             step = safeStep,
-            ordered = ordered,
+            ordered = prioritizeGraphemes(Progression.stepOf(safeStep).graphemeIds, graphemeStates, nowMs),
             mastered = graphemeStates.values.filter { SpacedReview.isMastered(it) }.map { it.graphemeId }.toSet(),
-            allowed = allowedGraphemes(safeStep, ordered, graphemeStates),
+            syllableLesson = syllables,
+            wordLesson = words,
             rng = rng,
         )
         return composer.compose(mode, exerciseCount(mode, sessionMinutes))
@@ -46,43 +49,22 @@ object StepGenerator {
             else -> 1
         }
     }
-
-    /**
-     * Ensemble des graphèmes autorisés pour la micro-progression intra-étape :
-     * étapes précédentes + graphèmes de l'étape déjà pratiqués (≥ 1 jour réussi ou maîtrisés)
-     * + fenêtre active des 4 premiers graphèmes de [ordered] (à l'étape 1 vierge : `a, l, i, m`).
-     */
-    private fun allowedGraphemes(
-        step: Int,
-        ordered: List<String>,
-        states: Map<String, GraphemeState>,
-    ): Set<String> = buildSet {
-        Progression.graphemes.filter { it.step < step }.forEach { add(it.id) }
-        Progression.stepOf(step).graphemeIds.forEach { gid ->
-            val state = states[gid]
-            if (state != null && (state.successDays >= 1 || SpacedReview.isMastered(state))) add(gid)
-        }
-        addAll(ordered.take(4))
-    }
 }
 
 /**
  * Compose une séance pour une étape et un enfant donnés.
  * [ordered] : sons de l'étape, du plus urgent au moins urgent ; [mastered] : clés déjà gagnées ;
- * [allowed] : sons que l'enfant peut rencontrer sans être perdu.
+ * [syllableLesson] et [wordLesson] : ce que l'enfant vient d'apprendre, ou revoit.
  */
 private class SessionComposer(
     private val step: Int,
     private val ordered: List<String>,
     private val mastered: Set<String>,
-    private val allowed: Set<String>,
+    private val syllableLesson: Lesson,
+    private val wordLesson: Lesson,
     private val rng: Random,
 ) {
     private val stepSyllables = StepContent.syllablesByStep[step].orEmpty()
-    private val usedSyllables = mutableSetOf<String>()
-
-    /** Mot-vedette de l'étape 3 : l'enfant y lit le nom de son jeu. */
-    private val starWord: WordEntry? = if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null
 
     fun compose(mode: SessionMode, count: Int): List<Exercise> = when (mode) {
         SessionMode.LETTERS -> letters(count)
@@ -102,49 +84,78 @@ private class SessionComposer(
         }
     }
 
-    private fun syllables(count: Int): List<Exercise> = List(count) { i ->
-        val syllable = nextSyllable(ordered[i % ordered.size])
-        when (i % 3) {
-            0 -> Exercise.SyllableSlideBlend("s${step}_s_slide_$i", syllable)
-            1 -> listenToSyllable("s${step}_s_listen_$i", syllable)
-            else -> buildSyllable("s${step}_s_build_$i", syllable)
-        }
-    }
-
-    private fun words(count: Int): List<Exercise> {
-        val readable = progressiveOrder(StepContent.decodableWordsForStep(step))
-        val multiSyllable = progressiveOrder(StepContent.multiSyllableWordsForStep(step))
-        return List(count) { i ->
-            when {
-                i == 0 && starWord != null -> matchWordToPicture("s3_w_klemo", starWord)
-                i % 3 == 0 -> matchWordToPicture("s${step}_w_match_$i", readable[i % readable.size])
-                i % 3 == 1 -> buildWord("s${step}_w_build_$i", multiSyllable[i % multiSyllable.size])
-                else -> oddOneOut("s${step}_w_odd_$i", preferredGid = null)
+    /** Premier tour : on fabrique chaque syllabe en la glissant, puis on la reconnaît. Ensuite, on la reconnaît et on l'écrit. */
+    private fun syllables(count: Int): List<Exercise> {
+        val learned = syllableLesson.syllables
+        fun id(position: Int) = "s${step}_s_$position"
+        if (!syllableLesson.isGentle) {
+            // Avec deux syllabes, on inverse les jeux à chaque passage pour que chacune ait les deux.
+            return List(count) { i ->
+                val turn = if (learned.size % 2 == 0) i + i / learned.size else i
+                val syllable = learned[i % learned.size]
+                if (turn % 2 == 0) listenToSyllable(id(i), syllable) else buildSyllable(id(i), syllable)
             }
         }
+        val slides = (count - learned.size).coerceIn(0, learned.size)
+        val games = buildList {
+            learned.forEachIndexed { i, syllable ->
+                if (i < slides) add(syllable to true)
+                add(syllable to false)
+            }
+            while (size < count) add(learned[size % learned.size] to false)
+        }
+        return games.take(count).mapIndexed { i, (syllable, slide) ->
+            if (slide) Exercise.SyllableSlideBlend(id(i), syllable) else listenToSyllable(id(i), syllable)
+        }
     }
 
-    /** Séance complète : lettre, son, tracé, syllabes puis mots, du plus simple au plus complet. */
+    /**
+     * Premier tour : retrouver l'image de chaque mot lu avec Léo, retrouver le mot écrit, puis remettre deux syllabes dans l'ordre.
+     * Ensuite : lire seul les mots déchiffrables, avec plus de choix, et chercher un intrus.
+     */
+    private fun words(count: Int): List<Exercise> {
+        val learned = wordLesson.words
+        fun word(position: Int) = learned[position % learned.size]
+        fun id(position: Int) = "s${step}_w_$position"
+        if (!wordLesson.isGentle) {
+            return List(count) { i ->
+                when (i) {
+                    0, 3 -> matchWordToPicture(id(i), word(i / 3))
+                    1, 5 -> findWrittenWord(id(i), word(i / 2 + 1))
+                    2, 6 -> buildWord(id(i), if (i == 2) word(2) else word(0))
+                    else -> oddOneOut(id(i), preferredGid = null)
+                }
+            }
+        }
+        val games = List(count - 1) { i ->
+            if (i / learned.size % 2 == 0) matchWordToPicture(id(i), word(i)) else findWrittenWord(id(i), word(i))
+        }
+        val last = learned.firstOrNull { it.syllables.size in 2..3 && it.syllables.distinct().size == it.syllables.size } ?: word(0)
+        return games + buildWord(id(count - 1), last)
+    }
+
+    /** Séance complète : lettre, son, tracé, puis syllabes et mots tirés des leçons, du plus simple au plus complet. */
     private fun guided(count: Int): List<Exercise> {
         val g0 = ordered[0]
         val g1 = ordered.getOrElse(1) { g0 }
-        val g2 = ordered.getOrElse(2) { g0 }
-        val (s0, s1, s2) = listOf(g0, g1, g2).map { nextSyllable(it) }
-        val readable = progressiveOrder(StepContent.decodableWordsForStep(step))
-        val multiSyllable = progressiveOrder(StepContent.multiSyllableWordsForStep(step))
+        val (s0, s1) = syllableLesson.syllables
+        // À l'étape 3, l'enfant lit toujours le nom de son jeu.
+        val star = if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null
+        val w0 = star ?: wordLesson.words[0]
+        val w1 = wordLesson.words.first { it.id != w0.id }
         fun id(position: Int) = "s${step}_g_$position"
         return listOf(
             listenToLetter(id(0), g0),
             matchLetterToPicture(id(1), g0),
             traceLetter(id(2), g0),
             Exercise.SyllableSlideBlend(id(3), s0),
-            listenToSyllable(id(4), s1),
-            matchWordToPicture(id(5), starWord ?: readable[0]),
-            buildWord(id(6), starWord ?: multiSyllable[0]),
-            oddOneOut(id(7), preferredGid = g0),
-            buildSyllable(id(8), s2),
+            listenToSyllable(id(4), s0),
+            matchWordToPicture(id(5), w0),
+            findWrittenWord(id(6), w0),
+            if (wordLesson.isGentle) Exercise.SyllableSlideBlend(id(7), s1) else oddOneOut(id(7), preferredGid = g0),
+            if (syllableLesson.isGentle) listenToSyllable(id(8), s1) else buildSyllable(id(8), s1),
             listenToLetter(id(9), g1),
-            matchWordToPicture(id(10), readable[1 % readable.size]),
+            matchWordToPicture(id(10), w1),
             traceLetter(id(11), g1),
         ).take(count)
     }
@@ -245,39 +256,13 @@ private class SessionComposer(
 
     // ---- Syllabes ----
 
-    /** Prochaine syllabe à travailler : avec ce son, faite de sons autorisés et pas encore vue, si possible. */
-    private fun nextSyllable(gid: String): SyllableOption {
-        val permitted = stepSyllables.filter { it.consonantId in allowed && it.vowelId in allowed }
-        fun List<SyllableOption>.withSound() = filter { it.consonantId == gid || it.vowelId == gid }
-        fun List<SyllableOption>.unseen() = filter { it.written !in usedSyllables }
-        val pools = sequenceOf(
-            permitted.withSound().unseen(),
-            permitted.withSound(),
-            permitted.unseen(),
-            stepSyllables.withSound().unseen(),
-            stepSyllables.withSound(),
-            stepSyllables.unseen(),
-            stepSyllables,
-            Step1Content.syllables,
-        )
-        return pools.first { it.isNotEmpty() }.random(rng).also { usedSyllables += it.written }
-    }
-
-    /** QCM de syllabes sans homophones : d'abord celles qui partagent un son avec la cible, puis l'étape, puis les précédentes. */
-    private fun listenToSyllable(id: String, target: SyllableOption, total: Int = 3): Exercise {
-        val others = stepSyllables.filter { it.written != target.written }
-        val sharing = others.filter { it.consonantId == target.consonantId || it.vowelId == target.vowelId }.shuffled(rng)
-        val rest = others.filter { it !in sharing }.shuffled(rng)
-        val earlier = (1 until step).flatMap { StepContent.syllablesByStep[it].orEmpty() }
-            .filter { it.written != target.written }
-            .shuffled(rng)
+    /** Deux syllabes de la leçon au premier tour, trois ensuite ; jamais deux qui s'entendent pareil. */
+    private fun listenToSyllable(id: String, target: SyllableOption): Exercise {
+        val total = if (syllableLesson.isGentle) 2 else 3
         val kept = mutableListOf(target)
-        for (candidate in sharing + rest + earlier) {
+        for (candidate in syllableLesson.syllables.shuffled(rng) + stepSyllables.shuffled(rng)) {
             if (kept.size >= total) break
-            val homophone = kept.any {
-                it.spoken.equals(candidate.spoken, ignoreCase = true) || it.written.equals(candidate.written, ignoreCase = true)
-            }
-            if (!homophone) kept += candidate
+            if (kept.none { it.spoken.equals(candidate.spoken, ignoreCase = true) || it.written == candidate.written }) kept += candidate
         }
         return Exercise.SyllableListenChoose(id, target, kept.shuffled(rng))
     }
@@ -300,47 +285,33 @@ private class SessionComposer(
 
     // ---- Mots ----
 
-    /** Trie les mots de façon progressive : micro-déchiffrables d'abord, puis par paliers de simplicité. */
-    private fun progressiveOrder(pool: List<WordEntry>): List<WordEntry> {
-        val (micro, rest) = pool.partition { isMicroDecodable(it) }
-        return bySimplicity(micro) + bySimplicity(rest)
+    /** Léo lit avec l'enfant au premier tour, et plus tard encore si le mot contient des sons d'une étape à venir. */
+    private fun matchWordToPicture(id: String, word: WordEntry): Exercise = Exercise.WordMatchPicture(
+        id = id,
+        wordId = word.id,
+        choiceWordIds = wordChoices(word),
+        readAloud = wordLesson.isGentle || !WordCatalog.isDecodableAt(word, step),
+    )
+
+    private fun findWrittenWord(id: String, word: WordEntry): Exercise = Exercise.WordListenChoose(id, word.id, wordChoices(word))
+
+    /** Deux mots de la leçon au premier tour, trois ensuite ; tous commencent par une lettre différente. */
+    private fun wordChoices(target: WordEntry): List<String> {
+        val total = if (wordLesson.isGentle) 2 else 3
+        val kept = mutableListOf(target)
+        for (candidate in wordLesson.words.shuffled(rng) + Lessons.roundOf(wordLesson).flatMap { it.words }.shuffled(rng)) {
+            if (kept.size >= total) break
+            if (kept.none { it.initial == candidate.initial }) kept += candidate
+        }
+        return kept.map { it.id }.shuffled(rng)
     }
 
-    private fun bySimplicity(words: List<WordEntry>): List<WordEntry> =
-        words.groupBy { simplicityScore(it) }.toSortedMap().values.flatMap { it.shuffled(rng) }
-
-    /** 0 pour un mot de deux syllabes consonne-voyelle ; plus le score monte, plus le mot est long ou chargé. */
-    private fun simplicityScore(word: WordEntry): Int {
-        val lengthPenalty = (word.syllables.size - 2).coerceAtLeast(0) * 10
-        val clusterPenalty = (word.graphemes.count { !it.startsWith("~") } - word.syllables.size).coerceAtLeast(0)
-        return lengthPenalty + clusterPenalty
-    }
-
-    /** Vrai si l'enfant a déjà rencontré tous les sons du mot (étapes précédentes ou sons autorisés). */
-    private fun isMicroDecodable(word: WordEntry): Boolean = word.graphemes.all { token ->
-        if (token.startsWith("~")) return@all true
-        val tokenStep = Progression.graphemeStep(token) ?: return@all false
-        tokenStep < step || token in allowed ||
-            Progression.accentedVowelBase[token] in allowed ||
-            (token == "ê" && "è" in allowed)
-    }
-
-    private fun matchWordToPicture(id: String, word: WordEntry): Exercise {
-        val distractors = StepContent.decodableWordsForStep(step)
-            .filter { it.id != word.id }
-            .shuffled(rng)
-            .distinctBy { it.id }
-            .take(2)
-            .map { it.id }
-        return Exercise.WordMatchPicture(id, word.id, (listOf(word.id) + distractors).shuffled(rng))
-    }
-
+    /** Au premier tour, seulement les syllabes du mot, à remettre dans l'ordre. */
     private fun buildWord(id: String, word: WordEntry): Exercise {
         val needed = word.syllables.map { it.lowercase() }
-        val distractors = StepContent.syllableDistractorsForStep(step)
-            .filter { it !in needed }
-            .shuffled(rng)
-            .take((4 - needed.size).coerceAtLeast(1))
+        if (needed.size == 1) return findWrittenWord(id, word)
+        val traps = if (wordLesson.isGentle) 0 else (4 - needed.size).coerceAtLeast(1)
+        val distractors = StepContent.syllableDistractorsForStep(step).filter { it !in needed }.shuffled(rng).take(traps)
         return Exercise.WordBuildSyllables(id, word.id, (needed + distractors).shuffled(rng))
     }
 

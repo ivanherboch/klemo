@@ -113,13 +113,17 @@ class Step1ExercisesTest {
                             }
                             is Exercise.WordMatchPicture -> {
                                 val w = WordCatalog.byId.getValue(ex.wordId)
-                                assertTrue("Mot non déchiffrable étape $step : ${w.written}", WordCatalog.isDecodableAt(w, step))
-                                assertTrue(ex.choiceWordIds.size in 2..4)
+                                assertTrue("Mot à lire seul non déchiffrable étape $step : ${w.written}", ex.readAloud || WordCatalog.isDecodableAt(w, step))
+                                assertTrue(ex.choiceWordIds.size in 2..3)
                                 assertTrue(ex.wordId in ex.choiceWordIds)
+                            }
+                            is Exercise.WordListenChoose -> {
+                                assertTrue(ex.choiceWordIds.size in 2..3)
+                                assertTrue(ex.wordId in ex.choiceWordIds)
+                                assertEquals("Mots trop ressemblants : $ex", ex.choiceWordIds.size, ex.choiceWordIds.map { WordCatalog.byId.getValue(it).initial }.toSet().size)
                             }
                             is Exercise.WordBuildSyllables -> {
                                 val w = WordCatalog.byId.getValue(ex.wordId)
-                                assertTrue("Mot non déchiffrable étape $step : ${w.written}", WordCatalog.isDecodableAt(w, step))
                                 assertTrue(ex.tilePool.size >= w.syllables.size)
                             }
                             is Exercise.WordOddOneOut -> {
@@ -145,8 +149,7 @@ class Step1ExercisesTest {
         for (mode in listOf(SessionMode.GUIDED, SessionMode.WORDS)) {
             val session = StepGenerator.buildSession(3, mode, 7, emptyMap(), now, Random(7))
             val hasKlemo = session.any { ex ->
-                (ex is Exercise.WordMatchPicture && ex.wordId == "klemo") ||
-                    (ex is Exercise.WordBuildSyllables && ex.wordId == "klemo")
+                ex.targetWordId == WordCatalog.KLEMO_ID
             }
             assertTrue("Le mot Klémo doit être présent à l'étape 3 en mode $mode", hasKlemo)
         }
@@ -299,7 +302,7 @@ class Step1ExercisesTest {
     }
 
     @Test
-    fun vcSyllablesAndMicroProgressionWork() {
+    fun vcSyllablesAndLetterOrderAreKept() {
         // 8 syllabes VC présentes à l'étape 1 sans modifier Step1Content.syllables (20 CV)
         assertEquals(20, Step1Content.syllables.size)
         assertEquals(8, Step1Content.vcSyllables.size)
@@ -317,25 +320,5 @@ class Step1ExercisesTest {
 
         // Ordre étape 1 : a, l, i, m en tête, s toujours dernier
         assertEquals(listOf("a", "l", "i", "m", "o", "r", "u", "é", "s"), Step1Content.graphemeIds)
-
-        // Micro-progression sur une toute première séance guidée étape 1 (emptyMap) :
-        // uniquement les mots construits avec {a, l, i, m} (+ î/muettes) : ami, lama, ile !
-        val now = 10L * SpacedReview.DAY_MS
-        val firstGuided = StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), now, Random(3))
-        val firstWordIds = firstGuided.mapNotNull { ex ->
-            when (ex) {
-                is Exercise.WordMatchPicture -> ex.wordId
-                is Exercise.WordBuildSyllables -> ex.wordId
-                else -> null
-            }
-        }
-        assertTrue("La première séance guidée doit proposer des mots", firstWordIds.isNotEmpty())
-        val earlyAllowed = setOf("ami", "lama", "ile")
-        for (wid in firstWordIds) {
-            assertTrue(
-                "Mot trop avancé pour la 1re séance étape 1 : $wid (attendu parmi $earlyAllowed)",
-                wid in earlyAllowed,
-            )
-        }
     }
 }

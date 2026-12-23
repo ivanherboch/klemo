@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo.content
 
+import java.text.Normalizer
+
 /**
  * Mot du lexique de Klémo. Les découpages en syllabes et graphèmes sont saisis à la main
  * et vérifiés par ContentIntegrityTest (jamais calculés à l'exécution).
@@ -20,6 +22,9 @@ data class WordEntry(
     val pictureKey: String,
     val isSpecial: Boolean = false,
 ) {
+    /** Première lettre, sans son accent : deux mots qui ne la partagent pas ne se confondent pas à l'œil. */
+    val initial: Char get() = Normalizer.normalize(written, Normalizer.Form.NFD).first().lowercaseChar()
+
     /** Texte complet prononcé dans l'imagier (avec article si présent). */
     val spokenWithArticle: String
         get() = when {

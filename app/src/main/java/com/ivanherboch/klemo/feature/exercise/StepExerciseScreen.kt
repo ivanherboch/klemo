@@ -352,7 +352,16 @@ private fun ExerciseBody(
             session = session,
             style = style,
             highlightedWordId = state.highlightedWordId,
+            readingSyllableIndex = state.readingSyllableIndex,
             actions = actions,
+            modifier = modifier,
+        )
+        is Exercise.WordListenChoose -> WrittenWordLayout(
+            ex = ex,
+            session = session,
+            style = style,
+            onListen = { actions.onPlayWordHint(ex.wordId) },
+            onChoice = actions.onChoiceSelected,
             modifier = modifier,
         )
     }
