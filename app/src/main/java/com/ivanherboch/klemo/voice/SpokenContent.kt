@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.voice
 
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.GraphemeDef
 import com.ivanherboch.klemo.content.Progression
@@ -17,6 +18,15 @@ fun Voice.speak(item: VoiceItem) = play(item, PlaybackMode.TTS_PLAIN, item.spoke
 /** [written] : ce que l'enfant voit quand il entend ce son, par défaut le graphème lui-même. */
 fun GraphemeDef.toVoiceItem(id: String, written: String = display): VoiceItem =
     VoiceItem(id = id, category = VoiceCategory.SOUND, written = written, spoken = spoken, clipKey = soundId)
+
+/**
+ * Nom de ce qui est écrit : « aime » pour M, « deux aile » pour LL. Un groupe de lettres sans nom, comme « ch » ou « ou »,
+ * est dit par son son.
+ */
+fun GraphemeDef.toNameItem(id: String): VoiceItem {
+    val name = AlphabetContent.spelled[this.id] ?: AlphabetContent.byLetter[this.id]?.spokenName ?: spoken
+    return toVoiceItem(id).copy(spoken = name)
+}
 
 fun AlphabetLetter.toVoiceItem(id: String): VoiceItem =
     VoiceItem(id = id, category = VoiceCategory.SOUND, written = letter, spoken = spokenName, clipKey = soundId)

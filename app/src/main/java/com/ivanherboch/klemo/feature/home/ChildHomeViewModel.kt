@@ -332,7 +332,7 @@ class ChildHomeViewModel(
         AlphabetPage.TRACING -> sayLetter()
     }
 
-    /** Dit la lettre affichée puis son mot-repère : « bé », « comme une banane ». */
+    /** Dit le nom de la lettre affichée puis son mot-repère, comme en classe : « bé », « comme dans banane ». */
     private fun sayLetter(before: String? = null, after: String? = null) {
         hush()
         val letter = nav.value.alphabetLetter
@@ -348,8 +348,7 @@ class ChildHomeViewModel(
                 voice.speak(letter.toVoiceItem("alpha_sound_${letter.letter}"))
                 if (example != null) {
                     pauseAfterSpeech()
-                    val prefix = if (letter.startsWithLetter) "comme" else "comme dans"
-                    voice.speakInstruction("$prefix ${example.spokenWithArticle}", "alpha_ex_${letter.letter}")
+                    voice.speakInstruction("comme dans ${example.spoken}", "alpha_ex_${letter.letter}")
                 }
             }
             if (after != null) {

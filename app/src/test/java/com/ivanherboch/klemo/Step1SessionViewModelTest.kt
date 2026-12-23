@@ -34,10 +34,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -240,7 +242,7 @@ class Step1SessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        vm.playGraphemeSound("h")
+        vm.playLetterName("h")
         advanceUntilIdle()
         assertTrue("La voix doit expliquer le h muet", voice.plays.isNotEmpty())
         val (item, mode) = voice.plays.last()
@@ -259,18 +261,17 @@ class Step1SessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        // SyllableBuild : c de "ci" -> TTS_PLAIN "s" (clipKey son_s)
+        // SyllableBuild : c de "ci" se pose en silence ; ni « cé » ni « s » ne se fondent dans « ci »
         val sylCi = StepContent.syllableByWritten.getValue("ci")
         vm.startSessionForTest(
             SessionMode.SYLLABLES,
             listOf(Exercise.SyllableBuild("sb_ci", sylCi, listOf("c", "i", "m", "a"))),
             step = 5,
         )
+        voice.plays.clear()
         vm.onTileTapped("c")
-        advanceUntilIdle()
-        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
-        assertEquals("son_s", voice.plays.last().first.clipKey)
-        assertEquals("s", voice.plays.last().first.spoken)
+        runCurrent()
+        assertTrue("${voice.plays}", voice.plays.isEmpty())
 
         // SyllableBuild : ez de "nez" -> TTS_PLAIN "hé" (clipKey son_e_aigu)
         val sylNez = StepContent.syllableByWritten.getValue("nez")
@@ -341,7 +342,7 @@ class Step1SessionViewModelTest {
     }
 
     @Test
-    fun oddOneOutPromptNamesTargetSoundExplicitly() = runTest {
+    fun oddOneOutPromptNeverNamesTheLetter() = runTest {
         val profiles = S1FakeProfiles()
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
@@ -350,15 +351,15 @@ class Step1SessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        val ex = Exercise.WordOddOneOut("odd_l", "l", "pomme", listOf("lapin", "lit", "pomme", "lama"))
+        val ex = Exercise.WordOddOneOut("odd_l", "l", "pomme", listOf("lapin", "lit", "pomme"))
         vm.startSessionForTest(SessionMode.WORDS, listOf(ex), step = 1)
         vm.repeatCurrent()
         advanceUntilIdle()
 
-        val hasSonLClip = voice.plays.any { (item, mode) -> mode == PlaybackMode.TTS_PLAIN && item.clipKey == "son_l" && item.spoken == "aile" }
-        val namesCriterion = voice.plays.any { (item, _) -> item.spoken.contains("commencent par", ignoreCase = true) }
-        assertTrue("La consigne de l'intrus doit jouer la lettre l (aile)", hasSonLClip)
-        assertTrue("La consigne de l'intrus doit expliciter le critère phonologique", namesCriterion)
+        val spoken = voice.plays.map { it.first.spoken }
+        val expected = listOf("lapin", "lit", "pomme", "Deux mots commencent pareil.", "Touche l'image qui ne commence pas pareil !")
+        assertTrue("Les mots sans article, puis la question : $spoken", spoken.windowed(expected.size).any { it == expected })
+        assertFalse("« Lapin » ne commence pas par « aile »", "aile" in spoken)
         collectJob.cancel()
     }
 

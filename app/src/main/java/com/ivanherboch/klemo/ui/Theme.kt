@@ -202,13 +202,13 @@ val Outfit = FontFamily(
     Font(R.font.outfit, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
-/** Police cursive scolaire française Playwrite France Moderne (Google Fonts, licence OFL). */
+/** Cursive des classes françaises, avec ses boucles : Playwrite France Traditionnelle (Google Fonts, licence OFL). */
 @OptIn(ExperimentalTextApi::class)
 val PlaywriteFr = FontFamily(
-    Font(R.font.playwrite_fr_moderne, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.playwrite_fr_moderne, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.playwrite_fr_moderne, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.playwrite_fr_moderne, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.playwrite_fr_trad, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.playwrite_fr_trad, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.playwrite_fr_trad, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.playwrite_fr_trad, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
 )
 
 /** Police associée à un style d'écriture pédagogique. */

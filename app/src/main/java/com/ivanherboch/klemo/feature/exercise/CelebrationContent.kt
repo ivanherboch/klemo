@@ -143,7 +143,7 @@ private fun KlemoBanner(style: LetterStyle) {
 @Composable
 private fun RewardCard(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions) {
     val lesson = session.lesson
-    if (lesson == null || session.newlyMasteredGraphemes.isNotEmpty()) KeysCard(state, session, actions.onPlaySound)
+    if (lesson == null || session.newlyMasteredGraphemes.isNotEmpty()) KeysCard(state, session, actions.onPlayLetterName)
     else LearnedCard(lesson, state.letterStyle, actions)
 }
 
@@ -194,7 +194,7 @@ private fun LearnedCard(lesson: Lesson, style: LetterStyle, actions: ExerciseAct
 /** Sons travaillés pendant la séance ; ceux qui sont maîtrisés sont dorés. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlaySound: (String) -> Unit) {
+private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlayName: (String) -> Unit) {
     val c = LocalKlemo.current
     val practiced = session.practicedGraphemes.ifEmpty { session.newlyMasteredGraphemes }.sorted()
     val gap = adaptive(phone = 10.dp, tablet = 14.dp)
@@ -227,7 +227,7 @@ private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlaySo
                     isNew = isNew,
                     mastered = isNew || state.graphemeStates[id]?.let(SpacedReview::isMastered) == true,
                     style = state.letterStyle,
-                    onClick = { onPlaySound(id) },
+                    onClick = { onPlayName(id) },
                 )
             }
         }

@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.13.0` (`versionCode = 18`), publiée en release GitHub `v0.13.0`.
+- **Version actuelle du code** : `0.14.0` (`versionCode = 19`), publiée en release GitHub `v0.14.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -51,10 +51,20 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     police Outfit, mosaïque de photos à la place de la maison ; variantes de prononciation à comparer dans le banc d'écoute.
 19. **[LIVRÉ v0.13.0]** **Leçons de syllabes et de mots** (retour de l'enfant de l'auteur : ces deux modes interrogeaient avant d'apprendre) : 2 ou 3 éléments par leçon,
     un par page, puis un jeu à 2 choix sur ces seuls éléments ; leçons faites retenues par enfant ; noms des catégories de l'imagier pour les adultes.
+20. **[LIVRÉ v0.14.0]** **Audit pédagogique** (`docs/audit-pedagogique.md`) : plus de nom de consonne avant une syllabe, « commence comme lapin », premiers mots transparents,
+    trois écritures dans l'abécédaire, tracé toujours en capitales, cursive à boucles.
 
 ---
 
-## 3. Architecture actuelle (`v0.13.0`)
+## 3. Architecture actuelle (`v0.14.0`)
+
+### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
+- Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
+- **Nommer n'est pas lire** : le nom d'une consonne (`SpeechSequence.sayName`) ne sert qu'à la présenter ou à la tracer. Jamais avant une syllabe, ni après « commence par ».
+- Une voyelle se dit seule (`saySound`) ; une consonne s'entend dans une syllabe, ou dans un mot-repère (« commence comme lapin »).
+- Dans un jeu d'écoute, une image est nommée sans article, à cause de la liaison (« un avion »).
+- Les mots de l'étape 1 sont familiers et transparents : ni lettre muette, ni lettre double, ni son à deux lettres.
+- L'ardoise est en capitales, quelle que soit l'écriture choisie pour lire.
 
 ### Règles graphiques (demande de l'auteur : joli, moderne, pas kitsch, enfantin)
 - **Une couleur par univers** (`World` dans `Theme.kt`) : `tile` pour la carte de l'accueil, `page` pour le fond des écrans qu'elle ouvre. `ChildScreen(background = …)`.
@@ -92,7 +102,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
     de leçons de l'étape désigne le tour suivant, plus difficile.
   - `Exercise.kt` — les 10 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
-  - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés capitales et script, barre anti-miroir `b/d/p/q`.
+  - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales.
 - `data/` — `KlemoDatabase.kt` (Room v1), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles),
@@ -168,11 +178,12 @@ Commandes :
 
 1. **Test réel avec un enfant** :
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
-   - **Abécédaire A–Z** : cartes mots-repères, tracés (notamment `b, d, p, q` avec repère menthe et `g, j, p, q, y` avec ligne de sous-sol).
+   - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
-   - **v0.13.0** : enchaînement « ème », « a », « ma », « comme dans maman » et lecture d'un mot syllabe par syllabe (rythme, pauses).
+   - **v0.14.0** : enchaînement « a », « ma », « comme dans maman » ; « Touche l'image qui commence comme lapin » ; lettres doubles (« deux aile »).
+   - **v0.13.0** : lecture d'un mot syllabe par syllabe (rythme, pauses).
    - **v0.12.0, à confirmer** (la voix Google ne peut pas être écoutée dans une session) : `chaize`, `fraize`, `chemize`, `roze`, `tante.`.
      Tels quels, ces mots avaient leur consonne finale avalée ; avec « eu » (`chaizeu`), le « e » était trop marqué. Le filtre « À comparer » du banc
      d'écoute propose 6 écritures par mot (`wordVariants` dans `VoiceCatalog.kt`) : reprendre dans `WordCatalog.kt` celles que l'auteur choisit,

@@ -215,7 +215,7 @@ class PetitsGestesEcranTest {
         rule.onNodeWithTag("ardoise").performTouchInput {
             // La paume se pose en premier et ne bouge plus.
             down(0, Offset(width * 0.95f, height * 0.95f))
-            for (stroke in LetterStrokes.strokesFor("l", uppercase = true)) {
+            for (stroke in LetterStrokes.strokesFor("l")) {
                 down(1, Offset(stroke.first().x * width, stroke.first().y * height))
                 stroke.forEach { moveTo(1, Offset(it.x * width, it.y * height)) }
                 up(1)

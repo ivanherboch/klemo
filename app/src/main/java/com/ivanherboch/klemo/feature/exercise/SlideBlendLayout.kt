@@ -110,7 +110,7 @@ internal fun SlideBlendLayout(
     blended: Boolean,
     style: LetterStyle,
     onLeoClick: () -> Unit,
-    onPlaySound: (String) -> Unit,
+    onPlayPiece: (String) -> Unit,
     onBlended: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,7 +130,7 @@ internal fun SlideBlendLayout(
         if (slide.autoSliding && !slide.merged) {
             // Un glissement commencé se termine tout seul, depuis l'endroit où le doigt a lâché.
             slide.auto.snapTo(slide.autoStart)
-            if (slide.autoStart == 0f) onPlaySound(ex.syllable.consonantId)
+            if (slide.autoStart == 0f) onPlayPiece(ex.syllable.consonantId)
             slide.auto.animateTo(1f, tween(if (animations) AUTO_SLIDE_MS else 0))
             merge()
         }
@@ -159,7 +159,7 @@ internal fun SlideBlendLayout(
                 if (blended) {
                     BlendedSyllable(ex.syllable, style)
                 } else {
-                    SlideTrack(ex, slide, style, onPlaySound, onMerge = ::merge)
+                    SlideTrack(ex, slide, style, onPlayPiece, onMerge = ::merge)
                 }
             }
         }
@@ -194,7 +194,7 @@ private fun SlideTrack(
     ex: Exercise.SyllableSlideBlend,
     slide: SlideState,
     style: LetterStyle,
-    onPlaySound: (String) -> Unit,
+    onPlayPiece: (String) -> Unit,
     onMerge: () -> Unit,
 ) {
     val c = LocalKlemo.current
@@ -280,7 +280,7 @@ private fun SlideTrack(
                         onDragStart = {
                             if (slide.waiting) {
                                 slide.dragging = true
-                                onPlaySound(ex.syllable.consonantId)
+                                onPlayPiece(ex.syllable.consonantId)
                             }
                         },
                         onDragCancel = finishSlide,

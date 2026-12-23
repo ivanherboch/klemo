@@ -287,7 +287,8 @@ private fun SessionRoot(
                 onClose(finished)
             },
             onRepeat = vm::repeatCurrent,
-            onPlaySound = vm::playGraphemeSound,
+            onPlayLetterName = vm::playLetterName,
+            onPlaySyllablePiece = vm::playSyllablePiece,
             onPlaySyllable = vm::playSyllable,
             onPlayWordHint = vm::playWordHint,
             onPlayWordSyllable = vm::playWordSyllable,

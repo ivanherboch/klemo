@@ -22,9 +22,6 @@ import kotlin.math.atan2
 
 // Dessins de l'ardoise de tracé. Les points d'un trait vont de 0 à 1 dans chaque sens.
 
-/** Barre droite de `b, d, p, q`, en vert : repère contre les lettres en miroir. */
-internal val TracingStem = Color(0xFFBFEBD2)
-
 /** Couloir de la lettre, à remplir du doigt. */
 internal val TracingLane = Color(0xFFDFE7FB)
 private val TracingDashes = Color(0xFF8FA9EC)
@@ -34,16 +31,15 @@ private val TargetOrange = Color(0xFFF07A24)
 
 private fun DrawScope.at(point: StrokePoint) = Offset(point.x * size.width, point.y * size.height)
 
-/** Lignes d'écriture scolaires très douces : ciel, médiane ou herbe, terre, et sous-sol si la lettre descend. */
-internal fun DrawScope.drawWritingLines(uppercase: Boolean, hasDescender: Boolean) {
+/** Lignes d'écriture scolaires très douces : ciel, médiane et terre. */
+internal fun DrawScope.drawWritingLines() {
     fun line(height: Float, color: Color, width: Dp = 2.dp) {
         val y = size.height * height
         drawLine(color, Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), strokeWidth = width.toPx())
     }
     line(0.18f, FaintLine)
-    if (uppercase) line(0.49f, FaintLine) else line(0.38f, FaintLine)
+    line(0.49f, FaintLine)
     line(0.80f, GroundLine, width = 3.dp)
-    if (hasDescender) line(0.93f, FaintLine)
 }
 
 internal fun DrawScope.drawLetterStroke(points: List<StrokePoint>, color: Color, width: Dp, pathEffect: PathEffect? = null) {

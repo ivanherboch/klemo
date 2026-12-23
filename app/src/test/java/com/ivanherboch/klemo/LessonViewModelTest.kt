@@ -48,9 +48,9 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun syllablePageSpellsThenJoinsThenIllustrates() = runTest {
+    fun syllablePageSaysTheVowelThenTheSyllableThenAWord() = runTest {
         val vm = opened(SessionMode.SYLLABLES)
-        assertEquals(listOf("On apprend des syllabes !", "aime", "a", "ma", "comme dans maman", "Touche la flèche verte !"), spoken)
+        assertEquals(listOf("On apprend des syllabes !", "a", "ma", "comme dans maman", "Touche la flèche verte !"), spoken)
         assertNull("Plus rien n'est éclairé une fois que Léo se tait", vm.state.value!!.spokenPiece)
 
         voice.plays.clear()
@@ -91,12 +91,12 @@ class LessonViewModelTest {
 
         vm.repeat()
         val lit = mutableListOf<Int?>()
-        repeat(3) {
+        repeat(2) {
             advanceTimeBy(1_000)
             lit += vm.state.value!!.spokenPiece
             voice.speakingState.value = false
         }
-        assertEquals("M, puis A, puis la syllabe entière", listOf(0, 1, LessonUiState.WHOLE), lit)
+        assertEquals("A, puis la syllabe entière", listOf(1, LessonUiState.WHOLE), lit)
     }
 
     @Test
