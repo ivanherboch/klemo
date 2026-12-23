@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Génère les 35 clips audio de sons purs français pour Klémo (étapes 1 à 6).
+"""Génère les 35 clips audio français propres pour Klémo (étapes 1 à 6).
 
-Utilise Piper (modèle fr_FR-siwis-medium, licence CC BY 4.0) en mode phonèmes IPA bruts
-(sans passer par la graphie, qui ferait lire le nom des lettres comme « é accent aigu »).
-Chaque WAV est rogné (marge 30 ms, fondu 10 ms) et normalisé à -3 dBFS.
+Utilise Piper (modèle fr_FR-siwis-medium, licence CC BY 4.0) via `voice.phonemize(text)`
+sur des graphies françaises naturelles et non ambiguës (ex. « air » pour R, « aisse » pour S,
+« èfe » pour F), au lieu de suites IPA hors-distribution qui déformaient les consonnes.
+Chaque WAV est rogné doucement (seuil 1,5 %, marge 35 ms, fondu 10 ms) et normalisé à -3 dBFS.
 
 Usage :
     /home/antigravity/.klemo-tts-venv/bin/python scripts/gen_sound_clips.py
@@ -23,52 +24,48 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "app" / "src" / "main" / "res" / "raw"
 DEFAULT_MODEL = Path.home() / ".klemo-tts" / "fr_FR-siwis-medium.onnx"
 
-# 35 sons purs du français : (nom_sans_ext, phonèmes_ipa, length_scale, note)
-# Les occlusives sourdes/sonores (/p, t, d, b, k, g/) et certaines fricatives brèves utilisent une
-# variante minimale avec schwa court pour rester audibles isolément dans Piper ; à valider à l'oreille.
-CLIPS: list[tuple[str, list[str], float, str]] = [
+# 35 sons/lettres du français : (nom_sans_ext, texte_ou_None, phonemes_override_ou_None, length_scale, note)
+CLIPS: list[tuple[str, str | None, list[str] | None, float, str]] = [
     # --- Voyelles (15) ---
-    ("clip_son_a", ["ˈ", "a", "ː"], 1.35, "voyelle /a/ (a)"),
-    ("clip_son_i", ["ˈ", "i", "ː"], 1.35, "voyelle /i/ (i, y)"),
-    ("clip_son_o", ["ˈ", "o", "ː"], 1.35, "voyelle /o/ (o, au, eau)"),
-    ("clip_son_u", ["ˈ", "y", "ː"], 1.35, "voyelle /y/ (u)"),
-    ("clip_son_e_aigu", ["ˈ", "e", "ː"], 1.35, "voyelle /e/ (é, er, ez)"),
-    ("clip_son_e", ["ˈ", "ə", "ː"], 1.30, "voyelle /ə/ (e)"),
-    ("clip_son_ou", ["ˈ", "u", "ː"], 1.35, "voyelle /u/ (ou)"),
-    ("clip_son_e_grave", ["ˈ", "ɛ", "ː"], 1.35, "voyelle /ɛ/ (è, ê, ai, ei, et)"),
-    ("clip_son_eu", ["ˈ", "ø", "ː"], 1.35, "voyelle /ø/ (eu, œu)"),
-    ("clip_son_on", ["ˈ", "ɔ", "̃", "ː"], 1.35, "nasale /ɔ̃/ (on, om)"),
-    ("clip_son_an", ["ˈ", "ɑ", "̃", "ː"], 1.35, "nasale /ɑ̃/ (an, am, en, em)"),
-    ("clip_son_in", ["ˈ", "ɛ", "̃", "ː"], 1.35, "nasale /ɛ̃/ (in, im, ain, ein)"),
-    ("clip_son_un", ["ˈ", "œ", "̃", "ː"], 1.35, "nasale /œ̃/ (un)"),
-    ("clip_son_oi", ["w", "ˈ", "a", "ː"], 1.25, "diphtongue /wa/ (oi)"),
-    ("clip_son_oin", ["w", "ˈ", "ɛ", "̃", "ː"], 1.25, "diphtongue /wɛ̃/ (oin)"),
+    ("clip_son_a", "a", None, 1.25, "voyelle /a/ (a)"),
+    ("clip_son_i", "i", None, 1.25, "voyelle /i/ (i, y)"),
+    ("clip_son_o", "eau", None, 1.25, "voyelle /o/ (o, au, eau)"),
+    ("clip_son_u", "u", None, 1.25, "voyelle /y/ (u)"),
+    ("clip_son_e_aigu", "hé", None, 1.25, "voyelle /e/ (é, er, ez)"),
+    ("clip_son_e", "euh", None, 1.25, "voyelle /ə/ (e)"),
+    ("clip_son_ou", "où", None, 1.25, "voyelle /u/ (ou)"),
+    ("clip_son_e_grave", "haie", None, 1.25, "voyelle /ɛ/ (è, ê, ai, ei, et)"),
+    ("clip_son_eu", "eux", None, 1.25, "voyelle /ø/ (eu, œu)"),
+    ("clip_son_on", "on", None, 1.25, "nasale /ɔ̃/ (on, om)"),
+    ("clip_son_an", "an", None, 1.25, "nasale /ɑ̃/ (an, am, en, em)"),
+    ("clip_son_in", "hein", None, 1.25, "nasale /ɛ̃/ (in, im, ain, ein)"),
+    ("clip_son_un", "un", None, 1.25, "nasale /œ̃/ (un)"),
+    ("clip_son_oi", "oie", None, 1.20, "diphtongue /wa/ (oi)"),
+    ("clip_son_oin", "ouin", None, 1.20, "diphtongue /wɛ̃/ (oin)"),
 
-    # --- Consonnes continues & liquides (10) ---
-    ("clip_son_l", ["l", "ː", "l", "ː"], 1.45, "consonne continue /l/"),
-    ("clip_son_m", ["m", "ː", "m", "ː"], 1.45, "consonne continue /m/"),
-    ("clip_son_r", ["ʁ", "ː", "ʁ", "ː"], 1.45, "consonne continue /ʁ/"),
-    ("clip_son_s", ["s", "ː", "s", "ː"], 1.45, "consonne continue /s/ (s, ss, c doux, ç)"),
-    ("clip_son_f", ["f", "ː", "f", "ː"], 1.45, "consonne continue /f/ (f, ph)"),
-    ("clip_son_n", ["n", "ː", "n", "ː"], 1.45, "consonne continue /n/"),
-    ("clip_son_ch", ["ʃ", "ː", "ʃ", "ː", "ʃ", "ː"], 1.65, "consonne continue /ʃ/ (ch)"),
-    ("clip_son_v", ["v", "ː", "v", "ː"], 1.45, "consonne continue /v/"),
-    ("clip_son_j", ["ʒ", "ː", "ʒ", "ː"], 1.45, "consonne continue /ʒ/ (j, g doux, ge)"),
-    ("clip_son_z", ["z", "ː", "z", "ː"], 1.45, "consonne continue /z/ (z, s=[z])"),
+    # --- Consonnes (17) ---
+    ("clip_son_l", "aile", None, 1.15, "consonne /l/ -> « aile »"),
+    ("clip_son_m", "aime", None, 1.15, "consonne /m/ -> « aime »"),
+    ("clip_son_r", "air", None, 1.15, "consonne /ʁ/ -> « air »"),
+    ("clip_son_s", "aisse", None, 1.15, "consonne /s/ -> « aisse »"),
+    ("clip_son_f", "èfe", None, 1.15, "consonne /f/ -> « èfe » (/ɛf/)"),
+    ("clip_son_n", "ène", None, 1.15, "consonne /n/ -> « ène »"),
+    ("clip_son_v", "vé", None, 1.15, "consonne /v/ -> « vé »"),
+    ("clip_son_j", "j'y", None, 1.15, "consonne /ʒ/ -> « j'y »"),
+    ("clip_son_z", "zède", None, 1.15, "consonne /z/ -> « zède »"),
+    ("clip_son_p", "pé", None, 1.15, "consonne /p/ -> « pé »"),
+    ("clip_son_t", "thé", None, 1.15, "consonne /t/ -> « thé »"),
+    ("clip_son_d", "dé", None, 1.15, "consonne /d/ -> « dé »"),
+    ("clip_son_b", "bé", None, 1.15, "consonne /b/ -> « bé »"),
+    ("clip_son_k", "cas", None, 1.15, "consonne /k/ -> « cas »"),
+    ("clip_son_g", "gé", None, 1.15, "consonne /ɡ/ -> « gé »"),
+    ("clip_son_w", "double vé", None, 1.15, "consonne /w/ -> « double vé »"),
+    ("clip_son_x", "ixe", None, 1.15, "consonne /ks/ -> « ixe »"),
 
-    # --- Consonnes occlusives (6) ---
-    ("clip_son_p", ["p", "ə"], 0.85, "occlusive /p/ (variante minimale /pə/)"),
-    ("clip_son_t", ["t", "ə"], 0.85, "occlusive /t/ (variante minimale /tə/)"),
-    ("clip_son_d", ["d", "ə"], 0.85, "occlusive /d/ (variante minimale /də/)"),
-    ("clip_son_b", ["b", "ə"], 0.85, "occlusive /b/ (variante minimale /bə/)"),
-    ("clip_son_k", ["k", "ə"], 0.85, "occlusive /k/ (c dur, k, qu — variante /kə/)"),
-    ("clip_son_g", ["ɡ", "ə"], 0.85, "occlusive /ɡ/ (g dur, gu — variante /ɡə/)"),
-
-    # --- Complexes & semi-voyelles (4) ---
-    ("clip_son_gn", ["ɲ", "ə"], 1.15, "nasale palatale /ɲ/ (gn)"),
-    ("clip_son_ill", ["j", "ˈ", "ə"], 1.05, "semi-voyelle /j/ (ill, ail, eil, y)"),
-    ("clip_son_w", ["w", "ˈ", "ə"], 1.05, "semi-voyelle /w/ (w)"),
-    ("clip_son_x", ["k", "s", "ː"], 1.25, "groupe /ks/ (x)"),
+    # --- Digrammes / complexes (3) ---
+    ("clip_son_ch", "cheu", None, 1.15, "digramme /ʃ/ -> « cheu »"),
+    ("clip_son_gn", None, ["ɲ", "ˈ", "ø"], 1.15, "digramme /ɲ/ -> /ɲø/ explicite"),
+    ("clip_son_ill", "yeux", None, 1.15, "semi-voyelle /j/ -> « yeux »"),
 ]
 
 
@@ -79,11 +76,11 @@ def trim_and_normalize(samples: np.ndarray, sample_rate: int) -> np.ndarray:
     peak = float(np.max(np.abs(audio)))
     if peak < 1e-5:
         return np.zeros(0, dtype=np.float32)
-    threshold = peak * 0.02
+    threshold = peak * 0.015
     active = np.flatnonzero(np.abs(audio) > threshold)
     if active.size == 0:
         return np.zeros(0, dtype=np.float32)
-    margin = int(sample_rate * 0.030)
+    margin = int(sample_rate * 0.035)
     start = max(0, int(active[0]) - margin)
     end = min(audio.size, int(active[-1]) + margin + 1)
     audio = audio[start:end].copy()
@@ -135,35 +132,31 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     voice = PiperVoice.load(str(model_path))
     sr = voice.config.sample_rate
-    id_map = voice.config.phoneme_id_map
 
-    # Repli sûr pour /œ̃/ si absent du dictionnaire du modèle (fusion vers /ɛ̃/).
     failures: list[str] = []
-    print(f"Modèle : {model_path.name} ({sr} Hz) — {len(CLIPS)} sons")
-    for name, phonemes, length_scale, note in CLIPS:
-        used_ph = list(phonemes)
-        if any(p not in id_map for p in used_ph):
-            # Repli standard français septentrional pour /œ̃/ -> /ɛ̃/
-            used_ph = [p if p != "œ" else "ɛ" for p in used_ph]
-            note += " [repli /ɛ̃/]"
+    print(f"Modèle : {model_path.name} ({sr} Hz) — {len(CLIPS)} clips")
+    for name, text, ph_override, length_scale, note in CLIPS:
+        if ph_override is not None:
+            used_ph = list(ph_override)
+        else:
+            assert text is not None
+            sents = voice.phonemize(text)
+            used_ph = [p for s in sents for p in s]
         raw = synthesize_phonemes(voice, used_ph, length_scale)
         audio = trim_and_normalize(raw, sr)
         dur, rms_db, peak_db = metrics(audio, sr)
-        if dur < 0.14:
-            raw = synthesize_phonemes(voice, used_ph + used_ph, max(length_scale, 1.5))
-            audio = trim_and_normalize(raw, sr)
-            dur, rms_db, peak_db = metrics(audio, sr)
         out_path = OUT_DIR / f"{name}.wav"
         write_wav_pcm16(out_path, audio, sr)
-        ok = (0.12 <= dur <= 1.50) and (rms_db > -35.0) and (peak_db <= -0.1)
+        ok = (0.15 <= dur <= 1.50) and (rms_db > -35.0) and (peak_db <= -0.1)
         if not ok:
             failures.append(f"{name}: dur={dur:.3f}s rms={rms_db:.1f}dB peak={peak_db:.1f}dB")
-        print(f"  {name:<18} {dur:>5.2f}s {rms_db:>6.1f}dB  {'OK' if ok else 'CHECK'}  ({note})")
+        print(f"  {name:<18} {''.join(used_ph):<12} {dur:>5.2f}s {rms_db:>6.1f}dB  {'OK' if ok else 'CHECK'}  ({note})")
 
     if failures:
         print("Avertissements :", failures, file=sys.stderr)
         return 2
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

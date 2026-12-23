@@ -195,10 +195,11 @@ class StepSessionViewModel(
                 id = "s_sound_$gid",
                 category = VoiceCategory.SOUND,
                 written = def.display,
-                spoken = def.display,
+                spoken = def.spoken,
                 clipKey = def.soundId,
             ),
-            mode = PlaybackMode.CLIP_ONLY,
+            mode = PlaybackMode.TTS_PLAIN,
+            spokenOverride = def.spoken,
         )
     }
 
@@ -456,11 +457,13 @@ class StepSessionViewModel(
         speakSequence {
             when (ex) {
                 is Exercise.LetterListenChoose -> {
-                    sayTts("Touche le son")
+                    val isSingle = Progression.graphemeById[ex.graphemeId]?.isSingleLetter == true
+                    sayTts(if (isSingle) "Touche la lettre" else "Touche le son")
                     sayClip(ex.graphemeId)
                 }
                 is Exercise.LetterPictureMatch -> {
-                    sayTts("Trouve le son")
+                    val isSingle = Progression.graphemeById[ex.graphemeId]?.isSingleLetter == true
+                    sayTts(if (isSingle) "Trouve un mot avec la lettre" else "Trouve le son")
                     sayClip(ex.graphemeId)
                     tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
                 }
@@ -468,10 +471,11 @@ class StepSessionViewModel(
                     if (ex.graphemeId == "h") {
                         sayTts("Trace la lettre muette, hache !")
                     } else {
+                        val isSingle = Progression.graphemeById[ex.graphemeId]?.isSingleLetter == true
                         val cue = if (state.value.letterStyle != LetterStyle.UPPERCASE) {
                             Progression.graphemeById[ex.graphemeId]?.mirrorCue
                         } else null
-                        sayTts("Trace le son")
+                        sayTts(if (isSingle) "Trace la lettre" else "Trace le son")
                         sayClip(ex.graphemeId)
                         if (cue != null) sayTts(cue)
                     }
@@ -499,8 +503,9 @@ class StepSessionViewModel(
                     sayTts("Lis le mot et touche l'image !")
                 }
                 is Exercise.WordOddOneOut -> {
+                    val isSingle = Progression.graphemeById[ex.sharedGraphemeId]?.isSingleLetter == true
                     tourPictures(ex.choiceWordIds) { highlightedWordIdFlow.value = it }
-                    sayTts("Trois mots commencent par le son")
+                    sayTts(if (isSingle) "Trois mots commencent par" else "Trois mots commencent par le son")
                     sayClip(ex.sharedGraphemeId)
                     sayTts("Trouve celui qui ne commence pas par")
                     sayClip(ex.sharedGraphemeId)
@@ -642,10 +647,11 @@ class StepSessionViewModel(
                     id = "s_clip_$graphemeId",
                     category = VoiceCategory.SOUND,
                     written = def.display,
-                    spoken = def.display,
+                    spoken = def.spoken,
                     clipKey = def.soundId,
                 ),
-                mode = PlaybackMode.CLIP_ONLY,
+                mode = PlaybackMode.TTS_PLAIN,
+                spokenOverride = def.spoken,
             )
         }
 
@@ -677,7 +683,7 @@ class StepSessionViewModel(
                     val word = WordCatalog.byId[wid] ?: continue
                     pauseBetween(150L)
                     onHighlight(wid)
-                    voice.speakInstruction(word.spoken, "s_tour_$wid")
+                    voice.speakInstruction(word.spokenWithArticle, "s_tour_$wid")
                     voice.awaitIdle()
                 }
             } finally {

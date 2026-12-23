@@ -98,6 +98,7 @@ class ContentIntegrityTest {
 
         for (item in letters) {
             assertNotNull("Mot-repère absent pour ${item.letter} : ${item.exampleWordId}", WordCatalog.byId[item.exampleWordId])
+            assertTrue("spokenName vide pour ${item.letter}", item.spokenName.isNotBlank())
             if (item.letter == "h") {
                 assertNull("La lettre muette h ne doit pas avoir de soundId", item.soundId)
             } else {
@@ -108,6 +109,22 @@ class ContentIntegrityTest {
                 assertNotNull("Repère anti-miroir manquant pour ${item.letter}", item.mirrorCue)
             }
         }
+        assertEquals("air", AlphabetContent.byLetter.getValue("r").spokenName)
+        assertEquals("aisse", AlphabetContent.byLetter.getValue("s").spokenName)
+        assertEquals("cé", AlphabetContent.byLetter.getValue("c").spokenName)
+        assertEquals("ku", AlphabetContent.byLetter.getValue("q").spokenName)
+        assertEquals("double vé", AlphabetContent.byLetter.getValue("w").spokenName)
+        assertEquals("i grec", AlphabetContent.byLetter.getValue("y").spokenName)
+        assertEquals("ixe", AlphabetContent.byLetter.getValue("x").spokenName)
+        assertEquals("zède", AlphabetContent.byLetter.getValue("z").spokenName)
+
+        for (g in Progression.graphemes) {
+            assertTrue("spoken vide pour le graphème ${g.id}", g.spoken.isNotBlank())
+        }
+        assertEquals("aille", Progression.graphemeById.getValue("ail").spoken)
+        assertEquals("eille", Progression.graphemeById.getValue("eil").spoken)
+        assertEquals("euille", Progression.graphemeById.getValue("euill").spoken)
+        assertEquals("hien", Progression.graphemeById.getValue("ien").spoken)
 
         val traceableChars = ('a'..'z').map { it.toString() } + listOf("é", "è", "ê", "ç")
         for (ch in traceableChars) {

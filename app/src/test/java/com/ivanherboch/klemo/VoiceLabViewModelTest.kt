@@ -170,7 +170,7 @@ class VoiceLabViewModelTest {
         advanceTimeBy(1_500)
         advanceUntilIdle()
         assertEquals(2, voice.played.size)
-        assertEquals(PlaybackMode.CLIP_ONLY, voice.played[0].second)
+        assertEquals(PlaybackMode.TTS_PLAIN, voice.played[0].second)
         assertFalse(vm.state.value.autoPlayRunning)
 
         // Filtre par verdict.

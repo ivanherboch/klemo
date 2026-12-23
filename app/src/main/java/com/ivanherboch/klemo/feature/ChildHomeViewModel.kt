@@ -243,10 +243,11 @@ class ChildHomeViewModel(
                     id = "alpha_sound_${letter.letter}",
                     category = VoiceCategory.SOUND,
                     written = letter.letter,
-                    spoken = letter.letter,
+                    spoken = letter.spokenName,
                     clipKey = letter.soundId,
                 ),
-                mode = PlaybackMode.CLIP_ONLY,
+                mode = PlaybackMode.TTS_PLAIN,
+                spokenOverride = letter.spokenName,
             )
             if (example != null) {
                 voice.awaitIdle()
@@ -299,16 +300,17 @@ class ChildHomeViewModel(
         val lower = syllable.lowercase()
         when (val audio = com.ivanherboch.klemo.content.StepContent.audioForWordTile(word.id, syllable)) {
             is com.ivanherboch.klemo.content.TileAudio.Clip -> {
-                val clipKey = Progression.graphemeById[audio.graphemeId]?.soundId ?: return
+                val def = Progression.graphemeById[audio.graphemeId] ?: return
                 voice.play(
                     VoiceItem(
                         id = "syl_clip_${word.id}_$lower",
                         category = VoiceCategory.SOUND,
                         written = syllable,
-                        spoken = syllable,
-                        clipKey = clipKey,
+                        spoken = def.spoken,
+                        clipKey = def.soundId,
                     ),
-                    mode = PlaybackMode.CLIP_ONLY,
+                    mode = PlaybackMode.TTS_PLAIN,
+                    spokenOverride = def.spoken,
                 )
             }
             is com.ivanherboch.klemo.content.TileAudio.Tts -> {

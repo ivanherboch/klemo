@@ -1,3 +1,18 @@
+## Klémo 0.8.1 — Prononciation claire des consonnes, voix TTS unifiée et clips WAV régénérés
+
+Refonte complète de la prononciation des lettres individuelles et des sons pour qu'un jeune enfant entende clairement chaque consonne, voyelle et digramme, d'une seule voix naturelle.
+
+- **Prononciation claire des 26 lettres et des 65 graphèmes** :
+  - Ajout de `spokenName` sur `AlphabetLetter` (`R → « air »`, `S → « aisse »`, `L → « aile »`, `M → « aime »`, `N → « ène »`, `F → « effe »`, `B → « bé »`, `C → « cé »`, `D → « dé »`, `G → « gé »`, `H → « hache »`, `J → « j'y »`, `K → « cas »`, `P → « pé »`, `Q → « ku »`, `T → « thé »`, `V → « vé »`, `W → « double vé »`, `X → « ixe »`, `Y → « i grec »`, `Z → « zède »`).
+  - Ajout de `spoken` et `isSingleLetter` sur `GraphemeDef` dans `Progression.kt`, en corrigeant également les graphèmes complexes (`ail → « aille »`, `eil/eill → « eille »`, `euill → « euille »`, `ien → « hien »`), et alignement de `VoiceCatalog.soundTtsSpoken`.
+- **Voix unifiée `PlaybackMode.TTS_PLAIN` dans toute la zone enfant** :
+  - Fin de la coupure entre Google TTS et les anciens clips Piper : l'Abécédaire, le Hub des portes, les exercices et les syllabes tactiles utilisent désormais une seule voix française naturelle qui respecte la vitesse réglée.
+  - Consignes adaptées automatiquement (*« Touche la lettre… air »* pour une lettre simple, *« Touche le son… où »* pour un digramme) et articles ajoutés dans `tourPictures` pour éviter toute ambiguïté sur les mots courts (`un dos`, `l'or`, `un lit`, `un bus`).
+  - Dédoublonnage des prononciations (`usedSpoken`) dans `StepGenerator.pickLetterChoices`.
+- **Correctifs syllabes et tuiles** : `cu → « ku »`, `gu → « gu »`, et `casquette` (`quet → « quête »` au lieu de *« quai »*).
+- **35 clips WAV régénérés proprement** : réécriture de `scripts/gen_sound_clips.py` via `voice.phonemize(text)` sur des graphies françaises naturelles (au lieu de boucles IPA artificielles), écoutés et validés à l'oreille pour le mode `Clip` du Banc d'écoute.
+- **Vérifications** : `VoiceCatalogTest`, `ContentIntegrityTest`, `Step1ExercisesTest`, `Step1SessionViewModelTest` et `VoiceLabViewModelTest` mis à jour ; **78/78 tests réussis**.
+
 ## Klémo 0.8.0 — Méthodes Éducation nationale, monde 3D unifié et imagier 100 % photo Montessori
 
 Revue pédagogique et ergonomique complète pour aligner **Klémo** sur les attendus officiels de l'**Éducation nationale** (BO du 31 octobre 2024 Cycle 1 GS / Cycle 2 CP 2025–2026 & Guide Éduscol CP) et offrir à un enfant de 4–5 ans un univers de jeu 100 % cohérent, ludique et sécurisé.

@@ -250,7 +250,7 @@ class Step1SessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        // SyllableBuild : c de "ci" -> clip son_s
+        // SyllableBuild : c de "ci" -> TTS_PLAIN "aisse" (clipKey son_s)
         val sylCi = StepContent.syllableByWritten.getValue("ci")
         vm.startSessionForTest(
             SessionMode.SYLLABLES,
@@ -259,10 +259,11 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("c")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.CLIP_ONLY, voice.plays.last().second)
+        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
         assertEquals("son_s", voice.plays.last().first.clipKey)
+        assertEquals("aisse", voice.plays.last().first.spoken)
 
-        // SyllableBuild : ez de "nez" -> clip son_e_aigu
+        // SyllableBuild : ez de "nez" -> TTS_PLAIN "hé" (clipKey son_e_aigu)
         val sylNez = StepContent.syllableByWritten.getValue("nez")
         vm.startSessionForTest(
             SessionMode.SYLLABLES,
@@ -271,8 +272,9 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("ez")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.CLIP_ONLY, voice.plays.last().second)
+        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
         assertEquals("son_e_aigu", voice.plays.last().first.clipKey)
+        assertEquals("hé", voice.plays.last().first.spoken)
 
         // WordBuildSyllables : wa de "wagon" -> TTS "va"
         vm.startSessionForTest(
@@ -285,7 +287,7 @@ class Step1SessionViewModelTest {
         assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
         assertEquals("va", voice.plays.last().first.spoken)
 
-        // WordBuildSyllables : î de "ile" -> clip son_i
+        // WordBuildSyllables : î de "ile" -> TTS_PLAIN "i" (clipKey son_i)
         vm.startSessionForTest(
             SessionMode.WORDS,
             listOf(Exercise.WordBuildSyllables("wb_ile", "ile", listOf("î", "le", "ma", "la"))),
@@ -293,8 +295,9 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("î")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.CLIP_ONLY, voice.plays.last().second)
+        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
         assertEquals("son_i", voice.plays.last().first.clipKey)
+        assertEquals("i", voice.plays.last().first.spoken)
         collectJob.cancel()
     }
 
@@ -343,9 +346,9 @@ class Step1SessionViewModelTest {
         vm.repeatCurrent()
         advanceUntilIdle()
 
-        val hasSonLClip = voice.plays.any { (item, mode) -> mode == PlaybackMode.CLIP_ONLY && item.clipKey == "son_l" }
+        val hasSonLClip = voice.plays.any { (item, mode) -> mode == PlaybackMode.TTS_PLAIN && item.clipKey == "son_l" && item.spoken == "aile" }
         val namesCriterion = voice.plays.any { (item, _) -> item.spoken.contains("commencent par", ignoreCase = true) }
-        assertTrue("La consigne de l'intrus doit jouer le son pur son_l", hasSonLClip)
+        assertTrue("La consigne de l'intrus doit jouer la lettre l (aile)", hasSonLClip)
         assertTrue("La consigne de l'intrus doit expliciter le critère phonologique", namesCriterion)
         collectJob.cancel()
     }
@@ -389,7 +392,7 @@ class Step1SessionViewModelTest {
         voice.plays.clear()
         vm.playGraphemeWithExample("y:j")
         advanceUntilIdle()
-        assertTrue(voice.plays.any { (item, mode) -> mode == PlaybackMode.CLIP_ONLY && item.clipKey == "son_ill" })
+        assertTrue(voice.plays.any { (item, mode) -> mode == PlaybackMode.TTS_PLAIN && item.clipKey == "son_ill" && item.spoken == "yeux" })
         assertTrue(voice.plays.any { (item, _) -> item.spoken.contains("kayak", ignoreCase = true) })
         collectJob.cancel()
     }

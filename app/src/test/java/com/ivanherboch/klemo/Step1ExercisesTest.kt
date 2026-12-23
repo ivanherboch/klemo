@@ -73,6 +73,8 @@ class Step1ExercisesTest {
                                 assertEquals("Sons dupliqués dans LetterListenChoose (étape $step) : ${ex.choices}", ex.choices.size, sounds.toSet().size)
                                 val displays = ex.choices.mapNotNull { Progression.graphemeById[it]?.display?.lowercase() }
                                 assertEquals("Graphies dupliquées dans LetterListenChoose (étape $step) : ${ex.choices}", ex.choices.size, displays.toSet().size)
+                                val spokens = ex.choices.mapNotNull { Progression.graphemeById[it]?.spoken?.lowercase() }
+                                assertEquals("Prononciations dupliquées dans LetterListenChoose (étape $step) : ${ex.choices}", ex.choices.size, spokens.toSet().size)
                             }
                             is Exercise.LetterPictureMatch -> {
                                 assertNotEquals("h muet ne doit pas être en association son/image", "h", ex.graphemeId)
@@ -286,6 +288,7 @@ class Step1ExercisesTest {
         assertEquals(TileAudio.Tts("air"), StepContent.audioForWordTile("herbe", "her"))
         assertEquals(TileAudio.Tts("beu"), StepContent.audioForWordTile("jambe", "be"))
         assertEquals(TileAudio.Tts("miille"), StepContent.audioForWordTile("famille", "mil"))
+        assertEquals(TileAudio.Tts("quête"), StepContent.audioForWordTile("casquette", "quet"))
     }
 
     @Test

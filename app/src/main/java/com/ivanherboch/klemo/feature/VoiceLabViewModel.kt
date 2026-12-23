@@ -161,7 +161,7 @@ class VoiceLabViewModel(
             try {
                 for (item in queue) {
                     val existing = store.reviews.value[item.id]
-                    val mode = if (item.clipKey != null) PlaybackMode.CLIP_ONLY else PlaybackMode.TTS_PLAIN
+                    val mode = PlaybackMode.TTS_PLAIN
                     val spoken = existing?.customSpoken ?: item.spoken
                     voice.setSpeechRate(store.speechRate.value)
                     voice.play(item, mode, spoken)

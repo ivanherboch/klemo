@@ -120,13 +120,13 @@ object StepContent {
             SyllableOption("bou", "bout", "b", "ou"),
             // c et g durs uniquement (jamais ce/ci ni ge/gi à l'étape 3)
             SyllableOption("ca", "cas", "c", "a"),
-            SyllableOption("cu", "cû", "c", "u"),
+            SyllableOption("cu", "ku", "c", "u"),
             SyllableOption("cou", "cou", "c", "ou"),
             SyllableOption("ka", "cas", "k", "a"),
             SyllableOption("ki", "qui", "k", "i"),
             SyllableOption("kou", "cou", "k", "ou"),
             SyllableOption("ga", "gars", "g", "a"),
-            SyllableOption("gu", "gû", "g", "u"),
+            SyllableOption("gu", "gu", "g", "u"),
             SyllableOption("gou", "goût", "g", "ou"),
             SyllableOption("lè", "lait", "l", "è"),
             SyllableOption("mè", "mais", "m", "è"),
@@ -304,7 +304,7 @@ object StepContent {
         "jam" to "gens",
         "lam" to "lent",
         "quer" to "quaire",
-        "quet" to "quai",
+        "quet" to "quête",
         "ris" to "risse",
         "cas" to "casse",
         "bot" to "botte",
@@ -578,6 +578,7 @@ object StepGenerator {
 
         val usedSounds = mutableSetOf(targetDef.soundId)
         val usedDisplays = mutableSetOf(targetDef.display.lowercase())
+        val usedSpoken = mutableSetOf(targetDef.spoken.lowercase())
         val distractors = mutableListOf<String>()
 
         fun tryAddFrom(pool: List<String>) {
@@ -588,8 +589,10 @@ object StepGenerator {
                 val def = Progression.graphemeById[cand] ?: continue
                 if (def.soundId in usedSounds) continue
                 if (def.display.lowercase() in usedDisplays) continue
+                if (def.spoken.lowercase() in usedSpoken) continue
                 usedSounds.add(def.soundId)
                 usedDisplays.add(def.display.lowercase())
+                usedSpoken.add(def.spoken.lowercase())
                 distractors.add(cand)
             }
         }
