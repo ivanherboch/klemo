@@ -44,6 +44,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +54,6 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
-import com.ivanherboch.klemo.ui.ChildProgressBar
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.KlemoBlue
@@ -167,6 +167,35 @@ private fun RoomProgress(index: Int, count: Int, colors: RoomColors) {
             modifier = Modifier.width(adaptive(phone = 120.dp, tablet = 240.dp)),
             height = adaptive(phone = 10.dp, tablet = 12.dp),
         )
+    }
+}
+
+/** Barre de progression douce ; dès la première page, l'enfant en voit un bout rempli. */
+@Composable
+private fun ChildProgressBar(
+    progress: Float,
+    fillColor: Color,
+    trackColor: Color,
+    height: Dp,
+    modifier: Modifier,
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    val visualFill = if (clamped > 0f) clamped.coerceAtLeast(0.10f) else 0f
+    Box(
+        modifier
+            .height(height)
+            .clip(PillShape)
+            .background(trackColor),
+    ) {
+        if (visualFill > 0f) {
+            Box(
+                Modifier
+                    .fillMaxWidth(visualFill)
+                    .fillMaxSize()
+                    .clip(PillShape)
+                    .background(fillColor),
+            )
+        }
     }
 }
 

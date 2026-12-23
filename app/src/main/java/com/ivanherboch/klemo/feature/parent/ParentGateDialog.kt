@@ -2,7 +2,6 @@ package com.ivanherboch.klemo.feature.parent
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
@@ -25,8 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,8 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.ParentQuestion
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.KlemoButton
-import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.card
 import kotlinx.coroutines.delay
 
 /** Temps de lecture du message avant que la porte ne se referme. */
@@ -69,15 +65,11 @@ fun ParentGateDialog(
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() },
         contentAlignment = Alignment.Center,
     ) {
-        val shape = RoundedCornerShape(KlemoRadius.Card)
         Column(
             Modifier
                 .padding(20.dp)
                 .widthIn(max = 420.dp)
-                .shadow(16.dp, shape)
-                .clip(shape)
-                .background(c.surface)
-                .border(4.dp, c.outline, shape)
+                .card(c.surface, c.outline, elevation = 16.dp)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -104,13 +96,10 @@ fun ParentGateDialog(
                 )
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                question.choices.forEachIndexed { idx, choice ->
+                question.choices.forEachIndexed { index, choice ->
                     KlemoButton(
                         label = choice,
-                        onClick = {
-                            if (idx == question.correctIndex) onSuccess()
-                            else wrongAttempt = true
-                        },
+                        onClick = { if (index == question.correctIndex) onSuccess() else wrongAttempt = true },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !wrongAttempt,
                         accent = c.blue,

@@ -66,7 +66,6 @@ fun KlemoPillButton(
     maxSize: TextUnit = 17.sp,
     icon: ImageVector? = null,
     contentDescription: String? = null,
-    iconRotation: Float = 0f,
     iconSize: Dp = if (label.isEmpty()) 34.dp else 22.dp,
 ) {
     val fb = LocalFeedback.current
@@ -102,7 +101,7 @@ fun KlemoPillButton(
                         icon,
                         contentDescription = null,
                         tint = ink,
-                        modifier = Modifier.size(iconSize).graphicsLayer { rotationZ = iconRotation },
+                        modifier = Modifier.size(iconSize),
                     )
                 }
                 if (label.isNotEmpty()) {

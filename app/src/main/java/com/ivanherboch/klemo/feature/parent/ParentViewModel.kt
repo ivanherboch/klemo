@@ -39,7 +39,6 @@ data class ParentAreaState(
     val mediaVolumeZero: Boolean = false,
     val checkingUpdate: Boolean = false,
     val updateStatus: String? = null,
-    val updateUrl: String? = null,
     val updateRelease: AppRelease? = null,
     val downloadingUpdate: Boolean = false,
     val downloadProgress: Float? = null,
@@ -86,7 +85,6 @@ class ParentViewModel(
             mediaVolumeZero = info.mediaVolumeZero,
             checkingUpdate = ex.checkingUpdate,
             updateStatus = ex.updateStatus,
-            updateUrl = ex.updateUrl,
             updateRelease = ex.updateRelease,
             downloadingUpdate = ex.downloadingUpdate,
             downloadProgress = ex.downloadProgress,
@@ -174,7 +172,6 @@ class ParentViewModel(
                         prev.copy(
                             checkingUpdate = false,
                             updateStatus = "Version ${result.release.version} disponible.",
-                            updateUrl = result.release.apkUrl,
                             updateRelease = result.release,
                             downloadedApkPath = if (sameVersion) prev.downloadedApkPath else null,
                             downloadProgress = if (sameVersion) prev.downloadProgress else null,
@@ -187,7 +184,6 @@ class ParentViewModel(
                         it.copy(
                             checkingUpdate = false,
                             updateStatus = "Klémo est à jour.",
-                            updateUrl = null,
                             updateRelease = null,
                             downloadProgress = null,
                             downloadedApkPath = null,
@@ -253,7 +249,6 @@ class ParentViewModel(
     private data class ExtraState(
         val checkingUpdate: Boolean = false,
         val updateStatus: String? = null,
-        val updateUrl: String? = null,
         val updateRelease: AppRelease? = null,
         val downloadingUpdate: Boolean = false,
         val downloadProgress: Float? = null,

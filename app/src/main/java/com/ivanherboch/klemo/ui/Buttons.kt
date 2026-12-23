@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,9 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 
 /** Variantes de bouton standard du design system. */
-enum class ButtonVariant { PRIMARY, TONAL, OUTLINED, GHOST }
+enum class ButtonVariant { PRIMARY, TONAL, OUTLINED }
 
 private data class ButtonColors(val bg: Color, val fg: Color, val border: Color?)
 
@@ -56,7 +53,7 @@ private fun buttonColors(variant: ButtonVariant, accent: Color?, enabled: Boolea
     val r = c.role(accent)
     if (!enabled) {
         return ButtonColors(
-            if (variant == ButtonVariant.GHOST) Color.Transparent else c.surfaceSubtle,
+            c.surfaceSubtle,
             c.muted,
             if (variant == ButtonVariant.OUTLINED) c.outline else null,
         )
@@ -70,13 +67,12 @@ private fun buttonColors(variant: ButtonVariant, accent: Color?, enabled: Boolea
             if (accent == null) c.text else r.text,
             if (accent == null) c.outlineStrong else r.text,
         )
-        ButtonVariant.GHOST -> ButtonColors(Color.Transparent, if (accent == null) c.text else r.text, null)
     }
 }
 
 /**
  * Bouton texte (avec icône optionnelle) : cible tactile toujours ≥ 48 dp.
- * [filled] = variante PRIMARY, [accent] sans [filled] = TONAL, sinon TONAL neutre.
+ * Sans [accent], les couleurs restent neutres.
  */
 @Composable
 fun KlemoButton(
@@ -85,15 +81,12 @@ fun KlemoButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     accent: Color? = null,
-    filled: Boolean = false,
     height: Dp = 48.dp,
     icon: ImageVector? = null,
-    variant: ButtonVariant? = null,
-    contentDescription: String? = null,
+    variant: ButtonVariant = ButtonVariant.TONAL,
 ) {
     val fb = LocalFeedback.current
-    val v = variant ?: if (filled) ButtonVariant.PRIMARY else ButtonVariant.TONAL
-    val col = buttonColors(v, accent, enabled)
+    val col = buttonColors(variant, accent, enabled)
     val shape = RoundedCornerShape(KlemoRadius.M)
     Row(
         modifier
@@ -103,7 +96,6 @@ fun KlemoButton(
             .background(col.bg)
             .then(if (col.border != null) Modifier.border(BorderStroke(1.5.dp, col.border), shape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, indication = ripple(), interactionSource = null) { fb?.key(); onClick() }
-            .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
             .padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -158,50 +150,23 @@ private fun IconAndLabel(icon: ImageVector?, label: String, color: Color) {
     }
 }
 
-/** Bouton-icône 48 × 48 dp avec info-bulle et description TalkBack. */
+/** Bouton-icône 48 × 48 dp avec info-bulle et description TalkBack. [selected] : le bouton garde un état enfoncé. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KlemoIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     accent: Color? = null,
-    filled: Boolean = false,
     selected: Boolean? = null,
-    badge: String? = null,
-) = KlemoIconButtonImpl(rememberVectorPainter(icon), contentDescription, onClick, modifier, enabled, accent, filled, selected, badge)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun KlemoIconButtonImpl(
-    painter: Painter,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    enabled: Boolean,
-    accent: Color?,
-    filled: Boolean,
-    selected: Boolean?,
-    badge: String?,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val r = c.role(accent)
-    val on = selected == true || filled
-    val bg = when {
-        !enabled -> c.surfaceSubtle
-        on -> r.fill.takeIf { accent != null } ?: c.text
-        selected == false -> c.surfaceHi
-        accent != null -> r.fill.copy(alpha = 0.14f)
-        else -> c.surfaceHi
-    }
-    val fg = when {
-        !enabled -> c.muted.copy(alpha = 0.45f)
-        on -> if (accent != null) r.onFill else c.bg
-        selected == false -> c.text
-        accent != null -> r.text
-        else -> c.text
+    val (background, ink) = when {
+        selected == true -> if (accent != null) r.fill to r.onFill else c.text to c.bg
+        selected == null && accent != null -> r.fill.copy(alpha = 0.14f) to r.text
+        else -> c.surfaceHi to c.text
     }
     TooltipBox(
         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
@@ -209,16 +174,14 @@ private fun KlemoIconButtonImpl(
         state = rememberTooltipState(),
     ) {
         Box(
-            modifier
+            Modifier
                 .size(48.dp)
-                .clickable(
-                    enabled = enabled,
-                    role = Role.Button,
-                    indication = ripple(bounded = false, radius = 24.dp),
-                    interactionSource = null,
-                ) { fb?.key(); onClick() }
+                .clickable(role = Role.Button, indication = ripple(bounded = false, radius = 24.dp), interactionSource = null) {
+                    fb?.key()
+                    onClick()
+                }
                 .semantics {
-                    this.contentDescription = contentDescription + (badge?.let { " ($it)" } ?: "")
+                    this.contentDescription = contentDescription
                     if (selected != null) {
                         this.selected = selected
                         stateDescription = if (selected) "activé" else "désactivé"
@@ -226,20 +189,8 @@ private fun KlemoIconButtonImpl(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(KlemoRadius.M)).background(bg), contentAlignment = Alignment.Center) {
-                Icon(painter, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-            }
-            if (badge != null) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 1.dp, end = 1.dp)
-                        .clip(CircleShape)
-                        .background(r.fill.takeIf { accent != null } ?: c.text)
-                        .padding(horizontal = 4.dp),
-                ) {
-                    Text(badge, color = if (accent != null) r.onFill else c.bg, style = MaterialTheme.typography.labelSmall)
-                }
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(KlemoRadius.M)).background(background), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
     }

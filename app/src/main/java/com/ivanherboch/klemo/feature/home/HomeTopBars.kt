@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -41,8 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -55,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.AVATAR_RES
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.LocalFeedback
@@ -145,18 +143,8 @@ private fun IdentityPill(profile: ChildProfile?, parentMessage: String?) {
             )
             return@Row
         }
-        val avatar = profile?.let { AVATAR_RES[it.avatarId] }
-        if (avatar != null) {
-            Image(
-                painterResource(avatar),
-                contentDescription = profile.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(adaptive(phone = 32.dp, tablet = 40.dp))
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(1.5.dp, c.outline, CircleShape),
-            )
+        if (profile != null && profile.avatarId in AVATAR_RES) {
+            Avatar(profile.avatarId, size = adaptive(phone = 32.dp, tablet = 40.dp), contentDescription = profile.name)
             Spacer(Modifier.width(adaptive(phone = 6.dp, tablet = 10.dp)))
         }
         Text(

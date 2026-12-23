@@ -53,8 +53,10 @@ import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.ChildSpace
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
+import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
+import com.ivanherboch.klemo.feature.parent.UpdateActions
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.home.RoomBookScreen
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
@@ -281,11 +283,8 @@ class KlemoScreenshotsTest {
                 state = sampleParent.copy(
                     updateStatus = "Version 0.9.0 disponible.",
                     updateRelease = sampleRelease,
-                    updateUrl = sampleRelease.apkUrl,
                 ),
-                onCheckUpdates = {},
-                onInstallOrDownload = {},
-                onOpenGitHub = {},
+                updates = UpdateActions(),
                 onOpenParentArea = {},
                 onClose = {},
             )
@@ -568,7 +567,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
     fun parentAreaTabS11Land() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, ParentAreaActions())
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_tab_s11_land"))
     }
@@ -597,7 +596,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun parentAreaPhone() {
         render {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, ParentAreaActions())
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_phone"))
     }
@@ -606,7 +605,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun parentAreaLargeFont() {
         render(fontScale = 1.6f) {
-            ParentAreaContent(sampleParent, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            ParentAreaContent(sampleParent, ParentAreaActions())
         }
         rule.onRoot().captureRoboImage(shotFile("parent_area_large_font"))
     }
