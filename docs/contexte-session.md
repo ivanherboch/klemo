@@ -45,7 +45,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 14. **[LIVRÉ v0.9.0]** **Logo renardeau Pixar 3D, touches-syllabes 3D tactiles, Samsung Galaxy Tab S11+, Q/S et suppression des « 6 portes des clés »** : `ic_launcher_foreground.webp` (`512×512`) issu de `art/klemo_logo_pixar.jpg`, suppression complète de `StepHubScreen`/`ChildSpace.DOORS`/`SessionMode.REVIEW`/`DOOR_COLORS`, `Q → cul` & `S → ès` (+ `clip_son_s.wav` régénéré), `SyllableKeyButton` 3D avec onde visuelle de découverte et bouton « Lire syllabe par syllabe », `LocalIsTablet` + `PhotoChoicesGrid` anti-rognage sur Tab S11+ portrait/paysage, **87/87 tests** (52 captures Roborazzi).
 15. **[LIVRÉ v0.10.0]** **Autonomie à 4–5 ans** : gestes pardonnés, mains guides, relances vocales limitées, cadenas parental à appui long, confirmation de sortie en images, `ChildZone`, confettis et effets sonores.
 16. **[LIVRÉ v0.10.1]** **Refactoring complet, sans changement visible** : code rangé par domaine (`feature/exercise`, `home`, `parent`, `voicelab`), écrans découpés, composants communs dans `ui/`.
-17. **[À PUBLIER v0.11.0]** **Abécédaire simplifié et voix corrigée** : une lettre et sa photo par page, flèches de l'imagier, 26 lettres derrière la touche « abc » ;
+17. **[LIVRÉ v0.11.0]** **Abécédaire simplifié et voix corrigée** : une lettre et sa photo par page, flèches de l'imagier, 26 lettres derrière la touche « abc » ;
     5 mots dont la consonne finale était avalée, `r`, `s`, `os` et `y` selon le bilan d'écoute complet (206/206) sur SM-S926B.
 
 ---
@@ -122,6 +122,9 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   et lisibles par GitHub Actions seulement. Une session Claude Code ne peut ni les lire, ni signer, ni pousser un tag : elle n'en a pas besoin.
 
 ### Publier une version (automatique)
+
+Consigne de l'auteur (23/12/2026) : quand un changement de l'application est terminé et que les tests réussissent, toujours ouvrir la PR, la fusionner dans
+`main` et publier l'APK, sans redemander. En cas d'échec d'une étape, s'arrêter et montrer l'erreur exacte. Jamais de push forcé ni de changement de signature.
 
 1. Sur une branche : changer `versionCode` et `versionName` dans `app/build.gradle.kts`, ajouter la section `## Klémo X.Y.Z` en tête de
    `docs/release-notes.md`, pousser, et attendre que le workflow `Tests` réussisse.
