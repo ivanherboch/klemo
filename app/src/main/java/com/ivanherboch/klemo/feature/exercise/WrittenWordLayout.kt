@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.FitInside
@@ -44,7 +44,7 @@ internal fun WrittenWordLayout(
     modifier: Modifier = Modifier,
 ) {
     val picture: @Composable () -> Unit = {
-        WordCatalog.byId[ex.wordId]?.let { PICTURE_RES[it.pictureKey] }?.let { WordPictureCard(it, onListen) }
+        WordCatalog.byId[ex.wordId]?.photo?.let { WordPictureCard(it, onListen) }
     }
     val words: @Composable (Modifier) -> Unit = { m ->
         Column(

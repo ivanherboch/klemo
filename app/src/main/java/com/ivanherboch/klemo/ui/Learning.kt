@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -80,7 +79,7 @@ fun FittedLetter(
 @Composable
 fun Picture(@DrawableRes res: Int, modifier: Modifier = Modifier, contentDescription: String? = null, paper: Color? = null) {
     Image(
-        painterResource(res),
+        rememberPhoto(res),
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
         colorFilter = paper?.let { ColorFilter.tint(it, BlendMode.Modulate) },

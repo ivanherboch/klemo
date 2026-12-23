@@ -78,9 +78,6 @@ interface ProfileDao {
     @Query("SELECT * FROM child_profiles ORDER BY createdAt ASC, id ASC")
     suspend fun all(): List<ChildProfile>
 
-    @Query("SELECT * FROM child_profiles WHERE id = :id")
-    suspend fun byId(id: Long): ChildProfile?
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(profile: ChildProfile): Long
 

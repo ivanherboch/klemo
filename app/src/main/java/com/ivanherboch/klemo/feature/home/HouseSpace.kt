@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.ROOM_RES
 import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
@@ -36,17 +37,18 @@ import com.ivanherboch.klemo.ui.adaptive
 
 /** L'imagier, dix familles de mots : 2 colonnes en portrait, 5 en paysage, toutes visibles sans défilement. */
 @Composable
-internal fun HouseSpace(state: ChildHomeState, onOpenRoom: (ThemeId) -> Unit) {
+internal fun HouseSpace(unlockedStep: Int, onOpenRoom: (ThemeId) -> Unit) {
     val twoPane = LocalIsTwoPane.current
     val gap = adaptive(phone = if (twoPane) 10.dp else 8.dp, tablet = 16.dp)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
         for (row in ThemeId.entries.chunked(if (twoPane) 5 else 2)) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for (theme in row) {
-                    val (readable, total) = state.decodableInRoom(theme)
+                    val words = WordCatalog.wordsByTheme(theme)
+                    val readable = words.count { WordCatalog.isDecodableAt(it, unlockedStep) }
                     RoomCard(
                         theme = theme,
-                        contentDescription = "${theme.spokenRoom}, $readable mots lisibles sur $total",
+                        contentDescription = "${theme.spokenRoom}, $readable mots lisibles sur ${words.size}",
                         onClick = { onOpenRoom(theme) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )

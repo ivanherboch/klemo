@@ -14,12 +14,11 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.accessibility.AccessibilityManager
 import androidx.core.content.ContextCompat
+import java.io.Closeable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.io.Closeable
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Implémentation Android de [Voice] :
@@ -28,6 +27,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * - Quand TalkBack est actif, la voix pédagogique reste active mais démarre après un court délai
  *   (250 ms) avec focus audio transitoire (`MAY_DUCK`) pour ne pas parler par-dessus le lecteur d'écran.
  * - Détecte en continu le volume multimédia à zéro et l'état de TalkBack.
+ *
+ * Tout se passe sur le fil principal : le moteur vocal répond sur le sien, ses réponses y sont ramenées.
  */
 class AndroidVoice(context: Context) : Voice, Closeable {
     private val appContext = context.applicationContext
@@ -60,7 +61,8 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         .setOnAudioFocusChangeListener { }
         .build()
 
-    private val current = AtomicInteger()
+    /** Numéro de la lecture en cours : une réponse qui en porte un autre arrive trop tard et ne compte plus. */
+    private var current = 0
     private var tts: TextToSpeech? = null
     private var mediaPlayer: MediaPlayer? = null
     private var pendingTts: Triple<Int, VoiceItem, String>? = null
@@ -76,7 +78,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
 
     private val listener = object : UtteranceProgressListener() {
         private fun finished(id: String?) {
-            if (id == current.get().toString()) finishPlayback()
+            mainHandler.post { if (id == current.toString()) finishPlayback() }
         }
         override fun onStart(id: String?) = Unit
         override fun onDone(id: String?) = finished(id)
@@ -113,54 +115,59 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     }
 
     override fun prepare() {
+        registerVolumeReceiver()
         refreshEnvironmentOnly()
-        if (_engineInfo.value.offlineFrenchAvailable == false) {
-            tts?.shutdown()
-            tts = null
-            _engineInfo.update { it.copy(offlineFrenchAvailable = null, voiceName = null, offlineFrenchVoicesCount = 0) }
-        }
+        if (_engineInfo.value.offlineFrenchAvailable == false) shutdownEngine()
         if (tts == null) {
             tts = runCatching {
                 TextToSpeech(appContext, ::onInit).also { it.setOnUtteranceProgressListener(listener) }
             }.getOrElse {
-                _engineInfo.update { readEnvironment(it.copy(offlineFrenchAvailable = false)) }
+                onInit(TextToSpeech.ERROR)
                 null
             }
         }
     }
 
+    /** Ferme le moteur vocal ; ses voix redeviennent inconnues jusqu'à la réponse du prochain. */
+    private fun shutdownEngine() {
+        runCatching { tts?.shutdown() }
+        tts = null
+        _engineInfo.update { it.copy(offlineFrenchAvailable = null, voiceName = null, offlineFrenchVoicesCount = 0) }
+    }
+
     override fun refreshStatus() {
         refreshEnvironmentOnly()
         val engine = tts
-        if (engine == null || _engineInfo.value.offlineFrenchAvailable == false) {
-            prepare()
-        } else {
-            inspectVoices(engine, TextToSpeech.SUCCESS)
+        when {
+            engine == null || _engineInfo.value.offlineFrenchAvailable == false -> prepare()
+            // Le moteur démarre encore : lui demander ses voix maintenant ferait croire qu'il n'en a pas.
+            _engineInfo.value.offlineFrenchAvailable == null -> Unit
+            else -> inspectVoices(engine)
         }
     }
 
+    /** Réponse du moteur vocal ; sans moteur sur l'appareil, elle arrive avant même que [tts] ne soit connu. */
     private fun onInit(status: Int) {
-        val engine = tts ?: return
-        val voiceFound = inspectVoices(engine, status)
-        val pending = pendingTts
+        val engine = tts?.takeIf { status == TextToSpeech.SUCCESS }
+        if (engine == null) {
+            _engineInfo.update { it.copy(offlineFrenchAvailable = false, enginePackage = runCatching { tts?.defaultEngine }.getOrNull()) }
+        } else {
+            inspectVoices(engine)
+        }
+        val (token, item, spoken) = pendingTts ?: return
         pendingTts = null
-        if (pending != null) {
-            val (token, item, spoken) = pending
-            if (token == current.get()) {
-                if (voiceFound) speakWithEngine(engine, token, item, spoken, pendingTtsMode)
-                else finishPlayback()
-            }
+        when {
+            token != current -> Unit
+            engine != null && _engineInfo.value.offlineFrenchAvailable == true -> speakWithEngine(engine, token, item, spoken, pendingTtsMode)
+            else -> finishPlayback()
         }
     }
 
-    private fun inspectVoices(engine: TextToSpeech, status: Int): Boolean {
-        val offlineFr = if (status == TextToSpeech.SUCCESS) {
-            // Certains moteurs lèvent une exception en listant leurs voix : traité comme aucune voix disponible.
-            runCatching { engine.voices }.getOrNull().orEmpty()
-                .filter { it.locale.language == "fr" && !it.isNetworkConnectionRequired && "notInstalled" !in it.features }
-                .sortedWith(compareBy({ it.locale.country != "FR" }, { -it.quality }))
-        } else emptyList()
-
+    private fun inspectVoices(engine: TextToSpeech) {
+        // Certains moteurs lèvent une exception en listant leurs voix : traité comme aucune voix disponible.
+        val offlineFr = runCatching { engine.voices }.getOrNull().orEmpty()
+            .filter { it.locale.language == "fr" && !it.isNetworkConnectionRequired && "notInstalled" !in it.features }
+            .sortedWith(compareBy({ it.locale.country != "FR" }, { -it.quality }))
         val selected = offlineFr.firstOrNull()
         if (selected != null) {
             runCatching { engine.voice = selected }
@@ -176,7 +183,6 @@ class AndroidVoice(context: Context) : Voice, Closeable {
                 ),
             )
         }
-        return selected != null
     }
 
     override fun unmute() {
@@ -197,7 +203,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
         stopInternal()
         refreshEnvironmentOnly()
-        val token = current.incrementAndGet()
+        val token = current
         val effectiveSpoken = spokenOverride?.takeIf { it.isNotBlank() } ?: item.spoken
         val clipResId = item.clipKey?.let { CLIP_RES[it] }
 
@@ -218,7 +224,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         _speaking.value = true
 
         val startAction = Runnable {
-            if (token != current.get()) return@Runnable
+            if (token != current) return@Runnable
             when (targetSource) {
                 VoiceSource.CLIP -> playClip(token, clipResId!!)
                 VoiceSource.TTS_PLAIN -> startTts(token, item, effectiveSpoken, PlaybackMode.TTS_PLAIN)
@@ -249,16 +255,16 @@ class AndroidVoice(context: Context) : Voice, Closeable {
             player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             afd.close()
             player.setOnCompletionListener {
-                if (token == current.get()) finishPlayback()
+                if (token == current) finishPlayback()
             }
             player.setOnErrorListener { _, _, _ ->
-                if (token == current.get()) finishPlayback()
+                if (token == current) finishPlayback()
                 true
             }
             player.prepare()
             player.start()
         } catch (_: Exception) {
-            if (token == current.get()) finishPlayback()
+            if (token == current) finishPlayback()
         }
     }
 
@@ -328,7 +334,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         delayedStart?.let { mainHandler.removeCallbacks(it) }
         delayedStart = null
         pendingTts = null
-        current.incrementAndGet()
+        current++
         releasePlayer()
         runCatching { tts?.stop() }
         abandonFocus()
@@ -344,8 +350,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
             runCatching { appContext.unregisterReceiver(volumeReceiver) }
             volumeReceiverRegistered = false
         }
-        runCatching { tts?.shutdown() }
-        tts = null
+        shutdownEngine()
     }
 
     companion object {

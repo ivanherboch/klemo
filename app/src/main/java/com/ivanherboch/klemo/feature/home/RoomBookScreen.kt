@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
@@ -54,6 +54,7 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.PreloadPhotos
 import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.RoomColors
 import com.ivanherboch.klemo.ui.SpeakerBadge
@@ -92,6 +93,8 @@ fun RoomBookScreen(
     BackHandler(onBack = onBack)
     val word = state.currentWord ?: return
     val roomColors = ROOM_COLORS.getValue(theme)
+    val words = state.roomWords
+    PreloadPhotos(words.neighbours(state.roomIndex).map { it.id })
 
     ChildScreen(
         background = roomColors.page,
@@ -106,7 +109,7 @@ fun RoomBookScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             ChildBackButton(onClick = onBack, contentDescription = "Retour à l'imagier")
-            RoomProgress(theme, state.roomIndex, state.roomWords.size, roomColors)
+            RoomProgress(theme, state.roomIndex, words.size, roomColors)
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -296,7 +299,7 @@ internal fun PhotoZone(word: WordEntry, onClick: () -> Unit, modifier: Modifier)
             .semantics { contentDescription = "${word.spokenWithArticle}, touche la photo pour écouter le mot entier" },
         contentAlignment = Alignment.Center,
     ) {
-        PICTURE_RES[word.pictureKey]?.let { Picture(it, Modifier.fillMaxSize(0.90f)) }
+        word.photo?.let { Picture(it, Modifier.fillMaxSize(0.90f)) }
         SpeakerBadge(
             size = adaptive(phone = 40.dp, tablet = 48.dp),
             iconSize = adaptive(phone = 22.dp, tablet = 26.dp),

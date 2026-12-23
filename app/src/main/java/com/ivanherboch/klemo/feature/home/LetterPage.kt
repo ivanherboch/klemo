@@ -19,9 +19,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.FittedLetter
 import com.ivanherboch.klemo.ui.KlemoRadius
@@ -30,6 +31,7 @@ import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
+import com.ivanherboch.klemo.ui.PreloadPhotos
 import com.ivanherboch.klemo.ui.SpeakerBadge
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
@@ -49,6 +51,7 @@ internal fun LetterPage(
 ) {
     val c = LocalKlemo.current
     val word = WordCatalog.byId[entry.exampleWordId]
+    PreloadPhotos(AlphabetContent.letters.run { neighbours(indexOf(entry)) }.map { it.exampleWordId })
     val letter: @Composable (Modifier) -> Unit = { m ->
         Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
             FittedLetter(
@@ -61,7 +64,7 @@ internal fun LetterPage(
         }
     }
     val photo: @Composable (Modifier) -> Unit = { m ->
-        word?.let { PICTURE_RES[it.pictureKey] }?.let { Picture(it, m) }
+        word?.photo?.let { Picture(it, m) }
     }
     Box(
         modifier

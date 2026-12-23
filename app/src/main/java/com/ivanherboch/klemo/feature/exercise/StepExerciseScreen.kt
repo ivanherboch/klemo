@@ -42,6 +42,7 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.photoWordIds
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
@@ -53,6 +54,7 @@ import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.PreloadPhotos
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
@@ -109,6 +111,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
     }
     BackHandler { if (askingLeave) stay() else requestExit() }
     FeedbackVibration(session)
+    PreloadPhotos(session.queue.getOrNull(session.index + 1)?.photoWordIds.orEmpty())
     val shakeX = rememberMistakeShake(session)
     val entrance = rememberEntrance(session.index)
     val content = Modifier.widthIn(max = 1120.dp).fillMaxWidth()

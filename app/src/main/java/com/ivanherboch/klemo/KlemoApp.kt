@@ -57,9 +57,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
 }
 
 class KlemoApp : Application() {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val container by lazy { AppContainer(this, scope) }
-    val feedback get() = container.feedback
+    val container by lazy { AppContainer(this, CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
 }
 
 /** Fabrique unique des ViewModels de Klémo, alimentée par l'[AppContainer]. */

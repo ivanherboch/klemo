@@ -20,6 +20,7 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
+import com.ivanherboch.klemo.data.masteredIds
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.Voice
@@ -32,6 +33,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -85,11 +88,6 @@ data class ChildHomeState(
             val ids = Progression.stepOf(step).graphemeIds
             step <= unlockedStep && ids.count { it in masteredGraphemes } < ids.size
         } ?: Progression.safeStep(unlockedStep)
-
-    fun decodableInRoom(theme: ThemeId): Pair<Int, Int> {
-        val words = WordCatalog.wordsByTheme(theme)
-        return words.count { WordCatalog.isDecodableAt(it, unlockedStep) } to words.size
-    }
 }
 
 /**
@@ -111,16 +109,16 @@ class ChildHomeViewModel(
 
     val state: StateFlow<ChildHomeState> = combine(
         activeProfile,
-        activeProfile.observeForActive(progressRepo::observeGraphemes),
+        activeProfile.observeForActive(progressRepo::observeGraphemes).map { it.masteredIds() }.distinctUntilChanged(),
         combine(nav, readingSyllableIndex) { n, reading -> n to reading },
         combine(voice.speaking, voice.engineInfo) { speaking, info -> speaking to info },
-    ) { profile, graphemes, (n, reading), (speaking, info) ->
+    ) { profile, mastered, (n, reading), (speaking, info) ->
         ChildHomeState(
             loaded = true,
             profiles = profile.profiles,
             activeProfile = profile.active,
             settings = profile.settings,
-            masteredGraphemes = graphemes.filter { it.masteredAt > 0L }.map { it.graphemeId }.toSet(),
+            masteredGraphemes = mastered,
             space = n.space,
             openRoom = n.openRoom,
             openMode = n.openMode,
@@ -144,13 +142,27 @@ class ChildHomeViewModel(
         viewModelScope.launch {
             settingsRepo.settings.collect { voice.setSpeechRate(it.speechRate) }
         }
+        viewModelScope.launch { watchActiveChild() }
+    }
+
+    /** Un autre enfant prend la place : Léo lui dira bonjour, et l'abécédaire s'ouvrira sur sa propre initiale. */
+    private suspend fun watchActiveChild() {
+        var previous: Long? = null
+        activeProfile.map { it.active?.id }.distinctUntilChanged().collect { id ->
+            if (previous != null) {
+                nav.update { it.copy(alphabetLetter = null) }
+                // Sans plus aucun enfant, c'est le mot de bienvenue du prochain qui tiendra lieu de bonjour.
+                greeted = id == null
+            }
+            previous = id
+        }
     }
 
     // ---- Léo parle ----
 
     fun refreshVoiceStatus() = voice.refreshStatus()
 
-    /** Accueille l'enfant à voix haute dès l'ouverture : sans cela, un non-lecteur ne sait pas quoi faire. */
+    /** Accueille chaque enfant à voix haute dès l'ouverture : sans cela, un non-lecteur ne sait pas quoi faire. */
     fun greet() {
         if (greeted) return
         greeted = true
@@ -433,27 +445,15 @@ class ChildHomeViewModel(
         voice.speakWordTile(word, syllable, clipId = "syl_clip_${word.id}_$lower", ttsId = "syl_${word.id}_$lower")
     }
 
-    // ---- Profils ----
-
-    fun selectProfile(profileId: Long) {
-        viewModelScope.launch {
-            settingsRepo.setActiveProfileId(profileId)
-            // Chaque enfant ouvre l'abécédaire sur sa propre initiale.
-            nav.update { it.copy(alphabetLetter = null) }
-            state.value.profiles.firstOrNull { it.id == profileId }?.let {
-                voice.speakInstruction("Bonjour ${it.name} !", "hello_${it.id}")
-            }
-        }
-    }
-
     fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel) {
         val clean = name.trim()
         if (clean.isEmpty()) return
+        // Dès le profil créé, l'accueil s'affiche : la bienvenue ne doit pas y être coupée par un second bonjour.
+        greeted = true
         viewModelScope.launch {
             val id = profileRepo.create(clean, avatarId)
             settingsRepo.setSchoolLevel(id, level)
             settingsRepo.setActiveProfileId(id)
-            greeted = true
             voice.speakInstruction("Bienvenue dans Clémo, $clean ! $PLAY_INVITATION", "welcome")
         }
     }

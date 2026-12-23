@@ -1,9 +1,12 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.lettersOfName
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonUiState
@@ -143,6 +146,31 @@ class LessonViewModelTest {
         assertTrue(vm.state.value.session!!.finished)
         assertEquals(listOf(0), settings.settings.value.lessonsDone[LessonTrack(1L, SessionMode.WORDS, 1)])
         assertTrue(spoken.last().contains("nouveaux mots"))
+    }
+
+    /** Un autre enfant joue après une pause : sa séance suit sa classe et son prénom, pas ceux de l'enfant d'avant. */
+    @Test
+    fun theSessionIsMadeForTheChildWhoPlaysNow() = runTest {
+        val profiles = S1FakeProfiles().apply { list.value += ChildProfile(2L, "Tom", "avatar_ours", 2000L) }
+        settings.setSchoolLevel(2L, SchoolLevel.MOYENNE)
+        val vm = StepSessionViewModel(profiles, S1FakeProgress(), settings, voice)
+        val screen = backgroundScope.launch { vm.state.collect() }
+        vm.startSession(SessionMode.LETTERS, step = 1)
+        advanceUntilIdle()
+        vm.closeAll()
+        screen.cancel()
+        advanceTimeBy(60_000)
+        settings.setActiveProfileId(2L)
+
+        backgroundScope.launch { vm.state.collect() }
+        val expected = lettersOfName("Tom") + listOf("a", "e", "é", "i", "o", "u")
+        // Les séances sont tirées au hasard : vingt suffisent pour voir toutes les lettres possibles.
+        repeat(20) {
+            vm.startSession(SessionMode.LETTERS, step = 1)
+            advanceUntilIdle()
+            val letters = vm.state.value.session!!.queue.flatMap { it.targetGraphemeIds }
+            assertEquals("Ni du prénom Tom, ni une voyelle", emptyList<String>(), letters - expected.toSet())
+        }
     }
 
     /** La toute première séance après le lancement tient déjà compte des réglages et des progrès de l'enfant. */

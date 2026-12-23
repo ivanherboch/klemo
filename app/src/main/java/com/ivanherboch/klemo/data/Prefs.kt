@@ -77,7 +77,6 @@ data class KlemoSettings(
     val sessionMinutes: Int = 7,
     val soundEffectsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val lastUpdateCheck: Long = 0L,
     val updateAvailable: String = "",
     val lessonsDone: LessonsDone = emptyMap(),
     /** Classes choisies par les parents, par identifiant de profil ; voir [levelOf]. */
@@ -100,7 +99,8 @@ interface SettingsRepository {
     suspend fun setSessionMinutes(minutes: Int)
     suspend fun setSoundEffectsEnabled(enabled: Boolean)
     suspend fun setHapticsEnabled(enabled: Boolean)
-    suspend fun setUpdateCheck(timestamp: Long, availableVersion: String)
+    /** Version à proposer aux parents ; vide si l'application est à jour. */
+    suspend fun setUpdateAvailable(version: String)
 
     /** L'enfant a terminé sa leçon numéro [number]. */
     suspend fun finishLesson(track: LessonTrack, number: Int)
@@ -115,7 +115,6 @@ class Prefs(private val context: Context) : SettingsRepository {
     private val kSessionMinutes = intPreferencesKey("session_minutes")
     private val kSoundEffects = booleanPreferencesKey("sound_effects")
     private val kHaptics = booleanPreferencesKey("haptics_enabled")
-    private val kLastUpdate = longPreferencesKey("last_update_check")
     private val kUpdateAvailable = stringPreferencesKey("update_available")
     private val kLessonsDone = stringPreferencesKey("lessons_done")
     private val kSchoolLevels = stringPreferencesKey("school_levels")
@@ -128,7 +127,6 @@ class Prefs(private val context: Context) : SettingsRepository {
             sessionMinutes = p[kSessionMinutes] ?: 7,
             soundEffectsEnabled = p[kSoundEffects] ?: true,
             hapticsEnabled = p[kHaptics] ?: true,
-            lastUpdateCheck = p[kLastUpdate] ?: 0L,
             updateAvailable = p[kUpdateAvailable].orEmpty(),
             lessonsDone = LessonsDoneFormat.read(p[kLessonsDone]),
             schoolLevels = SchoolLevelsFormat.read(p[kSchoolLevels]),
@@ -159,11 +157,8 @@ class Prefs(private val context: Context) : SettingsRepository {
         context.klemoSettingsStore.edit { it[kHaptics] = enabled }
     }
 
-    override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) {
-        context.klemoSettingsStore.edit {
-            it[kLastUpdate] = timestamp
-            it[kUpdateAvailable] = availableVersion
-        }
+    override suspend fun setUpdateAvailable(version: String) {
+        context.klemoSettingsStore.edit { it[kUpdateAvailable] = version }
     }
 
     override suspend fun finishLesson(track: LessonTrack, number: Int) {

@@ -189,6 +189,31 @@ sealed interface Exercise {
 /** Jeu d'oreille : l'enfant écoute les syllabes d'un mot, dit sans article, et rien n'est écrit. */
 val Exercise.isEarGame: Boolean get() = this is Exercise.SyllableDrum || this is Exercise.SyllableCount || this is Exercise.RobotWord
 
+/** Mots dont l'exercice montre la photo : elles se préparent pendant l'exercice d'avant. */
+val Exercise.photoWordIds: List<String>
+    get() = when (this) {
+        is Exercise.LetterPictureMatch -> choiceWordIds
+        is Exercise.WordBuildSyllables -> listOf(wordId)
+        is Exercise.WordMatchPicture -> choiceWordIds
+        is Exercise.WordListenChoose -> listOf(wordId)
+        is Exercise.WordOddOneOut -> choiceWordIds
+        is Exercise.SyllableDrum -> listOf(wordId)
+        is Exercise.SyllableCount -> listOf(wordId)
+        is Exercise.RobotWord -> choiceWordIds
+        is Exercise.PickCard -> (cards + listOfNotNull(stage)).mapNotNull { it.photoWordId }
+        is Exercise.GiveObjects -> listOf(thing.wordId)
+        is Exercise.LetterListenChoose, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
+        is Exercise.SyllableListenChoose, is Exercise.SyllableBuild,
+        -> emptyList()
+    }
+
+private val Face.photoWordId: String?
+    get() = when (this) {
+        is Face.Photo -> wordId
+        is Face.Group -> thing?.wordId
+        else -> null
+    }
+
 /** Graphèmes entendus d'un mot (lettres muettes et accents secondaires exclus). */
 private fun readGraphemesOf(wordId: String): List<String> =
     WordCatalog.byId.getValue(wordId).graphemes.filter { !it.startsWith("~") && it in Progression.graphemeById }

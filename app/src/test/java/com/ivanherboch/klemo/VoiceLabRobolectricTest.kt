@@ -2,7 +2,11 @@ package com.ivanherboch.klemo
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -18,7 +22,9 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabActions
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabState
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
@@ -27,9 +33,12 @@ import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceSource
+import java.time.Duration
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -82,6 +91,24 @@ class VoiceLabRobolectricTest {
         mediaVolumeZero = false,
         talkBackActive = false,
     )
+
+    /** « Tout écouter » ne continue pas une fois l'écran quitté : la liste parlerait par-dessus les jeux de l'enfant. */
+    @Test
+    fun leavingTheScreenStopsTheList() {
+        val voice = S1RecordingVoice().apply { holdsSpeech = true }
+        val vm = VoiceLabViewModel(voice, FakeReviewStore())
+        var shown by mutableStateOf(true)
+        rule.setContent { KlemoTheme { if (shown) VoiceLabScreen(vm, onBack = {}) } }
+        rule.runOnIdle { vm.startPlayAll() }
+        rule.waitForIdle()
+        assertEquals(1, voice.plays.size)
+
+        shown = false
+        rule.waitForIdle()
+        voice.speakingState.value = false
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
+        assertEquals("La liste a continué toute seule", 1, voice.plays.size)
+    }
 
     @Test
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")

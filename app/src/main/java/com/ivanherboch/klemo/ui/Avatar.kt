@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -32,7 +31,7 @@ import com.ivanherboch.klemo.content.AVATAR_RES
 fun Avatar(avatarId: String, size: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
     val picture = AVATAR_RES[avatarId] ?: return
     Image(
-        painterResource(picture),
+        rememberPhoto(picture),
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
         modifier = modifier
@@ -65,7 +64,7 @@ fun AvatarPicker(selectedId: String, onSelect: (String) -> Unit, size: Dp) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(picture), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Image(rememberPhoto(picture), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
     }

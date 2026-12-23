@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.ExerciseSessionState
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
@@ -238,7 +238,7 @@ private fun PhotoChoiceCard(
             }
             .alpha(alpha),
     ) {
-        word?.let { PICTURE_RES[it.pictureKey] }?.let { Picture(it, Modifier.fillMaxSize(0.92f)) }
+        word?.photo?.let { Picture(it, Modifier.fillMaxSize(0.92f)) }
         if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd))
     }
 }

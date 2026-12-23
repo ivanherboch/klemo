@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.Lessons
-import com.ivanherboch.klemo.content.PICTURE_RES
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.LearningText
@@ -191,5 +191,5 @@ private const val MAX_COLUMNS = 6
 @Composable
 private fun MiniCard(card: LessonCard, style: LetterStyle, photo: Dp, fontSize: TextUnit, paper: Color?) = when (card) {
     is LessonCard.Syllable -> LearningText(card.syllable.written, style, fontSize, maxLines = 1)
-    is LessonCard.Word -> PICTURE_RES[card.word.pictureKey]?.let { Picture(it, Modifier.size(photo), paper = paper) } ?: Unit
+    is LessonCard.Word -> card.word.photo?.let { Picture(it, Modifier.size(photo), paper = paper) } ?: Unit
 }

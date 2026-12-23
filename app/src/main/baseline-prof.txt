@@ -1,0 +1,3 @@
+# Tout le code de Klémo est préparé à l'avance par Android : les premiers écrans n'attendent pas sa traduction.
+HSPLcom/ivanherboch/klemo/**->**(**)**
+Lcom/ivanherboch/klemo/**;

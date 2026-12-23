@@ -83,7 +83,7 @@ class LessonScreenshotsTest {
 
     private fun game(name: String, exercise: Exercise, device: Device = Device.PHONE, change: ExerciseSessionState.() -> ExerciseSessionState = { this }) {
         val session = ExerciseSessionState(SessionMode.WORDS, listOf(exercise), totalPlanned = 6).change()
-        shoot(name, device) { StepExerciseScreen(StepUiState(loaded = true, session = session), session, ExerciseActions()) }
+        shoot(name, device) { StepExerciseScreen(StepUiState(session = session), session, ExerciseActions()) }
     }
 
     private fun end(name: String, mode: SessionMode, device: Device = Device.PHONE) {
@@ -95,7 +95,7 @@ class LessonScreenshotsTest {
             completedOriginalIds = (0 until 6).map { "$it" }.toSet(),
             feedback = FeedbackKind.CORRECT,
         )
-        shoot(name, device) { StepExerciseScreen(StepUiState(loaded = true, session = session), session, ExerciseActions()) }
+        shoot(name, device) { StepExerciseScreen(StepUiState(session = session), session, ExerciseActions()) }
     }
 
     private fun house(name: String, device: Device) = shoot(name, device) {
@@ -175,7 +175,7 @@ class LessonScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun readTogetherPhone() = shoot("game_read_together_phone", Device.PHONE) {
         val session = ExerciseSessionState(SessionMode.WORDS, listOf(readVelo), totalPlanned = 6)
-        StepExerciseScreen(StepUiState(loaded = true, session = session, speaking = true, readingSyllableIndex = 1), session, ExerciseActions())
+        StepExerciseScreen(StepUiState(session = session, speaking = true, readingSyllableIndex = 1), session, ExerciseActions())
     }
 
     @Test @Config(qualifiers = PHONE)

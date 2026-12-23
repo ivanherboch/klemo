@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +86,9 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
 
     // Revérifie volume multimédia, TalkBack et voix FR au retour des réglages Android.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshVoiceStatus() }
+    // « Tout écouter » s'arrête avec l'écran : sinon la liste continuerait par-dessus les jeux de l'enfant.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stop() }
+    DisposableEffect(vm) { onDispose { vm.stop() } }
 
     VoiceLabContent(
         state = state,

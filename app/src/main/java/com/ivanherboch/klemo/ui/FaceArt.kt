@@ -32,17 +32,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Moment
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.content.Spread
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import kotlin.math.ceil
 import kotlin.random.Random
@@ -65,7 +64,7 @@ private val Token = Color(0xFF2F62D9)
 /** Dessine une carte, en aplats ; [paper] teinte le fond blanc des photos. */
 @Composable
 fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null) = when (face) {
-    is Face.Photo -> WordCatalog.byId[face.wordId]?.let { PICTURE_RES[it.pictureKey] }?.let { Picture(it, modifier, paper = paper) } ?: Unit
+    is Face.Photo -> WordCatalog.byId[face.wordId]?.photo?.let { Picture(it, modifier, paper = paper) } ?: Unit
     is Face.Group -> GroupArt(face, modifier, paper)
     is Face.Digit -> FittedLetter(face.value.toString(), LetterStyle.UPPERCASE, modifier)
     is Face.NumberStrip -> NumberStripArt(face, modifier)
@@ -125,7 +124,7 @@ fun ThingsArt(
     faded: IntRange = IntRange.EMPTY,
     visible: IntRange = 0 until count,
 ) {
-    val photo = thing?.let { PICTURE_RES[WordCatalog.byId.getValue(it.wordId).pictureKey] }?.let { painterResource(it) }
+    val photo = thing?.let { WordCatalog.byId.getValue(it.wordId).photo }?.let { rememberPhoto(it) }
     val tint = remember(paper) { paper?.let { ColorFilter.tint(it, BlendMode.Modulate) } }
     Canvas(modifier) {
         val spots = spotsFor(count, arrangement, seed, wide = size.width > size.height * 1.4f)

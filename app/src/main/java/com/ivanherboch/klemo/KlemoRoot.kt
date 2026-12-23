@@ -97,7 +97,10 @@ fun KlemoRoot(container: AppContainer) {
             }
             screen == RootScreen.VOICE_LAB -> VoiceLabScreen(
                 vm = viewModel(factory = KlemoViewModels.Factory),
-                onBack = { screen = RootScreen.PARENT },
+                onBack = {
+                    parentVm.restoreSpeechRate()
+                    screen = RootScreen.PARENT
+                },
             )
             screen == RootScreen.PARENT -> ParentAreaScreen(
                 vm = parentVm,

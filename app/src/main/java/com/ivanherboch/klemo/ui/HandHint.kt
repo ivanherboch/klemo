@@ -40,6 +40,7 @@ fun HandHint(
     travel: Dp = 0.dp,
 ) {
     val animate = rememberAnimationsEnabled()
+    // Lu pendant le dessin seulement : la main bouge sans que l'écran soit recomposé à chaque image.
     val phase = if (animate) {
         val transition = rememberInfiniteTransition(label = "handHint")
         if (travel > 0.dp) {
@@ -48,29 +49,30 @@ fun HandHint(
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(tween(1_500, easing = LinearEasing), RepeatMode.Restart),
                 label = "handSlide",
-            ).value
+            )
         } else {
             transition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse),
                 label = "handTap",
-            ).value
+            )
         }
-    } else 0f
+    } else null
 
     Box(
         modifier
             .size(size)
             .graphicsLayer {
+                val at = phase?.value ?: 0f
                 if (travel > 0.dp) {
                     // Glisse, marque un temps à l'arrivée, puis s'efface avant de repartir.
-                    val slide = (phase / 0.7f).coerceAtMost(1f)
+                    val slide = (at / 0.7f).coerceAtMost(1f)
                     translationX = travel.toPx() * slide
-                    alpha = if (phase > 0.85f) ((1f - phase) / 0.15f).coerceIn(0f, 1f) else 1f
+                    alpha = if (at > 0.85f) ((1f - at) / 0.15f).coerceIn(0f, 1f) else 1f
                 } else {
-                    translationY = -10.dp.toPx() * phase
-                    val s = 1f + 0.08f * phase
+                    translationY = -10.dp.toPx() * at
+                    val s = 1f + 0.08f * at
                     scaleX = s
                     scaleY = s
                 }

@@ -26,6 +26,9 @@ import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.adaptive
 
+/** Les pages juste après et juste avant celle de rang [index], en tournant en rond : un seul geste peut les montrer. */
+internal fun <T> List<T>.neighbours(index: Int): List<T> = listOf(this[(index + 1) % size], this[(index + size - 1) % size])
+
 /** Glissement du doigt à partir duquel la page se tourne. */
 private val SWIPE_DISTANCE = 72.dp
 

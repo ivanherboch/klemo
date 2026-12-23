@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import kotlinx.coroutines.flow.first
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
@@ -77,8 +78,8 @@ private class FakeSettingsRepo : SettingsRepository {
     override suspend fun setSessionMinutes(minutes: Int) { s.value = s.value.copy(sessionMinutes = minutes) }
     override suspend fun setSoundEffectsEnabled(enabled: Boolean) { s.value = s.value.copy(soundEffectsEnabled = enabled) }
     override suspend fun setHapticsEnabled(enabled: Boolean) { s.value = s.value.copy(hapticsEnabled = enabled) }
-    override suspend fun setUpdateCheck(timestamp: Long, availableVersion: String) {
-        s.value = s.value.copy(lastUpdateCheck = timestamp, updateAvailable = availableVersion)
+    override suspend fun setUpdateAvailable(version: String) {
+        s.value = s.value.copy(updateAvailable = version)
     }
     override suspend fun finishLesson(track: LessonTrack, number: Int) = Unit
     override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
@@ -95,7 +96,8 @@ private class DummyVoice : Voice {
     val spoken = mutableListOf<String>()
     override fun prepare() = Unit
     override fun refreshStatus() = Unit
-    override fun setSpeechRate(rate: Float) = Unit
+    var rate = 0f
+    override fun setSpeechRate(rate: Float) { this.rate = rate }
     override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
         spoken.add(spokenOverride ?: item.spoken)
     }
@@ -139,6 +141,14 @@ class ParentViewModelTest {
         assertEquals(10, vm.state.value.settings.sessionMinutes)
         assertTrue(voice.spoken.isNotEmpty())
         assertEquals("Version 0.3.0 disponible.", vm.state.value.updateStatus)
+        assertEquals("0.3.0", settings.settings.first().updateAvailable)
+
+        // Le banc d'écoute a changé la vitesse pour ses essais : en sortir rend à Léo celle des parents.
+        vm.setSpeechRate(1.15f)
+        advanceUntilIdle()
+        voice.setSpeechRate(0.7f)
+        vm.restoreSpeechRate()
+        assertEquals(1.15f, voice.rate)
         job.cancel()
     }
 
