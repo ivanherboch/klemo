@@ -209,13 +209,13 @@ class PetitsGestesViewModelTest {
     @Test
     fun alphabetShowsAndSaysOneLetterAtATime() = runTest {
         val vm = home()
-        assertEquals(listOf("Les lettres !", "a", "comme un avion"), said(vm::openAlphabet))
+        assertEquals(listOf("Les lettres !", "a", "comme dans avion"), said(vm::openAlphabet))
         assertEquals("a", vm.state.value.alphabetLetter.letter)
-        assertEquals(listOf("bé", "comme une banane"), said(vm::nextLetter))
+        assertEquals(listOf("bé", "comme dans banane"), said(vm::nextLetter))
         assertEquals("b", vm.state.value.alphabetLetter.letter)
         said(vm::prevLetter)
-        assertEquals("Avant a, on retrouve z", listOf("zède", "comme un zèbre"), said(vm::prevLetter))
-        assertEquals("Après z, on retrouve a", listOf("a", "comme un avion"), said(vm::nextLetter))
+        assertEquals("Avant a, on retrouve z", listOf("zède", "comme dans zèbre"), said(vm::prevLetter))
+        assertEquals("Après z, on retrouve a", listOf("a", "comme dans avion"), said(vm::nextLetter))
     }
 
     @Test
@@ -229,7 +229,7 @@ class PetitsGestesViewModelTest {
         voice.speakingState.value = false
         advanceUntilIdle()
         assertEquals("d", vm.state.value.alphabetLetter.letter)
-        assertEquals("Les mots de b et c ne reviennent pas", listOf("comme une dent"), spoken().drop(before))
+        assertEquals("Les mots de b et c ne reviennent pas", listOf("comme dans dent"), spoken().drop(before))
     }
 
     /** Apprendre, jouer, apprendre la suite : quitter un jeu commencé ramène à sa leçon, jamais plus loin d'un coup. */
@@ -271,7 +271,7 @@ class PetitsGestesViewModelTest {
         assertEquals(listOf("Choisis une lettre !"), said(vm::showAllLetters))
         assertEquals(AlphabetPage.ALL_LETTERS, vm.state.value.alphabetPage)
         assertEquals(listOf("Choisis une lettre !"), said(vm::repeatInstruction))
-        assertEquals(listOf("aime", "comme une maison"), said { vm.showLetter(AlphabetContent.byLetter.getValue("m")) })
+        assertEquals(listOf("aime", "comme dans maison"), said { vm.showLetter(AlphabetContent.byLetter.getValue("m")) })
         assertEquals(AlphabetPage.LETTER, vm.state.value.alphabetPage)
 
         said(vm::traceLetter)
@@ -293,7 +293,7 @@ class PetitsGestesViewModelTest {
         val vm = home()
         said(vm::openAlphabet)
         val repeated = said(vm::repeatInstruction)
-        assertEquals(listOf("a", "comme un avion"), repeated.take(2))
+        assertEquals(listOf("a", "comme dans avion"), repeated.take(2))
         assertTrue(repeated.last().let { "flèche verte" in it && "crayon orange" in it })
         assertEquals(3, repeated.size)
     }

@@ -105,9 +105,6 @@ class ContentIntegrityTest {
                 assertNotNull("soundId manquant pour ${item.letter}", item.soundId)
                 assertTrue("soundId ${item.soundId} absent de CLIP_RES", item.soundId in CLIP_RES)
             }
-            if (item.letter in listOf("b", "d", "p", "q")) {
-                assertNotNull("Repère anti-miroir manquant pour ${item.letter}", item.mirrorCue)
-            }
         }
         assertEquals("r", AlphabetContent.byLetter.getValue("r").spokenName)
         assertEquals("s", AlphabetContent.byLetter.getValue("s").spokenName)
@@ -129,20 +126,18 @@ class ContentIntegrityTest {
         val traceableChars = ('a'..'z').map { it.toString() } + listOf("é", "è", "ê", "ç")
         for (ch in traceableChars) {
             assertTrue("Lettre non traçable : $ch", LetterStrokes.isTraceable(ch))
-            for (upper in listOf(false, true)) {
-                val strokes = LetterStrokes.strokesFor(ch, uppercase = upper)
-                assertTrue("Aucun tracé pour $ch (upper=$upper)", strokes.isNotEmpty())
-                for (s in strokes) {
-                    assertTrue("Tracé trop court pour $ch (upper=$upper)", s.size >= 2)
-                    for (pt in s) {
-                        assertTrue("x hors [0,1] pour $ch (upper=$upper) : ${pt.x}", pt.x in 0f..1f)
-                        assertTrue("y hors [0,1] pour $ch (upper=$upper) : ${pt.y}", pt.y in 0f..1f)
-                    }
+            val strokes = LetterStrokes.strokesFor(ch)
+            assertTrue("Aucun tracé pour $ch", strokes.isNotEmpty())
+            for (s in strokes) {
+                assertTrue("Tracé trop court pour $ch", s.size >= 2)
+                for (pt in s) {
+                    assertTrue("x hors [0,1] pour $ch : ${pt.x}", pt.x in 0f..1f)
+                    assertTrue("y hors [0,1] pour $ch : ${pt.y}", pt.y in 0f..1f)
                 }
             }
         }
         for (digraph in listOf("ou", "ch", "on", "gn")) {
-            val upperStrokes = LetterStrokes.strokesFor(digraph, uppercase = true)
+            val upperStrokes = LetterStrokes.strokesFor(digraph)
             assertTrue("Aucun tracé capitale pour digramme $digraph", upperStrokes.size >= 2)
             for (s in upperStrokes) {
                 for (pt in s) {
@@ -150,10 +145,6 @@ class ContentIntegrityTest {
                     assertTrue("y hors [0,1] pour $digraph : ${pt.y}", pt.y in 0f..1f)
                 }
             }
-        }
-        for (mirror in listOf("b", "d", "p", "q")) {
-            assertNotNull("stemStrokeIndex manquant pour $mirror", LetterStrokes.stemStrokeIndex(mirror))
-            assertNull("stemStrokeIndex doit être null en majuscules pour $mirror", LetterStrokes.stemStrokeIndex(mirror, uppercase = true))
         }
         assertEquals(com.ivanherboch.klemo.data.LetterStyle.UPPERCASE, com.ivanherboch.klemo.data.LetterStyle.of(null))
         assertEquals(com.ivanherboch.klemo.data.LetterStyle.UPPERCASE, com.ivanherboch.klemo.data.KlemoSettings().letterStyle)

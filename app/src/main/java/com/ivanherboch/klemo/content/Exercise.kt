@@ -39,6 +39,8 @@ sealed interface Exercise {
         val isInitial: Boolean,
         val correctWordId: String,
         val choiceWordIds: List<String>,
+        /** Mot qui commence par le même son : « commence comme maison ». Absent pour une voyelle, que Léo dit seule. */
+        val referenceWordId: String? = null,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = listOf(graphemeId)
         override val targetWordId: String? = null

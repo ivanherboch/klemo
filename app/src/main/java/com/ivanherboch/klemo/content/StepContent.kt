@@ -50,6 +50,18 @@ object StepContent {
         return soundIdOf(first)
     }
 
+    /**
+     * Mots qui commencent par le son du graphème [gid], le plus parlant d'abord : le mot-repère de l'abécédaire,
+     * puis ceux qui s'écrivent avec la même lettre, enfin les autres.
+     */
+    fun wordsStartingLike(gid: String): List<String> {
+        val soundId = Progression.graphemeById[gid]?.soundId ?: return emptyList()
+        val sameSound = WordCatalog.themedWords.filter { wordInitialSoundId(it.id) == soundId }.sortedBy { it.step }.map { it.id }
+        val sameSpelling = sameSound.filter { WordCatalog.byId.getValue(it).graphemes.first() == gid }
+        val alphabet = listOfNotNull(AlphabetContent.byLetter[gid]?.exampleWordId).filter { it in sameSound }
+        return (alphabet + sameSpelling + sameSound).distinct()
+    }
+
     /** Mots déchiffrables pour une étape donnée (ceux introduits à `step` en priorité). */
     fun decodableWordsForStep(step: Int): List<WordEntry> {
         if (step == 1) return Step1Content.decodableWords

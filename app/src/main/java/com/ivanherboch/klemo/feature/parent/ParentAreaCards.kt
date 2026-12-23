@@ -143,6 +143,7 @@ internal fun ProgressCard(state: ParentAreaState, onSetUnlockedStep: (Int) -> Un
             InfoPill("Mots écoutés : ${state.wordsReadCount}", accent = c.green)
         }
         SectionTitle("Étapes débloquées manuellement")
+        Caption("Étapes 1 et 2 : maternelle. Étapes 3 à 6 : CP, rien ne presse.")
         ChipRow(
             options = 1..Progression.LAST_STEP,
             isSelected = { it == unlockedStep },
@@ -155,7 +156,7 @@ internal fun ProgressCard(state: ParentAreaState, onSetUnlockedStep: (Int) -> Un
 @Composable
 internal fun LetterStyleCard(style: LetterStyle, onSelect: (LetterStyle) -> Unit) {
     ParentCard("Style des lettres") {
-        Caption("Conseillé pour débuter : les majuscules (lettres bâton), puis le script et enfin la cursive.")
+        Caption("Comme en classe : majuscules d'abord, script dès la moyenne section, cursive en grande section. On trace toujours en majuscules.")
         ChipRow(LetterStyle.entries, isSelected = { it == style }, label = { it.label }, onSelect = onSelect)
         Box(
             Modifier
@@ -263,7 +264,7 @@ internal fun AboutCard() {
         Caption("Confidentialité : aucune publicité, aucun compte, aucun suivi, aucun microphone. Toutes les données restent sur cet appareil.")
         Caption(
             "Licences :\n" +
-                "• Outfit & Playwrite France Moderne (SIL OFL 1.1)\n" +
+                "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +
                 "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
                 "• Voix provisoires : Piper SIWIS (CC BY 4.0)\n" +
                 "• Icônes Material (Apache 2.0)",

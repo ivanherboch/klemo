@@ -218,7 +218,7 @@ private class SessionComposer(
             return pictureMatch(id, gid, isInitial = false, correct, distractors)
         }
         val candidates = Step1Content.initialSoundWords[gid] ?: Step1Content.initialSoundWords.getValue("l")
-        val correct = candidates.random(rng)
+        val (correct, reference) = targetAndReference(gid, candidates) ?: return listenToLetter(id, gid)
         val distractors = Step1Content.initialSoundWords
             .filterKeys { it != gid }
             .values.flatten()
@@ -226,10 +226,24 @@ private class SessionComposer(
             .filter { it != correct && Step1Content.wordInitialSound(it) != gid && it in WordCatalog.byId }
             .shuffled(rng)
             .take(2)
-        return pictureMatch(id, gid, isInitial = true, correct, distractors)
+        return pictureMatch(id, gid, isInitial = true, correct, distractors, reference)
     }
 
-    /** Étapes 2 à 6 : un mot qui commence par ce graphème, sinon un mot qui le contient. */
+    /**
+     * Mot à trouver parmi [candidates] et, pour une consonne, mot-repère qui commence pareil.
+     * Nul si aucun autre mot ne commence par ce son.
+     */
+    private fun targetAndReference(gid: String, candidates: List<String>): Pair<String, String?>? {
+        if (!Progression.graphemeById.getValue(gid).isConsonant) return candidates.random(rng) to null
+        val alike = StepContent.wordsStartingLike(gid)
+        val correct = (candidates - alike.take(1).toSet()).ifEmpty { candidates }.random(rng)
+        return alike.firstOrNull { it != correct }?.let { correct to it }
+    }
+
+    /**
+     * Étapes 2 à 6 : un mot qui commence par ce graphème, sinon un mot où s'entend cette voyelle.
+     * Une consonne cachée au milieu d'un mot ne se demande pas : il faudrait la prononcer seule.
+     */
     private fun laterStepPicture(id: String, gid: String): Exercise? {
         val targetSound = Progression.graphemeById[gid]?.soundId ?: return null
         fun twoOthers(correct: String, isDistinct: (WordEntry) -> Boolean): List<String> =
@@ -237,10 +251,11 @@ private class SessionComposer(
 
         val startingWith = WordCatalog.all.filter { w -> w.graphemes.firstOrNull { !it.startsWith("~") } == gid }
         if (startingWith.isNotEmpty()) {
-            val correct = startingWith.random(rng).id
+            val (correct, reference) = targetAndReference(gid, startingWith.map { it.id }) ?: return null
             val distractors = twoOthers(correct) { StepContent.wordInitialSoundId(it.id) != targetSound }
-            return pictureMatch(id, gid, isInitial = true, correct, distractors)
+            return pictureMatch(id, gid, isInitial = true, correct, distractors, reference)
         }
+        if (Progression.graphemeById.getValue(gid).isConsonant) return null
         val containing = WordCatalog.all.filter { w -> gid in w.graphemes }
         if (containing.isEmpty()) return null
         val correct = containing.random(rng).id
@@ -248,8 +263,8 @@ private class SessionComposer(
         return if (distractors.size == 2) pictureMatch(id, gid, isInitial = false, correct, distractors) else null
     }
 
-    private fun pictureMatch(id: String, gid: String, isInitial: Boolean, correct: String, distractors: List<String>) =
-        Exercise.LetterPictureMatch(id, gid, isInitial, correct, (listOf(correct) + distractors).shuffled(rng))
+    private fun pictureMatch(id: String, gid: String, isInitial: Boolean, correct: String, distractors: List<String>, reference: String? = null) =
+        Exercise.LetterPictureMatch(id, gid, isInitial, correct, (listOf(correct) + distractors).shuffled(rng), reference)
 
     private fun traceLetter(id: String, gid: String): Exercise =
         if (LetterStrokes.isTraceable(gid)) Exercise.LetterTrace(id, gid) else listenToLetter(id, gid)

@@ -35,6 +35,7 @@ import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.SpeechSequence
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.speak
+import com.ivanherboch.klemo.voice.toNameItem
 import com.ivanherboch.klemo.voice.toVoiceItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -252,7 +253,7 @@ class StepSessionViewModel(
         val tileId = "s_tile_${tile.lowercase()}"
         if (ex is Exercise.SyllableBuild) {
             val graphemeId = graphemeOfTile(ex.target, tile.lowercase())
-            if (graphemeId != null) playGraphemeSound(graphemeId) else speakNow(tile, tileId)
+            if (graphemeId != null) playSyllablePiece(graphemeId) else speakNow(tile, tileId)
         } else {
             playTile(ex.targetWordId, tile, tileId)
         }
@@ -464,13 +465,20 @@ class StepSessionViewModel(
         }
     }
 
-    fun playGraphemeSound(gid: String) {
+    /** Le nom de la lettre : pendant qu'on la trace, ou sur une clé gagnée. */
+    fun playLetterName(gid: String) {
         cancelSpeech()
         if (gid == Progression.SILENT_H) {
             voice.speakInstruction(SILENT_H_SPOKEN, SpeechSequence.SILENT_H_ID)
         } else {
-            Progression.graphemeById[gid]?.let { voice.speak(it.toVoiceItem("s_sound_$gid")) }
+            Progression.graphemeById[gid]?.let { voice.speak(it.toNameItem("s_sound_$gid")) }
         }
+    }
+
+    /** Un morceau de syllabe qu'on déplace : la voyelle se fait entendre, la consonne attend la syllabe entière. */
+    fun playSyllablePiece(gid: String) {
+        cancelSpeech()
+        Progression.graphemeById[gid]?.takeUnless { it.isConsonant }?.let { voice.speak(it.toVoiceItem("s_sound_$gid")) }
     }
 
     /** Prononce une syllabe précise à l'intérieur d'un mot en respectant les règles contextuelles vérifiées. */
@@ -491,7 +499,7 @@ class StepSessionViewModel(
 
     private fun playTile(wordId: String?, tile: String, ttsId: String) {
         when (val audio = WordTileAudio.of(wordId, tile)) {
-            is TileAudio.Clip -> playGraphemeSound(audio.graphemeId)
+            is TileAudio.Clip -> playSyllablePiece(audio.graphemeId)
             is TileAudio.Tts -> speakNow(audio.spoken, ttsId)
         }
     }
@@ -508,7 +516,6 @@ class StepSessionViewModel(
             if (intro != null) say(intro)
             sayPrompt(
                 ex,
-                state.value.letterStyle,
                 reminder,
                 onHighlight = { highlightedWordIdFlow.value = it },
                 onSyllable = { readingSyllableFlow.value = it },

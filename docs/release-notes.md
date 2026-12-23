@@ -1,3 +1,16 @@
+## Klémo 0.14.0 — La même méthode qu'à l'école
+
+L'application a été comparée aux programmes officiels de maternelle et de CP. L'[audit complet](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) donne les sources. Aucun écran ni bouton n'est ajouté pour l'enfant.
+
+- **Syllabes** : Léo ne dit plus « ème, a, ma », qui pouvait faire croire que MA se lit « èma ». Il dit « a… ma, comme dans maman ». La consonne qu'on déplace reste silencieuse jusqu'à la syllabe.
+- **Premier son d'un mot** : « Touche l'image qui commence comme lapin », au lieu de « commence par aile ». Les images y sont nommées sans article, car « un avion » fait entendre « navion ».
+- **Abécédaire** : « a, comme dans avion », la formule de la classe. La lettre apparaît aussi, en petit, dans les deux autres écritures de l'école.
+- **Premiers mots** : 18 mots familiers sans lettre muette ni son à deux lettres (`papa`, `vélo`, `lama`, `moto`, `bébé`…), en 6 leçons.
+- **Écriture** : l'ardoise fait toujours tracer des capitales, comme en maternelle. La cursive affichée a maintenant ses boucles.
+- **Lettres doubles** : « deux l », « p, h » ou « c cédille » sont épelés comme on les voit.
+- **Espace parents** : quelles étapes correspondent à la maternelle et au CP, et quelle écriture choisir selon la classe.
+- **Vérifications** : **191 tests sur 191 réussis**, dont 4 nouveaux qui protègent ces règles. Pas encore essayé sur un appareil réel, ni écouté avec la voix du téléphone.
+
 ## Klémo 0.13.0 — On apprend d'abord, on joue ensuite
 
 Les syllabes et les mots commençaient directement par des questions. Ils commencent maintenant par de **petites leçons**, où il n'y a rien à réussir.

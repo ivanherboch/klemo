@@ -156,12 +156,13 @@ private val SYLLABLE_EXAMPLES: Map<String, String> = mapOf(
 /**
  * Mots de chaque étape, les plus simples d'abord. Dans une leçon, chaque mot commence par une lettre différente :
  * l'enfant les reconnaît sans avoir à tout déchiffrer. À l'étape 1, les mots déchiffrables (île, or, mare, iris…) disent
- * peu de choses à un enfant de 4 ans : on part de mots familiers et réguliers, que Léo lit avec lui.
+ * peu de choses à un enfant de 4 ans : on part de mots familiers que Léo lit avec lui, tous « transparents » comme le
+ * demande le programme de maternelle, c'est-à-dire sans lettre muette, sans lettre double et sans son à deux lettres.
  */
 private val WORD_LESSONS: Map<Int, List<String>> = mapOf(
     1 to listOf(
-        "papa velo lama", "maman robe kiwi", "moto bebe lune", "papi salami taxi",
-        "koala jupe mamie", "banane ami zero", "chat mur sac", "bol rue poule",
+        "papa velo lama", "moto bebe ami", "papi sac kiwi",
+        "zero mur koala", "salami kimono bus", "canape taxi bol",
     ),
     2 to listOf("velo lune mamie", "vache roue chou", "zero joue four", "cheval jus ours", "farine olive"),
     3 to listOf(

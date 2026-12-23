@@ -64,7 +64,8 @@ import kotlinx.coroutines.flow.map
 class ExerciseActions(
     val onExit: () -> Unit = {},
     val onRepeat: () -> Unit = {},
-    val onPlaySound: (String) -> Unit = {},
+    val onPlayLetterName: (String) -> Unit = {},
+    val onPlaySyllablePiece: (String) -> Unit = {},
     val onPlaySyllable: (SyllableOption) -> Unit = {},
     val onPlayWordHint: (String) -> Unit = {},
     /** Syllabe touchée dans un mot : identifiant du mot, puis syllabe. */
@@ -306,7 +307,7 @@ private fun ExerciseBody(
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
-            onStrokeCompleted = { actions.onPlaySound(ex.graphemeId) },
+            onStrokeCompleted = { actions.onPlayLetterName(ex.graphemeId) },
             onLetterCompleted = actions.onInteractiveCompleted,
             modifier = modifier,
         )
@@ -316,7 +317,7 @@ private fun ExerciseBody(
             blended = solved,
             style = style,
             onLeoClick = actions.onRepeat,
-            onPlaySound = actions.onPlaySound,
+            onPlayPiece = actions.onPlaySyllablePiece,
             onBlended = actions.onInteractiveCompleted,
             modifier = modifier,
         )

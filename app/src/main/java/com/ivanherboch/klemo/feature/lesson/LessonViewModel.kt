@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LessonTrack
@@ -147,7 +148,7 @@ class LessonViewModel(
         speak {
             light(index) {
                 when (card) {
-                    is LessonCard.Syllable -> sayGrapheme(if (index == 0) card.syllable.consonantId else card.syllable.vowelId)
+                    is LessonCard.Syllable -> sayPiece(if (index == 0) card.syllable.consonantId else card.syllable.vowelId)
                     is LessonCard.Word -> card.word.syllables.getOrNull(index)?.let { voice.speakWordTile(card.word, it, clipId = "s_piece_$index") }
                 }
             }
@@ -165,7 +166,15 @@ class LessonViewModel(
 
     private fun currentCard(): LessonCard? = nav.value?.let { it.lesson.cards[it.page] }
 
-    /** « M, A, ma ! comme dans maman » ou « un lama : la, ma, un lama », puis ce qu'il faut toucher. */
+    /** Une voyelle se fait entendre ; une consonne se présente par son nom, bien annoncé : « la lettre… aime ». */
+    private suspend fun SpeechSequence.sayPiece(graphemeId: String) {
+        val piece = Progression.graphemeById.getValue(graphemeId)
+        if (!piece.isConsonant) return saySound(graphemeId)
+        if (piece.display.length == 1) say("La lettre")
+        sayName(graphemeId)
+    }
+
+    /** « A… ma ! comme dans maman » ou « un lama : la, ma, un lama », puis ce qu'il faut toucher. */
     private fun readPage(before: String? = null) {
         val current = nav.value ?: return
         val card = current.lesson.cards[current.page]
@@ -173,8 +182,10 @@ class LessonViewModel(
             if (before != null) say(before)
             when (card) {
                 is LessonCard.Syllable -> {
-                    light(0) { sayGrapheme(card.syllable.consonantId) }
-                    light(1) { sayGrapheme(card.syllable.vowelId) }
+                    // La voyelle connue, puis la syllabe : l'enfant entend ce que la consonne ajoute, sans son nom.
+                    listOf(card.syllable.consonantId, card.syllable.vowelId).forEachIndexed { index, id ->
+                        if (!Progression.graphemeById.getValue(id).isConsonant) light(index) { saySound(id) }
+                    }
                     light(LessonUiState.WHOLE) { saySyllable(card.syllable) }
                     card.example?.let { say("comme dans ${it.spoken}") }
                 }

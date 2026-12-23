@@ -59,8 +59,7 @@ private const val RESTING_MS = 450L
 /**
  * Ardoise de tracé tactile pour tout l'alphabet (A–Z) et les digrammes :
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
- * - Repère anti-miroir visuel sur `b, d, p, q` (barre droite en vert doux, ventre en bleu pâle).
- * - Ligne de sous-sol discrète si la lettre descend (`g, j, p, q, y`).
+ * - Toujours en capitales, comme en maternelle ; le petit modèle du coin montre la lettre dans l'écriture [letterStyle].
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
  * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
  * - Un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
@@ -81,10 +80,7 @@ fun LetterTracingCanvas(
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
-    val uppercase = letterStyle == LetterStyle.UPPERCASE
-    val strokes = remember(graphemeId, letterStyle) { LetterStrokes.strokesFor(graphemeId, uppercase) }
-    val stemIdx = remember(graphemeId, letterStyle) { LetterStrokes.stemStrokeIndex(graphemeId, uppercase) }
-    val hasDescender = remember(strokes) { strokes.any { s -> s.any { it.y > 0.83f } } }
+    val strokes = remember(graphemeId) { LetterStrokes.strokesFor(graphemeId) }
 
     var activeStrokeIdx by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
     var activePointIdx by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
@@ -239,10 +235,8 @@ fun LetterTracingCanvas(
                 },
         ) {
             val active = strokes.getOrNull(activeStrokeIdx).takeUnless { completed }
-            drawWritingLines(uppercase, hasDescender)
-            strokes.forEachIndexed { i, stroke ->
-                drawLetterStroke(stroke, if (i == stemIdx) TracingStem else TracingLane, width = 36.dp)
-            }
+            drawWritingLines()
+            for (stroke in strokes) drawLetterStroke(stroke, TracingLane, width = 36.dp)
             if (active != null) drawDashedStroke(active)
             for (stroke in if (completed) strokes else strokes.take(activeStrokeIdx)) {
                 drawLetterStroke(stroke, if (completed) c.green else c.blue, width = 22.dp)

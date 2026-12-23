@@ -1,4 +1,4 @@
-Clips audio provisoires des sons purs de Klémo (35 sons)
+Clips audio provisoires des sons de Klémo (35 sons)
 =========================================================
 
 Les 35 fichiers `app/src/main/res/raw/clip_son_*.wav` sont générés localement par
@@ -11,6 +11,7 @@ Les 35 fichiers `app/src/main/res/raw/clip_son_*.wav` sont générés localement
 - Licence : Creative Commons Attribution 4.0 International (CC BY 4.0)
   https://creativecommons.org/licenses/by/4.0/
 
-Ces clips servent à prononcer les sons purs isolés (sans dire le nom des lettres).
+Ces clips ne servent que dans le banc d'écoute. Attention : pour la plupart des consonnes,
+ils disent le nom de la lettre (« ème », « bé »), pas son son pur.
 Ils pourront être conservés, affinés ou remplacés par des enregistrements humains
 après écoute sur téléphone (Espace parents > Banc d'écoute).

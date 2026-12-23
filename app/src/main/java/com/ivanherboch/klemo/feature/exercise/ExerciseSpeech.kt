@@ -1,52 +1,59 @@
 package com.ivanherboch.klemo.feature.exercise
 
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.WordCatalog
-import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.SpeechSequence
 
-private fun isSingleLetter(graphemeId: String): Boolean =
-    Progression.graphemeById[graphemeId]?.isSingleLetter == true
+/** Ce qui suit « Touche » ou « Trace » : « la lettre » aime, « le son » ou, et rien devant « deux aile ». */
+private fun naming(graphemeId: String): String {
+    val def = Progression.graphemeById.getValue(graphemeId)
+    return when {
+        def.isSingleLetter || (graphemeId in AlphabetContent.spelled && def.display.length == 1) -> " la lettre"
+        graphemeId in AlphabetContent.spelled -> ""
+        else -> " le son"
+    }
+}
 
 /**
  * Consigne complète d'un exercice. Une relance ([reminder]) va droit à la question, sans renommer toutes les images.
  */
 internal suspend fun SpeechSequence.sayPrompt(
     ex: Exercise,
-    letterStyle: LetterStyle,
     reminder: Boolean,
     onHighlight: (String?) -> Unit,
     onSyllable: (Int?) -> Unit,
 ) {
     when (ex) {
         is Exercise.LetterListenChoose -> {
-            say(if (isSingleLetter(ex.graphemeId)) "Touche la lettre" else "Touche le son")
-            sayLetterOrSound(ex.graphemeId)
+            say("Touche" + naming(ex.graphemeId))
+            sayName(ex.graphemeId)
         }
         is Exercise.LetterPictureMatch -> {
             // La question vient en dernier : c'est elle que l'enfant doit garder en tête.
             if (!reminder) tourPictures(ex.choiceWordIds, onHighlight)
-            say(if (ex.isInitial) "Touche l'image qui commence par" else "Touche l'image où tu entends")
-            sayGrapheme(ex.graphemeId)
+            val reference = ex.referenceWordId?.let(WordCatalog.byId::getValue)
+            if (reference != null) {
+                say("Touche l'image qui commence comme ${reference.spoken}")
+            } else {
+                say(if (ex.isInitial) "Touche l'image qui commence par" else "Touche l'image où tu entends")
+                saySound(ex.graphemeId)
+            }
         }
         is Exercise.LetterTrace -> {
             if (ex.graphemeId == Progression.SILENT_H) {
                 say("Trace la lettre muette, hache !")
                 return
             }
-            say(if (isSingleLetter(ex.graphemeId)) "Trace la lettre" else "Trace le son")
-            sayLetterOrSound(ex.graphemeId)
-            // Les majuscules bâton ne se confondent pas en miroir : le repère n'aide qu'en script et en cursive.
-            if (letterStyle != LetterStyle.UPPERCASE) Progression.graphemeById[ex.graphemeId]?.mirrorCue?.let { say(it) }
+            say("Trace" + naming(ex.graphemeId))
+            sayName(ex.graphemeId)
         }
         is Exercise.SyllableSlideBlend -> {
-            say("Fais glisser la lettre orange !")
-            sayGrapheme(ex.syllable.consonantId)
-            sayGrapheme(ex.syllable.vowelId)
+            say("Fais glisser la lettre orange pour lire")
+            saySyllable(ex.syllable)
         }
         is Exercise.SyllableListenChoose -> {
             say("Touche")
@@ -74,12 +81,9 @@ internal suspend fun SpeechSequence.sayPrompt(
         is Exercise.WordOddOneOut -> {
             if (!reminder) {
                 tourPictures(ex.choiceWordIds, onHighlight)
-                val howMany = if (ex.choiceWordIds.size >= 4) "Trois" else "Deux"
-                say("$howMany mots commencent par" + if (isSingleLetter(ex.sharedGraphemeId)) "" else " le son")
-                sayGrapheme(ex.sharedGraphemeId)
+                say("Deux mots commencent pareil.")
             }
-            say("Touche l'image qui ne commence pas par")
-            sayGrapheme(ex.sharedGraphemeId)
+            say("Touche l'image qui ne commence pas pareil !")
         }
     }
 }
@@ -120,7 +124,7 @@ internal suspend fun SpeechSequence.sayFewerChoices(ex: Exercise) {
 internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
     say("Regarde la bonne réponse !")
     when (ex) {
-        is Exercise.LetterListenChoose -> sayLetterOrSound(ex.graphemeId)
+        is Exercise.LetterListenChoose -> sayName(ex.graphemeId)
         is Exercise.LetterPictureMatch -> sayWord(ex.correctWordId)
         is Exercise.SyllableListenChoose -> saySyllable(ex.target)
         is Exercise.SyllableBuild -> saySyllable(ex.target)
@@ -153,10 +157,12 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
 /** Rappel court de ce qu'il faut chercher, sans la consigne. */
 private suspend fun SpeechSequence.sayCue(ex: Exercise) {
     when (ex) {
-        is Exercise.LetterListenChoose -> sayLetterOrSound(ex.graphemeId)
-        is Exercise.LetterPictureMatch -> sayGrapheme(ex.graphemeId)
-        is Exercise.LetterTrace ->
-            if (ex.graphemeId == Progression.SILENT_H) say(SILENT_H_SPOKEN) else sayLetterOrSound(ex.graphemeId)
+        is Exercise.LetterListenChoose -> sayName(ex.graphemeId)
+        is Exercise.LetterPictureMatch -> {
+            val reference = ex.referenceWordId?.let(WordCatalog.byId::getValue)
+            if (reference != null) say("Comme ${reference.spoken}") else saySound(ex.graphemeId)
+        }
+        is Exercise.LetterTrace -> sayName(ex.graphemeId)
         is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)
         is Exercise.SyllableListenChoose -> saySyllable(ex.target)
         is Exercise.SyllableBuild -> saySyllable(ex.target)
@@ -164,10 +170,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.WordListenChoose -> sayBareWord(ex.wordId)
         // Léo a déjà dit les syllabes : il les réunit pour l'enfant qui n'y est pas arrivé.
         is Exercise.WordMatchPicture -> if (ex.readAloud) sayWord(ex.wordId) else say("Lis doucement chaque syllabe.")
-        is Exercise.WordOddOneOut -> {
-            say("Cherche celui qui ne commence pas par")
-            sayGrapheme(ex.sharedGraphemeId)
-        }
+        is Exercise.WordOddOneOut -> say("Cherche celui qui ne commence pas pareil.")
     }
 }
 

@@ -971,7 +971,7 @@ class KlemoScreenshotsTest {
             AlphabetScreen(alphabetAt("b", AlphabetPage.TRACING), AlphabetActions())
         }
         rule.onNodeWithContentDescription("Trace la lettre b avec ton doigt, ou touche le point orange").performTouchInput {
-            for (stroke in LetterStrokes.strokesFor("b", uppercase = true)) {
+            for (stroke in LetterStrokes.strokesFor("b")) {
                 down(Offset(stroke.first().x * width, stroke.first().y * height))
                 stroke.forEach { moveTo(Offset(it.x * width, it.y * height)) }
                 up()

@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo.voice
 
-import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.TileAudio
@@ -26,7 +25,18 @@ internal class SpeechSequence(private val voice: Voice) {
         voice.speakInstruction(text, "s_tts_${text.hashCode()}")
     }
 
-    suspend fun sayGrapheme(graphemeId: String) {
+    /**
+     * Le son d'une voyelle. Une consonne n'a pas de son qu'on puisse dire seul : Léo ne dit rien,
+     * car entendre « aime, a » avant « ma » ferait croire à l'enfant que M et A se lisent « aima ».
+     */
+    suspend fun saySound(graphemeId: String) {
+        val def = Progression.graphemeById[graphemeId]?.takeUnless { it.isConsonant } ?: return
+        pauseBetween()
+        voice.speak(def.toVoiceItem("s_clip_$graphemeId"))
+    }
+
+    /** Le nom de la lettre, comme dans l'abécédaire : « aime », « i grec ». */
+    suspend fun sayName(graphemeId: String) {
         if (graphemeId == Progression.SILENT_H) {
             pauseBetween()
             voice.speakInstruction(SILENT_H_SPOKEN, SILENT_H_ID)
@@ -34,15 +44,7 @@ internal class SpeechSequence(private val voice: Voice) {
         }
         val def = Progression.graphemeById[graphemeId] ?: return
         pauseBetween()
-        voice.speak(def.toVoiceItem("s_clip_$graphemeId"))
-    }
-
-    /** « La lettre… » appelle son nom, comme dans l'abécédaire : « i grec », là où [sayGrapheme] dirait le son « i ». */
-    suspend fun sayLetterOrSound(graphemeId: String) {
-        val letter = AlphabetContent.byLetter[graphemeId]
-        if (letter == null || graphemeId == Progression.SILENT_H) return sayGrapheme(graphemeId)
-        pauseBetween()
-        voice.speak(letter.toVoiceItem("s_clip_$graphemeId"))
+        voice.speak(def.toNameItem("s_clip_$graphemeId"))
     }
 
     suspend fun saySyllable(syllable: SyllableOption) {
@@ -52,7 +54,7 @@ internal class SpeechSequence(private val voice: Voice) {
 
     suspend fun sayWordTile(wordId: String, tile: String) {
         when (val audio = WordTileAudio.of(wordId, tile)) {
-            is TileAudio.Clip -> sayGrapheme(audio.graphemeId)
+            is TileAudio.Clip -> saySound(audio.graphemeId)
             is TileAudio.Tts -> say(audio.spoken)
         }
     }
@@ -83,14 +85,17 @@ internal class SpeechSequence(private val voice: Voice) {
     /** Attend la fin de ce qui vient d'être dit. */
     suspend fun finish() = voice.awaitIdle()
 
-    /** Visite guidée : illumine chaque photo pendant que son nom est prononcé. */
+    /**
+     * Visite guidée : illumine chaque photo pendant que son nom est prononcé, sans article. Dans « un avion »,
+     * la liaison ferait entendre « navion », alors que l'enfant doit écouter le début du mot.
+     */
     suspend fun tourPictures(wordIds: List<String>, onHighlight: (String?) -> Unit) {
         try {
             for (wordId in wordIds) {
                 val word = WordCatalog.byId[wordId] ?: continue
                 pauseBetween(PICTURE_PAUSE_MS)
                 onHighlight(wordId)
-                voice.speakInstruction(word.spokenWithArticle, "s_tour_$wordId")
+                voice.speakInstruction(word.spoken, "s_tour_$wordId")
                 voice.awaitIdle()
             }
         } finally {

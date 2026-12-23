@@ -32,11 +32,19 @@ data class GraphemeDef(
     val isDigraph: Boolean,
     val exampleWordId: String,
     val spoken: String,
-    val mirrorCue: String? = null,
 ) {
     /** Vrai pour une lettre simple non contextuelle (permet des consignes naturelles « la lettre r »). */
     val isSingleLetter: Boolean get() = !isDigraph && ':' !in id && id != "ç"
+
+    /**
+     * Une consonne ne se prononce pas seule : Léo la nomme (« la lettre m »), ou dit une syllabe ou un mot où on l'entend.
+     * Une voyelle, elle, porte son propre son.
+     */
+    val isConsonant: Boolean get() = ipa.none { it in VOWEL_IPA }
 }
+
+/** Symboles phonétiques des voyelles, nasales comprises : le tilde est un signe à part. */
+private const val VOWEL_IPA = "aɑeəɛiouyøœɔ"
 
 /** Définition d'une des 6 étapes de la progression (alignée sur le guide Éduscol CP). */
 data class StepDef(
@@ -143,14 +151,14 @@ object Progression {
         GraphemeDef("z", "z", "son_z", 2, 8, "z", false, "zéro", "zède"),
 
         // Étape 3 (t loin de d ; d loin de b ; c dur loin de g dur ; Klémo à k)
-        GraphemeDef("p", "p", "son_p", 3, 1, "p", false, "papa", "pé", mirrorCue = "La barre descend à gauche, comme une patte qui penche."),
+        GraphemeDef("p", "p", "son_p", 3, 1, "p", false, "papa", "pé"),
         GraphemeDef("t", "t", "son_t", 3, 2, "t", false, "table", "thé"),
         GraphemeDef("c", "c", "son_k", 3, 3, "k", false, "canapé", "cé"),
         GraphemeDef("è", "è", "son_e_grave", 3, 4, "ɛ", false, "zèbre", "haie"),
         GraphemeDef("ê", "ê", "son_e_grave", 3, 5, "ɛ", false, "tête", "haie"),
-        GraphemeDef("d", "d", "son_d", 3, 6, "d", false, "dos", "dé", mirrorCue = "Le ventre est devant, la grande barre derrière."),
+        GraphemeDef("d", "d", "son_d", 3, 6, "d", false, "dos", "dé"),
         GraphemeDef("k", "k", "son_k", 3, 7, "k", false, "klémo", "cas"),
-        GraphemeDef("b", "b", "son_b", 3, 8, "b", false, "bol", "bé", mirrorCue = "La grande barre d'abord, puis le ventre rond."),
+        GraphemeDef("b", "b", "son_b", 3, 8, "b", false, "bol", "bé"),
         GraphemeDef("g", "g", "son_g", 3, 9, "ɡ", false, "gomme", "gé"),
         GraphemeDef("ll", "ll", "son_l", 3, 10, "l", true, "colle", "aile"),
         GraphemeDef("mm", "mm", "son_m", 3, 11, "m", true, "pomme", "aime"),
@@ -175,7 +183,7 @@ object Progression {
 
         // Étape 5
         GraphemeDef("ss", "ss", "son_s", 5, 1, "s", true, "poisson", "s"),
-        GraphemeDef("qu", "qu", "son_k", 5, 2, "k", true, "casque", "keu", mirrorCue = "Le bâton descend à droite, avec son ami u."),
+        GraphemeDef("qu", "qu", "son_k", 5, 2, "k", true, "casque", "keu"),
         GraphemeDef("s:z", "s", "son_z", 5, 3, "z", false, "maison", "zeu"),
         GraphemeDef("ai", "ai", "son_e_grave", 5, 4, "ɛ", true, "chaise", "haie"),
         GraphemeDef("ei", "ei", "son_e_grave", 5, 5, "ɛ", true, "neige", "haie"),
