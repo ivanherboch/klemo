@@ -3,48 +3,65 @@ package com.ivanherboch.klemo.feature.parent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
-import com.ivanherboch.klemo.ui.Caption
+import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.ConfirmDialog
+import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoIconButton
+import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
 
 /** Tout ce que les parents peuvent faire dans leur espace. */
@@ -77,15 +94,24 @@ class ParentAreaActions(
 /** Profil en cours de modification ; [profile] nul pour en créer un. */
 private data class ProfileEdit(val profile: ChildProfile?)
 
+/** Les trois pages de l'Espace parents. */
+enum class ParentTab(val label: String, internal val icon: ImageVector) {
+    CHILD("Mon enfant", Icons.Rounded.Face),
+    LESSONS("Leçons", Icons.AutoMirrored.Rounded.List),
+    SETTINGS("Réglages", Icons.Rounded.Settings),
+}
+
 /**
- * Espace parents (vouvoiement, calme, accessible) : profils, classe de l'enfant, progression en mots simples, choix des leçons, réglages d'écriture et de voix, sauvegarde hors-ligne,
- * mise à jour manuelle et licences.
+ * Espace parents (vouvoiement, calme, accessible), en trois pages courtes : l'enfant (profils, classe, progression en mots simples), ses leçons (programme, écriture,
+ * conseils) et les réglages (voix, séance, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
  */
 @Composable
 fun ParentAreaScreen(
     vm: ParentViewModel,
     backup: UserBackup,
     updates: UpdateActions,
+    tab: ParentTab,
+    onTab: (ParentTab) -> Unit,
     onBack: () -> Unit,
     onOpenVoiceLab: () -> Unit,
 ) {
@@ -121,6 +147,8 @@ fun ParentAreaScreen(
             onImportBackup = backupFiles.import,
             updates = updates,
         ),
+        tab = tab,
+        onTab = onTab,
     )
 
     edit?.let { (profile) ->
@@ -150,46 +178,117 @@ fun ParentAreaScreen(
 
 /** Version sans état de l'Espace parents, directement testable. */
 @Composable
-fun ParentAreaContent(state: ParentAreaState, actions: ParentAreaActions) {
+fun ParentAreaContent(state: ParentAreaState, actions: ParentAreaActions, tab: ParentTab = ParentTab.CHILD, onTab: (ParentTab) -> Unit = {}) {
     val c = LocalKlemo.current
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(c.bg)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.TopCenter,
+    Column(
+        Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.safeDrawing),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            Modifier
-                .widthIn(max = 760.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        val page = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 16.dp)
+        Column(page.padding(top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", actions.onBack, accent = c.blue)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Espace parents",
-                        color = c.text,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Caption("Klémo v${BuildConfig.VERSION_NAME}")
+                Text(
+                    "Espace parents",
+                    color = c.text,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+            }
+            TabRow(tab, onTab)
+        }
+        // Chaque page s'ouvre en haut.
+        key(tab) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(page.padding(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    when (tab) {
+                        ParentTab.CHILD -> {
+                            Notices(state, actions, openSettings = { onTab(ParentTab.SETTINGS) })
+                            ProfilesCard(state, actions)
+                            ProgressCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
+                        }
+                        ParentTab.LESSONS -> {
+                            ProgrammeCard(state, actions.onSetProgrammeActive, actions.onChooseLessons)
+                            LetterStyleCard(state.settings.letterStyle, actions.onSetLetterStyle)
+                            PlayTogetherCard(state.settings.levelOf(state.activeProfile))
+                        }
+                        ParentTab.SETTINGS -> {
+                            VoiceCard(state, actions)
+                            SessionCard(state, actions)
+                            ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
+                            BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
+                            AboutCard()
+                        }
+                    }
                 }
             }
-            ProfilesCard(state, actions)
-            ProgressCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
-            ProgrammeCard(state, actions.onSetProgrammeActive, actions.onChooseLessons)
-            LetterStyleCard(state.settings.letterStyle, actions.onSetLetterStyle)
-            VoiceAndSessionCard(state, actions)
-            PlayTogetherCard(state.settings.levelOf(state.activeProfile))
-            BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
-            ParentCard("Mises à jour") { GitHubUpdateBlock(state, actions.updates) }
-            AboutCard()
-            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** Ce qui demande une action, et seulement alors : une voix qui manque, une version plus récente. */
+@Composable
+private fun Notices(state: ParentAreaState, actions: ParentAreaActions, openSettings: () -> Unit) {
+    val c = LocalKlemo.current
+    if (state.offlineFrenchAvailable == false) {
+        ParentCard("Voix française absente") {
+            Text("Votre enfant n'entend pas les consignes.", color = c.redText, style = MaterialTheme.typography.bodyMedium)
+            KlemoButton("Installer une voix", actions.onInstallVoice, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY)
+        }
+    }
+    if (state.hasUpdate) {
+        ParentCard("Nouvelle version de Klémo") {
+            KlemoButton(
+                "Voir la mise à jour",
+                onClick = {
+                    openSettings()
+                    if (state.updateRelease == null) actions.updates.onCheck()
+                },
+                Modifier.fillMaxWidth(),
+                accent = c.green,
+                variant = ButtonVariant.PRIMARY,
+                icon = Icons.Rounded.SystemUpdate,
+            )
+        }
+    }
+}
+
+/** Trois onglets d'égale largeur, toujours en vue. */
+@Composable
+private fun TabRow(selected: ParentTab, onSelect: (ParentTab) -> Unit) {
+    val c = LocalKlemo.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(KlemoRadius.L)).background(c.surfaceHi).padding(4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (tab in ParentTab.entries) {
+            val on = tab == selected
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(KlemoRadius.M))
+                    .background(if (on) c.blue else Color.Transparent)
+                    .selectable(on, role = Role.Tab) { onSelect(tab) }
+                    .heightIn(min = 52.dp)
+                    .padding(vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                val ink = if (on) Color.White else c.text
+                Icon(tab.icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                // Trois mots sur une ligne, même avec la plus grande police d'Android.
+                BasicText(
+                    tab.label,
+                    style = MaterialTheme.typography.labelLarge.copy(color = ink, textAlign = TextAlign.Center),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp),
+                )
+            }
         }
     }
 }

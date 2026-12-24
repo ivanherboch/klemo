@@ -86,7 +86,7 @@ object KlemoRadius {
 }
 
 /**
- * Palette « papiers de couleur » : aplats francs, fonds pâles, encre bleu nuit. Ni dégradé, ni relief, ni reflet.
+ * Couleurs franches de jouets, fonds pâles, encre bleu nuit. Leur épaisseur et leur lumière viennent de `Relief.kt`, et de nulle part ailleurs.
  * Une bordure signale toujours un état (choisi, juste, à remplir), jamais une décoration.
  */
 val KlemoPaperColors = KlemoColors(
@@ -123,6 +123,7 @@ enum class World(val tile: Color, val page: Color) {
     HOUSE(Color(0xFFB9A6F3), Color(0xFFE8E2FD)),
     EARS(Color(0xFF74D0C8), Color(0xFFD5F2EF)),
     NUMBERS(Color(0xFFF8A5CB), Color(0xFFFDE3EF)),
+    SLATE(Color(0xFFB4DC74), Color(0xFFE8F5D2)),
 }
 
 val SessionMode.world: World
@@ -135,6 +136,7 @@ val SessionMode.world: World
         SessionMode.NUMBERS -> World.NUMBERS
         // Les jeux du monde s'ouvrent depuis l'imagier.
         SessionMode.DISCOVER -> World.HOUSE
+        SessionMode.WRITING -> World.SLATE
     }
 
 /** Les 10 pièces : chaque photo est teintée par sa carte, l'accent reste lisible sur le blanc (≥ 3:1, voir ContrastTest). */
@@ -151,7 +153,7 @@ val ROOM_COLORS: Map<ThemeId, RoomColors> = mapOf(
     ThemeId.COULEURS to RoomColors(Color(0xFFC3EEE5), Color(0xFFD9F5EF), Color(0xFF168A77)),
 )
 
-// Boutons : un aplat, une icône blanche (≥ 3:1) ou un libellé blanc (≥ 4,5:1). Le vert continue, le bleu est secondaire.
+// Boutons : une couleur franche, une icône blanche (≥ 3:1) ou un libellé blanc (≥ 4,5:1). Le vert continue, le bleu est secondaire.
 val KlemoBlue = Color(0xFF2F62D9)
 val KlemoOrange = Color(0xFFC2480F)
 

@@ -35,7 +35,7 @@ import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import java.io.File
 import kotlin.math.roundToInt
 
-/** Ce que les parents peuvent faire des mises à jour, depuis le menu comme depuis l'Espace parents. */
+/** Ce que les parents peuvent faire des mises à jour. */
 @Immutable
 class UpdateActions(
     val onCheck: () -> Unit = {},

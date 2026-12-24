@@ -58,7 +58,7 @@ fun LessonScreen(state: LessonUiState, actions: LessonActions) {
         ) {
             ChildBackButton(
                 onClick = actions.onBack,
-                contentDescription = if (state.choosing) "Retour à la leçon" else "Retour au grand menu",
+                contentDescription = if (state.choosing) "Retour à la leçon" else "Retour",
             )
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                 if (!state.choosing) LessonKey(state, actions.onChoose, Modifier.widthIn(max = adaptive(phone = 220.dp, tablet = 320.dp)))

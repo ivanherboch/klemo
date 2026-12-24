@@ -159,7 +159,7 @@ class ArdoiseMagiqueEcranTest {
     @Test
     fun theFinishedNameCanBeWrittenAgain() {
         open(start = SlateUiState(name = nameToWrite("Lina"), written = "lina".map { handwritten("$it") }))
-        rule.onNodeWithContentDescription("Écrire encore ton prénom").performClick()
+        rule.onNodeWithContentDescription("Écrire encore").performClick()
         rule.runOnIdle { assertEquals(listOf("encore"), log) }
     }
 

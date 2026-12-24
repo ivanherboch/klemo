@@ -11,6 +11,7 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepContent
@@ -23,10 +24,12 @@ import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.ChildSpace
+import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.lesson.LessonActions
 import com.ivanherboch.klemo.feature.lesson.LessonScreen
 import com.ivanherboch.klemo.feature.lesson.LessonUiState
 import com.ivanherboch.klemo.ui.ChildZone
+import com.ivanherboch.klemo.ui.Outside
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,15 +76,8 @@ class LessonScreenshotsTest {
     private fun house(name: String, device: Device) = shoot(name, device) {
         ChildHomeScreen(
             state = ChildHomeState(loaded = true, space = ChildSpace.HOUSE),
-            onOpenMenu = {},
-            onSelectSpace = {},
-            onBackToMenu = {},
-            onRepeat = {},
-            onQuickPlay = {},
-            onOpenGame = {},
-            onOpenLessons = {},
-            onOpenRoom = {},
-            onOpenAlphabet = {},
+            actions = HomeActions(),
+            outside = Outside(Moment.SPRING),
         )
     }
 

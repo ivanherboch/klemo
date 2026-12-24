@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -42,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 
-/** Bouton pilule : un aplat de couleur et une grosse icône blanche, ou un libellé pour les parents. Il s'écrase sous le doigt. */
+/** Bouton pilule : une touche épaisse et une grosse icône blanche, ou un libellé pour les parents. Il s'écrase sous le doigt. */
 @Composable
 fun KlemoPillButton(
     color: Color,
@@ -63,8 +64,9 @@ fun KlemoPillButton(
         modifier
             .height(height)
             .squish(source, enabled)
+            .then(if (enabled) Modifier.thick(PillShape, if (height < 60.dp) 4.dp else KEY_DEPTH, edgeOf(color)) else Modifier)
             .clip(PillShape)
-            .background(if (enabled) color else KlemoPillDisabledFace)
+            .background(faceOf(if (enabled) color else KlemoPillDisabledFace))
             .clickable(
                 interactionSource = source,
                 indication = ripple(color = Color.White),
@@ -119,6 +121,18 @@ fun ChildBackButton(
         )
     }
 }
+
+/** « Jouer », au milieu de la barre haute : on joue avec ce qu'on vient de regarder. */
+@Composable
+fun PlayPill(contentDescription: String, onClick: () -> Unit) = KlemoPillButton(
+    color = KlemoGreen,
+    onClick = onClick,
+    modifier = Modifier.width(adaptive(phone = 124.dp, tablet = 156.dp)),
+    height = adaptive(phone = 56.dp, tablet = 68.dp),
+    icon = Icons.Rounded.PlayArrow,
+    iconSize = adaptive(phone = 34.dp, tablet = 40.dp),
+    contentDescription = contentDescription,
+)
 
 /** Gros bouton « Réécouter » (64 dp, 72 dp sur tablette) commun à toute la zone enfant ; passe en corail muet si le volume média est à 0. */
 @Composable

@@ -76,8 +76,9 @@ fun SyllablePieces(
                     .graphicsLayer { this.alpha = alpha }
                     .widthIn(min = 112.dp)
                     .height(128.dp)
+                    .thick(shape, KEY_DEPTH, edgeOf(if (first) KlemoConsonant else KlemoVowelBg))
                     .clip(shape)
-                    .background(if (first) KlemoConsonant else KlemoVowelBg)
+                    .background(faceOf(if (first) KlemoConsonant else KlemoVowelBg))
                     .then(if (onPiece == null) Modifier else Modifier.clickable(role = Role.Button) { onPiece(index) })
                     .semantics { if (onPiece != null) contentDescription = "Son $text, touche pour écouter" }
                     .padding(horizontal = 18.dp),

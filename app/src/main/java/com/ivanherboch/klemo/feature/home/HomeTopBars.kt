@@ -87,10 +87,7 @@ private const val PARENT_HELP_MS = 4_000L
 internal fun MenuTopBar(
     state: ChildHomeState,
     hasUpdateAvailable: Boolean,
-    onOpenMenu: () -> Unit,
-    onParentLockTap: () -> Unit,
-    onNameTap: () -> Unit,
-    onRepeat: () -> Unit,
+    actions: HomeActions,
 ) {
     var lockTaps by remember { mutableIntStateOf(0) }
     var showParentHelp by remember { mutableStateOf(false) }
@@ -110,19 +107,19 @@ internal fun MenuTopBar(
             hasUpdateAvailable = hasUpdateAvailable,
             onShortTap = {
                 lockTaps++
-                onParentLockTap()
+                actions.onParentLockTap()
             },
-            onOpen = onOpenMenu,
+            onOpen = actions.onOpenParents,
         )
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             val profile = state.activeProfile
             when {
                 showParentHelp -> ParentMessage("Parents : gardez le doigt sur le cadenas")
                 state.offlineFrenchAvailable == false -> ParentMessage("Parents : voix française à installer")
-                profile != null -> NameTag(profile, state.letterStyle, onNameTap)
+                profile != null -> NameTag(profile, state.letterStyle, actions.onNameTap)
             }
         }
-        ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
+        ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
     }
 }
 
@@ -197,7 +194,7 @@ private fun NameTag(profile: ChildProfile, style: LetterStyle, onClick: () -> Un
 }
 
 /**
- * Cadenas des parents (mise à jour directe GitHub + Espace parents) : il faut le garder appuyé
+ * Cadenas de l'Espace parents : il faut le garder appuyé
  * [PARENT_HOLD_MS] ; un anneau se remplit pendant l'appui. TalkBack l'ouvre par un double appui, sans maintien
  * (la question écrite protège toujours l'entrée).
  */
@@ -239,7 +236,7 @@ private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit
             }
             .semantics {
                 role = Role.Button
-                contentDescription = if (hasUpdateAvailable) "Menu des parents, mise à jour disponible" else "Menu des parents"
+                contentDescription = if (hasUpdateAvailable) "Espace parents, mise à jour disponible" else "Espace parents"
                 onClick(label = "Ouvrir") {
                     currentOpen()
                     true
@@ -271,16 +268,16 @@ private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit
     }
 }
 
-/** Barre de l'imagier : retour, jouer avec ce qu'on y a vu (comme dans l'abécédaire), et Réécouter. */
+/** Barre d'une page du menu : retour, [play] pour jouer avec ce qu'on y voit s'il y a lieu, et Réécouter. */
 @Composable
-internal fun HouseTopBar(state: ChildHomeState, onBack: () -> Unit, onPlay: () -> Unit, onRepeat: () -> Unit) {
+internal fun SpaceTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: () -> Unit, play: (@Composable () -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
-        PlayPill("Jouer avec les images du monde", onPlay)
+        play?.invoke()
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
     }
 }

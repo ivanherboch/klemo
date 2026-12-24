@@ -57,6 +57,7 @@ import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoConsonant
+import com.ivanherboch.klemo.ui.KEY_DEPTH
 import com.ivanherboch.klemo.ui.KlemoSpeakBg
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoVowelBg
@@ -264,8 +265,7 @@ private fun SlideTrack(
                 .align(Alignment.CenterEnd)
                 .widthIn(min = tileWidth)
                 .height(tileHeight)
-                .clip(SoundTileShape)
-                .background(KlemoVowelBg)
+                .card(KlemoVowelBg, shape = SoundTileShape)
                 .clickable(enabled = open, role = Role.Button) { slide.slideAlone() }
                 .padding(horizontal = 12.dp)
                 .semantics { contentDescription = "Son $vowel, touche pour fusionner" },
@@ -279,7 +279,7 @@ private fun SlideTrack(
                 .offset { IntOffset(offset.roundToPx(), 0) }
                 .widthIn(min = tileWidth)
                 .height(tileHeight)
-                .card(KlemoConsonant, shape = SoundTileShape)
+                .card(KlemoConsonant, shape = SoundTileShape, depth = KEY_DEPTH)
                 .pointerInput(ex.id) {
                     detectHorizontalDragGestures(
                         onDragStart = {

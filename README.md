@@ -4,7 +4,7 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.21.0 — Écrire et dessiner
+## État actuel : v0.22.0 — Plus simple, plus jolie, plus vivante
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
@@ -12,11 +12,12 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Un programme au choix des parents** : toute la classe, ou seulement certaines leçons.
 - **Une difficulté qui suit l'enfant** : un jeu se simplifie quand il bloque, se corse quand il est facile, et ce qui a posé problème revient plus tard, sans dépasser la classe.
 - **Écrire et dessiner au doigt** : une lettre, un nombre ou une forme dans les séances, son prénom sur l'ardoise magique. Léo reconnaît les capitales, les minuscules et la cursive ([comment ça marche](docs/ardoise-magique.md)). Rien ne quitte l'appareil.
+- **Un accueil de quatre cartes** : les lettres et les sons, l'ardoise, les nombres, l'imagier, et un grand bouton vert qui choisit pour l'enfant.
 - **On écoute avant de répondre** : les réponses s'ouvrent quand Léo a fini de parler.
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
 - **Les gestes maladroits sont acceptés** : paume posée, doigt qui glisse, appuis répétés.
-- **Les réglages sont pour les parents** : cadenas à garder appuyé 2 s, puis une question écrite.
+- **Les réglages sont pour les parents** : cadenas à garder appuyé 2 s, une question écrite, puis trois pages courtes (« Mon enfant », « Leçons », « Réglages »).
 
 Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-notes.md).
 
@@ -35,7 +36,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 461 tests, 563 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 487 tests, 576 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

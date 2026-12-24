@@ -3,7 +3,6 @@ package com.ivanherboch.klemo
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -13,7 +12,6 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
@@ -58,15 +56,16 @@ class ParcoursTest {
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
         moyenneSection()
 
-        // Les parents : appui long, question écrite, menu, espace, puis le programme, la classe et le banc d'écoute.
+        // Les parents : appui long, question écrite, puis le programme, la classe et le banc d'écoute.
         ouvrirEspaceParents()
         choisirDesLecons()
         petiteSection()
         rule.onNode(hasText("CP")).performScrollTo().performClick()
         await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
-        rule.onNode(hasText("Banc d'écoute")).performScrollTo().performClick()
+        tab("Réglages")
+        tapInPage("Banc d'écoute")
         tap(described("Retour à l'Espace parents"))
-        await(hasText("Progression de Lina"))
+        await(hasText("Tester la voix")) // On retrouve la page que l'on avait quittée.
         tap(described("Retour"))
         await(described("Jouer tout de suite"))
         cp()
@@ -74,16 +73,16 @@ class ParcoursTest {
 
     /** Classe proposée d'office : rien à lire. Léo ouvre l'abécédaire sur la première lettre du prénom. */
     private fun moyenneSection() {
+        tap(described("Les lettres et les sons"))
         await(described("Jouer avec les syllabes à l'oreille"))
         rule.onNode(described("Apprendre les syllabes")).assertDoesNotExist()
         rule.onNode(described("Apprendre les mots")).assertDoesNotExist()
-        tap(described("Les lettres et l'abécédaire"))
-        await(described("Lettre l, un lapin"))
-        ardoiseMagique()
-        tap(described("Retour au grand menu"))
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
+        tap(described("L'abécédaire"))
+        await(described("Lettre l, un lapin"))
+        ardoiseMagique()
         tap(described("Jouer avec les nombres et les formes"))
         tap(described("Donner "))
         tap(described("Retour"))
@@ -94,9 +93,15 @@ class ParcoursTest {
         tap(described("Retour au grand menu"))
     }
 
-    /** Du tracé à l'ardoise sans modèle : un M écrit au doigt, d'un seul geste, est lu par le vrai lecteur embarqué. */
+    /** Du tracé à la même lettre sans modèle, puis depuis l'accueil : un M écrit au doigt, d'un seul geste, est lu par le vrai lecteur embarqué. */
     private fun ardoiseMagique() {
         tap(described("Tracer la lettre l"))
+        tap(described("L'ardoise magique"))
+        await(described("La lettre à écrire"))
+        tap(described("Retour"))
+        tap(described("Retour à la lettre"))
+        tap(described("Retour"))
+        tap(described("Retour au grand menu"))
         tap(described("L'ardoise magique"))
         await(described("Ton prénom, lettre par lettre"))
         rule.onNode(described("Ardoise magique : écris")).performTouchInput {
@@ -108,15 +113,18 @@ class ParcoursTest {
         // Ici, l'horloge d'Android avance bien plus lentement que la vraie : on lui fait passer le temps que Léo laisse à l'enfant.
         ShadowLooper.idleMainLooper(PatientReader.SHORT_REST_MS, TimeUnit.MILLISECONDS)
         await(described("Léo lit la lettre m"))
-        tap(described("Retour au tracé des lettres"))
-        tap(described("Retour à la lettre"))
+        tap(described("Jouer à écrire"))
+        await(described("Trace la lettre"))
+        tap(described("Retour"))
+        await(described("Ton prénom, lettre par lettre"))
+        tap(described("Retour"))
     }
 
     /** La petite section se choisit dans l'Espace parents : quatre cartes sans rien à lire, et une séance qui commence par un mot. */
     private fun petiteSection() {
         tapInPage("Petite section")
         await(hasText("des traits et des ronds", substring = true))
-        rule.onNode(described("Retour")).performScrollTo().performClick() // Le bouton défile avec la page.
+        tap(described("Retour"))
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
@@ -128,7 +136,8 @@ class ParcoursTest {
 
     /** Au CP : abécédaire, leçons, imagier, séance. */
     private fun cp() {
-        tap(described("Les lettres et l'abécédaire"))
+        tap(described("Les lettres et les sons"))
+        tap(described("L'abécédaire"))
         tap(described("Lettre suivante"))
         await(described("Lettre m, une maison"))
         tap(described("Lettre suivante"))
@@ -138,9 +147,10 @@ class ParcoursTest {
         await(described("Lettre m, une maison"))
         tap(described("Tracer la lettre m"))
         tap(described("Retour à la lettre"))
-        tap(described("Retour au grand menu"))
+        tap(described("Retour"))
         apprendreDesSyllabes()
         apprendreDesMots()
+        tap(described("Retour au grand menu"))
         tap(described("L'imagier"))
         for (theme in ThemeId.entries) await(hasText(theme.label))
         tap(described("Le jardin des animaux"))
@@ -154,6 +164,7 @@ class ParcoursTest {
 
     /** Deux touchers pour une leçon : le domaine se déplie, on la choisit ; puis retour au programme de la classe. */
     private fun choisirDesLecons() {
+        tab("Leçons")
         tapInPage("Leçons choisies")
         tapInPage("Formes, tailles et motifs")
         tapInPage("Reconnaître une forme")
@@ -163,7 +174,11 @@ class ParcoursTest {
         await(hasText("Tout enlever"))
         tapInPage("Toute la classe (conseillé)")
         await(hasText("suit le programme de moyenne section", substring = true))
+        tab("Mon enfant")
     }
+
+    /** Les onglets restent en haut, hors de la page qui défile. */
+    private fun tab(text: String) = tap(hasText(text) and hasClickAction())
 
     private fun tapInPage(text: String) {
         await(hasText(text))
@@ -171,14 +186,11 @@ class ParcoursTest {
     }
 
     private fun ouvrirEspaceParents() {
-        await(described("Menu des parents"))
-        rule.onNode(described("Menu des parents")).performTouchInput { longClick(durationMillis = PARENT_HOLD_MS + 200L) }
-        await(hasText("Espace parents"))
+        await(described("Espace parents"))
+        rule.onNode(described("Espace parents")).performTouchInput { longClick(durationMillis = PARENT_HOLD_MS + 200L) }
+        await(hasText("Espace parents", substring = true))
         val question = ParentGate.questions.first { rule.onAllNodesWithText(it.prompt).fetchSemanticsNodes().isNotEmpty() }
         tap(hasText(question.choices[question.correctIndex]))
-        // La feuille du menu a sa propre fenêtre, où Robolectric ne transmet pas les touchers simulés.
-        await(hasText("Ouvrir l'Espace parents"))
-        rule.onNode(hasText("Ouvrir l'Espace parents")).performSemanticsAction(SemanticsActions.OnClick)
         await(hasText("Progression de Lina"))
     }
 
@@ -198,7 +210,8 @@ class ParcoursTest {
         tap(described("Jouer avec ce que tu viens d'apprendre"))
         await(described("exercices réussis sur"))
         tap(described("Retour"))
-        tap(described("Retour au grand menu"))
+        tap(described("Retour"))
+        await(described("L'abécédaire"))
     }
 
     private fun apprendreDesMots() {
@@ -210,7 +223,8 @@ class ParcoursTest {
         tap(described("Jouer avec ce que tu viens d'apprendre"))
         await(described("exercices réussis sur"))
         tap(described("Retour"))
-        tap(described("Retour au grand menu"))
+        tap(described("Retour"))
+        await(described("L'abécédaire"))
     }
 
     private companion object {

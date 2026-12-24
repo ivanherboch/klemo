@@ -56,7 +56,7 @@ class PetiteSectionTest {
     @Test
     fun onlyTheSkillsOfTheClassAreWorked() {
         assertEquals(petite.skills.toSet(), everything.map { it.practises }.toSet())
-        assertEquals("Rien à lire, les mêmes jeux qu'en moyenne section", SchoolLevel.MOYENNE.modes, petite.modes)
+        assertEquals("Rien à lire, les mêmes jeux qu'en moyenne section, sauf écrire", SchoolLevel.MOYENNE.modes - SessionMode.WRITING, petite.modes)
     }
 
     /** « Scander les syllabes » : frapper suffit. Les compter, les réunir ou entendre un son vient à partir de 4 ans. */

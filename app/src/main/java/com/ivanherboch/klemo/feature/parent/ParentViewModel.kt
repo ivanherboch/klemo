@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature.parent
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
@@ -51,10 +52,13 @@ data class ParentAreaState(
     val downloadProgress: Float? = null,
     val downloadedApkPath: String? = null,
     val backupMessage: String? = null,
-)
+) {
+    /** Trouvée à l'instant, ou lors d'une recherche passée et pas encore installée. */
+    val hasUpdate: Boolean get() = updateRelease != null || AppUpdates.isNewer(settings.updateAvailable, BuildConfig.VERSION_NAME)
+}
 
 /**
- * ViewModel de l'Espace parents et du menu principal : profils, progression en mots simples,
+ * ViewModel de l'Espace parents : profils, progression en mots simples,
  * réglages, sauvegarde et mise à jour directe depuis GitHub Releases.
  */
 class ParentViewModel(

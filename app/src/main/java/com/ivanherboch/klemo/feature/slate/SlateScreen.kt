@@ -72,6 +72,7 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.Picture
+import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.SlateBoard
 import com.ivanherboch.klemo.ui.SlateGold
 import com.ivanherboch.klemo.ui.SlateInk
@@ -88,6 +89,8 @@ private const val HESITATION_MS = 7_000L
 @Immutable
 class SlateActions(
     val onBack: () -> Unit = {},
+    /** Une séance d'écriture ; nul quand l'enfant vient écrire une seule lettre. */
+    val onPlay: (() -> Unit)? = null,
     val onAsk: (Ink) -> Unit = {},
     val onWriting: () -> Unit = {},
     val onPause: (Ink) -> Unit = {},
@@ -98,7 +101,7 @@ class SlateActions(
 /**
  * L'ardoise magique : une grande ardoise vide, les cases du prénom et Léo. L'enfant écrit, s'arrête, et Léo lit ;
  * la lettre rejoint alors sa case, ou s'efface pour laisser la place à la suivante.
- * Le seul bouton, la gomme, n'est là que s'il y a quelque chose à effacer.
+ * La gomme n'est là que s'il y a quelque chose à effacer. Comme dans l'imagier, le bouton vert lance une séance.
  */
 @Composable
 fun SlateScreen(state: SlateUiState, actions: SlateActions) = SlateScreen(state, actions, remember { SlateInk() })
@@ -131,15 +134,16 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
                 read = state.read is SlateReading.Sign,
                 onWriting = actions.onWriting,
                 onPause = actions.onPause,
-                modifier = Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { places.board = it },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 hesitationMs = HESITATION_MS.takeIf { !state.speaking },
                 hesitationKey = state.page,
+                onPlaced = { places.board = it },
             )
         }
     }
 
     ChildScreen(
-        background = World.LETTERS.page,
+        background = World.SLATE.page,
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 16.dp),
         overlay = {
             Box(Modifier.fillMaxSize().onGloballyPositioned { places.screen = it }.drawBehind { flight?.draw(this, places) })
@@ -147,7 +151,8 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
         },
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            ChildBackButton(onClick = actions.onBack, contentDescription = "Retour au tracé des lettres")
+            ChildBackButton(onClick = actions.onBack, contentDescription = "Retour")
+            actions.onPlay?.let { PlayPill("Jouer à écrire et à dessiner", it) }
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = { actions.onAsk(ink.strokes) })
         }
         if (LocalIsTwoPane.current) {
@@ -221,7 +226,7 @@ private fun NameBoxes(state: SlateUiState, flying: Int?, places: Places) {
     val rows = remember(state.name) { nameRows(state.name) }
     val widest = if (rows.size == 1) adaptive(phone = 56.dp, compact = 44.dp, tablet = 84.dp) else adaptive(phone = 42.dp, compact = 26.dp, tablet = 64.dp)
     Column(
-        Modifier.fillMaxWidth().semantics { contentDescription = "Ton prénom, lettre par lettre" },
+        Modifier.fillMaxWidth().semantics { contentDescription = if (state.single) "La lettre à écrire" else "Ton prénom, lettre par lettre" },
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         for (row in rows) {
@@ -288,7 +293,7 @@ private fun BesideLeo(state: SlateUiState, ink: SlateInk, actions: SlateActions,
                 modifier = Modifier.width(button * 1.5f),
                 height = button,
                 icon = Icons.Rounded.Refresh,
-                contentDescription = "Écrire encore ton prénom",
+                contentDescription = "Écrire encore",
             )
         }
     }

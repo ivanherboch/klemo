@@ -9,25 +9,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.ui.HeroPlayButton
-import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
+import com.ivanherboch.klemo.ui.LeoTrick
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.PlayfulLeo
 import com.ivanherboch.klemo.ui.adaptive
 
 /**
  * Léo le renardeau et son grand bouton vert « Jouer ».
- * [showHand] : une main montre où appuyer quand l'enfant hésite.
+ * [onLeoPlaced] : où il se tient, pour que la colline passe sous ses pieds. [showHand] : une main montre où appuyer quand l'enfant hésite.
  */
 @Composable
 internal fun HeroStage(
     speaking: Boolean,
     showHand: Boolean,
-    onLeoClick: () -> Unit,
+    onLeoTrick: (LeoTrick) -> Unit,
     onQuickPlay: () -> Unit,
+    onLeoPlaced: (LayoutCoordinates) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tablet = LocalIsTablet.current
@@ -42,7 +46,7 @@ internal fun HeroStage(
         )
     }
     val leo: @Composable (Dp) -> Unit = { size ->
-        LeoMascot(if (speaking) LeoMood.SPEAKING else LeoMood.IDLE, size, showSpeakCue = false, onClick = onLeoClick)
+        PlayfulLeo(if (speaking) LeoMood.SPEAKING else LeoMood.IDLE, size, Modifier.onPlaced(onLeoPlaced), onTrick = onLeoTrick)
     }
     if (LocalIsTwoPane.current) {
         Column(

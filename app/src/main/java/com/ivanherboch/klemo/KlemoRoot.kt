@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,11 +24,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ParentQuestion
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.hasLessons
-import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
@@ -37,14 +38,15 @@ import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
+import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.home.RoomBookScreen
 import com.ivanherboch.klemo.feature.lesson.LessonActions
 import com.ivanherboch.klemo.feature.lesson.LessonScreen
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
-import com.ivanherboch.klemo.feature.parent.AppMenuSheet
 import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
 import com.ivanherboch.klemo.feature.parent.ParentAreaScreen
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
+import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.parent.rememberUpdateActions
 import com.ivanherboch.klemo.feature.slate.SlateActions
@@ -70,7 +72,7 @@ fun KlemoRoot(container: AppContainer) {
     val updates = rememberUpdateActions(parentVm)
 
     var screen by remember { mutableStateOf(RootScreen.CHILD) }
-    var showAppMenu by remember { mutableStateOf(false) }
+    var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
     var parentQuestion by remember { mutableStateOf<ParentQuestion?>(null) }
 
     FeedbackSettings(container.feedback, childState.settings)
@@ -109,39 +111,30 @@ fun KlemoRoot(container: AppContainer) {
                 vm = parentVm,
                 backup = container.backup,
                 updates = updates,
+                tab = parentTab,
+                onTab = { parentTab = it },
                 onBack = { screen = RootScreen.CHILD },
                 onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
             )
             else -> ChildRoot(
                 vm = childVm,
                 state = childState,
-                hasUpdateAvailable = parentState.updateRelease != null ||
-                    AppUpdates.isNewer(childState.settings.updateAvailable, container.updates.currentVersion),
-                onOpenMenu = { parentQuestion = ParentGate.pick() },
+                hasUpdateAvailable = parentState.hasUpdate,
+                onOpenParents = { parentQuestion = ParentGate.pick() },
                 onIdleReminder = {
                     // Un parent est peut-être en train de lire la question : Léo se tait.
-                    if (parentQuestion == null && !showAppMenu) childVm.remindPlay()
+                    if (parentQuestion == null) childVm.remindPlay()
                 },
             )
         }
 
-        if (showAppMenu) {
-            AppMenuSheet(
-                state = parentState,
-                updates = updates,
-                onOpenParentArea = {
-                    showAppMenu = false
-                    screen = RootScreen.PARENT
-                },
-                onClose = { showAppMenu = false },
-            )
-        }
         parentQuestion?.let { question ->
             ParentGateDialog(
                 question = question,
                 onSuccess = {
                     parentQuestion = null
-                    showAppMenu = true
+                    parentTab = ParentTab.CHILD
+                    screen = RootScreen.PARENT
                 },
                 onDismiss = { parentQuestion = null },
             )
@@ -155,7 +148,7 @@ private fun ChildRoot(
     vm: ChildHomeViewModel,
     state: ChildHomeState,
     hasUpdateAvailable: Boolean,
-    onOpenMenu: () -> Unit,
+    onOpenParents: () -> Unit,
     onIdleReminder: () -> Unit,
 ) {
     val openMode = state.openMode
@@ -171,7 +164,12 @@ private fun ChildRoot(
             onNextLesson = vm::nextLesson,
         )
         openLessons != null -> LessonRoot(openLessons, state.openStep, state.sessionNonce, onBack = vm::closeLessons, onPlay = vm::playLesson)
-        state.openSlate -> SlateRoot(onBack = vm::closeSlate)
+        state.openSlate -> SlateRoot(
+            letter = state.letterForSlate,
+            onBack = vm::closeSlate,
+            // Venu d'une lettre, on n'écrit qu'elle.
+            onPlay = if (state.openAlphabet) null else ({ vm.openDirectMode(SessionMode.WRITING) }),
+        )
         state.openAlphabet -> ChildZone {
             AlphabetScreen(
                 state = state,
@@ -209,36 +207,46 @@ private fun ChildRoot(
             ChildHomeScreen(
                 state = state,
                 hasUpdateAvailable = hasUpdateAvailable,
-                onOpenMenu = onOpenMenu,
-                onSelectSpace = vm::selectSpace,
-                onBackToMenu = vm::backToMenu,
-                onRepeat = vm::repeatInstruction,
-                onQuickPlay = vm::quickPlay,
-                onOpenGame = vm::openDirectMode,
-                onOpenLessons = vm::openLessons,
-                onOpenRoom = vm::openRoom,
-                onOpenAlphabet = vm::openAlphabet,
-                onNameTap = vm::spellName,
-                onParentLockTap = vm::sayParentsOnly,
-                onIdleReminder = onIdleReminder,
+                actions = HomeActions(
+                    onQuickPlay = vm::quickPlay,
+                    onOpenGame = vm::openDirectMode,
+                    onOpenLessons = vm::openLessons,
+                    onOpenAlphabet = vm::openAlphabet,
+                    onOpenSlate = vm::openSlate,
+                    onSelectSpace = vm::selectSpace,
+                    onBackToMenu = vm::backToMenu,
+                    onOpenRoom = vm::openRoom,
+                    onRepeat = vm::repeatInstruction,
+                    onLeoTrick = vm::playWithLeo,
+                    onNameTap = vm::spellName,
+                    onIdleReminder = onIdleReminder,
+                    onParentLockTap = vm::sayParentsOnly,
+                    onOpenParents = onOpenParents,
+                ),
             )
         }
     }
 }
 
-/** L'ardoise magique, neuve à chaque ouverture. */
+/** L'ardoise magique, neuve à chaque ouverture : pour écrire [letter], ou son prénom si elle est nulle. */
 @Composable
-private fun SlateRoot(onBack: () -> Unit) {
+private fun SlateRoot(letter: AlphabetLetter?, onBack: () -> Unit, onPlay: (() -> Unit)?) {
     val vm: SlateViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.open() }
+    LaunchedEffect(vm) { vm.open(letter) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.close() }
-    val actions = remember(vm, onBack) {
+    val leave by rememberUpdatedState(onBack)
+    val play by rememberUpdatedState(onPlay)
+    val actions = remember(vm, onPlay == null) {
         SlateActions(
             onBack = {
                 vm.close()
-                onBack()
+                leave()
             },
+            onPlay = if (onPlay == null) null else ({
+                vm.close()
+                play?.invoke()
+            }),
             onAsk = vm::ask,
             onWriting = vm::onWriting,
             onPause = vm::onPause,

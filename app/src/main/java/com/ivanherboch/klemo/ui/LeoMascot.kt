@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.ui.icons.VolumeUp
 
 /** Attitude de Léo le renardeau (animations brèves et douces, jamais bloquantes). */
 enum class LeoMood {
@@ -58,8 +57,8 @@ fun LeoMascot(
     mood: LeoMood = LeoMood.IDLE,
     size: Dp = 112.dp,
     modifier: Modifier = Modifier,
+    showsSuccess: Boolean = true,
     contentDescription: String = "Léo le renardeau, touche pour réécouter",
-    showSpeakCue: Boolean? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val life = if (rememberAnimationsEnabled()) rememberInfiniteTransition(label = "leo") else null
@@ -93,7 +92,7 @@ fun LeoMascot(
                 cheering = mood == LeoMood.CELEBRATING,
             )
         }
-        if (showSpeakCue ?: (onClick != null)) SpeakCue(mood, Modifier.align(Alignment.TopEnd).padding(2.dp))
+        if (onClick != null && mood == LeoMood.CELEBRATING && showsSuccess) SuccessBadge(Modifier.align(Alignment.TopEnd).padding(2.dp))
     }
 }
 
@@ -160,22 +159,8 @@ private fun wagging(life: InfiniteTransition, quick: Boolean): State<Float> = li
     label = "leoTail",
 )
 
-/** Pastille au coin de Léo : haut-parleur (« touche-moi pour réécouter »), ou coche verte quand c'est réussi. */
+/** Une coche verte au coin de Léo : c'est réussi. */
 @Composable
-private fun SpeakCue(mood: LeoMood, modifier: Modifier) {
-    val success = mood == LeoMood.CELEBRATING
-    Box(
-        modifier
-            .size(30.dp)
-            .clip(CircleShape)
-            .background(if (success) KlemoGreen else KlemoBlue),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            if (success) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.VolumeUp,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(18.dp),
-        )
-    }
+private fun SuccessBadge(modifier: Modifier) = Box(modifier.size(30.dp).clip(CircleShape).background(KlemoGreen), contentAlignment = Alignment.Center) {
+    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
 }

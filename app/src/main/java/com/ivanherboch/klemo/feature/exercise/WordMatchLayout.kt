@@ -56,7 +56,7 @@ internal fun WordMatchLayout(
 ) {
     val word = WordCatalog.byId[ex.wordId] ?: return
     val leo: @Composable (Dp) -> Unit = { size ->
-        LeoMascot(mood = mood, size = size, showSpeakCue = false, onClick = actions.onRepeat)
+        LeoMascot(mood = mood, size = size, showsSuccess = false, onClick = actions.onRepeat)
     }
     val wordCard: @Composable () -> Unit = {
         WordToReadCard(

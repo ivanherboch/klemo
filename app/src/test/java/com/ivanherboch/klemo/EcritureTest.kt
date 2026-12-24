@@ -78,7 +78,8 @@ class EcritureTest {
         val writes = listOf(Skill.WRITE_LETTER, Skill.WRITE_NUMBER, Skill.DRAW_SHAPE)
         assertTrue(SchoolLevel.PETITE.skills.none { it in writes })
         for (level in SchoolLevel.entries - SchoolLevel.PETITE) assertTrue("$level", level.skills.containsAll(writes))
-        for (seed in 0 until 40) for (mode in SessionMode.entries) {
+        assertFalse("Pas de séance d'écriture", SessionMode.WRITING in SchoolLevel.PETITE.modes)
+        for (seed in 0 until 40) for (mode in SchoolLevel.PETITE.modes) {
             val session = StepGenerator.buildSession(1, mode, 7, emptyMap(), 0L, Random(seed), level = SchoolLevel.PETITE, firstName = "Lina")
             assertTrue("$mode : $session", session.none { it is Exercise.WriteSign })
         }
@@ -131,17 +132,17 @@ class EcritureTest {
         assertEquals(setOf(Skill.WRITE_LETTER), gestures(everythingElse + (Skill.TRACE_LETTER to SkillState(Skill.TRACE_LETTER).practised(2L))))
     }
 
-    /** Avec le seul bouton vert, on écrit ou on dessine au moins une séance sur trois, sans que ce soit toute la séance. */
+    /** Avec le seul bouton vert, on écrit ou on dessine presque à chaque séance, et une fois sur trois dans les plus courtes ; mais jamais toute la séance. */
     @Test
     fun writingComesBackOften() {
-        for (level in SchoolLevel.entries - SchoolLevel.PETITE) {
+        for (level in SchoolLevel.entries - SchoolLevel.PETITE) for ((minutes, share) in listOf(5 to 0.33, 7 to 0.85, 10 to 0.85)) {
             var sessions = 0
             var withWriting = 0
-            for (seed in 0 until 10) {
+            for (seed in 0 until 8) {
                 val rng = Random(seed)
                 val met = mutableMapOf<Skill, SkillState>()
                 for (day in 1L..20L) {
-                    val games = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), day, rng, level = level, firstName = "Lina", skills = SkillBook(met.toMap(), day))
+                    val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), day, rng, level = level, firstName = "Lina", skills = SkillBook(met.toMap(), day))
                     for (ex in games) if (ex !is Exercise.Look) met[ex.practises] = SkillState(ex.practises).practised(day)
                     val written = games.count { it is Exercise.WriteSign }
                     assertTrue("$level : $written exercices d'écriture d'un coup", written <= 3)
@@ -149,7 +150,17 @@ class EcritureTest {
                     if (written > 0) withWriting++
                 }
             }
-            assertTrue("$level : $withWriting séances sur $sessions", withWriting * 3 >= sessions)
+            assertTrue("$level, $minutes min : $withWriting séances sur $sessions", withWriting >= sessions * share)
+        }
+    }
+
+    /** Le bouton vert de l'ardoise : la même lettre suivie puis écrite, des formes et des nombres, rien d'autre. */
+    @Test
+    fun theSlateHasItsOwnSession() {
+        for (level in SchoolLevel.entries - SchoolLevel.PETITE) for (seed in 0 until 20) {
+            val games = StepGenerator.buildSession(1, SessionMode.WRITING, 7, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina")
+            assertEquals((games[0] as Exercise.LetterTrace).graphemeId, ((games[1] as Exercise.WriteSign).sign as InkSign.Letter).letter.letter)
+            assertEquals(setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.DRAW_SHAPE, Skill.WRITE_NUMBER), games.map { it.practises }.toSet())
         }
     }
 
