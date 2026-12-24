@@ -116,6 +116,7 @@ class PetitsGestesEcranTest {
             onChoiceSelected = { log += "choix:$it" },
             onTileTapped = { log += "tuile:$it" },
             onNextTap = { log += "coup" },
+            onPiecePlaced = { piece, _ -> log += "pièce:$piece" },
             onRepeat = { log += "léo" },
             onInteractiveCompleted = { log += "fait" },
             onAskLeave = { log += "question" },
@@ -288,8 +289,8 @@ class PetitsGestesEcranTest {
     }
 
     @Test
-    fun theObjectsToGiveWaitForLeo() = answersWaitForLeo(SessionMode.NUMBERS, Exercise.GiveObjects("g", Countable.APPLE, 3), "coup") {
-        node("Donner une pomme").performClick()
+    fun theObjectsToGiveWaitForLeo() = answersWaitForLeo(SessionMode.NUMBERS, giving(Countable.APPLE, 3), "pièce:1") {
+        rule.onAllNodesWithContentDescription("Donner une pomme")[1].performClick()
     }
 
     @Test

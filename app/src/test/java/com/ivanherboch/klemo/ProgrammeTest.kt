@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Domain
@@ -102,7 +103,14 @@ class ProgrammeTest {
                 .filter { level != SchoolLevel.PETITE || it.practises != Skill.COMPARE }
             val counts = exercises.flatMap { ex ->
                 when (ex) {
-                    is Exercise.GiveObjects -> listOf(ex.count)
+                    is Exercise.Arrange -> when (val board = ex.board) {
+                        is Board.Plate -> listOf(board.count)
+                        is Board.Wagon -> listOf(board.seats)
+                        is Board.Share -> listOf(board.each * 2)
+                        is Board.Ranks -> listOf(board.seats)
+                        is Board.Strip -> board.values
+                        else -> emptyList()
+                    }
                     is Exercise.PickCard -> ex.faces().flatMap { face ->
                         when (face) {
                             is Face.Group -> listOf(face.count + face.added, face.count - face.removed)
@@ -192,12 +200,16 @@ class ProgrammeTest {
     /** « Un jeton et encore un jeton, cela fait deux jetons » : jamais « un, deux, trois » en pointant les objets. */
     @Test
     fun numbersAreAlwaysSaidWithWhatIsCounted() = runTest {
-        val give = Exercise.GiveObjects("g", Countable.APPLE, 3)
-        assertEquals(listOf("une pomme", "deux pommes", "trois pommes"), SessionEngine.expectedTiles(give))
+        val give = giving(Countable.APPLE, 3)
         var state = SessionEngine.start(SessionMode.NUMBERS, listOf(give))
-        repeat(2) { state = SessionEngine.tapNext(state).also { assertFalse(it.solved) }.state }
-        assertEquals("deux pommes", state.assembledTiles.last())
-        assertTrue(SessionEngine.tapNext(state).solved)
+        val said = listOf(4, 1, 2).mapIndexed { spot, apple ->
+            val given = SessionEngine.place(state, apple, spot)
+            assertEquals("Il en reste sur la table, et c'est fini au compte", spot == 2, given.solved)
+            state = given.state
+            give.said(apple, state.placed)
+        }
+        assertEquals("Le merci redit le compte", listOf("une pomme", "deux pommes", ""), said)
+        assertEquals("Celles que l'enfant a prises, et pas d'autres", setOf(4, 1, 2), state.placed.keys)
 
         val voice = S1RecordingVoice()
         with(SpeechSequence(voice)) {

@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.23.0` (`versionCode = 31`), publiée en release GitHub `v0.23.0`.
+- **Version actuelle du code** : `0.24.0` (`versionCode = 32`), publiée en release GitHub `v0.24.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -75,10 +75,11 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     étagère des lettres, espace parents en trois onglets sans menu intermédiaire, relief commun à tous les dessins, Léo qui joue, paysage selon la saison et l'heure, bulles de fin de séance.
 32. **[LIVRÉ v0.23.0]** **Une petite section qu'on fait avec ses mains** (demande de l'auteur : « un peu basique ») : boîte à jouets, bruits, albums, tracés avec un décor ; 64 savoir-faire, 33 en petite section.
     Les autres classes ne changent pas.
+33. **[LIVRÉ v0.24.0]** **Une boîte à jouets pour chaque classe** (demande de l'auteur) : dix savoir-faire à faire avec les mains de la moyenne section au CP ; « Donne-moi » donne l'objet touché, et non le premier de la rangée.
 
 ---
 
-## 3. Architecture actuelle (`v0.23.0`)
+## 3. Architecture actuelle (`v0.24.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -108,8 +109,11 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Programme personnalisé** (`CustomProgramme` dans `Prefs.kt`) : il ne change que le bouton « Jouer », ne propose que les savoir-faire de la classe et des classes d'avant,
   et, vide, laisse le programme de la classe. Il est compris dans la sauvegarde.
 - Les activités physiques et artistiques, les solides, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
-- **Quatre cartes à l'accueil, jamais plus** (`HomeDoors`, `AccueilTest`) : lettres, ardoise, nombres, imagier, à la même place de la moyenne section au CP. Un nouveau contenu entre dans la séance guidée,
-  derrière la carte des lettres (`LettersShelf`) ou dans l'imagier. En petite section, la boîte à jouets tient la place de l'ardoise ; l'abécédaire et le tambour sont derrière les lettres, comme dans les autres classes.
+- **Quatre cartes à l'accueil, jamais plus** (`HomeDoors`, `AccueilTest`) : lettres, ardoise, nombres et jouets, imagier, à la même place de la moyenne section au CP. Un nouveau contenu entre dans la séance guidée,
+  derrière la carte des lettres (`LettersShelf`), celle des nombres (`NumbersShelf`) ou dans l'imagier. En petite section, la boîte à jouets tient la place de l'ardoise ; ensuite, elle partage la carte des nombres.
+- **Ce que l'enfant touche est ce qui bouge**, jamais un autre objet pareil (`JeuxDeMainsEcranTest`, `usedTileIndices`). « Donne-moi » est un plateau comme les autres (`Board.Plate`), où un appui suffit.
+- **La boîte à jouets** (`HandGames.skillsOf`) : huit savoir-faire en petite section, dix ensuite, tous vérifiés par `JeuxDeMainsTest` contre les limites de la classe. Dans les autres séances, un savoir-faire de cette liste se joue
+  avec les mains la première fois, puis une fois sur deux (trois sur quatre en petite section) ; les cartes à choisir prennent le reste.
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
   Klémo doit plaire par ce qu'on y fait : les tours de Léo et les bulles de fin de séance sont toujours les mêmes, ne se gagnent pas et ne se comptent pas.
@@ -167,7 +171,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Step1Content.kt`, `SyllableTables.kt`, `StepContent.kt` — syllabes vérifiées à la main et aperçus des cartes du menu ; `WordTileAudio.kt` — son de chaque tuile de mot.
   - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
     de leçons de l'étape désigne le tour suivant, plus difficile.
-  - `Exercise.kt` — les 23 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
+  - `Exercise.kt` — les 22 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
   - `SchoolLevel.kt` — classe de l'enfant et lettres de son prénom ; `OralWords.kt` — mots des jeux d'oreille, par nombre de syllabes.
   - `Face.kt` — ce qu'une carte peut montrer (photo, objets, chiffre, forme, collier, scène, train, piste, chemin…).
   - Questions, un fichier par famille : `SpeechGames.kt`, `SoundGames.kt`, `LetterGames.kt`, `NumberGames.kt` (nombres, formes, tailles), `WorldGames.kt` (temps, espace, monde) ;
@@ -182,7 +186,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
-  - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt`, `HeroStage.kt`, `HomeDoors.kt` : les quatre cartes et l'étagère des lettres, `HouseSpace.kt`) ;
+  - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt`, `HeroStage.kt`, `HomeDoors.kt` : les quatre cartes, l'étagère des lettres et celle des nombres, `HouseSpace.kt`) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
     `PageTurning.kt` (glisser et flèches, communs à l'abécédaire, à l'imagier et aux leçons).
   - `slate/` : `SlateViewModel.kt`, `SlateScreen.kt` (`SlateActions`) — l'ardoise magique ; `SlatePad.kt` (l'ardoise et le modèle de Léo) et `PatientReader.kt` (attendre que l'enfant ait fini, puis lire),
@@ -264,8 +268,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 530 tests, 697 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 697 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 548 tests, 810 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 810 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 
@@ -274,6 +278,8 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Boîte à jouets v0.24.0** : le partage, l'escalier de crayons et la bande des nombres sont-ils compris sans aide ? Sur un petit téléphone, les cinq sièges du train et les perles d'un long collier sont-ils assez gros ?
+     Trouve-t-il la boîte à jouets derrière la carte des nombres ?
    - **Boîte à jouets v0.23.0** : l'enfant glisse-t-il les pièces, ou touche-t-il la pièce puis sa place ? Les huit bruits, fabriqués par calcul et jamais écoutés par une personne, sont-ils reconnaissables sur le téléphone ?
      Tourne-t-il seul les pages d'un album ?
    - **Ardoise magique v0.20.0** : Léo lit-il l'écriture de l'enfant, combien de fois se tait-il ou se trompe-t-il, et sur quelles lettres ? Attend-il assez entre deux traits, ou trop ? La gomme est-elle comprise ?

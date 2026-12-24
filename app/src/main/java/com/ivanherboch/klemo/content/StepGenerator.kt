@@ -138,6 +138,7 @@ private class SessionComposer(
     private val world = WorldGames(setup)
     private val looks = Looks(setup)
     private val hands = HandGames(setup)
+    private val handSkills = HandGames.skillsOf(level)
 
     /** Dans la boîte à jouets, et une fois au moins par séance du jour, rien ne se joue sur des cartes. */
     private var onlyHands = false
@@ -192,8 +193,8 @@ private class SessionComposer(
     /** Aucun savoir-faire ne peut rester sans jeu : le compilateur le vérifie ici, et `Looks` fait de même pour les leçons. */
     private fun game(skill: Skill): Exercise {
         val first = used.add(skill)
-        // En petite section, on prend et on pose d'abord. Les cartes à choisir viennent ensuite : quand le jeu revient dans la séance, et de temps en temps un autre jour.
-        if (setup.youngest && skill in HandGames.SKILLS && (onlyHands || first && (!skills.isKnown(skill) || rng.nextInt(4) > 0))) return hands.of(skill, id())
+        // On prend et on pose d'abord. Les cartes à choisir viennent ensuite : quand le jeu revient dans la séance, et un autre jour, de temps en temps en petite section, une fois sur deux après.
+        if (skill in handSkills && (onlyHands || first && (!skills.isKnown(skill) || rng.nextInt(4) >= if (setup.youngest) 1 else 2))) return hands.of(skill, id())
         return when (skill) {
             Skill.VOCABULARY -> speech.name(id())
             Skill.CATEGORY -> speech.category(id())
@@ -357,10 +358,9 @@ private class SessionComposer(
     /** La boîte à jouets : deux jeux déjà connus, une découverte, puis ceux qui n'ont pas encore servi. */
     private fun toys(count: Int): List<Exercise> {
         onlyHands = true
-        val pool = HandGames.SKILLS.filter { it in level.skills }
-        val start = List(2) { lessonAndGame(next(pool)) }.flatten() + discovery(pool)
-        val left = pool.filter { isMet(it) && it !in used }.shuffled(rng).sortedBy(skills::lastPlayedAt)
-        val turns = Turns(left + pool.filter { it in used }.shuffled(rng))
+        val start = List(2) { lessonAndGame(next(handSkills)) }.flatten() + discovery(handSkills)
+        val left = handSkills.filter { isMet(it) && it !in used }.shuffled(rng).sortedBy(skills::lastPlayedAt)
+        val turns = Turns(left + handSkills.filter { it in used }.shuffled(rng))
         return start + List(count - 3) { lessonAndGame(turns.next()) }.flatten()
     }
 
@@ -405,8 +405,8 @@ private class SessionComposer(
         val ear = turn(Domain.SOUNDS)
         val number = turn(*NUMBERS)
         // Si rien ne s'est encore pris ni posé, c'est le moment : toucher Léo, mettre la balle sous la table, ranger des couleurs.
-        onlyHands = (talk + ear + number).none { it is Exercise.Arrange || it is Exercise.TouchLeo || it is Exercise.GiveObjects }
-        val around = lessonAndGame(next(pool(Domain.SPACE_TIME, Domain.WORLD).filter { !onlyHands || it in HandGames.SKILLS }))
+        onlyHands = (talk + ear + number).none { it is Exercise.Arrange || it is Exercise.TouchLeo }
+        val around = lessonAndGame(next(pool(Domain.SPACE_TIME, Domain.WORLD).filter { !onlyHands || it in handSkills }))
         onlyHands = false
         val more = listOf(Domain.READING, Domain.SHAPES).take((count - 5).coerceAtLeast(0)).flatMap { turn(it) }
         return talk + ear + number + discovery(level.skills) + around + more

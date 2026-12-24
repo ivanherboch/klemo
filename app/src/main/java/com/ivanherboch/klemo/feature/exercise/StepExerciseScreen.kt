@@ -431,7 +431,6 @@ private fun ExerciseBody(
         is Exercise.TouchLeo -> TouchLeoLayout(ex, mood, session, actions.onChoiceSelected, modifier)
         is Exercise.Album -> AlbumLayout(ex, mood, session.page, actions.onRepeat, modifier)
         is Exercise.Recite -> ReciteLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onNextTap, modifier)
-        is Exercise.GiveObjects -> GiveLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onNextTap, modifier)
     }
 }
 

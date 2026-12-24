@@ -317,10 +317,10 @@ class StepSessionViewModel(
                 lockInput(MISTAKE_LOCK_MS)
                 speakSequence(listen = true) { sayMisplaced(ex, piece, spot) }
             }
-            result.solved -> applyResult(ex, result, ex.said(piece, result.state.placed.size))
+            result.solved -> applyResult(ex, result, ex.said(piece, result.state.placed))
             else -> {
                 sessionFlow.value = result.state
-                ex.said(piece, result.state.placed.size).takeIf { it.isNotEmpty() }?.let { speakNow(it, "s_piece_${ex.id}_$piece") }
+                ex.said(piece, result.state.placed).takeIf { it.isNotEmpty() }?.let { speakNow(it, "s_piece_${ex.id}_$piece") }
             }
         }
     }

@@ -124,7 +124,7 @@ enum class World(val tile: Color, val page: Color) {
     EARS(Color(0xFF74D0C8), Color(0xFFD5F2EF)),
     NUMBERS(Color(0xFFF8A5CB), Color(0xFFFDE3EF)),
     SLATE(Color(0xFFB4DC74), Color(0xFFE8F5D2)),
-    /** La boîte à jouets de la petite section, qui n'a pas encore de mots à lire : elle en reprend le bleu. */
+    /** Le même bleu que les mots du CP : ils ne se rangent pas sur la même étagère, et ne se voient jamais ensemble. */
     TOYS(Color(0xFF8CC6F7), Color(0xFFD8ECFD)),
 }
 

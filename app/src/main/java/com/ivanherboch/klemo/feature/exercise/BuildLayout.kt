@@ -355,7 +355,9 @@ private fun TileTray(
     style: LetterStyle,
     onTileTap: (String) -> Unit,
 ) {
-    val used = remember(pool, placed) { usedTileIndices(pool, placed) }
+    // Le même morceau peut être là deux fois (« pa » et « pa ») : c'est celui que l'enfant a touché qui part.
+    var touched by remember(session.index) { mutableStateOf(emptyList<Int>()) }
+    val used = usedTileIndices(pool, placed, touched)
     val open = LocalAnswersOpen.current
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 16.dp), Alignment.CenterHorizontally),
@@ -372,16 +374,19 @@ private fun TileTray(
                 alpha = if (eliminated) 0f else if (index in used) 0.28f else 1f,
                 wholeWord = wholeWord,
                 style = style,
-                onTap = { onTileTap(tile) },
+                onTap = {
+                    touched = touched - index + index
+                    onTileTap(tile)
+                },
             )
         }
     }
 }
 
-/** Positions, dans la réserve, des tuiles déjà posées ; un même morceau peut s'y trouver deux fois. */
-private fun usedTileIndices(pool: List<String>, placed: List<String>): Set<Int> {
+/** Positions, dans la réserve, des tuiles déjà posées : d'abord celles que l'enfant a [touched], la dernière en premier. */
+internal fun usedTileIndices(pool: List<String>, placed: List<String>, touched: List<Int>): Set<Int> {
     val remaining = placed.map { it.lowercase() }.toMutableList()
-    return pool.indices.filterTo(mutableSetOf()) { remaining.remove(pool[it].lowercase()) }
+    return (touched.reversed() + (pool.indices - touched.toSet())).filterTo(mutableSetOf()) { remaining.remove(pool[it].lowercase()) }
 }
 
 @Composable

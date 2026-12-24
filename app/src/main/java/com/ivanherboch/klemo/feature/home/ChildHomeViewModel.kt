@@ -40,10 +40,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Pages du menu : l'accueil, puis ses deux étagères, les lettres (et ce qui en découle) et l'imagier. */
+/** Pages du menu : l'accueil, puis ses étagères : les lettres (et ce qui en découle), les nombres et la boîte à jouets, l'imagier. */
 enum class ChildSpace {
     MENU,
     LETTERS,
+    NUMBERS,
     HOUSE,
 }
 
@@ -240,6 +241,7 @@ class ChildHomeViewModel(
     private fun invitationTo(space: ChildSpace) = when (space) {
         ChildSpace.MENU -> PLAY_INVITATION
         ChildSpace.LETTERS -> LETTERS_INVITATION
+        ChildSpace.NUMBERS -> NUMBERS_INVITATION
         ChildSpace.HOUSE -> HOUSE_INVITATION
     }
 
@@ -249,6 +251,7 @@ class ChildHomeViewModel(
         val message = when {
             where.openAlphabet -> "Te voilà à l'abécédaire !"
             where.space == ChildSpace.LETTERS -> "Te voilà aux lettres !"
+            where.space == ChildSpace.NUMBERS -> "Te voilà aux nombres et aux jouets !"
             where.space == ChildSpace.HOUSE -> "Te voilà à l'imagier !"
             else -> "Te voilà au grand menu !"
         }
@@ -504,6 +507,7 @@ class ChildHomeViewModel(
         /** Une seule action à retenir, désignée par sa couleur et sa taille. */
         private const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
         private const val LETTERS_INVITATION = "Les lettres et les sons ! Touche une image."
+        private const val NUMBERS_INVITATION = "Les nombres et la boîte à jouets ! Touche une image."
         private const val HOUSE_INVITATION = "Touche une image pour la regarder, ou le bouton vert pour jouer !"
         private const val CHOOSE_LETTER = "Choisis une lettre !"
 

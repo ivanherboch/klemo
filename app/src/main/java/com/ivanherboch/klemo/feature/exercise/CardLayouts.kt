@@ -175,57 +175,6 @@ private fun FaceCard(face: Face, status: ChoiceStatus, named: Boolean, onClick: 
     }
 }
 
-/** « Donne-moi trois pommes » : on touche les pommes d'en bas, une à une, et elles arrivent dans l'assiette de Léo. */
-@Composable
-internal fun GiveLayout(
-    ex: Exercise.GiveObjects,
-    mood: LeoMood,
-    session: ExerciseSessionState,
-    speaking: Boolean,
-    onListen: () -> Unit,
-    onGive: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val given = if (session.isSettled) ex.count else session.assembledTiles.size
-    val stock = ex.count + 2
-    val showHand = rememberIdle(ex.id to given to speaking, GIVE_HINT_MS, enabled = !speaking && !session.isSettled)
-    val inner = adaptive(phone = 14.dp, compact = 10.dp, tablet = 24.dp)
-
-    @Composable
-    fun Plate(m: Modifier) = Box(m.card(if (session.isSettled) KlemoSuccessBg else Color.White).padding(inner)) {
-        val paper = if (session.isSettled) KlemoSuccessBg else Color.White
-        ThingsArt(ex.count, ex.thing, Modifier.fillMaxSize(), paper = paper, visible = 0 until given)
-        if (session.isSettled) CheckBadge(Modifier.align(Alignment.TopEnd))
-    }
-
-    @Composable
-    fun Stock(m: Modifier) = ToyKey(
-        contentDescription = "Donner ${ex.thing.one}",
-        onClick = onGive,
-        enabled = LocalAnswersOpen.current,
-        contentPadding = inner,
-        modifier = m.answer(),
-    ) {
-        ThingsArt(stock, ex.thing, Modifier.fillMaxSize(), visible = given until stock)
-        if (showHand) HandHint(size = adaptive(phone = 78.dp, tablet = 110.dp))
-    }
-
-    PictureStage(mood, onListen, modifier) { m ->
-        val gap = Arrangement.spacedBy(adaptive(phone = 14.dp, compact = 12.dp, tablet = 24.dp))
-        if (LocalIsTwoPane.current) {
-            Row(Modifier.heightIn(max = 440.dp).then(m), horizontalArrangement = gap) {
-                Plate(Modifier.weight(1f).fillMaxHeight())
-                Stock(Modifier.weight(1f).fillMaxHeight())
-            }
-        } else {
-            Column(Modifier.widthIn(max = 620.dp).then(m), verticalArrangement = gap) {
-                Plate(Modifier.weight(0.8f).fillMaxWidth())
-                Stock(Modifier.weight(1f).fillMaxWidth())
-            }
-        }
-    }
-}
-
 /**
  * Réciter : le train est un seul grand bouton. Chaque appui accroche un wagon et dit la suite ; les wagons à venir sont en pointillés,
  * pour que l'enfant voie où la comptine s'arrête.

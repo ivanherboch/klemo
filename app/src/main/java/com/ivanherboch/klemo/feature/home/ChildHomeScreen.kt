@@ -65,7 +65,7 @@ class HomeActions(
 )
 
 /**
- * Accueil de la zone enfant et ses deux étagères, les lettres et l'imagier :
+ * Accueil de la zone enfant et ses étagères, les lettres, les nombres avec les jouets, et l'imagier :
  * - Aucun texte d'interface (seuls le prénom de l'enfant et le contenu d'apprentissage apparaissent).
  * - Léo se tient sur sa colline, dans la saison et l'heure du moment ([outside]) ; il fait un tour chaque fois qu'on le touche.
  * - Une action évidente, le grand bouton vert « Jouer », et quatre cartes, jamais plus, les mêmes de la moyenne section au CP.
@@ -88,6 +88,7 @@ fun ChildHomeScreen(
     val world = when (state.space) {
         ChildSpace.MENU -> World.HOME
         ChildSpace.LETTERS -> World.LETTERS
+        ChildSpace.NUMBERS -> World.NUMBERS
         ChildSpace.HOUSE -> World.HOUSE
     }
 
@@ -99,7 +100,7 @@ fun ChildHomeScreen(
     ) {
         when (state.space) {
             ChildSpace.MENU -> MenuTopBar(state, hasUpdateAvailable, actions)
-            ChildSpace.LETTERS -> SpaceTopBar(state, actions.onBackToMenu, actions.onRepeat)
+            ChildSpace.LETTERS, ChildSpace.NUMBERS -> SpaceTopBar(state, actions.onBackToMenu, actions.onRepeat)
             ChildSpace.HOUSE -> SpaceTopBar(state, actions.onBackToMenu, actions.onRepeat) {
                 PlayPill("Jouer avec les images du monde") { actions.onOpenGame(SessionMode.DISCOVER) }
             }
@@ -113,6 +114,7 @@ fun ChildHomeScreen(
             when (space) {
                 ChildSpace.MENU -> MenuSpace(state, actions, showHand, onLeoPlaced = { leo = it.boundsInRoot() })
                 ChildSpace.LETTERS -> LettersShelf(state, actions)
+                ChildSpace.NUMBERS -> NumbersShelf(actions)
                 ChildSpace.HOUSE -> HouseSpace(state.unlockedStep, actions.onOpenRoom)
             }
         }

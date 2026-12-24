@@ -12,6 +12,7 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -21,9 +22,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Book
+import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.LeoPart
@@ -164,6 +167,54 @@ class JeuxDeMainsEcranTest {
         assertEquals("Le train est plein", 2, log.size)
     }
 
+    /** « Donne-moi deux poires » : ce sont les poires touchées qui partent dans l'assiette, et pas d'autres. */
+    @Test
+    fun theVeryObjectsTheChildTouchesAreGiven() {
+        for (thing in Countable.entries) {
+            log.clear()
+            session = ExerciseSessionState(SessionMode.TOYS, listOf(giving(thing, 3)), totalPlanned = 4)
+            if (thing == Countable.entries.first()) show(giving(thing, 3)) else rule.waitForIdle()
+            fun waiting() = rule.onAllNodesWithContentDescription("Donner ${thing.one}").fetchSemanticsNodes().map { it.boundsInRoot.center }
+            val before = waiting()
+            assertEquals("Deux de trop", 5, before.size)
+            touch { click(before[3]) }
+            assertEquals("La quatrième est partie, les autres n'ont pas bougé", before - before[3], waiting())
+            touch { slide(before[1], Offset(5f, 5f)) }
+            touch { click(before[3]) }
+            assertEquals("Lâchée ailleurs, elle revient ; et là où il n'y a plus rien, rien ne part", listOf("3>0"), log)
+            touch { click(before[0]) }
+            assertEquals(listOf("3>0", "0>1"), log)
+            assertEquals(before - before[3] - before[0], waiting())
+            touch { click(before[4]) }
+            assertEquals("Trois : le compte y est", listOf("3>0", "0>1", "4>2"), log)
+            assertEquals(FeedbackKind.CORRECT, session.feedback)
+        }
+    }
+
+    /** Le même geste que pour ranger : on peut aussi porter l'objet jusqu'au plat. */
+    @Test
+    fun anObjectCanBeCarriedToThePlate() {
+        show(giving(Countable.PEAR, 2))
+        val pears = rule.onAllNodesWithContentDescription("Donner une poire").fetchSemanticsNodes().map { it.boundsInRoot.center }
+        // Le plat est juste au-dessus des poires.
+        touch { slide(pears[2], Offset(width / 2f, pears.minOf { it.y } - 500f)) }
+        assertEquals(listOf("2>0"), log)
+    }
+
+    /** Un partage : l'assiette pleine renvoie la pomme, l'autre la prend. */
+    @Test
+    fun sharingIsAdjustedOnTheTable() {
+        show(Exercise.Arrange("s", Skill.SHARE, Board.Share(listOf("lapin", "poule"), Countable.APPLE, 1), List(2) { Piece(Face.Photo("pomme"), setOf(0, 1)) }, "?", "!"))
+        val (one, other) = spots(2)
+        touch { click(one) }
+        val apple = centerOf("Pièce 2")
+        touch { slide(apple, one) }
+        assertEquals(listOf("0>0", "1>0"), log)
+        assertEquals("Elle revient", apple, centerOf("Pièce 2"))
+        touch { slide(apple, other) }
+        assertEquals(FeedbackKind.CORRECT, session.feedback)
+    }
+
     @Test
     fun beadsFollowTheModel() {
         val model = listOf(Hue.RED, Hue.BLUE, Hue.RED, Hue.BLUE)
@@ -179,7 +230,7 @@ class JeuxDeMainsEcranTest {
     /** Il n'y a qu'une balle : on peut aussi montrer tout de suite où elle va. */
     @Test
     fun theBallGoesWhereTheChildPoints() {
-        show(Exercise.Arrange("b", Skill.PLACE, Board.Table(listOf(Place.ON, Place.UNDER, Place.BESIDE)), listOf(Piece(Face.Ball, setOf(1))), "?", "!"))
+        show(Exercise.Arrange("b", Skill.PLACE, Board.Around(listOf(Place.ON, Place.UNDER, Place.BESIDE)), listOf(Piece(Face.Ball, setOf(1))), "?", "!"))
         val under = centerOf("place 2")
         touch { click(under) }
         assertEquals(listOf("0>1"), log)

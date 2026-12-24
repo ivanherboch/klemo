@@ -61,3 +61,6 @@ internal fun entry(wordId: String): WordEntry = WordCatalog.byId.getValue(wordId
 internal fun spoken(wordId: String): String = entry(wordId).spoken
 
 internal fun String.capitalized(): String = replaceFirstChar { it.uppercase() }
+
+/** « les pommes, les poires et les bananes ». */
+internal fun List<String>.listed(): String = if (size < 2) joinToString() else "${dropLast(1).joinToString(", ")} et ${last()}"
