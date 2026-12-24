@@ -4,13 +4,14 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.19.1 — Des tracés fluides
+## État actuel : v0.20.0 — L'ardoise magique
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
 - **59 savoir-faire en 7 domaines**, du langage aux nombres et à la découverte du monde, chacun avec sa petite leçon et ses jeux.
 - **Un programme au choix des parents** : toute la classe, ou seulement certaines leçons.
 - **Une difficulté qui suit l'enfant** : un jeu se simplifie quand il bloque, se corse quand il est facile, et ce qui a posé problème revient plus tard, sans dépasser la classe.
+- **L'ardoise magique** : l'enfant écrit une lettre sans modèle, puis son prénom, et Léo la lit ([comment ça marche](docs/ardoise-magique.md)). Rien ne quitte l'appareil.
 - **On écoute avant de répondre** : les réponses s'ouvrent quand Léo a fini de parler.
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
@@ -34,7 +35,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 389 tests et 528 captures Roborazzi
+./gradlew :app:testDebugUnitTest      # 430 tests et 540 captures Roborazzi
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

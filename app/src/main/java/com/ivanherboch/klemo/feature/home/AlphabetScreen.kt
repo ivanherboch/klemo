@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.AlphabetLetter
@@ -29,6 +31,8 @@ import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.SlateArt
+import com.ivanherboch.klemo.ui.SlateBoard
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
@@ -50,13 +54,14 @@ class AlphabetActions(
     val onPlayLetters: () -> Unit = {},
     val onTrace: () -> Unit = {},
     val onTraceCompleted: () -> Unit = {},
+    val onOpenSlate: () -> Unit = {},
 )
 
 /**
  * Abécédaire parlant (26 lettres, zéro texte d'interface, zéro défilement), une seule chose à la fois :
  * - une lettre en très grand avec sa photo, qui se tourne comme une page de l'imagier ([LetterPage]) ;
  * - derrière la touche « abc », le choix parmi les 26 lettres et le jeu des lettres ([AlphabetGrid]) ;
- * - derrière le crayon orange, l'ardoise ([AlphabetTracingPane]).
+ * - derrière le crayon orange, le tracé sur un modèle ([AlphabetTracingPane]), puis l'ardoise magique, sans modèle.
  */
 @Composable
 fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
@@ -77,7 +82,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
             when (state.alphabetPage) {
                 AlphabetPage.LETTER -> AllLettersKey(style, actions.onShowAllLetters)
                 AlphabetPage.ALL_LETTERS -> PlayPill("Jouer avec les lettres et leurs sons", actions.onPlayLetters)
-                AlphabetPage.TRACING -> Unit
+                AlphabetPage.TRACING -> SlateKey(actions.onOpenSlate)
             }
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
         }
@@ -133,6 +138,19 @@ internal fun PlayPill(contentDescription: String, onClick: () -> Unit) = KlemoPi
     iconSize = adaptive(phone = 34.dp, tablet = 40.dp),
     contentDescription = contentDescription,
 )
+
+/** Petite ardoise noire et sa craie : elle ouvre l'ardoise magique, où l'on écrit sans modèle. */
+@Composable
+private fun SlateKey(onClick: () -> Unit) = ToyKey(
+    contentDescription = "L'ardoise magique : écrire sans modèle, et Léo lit",
+    onClick = onClick,
+    modifier = Modifier.size(width = adaptive(phone = 124.dp, tablet = 156.dp), height = adaptive(phone = 58.dp, tablet = 68.dp)),
+    color = SlateBoard,
+    shape = PillShape,
+    rippleColor = Color.White,
+) {
+    SlateArt(Modifier.fillMaxSize())
+}
 
 /** Touche « a b c » : elle ouvre le choix parmi toutes les lettres. */
 @Composable

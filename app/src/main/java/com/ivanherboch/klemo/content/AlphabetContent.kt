@@ -12,7 +12,11 @@ data class AlphabetLetter(
     val soundId: String?,
     val spokenName: String,
     val exampleWordId: String,
-)
+) {
+    /** « comme dans lapin » ; le H, muet, garde l'article qu'il laisse élider. */
+    val spokenExample: String
+        get() = if (soundId == null) "comme dans l'${WordCatalog.byId.getValue(exampleWordId).spoken}" else "comme dans ${WordCatalog.byId.getValue(exampleWordId).spoken}"
+}
 
 /** Abécédaire complet de Klémo (les 26 lettres de `a` à `z`). */
 object AlphabetContent {

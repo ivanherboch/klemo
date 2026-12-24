@@ -38,8 +38,7 @@ fun lettersOfName(name: String): List<String> =
         .distinct()
 
 /** Toutes les lettres du prénom, répétitions comprises, comme on l'épelle. */
-fun spelledLetters(name: String): List<AlphabetLetter> =
-    Normalizer.normalize(name.lowercase().replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD).mapNotNull { AlphabetContent.byLetter[it.toString()] }
+fun spelledLetters(name: String): List<AlphabetLetter> = nameToWrite(name).map { it.letter }
 
 /** Première lettre du prénom dans l'abécédaire ; le A pour un prénom écrit dans un autre alphabet. */
 fun initialOfName(name: String): AlphabetLetter =

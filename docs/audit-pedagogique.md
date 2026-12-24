@@ -65,6 +65,7 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Relier une lettre dans plusieurs écritures | MS | « Les trois graphies » en GS (p. 14) | Capitale et script en MS, cursive en GS |
 | Tracer des traits, des ronds et des boucles | PS seule | « Traits verticaux, traits horizontaux, points, boucles et cercles » (p. 17) | Au doigt ; le crayon et la peinture d'abord |
 | Tracer les lettres | MS | Capitales (p. 17) | La cursive reste sur papier |
+| Écrire son prénom sans modèle dessous | MS | « Copier en lettres capitales son prénom » à partir de 4 ans (p. 18) | Sur l'ardoise magique, en capitales |
 | Reconnaître, puis écrire une syllabe | GS | Encoder des syllabes (p. 12 et 18) | Première étape en GS |
 | Reconnaître, puis écrire un mot | CP | Programme du cycle 2, p. 4 | Mots déchiffrables seulement |
 
@@ -208,11 +209,19 @@ La maternelle sert à « préparer l'apprentissage de la lecture et de l'écritu
 - **Des limites plus basses** : deux images au choix, trois quand tout est facile ; des écarts francs entre deux quantités ou deux longueurs ; des histoires du quotidien.
 - **Ce qui attend 4 ans**, comme dans le programme : compter et réunir des syllabes, les cinq sens, lourd et léger, les jours de la semaine, tracer des lettres et des chiffres. Les dangers attendent aussi : le programme en parle surtout à partir de 5 ans.
 
+## Ce que la 0.20.0 ajoute
+
+- **Écrire, pas seulement repasser** : sur l'ardoise magique, l'enfant écrit une lettre sans modèle dessous et Léo la lit. Le programme demande de copier son prénom en capitales à partir de 4 ans [p. 18] : ses lettres restent visibles au-dessus de l'ardoise.
+- **Aucune note** : un essai maladroit n'est jamais « faux ». Léo se tait dans le doute, ou montre comment la lettre s'écrit.
+- **Une lettre à l'envers**, courante à cet âge, est montrée une fois dans le bon sens, puis acceptée.
+- **En petite section**, pas de prénom à copier : l'enfant écrit ce qu'il veut.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer.
 
-- **Reconnaître n'est pas produire.** Presque tous les jeux demandent de toucher une image. Trouver une rime dans trois images est plus facile qu'en inventer une, ce que l'école demande aussi.
+- **Reconnaître n'est pas produire.** Presque tous les jeux demandent de toucher une image. Trouver une rime dans trois images est plus facile qu'en inventer une, ce que l'école demande aussi. L'écriture fait exception, avec l'ardoise magique.
+- **Léo peut mal lire une lettre.** Il a appris sur des écritures d'adultes et des tracés déformés par calcul, pas sur des écritures d'enfants. Un adulte à côté reste le meilleur lecteur. Et le doigt sur un écran ne remplace ni le crayon ni le papier.
 
 - **Le temps d'écran reste votre décision.** Même améliorée, l'application ne remplace ni les jeux, ni les livres, ni l'enseignant. À éviter : le matin avant l'école, pendant les repas, dans la chambre, avant de dormir.
 - **Compter sur un écran ne remplace pas la manipulation**, que le programme place en premier : mettre la table ou distribuer des parts reste la meilleure leçon.

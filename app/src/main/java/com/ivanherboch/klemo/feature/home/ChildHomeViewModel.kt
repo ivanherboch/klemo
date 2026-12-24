@@ -71,6 +71,8 @@ data class ChildHomeState(
     val openAlphabet: Boolean = false,
     val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
     val alphabetLetter: AlphabetLetter = AlphabetContent.letters.first(),
+    /** L'ardoise magique, ouverte depuis le tracé d'une lettre. */
+    val openSlate: Boolean = false,
     val roomIndex: Int = 0,
     val readingSyllableIndex: Int? = null,
     val speaking: Boolean = false,
@@ -129,6 +131,7 @@ class ChildHomeViewModel(
             openAlphabet = n.openAlphabet,
             alphabetPage = n.alphabetPage,
             alphabetLetter = n.alphabetLetter ?: initialOfName(profile.active?.name.orEmpty()),
+            openSlate = n.openSlate,
             roomIndex = n.roomIndex,
             readingSyllableIndex = reading,
             speaking = speaking,
@@ -342,6 +345,15 @@ class ChildHomeViewModel(
         sayLetter()
     }
 
+    /** L'ardoise magique : la même chose, mais sans modèle. Elle parle d'elle-même. */
+    fun openSlate() = navigate { copy(openSlate = true) }
+
+    /** On revient au tracé d'où l'on était parti. */
+    fun closeSlate() {
+        navigate { copy(openSlate = false) }
+        sayLetter()
+    }
+
     fun prevLetter() = turnLetter(-1)
 
     fun nextLetter() = turnLetter(+1)
@@ -373,20 +385,17 @@ class ChildHomeViewModel(
     private fun sayLetter(before: String? = null, after: String? = null) {
         hush()
         val letter = shownLetter()
-        val example = WordCatalog.byId[letter.exampleWordId]
         speechJob = viewModelScope.launch {
             if (before != null) {
                 voice.speakInstruction(before, "alphabet_open")
                 pauseAfterSpeech()
             }
             if (letter.soundId == null) {
-                voice.speakInstruction(silentLetterPhrase(example), "alpha_h")
+                voice.speakInstruction("$SILENT_H_SPOKEN, ${letter.spokenExample}", "alpha_h")
             } else {
                 voice.speak(letter.toVoiceItem("alpha_sound_${letter.letter}"))
-                if (example != null) {
-                    pauseAfterSpeech()
-                    voice.speakInstruction("comme dans ${example.spoken}", "alpha_ex_${letter.letter}")
-                }
+                pauseAfterSpeech()
+                voice.speakInstruction(letter.spokenExample, "alpha_ex_${letter.letter}")
             }
             if (after != null) {
                 pauseAfterSpeech()
@@ -398,12 +407,6 @@ class ChildHomeViewModel(
     private suspend fun pauseAfterSpeech() {
         voice.awaitIdle()
         delay(EXAMPLE_PAUSE_MS)
-    }
-
-    private fun silentLetterPhrase(example: WordEntry?): String = when {
-        example == null -> SILENT_H_SPOKEN
-        example.id == "herbe" -> "$SILENT_H_SPOKEN, comme dans l'herbe"
-        else -> "$SILENT_H_SPOKEN, comme dans ${example.spokenWithArticle}"
     }
 
     // ---- Mots et syllabes de l'imagier ----
@@ -470,6 +473,7 @@ class ChildHomeViewModel(
         val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
         /** Dernière lettre regardée ; nulle au début, où l'abécédaire s'ouvre sur l'initiale de l'enfant. */
         val alphabetLetter: AlphabetLetter? = null,
+        val openSlate: Boolean = false,
         val roomIndex: Int = 0,
     )
 

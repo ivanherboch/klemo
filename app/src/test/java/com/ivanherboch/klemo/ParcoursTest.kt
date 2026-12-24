@@ -2,6 +2,7 @@ package com.ivanherboch.klemo
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
@@ -75,6 +76,7 @@ class ParcoursTest {
         rule.onNode(described("Apprendre les mots")).assertDoesNotExist()
         tap(described("Les lettres et l'abécédaire"))
         await(described("Lettre l, un lapin"))
+        ardoiseMagique()
         tap(described("Retour au grand menu"))
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
@@ -87,6 +89,22 @@ class ParcoursTest {
         await(described("Carte à choisir"))
         tap(described("Retour"))
         tap(described("Retour au grand menu"))
+    }
+
+    /** Du tracé à l'ardoise sans modèle : un M écrit au doigt, d'un seul geste, est lu par le vrai lecteur embarqué. */
+    private fun ardoiseMagique() {
+        tap(described("Tracer la lettre l"))
+        tap(described("L'ardoise magique"))
+        await(described("Ton prénom, lettre par lettre"))
+        rule.onNode(described("Ardoise magique : écris")).performTouchInput {
+            fun at(x: Float, y: Float) = Offset(width * x, height * y)
+            down(at(0.2f, 0.8f))
+            for ((x, y) in listOf(0.25f to 0.2f, 0.5f to 0.6f, 0.75f to 0.2f, 0.8f to 0.8f)) moveTo(at(x, y))
+            up()
+        }
+        await(described("Léo lit la lettre m"))
+        tap(described("Retour au tracé des lettres"))
+        tap(described("Retour à la lettre"))
     }
 
     /** La petite section se choisit dans l'Espace parents : quatre cartes sans rien à lire, et une séance qui commence par un mot. */
