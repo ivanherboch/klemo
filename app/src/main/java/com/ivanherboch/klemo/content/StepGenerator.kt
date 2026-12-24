@@ -372,7 +372,7 @@ private class SessionComposer(
         return listOf(listenToLetter(letter)) + trace + ear + number + discovery(level.skills) + around + more
     }
 
-    /** Séance de grande section : une lettre et son son, l'oreille, les nombres, une découverte, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
+    /** Séance de grande section : une lettre, puis son son un jour et son écriture le lendemain, l'oreille, les nombres, une découverte, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
     private fun guidedGrande(count: Int): List<Exercise> {
         val letter = ordered[0]
         val syllable = syllableLesson.syllables[0]
@@ -380,8 +380,12 @@ private class SessionComposer(
         val ear = tapAndCount(oralWord(anyCount()))
         val number = turn(*NUMBERS)
         val around = turn(*WORLD)
-        val sound = if (count > 6) listOf(matchLetterToPicture(letter)) else emptyList()
-        if (count > 6) used += Skill.FIRST_SOUND
+        val heardLast = skills.lastPlayedAt(Skill.FIRST_SOUND) > maxOf(skills.lastPlayedAt(Skill.TRACE_LETTER), skills.lastPlayedAt(Skill.WRITE_LETTER))
+        val letterAgain = when {
+            count <= 6 -> emptyList()
+            heardLast -> listOf(traceOrWrite(letter)).also { used += setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER) }
+            else -> listOf(matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
+        }
         if (count > 8) used += Skill.SYLLABLE
         val found = discovery(level.skills)
         val more = listOf(
@@ -389,7 +393,7 @@ private class SessionComposer(
             { listOf(listenToSyllable(syllable)) },
             { turn(Domain.SHAPES) },
         ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
-        return listOf(listenToLetter(letter)) + sound + ear + number + found + around + more
+        return listOf(listenToLetter(letter)) + letterAgain + ear + number + found + around + more
     }
 
     /** Premier tour : on fabrique chaque syllabe en la glissant, puis on la reconnaît. Ensuite, on la reconnaît et on l'écrit. */
@@ -589,9 +593,12 @@ private class SessionComposer(
 
     private fun writeLetter(gid: String): Exercise = AlphabetContent.byLetter[gid]?.let { letters.write(id(), it) } ?: traceLetter(gid)
 
-    /** Un jour l'enfant suit le tracé, la fois d'après il écrit la lettre tout seul. */
-    private fun traceOrWrite(gid: String): Exercise =
-        if (skills.lastPlayedAt(Skill.TRACE_LETTER) > skills.lastPlayedAt(Skill.WRITE_LETTER)) writeLetter(gid) else traceLetter(gid)
+    /** En moyenne section, l'enfant suit le tracé un jour et écrit la lettre tout seul la fois d'après ; ensuite, il ne suit le tracé que la première fois. */
+    private fun traceOrWrite(gid: String): Exercise {
+        val traced = skills.lastPlayedAt(Skill.TRACE_LETTER)
+        val alone = if (level == SchoolLevel.MOYENNE) traced > skills.lastPlayedAt(Skill.WRITE_LETTER) else traced > 0L
+        return if (alone) writeLetter(gid) else traceLetter(gid)
+    }
 
     // ---- Oreille ----
 

@@ -1,3 +1,23 @@
+## Klémo 0.21.0 — Écrire et dessiner
+
+Léo reconnaît maintenant aussi les minuscules, la cursive et les formes, et les séances font écrire et dessiner votre enfant.
+
+- **Moins strict** : les lettres sont reconnues en capitales, en minuscules script et en cursive.
+  - Quand Léo attend une lettre précise, un tracé maladroit suffit.
+  - Certains signes s'écrivent pareil, comme le « O » et le disque : sur l'ardoise libre, Léo nomme les deux.
+- **Des formes** : carré, triangle, disque et rectangle, dans tous les sens.
+- **Écrire dans les séances**, à partir de la moyenne section, sans bouton ni écran de plus à l'accueil :
+  - **Une lettre** : on la suit du doigt un jour, on l'écrit sans tracé à suivre la fois d'après. À partir de la grande section, on ne suit le tracé que la première fois.
+  - **Un nombre** : on compte des objets, puis on écrit combien il y en a. Jusqu'à 6 en moyenne section, jusqu'à 9 ensuite.
+  - **Une forme** : carré, triangle et disque en moyenne section ; le rectangle s'ajoute en grande section.
+- **Comme en classe** : Léo écrit d'abord devant l'enfant, son tracé s'efface, puis c'est à l'enfant. À partir de la grande section, il ne montre plus que la première fois, ou si l'enfant hésite ou n'y arrive pas.
+- **Jamais « faux »** : si Léo ne reconnaît pas, il remontre, puis laisse repasser sur son tracé, puis remercie et passe à la suite. Ces essais ne comptent jamais comme des erreurs.
+- **Dans le programme de maternelle** : chaque nouvel exercice est relié à sa page dans l'[audit pédagogique](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md). En petite section, rien ne change : l'écriture commence à 4 ans.
+- **Pour les parents** : trois leçons de plus dans le programme personnalisé, 62 en tout.
+- **Tout reste sur l'appareil** : rien de ce que l'enfant écrit n'est enregistré ni envoyé, et l'application ne demande aucune autorisation de plus.
+- **À savoir** : Léo a appris sur des écritures d'adultes, des polices d'écriture et des tracés déformés par calcul, pas sur des écritures d'enfants. Sur des écritures d'adultes qu'il n'a jamais vues, il lit 95 % des capitales et 92 % des minuscules sans savoir ce qui est attendu, et 98 % quand il le sait. En contrepartie, il accepte parfois une lettre écrite à la place d'une autre : 1 à 3 fois sur 100. Le nombre 10, qui a deux chiffres, ne s'écrit pas encore.
+- **Vérifications** : **461 tests sur 461 réussis**. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.20.1 — Des vérifications plus rapides
 
 Rien ne change dans l'application : cette version accélère les tests qui la vérifient avant chaque publication.

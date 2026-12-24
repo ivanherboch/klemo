@@ -131,6 +131,28 @@ class EcritureTest {
         assertEquals(setOf(Skill.WRITE_LETTER), gestures(everythingElse + (Skill.TRACE_LETTER to SkillState(Skill.TRACE_LETTER).practised(2L))))
     }
 
+    /** Avec le seul bouton vert, on écrit ou on dessine au moins une séance sur trois, sans que ce soit toute la séance. */
+    @Test
+    fun writingComesBackOften() {
+        for (level in SchoolLevel.entries - SchoolLevel.PETITE) {
+            var sessions = 0
+            var withWriting = 0
+            for (seed in 0 until 10) {
+                val rng = Random(seed)
+                val met = mutableMapOf<Skill, SkillState>()
+                for (day in 1L..20L) {
+                    val games = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), day, rng, level = level, firstName = "Lina", skills = SkillBook(met.toMap(), day))
+                    for (ex in games) if (ex !is Exercise.Look) met[ex.practises] = SkillState(ex.practises).practised(day)
+                    val written = games.count { it is Exercise.WriteSign }
+                    assertTrue("$level : $written exercices d'écriture d'un coup", written <= 3)
+                    sessions++
+                    if (written > 0) withWriting++
+                }
+            }
+            assertTrue("$level : $withWriting séances sur $sessions", withWriting * 3 >= sessions)
+        }
+    }
+
     // ---- Dans la séance ----
 
     private fun TestScope.session(vararg exercises: Exercise): StepSessionViewModel {

@@ -222,7 +222,7 @@ La maternelle sert à « préparer l'apprentissage de la lecture et de l'écritu
 ## Ce que la 0.21.0 ajoute
 
 - **Écrire dans les séances, plus seulement sur l'ardoise à part** : une lettre, un nombre ou une forme. Ces exercices prennent la place d'un tracé : la séance n'est pas plus longue.
-- **Du modèle à la mémoire**, comme en classe : Léo écrit sous les yeux de l'enfant [p. 17], son tracé s'efface, puis l'enfant écrit seul. Une lettre se suit d'abord du doigt, et s'écrit sans tracé la fois d'après.
+- **Du modèle à la mémoire**, comme en classe : Léo écrit sous les yeux de l'enfant [p. 17], son tracé s'efface, puis l'enfant écrit seul. Une lettre se suit d'abord du doigt, et s'écrit sans tracé la fois d'après ; en grande section, son écriture alterne avec son son.
 - **Un nombre s'écrit pour dire combien** : l'enfant compte des objets, puis écrit le chiffre. « Ne pas aborder l'écriture chiffrée des nombres avant d'en avoir installé le sens en termes de quantité » [p. 36].
 - **Toutes les écritures sont reconnues**, car elles sont toutes au programme. Léo, lui, ne montre que des capitales : la cursive s'apprend avec l'enseignant.
 - **Rien n'est jugé** : Léo dit ce qu'il voit, remontre, laisse repasser sur son tracé, puis remercie et passe à la suite. Aucun de ces essais ne compte comme une erreur dans l'Espace parents.

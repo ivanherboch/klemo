@@ -107,6 +107,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - Léo écrit toujours en capitales, quelle que soit l'écriture choisie pour lire ; il lit aussi le script et la cursive de l'enfant.
 - **Écrire dans les exercices** (`Exercise.WriteSign`, `WriteLayout.kt`, `EcritureTest`) : une lettre, un nombre qu'on vient de compter ou une forme, à partir de la moyenne section. Trois gestes jamais jugés,
   car Léo peut mal lire. Il écrit d'abord devant l'enfant (`shown`), puis : premier essai manqué, il remontre ; deuxième, son tracé reste sous le doigt ; troisième, il remercie et passe à la suite.
+  Une lettre alterne avec son tracé en moyenne section ; ensuite, on ne suit le tracé que la première fois (`traceOrWrite`). `EcritureTest` vérifie qu'on écrit au moins une séance sur trois.
   Le nombre dix (deux chiffres), « ou », « é » et les autres sons à plusieurs signes ne s'écrivent pas là : le lecteur ne lit qu'un signe à la fois, et sans son accent.
 - **L'ardoise magique** (`feature/slate/`, `InkReader`, `MagicSlate.kt`) : elle s'ouvre depuis la page du crayon, jamais depuis l'accueil. Léo se tait plutôt que de se tromper et ne dit jamais « faux » ;
   il attend plus longtemps quand ce qu'il voit peut être le début de la lettre du prénom. En petite section, pas de prénom à copier. Rien de ce que l'enfant écrit n'est enregistré.
@@ -213,7 +214,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/slice_montessori_sheet.py` — découpe 3×3 des photos studio Montessori (`320×320` WebP) + `--check-all`.
 - `scripts/gen_color_tablets.py` — 12 tablettes de couleur en bois Montessori (`320×320` WebP).
 - `scripts/gen_sound_clips.py` — 35 clips WAV (`fr_FR-siwis-medium`, CC BY 4.0) via `voice.phonemize`. Voir `art/audio/CREDITS.txt`.
-- `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 37 ko). Sources et licences dans `docs/ardoise-magique.md`.
+- `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
@@ -248,8 +249,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 430 tests, 540 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 540 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 461 tests, 563 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 563 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
