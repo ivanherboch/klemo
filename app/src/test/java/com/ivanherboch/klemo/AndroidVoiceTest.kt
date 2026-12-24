@@ -3,6 +3,7 @@ package com.ivanherboch.klemo
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.os.Bundle
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,6 +111,62 @@ class AndroidVoiceTest {
         assertTrue(voice.speaking.value)
         idle()
         assertFalse("Une fois tout dit, Léo se tait", voice.speaking.value)
+    }
+
+    /** Android met à jour ou arrête le moteur vocal en plein jeu : un neuf dit la phrase, et l'enfant n'en sait rien. */
+    @Test
+    @Config(shadows = [FragileEngine::class])
+    fun anEngineStoppedByAndroidIsReplaced() {
+        frenchIsInstalled()
+        engineAnswers()
+        val first = engine
+        FragileEngine.stopped += first
+        voice.speakInstruction("Où est le carré ?")
+        assertNotSame(first, engine)
+        assertTrue("Léo n'a pas fini", voice.speaking.value)
+        engineAnswers()
+        assertEquals("Où est le carré ?", engine.lastSpokenText)
+
+        // Le neuf ne répond pas non plus : une seule fois, puis le jeu continue sans la voix.
+        val second = engine
+        FragileEngine.stopped += second
+        voice.speakInstruction("Et le rond ?")
+        val third = engine
+        FragileEngine.stopped += third
+        engineAnswers()
+        assertSame(third, engine)
+        assertFalse(voice.speaking.value)
+    }
+
+    /** Revenu dans l'application, on ne dit pas aux parents qu'il manque une voix. */
+    @Test
+    @Config(shadows = [FragileEngine::class])
+    fun aStoppedEngineIsNotAMissingVoice() {
+        frenchIsInstalled()
+        engineAnswers()
+        assertEquals(true, voice.engineInfo.value.offlineFrenchAvailable)
+        val first = engine
+        FragileEngine.stopped += first
+        voice.refreshStatus()
+        assertNull(voice.engineInfo.value.offlineFrenchAvailable)
+        assertNotSame(first, engine)
+        engineAnswers()
+        assertEquals("fr-fr-local", voice.engineInfo.value.voiceName)
+    }
+
+    /** Un moteur qu'Android a arrêté : tout échoue, sans un mot. */
+    @Implements(TextToSpeech::class)
+    class FragileEngine : ShadowTextToSpeech() {
+        @Implementation
+        override fun speak(text: CharSequence?, queueMode: Int, params: Bundle?, utteranceId: String?): Int =
+            if (this in stopped) TextToSpeech.ERROR else super.speak(text, queueMode, params, utteranceId)
+
+        @Implementation
+        override fun getVoices(): Set<android.speech.tts.Voice>? = if (this in stopped) null else super.getVoices()
+
+        companion object {
+            val stopped = mutableSetOf<ShadowTextToSpeech>()
+        }
     }
 
     @Implements(TextToSpeech::class)

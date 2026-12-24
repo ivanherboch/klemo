@@ -74,6 +74,7 @@ class LessonViewModel(
     private val echo = Echo(clockMs)
     private val spokenPiece = MutableStateFlow<Int?>(null)
     private var openJob: Job? = null
+    private var opened: Int? = null
     private var speechJob: Job? = null
 
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
@@ -95,9 +96,11 @@ class LessonViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Ouvre la prochaine leçon que l'enfant n'a pas encore faite. */
-    fun open(mode: SessionMode, step: Int) {
+    /** Ouvre la prochaine leçon que l'enfant n'a pas encore faite. Un [opening] déjà connu : Android n'a fait que redessiner l'écran, l'enfant garde sa page. */
+    fun open(mode: SessionMode, step: Int, opening: Int? = null) {
+        if (opening != null && opening == opened) return
         close()
+        opened = opening
         openJob = viewModelScope.launch {
             val profile = activeProfile.first()
             val done = profile.active?.let { profile.settings.lessonsDone[LessonTrack(it.id, mode, step)] }.orEmpty()
@@ -107,6 +110,7 @@ class LessonViewModel(
     }
 
     fun close() {
+        opened = null
         openJob?.cancel()
         hush()
         nav.value = null

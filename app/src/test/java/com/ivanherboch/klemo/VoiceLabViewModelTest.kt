@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,8 +79,13 @@ internal class FakeReviewStore : VoiceReviewStore {
     private val _speechRate = MutableStateFlow(Voice.DEFAULT_SPEECH_RATE)
     override val speechRate: StateFlow<Float> = _speechRate.asStateFlow()
 
-    override suspend fun saveReview(id: String, review: ItemReview) {
-        _reviews.value = _reviews.value.toMutableMap().apply { put(id, review) }
+    /** Comme le vrai rangement, qui écrit en arrière-plan : ce qui vient d'être enregistré ne se relit pas tout de suite. */
+    private var saved = emptyMap<String, ItemReview>()
+
+    override suspend fun updateReview(id: String, change: (ItemReview) -> ItemReview) {
+        saved = saved + (id to change(saved[id] ?: ItemReview()))
+        yield()
+        _reviews.value = saved
     }
 
     override suspend fun setSpeechRate(rate: Float) {
@@ -87,6 +93,7 @@ internal class FakeReviewStore : VoiceReviewStore {
     }
 
     override suspend fun clearAll() {
+        saved = emptyMap()
         _reviews.value = emptyMap()
     }
 }

@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import android.content.Intent
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
@@ -58,6 +59,14 @@ class KlemoActivity : ComponentActivity() {
     override fun onStop() {
         if (!isChangingConfigurations) container.launcherIcon.onLeft()
         super.onStop()
+    }
+
+    /** Tout ce que Klémo ouvre lui-même passe par ici : choix d'un fichier, installation d'une voix ou d'une mise à jour, partage. */
+    @Deprecated("Remplacé par registerForActivityResult, qui passe lui aussi par ici")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+        container.parentDoor.onDetour()
     }
 
     override fun onDestroy() {

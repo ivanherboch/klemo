@@ -1,6 +1,9 @@
 package com.ivanherboch.klemo
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,17 +18,29 @@ import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.Prefs
+import com.ivanherboch.klemo.data.SettingsBackup
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.data.sturdyStore
+import com.ivanherboch.klemo.feature.parent.MOST_BACKUP_BYTES
+import com.ivanherboch.klemo.feature.parent.exportTo
+import com.ivanherboch.klemo.feature.parent.importFrom
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private val Context.brokenStore by sturdyStore("broken")
 
 @RunWith(AndroidJUnit4::class)
 class UserBackupTest {
@@ -95,6 +110,61 @@ class UserBackupTest {
         }
         assertEquals(true, threw)
         assertEquals(1, db.profiles().all().size)
+    }
+
+    /** Le stockage est plein : les réglages ne s'écrivent pas, et les enfants de l'appareil restent là. */
+    @Test
+    fun aRestoreThatFailsAtTheEndChangesNothing() = runBlocking {
+        db.profiles().insert(ChildProfile(id = 42L, name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L, unlockedUpToStep = 3))
+        val json = backup.exportJson("0.27.0", now = 10_000L)
+        db.profiles().deleteById(42L)
+        db.profiles().insert(ChildProfile(id = 7L, name = "Lina", avatarId = "avatar_renard", createdAt = 600L))
+        val full = object : SettingsBackup by prefs {
+            override suspend fun restore(values: Map<String, Any>) = throw IOException("plus de place")
+        }
+        assertEquals("Impossible d'importer ce fichier.", importFrom(UserBackup(db, full)) { json.byteInputStream() })
+        assertEquals(listOf("Lina"), db.profiles().all().map { it.name })
+        assertEquals("Sauvegarde restaurée (1 profil, 0 son, 0 mot).", importFrom(backup) { json.byteInputStream() })
+        assertEquals(listOf("Sacha"), db.profiles().all().map { it.name })
+    }
+
+    /** « Sauvegarde enregistrée. » n'est dit que si elle l'est ; et le fichier, peut-être lointain, ne fige pas l'écran. */
+    @Test
+    fun onlyAWrittenBackupIsAnnounced() = runBlocking {
+        val screen = Thread.currentThread()
+        val file = ByteArrayOutputStream()
+        val said = exportTo(backup) {
+            assertNotSame("pas sur le fil de l'écran", screen, Thread.currentThread())
+            file
+        }
+        assertEquals("Sauvegarde enregistrée.", said)
+        assertEquals("klemo-backup", JSONObject(file.toString()).getString("format"))
+        assertEquals("Impossible d'enregistrer la sauvegarde.", exportTo(backup) { null })
+        assertEquals("Impossible de lire ce fichier.", importFrom(backup) { null })
+        assertEquals("Impossible d'importer ce fichier.", importFrom(backup) { throw IOException("réseau coupé") })
+    }
+
+    /** Une vidéo d'un gigaoctet touchée par erreur : refusée avant d'avoir rempli la mémoire. */
+    @Test
+    fun aHugeFileIsRefusedEarly() = runBlocking {
+        var read = 0L
+        val video = object : InputStream() {
+            override fun read(): Int = 0
+            override fun read(b: ByteArray, off: Int, len: Int): Int = len.also { read += it }
+        }
+        assertEquals("Ce fichier n'est pas une sauvegarde Klémo.", importFrom(backup) { video })
+        assertTrue("lu : $read octets", read < MOST_BACKUP_BYTES + 100_000L)
+    }
+
+    /** Tablette éteinte en pleine écriture : les réglages repartent de zéro au lieu de fermer Klémo à chaque lancement. */
+    @Test
+    fun brokenSettingsStartAfresh() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.preferencesDataStoreFile("broken").apply { parentFile!!.mkdirs() }.writeBytes(ByteArray(64) { 0x7F })
+        val key = intPreferencesKey("minutes")
+        assertEquals(null, context.brokenStore.data.first()[key])
+        context.brokenStore.edit { it[key] = 7 }
+        assertEquals(7, context.brokenStore.data.first()[key])
     }
 
     /** Un fichier gardé avant la 0.25.0 ne dit rien des derniers jeux : ce qui est acquis le reste. */

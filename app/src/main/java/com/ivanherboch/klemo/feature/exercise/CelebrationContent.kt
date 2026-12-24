@@ -185,10 +185,11 @@ private fun HeardCard(session: ExerciseSessionState, onPlayWord: (String) -> Uni
     }
 }
 
-/** Trois cartes trouvées dans les jeux de nombres ou du monde ; chacune redit sa phrase. */
+/** Trois cartes trouvées dans les jeux de nombres ou du monde ; chacune redit sa phrase. La boîte à jouets n'en a pas : Léo fête tout seul. */
 @Composable
 private fun FoundCard(session: ExerciseSessionState, onPlayAnswer: (String) -> Unit) {
     val found = session.queue.filterIsInstance<Exercise.PickCard>().distinctBy { it.answer }.take(3)
+    if (found.isEmpty()) return
     EndCard {
         for (ex in found) {
             EndTile("${ex.answer} Touche pour écouter", onClick = { onPlayAnswer(ex.answer) }) {

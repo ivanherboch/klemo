@@ -211,9 +211,10 @@ object SessionEngine {
     }
 
     /** Une leçon, un album ou un mot à frapper ne se sépare pas du jeu qui suit. */
+    private fun Exercise.leadsTo(next: Exercise): Boolean = skill == null && practises == next.practises
+
     private fun parts(queue: List<Exercise>): List<List<Exercise>> = queue.fold(emptyList()) { parts, ex ->
-        val last = parts.lastOrNull()?.last()
-        if (last != null && last.skill == null && last.practises == ex.practises) parts.dropLast(1) + listOf(parts.last() + ex) else parts + listOf(listOf(ex))
+        if (parts.lastOrNull()?.last()?.leadsTo(ex) == true) parts.dropLast(1) + listOf(parts.last() + ex) else parts + listOf(listOf(ex))
     }
 
     private fun moveOn(state: ExerciseSessionState): ExerciseSessionState = state.copy(
@@ -305,13 +306,16 @@ object SessionEngine {
 
     /**
      * Léo a dû montrer la réponse : les jeux du même savoir-faire qui restent n'ont plus que deux choix, et le même exercice
-     * revient trois écrans plus loin, une seule fois, sans le piège où l'enfant est tombé.
+     * revient trois écrans plus loin, une seule fois, sans le piège où l'enfant est tombé. Il ne se glisse pas entre une leçon ou un album et leur jeu.
      */
     private fun easierQueue(state: ExerciseSessionState, ex: Exercise, tried: Set<String>): List<Exercise> {
         val queue = state.queue.mapIndexedTo(mutableListOf()) { i, other ->
             if (i > state.index && ex.skill != null && other.skill == ex.skill) simplified(other) else other
         }
-        if (!ex.isRetry) queue.add((state.index + 3).coerceAtMost(queue.size), simplified(ex, avoid = tried).withId(ex.id + RETRY_SUFFIX))
+        if (ex.isRetry) return queue
+        var place = (state.index + 3).coerceAtMost(queue.size)
+        while (place < queue.size && queue[place - 1].leadsTo(queue[place])) place++
+        queue.add(place, simplified(ex, avoid = tried).withId(ex.id + RETRY_SUFFIX))
         return queue
     }
 

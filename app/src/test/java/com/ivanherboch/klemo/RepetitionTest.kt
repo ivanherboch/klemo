@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -123,6 +124,28 @@ class RepetitionTest {
         vm.nextLetter()
         runCurrent()
         assertEquals(letters[letters.indexOf(first) + 2], vm.state.value.alphabetLetter)
+    }
+
+    /** L'écran s'éteint pendant que Léo nomme la lettre ou l'image : au retour, la page se tourne. */
+    @Test
+    fun aPageLeftUnnamedCanStillTurn() = runTest(dispatcher) {
+        val vm = home()
+        voice.holdsSpeech = true
+        fun leaveAndComeBack() {
+            runCurrent()
+            assertFalse(vm.state.value.canTurn)
+            vm.onAppPaused()
+            runCurrent()
+            assertTrue(vm.state.value.canTurn)
+        }
+        vm.openAlphabet()
+        leaveAndComeBack()
+        val first = vm.state.value.alphabetLetter
+        vm.nextLetter()
+        runCurrent()
+        assertNotEquals(first, vm.state.value.alphabetLetter)
+        vm.openRoom(ThemeId.ANIMAUX)
+        leaveAndComeBack()
     }
 
     @Test

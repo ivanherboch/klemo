@@ -142,7 +142,7 @@ class VoiceLabViewModel(
     fun play(item: VoiceItem, mode: PlaybackMode = PlaybackMode.AUTO, spokenOverride: String? = null) {
         cancelAutoPlay()
         playNow(item, mode, spokenOverride)
-        saveReview(item.id) { it.copy(lastMode = mode) }
+        updateReview(item.id) { it.copy(lastMode = mode) }
     }
 
     /** Lit avec la correction demandée, sinon celle déjà enregistrée, sinon le texte du catalogue. */
@@ -187,24 +187,22 @@ class VoiceLabViewModel(
 
     fun setVerdict(itemId: String, verdict: Verdict) {
         // Re-appuyer sur le même verdict le retire (retour à « À écouter »).
-        saveReview(itemId) { it.copy(verdict = if (it.verdict == verdict) Verdict.UNRATED else verdict) }
+        updateReview(itemId) { it.copy(verdict = if (it.verdict == verdict) Verdict.UNRATED else verdict) }
     }
 
     fun updateSpoken(itemId: String, newSpoken: String) {
         val item = items.firstOrNull { it.id == itemId } ?: return
         val cleaned = newSpoken.trim()
         val stored = if (cleaned.isEmpty() || cleaned == item.spoken) null else cleaned
-        saveReview(itemId) { it.copy(customSpoken = stored) }
+        updateReview(itemId) { it.copy(customSpoken = stored) }
     }
 
     fun updateComment(itemId: String, comment: String) {
-        saveReview(itemId) { it.copy(comment = comment) }
+        updateReview(itemId) { it.copy(comment = comment) }
     }
 
-    private fun saveReview(itemId: String, change: (ItemReview) -> ItemReview) {
-        viewModelScope.launch {
-            store.saveReview(itemId, change(store.reviews.value[itemId] ?: ItemReview()))
-        }
+    private fun updateReview(itemId: String, change: (ItemReview) -> ItemReview) {
+        viewModelScope.launch { store.updateReview(itemId, change) }
     }
 
     fun setSpeechRate(rate: Float) {

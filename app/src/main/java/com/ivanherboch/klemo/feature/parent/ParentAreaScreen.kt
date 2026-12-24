@@ -269,7 +269,7 @@ fun ParentAreaContent(
             }
         }
     }
-    opened?.let { skill -> if (report != null) SkillSheet(skill, report, state.settings.programmeOf(state.activeProfile), onOpen = { opened = it }, actions.onFollowAdvice, onClose = { opened = null }) }
+    opened?.let { skill -> if (report != null) SkillSheet(skill, report, state.settings.programmeOf(state.activeProfile), state.hasChosenLessons, onOpen = { opened = it }, actions.onFollowAdvice, onClose = { opened = null }) }
 }
 
 /** Le tableau de bord : tout sur une colonne, ou les compétences à droite quand l'écran est assez large. */

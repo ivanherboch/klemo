@@ -79,11 +79,13 @@ class ChildReport(
  * [chosen] : les leçons que ses parents ont choisies pour « Jouer », s'il y en a.
  */
 fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<GameTrace>, chosen: Set<Skill>, nowMs: Long, zone: ZoneId): ChildReport {
-    val games = journal.filter { it.level == level }.groupBy { it.skill }
+    // Un jeu noté dans l'avenir vient d'une date mal réglée, corrigée depuis : on ne sait pas quand il a eu lieu.
+    val past = journal.filter { it.playedAt <= nowMs }
+    val games = past.filter { it.level == level }.groupBy { it.skill }
     val skills = level.skills.map { SkillReport(it, states[it], games[it].orEmpty()) }
     fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
     val today = day(nowMs)
-    val week = journal.groupBy { day(it.playedAt) }.filterKeys { it > today.minusDays(7) }
+    val week = past.groupBy { day(it.playedAt) }.filterKeys { it > today.minusDays(7) }
     return ChildReport(
         level = level,
         skills = skills,
@@ -91,8 +93,8 @@ fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<G
         days = (6L downTo 0L).map { ago -> today.minusDays(ago) }.map { date -> DayOfPlay(date, minutesOf(week[date].orEmpty())) },
         games = week.values.sumOf { day -> day.count { it.outcome != null } },
         alone = week.values.sumOf { day -> day.count { it.outcome == Outcome.ALONE } },
-        newlyAcquired = skills.filter { report -> report.state?.let { it.isAcquired && nowMs - it.acquiredAt < MONTH_MS } == true }.sortedByDescending { it.state!!.acquiredAt },
-        plan = planOf(level, SkillBook(states, nowMs), states, chosen, nowMs),
+        newlyAcquired = skills.filter { report -> report.state?.let { it.isAcquired && nowMs - it.acquiredAt in 0 until MONTH_MS } == true }.sortedByDescending { it.state!!.acquiredAt },
+        plan = planOf(level, SkillBook(states, nowMs, zone = zone), states, chosen, nowMs),
         zone = zone,
     )
 }
@@ -105,7 +107,7 @@ private fun planOf(level: SchoolLevel, book: SkillBook, states: Map<Skill, Skill
     val again = pool.filter { states[it]?.ease == Ease.WEAK }
     return Plan(
         again = again.take(MOST_PLANNED),
-        due = (pool - again.toSet()).filter { skill -> !skill.isGesture && states[skill]?.let { it.dueAt <= nowMs } == true }.sortedByDescending(book::urgency).take(MOST_PLANNED),
+        due = (pool - again.toSet()).filter { skill -> !skill.isGesture && states[skill]?.isDue(nowMs) == true }.sortedByDescending(book::urgency).take(MOST_PLANNED),
         // Des leçons choisies par les parents se travaillent toutes : rien n'y est à « découvrir » plus tard.
         fresh = pool.filter { it !in states && book.isReady(it) { base -> base in states || base !in level.skills } }.groupBy { it.domain }.values.map { it.first() }.take(MOST_PLANNED),
     )

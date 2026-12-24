@@ -38,7 +38,7 @@
             android:theme="@style/Theme.Klemo.Starting"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection|uiMode" />
         <!--
             Les deux icônes de Klémo, une seule allumée à la fois (feature/rest/LauncherIcon.kt).
             Ne jamais renommer ces deux entrées : le raccourci des familles y est attaché.

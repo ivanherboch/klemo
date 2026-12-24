@@ -12,9 +12,9 @@ class BackupFormatException(message: String) : Exception(message)
 /**
  * Sauvegarde hors-ligne complète en JSON (sans dépendance supplémentaire : `org.json`).
  * Contient les profils enfants, la progression des graphèmes, des mots et des savoir-faire, le journal des jeux, et les réglages typés.
- * L'import vérifie d'abord tout le fichier ; s'il est valide, il remplace les données en une transaction.
+ * L'import vérifie d'abord tout le fichier ; s'il est valide, il remplace tout ou rien : des réglages refusés annulent aussi les profils.
  */
-class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
+class UserBackup(private val db: KlemoDatabase, private val prefs: SettingsBackup) {
 
     class Content(
         val profiles: List<ChildProfile>,
@@ -57,8 +57,8 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
             pd.insertWords(c.words)
             pd.insertSkills(c.skills)
             pd.insertGames(c.games)
+            prefs.restore(c.settings)
         }
-        prefs.restore(c.settings)
         return c
     }
 

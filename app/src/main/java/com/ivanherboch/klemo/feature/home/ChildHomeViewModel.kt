@@ -224,9 +224,9 @@ class ChildHomeViewModel(
         voice.speakInstruction(trick.words, "leo_${trick.name}")
     }
 
-    /** L'application passe à l'arrière-plan : la voix s'arrête. */
+    /** L'application passe à l'arrière-plan : la voix s'arrête, et la page qu'elle nommait peut se tourner. */
     fun onAppPaused() {
-        speechJob?.cancel()
+        hush()
         voice.stop()
     }
 

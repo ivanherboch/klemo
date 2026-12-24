@@ -84,6 +84,18 @@ class JeuxDeMainsScreenshotsTest {
         }
     }
 
+    /** La fin d'une séance de la boîte à jouets : rien n'y a été appris par cœur, donc pas de carte à réécouter, ni de cadre vide à la place. */
+    private fun party() = listOf("toy_end" to session(toys.first()) { copy(index = 1) })
+
+    @Test @Config(qualifiers = PHONE)
+    fun partyPhone() = shootAll(party(), Device.PHONE, "phone")
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun partyLandscape() = shootAll(party(), Device.LANDSCAPE, "landscape")
+
+    @Test @Config(qualifiers = TABLET)
+    fun partyTablet() = shootAll(party(), Device.TABLET, "tab_s11_land")
+
     @Test @Config(qualifiers = PHONE)
     fun gamesPhone() = shootAll(games(), Device.PHONE, "phone")
 

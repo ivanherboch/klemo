@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.data
 
 import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SpacedReview
 
 /** Ligne enregistrée → état utilisé par la révision espacée. */
@@ -31,3 +32,6 @@ fun List<GraphemeProgress>.toStates(): Map<String, GraphemeState> = associate { 
 
 /** Sons dont l'enfant a gagné la clé. */
 fun List<GraphemeProgress>.masteredIds(): Set<String> = toStates().filterValues(SpacedReview::isMastered).keys
+
+/** Toutes les clés de l'étape [step] sont gagnées. */
+fun List<GraphemeProgress>.hasKeysOf(step: Int): Boolean = masteredIds().containsAll(Progression.stepOf(step).graphemeIds)

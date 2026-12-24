@@ -27,6 +27,7 @@ import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UpdateCheck
 import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.adviceMark
+import com.ivanherboch.klemo.data.hasKeysOf
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toState
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -75,6 +77,9 @@ data class ParentAreaState(
 
     /** L'icône de Klémo dort en même temps que Léo. */
     val iconSleeps: Boolean get() = settings.iconSleeps ?: !homeDropsIcons
+
+    /** Les parents ont déjà choisi des leçons, suivies en ce moment ou gardées pour plus tard. */
+    val hasChosenLessons: Boolean get() = settings.programmes[activeProfile?.id]?.skills?.isNotEmpty() == true
 
     /** Marque du conseil, voir [adviceMark]. */
     val adviceMark: String? get() = advice?.let { adviceMark(activeProfile?.id ?: return null, it) }
@@ -173,7 +178,7 @@ class ParentViewModel(
         if (clean.isEmpty()) return
         viewModelScope.launch {
             profileRepo.rename(id, clean, avatarId)
-            settingsRepo.setSchoolLevel(id, level)
+            changeLevel(id, level)
         }
     }
 
@@ -183,7 +188,19 @@ class ParentViewModel(
 
     fun setSchoolLevel(level: SchoolLevel) {
         val active = state.value.activeProfile ?: return
-        viewModelScope.launch { settingsRepo.setSchoolLevel(active.id, level) }
+        viewModelScope.launch { changeLevel(active.id, level) }
+    }
+
+    /**
+     * La classe d'avant retenait l'enfant à sa dernière étape : si toutes les clés en sont déjà gagnées, la suivante s'ouvre. Cela ne se refait qu'en changeant
+     * de classe : une étape choisie ensuite par les parents reste la leur.
+     */
+    private suspend fun changeLevel(profileId: Long, level: SchoolLevel) {
+        val profile = state.value.profiles.firstOrNull { it.id == profileId }
+        val before = state.value.settings.levelOf(profile)
+        settingsRepo.setSchoolLevel(profileId, level)
+        val step = profile?.unlockedUpToStep ?: return
+        if (step == before.maxStep && step < level.maxStep && progressRepo.observeGraphemes(profileId).first().hasKeysOf(step)) profileRepo.setUnlockedStep(profileId, step + 1)
     }
 
     /** Vrai : « Jouer » suit les leçons choisies ; faux : le programme de la classe, sans oublier ce choix. */

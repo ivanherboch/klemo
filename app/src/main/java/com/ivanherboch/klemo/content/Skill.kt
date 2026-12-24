@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo.content
 
+import java.time.ZoneId
+
 /** Grands domaines du programme de maternelle, dans l'ordre où les parents les lisent. */
 enum class Domain(val label: String) {
     SPEECH("Parler et comprendre"),
@@ -183,6 +185,9 @@ data class SkillState(
     /** Quand y revenir : dès le lendemain tant que ce n'est pas acquis, puis de plus en plus tard. */
     val dueAt: Long get() = lastPlayedAt + restMs
 
+    /** Le délai est écoulé, ou la date de la tablette a été corrigée depuis le dernier jeu, noté dans l'avenir. */
+    fun isDue(nowMs: Long): Boolean = dueAt <= nowMs || lastPlayedAt > nowMs
+
     internal val restMs: Long
         get() = SpacedReview.DAY_MS * if (isAcquired) SpacedReview.INTERVAL_DAYS[reviewStage] else 1
 
@@ -200,10 +205,10 @@ data class SkillState(
      * Un jeu devient plus facile dès que Léo a dû montrer la réponse, ou après [STUMBLES_DOWN] aides d'affilée.
      * Il ne redevient plus difficile qu'après [STREAK_UP] réussites du premier coup d'affilée : une seule peut être due au hasard.
      */
-    fun after(outcome: Outcome, nowMs: Long): SkillState {
+    fun after(outcome: Outcome, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): SkillState {
         val played = copy(lastPlayedAt = nowMs, recent = (recent + outcome).takeLast(MEMORY))
         return when (outcome) {
-            Outcome.ALONE -> played.succeeded(nowMs, wasDue = nowMs >= dueAt)
+            Outcome.ALONE -> played.succeeded(nowMs, day = SpacedReview.dayOf(nowMs, zone), wasDue = nowMs >= dueAt)
             Outcome.HELPED -> if (stumbles + 1 >= STUMBLES_DOWN) {
                 played.simplified()
             } else {
@@ -213,13 +218,13 @@ data class SkillState(
         }
     }
 
-    private fun succeeded(nowMs: Long, wasDue: Boolean): SkillState {
-        val day = nowMs / SpacedReview.DAY_MS
+    /** Un dernier jour « à venir », d'une date mal réglée puis corrigée, vaut aujourd'hui : demain comptera de nouveau. */
+    private fun succeeded(nowMs: Long, day: Long, wasDue: Boolean): SkillState {
         val won = copy(
             streak = (streak + 1).coerceAtMost(STREAK_UP),
             stumbles = 0,
             successDays = if (day > lastSuccessDay) successDays + 1 else successDays,
-            lastSuccessDay = maxOf(day, lastSuccessDay),
+            lastSuccessDay = day,
         )
         return when {
             // Encore su après un délai : le suivant est plus long. Rejoué avant, cela ne prouve rien de plus.
@@ -252,7 +257,12 @@ data class SkillState(
  * Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe.
  * [hesitations] : dans chaque savoir-faire, ce qui le fait encore hésiter (« 6 », « le triangle ») ; voir [hesitationsOf].
  */
-class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private val nowMs: Long = 0L, private val hesitations: Map<Skill, Set<String>> = emptyMap()) {
+class SkillBook(
+    private val states: Map<Skill, SkillState> = emptyMap(),
+    private val nowMs: Long = 0L,
+    private val hesitations: Map<Skill, Set<String>> = emptyMap(),
+    private val zone: ZoneId = ZoneId.systemDefault(),
+) {
     fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
 
     fun isEasy(skill: Skill): Boolean = difficulty(skill) == Difficulty.EASY
@@ -264,7 +274,7 @@ class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private
     fun hesitationsIn(skill: Skill): Set<String> = hesitations[skill].orEmpty()
 
     /** Ce qui a posé problème un autre jour, à reprendre dans cette séance. */
-    fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && day(lastPlayedAt(skill)) < day(nowMs)
+    fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && SpacedReview.dayOf(lastPlayedAt(skill), zone) != SpacedReview.dayOf(nowMs, zone)
 
     /** Sa marche d'en dessous est franchie, ou en bonne voie : il peut découvrir ce savoir-faire sans perdre pied. */
     fun isReady(skill: Skill, known: (Skill) -> Boolean = ::isKnown): Boolean = skill.buildsOn.let { it == null || known(it) && states[it]?.ease != Ease.WEAK }
@@ -275,7 +285,8 @@ class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private
      */
     fun urgency(skill: Skill): Double {
         val state = states[skill] ?: return Double.MAX_VALUE
-        val waited = (nowMs - state.lastPlayedAt).coerceAtLeast(0L).toDouble() / state.restMs
+        // Un dernier jeu « à venir » vient d'une date corrigée depuis : ne sachant pas quand c'était, on y revient.
+        val waited = if (state.lastPlayedAt > nowMs) 1.0 else (nowMs - state.lastPlayedAt).toDouble() / state.restMs
         return if (skill in shaky) waited * SHAKY_BASE else waited
     }
 
@@ -287,8 +298,6 @@ class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private
 
     /** Rien ne résiste, et plusieurs savoir-faire sont déjà très bien réussis : il peut découvrir plus vite. */
     val isThriving: Boolean get() = states.values.none { it.ease == Ease.WEAK } && states.values.count { it.comesEasily } >= THRIVE
-
-    private fun day(ms: Long) = ms / SpacedReview.DAY_MS
 
     private companion object {
         const val OVERLOAD = 4

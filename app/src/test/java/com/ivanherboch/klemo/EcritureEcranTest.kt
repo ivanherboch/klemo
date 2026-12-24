@@ -38,8 +38,9 @@ class EcritureEcranTest {
 
     private val written = mutableListOf<Ink>()
     private var fingers = 0
+    private var active = 0
     private var state by mutableStateOf(StepUiState())
-    private val actions = ExerciseActions(onWriting = { fingers++ }, onWritten = { written += it })
+    private val actions = ExerciseActions(onWriting = { fingers++ }, onWritten = { written += it }, onChildActivity = { active++ })
 
     private val letter = Exercise.WriteSign("w", inkSign("b"), Skill.WRITE_LETTER, "Écris la lettre bé !", "Regarde, j'écris la lettre bé.", "C'est la lettre bé.", shown = true)
     private val shape = letter.copy(sign = inkSign("△"), written = Skill.DRAW_SHAPE)
@@ -92,6 +93,27 @@ class EcritureEcranTest {
         rule.runOnIdle { state = ui(letter) }
         write(LetterStrokes.strokesFor("l"))
         rule.runOnIdle { assertEquals("Rien de ce qui précède n'est resté", 1, written.last().size) }
+    }
+
+    /** Un long trait n'est pas coupé quand Léo reprend la parole, et le doigt qui glisse dit que l'enfant est là. */
+    @Test
+    fun aLongStrokeIsNeverCut() {
+        open(ui(shape))
+        val pad = rule.onNodeWithContentDescription("Ardoise : écris avec ton doigt")
+        pad.performTouchInput { down(Offset(width * 0.2f, height * 0.2f)); moveTo(Offset(width * 0.8f, height * 0.2f)) }
+        val before = rule.runOnIdle { active }
+        pad.performTouchInput { repeat(20) { moveTo(Offset(width * 0.8f, height * (0.2f + it * 0.02f)), delayMillis = 100L) } }
+        rule.runOnIdle {
+            assertTrue("deux secondes de trait", active - before in 4..12)
+            state = ui(shape, listening = true)
+        }
+        pad.performTouchInput { moveTo(Offset(width * 0.2f, height * 0.8f)) }
+        rule.runOnIdle { state = ui(shape) }
+        pad.performTouchInput { moveTo(Offset(width * 0.2f, height * 0.3f)); up() }
+        rule.runOnIdle {
+            assertEquals("Un seul doigt posé, un seul trait", 1 to 1, fingers to written.single().size)
+            assertTrue("jusqu'au bout", written.single().single().last().y < written.single().single().maxOf { it.y })
+        }
     }
 
     /** Léo remontre : la page est neuve, l'enfant recommence. */

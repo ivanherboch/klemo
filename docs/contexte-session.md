@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.27.0` (`versionCode = 35`), publiée en release GitHub `v0.27.0`.
+- **Version actuelle du code** : `0.27.1` (`versionCode = 36`), publiée en release GitHub `v0.27.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -81,10 +81,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 35. **[LIVRÉ v0.26.0]** **L'icône dort aussi** (demande de l'auteur : pendant la pause, l'icône dort et ne se confond pas avec l'icône normale) : deux icônes, échangées en l'absence de l'enfant.
 36. **[LIVRÉ v0.27.0]** **Le tableau de bord des parents** (demande de l'auteur : une analyse très complète des compétences, une interface simple comme un cockpit, un meilleur réglage des leçons) :
     journal des jeux, bilan et fiche par compétence, « acquis » sur trois jours, révisions espacées, marches d'en dessous, répit après deux jeux difficiles.
+37. **[LIVRÉ v0.27.1]** **Une grande relecture** (demande de l'auteur : corriger les 21 défauts trouvés par une revue du code) : voix relancée, leçons jamais coupées, jours comptés à l'heure locale,
+    sauvegardes sûres, Espace parents refermé derrière l'adulte. Chaque défaut a son test, sauf le cadre vide de la fête, vérifié sur ses captures (`JoursDeReussiteTest`, `RetourDansKlemoTest`, et les fichiers du domaine concerné).
 
 ---
 
-## 3. Architecture actuelle (`v0.27.0`)
+## 3. Architecture actuelle (`v0.27.1`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -118,14 +120,19 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Ce qui revient** (`SkillBook.urgency`, `Skill.buildsOn`) : le temps écoulé rapporté au délai de chaque savoir-faire remplace « le plus ancien d'abord ». La marche d'en dessous passe devant quand la suivante résiste, et une nouveauté attend que la sienne tienne.
   Sur des enfants simulés (45 jours), l'ordre des leçons ne fait pas apprendre plus que celui de la 0.26.0 : l'écart est dans le bruit. Ce qui change nettement, c'est la fiabilité de « acquis » : en moyenne section, 0 à 0,3 compétence déclarée acquise à tort par enfant, au lieu de 0,7 à 1.
   Ni les hésitations redemandées ni le répit n'étaient dans cette simulation.
-- **Journal des jeux** (`Journal.kt`, table `played_games`, `BilanTest`) : une ligne par exercice qui quitte l'écran, écrite par `StepSessionViewModel.writeInJournal`, gardée un an. `Exercise.item` nomme ce qu'il fallait reconnaître ; il reste nul quand le nom tromperait
+- **Journal des jeux** (`Journal.kt`, table `played_games`, `BilanTest`) : une ligne par exercice qui quitte l'écran, écrite par `StepSessionViewModel.writeInJournal`. Il garde les 20 000 derniers jeux (`MOST_GAMES`), comptés et non datés : une date mal réglée effacerait tout. `Exercise.item` nomme ce qu'il fallait reconnaître ; il reste nul quand le nom tromperait
   (« Quel animal vole ? »). `hesitationsOf` en tire ce qui fait hésiter, et `GameSetup.draw` le redemande une fois sur deux. Un nouveau jeu à reconnaissance passe par `draw` et s'ajoute à `NAMED`.
+- **Jours et dates** (`SpacedReview.dayOf`, `JoursDeReussiteTest`) : un jour se compte toujours à l'heure de l'appareil, jamais par `ms / DAY_MS`. Un dernier jeu ou un dernier jour « à venir » vient d'une date corrigée depuis : il vaut aujourd'hui, et ne bloque rien.
+- **Étape suivante** : elle ne s'ouvre qu'au moment où la dernière clé est gagnée (`unlockNextStepIfReady`), ou en changeant de classe (`ParentViewModel.changeLevel`). Ailleurs, l'étape choisie par les parents tient.
 - **Répit** (`SessionEngine.advance`) : après deux jeux où il a fallu aider, un geste ou un savoir-faire acquis passe devant avec sa leçon ; sinon le jeu suivant est allégé, et le réussir ne compte pas (`easedId`).
 - **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
   à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
 - **Conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `adviceFor` donne un conseil au plus, que seuls les parents appliquent, avec les bases pas encore acquises (`Focus.bases`). Le cadenas le signale une fois par sorte de conseil (`adviceSeen`).
 - **Temps de jeu** (`PlayTime.kt`, `feature/rest/`, `TempsDeJeuTest`) : compté par profil et gardé dans les réglages, seulement quand l'enfant joue. Un jeu ou une leçon commencés ne s'interrompent jamais ; `PlayTimeViewModel` décide entre deux.
-  Toute nouvelle destination de l'enfant doit déclarer sa `PlayPlace` dans `KlemoRoot`. La pause ne promet rien et ne sonne pas quand elle finit.
+  Toute nouvelle destination de l'enfant doit déclarer sa `PlayPlace` dans `KlemoRoot`, à chaque ouverture (`sessionNonce`). La pause ne promet rien et ne sonne pas quand elle finit.
+- **Espace parents refermé** (`ParentDoor.kt`, `RetourDansKlemoTest`) : la question revient dès que l'écran s'est éteint, ou après 30 s dans une autre application. Ce que Klémo ouvre lui-même laisse dix minutes : tout passe par `KlemoActivity.startActivityForResult`, donc lancer
+  un écran d'Android depuis le contexte de l'activité, jamais depuis `applicationContext`.
+- **Écran redessiné** (`opening` dans `StepSessionViewModel.startSession` et `LessonViewModel.open`) : si Android recrée l'activité, la séance et la leçon continuent.
 - **L'icône qui dort** (`feature/rest/LauncherIcon.kt`, `IconeQuiDortTest`) : deux `activity-alias` vers `KlemoActivity`, un seul allumé. **Ne jamais renommer `.MainActivity` ni `.SleepingLeo`** : les raccourcis des familles y sont attachés (`.MainActivity` était l'activité elle-même
   jusqu'à la 0.25.0). Android ferme la tâche lancée par une entrée qu'on éteint : l'échange se fait seulement une fois Klémo quitté, et pas avec un jeu, une page ou l'Espace parents ouverts (`busy`). Sans `DONT_KILL_APP`, exprès : avec, l'écran d'accueil n'est prévenu que dix
   secondes plus tard. L'alarme de fin est à dix minutes près, faute de l'autorisation des réveille-matin. Les écrans d'accueil tirés d'Android (Pixel, LineageOS, Lawnchair) retirent un raccourci dont l'entrée est éteinte : réglage éteint d'office chez eux (`DROPPING_HOMES`).
@@ -218,7 +225,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
     partagés avec les exercices.
   - `lesson/` : `LessonViewModel.kt`, `LessonScreen.kt` (`LessonActions`), `LessonPages.kt` (page d'une syllabe ou d'un mot), `LessonGrid.kt` (touche du haut et choix d'une leçon).
   - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`, `ParentTab` : les trois onglets), `ParentAreaCards.kt` (une carte par rubrique, `Fold` pour les détails), `ProgrammeCard.kt` (choix des leçons), `GuidanceCards.kt` (conseil, listes, temps de jeu, pause en cours), `ProfileEditorSheet.kt`,
-    `BackupFiles.kt`, `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`).
+    `BackupFiles.kt` (lecture et écriture hors du fil de l'écran, taille limitée), `ParentDoor.kt` (l'absence de l'adulte), `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`).
   - `rest/` : `PlayTimeViewModel.kt` (compte le temps, prévient, endort Léo entre deux jeux ; `TimeLeft` pour les séances), `RestScreen.kt` (la lampe, la nuit, l'annonce), `LauncherIcon.kt` (l'icône du téléphone et son alarme).
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
 - `ui/` — briques communes :
@@ -294,8 +301,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 645 tests, 847 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 847 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 672 tests, 850 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 850 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 

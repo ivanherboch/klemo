@@ -47,15 +47,15 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** La fiche d'une compétence, dans un tiroir. */
+/** La fiche d'une compétence, dans un tiroir. [chosen] : les leçons que « Jouer » suit ; [replaces] : en suivre une autre ferait oublier un choix, même mis de côté. */
 @Composable
-internal fun SkillSheet(skill: Skill, report: ChildReport, chosen: Set<Skill>, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit, onClose: () -> Unit) {
-    KlemoSheet(title = skill.label, onClose = onClose) { SkillDetails(skill, report, chosen, onOpen, onFollow = { onFollow(it); onClose() }) }
+internal fun SkillSheet(skill: Skill, report: ChildReport, chosen: Set<Skill>, replaces: Boolean, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit, onClose: () -> Unit) {
+    KlemoSheet(title = skill.label, onClose = onClose) { SkillDetails(skill, report, chosen, replaces, onOpen, onFollow = { onFollow(it); onClose() }) }
 }
 
 /** Où l'enfant en est, ce qui le fait hésiter, sur quoi cela s'appuie, et de quoi travailler cette seule leçon. */
 @Composable
-internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen: Set<Skill>, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit) {
+internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen: Set<Skill>, replaces: Boolean, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit) {
     val c = LocalKlemo.current
     val mine = report.skills.firstOrNull { it.skill == skill } ?: return
     val state = mine.state
@@ -83,7 +83,7 @@ internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen:
             Caption("Cette leçon fait partie de celles que vous avez choisies. Pour changer : « Leçons ».")
         } else if (mine.standing != Standing.ACQUIRED) {
             KlemoButton("Travailler cette leçon", { onFollow(Advice.Focus(listOf(skill))) }, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY)
-            Caption("« Jouer » ne fera plus travailler qu'elle${if (chosen.isEmpty()) "" else ", à la place des leçons déjà choisies"}. Pour revenir à toute la classe : « Leçons ».")
+            Caption("« Jouer » ne fera plus travailler qu'elle${if (replaces) ", à la place des leçons déjà choisies" else ""}. Pour revenir à toute la classe : « Leçons ».")
         }
     }
 }
@@ -162,7 +162,8 @@ private fun rhythm(state: SkillState, report: ChildReport, skill: Skill): String
     val wait = ChronoUnit.DAYS.between(report.today, report.dayOf(state.dueAt))
     return when {
         skill.isGesture -> last
-        wait <= 0L -> "$last Revient dans une des prochaines séances."
+        // Un dernier jeu noté dans l'avenir : la date de la tablette a été corrigée depuis.
+        wait <= 0L || report.dayOf(state.lastPlayedAt) > report.today -> "$last Revient dans une des prochaines séances."
         wait == 1L -> "$last Revient à partir de demain."
         else -> "$last Revient dans $wait jours environ."
     }

@@ -48,15 +48,23 @@ fun ChildZone(content: @Composable () -> Unit) {
     )
 }
 
-/** Signale chaque doigt posé ou levé, et même qui glisse si [moving], sans jamais prendre l'appui aux boutons. */
+/** Signale chaque doigt posé ou levé, et de temps en temps celui qui glisse si [moving], sans jamais prendre l'appui aux boutons. */
 fun Modifier.onAnyTouch(moving: Boolean = false, onTouch: () -> Unit): Modifier = pointerInput(onTouch) {
     awaitPointerEventScope {
+        var toldAt = 0L
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (moving || event.changes.any { it.changedToDownIgnoreConsumed() || it.changedToUpIgnoreConsumed() }) onTouch()
+            val now = event.changes.firstOrNull()?.uptimeMillis ?: continue
+            if (event.changes.any { it.changedToDownIgnoreConsumed() || it.changedToUpIgnoreConsumed() } || (moving && now - toldAt >= SLIDE_MS)) {
+                toldAt = now
+                onTouch()
+            }
         }
     }
 }
+
+/** Un doigt qui glisse envoie une centaine de signaux par seconde : quelques-uns suffisent. */
+private const val SLIDE_MS = 250L
 
 /** Vrai quand il ne s'est rien passé pendant [delayMs] ; repart de zéro dès que [key] change. */
 @Composable

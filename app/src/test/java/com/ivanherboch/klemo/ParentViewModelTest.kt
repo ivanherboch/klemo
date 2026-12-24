@@ -3,6 +3,7 @@ package com.ivanherboch.klemo
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
@@ -43,6 +44,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -247,6 +249,35 @@ class ParentViewModelTest {
         assertEquals(mapOf(Skill.CALCULATE to Standing.GROWING), met())
     }
 
+    /** En grande section, l'étape 3 attend le CP : si les clés sont toutes là, elle s'ouvre en y entrant, et une seule fois. */
+    @Test
+    fun aNewClassOpensTheStepItWasHoldingBack() = runTest {
+        val progress = FakeProgressRepo()
+        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        backgroundScope.launch { vm.state.collect() }
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.GRANDE)
+        advanceUntilIdle()
+        fun lina() = vm.state.value.activeProfile!!
+        vm.setUnlockedStep(2)
+        advanceUntilIdle()
+        vm.setSchoolLevel(SchoolLevel.CP)
+        advanceUntilIdle()
+        assertEquals("il manque des clés", 2, lina().unlockedUpToStep)
+
+        vm.setSchoolLevel(SchoolLevel.GRANDE)
+        advanceUntilIdle()
+        for (id in Progression.stepOf(2).graphemeIds) progress.saveGrapheme(GraphemeProgress(lina().id, id, successDays = 3, masteredAt = 1L))
+        vm.editProfile(lina().id, "Lina", "avatar_renard", SchoolLevel.CP)
+        advanceUntilIdle()
+        assertEquals(3, lina().unlockedUpToStep)
+
+        vm.setUnlockedStep(2)
+        advanceUntilIdle()
+        vm.editProfile(lina().id, "Lina-Rose", "avatar_renard", SchoolLevel.CP)
+        advanceUntilIdle()
+        assertEquals("le choix des parents tient", 2, lina().unlockedUpToStep)
+    }
+
     /** Les leçons choisies restent notées quand on revient au programme de la classe, et chaque enfant a les siennes. */
     @Test
     fun parentsChooseTheLessonsOfEachChild() = runTest {
@@ -256,6 +287,7 @@ class ParentViewModelTest {
         advanceUntilIdle()
         fun programme() = vm.state.value.settings.run { programmeOf(vm.state.value.activeProfile) }
         assertEquals("D'office : le programme de la classe", emptySet<Skill>(), programme())
+        assertFalse(vm.state.value.hasChosenLessons)
 
         vm.setProgrammeActive(true)
         vm.chooseLessons(listOf(Skill.SHAPE, Skill.PATTERN, Skill.WEEK), true)
@@ -265,6 +297,7 @@ class ParentViewModelTest {
         vm.setProgrammeActive(false)
         advanceUntilIdle()
         assertEquals(emptySet<Skill>(), programme())
+        assertTrue("mises de côté, une autre leçon les remplacerait : la fiche le dit", vm.state.value.hasChosenLessons)
         vm.setProgrammeActive(true)
         advanceUntilIdle()
         assertEquals("Rien n'est à refaire", setOf(Skill.SHAPE, Skill.WEEK), programme())

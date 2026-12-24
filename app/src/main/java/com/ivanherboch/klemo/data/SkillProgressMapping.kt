@@ -17,7 +17,9 @@ fun List<SkillProgress>.skillsFor(level: SchoolLevel): Map<Skill, SkillState> = 
     val skill = Skill.of(row.skillId) ?: return@mapNotNull null
     val difficulty = Difficulty.entries.getOrElse(row.difficulty) { Difficulty.NORMAL }
     // Avant la 0.27.0, les jours de réussite n'étaient pas comptés : ce qui était acquis le reste, et Klémo le vérifiera.
-    val before = row.successDays == 0 && difficulty == Difficulty.HARD && row.streak >= SkillState.STREAK_UP && !skill.isGesture
+    // Un jour de réussite déjà noté dit au contraire que la ligne est récente, et qu'il a fallu simplifier depuis : elle attend ses trois jours.
+    val before = row.successDays == 0 && row.lastSuccessDay == 0L && row.acquiredAt == 0L &&
+        difficulty == Difficulty.HARD && row.streak >= SkillState.STREAK_UP && !skill.isGesture
     skill to SkillState(
         skill, difficulty, row.streak, row.stumbles, row.lastPlayedAt, row.recent.mapNotNull(::outcomeOf),
         successDays = row.successDays,

@@ -81,7 +81,8 @@ class PlayTimeViewModel(
     private var sessionMs = 0L
     private var time = PlayTime()
 
-    private var place = PlayPlace.MENU
+    internal var place = PlayPlace.MENU
+        private set
     private var touchedAt = 0L
 
     /** L'enfant a été prévenu : sans cela, on ne l'arrête pas. */
