@@ -16,6 +16,7 @@ import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.finishing
+import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
@@ -68,6 +69,9 @@ internal class S1FakeProgress : ProgressRepository {
     override fun observeWords(profileId: Long): Flow<List<WordProgress>> =
         words.map { l -> l.filter { it.profileId == profileId } }
     val skills = MutableStateFlow<List<SkillProgress>>(emptyList())
+    val games = MutableStateFlow<List<PlayedGame>>(emptyList())
+    override fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>> = games.map { l -> l.filter { it.profileId == profileId && it.playedAt >= sinceMs } }
+    override suspend fun saveGame(game: PlayedGame) { games.value += game }
     override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> =
         skills.map { l -> l.filter { it.profileId == profileId } }
     override suspend fun saveSkill(progress: SkillProgress) {
@@ -200,6 +204,42 @@ class Step1SessionViewModelTest {
             now + SpacedReview.DAY_MS,
         )
         assertEquals(savedS.masteredAt, kept.masteredAt)
+        collectJob.cancel()
+    }
+
+    /** Chaque jeu quitté entre une fois au journal : le temps passé, ce qu'il fallait trouver et ce que l'enfant a touché d'abord. */
+    @Test
+    fun everyGameEntersTheJournalOnce() = runTest {
+        val profiles = S1FakeProfiles()
+        val progress = S1FakeProgress()
+        var now = 100L * SpacedReview.DAY_MS
+        val vm = StepSessionViewModel(profiles, progress, S1FakeSettings(), S1RecordingVoice(), SLATE, clockMs = { now })
+        val collectJob = backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+        vm.startSession(SessionMode.LETTERS, step = 1)
+        advanceUntilIdle()
+        val first = vm.state.value.session!!.current as Exercise.LetterListenChoose
+        assertTrue("rien n'est écrit avant la fin du jeu", progress.games.value.isEmpty())
+
+        now += 20_000L
+        val wrong = first.choices.first { it != first.graphemeId }
+        vm.onChoiceSelected(wrong)
+        advanceUntilIdle()
+        now += 5_000L
+        vm.onChoiceSelected(first.graphemeId)
+        advanceUntilIdle()
+        // Une tablette oubliée sur la table ne compte pas une heure.
+        now += 3_600_000L
+        vm.closeAll()
+        advanceUntilIdle()
+
+        val (game, left) = progress.games.value.also { assertEquals(2, it.size) }
+        assertEquals(PlayedGame(profileId = 1L, schoolLevel = vm.state.value.level.id, skillId = "letter", playedAt = game.playedAt, seconds = 25, outcome = "h", item = first.graphemeId.uppercase(), mistaken = wrong.uppercase()), game)
+        assertEquals("quitté en route : du temps, mais rien de jugé", listOf("", "", ""), listOf(left.outcome, left.item, left.mistaken))
+        assertEquals(180, left.seconds)
+        vm.closeAll()
+        advanceUntilIdle()
+        assertEquals("fermer deux fois n'écrit rien", 2, progress.games.value.size)
         collectJob.cancel()
     }
 

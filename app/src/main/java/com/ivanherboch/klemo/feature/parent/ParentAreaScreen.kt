@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature.parent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.ChildReport
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
@@ -59,6 +62,7 @@ import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.ui.ButtonVariant
+import com.ivanherboch.klemo.ui.ChipRow
 import com.ivanherboch.klemo.ui.ConfirmDialog
 import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoIconButton
@@ -105,14 +109,14 @@ private data class ProfileEdit(val profile: ChildProfile?)
 
 /** Les trois pages de l'Espace parents. */
 enum class ParentTab(val label: String, internal val icon: ImageVector) {
-    CHILD("Mon enfant", Icons.Rounded.Face),
+    CHILD("Suivi", Icons.Rounded.Face),
     LESSONS("Leçons", Icons.AutoMirrored.Rounded.List),
     SETTINGS("Réglages", Icons.Rounded.Settings),
 }
 
 /**
- * Espace parents (vouvoiement, calme, accessible), en trois pages courtes : l'enfant (conseil du moment, profils, classe, progression en mots simples), ses leçons (programme, écriture,
- * conseils) et les réglages (temps de jeu, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
+ * Espace parents (vouvoiement, calme, accessible), en trois pages : le suivi (le tableau de bord et le conseil du moment), les leçons (classe, programme, écriture,
+ * idées sans écran) et les réglages (temps de jeu, profils, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
  */
 @Composable
 fun ParentAreaScreen(
@@ -129,10 +133,11 @@ fun ParentAreaScreen(
 ) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
+    val report by vm.report.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val backupFiles = rememberBackupFiles(backup, onMessage = vm::setBackupMessage)
     var edit by remember { mutableStateOf<ProfileEdit?>(null) }
-    // Le conseil est en haut de « Mon enfant » : le cadenas n'a plus à le signaler.
+    // Le conseil est dans « Suivi » : le cadenas n'a plus à le signaler.
     LaunchedEffect(tab, state.advice) { if (tab == ParentTab.CHILD) vm.markAdviceSeen() }
     var deleteCandidate by remember { mutableStateOf<ChildProfile?>(null) }
 
@@ -168,6 +173,7 @@ fun ParentAreaScreen(
         tab = tab,
         onTab = onTab,
         restUntilMs = restUntilMs,
+        report = report,
     )
 
     edit?.let { (profile) ->
@@ -203,60 +209,94 @@ fun ParentAreaContent(
     tab: ParentTab = ParentTab.CHILD,
     onTab: (ParentTab) -> Unit = {},
     restUntilMs: Long? = null,
+    /** Le tableau de bord de l'enfant ; nul tant qu'il n'est pas lu. */
+    report: ChildReport? = null,
 ) {
     val c = LocalKlemo.current
-    Column(
-        Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.safeDrawing),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val page = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 16.dp)
-        Column(page.padding(top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", actions.onBack, accent = c.blue)
-                Text(
-                    "Espace parents",
-                    color = c.text,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
+    var opened by rememberSaveable { mutableStateOf<Skill?>(null) }
+    BoxWithConstraints {
+        val wide = tab == ParentTab.CHILD && maxWidth >= TWO_COLUMNS
+        Column(
+            Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.safeDrawing),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val page = Modifier.widthIn(max = if (wide) 1_180.dp else 760.dp).fillMaxWidth().padding(horizontal = 16.dp)
+            Column(page.padding(top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", actions.onBack, accent = c.blue)
+                    Text(
+                        "Espace parents",
+                        color = c.text,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                }
+                TabRow(tab, onTab)
             }
-            TabRow(tab, onTab)
-        }
-        // Chaque page s'ouvre en haut.
-        key(tab) {
-            Column(
-                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(page.padding(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    when (tab) {
-                        ParentTab.CHILD -> {
-                            Notices(state, actions, openSettings = { onTab(ParentTab.SETTINGS) })
-                            restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, actions.onLetPlay) }
-                            AdviceCard(state, actions.onFollowAdvice)
-                            ProfilesCard(state, actions)
-                            ProgressCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
-                        }
-                        ParentTab.LESSONS -> {
-                            ProgrammeCard(state, actions.onSetProgrammeActive, actions.onChooseLessons)
-                            LetterStyleCard(state.settings.letterStyle, actions.onSetLetterStyle)
-                            PlayTogetherCard(state.settings.levelOf(state.activeProfile))
-                        }
-                        ParentTab.SETTINGS -> {
-                            PlayTimeCard(state, actions)
-                            VoiceCard(state, actions)
-                            EffectsCard(state, actions)
-                            ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
-                            BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
-                            AboutCard()
+            // Chaque page s'ouvre en haut.
+            key(tab) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(page.padding(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        when (tab) {
+                            ParentTab.CHILD -> {
+                                Notices(state, actions, openSettings = { onTab(ParentTab.SETTINGS) })
+                                restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, actions.onLetPlay) }
+                                if (state.profiles.size > 1) ChipRow(state.profiles, isSelected = { it.id == state.activeProfile?.id }, label = { it.name }, onSelect = { actions.onSelectProfile(it.id) })
+                                Cockpit(state, report, actions.onFollowAdvice, onOpen = { opened = it }, wide = wide)
+                            }
+                            ParentTab.LESSONS -> {
+                                ClassCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
+                                ProgrammeCard(state, actions.onSetProgrammeActive, actions.onChooseLessons)
+                                LetterStyleCard(state.settings.letterStyle, actions.onSetLetterStyle)
+                                PlayTogetherCard(state.settings.levelOf(state.activeProfile))
+                            }
+                            ParentTab.SETTINGS -> {
+                                PlayTimeCard(state, actions)
+                                ProfilesCard(state, actions)
+                                VoiceCard(state, actions)
+                                EffectsCard(state, actions)
+                                ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
+                                BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
+                                AboutCard()
+                            }
                         }
                     }
                 }
             }
         }
     }
+    opened?.let { skill -> if (report != null) SkillSheet(skill, report, state.settings.programmeOf(state.activeProfile), onOpen = { opened = it }, actions.onFollowAdvice, onClose = { opened = null }) }
 }
+
+/** Le tableau de bord : tout sur une colonne, ou les compétences à droite quand l'écran est assez large. */
+@Composable
+private fun Cockpit(state: ParentAreaState, report: ChildReport?, onFollow: (Advice) -> Unit, onOpen: (Skill) -> Unit, wide: Boolean) {
+    if (report == null) return AdviceCard(state, onFollow)
+    val overview = @Composable {
+        OverviewCard(state.activeProfile?.name ?: "votre enfant", report, onOpen)
+        AdviceCard(state, onFollow)
+        WeekCard(report)
+    }
+    if (!wide) {
+        overview()
+        SkillsCard(state, report, onOpen)
+        PlanCard(state, report)
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { overview() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SkillsCard(state, report, onOpen)
+            PlanCard(state, report)
+        }
+    }
+}
+
+private val TWO_COLUMNS = 900.dp
 
 /** Ce qui demande une action, et seulement alors : une voix qui manque, une version plus récente. */
 @Composable

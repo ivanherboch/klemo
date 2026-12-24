@@ -11,11 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Advice
-import com.ivanherboch.klemo.content.Ease
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
-import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.ui.ButtonVariant
@@ -42,13 +40,19 @@ internal fun AdviceCard(state: ParentAreaState, onFollow: (Advice) -> Unit) {
                     "Quelques leçons résistent encore. « Jouer » peut ne faire travailler qu'elles, le temps qu'elles deviennent faciles."
                 }
                 Advice.FullProgramme -> "Les leçons que vous aviez choisies ne posent plus de problème. « Jouer » peut reprendre un peu de tout."
-                is Advice.GoUp -> "Presque tout ce que propose la ${level.classroom} est déjà très bien réussi. Vous pouvez essayer ${advice.level.article}."
+                is Advice.GoUp -> "Presque tous les jeux ${level.ofClass} sont réussis du premier coup, même les plus difficiles. Vous pouvez essayer ${advice.level.article}."
                 is Advice.GoDown -> "Beaucoup de jeux ${level.ofClass} sont encore difficiles. Revenir un moment à ${advice.level.article} redonnerait confiance."
             },
             color = LocalKlemo.current.text,
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (advice is Advice.Focus) SkillPills(advice.skills, LocalKlemo.current.gold)
+        if (advice is Advice.Focus) {
+            SkillPills(advice.skills, LocalKlemo.current.gold)
+            if (advice.bases.isNotEmpty()) {
+                Caption("Klémo y ajoute ce sur quoi ${if (advice.skills.size == 1) "elle s'appuie" else "elles s'appuient"} :")
+                SkillPills(advice.bases, LocalKlemo.current.blue)
+            }
+        }
         KlemoButton(
             when (advice) {
                 is Advice.Focus -> if (advice.skills.size == 1) "Travailler cette leçon" else "Travailler ces leçons"
@@ -75,44 +79,7 @@ internal fun AdviceCard(state: ParentAreaState, onFollow: (Advice) -> Unit) {
 /** « Passer en grande section », « Passer en CP ». */
 private val String.inClass: String get() = if (this == SchoolLevel.CP.label) this else lowercase()
 
-private val SchoolLevel.classroom: String get() = if (this == SchoolLevel.CP) "classe de CP" else label.lowercase()
-
 private val SchoolLevel.article: String get() = if (this == SchoolLevel.CP) "le CP" else "la ${label.lowercase()}"
-
-/** Ce que l'enfant réussit, ce qui résiste et ce qu'il n'a pas encore vu : les noms des jeux, sans note ni pourcentage. */
-@Composable
-internal fun SkillLists(level: SchoolLevel, met: List<SkillState>) {
-    val c = LocalKlemo.current
-    val (gestures, judged) = met.partition { it.skill.isGesture }
-    fun of(ease: Ease) = judged.filter { it.ease == ease }.map { it.skill }
-    val fresh = level.skills - met.map { it.skill }.toSet()
-    SkillList("Réussit très bien", of(Ease.STRONG), c.green)
-    SkillList("À renforcer", of(Ease.WEAK), c.gold)
-    SkillFold("En cours", of(Ease.GROWING), c.blue)
-    SkillFold("Gestes et comptines pratiqués", gestures.map { it.skill }, c.blue)
-    if (met.isNotEmpty()) SkillFold("Pas encore travaillé", fresh, c.blue)
-    Caption(
-        if (met.isEmpty()) {
-            "Après quelques jeux, vous verrez ici ce que votre enfant réussit très bien et ce qui résiste encore."
-        } else {
-            "Klémo ajuste chaque jeu tout seul : plus simple dès que Léo a dû montrer la réponse, un peu plus difficile après plusieurs réussites du premier coup. " +
-                "« Jouer » propose aussi, à chaque séance, une leçon jamais travaillée, sans jamais dépasser le programme de la classe."
-        },
-    )
-}
-
-@Composable
-private fun SkillList(title: String, skills: List<Skill>, accent: Color) {
-    if (skills.isEmpty()) return
-    SectionTitle(title)
-    SkillPills(skills, accent)
-}
-
-@Composable
-private fun SkillFold(title: String, skills: List<Skill>, accent: Color) {
-    if (skills.isEmpty()) return
-    Fold(title, note = "${skills.size}") { SkillPills(skills, accent) }
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

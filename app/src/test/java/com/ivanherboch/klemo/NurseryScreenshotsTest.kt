@@ -31,6 +31,7 @@ import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
+import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Outside
 import org.junit.Rule
@@ -115,7 +116,7 @@ class NurseryScreenshotsTest {
             settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)),
             offlineFrenchAvailable = true,
         )
-        ParentAreaContent(state, ParentAreaActions())
+        ParentAreaContent(state, ParentAreaActions(), ParentTab.LESSONS)
     }
 
     private fun firstLaunch(name: String, device: Device = Device.PHONE) = shoot(name, device) {

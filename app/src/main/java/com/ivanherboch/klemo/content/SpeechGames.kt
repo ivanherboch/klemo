@@ -46,7 +46,7 @@ internal class SpeechGames(private val setup: GameSetup) {
             return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.shuffled(rng)) { Face.Mood(it) }
         }
         val known = if (setup.young) Emotion.entries - Emotion.FEAR else Emotion.entries
-        val right = known.random(rng)
+        val right = setup.draw(Skill.EMOTIONS, known, Emotion::label)
         return setup.pick(id, Skill.EMOTIONS, right.asked, right.explained, right, (known - right).shuffled(rng)) { Face.Mood(it) }
     }
 

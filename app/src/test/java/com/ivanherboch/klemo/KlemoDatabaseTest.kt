@@ -8,12 +8,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Ease
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
-import com.ivanherboch.klemo.data.skillsFor
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoDatabase
+import com.ivanherboch.klemo.data.PlayedGame
+import com.ivanherboch.klemo.data.RoomProgressRepository
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.data.skillsFor
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -48,6 +51,7 @@ class KlemoDatabaseTest {
         db.progress().upsertWord(WordProgress(pid, "lama", readCount = 2, lastReadAt = 10_500L))
         db.progress().upsertSkill(SkillProgress(pid, "ms", "quantity", difficulty = 0))
         db.progress().upsertSkill(SkillProgress(pid, "ms", "quantity", difficulty = 2, streak = 3))
+        db.progress().insertGame(PlayedGame(profileId = pid, schoolLevel = "ms", skillId = "quantity", playedAt = 10_000L, seconds = 30, outcome = "h", item = "6", mistaken = "9"))
         assertEquals("Une ligne par classe et par savoir-faire", listOf(2), db.progress().observeSkills(pid).first().map { it.difficulty })
 
         assertEquals(1, db.progress().observeGraphemes(pid).first().size)
@@ -58,6 +62,40 @@ class KlemoDatabaseTest {
         assertTrue(db.progress().allGraphemes().isEmpty())
         assertTrue(db.progress().allWords().isEmpty())
         assertTrue(db.progress().allSkills().isEmpty())
+        assertTrue(db.progress().allGames().isEmpty())
+    }
+
+    /** Le journal garde un an : un jeu de plus efface ce qui est plus vieux. */
+    @Test
+    fun theJournalForgetsAfterAYear() = runBlocking {
+        val pid = db.profiles().insert(ChildProfile(name = "Lina", avatarId = "avatar_renard", createdAt = 1_000L))
+        val day = SpacedReview.DAY_MS
+        fun game(at: Long) = PlayedGame(profileId = pid, schoolLevel = "ms", skillId = "quantity", playedAt = at * day, seconds = 30)
+        val repository = RoomProgressRepository(db)
+        for (at in listOf(1L, 300L, 400L)) repository.saveGame(game(at))
+        assertEquals(listOf(300L, 400L), db.progress().allGames().map { it.playedAt / day })
+        assertEquals(listOf(400L), repository.observeGames(pid, 350 * day).first().map { it.playedAt / day })
+    }
+
+    /** Depuis la 0.26.0 : ce qui était acquis l'est encore, et le journal commence vide. */
+    @Test
+    fun updatingFromTheThirdDatabaseKeepsWhatIsAcquired() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        createDatabase(context, version = 3) {
+            it.execSQL("INSERT INTO skill_progress (profileId, schoolLevel, skillId, difficulty, streak, stumbles, lastPlayedAt, recent) VALUES (7, 'ms', 'shape', 2, 3, 0, 12000, 'aaa')")
+            it.execSQL("INSERT INTO skill_progress (profileId, schoolLevel, skillId, difficulty, streak, stumbles, lastPlayedAt, recent) VALUES (7, 'ms', 'compare', 0, 0, 0, 12000, 'ss')")
+        }
+        val updated = KlemoDatabase.create(context)
+        try {
+            val skills = updated.progress().allSkills().skillsFor(SchoolLevel.MOYENNE)
+            assertEquals(mapOf(Skill.SHAPE to Ease.STRONG, Skill.COMPARE to Ease.WEAK), skills.mapValues { it.value.ease })
+            assertEquals(12_000L, skills.getValue(Skill.SHAPE).acquiredAt)
+            assertTrue(updated.progress().allGames().isEmpty())
+            updated.progress().insertGame(PlayedGame(profileId = 7L, schoolLevel = "ms", skillId = "shape", playedAt = 13_000L, seconds = 20))
+            assertEquals(1, updated.progress().allGames().size)
+        } finally {
+            updated.close()
+        }
     }
 
     /** Une tablette qui passe de la 0.16.1 à la suite : rien de ce que l'enfant a fait ne disparaît. */

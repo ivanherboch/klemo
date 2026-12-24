@@ -39,13 +39,13 @@ internal class NumberGames(private val setup: GameSetup) {
 
     private fun find(id: String): Exercise {
         val thing = things.next()
-        val right = amounts(Skill.QUANTITY).random(rng)
+        val right = setup.draw(Skill.QUANTITY, amounts(Skill.QUANTITY), Int::toString)
         return setup.pick(id, Skill.QUANTITY, "Où vois-tu ${thing.amount(right)} ?", "${thing.amount(right).capitalized()} !", right, nearby(right, Skill.QUANTITY)) { group(it, thing) }
     }
 
     private fun howMany(id: String): Exercise {
         val thing = things.next()
-        val right = amounts(Skill.QUANTITY).random(rng)
+        val right = setup.draw(Skill.QUANTITY, amounts(Skill.QUANTITY), Int::toString)
         return setup.pick(
             id, Skill.QUANTITY, "Combien y a-t-il de ${thing.many} ?", "Il y a ${thing.amount(right)}.", right, nearby(right, Skill.QUANTITY), stage = group(right, thing), card = answers(Skill.QUANTITY),
         )
@@ -55,7 +55,7 @@ internal class NumberGames(private val setup: GameSetup) {
     fun sameQuantity(id: String): Exercise {
         val thing = things.next()
         val other = Countable.entries.filter { it != thing }.random(rng)
-        val right = amounts(Skill.SAME_QUANTITY).random(rng).coerceAtMost(8)
+        val right = setup.draw(Skill.SAME_QUANTITY, amounts(Skill.SAME_QUANTITY), Int::toString).coerceAtMost(8)
         return setup.pick(
             id, Skill.SAME_QUANTITY, "Où y a-t-il autant de ${other.many} que de ${thing.many} ?", "${thing.amount(right).capitalized()} et ${other.amount(right)} : il y en a autant.",
             right, nearby(right, Skill.SAME_QUANTITY), stage = group(right, thing), count = 2,
@@ -127,7 +127,7 @@ internal class NumberGames(private val setup: GameSetup) {
     // ---- Chiffres et suite des nombres ----
 
     fun digit(id: String): Exercise {
-        val right = amounts(Skill.DIGIT).random(rng)
+        val right = setup.draw(Skill.DIGIT, amounts(Skill.DIGIT), Int::toString)
         // Le 6 et le 9 se retournent l'un dans l'autre : pas ensemble.
         val wrong = (1..if (youngest) amounts(Skill.DIGIT).last else most).filter { it != right && it + right != 15 }.shuffled(rng)
         return setup.pick(id, Skill.DIGIT, "Où est écrit le nombre ${numberWord(right)} ?", "C'est le nombre ${numberWord(right)}.", right, wrong, card = Face::Digit)
@@ -266,7 +266,7 @@ internal class NumberGames(private val setup: GameSetup) {
      * En petite section, on cherche la même forme qu'un modèle, sans avoir à connaître son nom.
      */
     fun shape(id: String): Exercise {
-        val right = known.random(rng)
+        val right = setup.draw(Skill.SHAPE, known, Form::spoken)
         // Un carré est aussi un rectangle : on ne le propose pas comme un piège.
         val wrong = known.filter { it != right && !(right == Form.RECTANGLE && it == Form.SQUARE) }.shuffled(rng)
         val paints = Hue.entries.shuffled(rng).iterator()

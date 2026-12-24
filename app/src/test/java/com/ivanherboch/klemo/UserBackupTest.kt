@@ -13,6 +13,7 @@ import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.Prefs
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.UserBackup
@@ -50,8 +51,13 @@ class UserBackupTest {
         val pid = db.profiles().insert(ChildProfile(id = 42L, name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L, unlockedUpToStep = 3))
         db.progress().upsertGrapheme(GraphemeProgress(pid, "m", successDays = 3, lastSuccessDay = 5, masteredAt = 9_000L))
         db.progress().upsertWord(WordProgress(pid, "klemo", readCount = 1, lastReadAt = 9_500L))
-        val skill = SkillProgress(pid, "ms", "compare", difficulty = 0, streak = 2, stumbles = 1, lastPlayedAt = 9_800L, recent = "ahs")
+        val skill = SkillProgress(pid, "ms", "compare", difficulty = 0, streak = 2, stumbles = 1, lastPlayedAt = 9_800L, recent = "ahs", successDays = 2, lastSuccessDay = 4, acquiredAt = 9_700L, reviewStage = 1)
         db.progress().upsertSkill(skill)
+        val games = listOf(
+            PlayedGame(id = 1L, profileId = pid, schoolLevel = "ms", skillId = "digit", playedAt = 9_800L, seconds = 25, outcome = "h", item = "6", mistaken = "9"),
+            PlayedGame(id = 2L, profileId = pid, schoolLevel = "ms", skillId = "trace_letter", playedAt = 9_900L, seconds = 60),
+        )
+        db.progress().insertGames(games)
         prefs.setLetterStyle(LetterStyle.CURSIVE)
         val programme = CustomProgramme(setOf(Skill.SHAPE, Skill.WEEK), active = true)
         prefs.updateProgramme(pid) { programme }
@@ -74,6 +80,7 @@ class UserBackupTest {
         assertEquals(1, db.progress().allGraphemes().size)
         assertEquals(1, db.progress().allWords().size)
         assertEquals(listOf(skill), db.progress().allSkills())
+        assertEquals("Le journal suit l'enfant", games, db.progress().allGames().mapIndexed { index, game -> game.copy(id = index + 1L) })
         // Les réglages sont communs à tous les tests : seul le programme de Sacha compte ici.
         assertEquals(programme, prefs.settings.first().programmes[pid])
         assertEquals("Les règles du temps de jeu suivent", rule, prefs.settings.first().playRule)
@@ -97,12 +104,14 @@ class UserBackupTest {
         val skill = SkillProgress(pid, "ms", "compare", difficulty = 2, streak = 4)
         db.progress().upsertSkill(skill.copy(recent = "aaa"))
         val old = JSONObject(backup.exportJson("0.24.0", now = 10_000L)).apply {
+            remove("games")
             val skills = getJSONArray("skills")
-            for (i in 0 until skills.length()) skills.getJSONObject(i).remove("recent")
+            for (i in 0 until skills.length()) for (key in listOf("recent", "successDays", "lastSuccessDay", "acquiredAt", "reviewStage")) skills.getJSONObject(i).remove(key)
         }
 
         backup.importJson(old.toString())
         assertEquals(listOf(skill), db.progress().allSkills())
+        assertEquals(emptyList<PlayedGame>(), db.progress().allGames())
     }
 
     /** Un fichier gardé par des parents avant la 0.17.0 se restaure toujours. */

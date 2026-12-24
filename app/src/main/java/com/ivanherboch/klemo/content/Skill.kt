@@ -108,6 +108,37 @@ enum class Skill(
 val SchoolLevel.skills: List<Skill> get() = Skill.entries.filter { this in it.from..it.until }
 
 /**
+ * La marche d'en dessous : ce qu'il faut savoir faire pour que celui-ci ait un sens. On n'ajoute pas avant de savoir ce qui se cache dans un nombre,
+ * et on ne lit pas une syllabe sans ses lettres. Une marche qui n'est pas au programme de la classe est supposée franchie.
+ */
+val Skill.buildsOn: Skill?
+    get() = when (this) {
+        Skill.CATEGORY, Skill.CLOSE_WORDS, Skill.STORY -> Skill.VOCABULARY
+        Skill.COUNT_SYLLABLES -> Skill.BEAT_SYLLABLES
+        Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE -> Skill.COUNT_SYLLABLES
+        Skill.CHANGE_SYLLABLES -> Skill.JOIN_SYLLABLES
+        Skill.RHYME -> Skill.FIRST_SYLLABLE
+        Skill.HEAR_SOUND -> Skill.FIRST_SOUND
+        Skill.LETTER_TWINS, Skill.SYLLABLE -> Skill.LETTER
+        Skill.WRITE_LETTER -> Skill.TRACE_LETTER
+        Skill.WRITE_SYLLABLE, Skill.WORD -> Skill.SYLLABLE
+        Skill.WRITE_WORD -> Skill.WORD
+        Skill.SAME_QUANTITY, Skill.COMPARE, Skill.DIGIT, Skill.ONE_MORE, Skill.RANK -> Skill.QUANTITY
+        Skill.DECOMPOSE -> Skill.ONE_MORE
+        Skill.CALCULATE -> Skill.DECOMPOSE
+        Skill.SHARE -> Skill.SAME_QUANTITY
+        Skill.WRITE_NUMBER, Skill.NUMBER_LINE -> Skill.DIGIT
+        Skill.MOVE -> Skill.NUMBER_LINE
+        Skill.ASSEMBLY, Skill.DRAW_SHAPE -> Skill.SHAPE
+        Skill.SORT_SIZE -> Skill.LENGTH
+        Skill.LEFT_RIGHT -> Skill.PLACE
+        Skill.PATH -> Skill.LEFT_RIGHT
+        Skill.MONTHS -> Skill.WEEK
+        Skill.SENSES, Skill.HEALTH -> Skill.BODY
+        else -> null
+    }
+
+/**
  * Difficulté d'un jeu. [NORMAL] est ce que la classe de l'enfant propose ; les deux autres restent dans son programme :
  * moins de cartes et de petites quantités pour [EASY], plus de cartes et les plus grandes quantités de la classe pour [HARD].
  */
@@ -122,6 +153,8 @@ enum class Ease { STRONG, GROWING, WEAK }
 /**
  * Où en est un enfant dans un savoir-faire. [streak] : réussites du premier coup d'affilée à cette difficulté ; [stumbles] : aides d'affilée.
  * [recent] : comment se sont finis ses derniers jeux, du plus ancien au plus récent ; vide pour ce qui n'a pas été rejoué depuis la 0.25.0.
+ * [successDays] : jours différents où il a réussi du premier coup, depuis le dernier jeu qu'il a fallu simplifier ; [lastSuccessDay] : le dernier d'entre eux.
+ * [acquiredAt] : depuis quand c'est acquis, zéro si ce ne l'est pas ; [reviewStage] : rang, dans [SpacedReview.INTERVAL_DAYS], du délai avant de le vérifier.
  */
 data class SkillState(
     val skill: Skill,
@@ -130,22 +163,37 @@ data class SkillState(
     val stumbles: Int = 0,
     val lastPlayedAt: Long = 0L,
     val recent: List<Outcome> = emptyList(),
+    val successDays: Int = 0,
+    val lastSuccessDay: Long = 0L,
+    val acquiredAt: Long = 0L,
+    val reviewStage: Int = 0,
 ) {
-    /** Réussi plusieurs fois de suite à la plus grande difficulté de la classe ; une aide isolée ne remet rien en cause. */
-    val isAcquired: Boolean get() = difficulty == Difficulty.HARD && streak >= STREAK_UP
+    /**
+     * Réussi plusieurs fois de suite à la plus grande difficulté de la classe, et du premier coup sur plusieurs jours : ce qu'on sait encore le surlendemain
+     * est vraiment su. Une aide isolée ne remet rien en cause.
+     */
+    val isAcquired: Boolean get() = acquiredAt > 0L
 
     /**
-     * Très bien réussi : presque toujours du premier coup, et jusqu'aux jeux les plus difficiles de la classe.
-     * Difficile : même simplifié, et après plusieurs aides ; un seul faux pas ne veut rien dire.
+     * Les jeux les plus difficiles de la classe passent presque toujours du premier coup, même si ce n'est pas encore vérifié sur plusieurs jours.
+     * C'est ce qui dit qu'une classe devient trop facile : attendre que tout soit acquis ferait patienter l'enfant pour rien.
+     */
+    val comesEasily: Boolean get() = isAcquired || difficulty == Difficulty.HARD && recent.size >= ENOUGH_GAMES && recent.count { it == Outcome.ALONE } * 4 >= recent.size * 3
+
+    /** Quand y revenir : dès le lendemain tant que ce n'est pas acquis, puis de plus en plus tard. */
+    val dueAt: Long get() = lastPlayedAt + restMs
+
+    internal val restMs: Long
+        get() = SpacedReview.DAY_MS * if (isAcquired) SpacedReview.INTERVAL_DAYS[reviewStage] else 1
+
+    /**
+     * Très bien réussi : acquis. Difficile : même simplifié, et après plusieurs aides ; un seul faux pas ne veut rien dire.
      */
     val ease: Ease
-        get() {
-            val alone = recent.count { it == Outcome.ALONE }
-            return when {
-                isAcquired || difficulty == Difficulty.HARD && recent.size >= ENOUGH_GAMES && alone * 4 >= recent.size * 3 -> Ease.STRONG
-                difficulty == Difficulty.EASY && (recent.isEmpty() || recent.size - alone >= STUMBLES_DOWN) -> Ease.WEAK
-                else -> Ease.GROWING
-            }
+        get() = when {
+            isAcquired -> Ease.STRONG
+            difficulty == Difficulty.EASY && (recent.isEmpty() || recent.count { it != Outcome.ALONE } >= STUMBLES_DOWN) -> Ease.WEAK
+            else -> Ease.GROWING
         }
 
     /**
@@ -155,40 +203,56 @@ data class SkillState(
     fun after(outcome: Outcome, nowMs: Long): SkillState {
         val played = copy(lastPlayedAt = nowMs, recent = (recent + outcome).takeLast(MEMORY))
         return when (outcome) {
-            Outcome.ALONE -> if (streak + 1 >= STREAK_UP && difficulty != Difficulty.HARD) {
-                played.moved(by = 1)
-            } else {
-                played.copy(streak = (streak + 1).coerceAtMost(STREAK_UP), stumbles = 0)
-            }
+            Outcome.ALONE -> played.succeeded(nowMs, wasDue = nowMs >= dueAt)
             Outcome.HELPED -> if (stumbles + 1 >= STUMBLES_DOWN) {
-                played.moved(by = -1)
+                played.simplified()
             } else {
-                played.copy(streak = if (isAcquired) streak else 0, stumbles = stumbles + 1)
+                played.copy(streak = if (isAcquired) streak else 0, stumbles = stumbles + 1, reviewStage = 0)
             }
-            Outcome.SHOWN -> played.moved(by = -1)
+            Outcome.SHOWN -> played.simplified()
+        }
+    }
+
+    private fun succeeded(nowMs: Long, wasDue: Boolean): SkillState {
+        val day = nowMs / SpacedReview.DAY_MS
+        val won = copy(
+            streak = (streak + 1).coerceAtMost(STREAK_UP),
+            stumbles = 0,
+            successDays = if (day > lastSuccessDay) successDays + 1 else successDays,
+            lastSuccessDay = maxOf(day, lastSuccessDay),
+        )
+        return when {
+            // Encore su après un délai : le suivant est plus long. Rejoué avant, cela ne prouve rien de plus.
+            isAcquired -> if (wasDue) won.copy(reviewStage = (reviewStage + 1).coerceAtMost(SpacedReview.INTERVAL_DAYS.lastIndex)) else won
+            won.streak < STREAK_UP -> won
+            difficulty != Difficulty.HARD -> won.copy(difficulty = Difficulty.entries[difficulty.ordinal + 1], streak = 0)
+            won.successDays >= SpacedReview.MASTER_DAYS -> won.copy(acquiredAt = nowMs, reviewStage = 1)
+            else -> won
         }
     }
 
     /** Un geste a été refait : rien n'y est jugé. */
     fun practised(nowMs: Long): SkillState = copy(lastPlayedAt = nowMs)
 
-    private fun moved(by: Int): SkillState {
-        val rank = (difficulty.ordinal + by).coerceIn(Difficulty.entries.indices)
-        return copy(difficulty = Difficulty.entries[rank], streak = 0, stumbles = 0)
-    }
+    /** Un cran plus facile : il faudra de nouveau plusieurs jours de réussite pour dire que c'est acquis. */
+    private fun simplified() =
+        copy(difficulty = Difficulty.entries[(difficulty.ordinal - 1).coerceAtLeast(0)], streak = 0, stumbles = 0, successDays = 0, acquiredAt = 0L, reviewStage = 0)
 
     companion object {
         const val STREAK_UP = 3
         const val STUMBLES_DOWN = 2
 
-        /** Jeux qu'il faut pour se prononcer, et jeux dont on se souvient : ce qui était difficile il y a un mois ne compte plus. */
+        /** Jeux qu'il faut pour se prononcer sur des leçons choisies, et jeux dont on se souvient : ce qui était difficile il y a un mois ne compte plus. */
         const val ENOUGH_GAMES = 4
         const val MEMORY = 8
     }
 }
 
-/** Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe. */
-class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private val nowMs: Long = 0L) {
+/**
+ * Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe.
+ * [hesitations] : dans chaque savoir-faire, ce qui le fait encore hésiter (« 6 », « le triangle ») ; voir [hesitationsOf].
+ */
+class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private val nowMs: Long = 0L, private val hesitations: Map<Skill, Set<String>> = emptyMap()) {
     fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
 
     fun isEasy(skill: Skill): Boolean = difficulty(skill) == Difficulty.EASY
@@ -197,19 +261,38 @@ class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private
 
     fun lastPlayedAt(skill: Skill): Long = states[skill]?.lastPlayedAt ?: 0L
 
+    fun hesitationsIn(skill: Skill): Set<String> = hesitations[skill].orEmpty()
+
     /** Ce qui a posé problème un autre jour, à reprendre dans cette séance. */
     fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && day(lastPlayedAt(skill)) < day(nowMs)
+
+    /** Sa marche d'en dessous est franchie, ou en bonne voie : il peut découvrir ce savoir-faire sans perdre pied. */
+    fun isReady(skill: Skill, known: (Skill) -> Boolean = ::isKnown): Boolean = skill.buildsOn.let { it == null || known(it) && states[it]?.ease != Ease.WEAK }
+
+    /**
+     * À quel point il est temps d'y revenir : 1 quand le délai est écoulé, 2 quand il l'est deux fois. Ce qui est acquis attend de plus en plus longtemps et
+     * laisse la place au reste ; la marche sur laquelle bute un autre savoir-faire passe devant.
+     */
+    fun urgency(skill: Skill): Double {
+        val state = states[skill] ?: return Double.MAX_VALUE
+        val waited = (nowMs - state.lastPlayedAt).coerceAtLeast(0L).toDouble() / state.restMs
+        return if (skill in shaky) waited * SHAKY_BASE else waited
+    }
+
+    /** Les marches pas encore acquises de ce qui résiste. */
+    private val shaky: Set<Skill> by lazy { states.values.filter { it.ease == Ease.WEAK }.mapNotNull { it.skill.buildsOn }.filter { states[it]?.isAcquired != true }.toSet() }
 
     /** Trop de choses résistent : on les consolide avant d'en ajouter. */
     val isOverloaded: Boolean get() = states.values.count { it.ease == Ease.WEAK } >= OVERLOAD
 
     /** Rien ne résiste, et plusieurs savoir-faire sont déjà très bien réussis : il peut découvrir plus vite. */
-    val isThriving: Boolean get() = states.values.none { it.ease == Ease.WEAK } && states.values.count { it.ease == Ease.STRONG } >= THRIVE
+    val isThriving: Boolean get() = states.values.none { it.ease == Ease.WEAK } && states.values.count { it.comesEasily } >= THRIVE
 
     private fun day(ms: Long) = ms / SpacedReview.DAY_MS
 
     private companion object {
         const val OVERLOAD = 4
         const val THRIVE = 3
+        const val SHAKY_BASE = 3.0
     }
 }

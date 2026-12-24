@@ -17,7 +17,12 @@ interface ProgressRepository {
     fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>>
     fun observeWords(profileId: Long): Flow<List<WordProgress>>
     fun observeSkills(profileId: Long): Flow<List<SkillProgress>>
+    /** Les jeux de l'enfant depuis [sinceMs], du plus ancien au plus récent. */
+    fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>>
     suspend fun saveGrapheme(progress: GraphemeProgress)
+
+    /** Ajoute un jeu au journal, et en oublie ce qui a plus d'un an. */
+    suspend fun saveGame(game: PlayedGame)
     suspend fun saveSkill(progress: SkillProgress)
     suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long = System.currentTimeMillis())
 }
@@ -47,6 +52,13 @@ class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository
     override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> =
         db.progress().observeSkills(profileId)
 
+    override fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>> = db.progress().observeGames(profileId, sinceMs)
+
+    override suspend fun saveGame(game: PlayedGame) {
+        db.progress().insertGame(game)
+        db.progress().forgetGames(game.playedAt - YEAR_MS)
+    }
+
     override suspend fun saveGrapheme(progress: GraphemeProgress) =
         db.progress().upsertGrapheme(progress)
 
@@ -58,3 +70,5 @@ class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository
         db.progress().upsertWord(current.copy(readCount = current.readCount + 1, lastReadAt = nowMs))
     }
 }
+
+private const val YEAR_MS = 365L * 24 * 60 * 60 * 1000

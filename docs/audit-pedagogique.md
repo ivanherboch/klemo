@@ -279,6 +279,17 @@ Cette version ne change pas les contenus, mais le moment où ils arrivent et le 
 - **Des conseils, pas des décisions** : cibler quelques leçons, reprendre le programme complet, ou essayer une autre classe dans Klémo. Ces conseils viennent de quelques jeux sur un écran ; ils ne disent rien du niveau scolaire de l'enfant, et l'enseignant reste le bon interlocuteur.
 - **Écouter plutôt qu'appuyer** : la flèche verte s'ouvre quand Léo a nommé la page, et Léo cesse de répéter ce qu'il vient de dire trois fois.
 
+## Ce que la 0.27.0 ajoute
+
+Cette version ne change pas les contenus, mais la façon de dire ce qui est su et l'ordre dans lequel les leçons reviennent.
+
+- **« Acquis » se prouve dans la durée** : réussi du premier coup trois jours différents, jusqu'aux jeux les plus difficiles de la classe. Dix réussites le même jour ne suffisent pas. Ces seuils sont notre choix, pas un barème officiel.
+- **Quatre états en mots** : acquis, en bonne voie, à renforcer, à découvrir. Pas de note, pas de pourcentage, aucune comparaison avec d'autres enfants. Les gestes et les comptines restent « pratiqués », jamais jugés.
+- **Une révision de plus en plus espacée** pour ce qui est acquis, et un retour plus fréquent de ce qui fait hésiter.
+- **Les bases d'abord** : quand une leçon résiste, celle qui la prépare revient aussi. Cet ordre entre les leçons est le nôtre ; il suit la progression des classes sans en être une copie.
+- **Un répit après deux jeux difficiles**, pour que l'enfant ne termine pas découragé.
+- **À lire avec recul** : Klémo voit quelques jeux sur un écran. Il ne sait pas si l'enfant était fatigué, aidé ou distrait, et il ne remplace ni le regard des parents ni celui de l'enseignant.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer. Glisser une image du doigt n'est pas tenir un objet : une vraie boîte à formes, de vraies perles et un vrai tambour restent préférables.

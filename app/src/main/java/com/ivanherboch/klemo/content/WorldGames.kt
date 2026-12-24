@@ -126,7 +126,7 @@ internal class WorldGames(private val setup: GameSetup) {
             )
         }
         val known = if (youngest) COLOR_IDS.take(4) else COLOR_IDS
-        val right = known.random(rng)
+        val right = setup.draw(Skill.COLORS, known) { entry(it).written }
         return setup.photos(id, Skill.COLORS, "Où est ${entry(right).spokenWithArticle} ?", "C'est ${entry(right).spokenWithArticle}.", right, known - right)
     }
 

@@ -7,6 +7,7 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.GameSetup
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Outcome
@@ -20,6 +21,7 @@ import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.buildsOn
 import com.ivanherboch.klemo.content.skill
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -81,12 +83,58 @@ class AdaptationTest {
     }
 
     @Test
-    fun acquiredMeansSeveralSuccessesAtTheHardestAndSurvivesOneHelp() {
+    fun acquiredMeansThreeDaysAtTheHardestAndSurvivesOneHelp() {
         val alone = Outcome.ALONE
-        assertFalse(after(Difficulty.NORMAL, alone, alone, alone).isAcquired)
-        assertTrue(after(Difficulty.HARD, alone, alone, alone).isAcquired)
-        assertTrue(after(Difficulty.HARD, alone, alone, alone, Outcome.HELPED).isAcquired)
-        assertFalse(after(Difficulty.HARD, alone, alone, alone, Outcome.HELPED, Outcome.HELPED).isAcquired)
+        assertFalse("dix réussites le même jour ne prouvent que ce jour-là", after(Difficulty.HARD, *Array(10) { alone }).isAcquired)
+        assertFalse("trois jours, mais pas encore les jeux les plus difficiles", daily(Difficulty.NORMAL, alone, alone, alone).isAcquired)
+        val acquired = daily(Difficulty.HARD, alone, alone, alone)
+        assertTrue(acquired.isAcquired)
+        val helped = acquired.after(Outcome.HELPED, nowMs = 9 * day)
+        assertTrue("une aide isolée n'y change rien", helped.isAcquired)
+        assertTrue("mais Klémo vérifie plus tôt", helped.dueAt == 10 * day)
+        assertFalse(helped.after(Outcome.HELPED, nowMs = 10 * day).isAcquired)
+        assertFalse(acquired.after(Outcome.SHOWN, nowMs = 9 * day).isAcquired)
+        assertEquals("il faudra de nouveau trois jours", 0, acquired.after(Outcome.SHOWN, nowMs = 9 * day).successDays)
+    }
+
+    /** Un jeu par jour, à partir du premier. */
+    private fun daily(start: Difficulty, vararg outcomes: Outcome) =
+        outcomes.foldIndexed(SkillState(Skill.QUANTITY, start)) { index, state, outcome -> state.after(outcome, nowMs = (index + 1) * day) }
+
+    /** Ce qui est acquis revient après 3 jours, puis 7, puis 14… à condition d'avoir vraiment attendu. */
+    @Test
+    fun whatIsAcquiredComesBackLessAndLessOften() {
+        var state = daily(Difficulty.HARD, Outcome.ALONE, Outcome.ALONE, Outcome.ALONE)
+        fun rest() = (state.dueAt - state.lastPlayedAt) / day
+        val waits = mutableListOf(rest())
+        repeat(5) { state = state.after(Outcome.ALONE, nowMs = state.dueAt); waits += rest() }
+        assertEquals(listOf(3L, 7L, 14L, 30L, 60L, 60L), waits)
+        state = daily(Difficulty.HARD, Outcome.ALONE, Outcome.ALONE, Outcome.ALONE)
+        repeat(5) { state = state.after(Outcome.ALONE, nowMs = state.lastPlayedAt + 1_000L) }
+        assertEquals("rejoué tout de suite, cela ne prouve rien de plus", 3L, rest())
+    }
+
+    /** Ce qui n'est pas acquis passe avant ce qui l'est, même joué plus récemment ; la base de ce qui résiste passe avant une autre leçon. */
+    @Test
+    fun urgencyFollowsWhatTheChildKnows() {
+        val acquired = SkillState(Skill.SHAPE, Difficulty.HARD, streak = 3, lastPlayedAt = 7 * day, acquiredAt = 7 * day, reviewStage = 1)
+        val growing = SkillState(Skill.PATTERN, lastPlayedAt = 8 * day, recent = listOf(Outcome.ALONE))
+        val base = SkillState(Skill.QUANTITY, lastPlayedAt = 8 * day, recent = listOf(Outcome.ALONE))
+        val weak = SkillState(Skill.COMPARE, Difficulty.EASY, lastPlayedAt = 8 * day, recent = listOf(Outcome.SHOWN, Outcome.SHOWN))
+        val book = SkillBook(listOf(acquired, growing, base, weak).associateBy { it.skill }, nowMs = 9 * day)
+        assertTrue(book.urgency(Skill.PATTERN) > book.urgency(Skill.SHAPE))
+        assertTrue(book.urgency(Skill.QUANTITY) > book.urgency(Skill.PATTERN))
+        assertTrue("jamais joué : avant tout le reste", book.urgency(Skill.LENGTH) > book.urgency(Skill.QUANTITY))
+    }
+
+    /** Chaque marche vient avant celle qui s'appuie sur elle, et aucune chaîne ne tourne en rond. */
+    @Test
+    fun everyStepLeadsSomewhere() {
+        for (skill in Skill.entries) {
+            val below = generateSequence(skill) { it.buildsOn }.take(Skill.entries.size + 1).toList()
+            assertTrue("$skill tourne en rond", below.size <= Skill.entries.size)
+            skill.buildsOn?.let { base -> assertTrue("$skill s'appuie sur $base, qui vient après", base.from <= skill.from) }
+        }
     }
 
     /** Ces identifiants sont dans la base et les sauvegardes des familles : en changer un effacerait ce que l'enfant a fait. */
@@ -187,7 +235,55 @@ class AdaptationTest {
         for (skill in Skill.entries) assertEquals(Difficulty.NORMAL, SkillBook().difficulty(skill))
     }
 
+    /** Une fois sur deux, le jeu redemande ce qui fait hésiter ; sans hésitation, rien ne change au tirage. */
+    @Test
+    fun whatMakesHimHesitateComesBackMoreOften() {
+        fun asked(book: SkillBook) = (0 until 400).map { seed -> GameSetup(SchoolLevel.GRANDE, Random(seed), book, "Lina").draw(Skill.DIGIT, 1..10, Int::toString) }
+        val usual = asked(SkillBook())
+        val hesitant = asked(SkillBook(hesitations = mapOf(Skill.DIGIT to setOf("6"))))
+        assertTrue("${usual.count { it == 6 }}", usual.count { it == 6 } in 20..60)
+        assertTrue("${hesitant.count { it == 6 }}", hesitant.count { it == 6 } in 180..260)
+        assertEquals("les autres restent là", (1..10).toSet(), hesitant.toSet())
+        assertEquals("dans un autre jeu, rien ne change", usual, asked(SkillBook(hesitations = mapOf(Skill.QUANTITY to setOf("6")))))
+    }
+
     // ---- Pendant la séance ----
+
+    /** Un jeu à trois cartes, dont la première est la bonne. */
+    private fun game(id: String, skill: Skill) = listOf(
+        Exercise.PickCard(id, skill, "Où ?", "Là.", listOf(Face.Digit(1), Face.Digit(2), Face.Digit(3)), right = 0),
+    )
+
+    private fun ExerciseSessionState.missed() = SessionEngine.submitChoice(SessionEngine.submitChoice(this, "1").state, "0").state
+    private fun ExerciseSessionState.solved() = SessionEngine.submitChoice(this, "0").state
+
+    @Test
+    fun afterTwoStumblesSomethingEasyComesFirst() {
+        val queue = game("a", Skill.DIGIT) + game("b", Skill.COMPARE) + game("c", Skill.RANK) + Exercise.LetterTrace("t", "l") + game("d", Skill.SHAPE)
+        fun after(sure: Set<Skill>, first: (ExerciseSessionState) -> ExerciseSessionState): ExerciseSessionState {
+            val one = SessionEngine.advance(first(SessionEngine.start(SessionMode.NUMBERS, queue, sure = sure)))
+            return SessionEngine.advance(one.missed())
+        }
+        val relieved = after(setOf(Skill.SHAPE)) { it.missed() }
+        assertEquals("un geste passe devant, et rien ne se perd", listOf("a", "b", "t", "c", "d"), relieved.queue.map { it.id })
+        assertEquals(2, relieved.index)
+        assertEquals("un seul faux pas ne change rien", queue, after(setOf(Skill.SHAPE)) { it.solved() }.queue)
+        assertEquals("il souffle une fois, pas à chaque jeu", 0, relieved.stumblesInRow)
+    }
+
+    /** Sans rien de facile en réserve, le prochain jeu est allégé ; le réussir ne prouve alors rien de plus. */
+    @Test
+    fun withNothingEasyLeftTheNextGameIsLighter() {
+        val queue = game("a", Skill.DIGIT) + game("b", Skill.COMPARE) + game("c", Skill.RANK)
+        val one = SessionEngine.advance(SessionEngine.start(SessionMode.NUMBERS, queue).missed())
+        val eased = SessionEngine.advance(one.missed())
+        assertEquals("c", eased.current!!.id)
+        assertEquals(2, (eased.current as Exercise.PickCard).cards.size)
+        val right = SessionEngine.choiceSpec(eased.current!!)!!.first
+        assertNull(SessionEngine.submitChoice(eased, right).outcome)
+        val wrong = SessionEngine.choiceSpec(eased.current!!)!!.second.first { it != right }
+        assertEquals("une aide, elle, compte", Outcome.HELPED, SessionEngine.submitChoice(SessionEngine.submitChoice(eased, wrong).state, right).outcome)
+    }
 
     private fun letters(id: String, right: String) = Exercise.LetterListenChoose(id, right, listOf("m", "a", "s"))
     private val velo = Exercise.SyllableCount("c", "velo", listOf(1, 2, 3))

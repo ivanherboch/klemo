@@ -5,12 +5,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.ChildReport
+import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.JOURNAL_DAYS
 import com.ivanherboch.klemo.content.PlayRule
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
-import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.adviceFor
+import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
@@ -20,14 +24,16 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
-import com.ivanherboch.klemo.data.adviceMark
 import com.ivanherboch.klemo.data.UpdateCheck
 import com.ivanherboch.klemo.data.activeProfileFlow
+import com.ivanherboch.klemo.data.adviceMark
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toState
+import com.ivanherboch.klemo.data.toTraces
 import com.ivanherboch.klemo.voice.Voice
 import java.io.File
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,17 +42,20 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Les lettres et les sons de l'enfant, par leur nom : clés gagnées, en cours, et à revoir maintenant. */
+@Immutable
+data class SoundKeys(val known: List<String> = emptyList(), val learning: List<String> = emptyList(), val due: List<String> = emptyList())
+
+private fun List<GraphemeState>.letters(): List<String> = map { Progression.displayToken(it.graphemeId).uppercase() }.distinct().sorted()
+
 @Immutable
 data class ParentAreaState(
     val profiles: List<ChildProfile> = emptyList(),
     val activeProfile: ChildProfile? = null,
     val settings: KlemoSettings = KlemoSettings(),
-    val masteredSoundsCount: Int = 0,
-    val soundsToReviewCount: Int = 0,
+    val sounds: SoundKeys = SoundKeys(),
     val wordsReadCount: Int = 0,
-    /** Savoir-faire déjà rencontrés dans la classe de l'enfant. */
-    val skills: List<SkillState> = emptyList(),
-    /** Le conseil du moment, tiré de ces savoir-faire. */
+    /** Le conseil du moment, tiré des savoir-faire de l'enfant. */
     val advice: Advice? = null,
     /** L'écran d'accueil du téléphone retire un raccourci dont l'icône change. */
     val homeDropsIcons: Boolean = false,
@@ -89,6 +98,7 @@ class ParentViewModel(
     private val voice: Voice,
     private val updates: AppUpdates,
     homeDropsIcons: () -> Boolean = { false },
+    private val clockMs: () -> Long = System::currentTimeMillis,
     private val apkDownloader: suspend (String, File, (Long, Long) -> Unit) -> File = { url, dest, onProg ->
         AppUpdates.downloadApk(url, dest, validateHost = true, onProgress = onProg)
     },
@@ -105,17 +115,19 @@ class ParentViewModel(
         voice.engineInfo,
         extra,
     ) { profile, graphemes, (words, skills), info, ex ->
-        val now = System.currentTimeMillis()
+        val now = clockMs()
         val sounds = graphemes.map { it.toState() }
-        val met = skills.skillsFor(profile.level).values.sortedBy { it.skill }
+        val met = skills.skillsFor(profile.level).values
         ParentAreaState(
             profiles = profile.profiles,
             activeProfile = profile.active,
             settings = profile.settings,
-            masteredSoundsCount = sounds.count(SpacedReview::isMastered),
-            soundsToReviewCount = sounds.count { SpacedReview.isDue(it, now) },
+            sounds = SoundKeys(
+                known = sounds.filter(SpacedReview::isMastered).letters(),
+                learning = sounds.filterNot(SpacedReview::isMastered).letters(),
+                due = sounds.filter { SpacedReview.isDue(it, now) }.letters(),
+            ),
             wordsReadCount = words.count { it.readCount > 0 },
-            skills = met,
             advice = adviceFor(profile.level, met, profile.programme),
             homeDropsIcons = dropsIcons,
             offlineFrenchAvailable = info.offlineFrenchAvailable,
@@ -130,6 +142,15 @@ class ParentViewModel(
             backupMessage = ex.backupMessage,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ParentAreaState())
+
+    /** Le tableau de bord ; nul tant qu'il n'est pas lu. À part de [state], que l'accueil de l'enfant suit aussi : il n'a pas à relire le journal. */
+    val report: StateFlow<ChildReport?> = combine(
+        activeProfile,
+        activeProfile.observeForActive(progressRepo::observeSkills),
+        activeProfile.observeForActive { progressRepo.observeGames(it, clockMs() - JOURNAL_DAYS * SpacedReview.DAY_MS) },
+    ) { profile, skills, games ->
+        reportOf(profile.level, skills.skillsFor(profile.level), games.toTraces(), profile.programme, clockMs(), ZoneId.systemDefault())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // ---- Profils ----
 
@@ -184,7 +205,7 @@ class ParentViewModel(
     }
 
     fun follow(advice: Advice) = when (advice) {
-        is Advice.Focus -> updateProgramme { CustomProgramme(advice.skills.toSet(), active = true) }
+        is Advice.Focus -> updateProgramme { CustomProgramme((advice.skills + advice.bases).toSet(), active = true) }
         Advice.FullProgramme -> setProgrammeActive(false)
         is Advice.GoUp -> setSchoolLevel(advice.level)
         is Advice.GoDown -> setSchoolLevel(advice.level)
