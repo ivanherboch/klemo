@@ -61,6 +61,8 @@ import com.ivanherboch.klemo.voice.play
 import com.ivanherboch.klemo.voice.speak
 import com.ivanherboch.klemo.voice.toNameItem
 import com.ivanherboch.klemo.voice.toVoiceItem
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +74,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class StepUiState(
@@ -137,6 +140,8 @@ class StepSessionViewModel(
     private val voice: Voice,
     private val reader: PatientReader,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
+    /** Où se compose une séance : dans l'application, hors du fil de l'écran. */
+    private val work: CoroutineContext = EmptyCoroutineContext,
 ) : ViewModel() {
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
     private val highlightedWordIdFlow = MutableStateFlow<String?>(null)
@@ -224,23 +229,28 @@ class StepSessionViewModel(
             skillsLevel = child.level
             playerId = child.active?.id
             val since = now - JOURNAL_DAYS * SpacedReview.DAY_MS
-            val hesitations = activeProfile.observeForActive { progressRepo.observeGames(it, since) }.first().toTraces().filter { it.level == child.level && it.playedAt <= now }.hesitationsOf()
+            val games = activeProfile.observeForActive { progressRepo.observeGames(it, since) }.first()
             skills = activeProfile.observeForActive(progressRepo::observeSkills).first().skillsFor(child.level)
             val lesson = if (mode.hasLessons) Lessons.at(mode, safeStep, lessonNumber) else null
-            fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, safeStep, child)
-            val exercises = StepGenerator.buildSession(
-                step = safeStep,
-                mode = mode,
-                sessionMinutes = child.settings.sessionMinutes,
-                graphemeStates = graphemeStates.first(),
-                nowMs = now,
-                syllables = lessonFor(SessionMode.SYLLABLES),
-                words = lessonFor(SessionMode.WORDS),
-                level = child.level,
-                firstName = child.active?.name.orEmpty(),
-                skills = SkillBook(skills, now, hesitations),
-                programme = child.programme,
-            )
+            val sounds = graphemeStates.first()
+            val book = skills
+            val exercises = withContext(work) {
+                fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, safeStep, child)
+                val hesitations = games.toTraces().filter { it.level == child.level && it.playedAt <= now }.hesitationsOf()
+                StepGenerator.buildSession(
+                    step = safeStep,
+                    mode = mode,
+                    sessionMinutes = child.settings.sessionMinutes,
+                    graphemeStates = sounds,
+                    nowMs = now,
+                    syllables = lessonFor(SessionMode.SYLLABLES),
+                    words = lessonFor(SessionMode.WORDS),
+                    level = child.level,
+                    firstName = child.active?.name.orEmpty(),
+                    skills = SkillBook(book, now, hesitations),
+                    programme = child.programme,
+                )
+            }
             val started = SessionEngine.start(mode, exercises, lesson, sure = skills.values.filter { it.isAcquired }.map { it.skill }.toSet())
             freshSlate()
             shownAt = clockMs()

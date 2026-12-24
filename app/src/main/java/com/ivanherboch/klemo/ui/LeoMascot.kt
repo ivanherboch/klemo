@@ -1,15 +1,8 @@
 package com.ivanherboch.klemo.ui
 
-import androidx.compose.animation.core.InfiniteTransition
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,11 +53,7 @@ fun LeoMascot(
     contentDescription: String = "Léo le renardeau, touche pour réécouter",
     onClick: (() -> Unit)? = null,
 ) {
-    val life = if (rememberAnimationsEnabled()) rememberInfiniteTransition(label = "leo") else null
-    val eyes = life?.let { blinking(it) }
-    val mouth = life?.let { talking(it, mood == LeoMood.SPEAKING) }
-    val tail = life?.let { wagging(it, quick = mood == LeoMood.CELEBRATING) }
-    val speaking = mood == LeoMood.SPEAKING
+    val time = rememberCalmTime()
 
     val clickMod = if (onClick != null) {
         Modifier.clickable(
@@ -85,11 +73,13 @@ fun LeoMascot(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize().leoPose(mood)) {
+            val now = time?.value
+            val cheering = mood == LeoMood.CELEBRATING
             drawLeo(
-                eyesOpen = eyes?.value ?: 1f,
-                mouthOpen = if (!speaking) 0f else mouth?.value ?: 1f,
-                wag = tail?.value ?: 0f,
-                cheering = mood == LeoMood.CELEBRATING,
+                eyesOpen = now?.let(::eyesAt) ?: 1f,
+                mouthOpen = if (mood == LeoMood.SPEAKING) 1f - 0.7f * (now?.sway(170) ?: 0f) else 0f,
+                wag = now?.let { if (cheering) -3f + 12f * it.sway(260) else -3f + 7f * it.sway(1_500) } ?: 0f,
+                cheering = cheering,
             )
         }
         if (onClick != null && mood == LeoMood.CELEBRATING && showsSuccess) SuccessBadge(Modifier.align(Alignment.TopEnd).padding(2.dp))
@@ -129,35 +119,15 @@ private fun Modifier.leoPose(mood: LeoMood): Modifier {
     }
 }
 
-@Composable
-private fun blinking(life: InfiniteTransition): State<Float> = life.animateFloat(
-    initialValue = 1f,
-    targetValue = 1f,
-    animationSpec = infiniteRepeatable(
-        keyframes {
-            durationMillis = BLINK_EVERY_MS
-            1f at BLINK_EVERY_MS - 240
-            0f at BLINK_EVERY_MS - 130
-        },
-    ),
-    label = "leoBlink",
-)
-
-@Composable
-private fun talking(life: InfiniteTransition, speaking: Boolean): State<Float> = life.animateFloat(
-    initialValue = 1f,
-    targetValue = if (speaking) 0.3f else 1f,
-    animationSpec = infiniteRepeatable(tween(170), RepeatMode.Reverse),
-    label = "leoMouth",
-)
-
-@Composable
-private fun wagging(life: InfiniteTransition, quick: Boolean): State<Float> = life.animateFloat(
-    initialValue = -3f,
-    targetValue = if (quick) 9f else 4f,
-    animationSpec = infiniteRepeatable(tween(if (quick) 260 else 1_500), RepeatMode.Reverse),
-    label = "leoTail",
-)
+/** Il cligne des yeux toutes les [BLINK_EVERY_MS]. */
+private fun eyesAt(ms: Long): Float {
+    val left = BLINK_EVERY_MS - ms % BLINK_EVERY_MS
+    return when {
+        left > 240 -> 1f
+        left > 130 -> (left - 130) / 110f
+        else -> 1f - left / 130f
+    }
+}
 
 /** Une coche verte au coin de Léo : c'est réussi. */
 @Composable

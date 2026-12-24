@@ -1,8 +1,6 @@
 package com.ivanherboch.klemo.feature.exercise
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -40,12 +38,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,9 +53,9 @@ import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.HandHint
+import com.ivanherboch.klemo.ui.KEY_DEPTH
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoConsonant
-import com.ivanherboch.klemo.ui.KEY_DEPTH
 import com.ivanherboch.klemo.ui.KlemoSpeakBg
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoVowelBg
@@ -96,6 +94,13 @@ private class SlideState {
     val auto = Animatable(0f)
 
     val waiting: Boolean get() = !merged && !autoSliding
+
+    /** Où en est la lettre sur un chemin de [travelPx]. */
+    fun at(travelPx: Float): Float = when {
+        merged -> travelPx
+        autoSliding -> travelPx * auto.value
+        else -> dragPx.coerceIn(0f, travelPx)
+    }
 
     fun slideAlone(from: Float = 0f) {
         if (!waiting) return
@@ -203,7 +208,6 @@ private fun SlideTrack(
     val open = LocalAnswersOpen.current
     val canStart by rememberUpdatedState(open)
     val density = LocalDensity.current
-    val animations = rememberAnimationsEnabled()
     val consonant = Progression.displayToken(ex.syllable.consonantId)
     val vowel = Progression.displayToken(ex.syllable.vowelId)
     val tileHeight = adaptive(phone = 96.dp, tablet = 118.dp)
@@ -215,16 +219,6 @@ private fun SlideTrack(
         contentAlignment = Alignment.CenterStart,
     ) {
         val travelPx = with(density) { (maxWidth - tileWidth - 16.dp).toPx().coerceAtLeast(1f) }
-        val targetPx = when {
-            slide.merged -> travelPx
-            slide.autoSliding -> travelPx * slide.auto.value
-            else -> slide.dragPx.coerceIn(0f, travelPx)
-        }
-        val offset by animateDpAsState(
-            targetValue = with(density) { targetPx.toDp() },
-            animationSpec = if (animations && !slide.autoSliding) spring() else tween(0),
-            label = "slideOffset",
-        )
         val finishSlide: () -> Unit = {
             if (slide.dragging) {
                 slide.dragging = false
@@ -276,7 +270,8 @@ private fun SlideTrack(
             style = style,
             ink = Color.White,
             modifier = Modifier
-                .offset { IntOffset(offset.roundToPx(), 0) }
+                // Collée au doigt, sans rien recalculer de l'écran.
+                .graphicsLayer { translationX = slide.at(travelPx) }
                 .widthIn(min = tileWidth)
                 .height(tileHeight)
                 .card(KlemoConsonant, shape = SoundTileShape, depth = KEY_DEPTH)

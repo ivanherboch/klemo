@@ -2,10 +2,6 @@ package com.ivanherboch.klemo.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -160,15 +156,7 @@ fun LetterTracingCanvas(
         }
     }
 
-    val pulse = if (animEnabled && !completed) {
-        val transition = rememberInfiniteTransition(label = "tracePulse")
-        transition.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.32f,
-            animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
-            label = "dotScale",
-        )
-    } else null
+    val time = if (completed) null else rememberCalmTime()
 
     fun announce(step: TraceStep) {
         when (step) {
@@ -241,7 +229,7 @@ fun LetterTracingCanvas(
             Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
                 val track = tracing.active ?: return@Canvas
                 val tip = tracing.inkOn(tracing.stroke).coerceIn(0f, track.length)
-                drawTarget(track, tip, pulse = if (touching) 1f else pulse?.value ?: 1f, scale = nudgeScale.value)
+                drawTarget(track, tip, pulse = if (touching) 1f else 1f + 0.32f * (time?.value?.sway(650) ?: 0f), scale = nudgeScale.value)
                 if (demo.value >= 0f) drawGuidingHand(hand, track, tip + (track.length - tip) * demo.value)
             }
         }

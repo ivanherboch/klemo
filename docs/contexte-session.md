@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.27.1` (`versionCode = 36`), publiée en release GitHub `v0.27.1`.
+- **Version actuelle du code** : `0.27.2` (`versionCode = 37`), publiée en release GitHub `v0.27.2`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -83,10 +83,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     journal des jeux, bilan et fiche par compétence, « acquis » sur trois jours, révisions espacées, marches d'en dessous, répit après deux jeux difficiles.
 37. **[LIVRÉ v0.27.1]** **Une grande relecture** (demande de l'auteur : corriger les 21 défauts trouvés par une revue du code) : voix relancée, leçons jamais coupées, jours comptés à l'heure locale,
     sauvegardes sûres, Espace parents refermé derrière l'adulte. Chaque défaut a son test, sauf le cadre vide de la fête, vérifié sur ses captures (`JoursDeReussiteTest`, `RetourDansKlemoTest`, et les fichiers du domaine concerné).
+38. **[LIVRÉ v0.27.2]** **Klémo plus léger** (demande de l'auteur : optimiser les performances), sans changement visible : mouvements lents à une trentaine d'images par seconde, dessins animés dans leur calque,
+    lettre collée au doigt dans « glisser pour fusionner », démarrage préparé en arrière-plan sous l'écran de lancement, séances et tableau de bord calculés hors du fil de l'écran (`FluiditeTest`).
 
 ---
 
-## 3. Architecture actuelle (`v0.27.1`)
+## 3. Architecture actuelle (`v0.27.2`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -256,6 +258,13 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Une photo s'affiche avec `rememberPhoto` (jamais `painterResource`, qui la relit à chaque affichage) ; `PreloadPhotos` prépare celles de l'écran suivant, et
   `Exercise.photoWordIds` dit lesquelles : le compléter avec chaque nouvel exercice.
 - La valeur d'une animation sans fin se lit dans `graphicsLayer { … }` ou dans le dessin d'un `Canvas`, jamais pendant la composition.
+- Un dessin qui bouge passe par `LivelyCanvas` : dans un `Canvas` nu, c'est tout l'écran autour qui se redessine à chaque image.
+- Un mouvement lent et sans fin (queue de Léo, bouton qui respire, point qui bat) suit `rememberCalmTime` et `sway`, pas `rememberInfiniteTransition` : une trentaine d'images par seconde lui suffisent,
+  quand la tablette en affiche jusqu'à cent vingt. La main qui montre un geste, elle, garde toutes ses images.
+- Ce que l'enfant déplace suit son doigt dans un `graphicsLayer`, sans ressort ni recomposition. `FluiditeTest` surveille ces trois règles.
+- `AppContainer.warmUp` ouvre la base et charge le contenu sur un autre fil pendant que l'écran s'installe : deux objets de `content/` ou de `ui/` ne doivent jamais avoir besoin l'un de l'autre en se créant,
+  sinon les deux fils s'attendraient pour toujours. L'écran de lancement reste jusqu'au premier écran, deux secondes au plus.
+- Un calcul sur tout le journal (séance, bilan) se fait dans `work`, donné par `KlemoViewModels` ; dans les tests, il reste sur place.
 - Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
 - Un `state` de ViewModel garde sa dernière valeur quand plus personne ne le regarde : pour composer une séance, relire l'enfant à la source (`activeProfile.first()`).
 - `AndroidVoice` : `offlineFrenchAvailable` vaut `null` tant que le moteur n'a pas répondu. Tout s'y passe sur le fil principal.
@@ -301,7 +310,7 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 672 tests, 850 écrans dessinés et contrôlés
+./gradlew --no-daemon :app:testDebugUnitTest   # 678 tests, 850 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 850 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```

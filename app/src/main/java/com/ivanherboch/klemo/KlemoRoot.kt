@@ -74,9 +74,9 @@ import com.ivanherboch.klemo.ui.world
 
 private enum class RootScreen { CHILD, PARENT, VOICE_LAB }
 
-/** Aiguillage de l'application : premier lancement, zone enfant, et espaces des parents derrière la question parentale. */
+/** Aiguillage de l'application : premier lancement, zone enfant, et espaces des parents derrière la question parentale. [onReady] : il y a un vrai écran à montrer. */
 @Composable
-fun KlemoRoot(container: AppContainer) {
+fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     val childVm: ChildHomeViewModel = viewModel(factory = KlemoViewModels.Factory)
     val childState by childVm.state.collectAsStateWithLifecycle()
     val parentVm: ParentViewModel = viewModel(factory = KlemoViewModels.Factory)
@@ -97,7 +97,9 @@ fun KlemoRoot(container: AppContainer) {
         screen = RootScreen.CHILD
     }
 
-    val inChildZone = childState.loaded && play.loaded && childState.profiles.isNotEmpty() && screen == RootScreen.CHILD
+    val loaded = childState.loaded && play.loaded
+    LaunchedEffect(loaded) { if (loaded) onReady() }
+    val inChildZone = loaded && childState.profiles.isNotEmpty() && screen == RootScreen.CHILD
     SystemBars(hidden = inChildZone)
     LaunchedEffect(inChildZone) {
         if (inChildZone) {
@@ -111,7 +113,7 @@ fun KlemoRoot(container: AppContainer) {
 
     Box(Modifier.fillMaxSize()) {
         when {
-            !childState.loaded || !play.loaded -> {
+            !loaded -> {
                 Box(Modifier.fillMaxSize().background(World.HOME.page))
                 LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
             }

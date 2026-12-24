@@ -35,11 +35,14 @@ import com.ivanherboch.klemo.data.toTraces
 import com.ivanherboch.klemo.voice.Voice
 import java.io.File
 import java.time.ZoneId
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -104,6 +107,8 @@ class ParentViewModel(
     private val updates: AppUpdates,
     homeDropsIcons: () -> Boolean = { false },
     private val clockMs: () -> Long = System::currentTimeMillis,
+    /** Où se calculent le conseil et le tableau de bord : dans l'application, hors du fil de l'écran. */
+    work: CoroutineContext = EmptyCoroutineContext,
     private val apkDownloader: suspend (String, File, (Long, Long) -> Unit) -> File = { url, dest, onProg ->
         AppUpdates.downloadApk(url, dest, validateHost = true, onProgress = onProg)
     },
@@ -146,7 +151,7 @@ class ParentViewModel(
             downloadedApkPath = ex.downloadedApkPath,
             backupMessage = ex.backupMessage,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ParentAreaState())
+    }.flowOn(work).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ParentAreaState())
 
     /** Le tableau de bord ; nul tant qu'il n'est pas lu. À part de [state], que l'accueil de l'enfant suit aussi : il n'a pas à relire le journal. */
     val report: StateFlow<ChildReport?> = combine(
@@ -155,7 +160,7 @@ class ParentViewModel(
         activeProfile.observeForActive { progressRepo.observeGames(it, clockMs() - JOURNAL_DAYS * SpacedReview.DAY_MS) },
     ) { profile, skills, games ->
         reportOf(profile.level, skills.skillsFor(profile.level), games.toTraces(), profile.programme, clockMs(), ZoneId.systemDefault())
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(work).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // ---- Profils ----
 

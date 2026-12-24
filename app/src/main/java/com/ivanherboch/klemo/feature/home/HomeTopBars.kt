@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.feature.home
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -67,6 +66,7 @@ import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoOrange
+import com.ivanherboch.klemo.ui.LivelyCanvas
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
@@ -279,7 +279,7 @@ private fun ParentLockButton(news: String?, onShortTap: () -> Unit, onOpen: () -
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+        LivelyCanvas(Modifier.fillMaxSize().padding(3.dp)) {
             if (ring.value > 0f) {
                 drawArc(
                     color = c.blue,

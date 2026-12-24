@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -26,8 +27,14 @@ import com.ivanherboch.klemo.ui.isTwoPane
 class KlemoActivity : ComponentActivity() {
     private val container get() = (application as KlemoApp).container
 
+    /** L'enfant et ses réglages sont lus : le premier écran est prêt. */
+    private var ready = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val openedAt = SystemClock.uptimeMillis()
+        // L'accueil remplace directement l'écran de lancement, sans page d'attente entre les deux. Jamais plus de [LONGEST_SPLASH_MS].
+        installSplashScreen().setKeepOnScreenCondition { !ready && SystemClock.uptimeMillis() - openedAt < LONGEST_SPLASH_MS }
+        container.warmUp()
         super.onCreate(savedInstanceState)
         // Les touches de volume règlent toujours la voix de Léo, jamais la sonnerie.
         volumeControlStream = AudioManager.STREAM_MUSIC
@@ -44,7 +51,7 @@ class KlemoActivity : ComponentActivity() {
                         LocalIsTablet provides isTablet(maxWidth, maxHeight),
                         LocalFeedback provides container.feedback,
                     ) {
-                        KlemoRoot(container)
+                        KlemoRoot(container, onReady = { ready = true })
                     }
                 }
             }
@@ -72,5 +79,9 @@ class KlemoActivity : ComponentActivity() {
     override fun onDestroy() {
         if (isFinishing) container.release()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val LONGEST_SPLASH_MS = 2_000L
     }
 }

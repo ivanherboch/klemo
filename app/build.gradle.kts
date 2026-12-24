@@ -22,8 +22,8 @@ android {
         applicationId = "com.ivanherboch.klemo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 36
-        versionName = "0.27.1"
+        versionCode = 37
+        versionName = "0.27.2"
     }
 
     val storePath = secret("KLEMO_STORE_FILE")
@@ -58,6 +58,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Klémo ne parle que français : les traductions des bibliothèques dans les autres langues ne servent à personne.
+    androidResources { localeFilters += "fr" }
     buildFeatures {
         compose = true
         buildConfig = true
