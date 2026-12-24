@@ -21,10 +21,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
+import com.ivanherboch.klemo.feature.slate.SlateViewModel
+import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 /** Parcours complet dans la vraie activité : premier lancement, écrans de l'enfant, cadenas et espaces des parents. */
 @RunWith(AndroidJUnit4::class)
@@ -41,7 +44,7 @@ class ParcoursTest {
     private fun described(text: String) = hasContentDescription(text, substring = true)
 
     private fun await(matcher: SemanticsMatcher) =
-        rule.waitUntil(WAIT_MS) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil("à l'écran : ${matcher.description}", WAIT_MS) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
     private fun tap(matcher: SemanticsMatcher) {
         await(matcher)
@@ -102,6 +105,8 @@ class ParcoursTest {
             for ((x, y) in listOf(0.25f to 0.2f, 0.5f to 0.6f, 0.75f to 0.2f, 0.8f to 0.8f)) moveTo(at(x, y))
             up()
         }
+        // Ici, l'horloge d'Android avance bien plus lentement que la vraie : on lui fait passer le temps que Léo laisse à l'enfant.
+        ShadowLooper.idleMainLooper(SlateViewModel.SHORT_REST_MS, TimeUnit.MILLISECONDS)
         await(described("Léo lit la lettre m"))
         tap(described("Retour au tracé des lettres"))
         tap(described("Retour à la lettre"))

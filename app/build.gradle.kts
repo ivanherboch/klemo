@@ -77,6 +77,8 @@ android {
                 .orElse("https://maven-central.storage-download.googleapis.com/maven2")
                 .get()
         unitTests.all {
+            // Le journal de GitHub dit ainsi ce qu'un test attendait, et pas seulement à quelle ligne il a échoué.
+            it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             it.systemProperty("roborazzi.test.record", roborazziRecord)
             it.systemProperty("robolectric.dependency.repo.url", robolectricRepoUrl)
         }

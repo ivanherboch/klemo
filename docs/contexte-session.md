@@ -182,6 +182,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Un écran = une version sans état, testable, qui reçoit son état et une classe `…Actions` dont chaque geste a une valeur par défaut.
 - Une taille qui dépend de l'appareil passe par `adaptive(…)` ; une couleur de la zone enfant a un nom dans `Theme.kt`.
 - `ParcoursTest` traverse la vraie activité, du premier lancement au banc d'écoute : le compléter quand un écran s'ajoute.
+  L'horloge d'Android y avance bien plus lentement que la vraie : avant d'attendre l'effet d'un délai de l'application, la faire avancer avec `ShadowLooper.idleMainLooper`.
 - Avant d'écrire une carte, une touche ou une pastille, chercher dans `ui/` : elle existe sans doute déjà.
 
 ### Fluidité et état (à garder)
@@ -215,7 +216,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 ### Publier une version (automatique)
 
 Consigne de l'auteur (23/12/2026) : quand un changement de l'application est terminé et que les tests réussissent, toujours ouvrir la PR, la fusionner dans
-`main` et publier l'APK, sans redemander. En cas d'échec d'une étape, s'arrêter et montrer l'erreur exacte. Jamais de push forcé ni de changement de signature.
+`main` et publier l'APK, sans redemander. Jamais de push forcé ni de changement de signature.
+Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la cause, la corriger et continuer jusqu'à la publication, puis dire ce qui s'est passé.
 
 1. Sur une branche : changer `versionCode` et `versionName` dans `app/build.gradle.kts`, ajouter la section `## Klémo X.Y.Z` en tête de
    `docs/release-notes.md`, pousser, et attendre que le workflow `Tests` réussisse.
