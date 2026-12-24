@@ -63,7 +63,7 @@ internal fun PickCardLayout(
             ex.cards.first() is Face.Pencil -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 380.dp, tablet = 560.dp)).then(m), card)
             // Sur un téléphone couché, trois partages l'un sous l'autre seraient minuscules.
             ex.cards.first() is Face.Shares && LocalCompactHeight.current -> CardRow(ex.cards.size, m, card)
-            ex.cards.first().isWide -> WideCards(ex.cards.size, m, card)
+            ex.cards.any { it.isWide } -> WideCards(ex.cards.size, m, card)
             else -> ChoiceGrid(ex.cards.size, m, card)
         }
     }
@@ -74,7 +74,11 @@ internal fun PickCardLayout(
 /** Une carte plus large que haute : mise au carré, elle deviendrait minuscule. */
 private val Face.isWide: Boolean
     get() = this is Face.Label || this is Face.Shares || this is Face.Queue || this is Face.Track || this is Face.Necklace || this is Face.NumberStrip ||
-        this is Face.HiddenBox || (this is Face.Group && added > 0)
+        this is Face.HiddenBox || (this is Face.Group && added > 0) || this is Face.LetterStrip || this is Face.Crowd || this is Face.SoundPlace || this is Face.Ranked ||
+        this is Face.Dice || this is Face.Euros || this is Face.Ruler || this is Face.World || (this is Face.Written && text.length > SHORT_WORD)
+
+/** Au-delà, un mot écrit serait minuscule sur une carte carrée. */
+private const val SHORT_WORD = 3
 
 /** Des cartes larges, l'une sous l'autre ; côte à côte sur un écran couché quand il n'y en a que deux. */
 @Composable
@@ -136,7 +140,7 @@ private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: 
     }
     val cardHeight = adaptive(phone = 132.dp, tablet = 210.dp)
     val sideways = LocalIsTwoPane.current
-    val band = stage.isWide || stage is Face.LetterStrip
+    val band = stage.isWide
     if (sideways && !(band && LocalIsTablet.current)) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp))) {
             picture(Modifier.weight(1f).heightIn(max = adaptive(phone = 260.dp, tablet = 420.dp)).fillMaxHeight())

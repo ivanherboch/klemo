@@ -18,6 +18,20 @@ internal class Looks(private val setup: GameSetup) {
             id, skill, listOf("lapin", "lit", "chaussette"), listOf("Le lapin cherche sa chaussette.", "Il regarde sous le lit.", "La voilà !"), "Une histoire, on l'écoute jusqu'au bout.",
         )
 
+        Skill.SENTENCE -> look(
+            id, skill, "Il, c'est lui. Elle, c'est elle. Ils, c'est quand on est plusieurs.",
+            seen("garcon") to "Il joue.", seen("fille") to "Elle joue.", Face.Crowd(listOf("garcon", "fille")) to "Ils jouent ensemble.",
+        )
+        Skill.SYNONYMS -> photos(id, skill, listOf("velo", "bateau"), listOf("un vélo, ou une bicyclette", "un bateau, ou un navire"), "Deux mots différents peuvent dire la même chose.")
+        Skill.MEANINGS -> look(id, skill, "C'est le même mot, mais ce n'est pas la même chose. Écoute toute la phrase !", drawn(Sketch.MOUSE) to "La souris grignote du fromage.", drawn(Sketch.COMPUTER_MOUSE) to "On clique avec la souris.")
+        Skill.WORD_FAMILY -> photos(id, skill, listOf("fromage", "camion"), listOf("fromage : on l'achète à la fromagerie", "camion : le camionneur le conduit"), "Dans un mot nouveau, on entend parfois un mot que l'on connaît.")
+        Skill.CHARACTERS -> look(id, skill, "On les retrouve dans beaucoup de contes.", drawn(Sketch.WOLF) to "le loup, très méchant", drawn(Sketch.WITCH) to "la sorcière, sur son balai", drawn(Sketch.PRINCESS) to "la princesse, dans son château")
+        Skill.OPPOSITES -> look(id, skill, "Plein et vide sont des contraires.", drawn(Sketch.GLASS_FULL) to "Le verre est plein.", drawn(Sketch.GLASS_EMPTY) to "Le verre est vide.")
+
+        Skill.NUANCE -> Noise.CONTRASTS.random(setup.rng).toList().let { heard ->
+            Exercise.Look(id, skill, heard.map { it.face }, heard.map { "${it.told}." }, "Touche les cartes, et compare les deux sons !", heard)
+        }
+        Skill.LOCATE_SOUND -> look(id, skill, "Mou, ton : on entend « ou » dans le premier morceau.", seen("mouton") to "mouton", Face.SoundPlace(2, 0) to "« ou » est au début.")
         Skill.HEAR_NOISE -> Noise.INSTRUMENTS.let { heard ->
             Exercise.Look(id, skill, heard.map { it.face }, heard.map { "${it.told}." }, "Chaque instrument a son bruit. Touche-les pour les faire sonner !", heard)
         }
@@ -35,6 +49,15 @@ internal class Looks(private val setup: GameSetup) {
             id, skill, "C'est toujours la lettre ${nameOf("a")} : elle a plusieurs habits.",
             *Writing.entries.filter { !young || it != Writing.CURSIVE }.map { Face.Letter("a", it) to WRITING_NAMES.getValue(it) }.toTypedArray(),
         )
+        Skill.WRITINGS -> look(id, skill, "On écrit pour se souvenir, pour raconter ou pour envoyer des nouvelles.", drawn(Sketch.RECIPE) to "une recette, pour cuisiner", drawn(Sketch.LETTER) to "une lettre, pour donner des nouvelles", drawn(Sketch.STORY_BOOK) to "un livre, pour raconter une histoire")
+        Skill.SPELL -> (if (young) Writing.CAPITAL else Writing.SCRIPT).let { writing ->
+            look(id, skill, "Dans cet ordre-là, les lettres écrivent le mot lit.", *listOf("l", "i", "t").map { Face.Letter(it, writing) to nameOf(it) }.toTypedArray(), seen("lit") to "un lit")
+        }
+        Skill.ALPHABET -> look(id, skill, "Les lettres ont toujours le même ordre : c'est l'alphabet.", Face.LetterStrip(listOf("a", "b", "c", "d"), missing = -1) to "A, bé, cé, dé.")
+        Skill.AGREEMENT -> look(id, skill, "Quand il y en a plusieurs, on écrit un s à la fin.", Face.Written("la pomme") to "la pomme", Face.Written("les pommes") to "les pommes")
+        Skill.READ_SENTENCE -> look(id, skill, "On lit les mots l'un après l'autre, jusqu'au point.", Face.Written("Le lama a vu la lune.") to "Le lama a vu la lune.", Face.Crowd(listOf("lama", "lune")) to "le lama, et la lune")
+        Skill.ORDER_SENTENCE -> look(id, skill, "Le mot qui a une majuscule est le premier. Le mot suivi d'un point est le dernier.", Face.Written("Ali") to "Ali", Face.Written("a") to "a", Face.Written("ri.") to "ri")
+        Skill.PUNCTUATION -> look(id, skill, "Une phrase commence par une majuscule, et finit par un point.", Face.Written("Lola a lu.") to "Lola a lu.")
         Skill.WORD -> look(id, skill, "Quand on sait lire les lettres, on peut lire le mot.", Face.Label("lama") to "lama", Face.Photo("lama") to "un lama")
         Skill.WRITE_WORD -> look(id, skill, "La, ma : lama. Pour écrire un mot, on met ses syllabes dans l'ordre.", Face.Label("la") to "la", Face.Label("ma") to "ma", Face.Photo("lama") to "un lama")
 
@@ -53,6 +76,31 @@ internal class Looks(private val setup: GameSetup) {
         Skill.RANK -> look(id, skill, "On compte à partir du drapeau.", Face.Queue(listOf("chien", "lapin", "vache")) to "Le premier, c'est le chien. Le deuxième, c'est le lapin. Le troisième, c'est la vache.")
         Skill.MOVE -> look(id, skill, "Avancer d'une case, c'est aller sur la case d'après.", Face.Track(6, 2) to "Le pion est sur la case deux.", Face.Track(6, 3) to "Il avance d'une case : le voilà sur la case trois.")
 
+        Skill.PROBLEM -> look(id, skill, "Quand on en ajoute, il y en a plus.", group(2) to "Zoé a deux pommes.", Face.Group(2, Countable.APPLE, Spread.ROWS, added = 1) to "Elle en ajoute une : cela fait trois pommes.")
+        Skill.GROUPS -> look(id, skill, "Deux assiettes de deux pommes, cela fait quatre pommes.", Face.Shares(Countable.APPLE, listOf(2, 2)) to "Deux assiettes, et deux pommes dans chaque assiette.")
+        Skill.DOUBLES -> look(id, skill, "Le double, c'est deux fois le même nombre.", *(1..3).map { Face.Dice(listOf(it, it)) to "${numberWord(it)} et ${numberWord(it)}, cela fait ${numberWord(it * 2)}" }.toTypedArray())
+        Skill.COMPARE_NUMBERS -> look(id, skill, "Le nombre qui vient après, quand on compte, est le plus grand.", Face.Digit(5) to "cinq", Face.Digit(8) to "Huit est plus grand que cinq.")
+        Skill.TENS -> look(id, skill, "Vingt-trois, c'est deux dizaines et trois unités.", Face.Tens(1, 0) to "une dizaine : dix cubes", Face.Tens(0, 1) to "une unité : un seul cube", Face.Tens(2, 3) to "vingt-trois cubes")
+        Skill.NUMBER_WORDS -> look(id, skill, "Un nombre s'écrit en chiffres ou en lettres.", *(1..3).map { Face.Written(numberWord(it)) to numberWord(it) }.toTypedArray())
+        Skill.TABLES -> look(
+            id, skill, "Le signe plus ajoute. Le signe moins enlève. Le signe égal montre le résultat.",
+            Face.LetterStrip(listOf("2", "+", "1", "=", "3"), missing = -1) to "Deux plus un égale trois.", Face.LetterStrip(listOf("3", "−", "1", "=", "2"), missing = -1) to "Trois moins un égale deux.",
+        )
+        Skill.MONEY -> look(id, skill, "Pour payer, on ajoute les pièces et les billets.", Face.Euros(listOf(1)) to "un euro", Face.Euros(listOf(2)) to "deux euros", Face.Euros(listOf(5)) to "cinq euros", Face.Euros(listOf(10)) to "dix euros")
+
+        Skill.SOLIDS -> if (setup.level == SchoolLevel.CP) {
+            look(
+                id, skill, "Le cube et le pavé ont des faces plates. La boule roule.",
+                drawn(Sketch.SOLID_CUBE) to "un cube", drawn(Sketch.SOLID_BOX) to "un pavé", drawn(Sketch.SOLID_SPHERE) to "une boule", drawn(Sketch.SOLID_CYLINDER) to "un cylindre",
+            )
+        } else {
+            look(id, skill, "Prends un dé et une balle : lequel roule le mieux ?", drawn(Sketch.DIE) to "Le dé est un cube.", Face.Ball to "La balle est une boule.", drawn(Sketch.CAN) to "La boîte de conserve est un cylindre.")
+        }
+        Skill.CORNERS -> look(id, skill, "Un sommet, c'est un coin. Un côté va d'un sommet à l'autre.", Face.Figure(Form.TRIANGLE, Hue.RED) to "Trois côtés, trois sommets.", Face.Figure(Form.SQUARE, Hue.BLUE) to "Quatre côtés, quatre sommets.")
+        Skill.MEASURE -> look(id, skill, "On pose le crayon sur le zéro, et on lit le nombre au bout.", Face.Ruler(5) to "Ce crayon mesure cinq centimètres.")
+        Skill.DATA -> listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA).let { things ->
+            look(id, skill, "Le tableau et le graphique disent la même chose.", Face.Chart(things, listOf(4, 2, 3), bars = false) to "Quatre enfants ont choisi la pomme.", Face.Chart(things, listOf(4, 2, 3), bars = true) to "La barre de la pomme monte jusqu'à quatre.")
+        }
         Skill.SHAPE -> if (setup.youngest) {
             look(id, skill, "Regarde la forme, pas la couleur.", Face.Figure(Form.TRIANGLE, Hue.RED) to "un triangle rouge", Face.Figure(Form.TRIANGLE, Hue.BLUE) to "un triangle bleu : c'est la même forme", Face.Figure(Form.DISC, Hue.RED) to "un disque : ce n'est pas la même forme")
         } else (Form.entries - setOfNotNull(Form.RECTANGLE.takeIf { young })).zip(Hue.entries) { form, hue -> Face.Figure(form, hue) to form.explained }
@@ -76,12 +124,33 @@ internal class Looks(private val setup: GameSetup) {
         Skill.SEQUENCE -> (if (setup.youngest) Tale.BATH else Tale.FLOWER).let { tale ->
             look(id, skill, tale.told, *tale.steps.mapIndexed { rank, name -> Face.Step(tale, rank) to name }.toTypedArray())
         }
+        Skill.DAY_MOMENTS -> look(id, skill, "Et après le soir vient la nuit.", *listOf(Moment.MORNING, Moment.NOON, Moment.EVENING).map { Face.Scene(it) to it.explained }.toTypedArray())
+        Skill.CALENDAR -> look(id, skill, "Hier est déjà passé. Demain n'est pas encore là.", dayPage(0) to "Hier, c'était lundi.", dayPage(1) to "Aujourd'hui, c'est mardi.", dayPage(2) to "Demain, ce sera mercredi.")
+        Skill.DURATION -> look(id, skill, "Certaines choses durent longtemps, et d'autres non.", seen("lit") to "Dormir, c'est long.", seen("nez") to "Éternuer, c'est très court.", drawn(Sketch.HOURGLASS) to "Le sablier mesure le temps qui passe.")
+        Skill.PAST -> look(id, skill, "Autrefois, on ne vivait pas comme aujourd'hui.", drawn(Sketch.CARRIAGE) to "Autrefois, on voyageait en carrosse.", seen("voiture") to "Aujourd'hui, on voyage en voiture.")
+        Skill.CLOCK -> look(id, skill, "Quand la grande aiguille est sur le douze, la petite montre l'heure.", *listOf(1, 3, 6).map { Face.Clock(it) to "Il est ${hourWord(it)}." }.toTypedArray())
+        Skill.TOWN -> look(id, skill, "Regarde bien les bâtiments de ton quartier !", drawn(Sketch.SCHOOL) to "l'école", drawn(Sketch.BAKERY) to "la boulangerie", drawn(Sketch.PHARMACY) to "la pharmacie, avec sa croix verte")
+        Skill.PLAN -> look(id, skill, "Sur un plan, on voit tout d'en haut, comme un oiseau.", seen("table") to "une table", drawn(Sketch.TABLE_FROM_ABOVE) to "la même table, vue d'en haut")
+        Skill.GLOBE -> look(id, skill, "Sur la carte du monde, on voit les mers et les continents.", drawn(Sketch.EARTH) to "La Terre est une boule.", Face.World(Continent.EUROPE) to "Voici l'Europe.", Face.Flag(Country.FRANCE) to "La France est en Europe.")
         Skill.PLACE -> places(id, skill, PlaceFamily.TABLE, "Écoute bien le petit mot : sur, sous, à côté.")
         Skill.LEFT_RIGHT -> places(id, skill, PlaceFamily.SIDES, "Lève ta main gauche, puis ta main droite.")
         Skill.PATH -> look(id, skill, "Chaque flèche fait avancer le pion d'une case.", Face.Board(Cell(0, 0), Cell(1, 1)) to "Le pion veut aller à la maison.", Face.Arrows(listOf(Heading.RIGHT, Heading.DOWN)) to "Il va à droite, puis en bas.")
         Skill.LANDSCAPE -> look(id, skill, "Autour de nous, les paysages changent.", *Landscape.entries.map { Face.Land(it) to it.explained }.toTypedArray())
 
         Skill.ANIMALS -> photos(id, skill, listOf("poule", "poisson", "vache"), listOf("La poule a des plumes.", "Le poisson a des écailles.", "La vache a des poils."), "Chaque animal est fait pour vivre à sa façon.")
+        Skill.YOUNG_ANIMALS -> look(id, skill, "Le petit, la maman et le papa ont chacun leur nom.", drawn(Sketch.CHICK) to "le poussin", seen("poule") to "la poule, sa maman", drawn(Sketch.ROOSTER) to "le coq, son papa")
+        Skill.ANIMAL_LIFE -> look(id, skill, "Chaque animal a sa façon de vivre.", seen("vache") to "La vache mange de l'herbe.", seen("chat") to "Le chat chasse la souris.", drawn(Sketch.SNAIL) to "L'escargot rampe.")
+        Skill.LIFE_CYCLE, Skill.MAKING -> Tale.of(skill).first().let { tale -> look(id, skill, tale.told, *tale.steps.mapIndexed { rank, name -> Face.Step(tale, rank) to name }.toTypedArray()) }
+        Skill.LIVING -> photos(id, skill, listOf("chat", "sapin", "rocher"), listOf("Le chat est vivant.", "Le sapin est vivant.", "Le rocher n'est pas vivant."), "Ce qui est vivant naît, grandit et meurt.")
+        Skill.JOINTS -> look(id, skill, "Plie-les pour les sentir bouger !", *listOf(Joint.KNEE, Joint.ELBOW, Joint.SHOULDER).map { Face.JointAt(it) to it.explained }.toTypedArray())
+        Skill.FOOD -> look(id, skill, "Ce que l'on mange vient des plantes ou des animaux.", drawn(Sketch.WHEAT) to "Le blé donne la farine.", seen("vache") to "La vache donne le lait.", seen("poule") to "La poule donne les œufs.")
+        Skill.TOOLS -> look(id, skill, "Chaque outil a son travail.", drawn(Sketch.SCISSORS) to "Les ciseaux coupent.", drawn(Sketch.WATERING_CAN) to "L'arrosoir arrose.", drawn(Sketch.PAINTBRUSH) to "Le pinceau peint.")
+        Skill.WATER -> look(id, skill, "C'est toujours de l'eau.", drawn(Sketch.ICE_CUBE) to "Quand il fait très froid, l'eau devient de la glace.", drawn(Sketch.PUDDLE) to "Quand il fait plus chaud, la glace fond.")
+        Skill.EXPERIMENTS -> look(id, skill, "Pour savoir, on essaie !", drawn(Sketch.MAGNET) to "L'aimant attire le fer.", drawn(Sketch.CORK) to "Le bouchon flotte.", drawn(Sketch.SUGAR) to "Le sucre se dissout dans l'eau.")
+        Skill.ENVIRONMENT -> look(id, skill, "On prend soin de la nature.", drawn(Sketch.TAP_OFF) to "On ferme le robinet.", drawn(Sketch.LAMP_OFF) to "On éteint la lampe.", drawn(Sketch.BIN) to "On jette à la poubelle.")
+        Skill.RULES -> look(id, skill, "Les règles aident à bien vivre tous ensemble.", drawn(Sketch.RAISED_HAND) to "On lève la main pour parler.", drawn(Sketch.YES) to "Prêter, c'est bien.", drawn(Sketch.NO) to "Pousser, ce n'est pas bien.")
+        Skill.PICTURES -> look(id, skill, "Les peintres peignent des gens, des endroits et des objets.", Face.Framed(seen("mamie")) to "un portrait : une personne", Face.Framed(Face.Land(Landscape.MOUNTAIN)) to "un paysage : un endroit", Face.Framed(seen("poire")) to "une nature morte : des objets ou des fruits")
+        Skill.FRANCE -> look(id, skill, "Ce sont des symboles de la France.", Face.Flag(Country.FRANCE) to "le drapeau bleu, blanc, rouge", drawn(Sketch.MARIANNE) to "Marianne", drawn(Sketch.ROOSTER) to "le coq")
         Skill.PLANTS -> look(id, skill, "Une plante est vivante : elle boit et elle grandit.", *PlantPart.entries.filter { !young || !it.later }.map { Face.Plant(it) to it.explained }.toTypedArray())
         Skill.BODY -> photos(id, skill, listOf("main", "jambe", "ventre"), listOf("la main", "la jambe", "le ventre"), "Montre-les sur toi !")
         Skill.SENSES -> photos(id, skill, listOf("oreille", "nez", "langue", "main"), listOf("L'oreille entend.", "Le nez sent les odeurs.", "La langue goûte.", "La main touche."), "Et avec les yeux, tu vois !")

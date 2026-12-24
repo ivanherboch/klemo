@@ -4,7 +4,7 @@ package com.ivanherboch.klemo.content
 internal class SpeechGames(private val setup: GameSetup) {
     private val rng = setup.rng
     private val stories = setup.deck(STORIES.filter { it.from <= setup.level })
-    private val feelings = setup.deck(FEELINGS)
+    private val feelings = setup.deck(FEELINGS.filter { it.right.from <= setup.level })
     private val books = setup.deck(Book.entries)
 
     /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
@@ -43,9 +43,9 @@ internal class SpeechGames(private val setup: GameSetup) {
         val guess = (setup.skills.difficulty(Skill.EMOTIONS) == Difficulty.HARD && !setup.youngest) || (!setup.young && !setup.skills.isEasy(Skill.EMOTIONS) && rng.nextBoolean())
         if (guess) {
             val feeling = feelings.next()
-            return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.shuffled(rng)) { Face.Mood(it) }
+            return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.filter { it.from <= setup.level }.shuffled(rng)) { Face.Mood(it) }
         }
-        val known = if (setup.young) Emotion.entries - Emotion.FEAR else Emotion.entries
+        val known = Emotion.entries.filter { it.from <= setup.level }
         val right = setup.draw(Skill.EMOTIONS, known, Emotion::label)
         return setup.pick(id, Skill.EMOTIONS, right.asked, right.explained, right, (known - right).shuffled(rng)) { Face.Mood(it) }
     }
@@ -109,6 +109,8 @@ internal val FEELINGS: List<Feeling> = listOf(
     Feeling("Sami voit son frère casser exprès sa belle tour.", Emotion.ANGER, "Sami est en colère : ce n'est pas juste.", listOf(Emotion.JOY, Emotion.FEAR)),
     Feeling("Nour retrouve sa mamie après un long voyage.", Emotion.JOY, "Nour est joyeuse : sa mamie est là.", listOf(Emotion.SADNESS, Emotion.ANGER, Emotion.FEAR)),
     Feeling("Le copain de Léo déménage très loin.", Emotion.SADNESS, "Léo est triste : son copain va lui manquer.", listOf(Emotion.JOY, Emotion.FEAR)),
+    Feeling("Lina ouvre une boîte, et un clown en sort d'un coup.", Emotion.SURPRISE, "Lina est surprise : elle ne s'y attendait pas.", listOf(Emotion.SADNESS, Emotion.DISGUST)),
+    Feeling("Tom sent une odeur de poubelle.", Emotion.DISGUST, "Tom est dégoûté : cela sent très mauvais.", listOf(Emotion.JOY, Emotion.SURPRISE)),
 )
 
 /**

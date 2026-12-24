@@ -1,0 +1,132 @@
+package com.ivanherboch.klemo.content
+
+private val MS = SchoolLevel.MOYENNE
+private val GS = SchoolLevel.GRANDE
+
+/** « Il », « elle », « ils » ; « ne… pas » ; ce qui va se passer et ce qui est déjà fait ; puis « parce que », « si », « avant de ». */
+private val SENTENCES = listOf(
+    Quiz(Skill.SENTENCE, "Elle joue. Qui est-ce qui joue ?", seen("fille"), "Elle joue : c'est la fille.", listOf(seen("garcon"), Face.Crowd(listOf("garcon", "fille")))),
+    Quiz(Skill.SENTENCE, "Il chante. Qui est-ce qui chante ?", seen("garcon"), "Il chante : c'est le garçon.", listOf(seen("fille"), Face.Crowd(listOf("garcon", "fille")))),
+    Quiz(Skill.SENTENCE, "Ils jouent tous les deux. Qui est-ce qui joue ?", Face.Crowd(listOf("garcon", "fille")), "Ils jouent tous les deux : le garçon et la fille.", seen("garcon", "fille")),
+    Quiz(Skill.SENTENCE, "Le chat et le chien dorment ensemble. Où sont-ils ?", Face.Crowd(listOf("chat", "chien")), "Ils sont ensemble : le chat et le chien.", seen("chat", "chien")),
+    Quiz(Skill.SENTENCE, "La balle n'est pas sous la table. Où est-elle ?", Face.BallAt(Place.ON), "Elle n'est pas dessous : elle est sur la table.", listOf(Face.BallAt(Place.UNDER))),
+    Quiz(Skill.SENTENCE, "Tom a mangé sa pomme. Laquelle est-ce ?", Face.Step(Tale.APPLE, 2), "Tom a mangé sa pomme : il reste le trognon.", listOf(Face.Step(Tale.APPLE, 0), Face.Step(Tale.APPLE, 1))),
+    Quiz(Skill.SENTENCE, "Tom va manger sa pomme. Laquelle est-ce ?", Face.Step(Tale.APPLE, 0), "Tom va la manger : sa pomme est encore entière.", listOf(Face.Step(Tale.APPLE, 2), Face.Step(Tale.APPLE, 1))),
+    Quiz(Skill.SENTENCE, "Zoé a fini son bonhomme de neige. Lequel est-ce ?", Face.Step(Tale.SNOWMAN, 2), "Il est fini : il a sa tête, son chapeau et son écharpe.", listOf(Face.Step(Tale.SNOWMAN, 0), Face.Step(Tale.SNOWMAN, 1))),
+
+    Quiz(Skill.SENTENCE, "Papa met son manteau parce qu'il fait froid. Quel temps fait-il dehors ?", Face.Scene(Moment.WINTER), "Il fait froid : c'est pour cela que papa met son manteau.", listOf(Face.Scene(Moment.SUMMER)), from = MS),
+    Quiz(Skill.SENTENCE, "Lina ouvre son parapluie parce qu'il pleut. Qu'est-ce qui tombe du ciel ?", drawn(Sketch.RAIN), "C'est la pluie : Lina ouvre son parapluie.", seen("neige", "feuille"), from = MS),
+    Quiz(Skill.SENTENCE, "C'est le chien qui a mangé le pain. Qui est-ce qui a mangé ?", seen("chien"), "C'est le chien qui a mangé le pain.", seen("chat", "poule"), from = MS),
+    Quiz(Skill.SENTENCE, "Hier, la bougie était grande. Elle a brûlé toute la nuit. Comment est-elle aujourd'hui ?", Face.Step(Tale.CANDLE, 2), "Elle était grande. Maintenant, elle est toute petite.", listOf(Face.Step(Tale.CANDLE, 0)), from = MS),
+    Quiz(Skill.SENTENCE, "Si j'étais cet animal, je nagerais dans la mer. Qui est-ce que je serais ?", seen("poisson"), "Je serais un poisson, et je nagerais dans la mer.", seen("vache", "chat", "cheval"), from = MS),
+
+    Quiz(Skill.SENTENCE, "Le chien est suivi par le chat. Qui est-ce qui marche devant ?", seen("chien"), "Le chien marche devant, et le chat le suit.", listOf(seen("chat")), from = GS),
+    Quiz(Skill.SENTENCE, "S'il pleut, nous prendrons le bus. S'il fait beau, nous irons à vélo. Aujourd'hui, il pleut. Qu'est-ce que nous prenons ?", seen("bus"), "Il pleut : nous prenons le bus.", seen("velo", "train"), from = GS),
+    Quiz(Skill.SENTENCE, "Quand il fera nuit, nous verrons les étoiles. Il ne fait pas encore nuit. Qu'est-ce que nous voyons ?", seen("soleil"), "Il fait encore jour : nous voyons le soleil.", seen("etoile", "lune"), from = GS),
+    Quiz(
+        Skill.SENTENCE, "Avant de monter dans le train, Lina achète un livre. Qu'est-ce qu'elle fait en premier ?", seen("livre"), "Elle achète d'abord un livre. Ensuite, elle monte dans le train.", listOf(seen("train")),
+        from = GS, names = listOf("Elle achète un livre.", "Elle monte dans le train."),
+    ),
+    Quiz(Skill.SENTENCE, "Le chat ne dort plus, mais le lapin dort encore. Qui est-ce qui dort ?", seen("lapin"), "Le lapin dort encore. Le chat, lui, est réveillé.", listOf(seen("chat")), from = GS),
+)
+
+private fun sameThing(question: String, right: Face, answer: String, wrong: List<Face>, from: SchoolLevel = MS) = Quiz(Skill.SYNONYMS, question, right, answer, wrong, from = from)
+
+private val SYNONYMS = listOf(
+    sameThing("Où est la bicyclette ?", seen("velo"), "Une bicyclette, c'est un vélo : les deux mots veulent dire la même chose.", seen("voiture", "train")),
+    sameThing("Où est l'automobile ?", seen("voiture"), "Une automobile, c'est une voiture : les deux mots veulent dire la même chose.", seen("velo", "avion")),
+    sameThing("Où est le navire ?", seen("bateau"), "Un navire, c'est un grand bateau.", seen("camion", "avion")),
+    sameThing("Où est l'autocar ?", seen("bus"), "Un autocar, c'est comme un bus : il transporte beaucoup de monde.", seen("moto", "bateau")),
+    sameThing("Où est le cartable ?", seen("sac"), "Un cartable, c'est un sac pour l'école.", seen("chapeau", "gomme")),
+    sameThing("Qui est content ?", Face.Mood(Emotion.JOY), "Content ou joyeux, c'est la même chose.", listOf(Face.Mood(Emotion.SADNESS), Face.Mood(Emotion.ANGER))),
+    sameThing("Qui est furieux ?", Face.Mood(Emotion.ANGER), "Furieux, cela veut dire très en colère.", listOf(Face.Mood(Emotion.JOY), Face.Mood(Emotion.SADNESS))),
+    sameThing("Qui est malheureux ?", Face.Mood(Emotion.SADNESS), "Malheureux ou très triste, c'est la même chose.", listOf(Face.Mood(Emotion.JOY), Face.Mood(Emotion.ANGER))),
+    sameThing("Où est la demeure de Tom ?", seen("maison"), "Une demeure, c'est une maison où l'on habite.", seen("camion", "sapin"), GS),
+    sameThing("Où est le chandail ?", seen("pull"), "Un chandail, c'est un pull bien chaud.", seen("jupe", "chapeau"), GS),
+    sameThing("Où est le sofa ?", seen("canape"), "Un sofa, c'est un canapé.", seen("lit", "table"), GS),
+    sameThing("Qui est effrayé ?", Face.Mood(Emotion.FEAR), "Effrayé, cela veut dire qu'il a très peur.", listOf(Face.Mood(Emotion.JOY), Face.Mood(Emotion.ANGER)), GS),
+)
+
+private fun meaning(question: String, right: Face, answer: String, wrong: Face, from: SchoolLevel = MS, names: List<String> = emptyList()) =
+    Quiz(Skill.MEANINGS, question, right, answer, listOf(wrong), from = from, names = names)
+
+/** Un même mot pour deux choses ; puis, en grande section, les expressions qu'il ne faut pas prendre au pied de la lettre. */
+private val MEANINGS = listOf(
+    meaning("Je mange une glace à la fraise. Où est cette glace ?", drawn(Sketch.ICE_CREAM), "C'est une glace qui se mange. L'autre glace est un miroir.", drawn(Sketch.MIRROR)),
+    meaning("Je me regarde dans la glace. Où est cette glace ?", drawn(Sketch.MIRROR), "Cette glace-là, c'est un miroir. L'autre se mange.", drawn(Sketch.ICE_CREAM)),
+    meaning("Je dessine sur une feuille. Où est cette feuille ?", drawn(Sketch.PAPER_SHEET), "C'est une feuille de papier. L'autre pousse sur un arbre.", seen("feuille")),
+    meaning("Une feuille tombe de l'arbre. Où est cette feuille ?", seen("feuille"), "C'est la feuille d'un arbre. L'autre est en papier.", drawn(Sketch.PAPER_SHEET)),
+    meaning("La souris grignote du fromage. Où est cette souris ?", drawn(Sketch.MOUSE), "Cette souris est un animal. L'autre sert à l'ordinateur.", drawn(Sketch.COMPUTER_MOUSE)),
+    meaning("Papa clique avec la souris. Où est cette souris ?", drawn(Sketch.COMPUTER_MOUSE), "C'est la souris de l'ordinateur. L'autre est un animal.", drawn(Sketch.MOUSE)),
+    meaning("Il manque une pièce au puzzle. Où est cette pièce ?", drawn(Sketch.PUZZLE_PIECE), "C'est une pièce de puzzle. L'autre sert à payer.", drawn(Sketch.COIN)),
+    meaning("Je paye le pain avec une pièce. Où est cette pièce ?", drawn(Sketch.COIN), "C'est une pièce de monnaie. L'autre va dans un puzzle.", drawn(Sketch.PUZZLE_PIECE)),
+
+    meaning("Tom a une faim de loup. Qu'est-ce qu'il veut ?", drawn(Sketch.MEAL), "Avoir une faim de loup, c'est avoir très faim.", drawn(Sketch.WOLF), GS, listOf("Il veut beaucoup manger.", "Il veut un loup.")),
+    meaning("Lina dévore un livre. Qu'est-ce qu'elle fait ?", seen("livre"), "Dévorer un livre, c'est le lire très vite, parce qu'il est passionnant.", drawn(Sketch.MEAL), GS, listOf("Elle lit.", "Elle mange.")),
+    meaning("Il pleut des cordes. Quel temps fait-il ?", drawn(Sketch.RAIN), "Il pleut des cordes, cela veut dire qu'il pleut très fort.", drawn(Sketch.ROPE), GS, listOf("Il pleut très fort.", "Des cordes tombent du ciel.")),
+    meaning("Mamie a la main verte. Qu'est-ce qu'elle fait bien ?", drawn(Sketch.PLANT_POT), "Avoir la main verte, c'est savoir bien s'occuper des plantes.", seen("vert"), GS, listOf("Elle fait pousser les plantes.", "Elle peint sa main en vert.")),
+    meaning("Sami est rouge de colère. Montre son visage. Lequel est-ce ?", Face.Mood(Emotion.ANGER), "Rouge de colère, cela veut dire très en colère.", Face.Mood(Emotion.JOY), GS),
+    meaning("Nour a le cœur gros. Montre son visage. Lequel est-ce ?", Face.Mood(Emotion.SADNESS), "Avoir le cœur gros, c'est être triste.", Face.Mood(Emotion.JOY), GS),
+)
+
+private fun derived(question: String, right: String, answer: String, wrong: List<Face>, from: SchoolLevel = MS) = Quiz(Skill.WORD_FAMILY, question, seen(right), answer, wrong, from = from)
+
+/** Dans un mot nouveau, on entend souvent un mot que l'on connaît. */
+private val WORD_FAMILIES = listOf(
+    derived("Qu'est-ce qu'on trouve dans une animalerie ?", "lapin", "Dans animalerie, on entend animal : on y trouve des lapins, des chats et des poissons.", seen("livre", "pain")),
+    derived("Qu'est-ce que conduit un camionneur ?", "camion", "Dans camionneur, on entend camion : il conduit un camion.", seen("velo", "avion")),
+    derived("Qu'est-ce qu'on achète dans une fromagerie ?", "fromage", "Dans fromagerie, on entend fromage.", seen("banane", "livre")),
+    derived("Qu'est-ce qu'une maisonnette ?", "maison", "Une maisonnette, c'est une petite maison.", seen("chaussette", "camion")),
+    derived("Qu'est-ce qu'un ourson ?", "ours", "Un ourson, c'est un petit ours.", seen("chat", "lapin")),
+    derived("Qu'est-ce qui pousse sur un pommier ?", "pomme", "Dans pommier, on entend pomme : c'est l'arbre des pommes.", seen("fraise", "banane"), GS),
+    derived("Qu'est-ce qui pousse sur un bananier ?", "banane", "Dans bananier, on entend banane.", seen("pomme", "citron"), GS),
+    derived("Qu'est-ce qui pousse sur un citronnier ?", "citron", "Dans citronnier, on entend citron.", seen("poire", "fraise"), GS),
+    derived("Qu'est-ce que soigne un dentiste ?", "dent", "Dans dentiste, on entend dent : il soigne les dents.", seen("oreille", "main"), GS),
+    derived("Le jardin est enneigé. Qu'est-ce qui est tombé ?", "neige", "Dans enneigé, on entend neige : la neige est tombée partout.", seen("feuille", "pomme"), GS),
+    derived("La journée est ensoleillée. Qu'est-ce qu'on voit dans le ciel ?", "soleil", "Dans ensoleillée, on entend soleil.", seen("lune", "etoile"), GS),
+    derived("Zoé part en chevauchée. Sur quoi est-ce qu'elle monte ?", "cheval", "Dans chevauchée, on entend presque cheval : c'est une promenade à cheval.", seen("vache", "velo"), GS),
+)
+
+private fun whoIsIt(question: String, right: Sketch, answer: String, vararg wrong: Sketch) = Quiz(Skill.CHARACTERS, question, drawn(right), answer, wrong.map { drawn(it) })
+
+private val CHARACTERS = listOf(
+    whoIsIt("Il a de grandes dents et il souffle sur la maison des trois petits cochons. Qui est-ce ?", Sketch.WOLF, "C'est le loup, le grand méchant des contes.", Sketch.PRINCESS, Sketch.FAIRY),
+    whoIsIt("Elle a une baguette magique et elle aide les enfants. Qui est-ce ?", Sketch.FAIRY, "C'est la fée : sa magie est gentille.", Sketch.WITCH, Sketch.WOLF),
+    whoIsIt("Elle vole sur un balai et elle prépare des potions. Qui est-ce ?", Sketch.WITCH, "C'est la sorcière, avec son chapeau pointu.", Sketch.FAIRY, Sketch.PRINCESS),
+    whoIsIt("Elle habite dans un château et elle porte une couronne. Qui est-ce ?", Sketch.PRINCESS, "C'est la princesse.", Sketch.WITCH, Sketch.FOX),
+    whoIsIt("C'est un géant qui a toujours très faim. Qui est-ce ?", Sketch.OGRE, "C'est l'ogre, le géant qui dévore tout.", Sketch.FAIRY, Sketch.FOX),
+    whoIsIt("Il est roux et très rusé : il joue des tours aux autres animaux. Qui est-ce ?", Sketch.FOX, "C'est le renard, le plus rusé de tous.", Sketch.WOLF, Sketch.OGRE),
+    whoIsIt("Il crache du feu et il garde un trésor. Qui est-ce ?", Sketch.DRAGON, "C'est le dragon.", Sketch.FOX, Sketch.PRINCESS),
+)
+
+private fun opposite(told: String, stage: Face, right: Face, answer: String, vararg wrong: Face) = Quiz(Skill.OPPOSITES, "$told Où est le contraire ?", right, answer, wrong.toList(), stage)
+
+private val OPPOSITES = listOf(
+    opposite("Le verre est plein.", drawn(Sketch.GLASS_FULL), drawn(Sketch.GLASS_EMPTY), "Le contraire de plein, c'est vide.", drawn(Sketch.DOOR_OPEN), drawn(Sketch.LAMP_ON)),
+    opposite("La porte est ouverte.", drawn(Sketch.DOOR_OPEN), drawn(Sketch.DOOR_SHUT), "Le contraire d'ouvert, c'est fermé.", drawn(Sketch.GLASS_FULL), drawn(Sketch.LAMP_ON)),
+    opposite("La lampe est allumée.", drawn(Sketch.LAMP_ON), drawn(Sketch.LAMP_OFF), "Le contraire d'allumé, c'est éteint.", drawn(Sketch.DOOR_SHUT), drawn(Sketch.GLASS_FULL)),
+    opposite("Le maillot est propre.", drawn(Sketch.SHIRT_CLEAN), drawn(Sketch.SHIRT_DIRTY), "Le contraire de propre, c'est sale.", drawn(Sketch.GLASS_EMPTY), drawn(Sketch.DOOR_SHUT)),
+    opposite("Il fait jour.", Face.Scene(Moment.DAY), Face.Scene(Moment.NIGHT), "Le contraire du jour, c'est la nuit.", Face.Scene(Moment.SPRING), Face.Scene(Moment.AUTUMN)),
+    opposite("Il est joyeux.", Face.Mood(Emotion.JOY), Face.Mood(Emotion.SADNESS), "Le contraire de joyeux, c'est triste.", Face.Mood(Emotion.SURPRISE), Face.Mood(Emotion.DISGUST)),
+    opposite("La balle est en haut.", Face.BallAt(Place.HIGH), Face.BallAt(Place.LOW), "Le contraire de haut, c'est bas.", Face.BallAt(Place.ON), Face.BallAt(Place.NEAR)),
+    opposite("La balle est loin.", Face.BallAt(Place.FAR), Face.BallAt(Place.NEAR), "Le contraire de loin, c'est près.", Face.BallAt(Place.HIGH), Face.BallAt(Place.ON)),
+    opposite("L'escargot est lent.", drawn(Sketch.SNAIL), seen("fusee"), "La fusée est rapide : c'est le contraire de lent.", drawn(Sketch.CATERPILLAR), drawn(Sketch.NEST)),
+)
+
+private fun writing(question: String, right: Sketch, answer: String, vararg wrong: Sketch, from: SchoolLevel = SchoolLevel.PETITE) = Quiz(Skill.WRITINGS, question, drawn(right), answer, wrong.map { drawn(it) }, from = from)
+
+private val WRITINGS = listOf(
+    writing("On veut faire un gâteau. Qu'est-ce qu'on regarde ?", Sketch.RECIPE, "On suit la recette : elle dit comment faire le gâteau.", Sketch.LETTER, Sketch.SONG_SHEET),
+    writing("On veut chanter ensemble. Qu'est-ce qu'on prend ?", Sketch.SONG_SHEET, "On prend la chanson, avec ses notes de musique.", Sketch.RECIPE, Sketch.LETTER),
+    writing("On veut écouter une histoire avant de dormir. Qu'est-ce qu'on prend ?", Sketch.STORY_BOOK, "On prend un livre d'histoires.", Sketch.RECIPE, Sketch.LETTER),
+    writing("Mamie habite loin. Qu'est-ce qu'on lui envoie ?", Sketch.LETTER, "On lui envoie une lettre, dans une enveloppe avec un timbre.", Sketch.RECIPE, Sketch.SONG_SHEET),
+    writing("Au restaurant, qu'est-ce qu'on lit pour choisir son repas ?", Sketch.MENU, "On lit le menu : il dit tout ce qu'on peut manger.", Sketch.LETTER, Sketch.CALENDAR, from = MS),
+    writing("On va au magasin. Qu'est-ce qu'on écrit pour ne rien oublier ?", Sketch.SHOPPING_LIST, "On écrit une liste de courses.", Sketch.SONG_SHEET, Sketch.CALENDAR, from = MS),
+    writing("Quel jour sommes-nous ? Où est-ce qu'on regarde ?", Sketch.CALENDAR, "On regarde le calendrier.", Sketch.MENU, Sketch.RECIPE, from = MS),
+    writing("On veut inviter tout le quartier à la fête de l'école. Qu'est-ce qu'on colle sur le mur ?", Sketch.POSTER, "On colle une affiche : tout le monde peut la lire.", Sketch.SHOPPING_LIST, Sketch.RECIPE, from = GS),
+    writing("On veut savoir ce qui s'est passé hier dans le monde. Qu'est-ce qu'on lit ?", Sketch.NEWSPAPER, "On lit le journal : il donne des nouvelles.", Sketch.RECIPE, Sketch.SHOPPING_LIST, from = GS),
+    writing("On veut savoir ce que mangent les lapins. Quel livre est-ce qu'on ouvre ?", Sketch.ENCYCLOPEDIA, "On ouvre un livre qui explique : c'est un documentaire.", Sketch.STORY_BOOK, Sketch.RECIPE, from = GS),
+    Quiz(Skill.WRITINGS, "Où est la majuscule ?", Face.Letter("a", Writing.CAPITAL), "C'est la majuscule : on la met au début d'une phrase et d'un prénom.", listOf(Face.Letter("a", Writing.SCRIPT)), from = GS),
+)
+
+internal val LANGUAGE_QUIZZES: List<Quiz> = SENTENCES + SYNONYMS + MEANINGS + WORD_FAMILIES + CHARACTERS + OPPOSITES + WRITINGS

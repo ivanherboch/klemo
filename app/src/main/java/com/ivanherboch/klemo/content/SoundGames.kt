@@ -10,14 +10,42 @@ internal class SoundGames(private val setup: GameSetup) {
     private val heardIn = HEARD_IN.keys.toList()
 
     /** Le jour de la leçon, on ne cherche que parmi les trois instruments qu'on vient d'entendre. */
-    private val noises = if (setup.skills.isKnown(Skill.HEAR_NOISE)) Noise.entries else Noise.INSTRUMENTS
+    private val noises = if (setup.skills.isKnown(Skill.HEAR_NOISE)) Noise.FAMILIAR else Noise.INSTRUMENTS
     private val heard = setup.deck(noises)
+    private val contrasts = setup.deck(Noise.CONTRASTS)
+    private val places = setup.deck(SOUND_PLACES)
 
     /** « Reconnaître les sons du quotidien » : un bruit, et des images dont aucune ne sonne presque pareil. */
     fun noise(id: String): Exercise {
         val right = heard.next()
         val wrong = noises.filterNot(right::soundsLike).shuffled(rng)
         return setup.pick(id, Skill.HEAR_NOISE, "Qu'est-ce qui fait ce bruit ?", "${right.told}.", right, wrong, stage = Face.NoiseBox, name = Noise::spoken) { it.face }.copy(noise = right)
+    }
+
+    /** Une seule qualité du son change : sa force, sa hauteur, sa vitesse ou sa durée. */
+    fun nuance(id: String): Exercise {
+        val pair = contrasts.next().toList()
+        val (right, wrong) = pair.shuffled(rng)
+        return setup.pick(id, Skill.NUANCE, "Écoute bien ce son. Est-il ${pair[0].spoken}, ou ${pair[1].spoken} ?", "${right.told}.", right, listOf(wrong), stage = Face.NoiseBox, name = Noise::spoken) { it.face }.copy(noise = right)
+    }
+
+    /** « Coder » un son : dans quel morceau du mot l'entend-on ? */
+    fun locateSound(id: String): Exercise {
+        val (word, sound, at) = places.next()
+        val syllables = OralWords.syllables(word)
+        val rank = if (at == syllables.lastIndex) "dernier" else rankWord(at + 1)
+        return setup.pick(
+            id, Skill.LOCATE_SOUND, "Dans ${spoken(word)}, dans quel morceau est-ce que tu entends « $sound » ? ${syllables.joinToString(", ").capitalized()}.", "${syllables.joinToString(", ").capitalized()} : on entend « $sound » dans le $rank morceau.",
+            at, (syllables.indices - at).shuffled(rng), stage = Face.Photo(word),
+        ) { Face.SoundPlace(syllables.size, it) }
+    }
+
+    /** « Comparer des mots selon le nombre de syllabes ». */
+    fun longestWord(id: String): Exercise {
+        val (few, many) = if (setup.skills.isEasy(Skill.COUNT_SYLLABLES)) listOf(1, OralWords.maxCount) else (1..OralWords.maxCount).shuffled(rng).take(2).sorted()
+        val right = OralWords.byCount.getValue(many).random(rng)
+        val wrong = OralWords.byCount.getValue(few).shuffled(rng)
+        return setup.photos(id, Skill.COUNT_SYLLABLES, "Quel mot a le plus de syllabes ?", "${spoken(right).capitalized()} : ${syllableAmount(right)}.", right, wrong, named = true)
     }
 
     fun firstSyllable(id: String): Exercise {
@@ -49,7 +77,7 @@ internal class SoundGames(private val setup: GameSetup) {
         return setup.photos(id, Skill.CHANGE_SYLLABLES, change.question, change.answer, change.right, wrong, stage = Face.Photo(change.from))
     }
 
-    /** Une voyelle que l'on entend au milieu ou à la fin d'un mot, parmi les lettres [worked] de l'enfant. */
+    /** Une voyelle, puis une consonne, que l'on entend au milieu ou à la fin d'un mot, parmi les lettres [worked] de l'enfant. */
     fun hearSound(id: String, worked: List<String>): Exercise {
         val graphemeId = heardIn.filter { it in worked }.ifEmpty { heardIn }.random(rng)
         val sound = Progression.graphemeById.getValue(graphemeId).soundId
@@ -88,7 +116,7 @@ internal val RHYMES: Map<String, List<String>> = mapOf(
 
 private val NASAL = setOf("in", "on", "an")
 
-/** Voyelle et mots où on l'entend bien, ailleurs qu'au début. */
+/** Voyelles et consonnes, et des mots où on les entend bien ailleurs qu'au début. */
 internal val HEARD_IN: Map<String, List<String>> = mapOf(
     "a" to listOf("chat", "papa", "lama", "sac"),
     "i" to listOf("lit", "taxi", "kiwi", "papi"),
@@ -96,6 +124,21 @@ internal val HEARD_IN: Map<String, List<String>> = mapOf(
     "u" to listOf("jus", "mur", "bus", "fusee"),
     "é" to listOf("bebe", "canape", "nez", "fusee"),
     "ou" to listOf("mouton", "chou", "cou", "roue"),
+    "l" to listOf("velo", "salami", "poule", "olive"),
+    "m" to listOf("gomme", "pomme", "camion"),
+    "n" to listOf("banane", "canape", "lune"),
+    "s" to listOf("poisson", "bus"),
+    "r" to listOf("mur", "four", "poire"),
+    "ch" to listOf("vache", "rocher"),
+    "v" to listOf("olive", "avion", "cheval"),
+    "f" to listOf("girafe", "telephone"),
+)
+
+/** Un mot, une voyelle qui ne s'y entend qu'une fois, écrite comme la voix la dit, et le morceau où elle se trouve. */
+internal val SOUND_PLACES: List<Triple<String, String, Int>> = listOf(
+    Triple("mouton", "ou", 0), Triple("mouton", "on", 1), Triple("lapin", "a", 0), Triple("lapin", "in", 1), Triple("sapin", "in", 1), Triple("velo", "é", 0), Triple("velo", "o", 1),
+    Triple("chapeau", "a", 0), Triple("bateau", "o", 1), Triple("gateau", "a", 0), Triple("camion", "on", 1), Triple("avion", "a", 0), Triple("poisson", "on", 1), Triple("maison", "on", 1),
+    Triple("papillon", "on", 2), Triple("papillon", "i", 1), Triple("pantalon", "a", 1), Triple("pantalon", "on", 2), Triple("salami", "i", 2), Triple("canape", "é", 2), Triple("pyjama", "i", 0),
 )
 
 /** Une syllabe enlevée, ajoutée ou changée, qui donne un autre mot connu. [alsoClose] : mots qui troubleraient la réponse. */

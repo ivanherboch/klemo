@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère les 8 bruits à reconnaître en petite section (sons originaux, synthétisés, sans échantillon tiers).
+"""Génère les bruits à reconnaître en petite section, puis les sons à comparer (fort ou doux, aigu ou grave…) : tous originaux, synthétisés, sans échantillon tiers.
 
     python3 scripts/gen_noises.py
 
@@ -45,7 +45,8 @@ class Track:
             body += low * (soft - body)
             self.buf[first + i] += gain * shape(i / RATE) * (soft - body if low else soft)
 
-    def save(self, name):
+    def save(self, name, level=1.0):
+        """[level] : la force du son, de 0 à 1 ; tous les autres jouent aussi fort."""
         fade = int(0.03 * RATE)
         for i in range(fade):
             self.buf[-1 - i] *= i / fade
@@ -54,7 +55,7 @@ class Track:
             f.setnchannels(1)
             f.setsampwidth(2)
             f.setframerate(RATE)
-            f.writeframes(b"".join(struct.pack("<h", int(v / top * PEAK * 32_000)) for v in self.buf))
+            f.writeframes(b"".join(struct.pack("<h", int(v / top * PEAK * level * 32_000)) for v in self.buf))
         print(f"{name}.wav : {len(self.buf) / RATE:.2f} s")
 
 
@@ -162,5 +163,40 @@ def car():
     track.save("noise_car")
 
 
-for make in (drum, bell, maracas, xylophone, telephone, clock, train, car):
+def knocks(name, starts, level=1.0):
+    """Un bloc de bois que l'on frappe."""
+    track = Track(1.9)
+    for start in starts:
+        track.ring(start, [(620, 1.0, 0.05), (1240, 0.5, 0.03), (2050, 0.35, 0.015)], 1.0, attack=0.001)
+        track.hiss(start, 0.02, 0.4, lambda t: math.exp(-t / 0.004), high=0.5)
+    track.save(name, level)
+
+
+def notes(name, freq, starts, length):
+    """Une note de flûte : ses harmoniques la gardent audible sur un petit haut-parleur, même grave."""
+    track = Track(1.9)
+
+    def flute(t):
+        level = min(1.0, t / 0.03) * min(1.0, max(0.0, length - t) / 0.06)
+        return level * sum(amp * math.sin(TAU * freq * n * t) for n, amp in ((1, 1.0), (2, 0.5), (3, 0.3), (4, 0.12)))
+
+    for start in starts:
+        track.add(start, length, flute)
+    track.save(name)
+
+
+def nuances():
+    """Par paires : seule une qualité du son change de l'un à l'autre."""
+    rhythm = (0.0, 0.4, 0.8, 1.2)
+    knocks("noise_loud", rhythm)
+    knocks("noise_soft", rhythm, level=0.14)
+    notes("noise_high", 1318.5, (0.0, 0.65, 1.3), 0.45)
+    notes("noise_low", 164.8, (0.0, 0.65, 1.3), 0.45)
+    knocks("noise_quick", [i * 0.13 for i in range(14)])
+    knocks("noise_slow", (0.0, 0.85, 1.7))
+    notes("noise_brief", 523.25, (0.0,), 0.14)
+    notes("noise_held", 523.25, (0.0,), 1.8)
+
+
+for make in (drum, bell, maracas, xylophone, telephone, clock, train, car, nuances):
     make()

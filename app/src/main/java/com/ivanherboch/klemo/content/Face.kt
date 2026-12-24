@@ -1,8 +1,14 @@
 package com.ivanherboch.klemo.content
 
-/** Ce que montre une carte à toucher, ou la grande image d'une question. On n'y écrit que des chiffres, des lettres et le prénom de l'enfant. */
+/** Ce que montre une carte à toucher, ou la grande image d'une question. Avant le CP, on n'y écrit que des chiffres, des lettres, le prénom de l'enfant et ce qu'on lit au calendrier. */
 sealed interface Face {
     data class Photo(val wordId: String) : Face
+
+    /** Ce qui n'a pas de photo. */
+    data class Drawing(val sketch: Sketch) : Face
+
+    /** Plusieurs photos sur la même carte : ceux qui font quelque chose ensemble. */
+    data class Crowd(val wordIds: List<String>) : Face
 
     /**
      * Une collection : [count] fois [thing], ou autant de jetons si [thing] est nul.
@@ -39,15 +45,21 @@ sealed interface Face {
     /** Une étiquette : le prénom de l'enfant ou, au CP, un mot. */
     data class Label(val text: String) : Face
 
-    /** Les lettres d'un prénom, où la lettre [missing] est à trouver. */
+    /** Au CP : un mot, une phrase, un nombre en lettres ou un signe, écrits comme dans un livre. */
+    data class Written(val text: String) : Face
+
+    /** Les lettres d'un prénom ou de l'alphabet, ou les signes d'un calcul, où celui de la place [missing] est à trouver. */
     data class LetterStrip(val letters: List<String>, val missing: Int) : Face
+
+    /** Un mot découpé en [count] morceaux, dont seul le morceau [at] est colorié, comme on code un son en classe. */
+    data class SoundPlace(val count: Int, val at: Int) : Face
 
     // ---- Nombres et grandeurs ----
 
     /** [visible] objets devant une boîte fermée qui cache les autres. */
     data class HiddenBox(val thing: Countable, val visible: Int) : Face
 
-    /** Ce que chacun a reçu dans son assiette. */
+    /** Ce que chacun a reçu dans son assiette ; ou des paquets, tous pareils. */
     data class Shares(val thing: Countable, val plates: List<Int>) : Face
 
     /** Des animaux en file ; le premier est près du drapeau. */
@@ -65,8 +77,29 @@ sealed interface Face {
     /** Des crayons côte à côte, rangés ou non ; voir [Pencil]. */
     data class PencilRow(val pencils: List<Pencil>) : Face
 
-    /** Une balance à deux plateaux, qui penche du côté de [heavy]. */
-    data class Balance(val heavy: String, val light: String, val heavyOnLeft: Boolean) : Face
+    /** Une balance à deux plateaux, qui penche du côté de [heavy] ; droite si les deux pèsent autant ([isEven]). */
+    data class Balance(val heavy: String, val light: String, val heavyOnLeft: Boolean, val isEven: Boolean = false) : Face
+
+    /** Des jetons en ligne après un drapeau, dont un seul, celui du rang [at], est rouge. */
+    data class Ranked(val count: Int, val at: Int) : Face
+
+    /** Des dés côte à côte. */
+    data class Dice(val values: List<Int>) : Face
+
+    /** Des barres de dix cubes et des cubes seuls. */
+    data class Tens(val tens: Int, val units: Int) : Face
+
+    /** Des pièces d'un et deux euros, et des billets. */
+    data class Euros(val values: List<Int>) : Face
+
+    /** Un crayon posé sur une règle graduée, et qui s'arrête à [centimetres]. */
+    data class Ruler(val centimetres: Int) : Face
+
+    /** Ce que des enfants ont choisi : un tableau de nombres, ou un graphique en barres si [bars]. */
+    data class Chart(val things: List<Countable>, val counts: List<Int>, val bars: Boolean) : Face
+
+    /** Trois points, sur une même ligne droite ou non. */
+    data class Dots(val areAligned: Boolean, val turn: Int) : Face
 
     // ---- Espace, temps et monde ----
 
@@ -81,6 +114,27 @@ sealed interface Face {
     /** Une plante entière, dont seule la partie [part] est en couleurs. */
     data class Plant(val part: PlantPart) : Face
     data class Mood(val emotion: Emotion) : Face
+
+    /** Une horloge à l'heure juste. */
+    data class Clock(val hour: Int) : Face
+
+    /** Une page de calendrier : un jour ou un mois. [tint] : la couleur de son bandeau, toujours la même pour le même jour. */
+    data class DatePage(val text: String, val tint: Int) : Face
+
+    /** Le plan d'une chambre, vue d'en haut, avec un pion près de l'un de ses meubles. */
+    data class RoomPlan(val near: Furniture) : Face
+
+    /** La carte du monde, dont un seul continent est en couleurs. */
+    data class World(val continent: Continent) : Face
+
+    data class Flag(val country: Country) : Face
+    data class Thermometer(val heat: Heat) : Face
+
+    /** Un pantin dont une seule articulation est entourée. */
+    data class JointAt(val joint: Joint) : Face
+
+    /** Une image dans un cadre, comme au musée. */
+    data class Framed(val image: Face) : Face
 
     // ---- Jeux de mains, bruits et albums ----
 
@@ -121,15 +175,32 @@ enum class Countable(val wordId: String, val one: String, val many: String) {
 
 private val NUMBER_WORDS = listOf(
     "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
-    "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf", "vingt",
-    "vingt et un", "vingt-deux", "vingt-trois", "vingt-quatre", "vingt-cinq", "vingt-six", "vingt-sept", "vingt-huit", "vingt-neuf", "trente",
+    "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf",
 )
+private val TEN_WORDS = listOf("vingt", "trente", "quarante", "cinquante", "soixante")
 
-fun numberWord(value: Int): String = NUMBER_WORDS[value - 1]
+/** De un à cent, comme on le dit en France : « vingt et un », « soixante et onze », « quatre-vingt-dix-neuf ». */
+fun numberWord(value: Int): String = when {
+    value < 20 -> NUMBER_WORDS[value - 1]
+    value == 100 -> "cent"
+    value == 80 -> "quatre-vingts"
+    value > 80 -> "quatre-vingt-${numberWord(value - 80)}"
+    else -> {
+        val tens = minOf(value / 10, 6)
+        val rest = value - tens * 10
+        val word = TEN_WORDS[tens - 2]
+        if (rest == 0) word else if (rest == 1 || rest == 11) "$word et ${numberWord(rest)}" else "$word-${numberWord(rest)}"
+    }
+}
 
-private val RANK_WORDS = listOf("premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième")
-
-fun rankWord(rank: Int): String = RANK_WORDS[rank - 1]
+/** « premier », « neuvième », « vingtième ». */
+fun rankWord(rank: Int): String = when (rank) {
+    1 -> "premier"
+    5 -> "cinquième"
+    9 -> "neuvième"
+    19 -> "dix-neuvième"
+    else -> "${numberWord(rank).removeSuffix("e")}ième"
+}
 
 /** Couleurs franches, faciles à nommer. [feminine] : « une perle bleue ». */
 enum class Hue(val spoken: String, val feminine: String) { RED("rouge", "rouge"), BLUE("bleu", "bleue"), YELLOW("jaune", "jaune"), GREEN("vert", "verte") }
@@ -142,7 +213,7 @@ enum class Form(val spoken: String, val explained: String, val sign: String) {
     RECTANGLE("rectangle", "C'est un rectangle : il a deux grands côtés et deux petits.", "▭"),
 }
 
-/** Où est la balle : autour de la table, dans et autour de la boîte, ou d'un côté de la boîte. */
+/** Où est la balle : autour de la table, dans et autour de la boîte, d'un côté de la boîte, en haut ou en bas de l'arbre, près ou loin de la maison, ou entre deux arbres. */
 enum class Place(val spoken: String, val family: PlaceFamily) {
     ON("sur la table", PlaceFamily.TABLE),
     UNDER("sous la table", PlaceFamily.TABLE),
@@ -152,14 +223,23 @@ enum class Place(val spoken: String, val family: PlaceFamily) {
     BEHIND("derrière la boîte", PlaceFamily.BOX),
     LEFT("à gauche de la boîte", PlaceFamily.SIDES),
     RIGHT("à droite de la boîte", PlaceFamily.SIDES),
+    HIGH("en haut de l'arbre", PlaceFamily.HEIGHT),
+    LOW("en bas de l'arbre", PlaceFamily.HEIGHT),
+    NEAR("tout près de la maison", PlaceFamily.DISTANCE),
+    FAR("loin de la maison", PlaceFamily.DISTANCE),
+    BETWEEN("entre les deux arbres", PlaceFamily.ROW),
+    OUTSIDE("à côté des deux arbres", PlaceFamily.ROW),
 }
 
-enum class PlaceFamily { TABLE, BOX, SIDES }
+enum class PlaceFamily { TABLE, BOX, SIDES, HEIGHT, DISTANCE, ROW }
 
 /** [label] : son nom dans le bilan des parents. */
 enum class Moment(val label: String, val asked: String, val explained: String) {
     DAY("jour", "Où est-ce qu'il fait jour ?", "Il fait jour : le soleil brille."),
     NIGHT("nuit", "Où est-ce qu'il fait nuit ?", "Il fait nuit : on voit la lune et les étoiles."),
+    MORNING("matin", "Où est le matin ?", "C'est le matin : le soleil se lève, et le coq chante."),
+    NOON("midi", "Où est-ce qu'il est midi ?", "Il est midi : le soleil est tout en haut, et on va manger."),
+    EVENING("soir", "Où est le soir ?", "C'est le soir : le ciel est orange, et les lampes s'allument."),
     SPRING("printemps", "Où est le printemps ?", "C'est le printemps : l'arbre est en fleurs."),
     SUMMER("été", "Où est l'été ?", "C'est l'été : il fait chaud, l'arbre est tout vert."),
     AUTUMN("automne", "Où est l'automne ?", "C'est l'automne : les feuilles tombent."),
@@ -178,13 +258,65 @@ enum class Model(val spoken: String, val parts: List<String>) {
     val pieces: Int get() = parts.size
 }
 
-/** Petites histoires en trois images : [steps] les nomme dans l'ordre. [daily] : ce que vit l'enfant, dès la petite section. */
-enum class Tale(val opening: String, val steps: List<String>, val told: String, val daily: Boolean = false) {
+/**
+ * Petites histoires en trois images : [steps] les nomme dans l'ordre. [daily] : ce que vit l'enfant, dès la petite section.
+ * [skill] : ce qu'elles apprennent ; [pictures] : leurs images, si ce ne sont pas des dessins faits pour elles.
+ */
+enum class Tale(
+    val opening: String,
+    val steps: List<String>,
+    val told: String,
+    val daily: Boolean = false,
+    val skill: Skill = Skill.SEQUENCE,
+    val pictures: List<Face> = emptyList(),
+) {
     BATH("C'est l'heure du bain.", listOf("la baignoire vide", "l'eau qui coule", "le bain plein de mousse"), "D'abord la baignoire est vide, ensuite l'eau coule, et enfin le bain est prêt.", daily = true),
     FLOWER("Une fleur pousse.", listOf("la graine", "la tige", "la fleur"), "D'abord la graine, ensuite la tige, et enfin la fleur."),
     APPLE("On mange une pomme.", listOf("la pomme entière", "la pomme croquée", "le trognon"), "D'abord la pomme entière, ensuite la pomme croquée, et enfin le trognon.", daily = true),
     CANDLE("Une bougie brûle.", listOf("la grande bougie", "la bougie moyenne", "la petite bougie"), "D'abord la grande bougie. Elle fond, et à la fin elle est toute petite."),
     SNOWMAN("On fait un bonhomme de neige.", listOf("une boule", "deux boules", "le bonhomme fini"), "D'abord une boule, ensuite deux boules, et enfin le bonhomme fini.", daily = true),
+
+    DAY(
+        "Voici une journée.", listOf("le matin", "le midi", "le soir"), "D'abord le matin, ensuite le midi, et enfin le soir.", skill = Skill.DAY_MOMENTS,
+        pictures = listOf(Face.Scene(Moment.MORNING), Face.Scene(Moment.NOON), Face.Scene(Moment.EVENING)),
+    ),
+    BUTTERFLY(
+        "Le papillon n'a pas toujours eu des ailes.", listOf("la chenille", "la chrysalide", "le papillon"), "D'abord la chenille, ensuite la chrysalide, et enfin le papillon.", skill = Skill.LIFE_CYCLE,
+        pictures = listOf(Face.Drawing(Sketch.CATERPILLAR), Face.Drawing(Sketch.CHRYSALIS), Face.Photo("papillon")),
+    ),
+    HEN(
+        "Une poule est née.", listOf("l'œuf", "le poussin", "la poule"), "D'abord l'œuf, ensuite le poussin, et enfin la poule.", skill = Skill.LIFE_CYCLE,
+        pictures = listOf(Face.Drawing(Sketch.EGG), Face.Drawing(Sketch.CHICK), Face.Photo("poule")),
+    ),
+    GROWING_UP(
+        "On grandit.", listOf("le bébé", "l'enfant", "l'adulte"), "D'abord on est un bébé, ensuite un enfant, et enfin un adulte.", skill = Skill.LIFE_CYCLE,
+        pictures = listOf(Face.Photo("bebe"), Face.Photo("garcon"), Face.Photo("papa")),
+    ),
+    GROWING_OLD(
+        "Les années passent.", listOf("la petite fille", "la maman", "la mamie"), "D'abord la petite fille, ensuite la maman, et enfin la mamie.", skill = Skill.LIFE_CYCLE,
+        pictures = listOf(Face.Photo("fille"), Face.Photo("maman"), Face.Photo("mamie")),
+    ),
+    BREAD(
+        "On fabrique du pain.", listOf("le blé", "la farine", "le pain"), "Le blé donne la farine, et avec la farine on fait le pain.", skill = Skill.MAKING,
+        pictures = listOf(Face.Drawing(Sketch.WHEAT), Face.Photo("farine"), Face.Photo("pain")),
+    ),
+    BOOK(
+        "On fabrique un livre.", listOf("le bois", "le papier", "le livre"), "Le bois donne le papier, et avec le papier on fait le livre.", skill = Skill.MAKING,
+        pictures = listOf(Face.Drawing(Sketch.LOG), Face.Drawing(Sketch.PAPER_SHEET), Face.Photo("livre")),
+    ),
+    SWEATER(
+        "On fabrique un pull.", listOf("le mouton", "la laine", "le pull"), "Le mouton donne la laine, et avec la laine on tricote le pull.", skill = Skill.MAKING,
+        pictures = listOf(Face.Photo("mouton"), Face.Drawing(Sketch.WOOL), Face.Photo("pull")),
+    ),
+    CAKE(
+        "On suit la recette du gâteau.", listOf("les œufs, la farine et le beurre", "la pâte", "le gâteau"), "D'abord on prépare les œufs, la farine et le beurre, ensuite on mélange la pâte, et enfin le gâteau est cuit.", skill = Skill.MAKING,
+        pictures = listOf(Face.Drawing(Sketch.INGREDIENTS), Face.Drawing(Sketch.DOUGH), Face.Photo("gateau")),
+    ),
+    ;
+
+    companion object {
+        fun of(skill: Skill): List<Tale> = entries.filter { it.skill == skill }
+    }
 }
 
 data class Cell(val x: Int, val y: Int) {
@@ -214,10 +346,39 @@ enum class PlantPart(val spoken: String, val explained: String, val later: Boole
     ROOT("la racine", "La racine boit l'eau dans la terre.", later = true),
 }
 
-/** [label] : son nom dans le bilan des parents. */
-enum class Emotion(val label: String, val asked: String, val explained: String) {
+/** Les six émotions du programme. [label] : son nom dans le bilan des parents ; [from] : la première classe où on la reconnaît. */
+enum class Emotion(val label: String, val asked: String, val explained: String, val from: SchoolLevel = SchoolLevel.PETITE) {
     JOY("joie", "Qui est joyeux ?", "Il est joyeux : il sourit."),
     SADNESS("tristesse", "Qui est triste ?", "Il est triste : il pleure."),
     ANGER("colère", "Qui est en colère ?", "Il est en colère : il fronce les sourcils."),
-    FEAR("peur", "Qui a peur ?", "Il a peur : il ouvre grand les yeux."),
+    FEAR("peur", "Qui a peur ?", "Il a peur : il ouvre grand les yeux.", SchoolLevel.GRANDE),
+    SURPRISE("surprise", "Qui est surpris ?", "Il est surpris : sa bouche fait un rond.", SchoolLevel.CP),
+    DISGUST("dégoût", "Qui est dégoûté ?", "Il est dégoûté : il plisse le nez et tire la langue.", SchoolLevel.CP),
 }
+
+/** Articulations du corps. */
+enum class Joint(val spoken: String, val explained: String) {
+    KNEE("le genou", "C'est le genou : il plie la jambe."),
+    ELBOW("le coude", "C'est le coude : il plie le bras."),
+    SHOULDER("l'épaule", "C'est l'épaule : elle fait tourner le bras."),
+    ANKLE("la cheville", "C'est la cheville : elle fait bouger le pied."),
+    WRIST("le poignet", "C'est le poignet : il fait bouger la main."),
+    HIP("la hanche", "C'est la hanche : elle fait bouger toute la jambe."),
+}
+
+/** Meubles d'une chambre dessinée sur un plan. */
+enum class Furniture(val wordId: String) { BED("lit"), TABLE("table"), SOFA("canape") }
+
+enum class Continent(val spoken: String, val explained: String) {
+    EUROPE("l'Europe", "C'est l'Europe : la France s'y trouve."),
+    AFRICA("l'Afrique", "C'est l'Afrique : les girafes et les zèbres y vivent."),
+    ASIA("l'Asie", "C'est l'Asie : c'est le plus grand des continents."),
+    AMERICA("l'Amérique", "C'est l'Amérique : elle va presque d'un pôle à l'autre."),
+    OCEANIA("l'Océanie", "C'est l'Océanie : les koalas y vivent."),
+    ANTARCTICA("l'Antarctique", "C'est l'Antarctique : il est couvert de glace."),
+}
+
+/** Pays dont on compare les drapeaux. */
+enum class Country(val spoken: String) { FRANCE("la France"), ITALY("l'Italie"), GERMANY("l'Allemagne"), SPAIN("l'Espagne"), JAPAN("le Japon") }
+
+enum class Heat(val spoken: String) { COLD("très froid"), MILD("doux"), HOT("très chaud") }

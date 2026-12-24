@@ -13,7 +13,7 @@ internal class WorldGames(private val setup: GameSetup) {
     private val factsLeft = FACTS.filter { it.from <= setup.level }.groupBy { it.skill }.mapValues { (_, facts) -> setup.deck(facts) }
     private val moments = setup.deck(MOMENTS)
     private val bodyParts = setup.deck(BODY_PARTS)
-    private val tales = setup.deck(Tale.entries.filter { !youngest || it.daily })
+    private val tales = Tale.entries.filter { !youngest || it.daily }.groupBy { it.skill }.mapValues { (_, tales) -> setup.deck(tales) }
 
     /** Une question dont la réponse est une photo, tirée de [FACTS]. */
     fun fact(id: String, skill: Skill): Exercise = ask(id, factsLeft.getValue(skill).next())
@@ -29,9 +29,9 @@ internal class WorldGames(private val setup: GameSetup) {
 
     // ---- Espace ----
 
-    /** Autour de la table jusqu'en moyenne section et dans un jeu simplifié ; la boîte (dans, devant, derrière) vient en grande section. */
+    /** Autour de la table dans un jeu simplifié ; en haut, en bas, près et loin dès la petite section ; puis dans, devant et derrière la boîte, et entre deux arbres. */
     fun place(id: String): Exercise {
-        val family = if (young || setup.skills.isEasy(Skill.PLACE) || rng.nextBoolean()) PlaceFamily.TABLE else PlaceFamily.BOX
+        val family = if (setup.skills.isEasy(Skill.PLACE)) PlaceFamily.TABLE else (FIRST_PLACES + if (youngest) emptyList() else LATER_PLACES).random(rng)
         return ball(id, Skill.PLACE, family) { "La balle est ${it.spoken}." }
     }
 
@@ -88,18 +88,18 @@ internal class WorldGames(private val setup: GameSetup) {
     }
 
     /** Le début ou la fin d'une petite histoire ; quand l'enfant est à l'aise, ce qui vient juste après une image. */
-    fun sequence(id: String): Exercise {
-        val tale = tales.next()
+    fun sequence(id: String, skill: Skill = Skill.SEQUENCE): Exercise {
+        val tale = tales.getValue(skill).next()
         val last = tale.steps.lastIndex
-        if (setup.skills.difficulty(Skill.SEQUENCE) == Difficulty.HARD && !youngest) {
+        if (setup.skills.difficulty(skill) == Difficulty.HARD && !youngest) {
             val shown = (0 until last).random(rng)
-            return setup.pick(id, Skill.SEQUENCE, "${tale.opening} Qu'est-ce qui vient juste après cette image ?", tale.told, shown + 1, (0..last) - (shown + 1) - shown, stage = Face.Step(tale, shown)) {
+            return setup.pick(id, skill, "${tale.opening} Qu'est-ce qui vient juste après cette image ?", tale.told, shown + 1, (0..last) - (shown + 1) - shown, stage = Face.Step(tale, shown)) {
                 Face.Step(tale, it)
             }
         }
         val first = rng.nextBoolean()
         val (right, wrong) = if (first) 0 to listOf(last, 1) else last to listOf(0, 1)
-        return setup.pick(id, Skill.SEQUENCE, "${tale.opening} Qu'est-ce qui vient en ${if (first) "premier" else "dernier"} ?", tale.told, right, wrong) { Face.Step(tale, it) }
+        return setup.pick(id, skill, "${tale.opening} Qu'est-ce qui vient en ${if (first) "premier" else "dernier"} ?", tale.told, right, wrong) { Face.Step(tale, it) }
     }
 
     fun week(id: String) = Exercise.Recite(id, Skill.WEEK, DAYS)
@@ -131,6 +131,8 @@ internal class WorldGames(private val setup: GameSetup) {
     }
 
     private companion object {
+        val FIRST_PLACES = listOf(PlaceFamily.TABLE, PlaceFamily.HEIGHT, PlaceFamily.DISTANCE)
+        val LATER_PLACES = listOf(PlaceFamily.BOX, PlaceFamily.ROW)
         val SEASONS = listOf(Moment.SPRING, Moment.SUMMER, Moment.AUTUMN, Moment.WINTER)
 
         /** Photos où l'on ne voit rien d'autre du corps : les seules à servir de piège. Sur celle du nez, il y a aussi une main et des oreilles. */

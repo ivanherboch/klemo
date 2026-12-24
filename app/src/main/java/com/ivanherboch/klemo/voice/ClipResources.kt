@@ -54,4 +54,12 @@ val NOISE_RES: Map<String, Int> = mapOf(
     "noise_clock" to R.raw.noise_clock,
     "noise_train" to R.raw.noise_train,
     "noise_car" to R.raw.noise_car,
+    "noise_loud" to R.raw.noise_loud,
+    "noise_soft" to R.raw.noise_soft,
+    "noise_high" to R.raw.noise_high,
+    "noise_low" to R.raw.noise_low,
+    "noise_quick" to R.raw.noise_quick,
+    "noise_slow" to R.raw.noise_slow,
+    "noise_brief" to R.raw.noise_brief,
+    "noise_held" to R.raw.noise_held,
 )
