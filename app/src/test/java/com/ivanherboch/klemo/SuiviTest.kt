@@ -13,7 +13,9 @@ import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.adviceFor
+import com.ivanherboch.klemo.content.buildsOn
 import com.ivanherboch.klemo.content.practises
+import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toProgress
@@ -29,7 +31,10 @@ private const val NOW = 1_700_000_000_000L
 class SuiviTest {
     private fun played(skill: Skill, vararg outcomes: Outcome) = outcomes.fold(SkillState(skill)) { state, outcome -> state.after(outcome, NOW) }
 
-    private fun strong(skill: Skill) = played(skill, *Array(12) { Outcome.ALONE }).also { assertEquals("$skill", Ease.STRONG, it.ease) }
+    /** Trois jeux réussis du premier coup, trois jours de suite. */
+    private fun mastered(from: SkillState) = (0 until 9).fold(from) { state, game -> state.after(Outcome.ALONE, NOW + (game / 3 - 2) * SpacedReview.DAY_MS) }
+
+    private fun strong(skill: Skill) = mastered(SkillState(skill)).also { assertEquals("$skill", Ease.STRONG, it.ease) }
 
     private fun weak(skill: Skill) = played(skill, Outcome.SHOWN, Outcome.SHOWN, Outcome.SHOWN).also { assertEquals("$skill", Ease.WEAK, it.ease) }
 
@@ -41,7 +46,7 @@ class SuiviTest {
         assertEquals(Ease.GROWING, played(Skill.COLORS, Outcome.ALONE, Outcome.HELPED, Outcome.ALONE).ease)
         assertEquals(Ease.WEAK, weak(Skill.COLORS).ease)
         // De nouvelles réussites effacent les anciennes difficultés.
-        assertEquals(Ease.STRONG, (1..12).fold(weak(Skill.COLORS)) { state, _ -> state.after(Outcome.ALONE, NOW) }.ease)
+        assertEquals(Ease.STRONG, mastered(weak(Skill.COLORS)).ease)
     }
 
     @Test
@@ -62,6 +67,17 @@ class SuiviTest {
         val many = level.judged().take(5)
         val focus = adviceFor(level, many.take(4).map(::weak) + level.judged().drop(5).take(6).map(::strong)) as Advice.Focus
         assertEquals(4, focus.skills.size)
+        assertTrue("quatre leçons, bases comprises", focus.bases.isEmpty())
+    }
+
+    /** Ce qui résiste se travaille avec ce qu'il y a dessous, tant que ce n'est pas acquis. */
+    @Test
+    fun theStepBelowComesAlong() {
+        val level = SchoolLevel.MOYENNE
+        assertEquals(Skill.QUANTITY, Skill.COMPARE.buildsOn)
+        assertEquals(Advice.Focus(listOf(Skill.COMPARE), listOf(Skill.QUANTITY)), adviceFor(level, listOf(weak(Skill.COMPARE), played(Skill.QUANTITY, Outcome.ALONE))))
+        assertEquals("déjà acquise, elle n'est pas à refaire", Advice.Focus(listOf(Skill.COMPARE)), adviceFor(level, listOf(weak(Skill.COMPARE), strong(Skill.QUANTITY))))
+        assertEquals("elle résiste aussi : une seule fois", Advice.Focus(listOf(Skill.QUANTITY, Skill.COMPARE)), adviceFor(level, listOf(weak(Skill.COMPARE), weak(Skill.QUANTITY))))
     }
 
     @Test
@@ -116,12 +132,32 @@ class SuiviTest {
         }
     }
 
-    private fun guided(level: SchoolLevel, book: SkillBook, rng: Random): List<Exercise> = StepGenerator.buildSession(
+    /** Trois jours pour chaque savoir-faire, mais pas des mois pour la classe : à qui réussit tout, Klémo conseille vite la suivante. */
+    @Test
+    fun aChildWhoManagesEverythingIsNotHeldBack() {
+        for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE, SchoolLevel.GRANDE)) {
+            val states = mutableMapOf<Skill, SkillState>()
+            val rng = Random(1)
+            val days = (1..90).firstOrNull { day ->
+                val now = NOW + day * SpacedReview.DAY_MS
+                repeat(2) {
+                    for (ex in guided(level, SkillBook(states, now), rng, now)) {
+                        val state = states[ex.practises] ?: SkillState(ex.practises)
+                        if (ex.practises.isGesture) states[ex.practises] = state.practised(now) else if (ex.skill != null) states[ex.practises] = state.after(Outcome.ALONE, now)
+                    }
+                }
+                adviceFor(level, states.values) is Advice.GoUp
+            }
+            assertTrue("$level : ${days ?: "plus de 90"} jours", days != null && days <= 45)
+        }
+    }
+
+    private fun guided(level: SchoolLevel, book: SkillBook, rng: Random, nowMs: Long = NOW): List<Exercise> = StepGenerator.buildSession(
         step = 1,
         mode = SessionMode.GUIDED,
         sessionMinutes = 5,
         graphemeStates = emptyMap(),
-        nowMs = NOW,
+        nowMs = nowMs,
         level = level,
         firstName = "Lina",
         skills = book,

@@ -5,6 +5,8 @@ import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.CustomProgramme
@@ -12,6 +14,7 @@ import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
@@ -70,6 +73,9 @@ private class FakeProgressRepo : ProgressRepository {
     override fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>> = g.map { l -> l.filter { it.profileId == profileId } }
     override fun observeWords(profileId: Long): Flow<List<WordProgress>> = w.map { l -> l.filter { it.profileId == profileId } }
     val s = MutableStateFlow<List<SkillProgress>>(emptyList())
+    val games = MutableStateFlow<List<PlayedGame>>(emptyList())
+    override fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>> = games.map { l -> l.filter { it.profileId == profileId && it.playedAt >= sinceMs } }
+    override suspend fun saveGame(game: PlayedGame) { games.value += game }
     override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> = s.map { l -> l.filter { it.profileId == profileId } }
     override suspend fun saveSkill(progress: SkillProgress) { s.value = s.value + progress }
     override suspend fun saveGrapheme(progress: GraphemeProgress) { g.value = g.value + progress }
@@ -197,7 +203,7 @@ class ParentViewModelTest {
         advanceUntilIdle()
         assertEquals(setOf(Skill.COMPARE), vm.programme())
 
-        progress.s.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 2, recent = "aaaa"))
+        progress.s.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 2, recent = "aaaa", acquiredAt = 5L))
         advanceUntilIdle()
         assertEquals(Advice.FullProgramme, vm.state.value.advice)
         vm.follow(Advice.FullProgramme)
@@ -215,8 +221,10 @@ class ParentViewModelTest {
     @Test
     fun parentsSeeWhatIsAcquiredInTheCurrentClass() = runTest {
         val progress = FakeProgressRepo()
-        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        val now = 100 * SpacedReview.DAY_MS
+        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" }, clockMs = { now })
         backgroundScope.launch { vm.state.collect() }
+        backgroundScope.launch { vm.report.collect() }
         vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
         advanceUntilIdle()
         val child = vm.state.value.activeProfile!!.id
@@ -225,12 +233,18 @@ class ParentViewModelTest {
         progress.saveSkill(SkillProgress(child, young, "letter", difficulty = 0))
         progress.saveSkill(SkillProgress(child, young, "jeu disparu"))
         progress.saveSkill(SkillProgress(child, SchoolLevel.GRANDE.id, "calculate"))
+        progress.saveGame(PlayedGame(profileId = child, schoolLevel = young, skillId = "shape", playedAt = now - 1_000L, seconds = 40, outcome = "a", item = "carré"))
+        progress.saveGame(PlayedGame(profileId = child, schoolLevel = young, skillId = "shape", playedAt = now - 70 * SpacedReview.DAY_MS, seconds = 40, outcome = "a", item = "rond"))
+        progress.saveGame(PlayedGame(profileId = child + 1, schoolLevel = young, skillId = "shape", playedAt = now - 1_000L, seconds = 40, outcome = "a", item = "carré"))
         advanceUntilIdle()
-        assertEquals(listOf(Skill.LETTER to false, Skill.SHAPE to true), vm.state.value.skills.map { it.skill to it.isAcquired })
+        fun met() = vm.report.value!!.skills.filter { it.state != null }.associate { it.skill to it.standing }
+        assertEquals(mapOf(Skill.LETTER to Standing.WEAK, Skill.SHAPE to Standing.ACQUIRED), met())
+        assertEquals("ses jeux récents, et les siens seulement", 1, vm.report.value!!.games)
+        assertEquals(1, vm.report.value!!.minutes)
 
         vm.setSchoolLevel(SchoolLevel.GRANDE)
         advanceUntilIdle()
-        assertEquals(listOf(Skill.CALCULATE), vm.state.value.skills.map { it.skill })
+        assertEquals(mapOf(Skill.CALCULATE to Standing.GROWING), met())
     }
 
     /** Les leçons choisies restent notées quand on revient au programme de la classe, et chaque enfant a les siennes. */

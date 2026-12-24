@@ -100,6 +100,37 @@ data class SkillProgress(
     val lastPlayedAt: Long = 0L,
     /** Issue des derniers jeux, une lettre chacun, du plus ancien au plus récent. */
     @ColumnInfo(defaultValue = "") val recent: String = "",
+    /** Ce qui dit qu'un savoir-faire est acquis, et quand le revoir : voir `SkillState`. */
+    @ColumnInfo(defaultValue = "0") val successDays: Int = 0,
+    @ColumnInfo(defaultValue = "0") val lastSuccessDay: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val acquiredAt: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val reviewStage: Int = 0,
+)
+
+/** Le journal : une ligne par jeu terminé, gardée un an sur l'appareil. Il nourrit le bilan des parents et fait revenir ce qui fait hésiter. */
+@Entity(
+    tableName = "played_games",
+    foreignKeys = [
+        ForeignKey(
+            entity = ChildProfile::class,
+            parentColumns = ["id"],
+            childColumns = ["profileId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("profileId", "playedAt")],
+)
+data class PlayedGame(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val profileId: Long,
+    val schoolLevel: String,
+    val skillId: String,
+    val playedAt: Long,
+    val seconds: Int,
+    /** Une lettre, comme dans [SkillProgress.recent] ; vide quand rien n'est jugé. */
+    val outcome: String = "",
+    val item: String = "",
+    val mistaken: String = "",
 )
 
 @Dao
@@ -140,6 +171,21 @@ interface ProgressDao {
     @Query("SELECT * FROM skill_progress WHERE profileId = :profileId")
     fun observeSkills(profileId: Long): Flow<List<SkillProgress>>
 
+    @Query("SELECT * FROM played_games WHERE profileId = :profileId AND playedAt >= :sinceMs ORDER BY playedAt ASC, id ASC")
+    fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>>
+
+    @Query("SELECT * FROM played_games ORDER BY playedAt ASC, id ASC")
+    suspend fun allGames(): List<PlayedGame>
+
+    @Insert
+    suspend fun insertGame(game: PlayedGame)
+
+    @Insert
+    suspend fun insertGames(items: List<PlayedGame>)
+
+    @Query("DELETE FROM played_games WHERE playedAt < :beforeMs")
+    suspend fun forgetGames(beforeMs: Long)
+
     @Query("SELECT * FROM grapheme_progress")
     suspend fun allGraphemes(): List<GraphemeProgress>
 
@@ -178,16 +224,20 @@ interface ProgressDao {
 
     @Query("DELETE FROM skill_progress")
     suspend fun clearSkills()
+
+    @Query("DELETE FROM played_games")
+    suspend fun clearGames()
 }
 
 /**
  * Base Room locale de Klémo. Les schémas sont exportés dans `app/schemas/`.
  * v2 (0.17.0) : ajoute `skill_progress`, sans toucher aux autres tables. v3 (0.25.0) : y ajoute `recent`.
+ * v4 (0.27.0) : y ajoute ce qui dit qu'un savoir-faire est acquis, et crée le journal `played_games`.
  */
 @Database(
-    entities = [ChildProfile::class, GraphemeProgress::class, WordProgress::class, SkillProgress::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    entities = [ChildProfile::class, GraphemeProgress::class, WordProgress::class, SkillProgress::class, PlayedGame::class],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
     exportSchema = true,
 )
 abstract class KlemoDatabase : RoomDatabase() {

@@ -287,30 +287,36 @@ private class SessionComposer(
 
     private fun pool(vararg domains: Domain) = level.skills.filter { it.domain in domains }
 
-    /** Parmi ce que l'enfant a déjà rencontré : ce qui a posé problème un autre jour, sinon ce qui attend depuis le plus longtemps. */
+    /** Ce qui a posé problème un autre jour ; quand sa marche d'en dessous résiste aussi, c'est elle qu'on reprend d'abord. */
+    private fun waiting(pool: List<Skill>): List<Skill> = pool.filter(skills::awaitsReview).let { due -> due.filter { it.buildsOn !in due } }
+
+    /** Parmi ce que l'enfant a déjà rencontré : ce qui a posé problème un autre jour, sinon ce qu'il est le plus temps de revoir. */
     private fun next(pool: List<Skill>): Skill {
         val met = pool.filter { isMet(it) || it in used }.ifEmpty { pool }
         val left = (met - used).ifEmpty { met }
-        return left.filter(skills::awaitsReview).ifEmpty { left.shuffled(rng).sortedBy(skills::lastPlayedAt).take(((left.size + 2) / 3).coerceAtMost(4)) }.random(rng)
+        return waiting(left).ifEmpty { left.shuffled(rng).sortedByDescending(skills::urgency).take(((left.size + 2) / 3).coerceAtMost(4)) }.random(rng)
     }
 
     private fun turn(vararg domains: Domain): List<Exercise> = lessonAndGame(next(pool(*domains)))
 
     /**
-     * Le moment de découverte : un savoir-faire de [pool] jamais travaillé, le premier de son domaine. Ce qui a posé problème a sa propre place ([around]) et
+     * Le moment de découverte : un savoir-faire de [pool] jamais travaillé, le premier de son domaine dont la marche d'en dessous tient. Ce qui a posé problème a sa propre place ([around]) et
      * ne prend celle-ci que si trop de choses résistent ; quand tout est connu, c'est ce qui attend depuis le plus longtemps.
      */
     private fun discovery(pool: List<Skill>): List<Exercise> {
         val left = pool - used
-        val review = left.filter(skills::awaitsReview).randomOrNull(rng)
-        val fresh = left.filterNot(::isMet).groupBy { it.domain }.values.randomOrNull(rng)?.first() ?: left.filter(::isUnplayed).randomOrNull(rng)
+        val review = waiting(left).randomOrNull(rng)
+        val unseen = left.filterNot(::isMet)
+        val fresh = unseen.filter(::isReady).ifEmpty { unseen }.groupBy { it.domain }.values.randomOrNull(rng)?.first() ?: left.filter(::isUnplayed).randomOrNull(rng)
         return lessonAndGame((if (skills.isOverloaded) review ?: fresh else fresh ?: review) ?: next(pool))
     }
+
+    private fun isReady(skill: Skill) = skills.isReady(skill) { isMet(it) || it !in level.skills }
 
     private fun isUnplayed(skill: Skill) = skills.lastPlayedAt(skill) == 0L
 
     /** Ce qui a posé problème un autre jour et que la séance n'a pas encore repris. */
-    private fun pending(pool: List<Skill>): Skill? = if (reviewed) null else (pool - used).filter(skills::awaitsReview).randomOrNull(rng)
+    private fun pending(pool: List<Skill>): Skill? = if (reviewed) null else waiting(pool - used).randomOrNull(rng)
 
     /** La reprise du jour, quel que soit son domaine ; sinon le monde et, pour un enfant qui réussit très bien, une seconde découverte. */
     private fun around(): List<Exercise> {
@@ -324,10 +330,10 @@ private class SessionComposer(
 
     /**
      * Programme choisi par les parents : deux ou trois jeux par savoir-faire, chacun précédé de sa leçon. S'ils sont nombreux,
-     * chaque séance en prend quelques-uns, à tour de rôle : ceux qui attendent depuis le plus longtemps.
+     * chaque séance en prend quelques-uns, à tour de rôle : ceux qu'il est le plus temps de revoir.
      */
     fun programme(chosen: List<Skill>, count: Int): List<Exercise> {
-        val today = chosen.shuffled(rng).sortedWith(compareBy({ !skills.awaitsReview(it) }, skills::lastPlayedAt)).take((count / GAMES_PER_SKILL).coerceAtLeast(1))
+        val today = chosen.shuffled(rng).sortedWith(compareBy({ !skills.awaitsReview(it) }, { -skills.urgency(it) })).take((count / GAMES_PER_SKILL).coerceAtLeast(1))
         return today.sorted().flatMapIndexed { index, skill ->
             val games = count / today.size + if (index < count % today.size) 1 else 0
             if (setup.youngest && skill == Skill.STORY) album() + List(games - 1) { game(skill) } else listOfNotNull(lesson(skill)) + List(if (skill in RECITED) minOf(games, GAMES_PER_SKILL) else games) { game(skill) }
@@ -374,7 +380,7 @@ private class SessionComposer(
     private fun toys(count: Int): List<Exercise> {
         onlyHands = true
         val start = List(2) { lessonAndGame(next(handSkills)) }.flatten() + discovery(handSkills)
-        val left = handSkills.filter { isMet(it) && it !in used }.shuffled(rng).sortedBy(skills::lastPlayedAt)
+        val left = handSkills.filter { isMet(it) && it !in used }.shuffled(rng).sortedByDescending(skills::urgency)
         val turns = Turns(left + handSkills.filter { it in used }.shuffled(rng))
         return start + List(count - 3) { lessonAndGame(turns.next()) }.flatten()
     }

@@ -1,0 +1,158 @@
+package com.ivanherboch.klemo
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.ChildReport
+import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.GameTrace
+import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.adviceFor
+import com.ivanherboch.klemo.content.reportOf
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.CustomProgramme
+import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.feature.parent.ParentAreaActions
+import com.ivanherboch.klemo.feature.parent.ParentAreaContent
+import com.ivanherboch.klemo.feature.parent.ParentAreaState
+import com.ivanherboch.klemo.feature.parent.ParentTab
+import com.ivanherboch.klemo.feature.parent.SkillDetails
+import com.ivanherboch.klemo.feature.parent.SoundKeys
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Le tableau de bord des parents et la fiche d'une compétence. */
+@RunWith(AndroidJUnit4::class)
+class CockpitScreenshotsTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val day = SpacedReview.DAY_MS
+    private val now = 1_771_431_180_000L
+    private val level = SchoolLevel.MOYENNE
+    private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
+    private val sacha = ChildProfile(2L, "Sacha", "avatar_lapin", 1000L)
+    private val a = Outcome.ALONE
+    private val h = Outcome.HELPED
+    private val s = Outcome.SHOWN
+
+    private fun acquired(skill: Skill, ago: Long, stage: Int = 2) =
+        SkillState(skill, Difficulty.HARD, 3, 0, now - 2 * day, List(8) { a }, successDays = 4, lastSuccessDay = 1L, acquiredAt = now - ago * day, reviewStage = stage)
+
+    private fun growing(skill: Skill, days: Int, difficulty: Difficulty, vararg recent: Outcome, ago: Long = 1) =
+        SkillState(skill, difficulty, 1, 0, now - ago * day, recent.toList(), successDays = days, lastSuccessDay = 1L)
+
+    private fun weak(skill: Skill, vararg recent: Outcome) = SkillState(skill, Difficulty.EASY, 0, 0, now - day, recent.toList())
+
+    private val states = listOf(
+        acquired(Skill.VOCABULARY, 24), acquired(Skill.COLORS, 1, stage = 1), acquired(Skill.SHAPE, 4), acquired(Skill.BODY, 12), acquired(Skill.LENGTH, 40, stage = 3),
+        acquired(Skill.COUNT_SYLLABLES, 35, stage = 3), acquired(Skill.ANIMALS, 50, stage = 4),
+        growing(Skill.QUANTITY, 2, Difficulty.HARD, a, a, h, a, a), growing(Skill.LETTER, 1, Difficulty.NORMAL, a, h, a), growing(Skill.FIRST_SOUND, 0, Difficulty.NORMAL, h),
+        growing(Skill.TIME, 3, Difficulty.HARD, a, h, a, a, ago = 6), growing(Skill.PLACE, 1, Difficulty.NORMAL, a, a, ago = 9), growing(Skill.THINGS, 1, Difficulty.NORMAL, a),
+        growing(Skill.DIGIT, 1, Difficulty.NORMAL, a, h, h, a, s, a, h, a), growing(Skill.EMOTIONS, 1, Difficulty.NORMAL, a, a),
+        weak(Skill.COMPARE, h, s, s), weak(Skill.PATTERN, s, h, h, s),
+        SkillState(Skill.TRACE_LETTER, lastPlayedAt = now - day), SkillState(Skill.COUNTING, lastPlayedAt = now - 3 * day),
+    )
+
+    private fun game(skill: Skill, outcome: Outcome?, item: String?, mistaken: String? = null, ago: Long, seconds: Int = 45) = GameTrace(level, skill, now - ago * day, seconds, outcome, item, mistaken)
+
+    private val journal = listOf(
+        game(Skill.DIGIT, h, "6", "9", 5), game(Skill.DIGIT, s, "9", "6", 3), game(Skill.DIGIT, h, "6", "9", 1), game(Skill.DIGIT, a, "3", ago = 4), game(Skill.DIGIT, a, "3", ago = 2),
+        game(Skill.DIGIT, a, "1", ago = 4), game(Skill.DIGIT, a, "1", ago = 1), game(Skill.DIGIT, a, "5", ago = 3), game(Skill.DIGIT, a, "5", ago = 1),
+    ) + listOf(6L to 14, 5L to 9, 3L to 17, 1L to 12, 0L to 8).flatMap { (ago, games) -> List(games) { game(Skill.QUANTITY, if (it % 4 == 3) h else a, null, ago = ago) } }
+
+    private fun settings(chosen: Set<Skill>) = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level), programmes = if (chosen.isEmpty()) emptyMap() else mapOf(1L to CustomProgramme(chosen, active = true)))
+
+    private fun state(states: List<SkillState>, chosen: Set<Skill> = emptySet(), profiles: List<ChildProfile> = listOf(lina)) = ParentAreaState(
+        profiles = profiles, activeProfile = lina, settings = settings(chosen), offlineFrenchAvailable = true, advice = adviceFor(level, states, chosen),
+        sounds = if (states.isEmpty()) SoundKeys() else SoundKeys(known = listOf("A", "I", "L"), learning = listOf("N"), due = listOf("L")), wordsReadCount = if (states.isEmpty()) 0 else 14,
+    )
+
+    private fun report(states: List<SkillState>, games: List<GameTrace> = journal, chosen: Set<Skill> = emptySet()): ChildReport =
+        reportOf(level, states.associateBy { it.skill }, games, chosen, now, ZoneId.of("Europe/Paris"))
+
+    private fun cockpit(name: String, device: Device, fontScale: Float = 1f, state: ParentAreaState = state(states), report: ChildReport = report(states)) = rule.shoot(name, device) {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) { ParentAreaContent(state, ParentAreaActions(), ParentTab.CHILD, report = report) }
+    }
+
+    /** Toute la page d'un coup : les fenêtres sont très hautes pour qu'on la voie jusqu'en bas. */
+    @Test @Config(qualifiers = "w360dp-h3000dp-xhdpi")
+    fun wholePhone() = cockpit("cockpit_phone", Device.PHONE)
+
+    @Test @Config(qualifiers = SMALL)
+    fun firstScreenSmall() = cockpit("cockpit_small", Device.PHONE)
+
+    @Test @Config(qualifiers = "w360dp-h4400dp-hdpi")
+    fun largeFontPhone() = cockpit("cockpit_large_phone", Device.PHONE, fontScale = 1.5f)
+
+    @Test @Config(qualifiers = "w1400dp-h1900dp-land-hdpi")
+    fun twoColumnsTablet() = cockpit("cockpit_tab_s11_land", Device.TABLET, state = state(states, profiles = listOf(lina, sacha)))
+
+    @Test @Config(qualifiers = "w876dp-h2700dp-port-hdpi")
+    fun wholeTabletPort() = cockpit("cockpit_tab_s11_port", Device.TABLET_PORT)
+
+    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi")
+    fun beforeTheFirstGame() = cockpit("cockpit_empty_phone", Device.PHONE, state = state(emptyList()), report = report(emptyList(), emptyList()))
+
+    private fun details(name: String, skill: Skill, chosen: Set<Skill> = emptySet(), fontScale: Float = 1f) = rule.shoot(name, Device.PHONE) {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            Column(Modifier.padding(16.dp)) { SkillDetails(skill, report(states, chosen = chosen), chosen, {}, {}) }
+        }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun mixedUpDigits() = details("skill_growing_phone", Skill.DIGIT)
+
+    @Test @Config(qualifiers = "w360dp-h1200dp-xhdpi")
+    fun mixedUpDigitsLargeFont() = details("skill_growing_large_phone", Skill.DIGIT, fontScale = 1.5f)
+
+    @Test @Config(qualifiers = PHONE)
+    fun whatResists() = details("skill_weak_phone", Skill.COMPARE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun whatIsAcquired() = details("skill_acquired_phone", Skill.SHAPE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun whatIsChosen() = details("skill_chosen_phone", Skill.COMPARE, chosen = setOf(Skill.COMPARE))
+
+    @Test @Config(qualifiers = PHONE)
+    fun aGesture() = details("skill_gesture_phone", Skill.TRACE_LETTER)
+
+    @Test @Config(qualifiers = PHONE)
+    fun neverPlayed() = details("skill_fresh_phone", Skill.SORT_SIZE)
+
+    /** Un domaine se déplie, une compétence s'ouvre, et la leçon se choisit : trois appuis, sans quitter la page. */
+    @Test @Config(qualifiers = PHONE)
+    fun fromTheDomainToTheLesson() {
+        val followed = mutableListOf<Advice>()
+        rule.prepare(Device.PHONE) { ParentAreaContent(state(states), ParentAreaActions(onFollowAdvice = { followed += it }), ParentTab.CHILD, report = report(states)) }
+        rule.onNode(hasText(Skill.COMPARE.domain.label) and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText(Skill.DIGIT.label) and hasClickAction()).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNode(hasText("6 et 9 : 3 fois")).assertExists()
+        rule.capture("skill_sheet_phone")
+        rule.onNode(hasText("Travailler cette leçon") and hasClickAction()).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(listOf<Advice>(Advice.Focus(listOf(Skill.DIGIT))), followed)
+        rule.onNode(hasText("Travailler cette leçon")).assertDoesNotExist()
+    }
+}

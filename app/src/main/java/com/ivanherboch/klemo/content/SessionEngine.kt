@@ -23,7 +23,8 @@ data class AttemptResult(
             state.current?.isRetry == true -> null
             needsPractice -> Outcome.SHOWN
             !recordSuccess -> null
-            state.attemptsOnCurrent == 0 -> Outcome.ALONE
+            // Allégé pour souffler, il était plus facile que ce que l'enfant sait déjà faire.
+            state.attemptsOnCurrent == 0 -> Outcome.ALONE.takeUnless { state.current?.id == state.easedId }
             else -> Outcome.HELPED
         }
 }
@@ -52,6 +53,12 @@ data class ExerciseSessionState(
     val needsPracticeGraphemes: Set<String> = emptySet(),
     val newlyMasteredGraphemes: Set<String> = emptySet(),
     val celebratedKlemo: Boolean = false,
+    /** Savoir-faire acquis de l'enfant : de quoi souffler après deux jeux difficiles. */
+    val sure: Set<Skill> = emptySet(),
+    /** Jeux de suite où il a fallu aider. */
+    val stumblesInRow: Int = 0,
+    /** Le jeu que la séance vient d'alléger. */
+    val easedId: String? = null,
     /** Léo ira dormir après cette séance : à la fin, rien ne propose de rejouer. */
     val isLast: Boolean = false,
 ) {
@@ -75,8 +82,8 @@ data class ExerciseSessionState(
  */
 object SessionEngine {
 
-    fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null): ExerciseSessionState =
-        ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson)
+    fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null, sure: Set<Skill> = emptySet()): ExerciseSessionState =
+        ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson, sure = sure)
 
     /** Tuiles attendues pour les exercices de construction, syllabes à frapper ou suite à réciter. */
     fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
@@ -179,7 +186,37 @@ object SessionEngine {
     fun markNewlyMastered(state: ExerciseSessionState, ids: Set<String>): ExerciseSessionState =
         state.copy(newlyMasteredGraphemes = state.newlyMasteredGraphemes + ids)
 
-    fun advance(state: ExerciseSessionState): ExerciseSessionState = state.copy(
+    fun advance(state: ExerciseSessionState): ExerciseSessionState {
+        val ex = state.current
+        val stumbles = when {
+            ex?.skill == null || ex.isRetry -> state.stumblesInRow
+            state.revealCorrect || state.attemptsOnCurrent > 0 -> state.stumblesInRow + 1
+            else -> 0
+        }
+        return if (stumbles < STUMBLES_BEFORE_RELIEF) moveOn(state.copy(stumblesInRow = stumbles)) else moveOn(relieved(state.copy(stumblesInRow = 0)))
+    }
+
+    /**
+     * Deux jeux difficiles de suite : l'enfant souffle. Un geste ou un jeu qu'il réussit passe devant, avec la leçon qui l'accompagne ; s'il n'en reste pas,
+     * le prochain jeu n'a plus que deux choix.
+     */
+    private fun relieved(state: ExerciseSessionState): ExerciseSessionState {
+        val done = state.queue.take(state.index + 1)
+        val left = parts(state.queue.drop(state.index + 1))
+        val easy = left.firstOrNull { part -> part.all { !it.isRetry && (it.skill == null || it.skill in state.sure) } }
+        if (easy != null) return state.copy(queue = done + easy + (left - setOf(easy)).flatten())
+        val next = left.flatten().firstOrNull { it.skill != null && !it.isRetry } ?: return state
+        val eased = simplified(next)
+        return if (eased == next) state else state.copy(queue = state.queue.map { if (it.id == next.id) eased else it }, easedId = next.id)
+    }
+
+    /** Une leçon, un album ou un mot à frapper ne se sépare pas du jeu qui suit. */
+    private fun parts(queue: List<Exercise>): List<List<Exercise>> = queue.fold(emptyList()) { parts, ex ->
+        val last = parts.lastOrNull()?.last()
+        if (last != null && last.skill == null && last.practises == ex.practises) parts.dropLast(1) + listOf(parts.last() + ex) else parts + listOf(listOf(ex))
+    }
+
+    private fun moveOn(state: ExerciseSessionState): ExerciseSessionState = state.copy(
         index = (state.index + 1).coerceAtMost(state.queue.size),
         attemptsOnCurrent = 0,
         eliminatedIds = emptySet(),
@@ -288,6 +325,7 @@ object SessionEngine {
 }
 
 private const val RETRY_SUFFIX = "_retry"
+private const val STUMBLES_BEFORE_RELIEF = 2
 
 /** L'exercice revient après avoir été montré. */
 private val Exercise.isRetry: Boolean get() = id.endsWith(RETRY_SUFFIX)

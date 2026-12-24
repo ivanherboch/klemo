@@ -1,3 +1,25 @@
+## Klémo 0.27.0 — Le tableau de bord des parents
+
+L'Espace parents s'ouvre maintenant sur un tableau de bord : où en est votre enfant, ce qui le fait hésiter, et ce que Klémo prépare. Les séances s'ajustent aussi plus finement.
+
+- **« Suivi », la première page** (elle remplace « Mon enfant ») :
+  - **Où en est votre enfant** : quatre nombres (acquis, en bonne voie, à renforcer, à découvrir), une phrase, et ce qui vient d'être acquis.
+  - **Ces 7 derniers jours** : minutes de jeu, jours joués, réussites du premier coup.
+  - **Ses compétences** : une barre pour chacun des 7 domaines. Touchez un domaine, puis une compétence, pour ouvrir sa fiche.
+  - **Ce que « Jouer » prépare** : ce qui sera repris, revu ou découvert.
+- **La fiche d'une compétence** : ses derniers jeux, la difficulté atteinte, ce qu'il reconnaît bien, ce qui le fait hésiter et ce qu'il confond (« 6 et 9 : 3 fois »). Elle dit aussi sur quoi la compétence s'appuie et quand elle reviendra. Un bouton permet de ne travailler que cette leçon.
+- **« Acquis » est plus exigeant** : il faut maintenant réussir du premier coup trois jours différents, jusqu'aux jeux les plus difficiles de la classe. Ce qui était déjà acquis le reste. Une partie de ce qui était « très bien réussi » peut redevenir « en bonne voie » : votre enfant n'a rien perdu, Klémo attend seulement d'en être sûr.
+- **Des séances mieux réglées** :
+  - ce qui est acquis revient de moins en moins souvent : après 3 jours, puis 7, 14, 30 et 60 ;
+  - ce qui fait hésiter est redemandé plus souvent : le 6 s'il hésite sur le 6 ;
+  - quand une leçon résiste, Klémo revient aussi sur celle qui la prépare, par exemple reconnaître une quantité avant de comparer ;
+  - après deux jeux difficiles de suite, un geste ou un jeu déjà acquis passe devant. S'il n'y en a pas, le jeu suivant est allégé.
+- **Ce qui a changé de place** : la classe et l'étape de lecture sont dans « Leçons », les profils dans « Réglages ».
+- **Le détail commence avec cette version** : Klémo ne notait pas encore chaque jeu. Le relevé de la semaine et les hésitations se remplissent donc au fil des prochains jeux.
+- **Vos données** : tout est conservé et reste sur l'appareil. Le journal des jeux garde un an, suit la sauvegarde, et l'application ne demande aucune autorisation de plus.
+- **À savoir** : ces mots décrivent les jeux de Klémo. Ils ne remplacent pas l'avis de l'école, et l'enfant n'en voit rien.
+- **Vérifications** : **645 tests sur 645 réussis**. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.26.0 — L'icône dort aussi
 
 Quand Léo dort, l'icône de Klémo dort avec lui : votre enfant voit qu'il faut attendre avant même d'ouvrir l'application.

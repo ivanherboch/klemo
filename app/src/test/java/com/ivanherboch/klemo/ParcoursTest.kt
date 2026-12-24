@@ -75,6 +75,7 @@ class ParcoursTest {
         ouvrirEspaceParents()
         choisirDesLecons()
         petiteSection()
+        tab("Leçons")
         rule.onNode(hasText("CP")).performScrollTo().performClick()
         await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
         tab("Réglages")
@@ -143,6 +144,7 @@ class ParcoursTest {
 
     /** La petite section se choisit dans l'Espace parents : la boîte à jouets, le tambour derrière les lettres, et une séance qui commence par un mot. */
     private fun petiteSection() {
+        tab("Leçons")
         tapInPage("Petite section")
         await(hasText("des traits et des ronds", substring = true))
         tap(described("Retour"))
@@ -200,7 +202,7 @@ class ParcoursTest {
         await(hasText("Tout enlever"))
         tapInPage("Toute la classe (conseillé)")
         await(hasText("suit le programme de moyenne section", substring = true))
-        tab("Mon enfant")
+        tab("Suivi")
     }
 
     /** Les onglets restent en haut, hors de la page qui défile. */
@@ -217,7 +219,7 @@ class ParcoursTest {
         await(hasText("Espace parents", substring = true))
         val question = ParentGate.questions.first { rule.onAllNodesWithText(it.prompt).fetchSemanticsNodes().isNotEmpty() }
         tap(hasText(question.choices[question.correctIndex]))
-        await(hasText("Progression de Lina"))
+        await(hasText("Où en est Lina"))
     }
 
     /** On apprend d'abord : trois pages, puis le bouton vert ; quitter le jeu ramène à la leçon. */

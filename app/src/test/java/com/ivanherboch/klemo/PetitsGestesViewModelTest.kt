@@ -8,6 +8,7 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
@@ -253,7 +254,11 @@ class PetitsGestesViewModelTest {
     fun whatTheChildManagesIsRemembered() = runTest {
         val vm = session()
         tap(vm, "m")
-        assertEquals(SkillProgress(1L, SchoolLevel.CP.id, "letter", difficulty = 1, streak = 1, lastPlayedAt = saved(Skill.LETTER)!!.lastPlayedAt, recent = "a"), saved(Skill.LETTER))
+        val playedAt = saved(Skill.LETTER)!!.lastPlayedAt
+        val expected = SkillProgress(
+            1L, SchoolLevel.CP.id, "letter", difficulty = 1, streak = 1, lastPlayedAt = playedAt, recent = "a", successDays = 1, lastSuccessDay = playedAt / SpacedReview.DAY_MS,
+        )
+        assertEquals(expected, saved(Skill.LETTER))
         while (vm.sessionNow().index == 0) testScheduler.advanceTimeBy(100L)
         for (wrong in listOf("m", "m", "s")) {
             testScheduler.advanceTimeBy(StepSessionViewModel.MISTAKE_LOCK_MS + 400L)

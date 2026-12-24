@@ -26,6 +26,7 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
@@ -46,6 +47,7 @@ import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Outside
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -169,7 +171,7 @@ class PauseEtSuiviScreenshotsTest {
 
     // ---- Les parents ----
 
-    private fun played(skill: Skill, difficulty: Difficulty, vararg recent: Outcome) = SkillState(skill, difficulty, lastPlayedAt = 1L, recent = recent.toList())
+    private fun played(skill: Skill, difficulty: Difficulty, vararg recent: Outcome) = SkillState(skill, difficulty, lastPlayedAt = untilMs - 1L, recent = recent.toList(), acquiredAt = if (difficulty == Difficulty.HARD) untilMs - 1L else 0L)
 
     private val met = listOf(
         played(Skill.COLORS, Difficulty.HARD, *Array(6) { Outcome.ALONE }),
@@ -182,10 +184,12 @@ class PauseEtSuiviScreenshotsTest {
     ).sortedBy { it.skill }
 
     private fun parent(advice: Advice?, level: SchoolLevel = SchoolLevel.MOYENNE) =
-        ParentAreaState(profiles = listOf(lina), activeProfile = lina, settings = settings(level), skills = met, advice = advice, offlineFrenchAvailable = true)
+        ParentAreaState(profiles = listOf(lina), activeProfile = lina, settings = settings(level), advice = advice, offlineFrenchAvailable = true)
+
+    private fun report(state: ParentAreaState) = reportOf(state.settings.levelOf(lina), met.associateBy { it.skill }, emptyList(), emptySet(), untilMs, ZoneId.of("Europe/Paris"))
 
     private fun parents(name: String, state: ParentAreaState, device: Device = Device.PHONE, tab: ParentTab = ParentTab.CHILD, restUntilMs: Long? = null) =
-        rule.shoot(name, device) { ParentAreaContent(state, ParentAreaActions(), tab, restUntilMs = restUntilMs) }
+        rule.shoot(name, device) { ParentAreaContent(state, ParentAreaActions(), tab, restUntilMs = restUntilMs, report = report(state)) }
 
     @Test @Config(qualifiers = PHONE)
     fun focusAdvicePhone() = parents("parent_advice_focus_phone", parent(Advice.Focus(listOf(Skill.COMPARE, Skill.PATTERN))))
@@ -208,17 +212,15 @@ class PauseEtSuiviScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun iconMayVanishPhone() = parents("parent_play_time_icon_phone", parent(null).copy(homeDropsIcons = true), tab = ParentTab.SETTINGS)
 
-    /** Le conseil se suit d'un appui, et les listes se déplient plus bas. */
+    /** Le conseil se suit d'un appui. */
     @Test @Config(qualifiers = PHONE)
     fun adviceIsFollowedInOneTap() {
         val advice = Advice.Focus(listOf(Skill.COMPARE, Skill.PATTERN))
         val log = mutableListOf<Any>()
-        rule.prepare(Device.PHONE) { ParentAreaContent(parent(advice), ParentAreaActions(onFollowAdvice = { log += it })) }
-        rule.onNode(hasText("Travailler ces leçons") and hasClickAction()).performClick()
+        val state = parent(advice)
+        rule.prepare(Device.PHONE) { ParentAreaContent(state, ParentAreaActions(onFollowAdvice = { log += it }), report = report(state)) }
+        rule.onNode(hasText("Travailler ces leçons") and hasClickAction()).performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf<Any>(advice), log) }
-        rule.onNode(hasText("Réussit très bien")).performScrollTo()
-        rule.onNode(hasText("Pas encore travaillé")).performScrollTo().performClick()
-        rule.capture("parent_skills_phone")
     }
 
     @Test @Config(qualifiers = PHONE)

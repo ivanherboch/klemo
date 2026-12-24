@@ -37,11 +37,15 @@ import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
@@ -63,12 +67,14 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentTab
+import com.ivanherboch.klemo.feature.parent.SoundKeys
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.Outside
+import java.time.ZoneId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,11 +116,14 @@ class KlemoScreenshotsTest {
         profiles = listOf(lina, sacha),
         activeProfile = lina,
         settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.UPPERCASE),
-        masteredSoundsCount = 12,
-        soundsToReviewCount = 2,
+        sounds = SoundKeys(known = listOf("A", "I", "L", "M", "O", "S"), learning = listOf("CH", "R"), due = listOf("L", "R")),
         wordsReadCount = 18,
         offlineFrenchAvailable = true,
         voiceName = "fr-fr-x-frc-local",
+    )
+
+    private val sampleReport = reportOf(
+        SchoolLevel.CP, listOf(SkillState(Skill.SYLLABLE), SkillState(Skill.LETTER, acquiredAt = 1L)).associateBy { it.skill }, emptyList(), emptySet(), nowMs = SpacedReview.DAY_MS, zone = ZoneId.of("Europe/Paris"),
     )
 
     @Composable
@@ -247,7 +256,7 @@ class KlemoScreenshotsTest {
     }
 
     private fun parentArea(name: String, tab: ParentTab, state: ParentAreaState = sampleParent) {
-        render { ParentAreaContent(state, ParentAreaActions(), tab) }
+        render { ParentAreaContent(state, ParentAreaActions(), tab, report = sampleReport) }
         rule.capture(name)
     }
 
@@ -433,7 +442,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = TABLET)
     fun parentAreaTabS11Land() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            ParentAreaContent(sampleParent, ParentAreaActions())
+            ParentAreaContent(sampleParent, ParentAreaActions(), report = sampleReport)
         }
         rule.capture("parent_area_tab_s11_land")
     }
@@ -452,7 +461,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun parentAreaPhone() {
         render {
-            ParentAreaContent(sampleParent, ParentAreaActions())
+            ParentAreaContent(sampleParent, ParentAreaActions(), report = sampleReport)
         }
         rule.capture("parent_area_phone")
     }
@@ -461,7 +470,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun parentAreaLargeFont() {
         render(fontScale = 1.6f) {
-            ParentAreaContent(sampleParent, ParentAreaActions())
+            ParentAreaContent(sampleParent, ParentAreaActions(), report = sampleReport)
         }
         rule.capture("parent_area_large_font")
     }

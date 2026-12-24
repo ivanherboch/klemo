@@ -9,9 +9,10 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.Ink
+import com.ivanherboch.klemo.content.JOURNAL_DAYS
+import com.ivanherboch.klemo.content.LeoPart
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.Lessons
-import com.ivanherboch.klemo.content.LeoPart
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Progression
@@ -29,6 +30,7 @@ import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.content.hasLessons
+import com.ivanherboch.klemo.content.hesitationsOf
 import com.ivanherboch.klemo.content.isEarGame
 import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.content.skill
@@ -41,9 +43,11 @@ import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.observeForActive
+import com.ivanherboch.klemo.data.playedGame
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toProgress
 import com.ivanherboch.klemo.data.toStates
+import com.ivanherboch.klemo.data.toTraces
 import com.ivanherboch.klemo.feature.rest.TimeLeft
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.isWritten
@@ -166,6 +170,11 @@ class StepSessionViewModel(
     private var skills: Map<Skill, SkillState> = emptyMap()
     private var skillsLevel = SchoolLevel.CP
 
+    /** Pour le journal : l'enfant qui joue, depuis quand l'exercice est à l'écran, et comment il s'est fini. */
+    private var playerId: Long? = null
+    private var shownAt = 0L
+    private var outcome: Outcome? = null
+
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
     private val graphemeStates = activeProfile.observeForActive(progressRepo::observeGraphemes).map { it.toStates() }
 
@@ -204,6 +213,9 @@ class StepSessionViewModel(
             val child = activeProfile.first()
             val now = clockMs()
             skillsLevel = child.level
+            playerId = child.active?.id
+            val since = now - JOURNAL_DAYS * SpacedReview.DAY_MS
+            val hesitations = activeProfile.observeForActive { progressRepo.observeGames(it, since) }.first().toTraces().filter { it.level == child.level }.hesitationsOf()
             skills = activeProfile.observeForActive(progressRepo::observeSkills).first().skillsFor(child.level)
             val lesson = if (mode.hasLessons) Lessons.at(mode, safeStep, lessonNumber) else null
             fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, safeStep, child)
@@ -217,11 +229,13 @@ class StepSessionViewModel(
                 words = lessonFor(SessionMode.WORDS),
                 level = child.level,
                 firstName = child.active?.name.orEmpty(),
-                skills = SkillBook(skills, now),
+                skills = SkillBook(skills, now, hesitations),
                 programme = child.programme,
             )
-            val started = SessionEngine.start(mode, exercises, lesson)
+            val started = SessionEngine.start(mode, exercises, lesson, sure = skills.values.filter { it.isAcquired }.map { it.skill }.toSet())
             freshSlate()
+            shownAt = clockMs()
+            outcome = null
             sessionFlow.value = started
             // Le lecteur se prépare pendant que Léo parle, s'il doit servir.
             if (exercises.any { it is Exercise.WriteSign }) launch { reader.prepare() }
@@ -249,6 +263,7 @@ class StepSessionViewModel(
 
     fun closeAll() {
         startJob?.cancel()
+        writeInJournal()
         cancelTimers()
         appPaused = false
         askingLeave = false
@@ -269,6 +284,7 @@ class StepSessionViewModel(
     fun onAppResumed() {
         if (!appPaused) return
         appPaused = false
+        shownAt = clockMs()
         val sess = sessionFlow.value ?: return
         if (askingLeave) {
             askLeave()
@@ -549,10 +565,24 @@ class StepSessionViewModel(
     private fun recordSkill(ex: Exercise, outcome: Outcome, profile: ChildProfile) {
         val skill = ex.practises
         if (ex.skill == null && !skill.isGesture) return
+        if (!skill.isGesture) this.outcome = outcome
         val before = skills[skill] ?: SkillState(skill)
         val next = if (skill.isGesture) before.practised(clockMs()) else before.after(outcome, clockMs())
         skills = skills + (skill to next)
         viewModelScope.launch { progressRepo.saveSkill(next.toProgress(profile.id, skillsLevel)) }
+    }
+
+    /** L'exercice quitte l'écran : il entre au journal, avec le temps passé dessus. Un appareil oublié sur la table ne compte pas des heures. */
+    private fun writeInJournal() {
+        val session = sessionFlow.value ?: return
+        val ex = session.current ?: return
+        val profileId = playerId ?: return
+        val now = clockMs()
+        val seconds = ((now - shownAt) / 1_000L).coerceIn(0L, MOST_SECONDS)
+        val game = playedGame(profileId, skillsLevel, ex, now, seconds.toInt(), outcome, session.triedWrongIds.firstOrNull())
+        shownAt = now
+        outcome = null
+        viewModelScope.launch { progressRepo.saveGame(game) }
     }
 
     private fun graphemeState(graphemeId: String): GraphemeState =
@@ -569,6 +599,7 @@ class StepSessionViewModel(
         advanceJob?.cancel()
         highlightedWordIdFlow.value = null
         val cur = sessionFlow.value ?: return
+        writeInJournal()
         val moved = SessionEngine.advance(cur)
         val next = if (moved.finished) moved.copy(isLast = timeLeft?.isLastGame() == true) else moved
         freshSlate()
@@ -848,6 +879,9 @@ class StepSessionViewModel(
 
         /** Leçons à venir que la séance « Jouer » peut déjà faire découvrir. */
         private const val NEARBY_LESSONS = 3
+
+        /** Un exercice, même long, ne prend pas plus de trois minutes. */
+        private const val MOST_SECONDS = 180L
 
         private const val SLEEPY = "Je commence à avoir sommeil. On finit ce jeu, et après, je fais dodo !"
         private val PRAISES = listOf("Bravo !", "Super !", "Bien joué !", "Génial !")

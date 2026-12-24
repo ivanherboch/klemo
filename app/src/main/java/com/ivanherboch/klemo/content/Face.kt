@@ -156,13 +156,14 @@ enum class Place(val spoken: String, val family: PlaceFamily) {
 
 enum class PlaceFamily { TABLE, BOX, SIDES }
 
-enum class Moment(val asked: String, val explained: String) {
-    DAY("Où est-ce qu'il fait jour ?", "Il fait jour : le soleil brille."),
-    NIGHT("Où est-ce qu'il fait nuit ?", "Il fait nuit : on voit la lune et les étoiles."),
-    SPRING("Où est le printemps ?", "C'est le printemps : l'arbre est en fleurs."),
-    SUMMER("Où est l'été ?", "C'est l'été : il fait chaud, l'arbre est tout vert."),
-    AUTUMN("Où est l'automne ?", "C'est l'automne : les feuilles tombent."),
-    WINTER("Où est l'hiver ?", "C'est l'hiver : il fait froid, il neige."),
+/** [label] : son nom dans le bilan des parents. */
+enum class Moment(val label: String, val asked: String, val explained: String) {
+    DAY("jour", "Où est-ce qu'il fait jour ?", "Il fait jour : le soleil brille."),
+    NIGHT("nuit", "Où est-ce qu'il fait nuit ?", "Il fait nuit : on voit la lune et les étoiles."),
+    SPRING("printemps", "Où est le printemps ?", "C'est le printemps : l'arbre est en fleurs."),
+    SUMMER("été", "Où est l'été ?", "C'est l'été : il fait chaud, l'arbre est tout vert."),
+    AUTUMN("automne", "Où est l'automne ?", "C'est l'automne : les feuilles tombent."),
+    WINTER("hiver", "Où est l'hiver ?", "C'est l'hiver : il fait froid, il neige."),
 }
 
 /** Assemblages de formes, de trois à cinq pièces comme en maternelle. [parts] : le nom de chaque pièce, dans l'ordre où elles se superposent. */
@@ -197,11 +198,12 @@ enum class Heading(val dx: Int, val dy: Int, val spoken: String) {
     RIGHT(1, 0, "à droite"),
 }
 
-enum class Landscape(val asked: String, val explained: String) {
-    SEA("Où est la mer ?", "C'est la mer : il y a de l'eau, des vagues et du sable."),
-    MOUNTAIN("Où est la montagne ?", "C'est la montagne : elle est très haute, avec de la neige au sommet."),
-    COUNTRY("Où est la campagne ?", "C'est la campagne : il y a des champs, une ferme et des arbres."),
-    CITY("Où est la ville ?", "C'est la ville : il y a des immeubles et des rues."),
+/** [label] : son nom dans le bilan des parents. */
+enum class Landscape(val label: String, val asked: String, val explained: String) {
+    SEA("mer", "Où est la mer ?", "C'est la mer : il y a de l'eau, des vagues et du sable."),
+    MOUNTAIN("montagne", "Où est la montagne ?", "C'est la montagne : elle est très haute, avec de la neige au sommet."),
+    COUNTRY("campagne", "Où est la campagne ?", "C'est la campagne : il y a des champs, une ferme et des arbres."),
+    CITY("ville", "Où est la ville ?", "C'est la ville : il y a des immeubles et des rues."),
 }
 
 /** [later] : à partir de la grande section. */
@@ -212,9 +214,10 @@ enum class PlantPart(val spoken: String, val explained: String, val later: Boole
     ROOT("la racine", "La racine boit l'eau dans la terre.", later = true),
 }
 
-enum class Emotion(val asked: String, val explained: String) {
-    JOY("Qui est joyeux ?", "Il est joyeux : il sourit."),
-    SADNESS("Qui est triste ?", "Il est triste : il pleure."),
-    ANGER("Qui est en colère ?", "Il est en colère : il fronce les sourcils."),
-    FEAR("Qui a peur ?", "Il a peur : il ouvre grand les yeux."),
+/** [label] : son nom dans le bilan des parents. */
+enum class Emotion(val label: String, val asked: String, val explained: String) {
+    JOY("joie", "Qui est joyeux ?", "Il est joyeux : il sourit."),
+    SADNESS("tristesse", "Qui est triste ?", "Il est triste : il pleure."),
+    ANGER("colère", "Qui est en colère ?", "Il est en colère : il fronce les sourcils."),
+    FEAR("peur", "Qui a peur ?", "Il a peur : il ouvre grand les yeux."),
 }

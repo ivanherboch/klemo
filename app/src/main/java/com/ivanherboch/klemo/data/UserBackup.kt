@@ -11,7 +11,7 @@ class BackupFormatException(message: String) : Exception(message)
 
 /**
  * Sauvegarde hors-ligne complète en JSON (sans dépendance supplémentaire : `org.json`).
- * Contient les profils enfants, la progression des graphèmes, des mots et des savoir-faire, et les réglages typés.
+ * Contient les profils enfants, la progression des graphèmes, des mots et des savoir-faire, le journal des jeux, et les réglages typés.
  * L'import vérifie d'abord tout le fichier ; s'il est valide, il remplace les données en une transaction.
  */
 class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
@@ -21,6 +21,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
         val graphemes: List<GraphemeProgress>,
         val words: List<WordProgress>,
         val skills: List<SkillProgress>,
+        val games: List<PlayedGame>,
         val settings: Map<String, Any>,
     ) {
         fun summary(): String {
@@ -35,6 +36,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
             graphemes = db.progress().allGraphemes(),
             words = db.progress().allWords(),
             skills = db.progress().allSkills(),
+            games = db.progress().allGames(),
             settings = prefs.snapshot(),
         )
         return encode(content, appVersion, now)
@@ -45,6 +47,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
         db.withTransaction {
             val pd = db.progress()
             val prof = db.profiles()
+            pd.clearGames()
             pd.clearSkills()
             pd.clearWords()
             pd.clearGraphemes()
@@ -53,6 +56,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
             pd.insertGraphemes(c.graphemes)
             pd.insertWords(c.words)
             pd.insertSkills(c.skills)
+            pd.insertGames(c.games)
         }
         prefs.restore(c.settings)
         return c
@@ -119,9 +123,15 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
                             .put("stumbles", it.stumbles)
                             .put("lastPlayedAt", it.lastPlayedAt)
                             .put("recent", it.recent)
+                            .put("successDays", it.successDays)
+                            .put("lastSuccessDay", it.lastSuccessDay)
+                            .put("acquiredAt", it.acquiredAt)
+                            .put("reviewStage", it.reviewStage)
                     },
                 ),
             )
+            // Un an de jeux : une liste par jeu, sans répéter le nom des colonnes.
+            o.put("games", JSONArray(c.games.map { JSONArray(listOf(it.profileId, it.schoolLevel, it.skillId, it.playedAt, it.seconds, it.outcome, it.item, it.mistaken)) }))
             val st = JSONObject()
             for ((k, v) in c.settings) {
                 val (t, value: Any) = when (v) {
@@ -190,6 +200,23 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
                         lastPlayedAt = it.getLong("lastPlayedAt"),
                         // Absent d'avant la 0.25.0.
                         recent = it.optString("recent"),
+                        // Absents d'avant la 0.27.0.
+                        successDays = it.optInt("successDays"),
+                        lastSuccessDay = it.optLong("lastSuccessDay"),
+                        acquiredAt = it.optLong("acquiredAt"),
+                        reviewStage = it.optInt("reviewStage"),
+                    )
+                },
+                games = o.optJSONArray("games").let { all -> List(all?.length() ?: 0) { all!!.getJSONArray(it) } }.map {
+                    PlayedGame(
+                        profileId = it.getLong(0),
+                        schoolLevel = it.getString(1),
+                        skillId = it.getString(2),
+                        playedAt = it.getLong(3),
+                        seconds = it.getInt(4),
+                        outcome = it.getString(5),
+                        item = it.getString(6),
+                        mistaken = it.getString(7),
                     )
                 },
                 settings = o.getJSONObject("settings").let { st ->

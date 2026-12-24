@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +48,6 @@ import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.ChipRow
 import com.ivanherboch.klemo.ui.EqualRow
-import com.ivanherboch.klemo.ui.InfoPill
 import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoIconButton
 import com.ivanherboch.klemo.ui.KlemoRadius
@@ -65,7 +61,6 @@ import com.ivanherboch.klemo.ui.icons.Download
 import com.ivanherboch.klemo.ui.icons.Hearing
 import com.ivanherboch.klemo.ui.icons.Upload
 import com.ivanherboch.klemo.ui.icons.VolumeUp
-import com.ivanherboch.klemo.ui.icons.VpnKey
 
 /** Rubrique de l'Espace parents. */
 @Composable
@@ -159,9 +154,9 @@ internal fun SchoolLevelChoice(level: SchoolLevel, onSelect: (SchoolLevel) -> Un
     Caption(level.summary)
 }
 
-/** Une ligne qui se déplie au toucher : le détail n'est là que pour qui le demande. */
+/** Une ligne qui se déplie au toucher : le détail n'est là que pour qui le demande. [under] : ce qui se lit sous le titre sans déplier. */
 @Composable
-internal fun Fold(title: String, note: String? = null, noted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun Fold(title: String, note: String? = null, noted: Boolean = false, under: @Composable (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalKlemo.current
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(KlemoRadius.L)).background(c.surfaceSubtle)) {
@@ -175,7 +170,10 @@ internal fun Fold(title: String, note: String? = null, noted: Boolean = false, c
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(title, color = c.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(title, color = c.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                under?.invoke()
+            }
             if (note != null) Text(note, color = if (noted) c.blueRole.text else c.muted, style = MaterialTheme.typography.labelLarge)
             Icon(if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = c.muted)
         }
@@ -183,23 +181,13 @@ internal fun Fold(title: String, note: String? = null, noted: Boolean = false, c
     }
 }
 
-/** Classe, progression en mots simples et, au CP, choix de l'étape. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Sa classe et, au CP, l'étape de lecture ouverte. */
 @Composable
-internal fun ProgressCard(state: ParentAreaState, onSetSchoolLevel: (SchoolLevel) -> Unit, onSetUnlockedStep: (Int) -> Unit) {
-    val c = LocalKlemo.current
+internal fun ClassCard(state: ParentAreaState, onSetSchoolLevel: (SchoolLevel) -> Unit, onSetUnlockedStep: (Int) -> Unit) {
     val level = state.settings.levelOf(state.activeProfile)
     val unlockedStep = state.settings.openStepOf(state.activeProfile)
-    ParentCard("Progression de ${state.activeProfile?.name ?: "l'enfant"}") {
-        SectionTitle("Sa classe")
+    ParentCard("Sa classe") {
         SchoolLevelChoice(level, onSetSchoolLevel)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            InfoPill("Clés gagnées : ${state.masteredSoundsCount}", icon = Icons.Rounded.VpnKey, accent = c.gold)
-            InfoPill("Sons à revoir : ${state.soundsToReviewCount}", icon = Icons.Rounded.Hearing, accent = c.blue)
-            InfoPill("Mots écoutés : ${state.wordsReadCount}", accent = c.green)
-        }
-        Caption("Aucun score ni classement : les clés gagnées restent toujours sur le trousseau.")
-        SkillLists(level, state.skills)
         if (level != SchoolLevel.CP) return@ParentCard
         SectionTitle("Dernière étape ouverte")
         Caption("La suivante s'ouvre toute seule. Choisissez une autre étape si la classe avance plus vite ou plus lentement.")

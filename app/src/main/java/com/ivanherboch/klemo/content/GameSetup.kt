@@ -42,6 +42,12 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
     fun write(id: String, skill: Skill, sign: InkSign, question: String, showing: String, answer: String, stage: Face? = null) =
         Exercise.WriteSign(id, sign, skill, question, showing, answer, shown = young || !skills.isKnown(skill), stage = stage)
 
+    /** Tire une bonne réponse au sort : une fois sur deux, parmi ce qui fait encore hésiter l'enfant. [name] : son nom dans le journal, voir [item]. */
+    fun <T> draw(skill: Skill, from: Iterable<T>, name: (T) -> String): T {
+        val shaky = from.filter { name(it) in skills.hesitationsIn(skill) }
+        return (if (shaky.isNotEmpty() && rng.nextBoolean()) shaky else from.toList()).random(rng)
+    }
+
     fun <T> deck(cards: List<T>) = Deck(cards, rng)
 }
 

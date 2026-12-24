@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.26.0` (`versionCode = 34`), publiée en release GitHub `v0.26.0`.
+- **Version actuelle du code** : `0.27.0` (`versionCode = 35`), publiée en release GitHub `v0.27.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -79,10 +79,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 34. **[LIVRÉ v0.25.0]** **Léo sait s'arrêter** (demandes de l'auteur : suivre ce qui est réussi ou non et le proposer aux parents, faire découvrir du nouveau, ne plus entendre « G, G, G, G », limiter le temps de jeu sans drame) :
     suivi et conseils, découverte à chaque séance, flèche verte seule, garde anti-répétition, pause de Léo.
 35. **[LIVRÉ v0.26.0]** **L'icône dort aussi** (demande de l'auteur : pendant la pause, l'icône dort et ne se confond pas avec l'icône normale) : deux icônes, échangées en l'absence de l'enfant.
+36. **[LIVRÉ v0.27.0]** **Le tableau de bord des parents** (demande de l'auteur : une analyse très complète des compétences, une interface simple comme un cockpit, un meilleur réglage des leçons) :
+    journal des jeux, bilan et fiche par compétence, « acquis » sur trois jours, révisions espacées, marches d'en dessous, répit après deux jeux difficiles.
 
 ---
 
-## 3. Architecture actuelle (`v0.26.0`)
+## 3. Architecture actuelle (`v0.27.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -110,8 +112,18 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   `SavoirFaireScreenshotsTest` dessine chacun sur petit téléphone, téléphone couché et tablette.
 - **Séance guidée** (`StepGenerator`, `SuiviTest`, `SavoirFaireTest`) : une nouveauté par séance (`discovery`), sa leçon puis son jeu, deux si l'enfant réussit très bien (`SkillBook.isThriving`) ; et, dans une autre place (`around`, `pending`), un savoir-faire
   à reprendre au plus, avec sa leçon. Quatre savoir-faire ou plus qui résistent (`isOverloaded`) : la reprise passe avant la nouveauté. Au CP, chaque séance choisit entre les lettres, les nombres et le monde, là où il reste du nouveau.
-- **Suivi et conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `SkillState.recent` garde les huit derniers jeux (Room v3, colonne `recent`), `ease` en tire « très bien », « en cours » ou « à renforcer ». `adviceFor` donne un conseil au plus, que seuls les parents
-  appliquent. Le cadenas le signale une fois par sorte de conseil (`adviceSeen`). Jamais de note, de pourcentage ni de comparaison ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
+- **Acquis** (`SkillState.isAcquired`, `AdaptationTest`) : trois réussites de suite à `HARD`, et du premier coup sur trois jours différents (`successDays`). Une aide isolée ne l'enlève pas mais ramène la vérification au lendemain ;
+  un jeu simplifié remet le compte à zéro. Ce qui est acquis revient selon `SpacedReview.INTERVAL_DAYS` (3, 7, 14, 30, 60 jours). `comesEasily` est moins exigeant : il dit seulement que la classe devient trop facile
+  (conseil « classe suivante », deuxième nouveauté). Ne pas les confondre : avec « acquis », un enfant qui réussit tout attendait 51 jours en moyenne section au lieu de 37.
+- **Ce qui revient** (`SkillBook.urgency`, `Skill.buildsOn`) : le temps écoulé rapporté au délai de chaque savoir-faire remplace « le plus ancien d'abord ». La marche d'en dessous passe devant quand la suivante résiste, et une nouveauté attend que la sienne tienne.
+  Sur des enfants simulés (45 jours), l'ordre des leçons ne fait pas apprendre plus que celui de la 0.26.0 : l'écart est dans le bruit. Ce qui change nettement, c'est la fiabilité de « acquis » : en moyenne section, 0 à 0,3 compétence déclarée acquise à tort par enfant, au lieu de 0,7 à 1.
+  Ni les hésitations redemandées ni le répit n'étaient dans cette simulation.
+- **Journal des jeux** (`Journal.kt`, table `played_games`, `BilanTest`) : une ligne par exercice qui quitte l'écran, écrite par `StepSessionViewModel.writeInJournal`, gardée un an. `Exercise.item` nomme ce qu'il fallait reconnaître ; il reste nul quand le nom tromperait
+  (« Quel animal vole ? »). `hesitationsOf` en tire ce qui fait hésiter, et `GameSetup.draw` le redemande une fois sur deux. Un nouveau jeu à reconnaissance passe par `draw` et s'ajoute à `NAMED`.
+- **Répit** (`SessionEngine.advance`) : après deux jeux où il a fallu aider, un geste ou un savoir-faire acquis passe devant avec sa leçon ; sinon le jeu suivant est allégé, et le réussir ne compte pas (`easedId`).
+- **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
+  à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
+- **Conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `adviceFor` donne un conseil au plus, que seuls les parents appliquent, avec les bases pas encore acquises (`Focus.bases`). Le cadenas le signale une fois par sorte de conseil (`adviceSeen`).
 - **Temps de jeu** (`PlayTime.kt`, `feature/rest/`, `TempsDeJeuTest`) : compté par profil et gardé dans les réglages, seulement quand l'enfant joue. Un jeu ou une leçon commencés ne s'interrompent jamais ; `PlayTimeViewModel` décide entre deux.
   Toute nouvelle destination de l'enfant doit déclarer sa `PlayPlace` dans `KlemoRoot`. La pause ne promet rien et ne sonne pas quand elle finit.
 - **L'icône qui dort** (`feature/rest/LauncherIcon.kt`, `IconeQuiDortTest`) : deux `activity-alias` vers `KlemoActivity`, un seul allumé. **Ne jamais renommer `.MainActivity` ni `.SleepingLeo`** : les raccourcis des familles y sont attachés (`.MainActivity` était l'activité elle-même
@@ -189,10 +201,10 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Face.kt` — ce qu'une carte peut montrer (photo, objets, chiffre, forme, collier, scène, train, piste, chemin…).
   - Questions, un fichier par famille : `SpeechGames.kt`, `SoundGames.kt`, `LetterGames.kt`, `NumberGames.kt` (nombres, formes, tailles), `WorldGames.kt` (temps, espace, monde) ;
     `HandGames.kt` (boîte à jouets) avec `Boards.kt` (plateaux et pièces), `Noises.kt` (bruits), `Books.kt` (albums) ; `GameSetup.kt` — classe, difficulté et hasard communs à tous ; `Looks.kt` — la petite leçon de chaque savoir-faire.
-  - `Skill.kt` — savoir-faire, difficulté, aisance et ce qui revient (`SkillState`, `Ease`, `SkillBook`) ; `Guidance.kt` — le conseil aux parents ; `PlayTime.kt` — temps de jeu et pause (`PlayRule`, `PlayTime`).
+  - `Skill.kt` — savoir-faire, difficulté, aisance et ce qui revient (`SkillState`, `Ease`, `SkillBook`) ; `Journal.kt` — les jeux joués et ce qui fait hésiter ; `ChildReport.kt` — le bilan ; `Guidance.kt` — le conseil aux parents ; `PlayTime.kt` — temps de jeu et pause (`PlayRule`, `PlayTime`).
   - `InkReader.kt` — réseau de neurones qui lit un tracé ; `MagicSlate.kt` — ce que Léo en dit (`SlateReading`), lettres du prénom à écrire.
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
-- `data/` — `KlemoDatabase.kt` (Room v3 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
+- `data/` — `KlemoDatabase.kt` (Room v4 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
   `VoiceCatalog.kt` (206 éléments du banc d'écoute), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
@@ -282,8 +294,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 616 tests, 838 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 838 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 645 tests, 847 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 847 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 
@@ -295,7 +307,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
    - **Icône endormie v0.26.0** : sur Samsung (téléphone et tablette), le raccourci reste-t-il à sa place quand l'icône s'endort, puis se réveille ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`. L'enfant comprend-il l'icône de nuit ?
    - **Pause v0.25.0** : comprend-il qu'il faut attendre, éteint-il la lampe volontiers, réclame-t-il ensuite ? Quinze minutes, est-ce trop court ou trop long ? Le chemin de la lune est-il compris sans aide ?
    - **Répétitions v0.25.0** : accepte-t-il que la flèche verte attende Léo, ou s'impatiente-t-il ? Sait-il revenir en arrière en glissant le doigt ?
-   - **Suivi v0.25.0** : après une dizaine de séances, les listes et le conseil correspondent-ils à ce que vous voyez ?
+   - **Tableau de bord v0.27.0** : après une dizaine de séances, les états, les hésitations et le conseil correspondent-ils à ce que vous voyez ? Trois jours pour « acquis », est-ce trop sévère ? Le répit après deux jeux difficiles se remarque-t-il ?
    - **Boîte à jouets v0.24.0** : le partage, l'escalier de crayons et la bande des nombres sont-ils compris sans aide ? Sur un petit téléphone, les cinq sièges du train et les perles d'un long collier sont-ils assez gros ?
      Trouve-t-il la boîte à jouets derrière la carte des nombres ?
    - **Boîte à jouets v0.23.0** : l'enfant glisse-t-il les pièces, ou touche-t-il la pièce puis sa place ? Les huit bruits, fabriqués par calcul et jamais écoutés par une personne, sont-ils reconnaissables sur le téléphone ?
