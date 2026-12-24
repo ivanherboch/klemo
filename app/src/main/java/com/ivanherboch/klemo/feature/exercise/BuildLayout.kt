@@ -1,11 +1,6 @@
 package com.ivanherboch.klemo.feature.exercise
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -74,9 +69,10 @@ import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.dashedSlot
-import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.rememberCalmTime
 import com.ivanherboch.klemo.ui.rememberFlash
 import com.ivanherboch.klemo.ui.squish
+import com.ivanherboch.klemo.ui.sway
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -298,19 +294,12 @@ private fun AssemblySlot(
 /** Petit trait orange qui respire dans la case à remplir maintenant. */
 @Composable
 private fun NextSlotMark() {
-    val pulse = if (rememberAnimationsEnabled()) {
-        rememberInfiniteTransition(label = "slotPulse").animateFloat(
-            initialValue = 0.45f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
-            label = "slotDotAlpha",
-        )
-    } else null
+    val time = rememberCalmTime()
     Box(
         Modifier
             .width(adaptive(phone = 28.dp, tablet = 36.dp))
             .height(adaptive(phone = 6.dp, tablet = 8.dp))
-            .graphicsLayer { alpha = pulse?.value ?: 0.75f }
+            .graphicsLayer { alpha = time?.value?.let { 0.45f + 0.55f * it.sway(650) } ?: 0.75f }
             .clip(PillShape)
             .background(LocalKlemo.current.select),
     )

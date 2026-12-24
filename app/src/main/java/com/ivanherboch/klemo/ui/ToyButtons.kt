@@ -1,10 +1,5 @@
 package com.ivanherboch.klemo.ui
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -170,16 +165,7 @@ fun HeroPlayButton(
     inviting: Boolean = false,
     showHand: Boolean = false,
 ) {
-    val breath = if (rememberAnimationsEnabled() && inviting) {
-        rememberInfiniteTransition(label = "playBreath").animateFloat(
-            initialValue = 1f,
-            targetValue = 1.03f,
-            animationSpec = infiniteRepeatable(tween(1_100), RepeatMode.Reverse),
-            label = "playBreathScale",
-        )
-    } else {
-        null
-    }
+    val time = if (inviting) rememberCalmTime() else null
     Box(modifier.height(height)) {
         ToyKey(
             contentDescription = contentDescription,
@@ -188,8 +174,9 @@ fun HeroPlayButton(
             shape = PillShape,
             rippleColor = Color.White,
             modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = breath?.value ?: 1f
-                scaleY = breath?.value ?: 1f
+                val breath = 1f + 0.03f * (time?.value?.sway(1_100) ?: 0f)
+                scaleX = breath
+                scaleY = breath
             },
         ) {
             Icon(

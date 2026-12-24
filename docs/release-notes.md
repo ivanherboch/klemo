@@ -1,3 +1,16 @@
+## Klémo 0.27.2 — Plus léger
+
+Une version pour la fluidité et la batterie. Rien ne change à l'écran, ni dans les jeux.
+
+- **Au repos, Klémo travaille moins** : la queue de Léo, le bouton vert qui respire et le point à suivre bougent toujours aussi doucement, mais l'écran est redessiné deux à quatre fois moins souvent selon l'appareil.
+- **Quand Léo dort, et pendant la fête**, seul ce qui bouge est redessiné, et non plus tout l'écran.
+- **« Glisse la lettre »** : la lettre colle maintenant au doigt, au lieu de le suivre avec un petit retard.
+- **Au démarrage** : pendant que l'écran s'ouvre, Klémo prépare déjà les profils, les réglages et le contenu. L'accueil remplace directement l'écran de lancement, sans page d'attente entre les deux.
+- **En appuyant sur « Jouer »**, la séance se prépare sans bloquer l'écran, même avec un long historique. Le tableau de bord des parents aussi.
+- **Application un peu plus petite** : les textes en langues étrangères, jamais utilisés, sont retirés.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **678 tests sur 678 réussis**. Mesuré sur un banc d'essai, pas encore sur un appareil réel.
+
 ## Klémo 0.27.1 — Une grande relecture
 
 Une version de corrections : tout le code a été relu, et 21 défauts sont corrigés. Rien de nouveau à apprendre à utiliser.

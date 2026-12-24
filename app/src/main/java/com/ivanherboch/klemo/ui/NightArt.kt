@@ -1,12 +1,5 @@
 package com.ivanherboch.klemo.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -107,52 +100,40 @@ internal fun LampArt(on: Boolean, modifier: Modifier = Modifier) = Canvas(modifi
 /** Léo en pyjama, qui bâille : il va bientôt dormir. Le toucher lui fait redire ce qu'il vient d'annoncer. */
 @Composable
 internal fun SleepyLeo(size: Dp, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val yawn = if (rememberAnimationsEnabled()) {
-        rememberInfiniteTransition(label = "yawn").animateFloat(
-            initialValue = 0f,
-            targetValue = 0f,
-            animationSpec = infiniteRepeatable(
-                keyframes {
-                    durationMillis = 4_200
-                    0f at 1_400
-                    1f at 2_100
-                    1f at 3_000
-                    0f at 3_600
-                },
-            ),
-            label = "yawnMouth",
-        )
-    } else {
-        null
-    }
+    val time = rememberCalmTime()
     Box(
         modifier
             .size(size)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val open = yawn?.value ?: 1f
+        LivelyCanvas(Modifier.fillMaxSize()) {
+            val open = time?.value?.let(::yawnAt) ?: 1f
             drawLeo(eyesOpen = 0.55f * (1f - open), mouthOpen = open, wag = 0f, cheering = false, suit = Hue.BLUE.color)
         }
     }
 }
 
+/** Un bâillement toutes les 4,2 s : la bouche s'ouvre, reste ouverte, puis se referme. */
+private fun yawnAt(ms: Long): Float {
+    val t = ms % 4_200
+    return if (t < 2_550) ((t - 1_400) / 700f).coerceIn(0f, 1f) else ((3_600 - t) / 600f).coerceIn(0f, 1f)
+}
+
 /** Léo dans son lit. [awake] : il attend qu'on éteigne ; sinon il dort, et de petits « z » montent. */
 @Composable
 internal fun LeoInBed(awake: Boolean, modifier: Modifier = Modifier) {
-    val breath = if (!awake && rememberAnimationsEnabled()) {
-        rememberInfiniteTransition(label = "sleep").animateFloat(0f, 1f, infiniteRepeatable(tween(3_600, easing = LinearEasing), RepeatMode.Restart), label = "sleepBreath")
-    } else {
-        null
-    }
-    Canvas(modifier) {
-        inSquare {
-            leoInBed(eyesOpen = if (awake) 0.6f else 0f)
-            if (awake) return@inSquare
-            for (i in 0..2) {
-                val t = ((breath?.value ?: 0.5f) + i / 3f) % 1f
-                snore(0.68f + 0.16f * t, 0.27f - 0.24f * t, 0.035f + 0.05f * t, alpha = if (t < 0.2f) t * 5f else (1f - t) * 1.25f)
+    Box(modifier) {
+        Canvas(Modifier.fillMaxSize()) { inSquare { leoInBed(eyesOpen = if (awake) 0.6f else 0f) } }
+        if (!awake) {
+            val time = rememberCalmTime()
+            LivelyCanvas(Modifier.fillMaxSize()) {
+                inSquare {
+                    for (i in 0..2) {
+                        val t = ((time?.value?.let { it % 3_600 / 3_600f } ?: 0.5f) + i / 3f) % 1f
+                        snore(0.68f + 0.16f * t, 0.27f - 0.24f * t, 0.035f + 0.05f * t, alpha = if (t < 0.2f) t * 5f else (1f - t) * 1.25f)
+                    }
+                }
             }
         }
     }

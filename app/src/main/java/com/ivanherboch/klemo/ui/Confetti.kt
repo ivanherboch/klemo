@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -66,9 +65,9 @@ fun ConfettiBurst(
     LaunchedEffect(burstKey) {
         progress.animateTo(1f, tween(1_500, easing = LinearEasing))
     }
-    Canvas(modifier) {
+    LivelyCanvas(modifier) {
         val t = progress.value
-        if (t <= 0f || t >= 1f) return@Canvas
+        if (t <= 0f || t >= 1f) return@LivelyCanvas
         val reach = size.minDimension * 0.75f
         val fade = ((1f - t) / 0.35f).coerceIn(0f, 1f)
         for (p in confetti) {

@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -68,9 +67,9 @@ fun BubblePlay(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
             }
         },
     ) {
-        Canvas(Modifier.matchParentSize()) {
+        LivelyCanvas(Modifier.matchParentSize()) {
             val now = time.value
-            if (now >= 1f) return@Canvas
+            if (now >= 1f) return@LivelyCanvas
             BUBBLES.forEachIndexed { i, bubble ->
                 val burst = popped[i]
                 when {

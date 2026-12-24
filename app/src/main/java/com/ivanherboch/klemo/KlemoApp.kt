@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ivanherboch.klemo.content.InkReader
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.Prefs
@@ -27,6 +29,7 @@ import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.Feedback
+import com.ivanherboch.klemo.ui.prepareLeo
 import com.ivanherboch.klemo.voice.AndroidVoice
 import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
 import com.ivanherboch.klemo.voice.Voice
@@ -34,6 +37,8 @@ import com.ivanherboch.klemo.voice.VoiceReviewStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Conteneur de dépendances (injection manuelle, sans framework) : une seule instance de chaque service,
@@ -62,6 +67,21 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     private val feedbackLazy = lazy { Feedback(appContext) }
     val feedback: Feedback by feedbackLazy
 
+    /**
+     * Pendant que l'écran s'installe : ouvre la base et les réglages, que l'accueil attend, et prépare Léo. Puis compose une séance pour rien : la première
+     * charge tout le contenu, et le premier appui sur « Jouer » n'a pas à l'attendre.
+     */
+    fun warmUp() {
+        scope.launch(Dispatchers.IO) {
+            profiles.profiles.first()
+            settings.settings.first()
+        }
+        scope.launch {
+            prepareLeo()
+            StepGenerator.buildSession(step = 1, mode = SessionMode.GUIDED, sessionMinutes = 7, graphemeStates = emptyMap(), nowMs = System.currentTimeMillis())
+        }
+    }
+
     fun release() {
         if (voiceLazy.isInitialized()) voiceLazy.value.close()
         if (feedbackLazy.isInitialized()) feedbackLazy.value.close()
@@ -84,7 +104,7 @@ object KlemoViewModels {
         }
         initializer {
             val c = container()
-            ParentViewModel(c.profiles, c.progress, c.settings, c.voice, c.updates, homeDropsIcons = c.launcherIcon::homeDropsIcons)
+            ParentViewModel(c.profiles, c.progress, c.settings, c.voice, c.updates, homeDropsIcons = c.launcherIcon::homeDropsIcons, work = Dispatchers.Default)
         }
         initializer {
             val c = container()
@@ -92,7 +112,7 @@ object KlemoViewModels {
         }
         initializer {
             val c = container()
-            StepSessionViewModel(c.profiles, c.progress, c.settings, c.voice, c.slateReader)
+            StepSessionViewModel(c.profiles, c.progress, c.settings, c.voice, c.slateReader, work = Dispatchers.Default)
         }
         initializer {
             val c = container()

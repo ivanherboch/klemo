@@ -33,6 +33,11 @@ private fun shape(data: String): Path = PathParser().parsePathString(data).toPat
 
 private val SUIT_DOTS = listOf(94f to 176f, 146f to 176f, 90f to 198f, 108f to 206f, 132f to 206f, 150f to 198f, 101f to 188f, 139f to 188f)
 
+/** Construit les formes de Léo d'avance, hors du fil de l'écran. */
+internal fun prepareLeo() {
+    LeoShapes.tail
+}
+
 /** Formes de Léo, construites une seule fois. */
 private object LeoShapes {
     val tail = shape("M150 218C196 226 232 198 226 156C223 137 209 126 196 124C201 146 190 160 172 172C158 182 150 198 150 218Z")
