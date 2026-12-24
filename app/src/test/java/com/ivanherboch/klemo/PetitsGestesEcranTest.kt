@@ -360,6 +360,52 @@ class PetitsGestesEcranTest {
         rule.runOnIdle { assertEquals(listOf("lettre"), log) }
     }
 
+    private fun showSlate(sign: String) = show {
+        LetterTracingCanvas(
+            graphemeId = sign,
+            display = sign,
+            letterStyle = LetterStyle.UPPERCASE,
+            completed = false,
+            onStrokeCompleted = { log += "trait" },
+            onLetterCompleted = { log += "lettre" },
+            modifier = Modifier.size(320.dp).testTag("ardoise"),
+        )
+    }
+
+    /** Un grand geste ne laisse à l'écran que deux ou trois positions : l'encre passe quand même partout. */
+    @Test
+    fun aVeryFastFingerLeavesNoGap() {
+        showSlate("t")
+        rule.onNodeWithTag("ardoise").performTouchInput {
+            for (stroke in LetterStrokes.strokesFor("t")) {
+                down(Offset(stroke.first().x * width, stroke.first().y * height))
+                moveTo(Offset(stroke.last().x * width, stroke.last().y * height))
+                up()
+            }
+        }
+        rule.runOnIdle { assertEquals(listOf("trait", "lettre"), log) }
+    }
+
+    @Test
+    fun fourShakyTapsMakeAStrokeAndAFarFingerDoesNothing() {
+        showSlate("i")
+        val slate = rule.onNodeWithTag("ardoise")
+        slate.performTouchInput {
+            down(Offset(width * 0.1f, height * 0.7f))
+            repeat(12) { moveBy(Offset(0f, -10.dp.toPx())) }
+            up()
+        }
+        rule.runOnIdle { assertEquals(emptyList<String>(), log) }
+        val points = LetterStrokes.strokesFor("i").first()
+        for (quarter in 0..3) slate.performTouchInput {
+            val spot = points[points.lastIndex * quarter / 4]
+            down(Offset(spot.x * width, spot.y * height))
+            moveBy(Offset(5.dp.toPx(), 0f))
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf("lettre"), log) }
+    }
+
     private fun showLetterB() = show {
         AlphabetScreen(
             state = ChildHomeState(loaded = true, openAlphabet = true, alphabetLetter = AlphabetContent.byLetter.getValue("b")),

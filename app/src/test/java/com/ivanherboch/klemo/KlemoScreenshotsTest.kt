@@ -986,6 +986,33 @@ class KlemoScreenshotsTest {
         rule.waitForIdle()
     }
 
+    /** Le doigt est encore posé, au milieu du ventre du B : l'encre s'arrête juste sous lui. */
+    private fun traceBHalfway(twoPane: Boolean, tablet: Boolean) {
+        render(isTwoPane = twoPane, isTablet = tablet) { AlphabetScreen(alphabetAt("b", AlphabetPage.TRACING), AlphabetActions()) }
+        rule.onNodeWithContentDescription("Trace la lettre b avec ton doigt, ou touche le point orange").performTouchInput {
+            val (upright, belly) = LetterStrokes.strokesFor("b")
+            down(Offset(upright.first().x * width, upright.first().y * height))
+            upright.forEach { moveTo(Offset(it.x * width, it.y * height)) }
+            up()
+            down(Offset(belly.first().x * width, belly.first().y * height))
+            belly.take(belly.size / 2).forEach { moveTo(Offset(it.x * width, it.y * height)) }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun alphabetTraceHalfwayPhone() {
+        traceBHalfway(twoPane = false, tablet = false)
+        rule.onRoot().captureRoboImage(shotFile("alphabet_trace_halfway_phone"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1400dp-h876dp-land-xhdpi")
+    fun alphabetTraceHalfwayTabS11Land() {
+        traceBHalfway(twoPane = true, tablet = true)
+        rule.onRoot().captureRoboImage(shotFile("alphabet_trace_halfway_tab_s11_land"))
+    }
+
     @Test
     @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun alphabetTraceDonePhone() {

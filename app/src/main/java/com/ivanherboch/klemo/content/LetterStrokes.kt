@@ -26,7 +26,10 @@ enum class Line(val sign: String, val spoken: String, val like: String) {
  * Pur Kotlin, zéro dépendance Android.
  */
 object LetterStrokes {
-    private const val LOOP_STEPS = 28
+    private const val LOOP_STEPS = 60
+
+    /** Un arc est découpé assez fin pour paraître rond, même sur une grande tablette. */
+    private const val ARC_DETAIL = 3
 
     private fun arc(
         cx: Float,
@@ -36,8 +39,8 @@ object LetterStrokes {
         startDeg: Float,
         endDeg: Float,
         steps: Int = 14,
-    ): List<StrokePoint> = (0..steps).map { i ->
-        val t = startDeg + (endDeg - startDeg) * (i.toFloat() / steps)
+    ): List<StrokePoint> = (0..steps * ARC_DETAIL).map { i ->
+        val t = startDeg + (endDeg - startDeg) * (i.toFloat() / (steps * ARC_DETAIL))
         val rad = t * PI / 180.0
         StrokePoint(
             x = (cx + rx * cos(rad)).toFloat().coerceIn(0.08f, 0.94f),
@@ -169,8 +172,8 @@ object LetterStrokes {
             line(0.48f, 0.50f, 0.73f, 0.80f, steps = 9),
         ),
         's' to listOf(
-            arc(cx = 0.50f, cy = 0.34f, rx = 0.19f, ry = 0.16f, startDeg = -25f, endDeg = -255f, steps = 11) +
-                arc(cx = 0.50f, cy = 0.64f, rx = 0.20f, ry = 0.16f, startDeg = -75f, endDeg = 155f, steps = 11).drop(1),
+            arc(cx = 0.50f, cy = 0.335f, rx = 0.19f, ry = 0.155f, startDeg = -25f, endDeg = -270f, steps = 11) +
+                arc(cx = 0.50f, cy = 0.645f, rx = 0.20f, ry = 0.155f, startDeg = -90f, endDeg = 155f, steps = 11).drop(1),
         ),
         't' to listOf(
             line(0.24f, 0.18f, 0.76f, 0.18f, steps = 10),
@@ -216,7 +219,7 @@ object LetterStrokes {
         '.' to listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.50f to 0.50f, 0.28f to 0.72f, 0.72f to 0.72f).map { (x, y) -> line(x, y, x, y + 0.005f, steps = 1) },
         '|' to listOf(0.26f, 0.50f, 0.74f).map { line(it, 0.18f, it, 0.80f, steps = 12) },
         '-' to listOf(0.26f, 0.50f, 0.74f).map { line(0.18f, it, 0.82f, it, steps = 12) },
-        '○' to listOf(arc(cx = 0.50f, cy = 0.50f, rx = 0.31f, ry = 0.31f, startDeg = -90f, endDeg = -450f, steps = 36)),
+        '○' to listOf(arc(cx = 0.50f, cy = 0.50f, rx = 0.31f, ry = 0.31f, startDeg = -90f, endDeg = -450f, steps = 20)),
         '∞' to listOf(
             (0..LOOP_STEPS * 2).map { i ->
                 val turns = i.toFloat() / LOOP_STEPS

@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.19.0` (`versionCode = 25`), publiée en release GitHub `v0.19.0`.
+- **Version actuelle du code** : `0.19.1` (`versionCode = 26`), publiée en release GitHub `v0.19.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -65,10 +65,11 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     **programme personnalisé** par enfant dans l'Espace parents (`ProgrammeCard.kt`) ; tableau savoir-faire ↔ page du programme dans l'audit.
 26. **[LIVRÉ v0.19.0]** **La petite section** (objectifs « à aborder avant 4 ans ») : `SchoolLevel.PETITE`, 31 savoir-faire, deux gestes qui lui sont réservés (frapper les syllabes,
     tracer des traits et des ronds) ; `PetiteSectionTest` vérifie ses limites.
+27. **[LIVRÉ v0.19.1]** **Des tracés fluides** (demande de l'auteur) : l'encre suit le doigt en continu (`StrokeTrack`, `Tracing`), courbes rondes, un calque par élément qui bouge.
 
 ---
 
-## 3. Architecture actuelle (`v0.19.0`)
+## 3. Architecture actuelle (`v0.19.1`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -99,6 +100,8 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
 - L'ardoise est en capitales, quelle que soit l'écriture choisie pour lire.
+- **L'encre suit le doigt** : `StrokeTrack` (pur Kotlin) projette le doigt sur le trait et avance en distance, jamais de repère en repère ; `Tracing` garde l'endroit atteint et l'encre
+  qui le rejoint. Leur état ne se lit que dans le dessin, pour ne rien recomposer pendant le geste. `TraceFluideTest` vérifie que l'encre reste sous le doigt pour tout ce qui se trace.
 
 ### Règles graphiques (demande de l'auteur : joli, moderne, pas kitsch, enfantin)
 - **Une couleur par univers** (`World` dans `Theme.kt`) : `tile` pour la carte de l'accueil, `page` pour le fond des écrans qu'elle ouvre. `ChildScreen(background = …)`.
@@ -219,7 +222,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 378 tests et 526 captures Roborazzi
+./gradlew --no-daemon :app:testDebugUnitTest   # 389 tests et 528 captures Roborazzi
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
@@ -228,6 +231,7 @@ Commandes :
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Tracés v0.19.1** : l'encre colle-t-elle au doigt sur le téléphone et sur la tablette, au doigt comme au stylet ? Un doigt qui s'écarte beaucoup se remet-il facilement sur le trait ?
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.

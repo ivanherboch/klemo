@@ -31,7 +31,6 @@ import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
-import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.adaptive
 
@@ -46,7 +45,6 @@ internal fun AlphabetTracingPane(
     onNextLetter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val fb = LocalFeedback.current
     val twoPane = LocalIsTwoPane.current
     // Change à chaque nouvel essai : les traits déjà faits s'effacent.
     var attempt by remember(letter) { mutableIntStateOf(0) }
@@ -59,8 +57,8 @@ internal fun AlphabetTracingPane(
                     display = letter.letter,
                     letterStyle = style,
                     completed = completed,
-                    // Un simple retour tactile entre deux traits : redire toute la lettre couperait l'élan.
-                    onStrokeCompleted = { fb?.key() },
+                    // L'ardoise vibre déjà entre deux traits : redire toute la lettre couperait l'élan.
+                    onStrokeCompleted = {},
                     onLetterCompleted = {
                         completed = true
                         onCompleted()
