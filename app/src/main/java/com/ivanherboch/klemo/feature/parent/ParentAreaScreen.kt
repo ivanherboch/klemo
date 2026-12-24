@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
@@ -80,6 +83,11 @@ class ParentAreaActions(
     val onSetLetterStyle: (LetterStyle) -> Unit = {},
     val onSetSpeechRate: (Float) -> Unit = {},
     val onSetSessionMinutes: (Int) -> Unit = {},
+    val onSetPlayRule: (PlayRule) -> Unit = {},
+    /** Suivre le conseil du moment. */
+    val onFollowAdvice: (Advice) -> Unit = {},
+    /** Réveiller Léo avant la fin de sa pause. */
+    val onLetPlay: () -> Unit = {},
     val onSetSoundEffects: (Boolean) -> Unit = {},
     val onSetHaptics: (Boolean) -> Unit = {},
     val onTestVoice: () -> Unit = {},
@@ -102,14 +110,17 @@ enum class ParentTab(val label: String, internal val icon: ImageVector) {
 }
 
 /**
- * Espace parents (vouvoiement, calme, accessible), en trois pages courtes : l'enfant (profils, classe, progression en mots simples), ses leçons (programme, écriture,
- * conseils) et les réglages (voix, séance, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
+ * Espace parents (vouvoiement, calme, accessible), en trois pages courtes : l'enfant (conseil du moment, profils, classe, progression en mots simples), ses leçons (programme, écriture,
+ * conseils) et les réglages (temps de jeu, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
  */
 @Composable
 fun ParentAreaScreen(
     vm: ParentViewModel,
     backup: UserBackup,
     updates: UpdateActions,
+    /** Fin de la pause de Léo, s'il dort. */
+    restUntilMs: Long?,
+    onLetPlay: () -> Unit,
     tab: ParentTab,
     onTab: (ParentTab) -> Unit,
     onBack: () -> Unit,
@@ -120,6 +131,8 @@ fun ParentAreaScreen(
     val context = LocalContext.current
     val backupFiles = rememberBackupFiles(backup, onMessage = vm::setBackupMessage)
     var edit by remember { mutableStateOf<ProfileEdit?>(null) }
+    // Le conseil est en haut de « Mon enfant » : le cadenas n'a plus à le signaler.
+    LaunchedEffect(tab, state.advice) { if (tab == ParentTab.CHILD) vm.markAdviceSeen() }
     var deleteCandidate by remember { mutableStateOf<ChildProfile?>(null) }
 
     ParentAreaContent(
@@ -137,6 +150,9 @@ fun ParentAreaScreen(
             onSetLetterStyle = vm::setLetterStyle,
             onSetSpeechRate = vm::setSpeechRate,
             onSetSessionMinutes = vm::setSessionMinutes,
+            onSetPlayRule = vm::setPlayRule,
+            onFollowAdvice = vm::follow,
+            onLetPlay = onLetPlay,
             onSetSoundEffects = vm::setSoundEffectsEnabled,
             onSetHaptics = vm::setHapticsEnabled,
             onTestVoice = vm::testVoice,
@@ -149,6 +165,7 @@ fun ParentAreaScreen(
         ),
         tab = tab,
         onTab = onTab,
+        restUntilMs = restUntilMs,
     )
 
     edit?.let { (profile) ->
@@ -178,7 +195,13 @@ fun ParentAreaScreen(
 
 /** Version sans état de l'Espace parents, directement testable. */
 @Composable
-fun ParentAreaContent(state: ParentAreaState, actions: ParentAreaActions, tab: ParentTab = ParentTab.CHILD, onTab: (ParentTab) -> Unit = {}) {
+fun ParentAreaContent(
+    state: ParentAreaState,
+    actions: ParentAreaActions,
+    tab: ParentTab = ParentTab.CHILD,
+    onTab: (ParentTab) -> Unit = {},
+    restUntilMs: Long? = null,
+) {
     val c = LocalKlemo.current
     Column(
         Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.safeDrawing),
@@ -208,6 +231,8 @@ fun ParentAreaContent(state: ParentAreaState, actions: ParentAreaActions, tab: P
                     when (tab) {
                         ParentTab.CHILD -> {
                             Notices(state, actions, openSettings = { onTab(ParentTab.SETTINGS) })
+                            restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, actions.onLetPlay) }
+                            AdviceCard(state, actions.onFollowAdvice)
                             ProfilesCard(state, actions)
                             ProgressCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
                         }
@@ -217,8 +242,9 @@ fun ParentAreaContent(state: ParentAreaState, actions: ParentAreaActions, tab: P
                             PlayTogetherCard(state.settings.levelOf(state.activeProfile))
                         }
                         ParentTab.SETTINGS -> {
+                            PlayTimeCard(state.settings.playRule, state.settings.sessionMinutes, actions.onSetPlayRule, actions.onSetSessionMinutes)
                             VoiceCard(state, actions)
-                            SessionCard(state, actions)
+                            EffectsCard(state, actions)
                             ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
                             BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
                             AboutCard()

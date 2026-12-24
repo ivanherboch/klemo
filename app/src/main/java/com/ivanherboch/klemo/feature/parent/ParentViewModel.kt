@@ -4,10 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.BuildConfig
+import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.adviceFor
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
@@ -17,6 +20,7 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.data.adviceMark
 import com.ivanherboch.klemo.data.UpdateCheck
 import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.observeForActive
@@ -42,6 +46,8 @@ data class ParentAreaState(
     val wordsReadCount: Int = 0,
     /** Savoir-faire déjà rencontrés dans la classe de l'enfant. */
     val skills: List<SkillState> = emptyList(),
+    /** Le conseil du moment, tiré de ces savoir-faire. */
+    val advice: Advice? = null,
     val offlineFrenchAvailable: Boolean? = null,
     val voiceName: String? = null,
     val mediaVolumeZero: Boolean = false,
@@ -55,6 +61,16 @@ data class ParentAreaState(
 ) {
     /** Trouvée à l'instant, ou lors d'une recherche passée et pas encore installée. */
     val hasUpdate: Boolean get() = updateRelease != null || AppUpdates.isNewer(settings.updateAvailable, BuildConfig.VERSION_NAME)
+
+    /** Marque du conseil, voir [adviceMark]. */
+    val adviceMark: String? get() = advice?.let { adviceMark(activeProfile?.id ?: return null, it) }
+
+    /** Ce qui attend les parents derrière le cadenas ; nul s'il n'y a rien de neuf. */
+    val news: String?
+        get() = listOfNotNull(
+            "mise à jour disponible".takeIf { hasUpdate },
+            "un conseil à lire".takeIf { adviceMark != null && adviceMark != settings.adviceSeen },
+        ).joinToString(", ").ifEmpty { null }
 }
 
 /**
@@ -84,6 +100,7 @@ class ParentViewModel(
     ) { profile, graphemes, (words, skills), info, ex ->
         val now = System.currentTimeMillis()
         val sounds = graphemes.map { it.toState() }
+        val met = skills.skillsFor(profile.level).values.sortedBy { it.skill }
         ParentAreaState(
             profiles = profile.profiles,
             activeProfile = profile.active,
@@ -91,7 +108,8 @@ class ParentViewModel(
             masteredSoundsCount = sounds.count(SpacedReview::isMastered),
             soundsToReviewCount = sounds.count { SpacedReview.isDue(it, now) },
             wordsReadCount = words.count { it.readCount > 0 },
-            skills = skills.skillsFor(profile.level).values.sortedBy { it.skill },
+            skills = met,
+            advice = adviceFor(profile.level, met, profile.programme),
             offlineFrenchAvailable = info.offlineFrenchAvailable,
             voiceName = info.voiceName,
             mediaVolumeZero = info.mediaVolumeZero,
@@ -150,6 +168,20 @@ class ParentViewModel(
         viewModelScope.launch { settingsRepo.updateProgramme(active.id, change) }
     }
 
+    // ---- Conseils ----
+
+    fun markAdviceSeen() {
+        val mark = state.value.adviceMark ?: return
+        if (mark != state.value.settings.adviceSeen) viewModelScope.launch { settingsRepo.setAdviceSeen(mark) }
+    }
+
+    fun follow(advice: Advice) = when (advice) {
+        is Advice.Focus -> updateProgramme { CustomProgramme(advice.skills.toSet(), active = true) }
+        Advice.FullProgramme -> setProgrammeActive(false)
+        is Advice.GoUp -> setSchoolLevel(advice.level)
+        is Advice.GoDown -> setSchoolLevel(advice.level)
+    }
+
     fun setUnlockedStep(step: Int) {
         val active = state.value.activeProfile ?: return
         viewModelScope.launch { profileRepo.setUnlockedStep(active.id, step) }
@@ -168,6 +200,10 @@ class ParentViewModel(
 
     fun setSessionMinutes(minutes: Int) {
         viewModelScope.launch { settingsRepo.setSessionMinutes(minutes) }
+    }
+
+    fun setPlayRule(rule: PlayRule) {
+        viewModelScope.launch { settingsRepo.setPlayRule(rule) }
     }
 
     fun setSoundEffectsEnabled(enabled: Boolean) {

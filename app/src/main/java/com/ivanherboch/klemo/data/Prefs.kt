@@ -11,6 +11,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.PlayRule
+import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
@@ -91,6 +94,18 @@ internal object ProgrammesFormat {
     private const val OFF = "off"
 }
 
+/** Temps de jeu de chaque enfant, sur une ligne : `1:joué.dernier.pause.fin`, en millisecondes. Ce qui n'est pas lisible est ignoré. */
+internal object PlayTimesFormat {
+    fun write(times: Map<Long, PlayTime>): String =
+        times.entries.joinToString(",") { (profileId, t) -> "$profileId:${t.playedMs}.${t.lastAt}.${t.restFrom}.${t.restUntil}" }
+
+    fun read(text: String?): Map<Long, PlayTime> = text.orEmpty().split(",").mapNotNull { entry ->
+        val (profile, value) = entry.split(":").takeIf { it.size == 2 } ?: return@mapNotNull null
+        val numbers = value.split(".").mapNotNull { number -> number.toLongOrNull()?.takeIf { it >= 0L } }.takeIf { it.size == 4 } ?: return@mapNotNull null
+        (profile.toLongOrNull() ?: return@mapNotNull null) to PlayTime(numbers[0], numbers[1], numbers[2], numbers[3])
+    }.toMap()
+}
+
 /** Réglages globaux de l'application (persistés localement dans DataStore). */
 @Immutable
 data class KlemoSettings(
@@ -106,6 +121,10 @@ data class KlemoSettings(
     val schoolLevels: Map<Long, SchoolLevel> = emptyMap(),
     /** Leçons choisies par les parents, par identifiant de profil ; voir [programmeOf]. */
     val programmes: Map<Long, CustomProgramme> = emptyMap(),
+    /** Durée de jeu avant la pause, et durée de la pause. */
+    val playRule: PlayRule = PlayRule(),
+    /** Dernier conseil lu par les parents ; voir [adviceMark]. */
+    val adviceSeen: String = "",
 ) {
     /** Classe de l'enfant : celle choisie, sinon celle que suggèrent les étapes déjà ouvertes. */
     fun levelOf(profile: ChildProfile?): SchoolLevel =
@@ -120,6 +139,9 @@ data class KlemoSettings(
         return programme.skills intersect levelOf(profile).skills.toSet()
     }
 }
+
+/** Un conseil déjà lu ne se signale plus sur le cadenas, tant que Klémo n'en a pas d'une autre sorte à donner. */
+fun adviceMark(profileId: Long, advice: Advice): String = "$profileId:${advice.kind}"
 
 /** Interface de réglages (testable avec un faux). */
 interface SettingsRepository {
@@ -139,6 +161,12 @@ interface SettingsRepository {
 
     /** [change] part toujours du dernier programme enregistré : deux appuis rapides comptent tous les deux. */
     suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme)
+    suspend fun setPlayRule(rule: PlayRule)
+    suspend fun setAdviceSeen(mark: String)
+
+    /** Temps de jeu de l'enfant, à part des autres réglages : il change sans cesse pendant qu'il joue. */
+    suspend fun playTime(profileId: Long): PlayTime
+    suspend fun setPlayTime(profileId: Long, time: PlayTime)
 }
 
 /** Implémentation DataStore Preferences de [SettingsRepository] avec export/import pour la sauvegarde. */
@@ -153,6 +181,10 @@ class Prefs(private val context: Context) : SettingsRepository {
     private val kLessonsDone = stringPreferencesKey("lessons_done")
     private val kSchoolLevels = stringPreferencesKey("school_levels")
     private val kProgrammes = stringPreferencesKey("programmes")
+    private val kPlayMinutes = intPreferencesKey("play_minutes")
+    private val kRestMinutes = intPreferencesKey("rest_minutes")
+    private val kAdviceSeen = stringPreferencesKey("advice_seen")
+    private val kPlayTimes = stringPreferencesKey("play_times")
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
         KlemoSettings(
@@ -166,6 +198,8 @@ class Prefs(private val context: Context) : SettingsRepository {
             lessonsDone = LessonsDoneFormat.read(p[kLessonsDone]),
             schoolLevels = SchoolLevelsFormat.read(p[kSchoolLevels]),
             programmes = ProgrammesFormat.read(p[kProgrammes]),
+            playRule = PlayRule(p[kPlayMinutes] ?: PlayRule.DEFAULT_PLAY, p[kRestMinutes] ?: PlayRule.DEFAULT_REST),
+            adviceSeen = p[kAdviceSeen].orEmpty(),
         )
     }
 
@@ -216,7 +250,25 @@ class Prefs(private val context: Context) : SettingsRepository {
         }
     }
 
-    /** Instantané typé des réglages pour `UserBackup`. */
+    override suspend fun setPlayRule(rule: PlayRule) {
+        context.klemoSettingsStore.edit {
+            it[kPlayMinutes] = rule.playMinutes
+            it[kRestMinutes] = rule.restMinutes
+        }
+    }
+
+    override suspend fun setAdviceSeen(mark: String) {
+        context.klemoSettingsStore.edit { it[kAdviceSeen] = mark }
+    }
+
+    override suspend fun playTime(profileId: Long): PlayTime =
+        PlayTimesFormat.read(context.klemoSettingsStore.data.first()[kPlayTimes])[profileId] ?: PlayTime()
+
+    override suspend fun setPlayTime(profileId: Long, time: PlayTime) {
+        context.klemoSettingsStore.edit { it[kPlayTimes] = PlayTimesFormat.write(PlayTimesFormat.read(it[kPlayTimes]) + (profileId to time)) }
+    }
+
+    /** Instantané typé des réglages pour `UserBackup` ; le temps de jeu du moment reste sur l'appareil. */
     suspend fun snapshot(): Map<String, Any> {
         val p = context.klemoSettingsStore.data.first()
         val map = LinkedHashMap<String, Any>()
@@ -229,6 +281,8 @@ class Prefs(private val context: Context) : SettingsRepository {
         p[kLessonsDone]?.let { map[kLessonsDone.name] = it }
         p[kSchoolLevels]?.let { map[kSchoolLevels.name] = it }
         p[kProgrammes]?.let { map[kProgrammes.name] = it }
+        p[kPlayMinutes]?.let { map[kPlayMinutes.name] = it }
+        p[kRestMinutes]?.let { map[kRestMinutes.name] = it }
         return map
     }
 
@@ -245,6 +299,10 @@ class Prefs(private val context: Context) : SettingsRepository {
             p[kLessonsDone] = (values[kLessonsDone.name] as? String).orEmpty()
             p[kSchoolLevels] = (values[kSchoolLevels.name] as? String).orEmpty()
             p[kProgrammes] = (values[kProgrammes.name] as? String).orEmpty()
+            (values[kPlayMinutes.name] as? Int)?.takeIf { it in PlayRule.PLAY_CHOICES }?.let { p[kPlayMinutes] = it }
+            (values[kRestMinutes.name] as? Int)?.takeIf { it in PlayRule.REST_CHOICES }?.let { p[kRestMinutes] = it }
+            p.remove(kPlayTimes)
+            p.remove(kAdviceSeen)
         }
     }
 }

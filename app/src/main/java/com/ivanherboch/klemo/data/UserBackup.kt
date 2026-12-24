@@ -118,6 +118,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
                             .put("streak", it.streak)
                             .put("stumbles", it.stumbles)
                             .put("lastPlayedAt", it.lastPlayedAt)
+                            .put("recent", it.recent)
                     },
                 ),
             )
@@ -187,6 +188,8 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: Prefs) {
                         streak = it.getInt("streak"),
                         stumbles = it.getInt("stumbles"),
                         lastPlayedAt = it.getLong("lastPlayedAt"),
+                        // Absent d'avant la 0.25.0.
+                        recent = it.optString("recent"),
                     )
                 },
                 settings = o.getJSONObject("settings").let { st ->

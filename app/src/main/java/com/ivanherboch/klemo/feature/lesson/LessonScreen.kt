@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -15,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.SessionMode
-import com.ivanherboch.klemo.feature.home.PageButtons
+import com.ivanherboch.klemo.feature.home.NextButton
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
@@ -77,14 +78,12 @@ fun LessonScreen(state: LessonUiState, actions: LessonActions) {
             is LessonCard.Syllable -> SyllablePage(card, pageKey, state, actions, forward, content)
             is LessonCard.Word -> WordPage(card.word, pageKey, state, actions, forward, content)
         }
-        val item = if (syllables) "Syllabe" else "Mot"
-        PageButtons(
-            prevDescription = "$item précédent" + if (syllables) "e" else "",
-            nextDescription = if (state.isLastPage) "Jouer avec ce que tu viens d'apprendre" else "$item suivant" + if (syllables) "e" else "",
-            onPrev = actions.onPrev,
+        NextButton(
+            description = if (state.isLastPage) "Jouer avec ce que tu viens d'apprendre" else if (syllables) "Syllabe suivante" else "Mot suivant",
             onNext = forward,
-            showPrev = !state.isFirstPage,
-            nextIcon = if (state.isLastPage) Icons.Rounded.PlayArrow else null,
+            enabled = state.canTurn,
+            showHand = state.pointsNext,
+            icon = if (state.isLastPage) Icons.Rounded.PlayArrow else Icons.AutoMirrored.Rounded.ArrowForward,
         )
     }
 }

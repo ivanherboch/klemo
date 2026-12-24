@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.data
 
 import android.content.Context
 import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -97,6 +98,8 @@ data class SkillProgress(
     val streak: Int = 0,
     val stumbles: Int = 0,
     val lastPlayedAt: Long = 0L,
+    /** Issue des derniers jeux, une lettre chacun, du plus ancien au plus récent. */
+    @ColumnInfo(defaultValue = "") val recent: String = "",
 )
 
 @Dao
@@ -179,12 +182,12 @@ interface ProgressDao {
 
 /**
  * Base Room locale de Klémo. Les schémas sont exportés dans `app/schemas/`.
- * v2 (0.17.0) : ajoute `skill_progress`, sans toucher aux autres tables.
+ * v2 (0.17.0) : ajoute `skill_progress`, sans toucher aux autres tables. v3 (0.25.0) : y ajoute `recent`.
  */
 @Database(
     entities = [ChildProfile::class, GraphemeProgress::class, WordProgress::class, SkillProgress::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
 abstract class KlemoDatabase : RoomDatabase() {

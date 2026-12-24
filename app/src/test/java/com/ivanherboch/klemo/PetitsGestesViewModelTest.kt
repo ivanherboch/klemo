@@ -253,7 +253,7 @@ class PetitsGestesViewModelTest {
     fun whatTheChildManagesIsRemembered() = runTest {
         val vm = session()
         tap(vm, "m")
-        assertEquals(SkillProgress(1L, SchoolLevel.CP.id, "letter", difficulty = 1, streak = 1, lastPlayedAt = saved(Skill.LETTER)!!.lastPlayedAt), saved(Skill.LETTER))
+        assertEquals(SkillProgress(1L, SchoolLevel.CP.id, "letter", difficulty = 1, streak = 1, lastPlayedAt = saved(Skill.LETTER)!!.lastPlayedAt, recent = "a"), saved(Skill.LETTER))
         while (vm.sessionNow().index == 0) testScheduler.advanceTimeBy(100L)
         for (wrong in listOf("m", "m", "s")) {
             testScheduler.advanceTimeBy(StepSessionViewModel.MISTAKE_LOCK_MS + 400L)
@@ -519,19 +519,26 @@ class PetitsGestesViewModelTest {
         assertEquals("Après z, on retrouve a", listOf("a", "comme dans avion"), said(vm::nextLetter))
     }
 
+    /** Une lettre se quitte quand Léo l'a nommée, et son mot ne revient pas après : trois appuis d'affilée n'en font qu'un. */
     @Test
-    fun tappingTheArrowQuicklySaysOnlyTheLastLetter() = runTest {
+    fun tappingTheArrowQuicklyTurnsOnePageAtATime() = runTest {
         val vm = home()
         said(vm::openAlphabet)
         said { vm.showLetter(AlphabetContent.byLetter.getValue("a")) }
-        voice.speakingState.value = true
+        voice.holdsSpeech = true
         repeat(3) { vm.nextLetter() }
         testScheduler.runCurrent()
+        assertEquals("b", vm.state.value.alphabetLetter.letter)
+        voice.speakingState.value = false
+        testScheduler.advanceTimeBy(400L)
+        assertEquals("le nom est dit, le mot se dit encore", "comme dans banane", spoken().last())
         val before = voice.plays.size
+        voice.holdsSpeech = false
+        vm.nextLetter()
         voice.speakingState.value = false
         advanceUntilIdle()
-        assertEquals("d", vm.state.value.alphabetLetter.letter)
-        assertEquals("Les mots de b et c ne reviennent pas", listOf("comme dans dent"), spoken().drop(before))
+        assertEquals("c", vm.state.value.alphabetLetter.letter)
+        assertEquals(listOf("cé", "comme dans canapé"), spoken().drop(before))
     }
 
     /** Apprendre, jouer, apprendre la suite : quitter un jeu commencé ramène à sa leçon, jamais plus loin d'un coup. */

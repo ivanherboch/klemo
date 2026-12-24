@@ -337,11 +337,12 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
 
 /**
  * Phrase de fin de séance : le nom du jeu d'abord, puis les clés gagnées, enfin ce que la leçon a appris.
- * En maternelle, la séance s'arrête là : Léo dit au revoir au lieu de proposer la suite.
+ * En maternelle, la séance s'arrête là : Léo dit au revoir au lieu de proposer la suite. Quand le temps de jeu est passé, il le dit aussi.
  */
 internal fun celebrationPhrase(session: ExerciseSessionState, level: SchoolLevel): String {
     val bravo = bravoPhrase(session)
     return when {
+        session.isLast -> "$bravo $LAST_GAME"
         level.isNursery -> "$bravo À bientôt !"
         session.lesson != null && session.newlyMasteredGraphemes.isEmpty() && !session.celebratedKlemo -> "$bravo $NEXT_LESSON"
         else -> bravo
@@ -365,4 +366,5 @@ private fun bravoPhrase(session: ExerciseSessionState): String {
     }
 }
 
+private const val LAST_GAME = "C'était le dernier jeu : j'ai sommeil ! Touche la maison."
 private const val NEXT_LESSON = "Pour continuer, touche la flèche verte !"

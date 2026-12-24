@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,27 +87,19 @@ private const val PARENT_HELP_MS = 4_000L
 @Composable
 internal fun MenuTopBar(
     state: ChildHomeState,
-    hasUpdateAvailable: Boolean,
+    parentNews: String?,
     actions: HomeActions,
 ) {
-    var lockTaps by remember { mutableIntStateOf(0) }
-    var showParentHelp by remember { mutableStateOf(false) }
-    LaunchedEffect(lockTaps) {
-        if (lockTaps > 0) {
-            showParentHelp = true
-            delay(PARENT_HELP_MS)
-            showParentHelp = false
-        }
-    }
+    val help = rememberParentHelp()
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ParentLockButton(
-            hasUpdateAvailable = hasUpdateAvailable,
+            news = parentNews,
             onShortTap = {
-                lockTaps++
+                help.show()
                 actions.onParentLockTap()
             },
             onOpen = actions.onOpenParents,
@@ -114,12 +107,54 @@ internal fun MenuTopBar(
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             val profile = state.activeProfile
             when {
-                showParentHelp -> ParentMessage("Parents : gardez le doigt sur le cadenas")
+                help.shown -> ParentMessage("Parents : gardez le doigt sur le cadenas")
                 state.offlineFrenchAvailable == false -> ParentMessage("Parents : voix française à installer")
                 profile != null -> NameTag(profile, state.letterStyle, actions.onNameTap)
             }
         }
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
+    }
+}
+
+/** Mode d'emploi du cadenas, à l'écrit, affiché un moment après un appui court. */
+@Stable
+private class ParentHelp {
+    var taps by mutableIntStateOf(0)
+        private set
+    var shown by mutableStateOf(false)
+
+    fun show() {
+        taps++
+    }
+}
+
+@Composable
+private fun rememberParentHelp(): ParentHelp {
+    val help = remember { ParentHelp() }
+    LaunchedEffect(help.taps) {
+        if (help.taps > 0) {
+            help.shown = true
+            delay(PARENT_HELP_MS)
+            help.shown = false
+        }
+    }
+    return help
+}
+
+/** Le cadenas seul, quand il n'y a plus rien d'autre à toucher ; [message] s'affiche après un appui court. */
+@Composable
+internal fun ParentCorner(message: String, onShortTap: () -> Unit, onOpen: () -> Unit) {
+    val help = rememberParentHelp()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ParentLockButton(
+            news = null,
+            onShortTap = {
+                help.show()
+                onShortTap()
+            },
+            onOpen = onOpen,
+        )
+        if (help.shown) ParentMessage(message)
     }
 }
 
@@ -196,10 +231,10 @@ private fun NameTag(profile: ChildProfile, style: LetterStyle, onClick: () -> Un
 /**
  * Cadenas de l'Espace parents : il faut le garder appuyé
  * [PARENT_HOLD_MS] ; un anneau se remplit pendant l'appui. TalkBack l'ouvre par un double appui, sans maintien
- * (la question écrite protège toujours l'entrée).
+ * (la question écrite protège toujours l'entrée). [news] : ce qui attend les parents ; une pastille verte le signale.
  */
 @Composable
-private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit, onOpen: () -> Unit) {
+private fun ParentLockButton(news: String?, onShortTap: () -> Unit, onOpen: () -> Unit) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val currentShortTap by rememberUpdatedState(onShortTap)
@@ -236,7 +271,7 @@ private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit
             }
             .semantics {
                 role = Role.Button
-                contentDescription = if (hasUpdateAvailable) "Espace parents, mise à jour disponible" else "Espace parents"
+                contentDescription = if (news != null) "Espace parents, $news" else "Espace parents"
                 onClick(label = "Ouvrir") {
                     currentOpen()
                     true
@@ -256,7 +291,7 @@ private fun ParentLockButton(hasUpdateAvailable: Boolean, onShortTap: () -> Unit
             }
         }
         Icon(Icons.Rounded.Lock, contentDescription = null, tint = c.muted, modifier = Modifier.size(adaptive(phone = 24.dp, tablet = 28.dp)))
-        if (hasUpdateAvailable) {
+        if (news != null) {
             Box(
                 Modifier
                     .align(BiasAlignment(0.55f, -0.55f))

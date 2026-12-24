@@ -32,7 +32,6 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PreloadPhotos
-import com.ivanherboch.klemo.ui.SpeakerBadge
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 
@@ -92,11 +91,6 @@ internal fun LetterPage(
                 photo(Modifier.weight(0.48f).fillMaxWidth())
             }
         }
-        SpeakerBadge(
-            size = adaptive(phone = 40.dp, tablet = 48.dp),
-            iconSize = adaptive(phone = 22.dp, tablet = 26.dp),
-            modifier = Modifier.align(Alignment.TopEnd),
-        )
     }
 }
 

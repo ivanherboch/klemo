@@ -10,8 +10,8 @@ data class StrokePoint(val x: Float, val y: Float)
 /** Les tracés de petite section, sur une page blanche : ni lettre ni ligne d'écriture. [sign] : leur place dans [LetterStrokes]. */
 enum class Line(val sign: String, val spoken: String, val like: String) {
     DOTS(".", "des points", "comme la neige"),
-    UPRIGHT("|", "des traits debout", "comme la pluie"),
-    FLAT("-", "des traits couchés", "comme une route"),
+    UPRIGHT("|", "des bâtons verticaux", "comme la pluie"),
+    FLAT("-", "des bâtons horizontaux", "comme une route"),
     CIRCLE("○", "un rond", "comme le soleil"),
     LOOPS("∞", "des boucles", "comme la laine du mouton"),
 }

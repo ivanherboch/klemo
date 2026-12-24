@@ -3,6 +3,7 @@ package com.ivanherboch.klemo
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -47,6 +48,14 @@ class ParcoursTest {
     private fun tap(matcher: SemanticsMatcher) {
         await(matcher)
         rule.onNode(matcher).performClick()
+    }
+
+    /** La flèche verte attend que Léo ait lu la page. */
+    private fun suivre(text: String) {
+        await(described(text))
+        // Ici, la voix ne dit jamais qu'elle a fini : on lui laisse passer le délai de sécurité.
+        ShadowLooper.idleMainLooper(20, TimeUnit.SECONDS)
+        tap(described(text) and isEnabled())
     }
 
     @Test
@@ -149,9 +158,9 @@ class ParcoursTest {
     private fun cp() {
         tap(described("Les lettres et les sons"))
         tap(described("L'abécédaire"))
-        tap(described("Lettre suivante"))
+        suivre("Lettre suivante")
         await(described("Lettre m, une maison"))
-        tap(described("Lettre suivante"))
+        suivre("Lettre suivante")
         await(described("Lettre n, "))
         tap(described("Toutes les lettres"))
         tap(described("Lettre m"))
@@ -209,16 +218,15 @@ class ParcoursTest {
     private fun apprendreDesSyllabes() {
         tap(described("Apprendre les syllabes"))
         await(described("Syllabe ma."))
-        rule.onNode(described("Syllabe précédente")).assertDoesNotExist()
-        tap(described("Syllabe suivante"))
+        suivre("Syllabe suivante")
         await(described("Syllabe mi."))
         tap(described("Toutes les leçons"))
         tap(described("Leçon la, li, lo"))
         await(described("Syllabe la."))
-        tap(described("Syllabe suivante"))
-        tap(described("Syllabe suivante"))
+        suivre("Syllabe suivante")
+        suivre("Syllabe suivante")
         await(described("Syllabe lo."))
-        tap(described("Jouer avec ce que tu viens d'apprendre"))
+        suivre("Jouer avec ce que tu viens d'apprendre")
         await(described("exercices réussis sur"))
         tap(described("Retour"))
         tap(described("Retour"))
@@ -228,10 +236,10 @@ class ParcoursTest {
     private fun apprendreDesMots() {
         tap(described("Apprendre les mots"))
         await(described("Mot un lama."))
-        tap(described("Mot suivant"))
-        tap(described("Mot suivant"))
+        suivre("Mot suivant")
+        suivre("Mot suivant")
         await(described("Mot le sol."))
-        tap(described("Jouer avec ce que tu viens d'apprendre"))
+        suivre("Jouer avec ce que tu viens d'apprendre")
         await(described("exercices réussis sur"))
         tap(described("Retour"))
         tap(described("Retour"))

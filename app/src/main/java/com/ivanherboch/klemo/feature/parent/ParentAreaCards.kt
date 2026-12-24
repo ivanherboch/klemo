@@ -41,12 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.BuildConfig
-import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
-import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.WordCatalog
-import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.Avatar
@@ -69,8 +66,6 @@ import com.ivanherboch.klemo.ui.icons.Hearing
 import com.ivanherboch.klemo.ui.icons.Upload
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.ui.icons.VpnKey
-
-private val SESSION_MINUTES = listOf(5, 7, 10)
 
 /** Rubrique de l'Espace parents. */
 @Composable
@@ -204,7 +199,7 @@ internal fun ProgressCard(state: ParentAreaState, onSetSchoolLevel: (SchoolLevel
             InfoPill("Mots écoutés : ${state.wordsReadCount}", accent = c.green)
         }
         Caption("Aucun score ni classement : les clés gagnées restent toujours sur le trousseau.")
-        SkillLists(state.skills)
+        SkillLists(level, state.skills)
         if (level != SchoolLevel.CP) return@ParentCard
         SectionTitle("Dernière étape ouverte")
         Caption("La suivante s'ouvre toute seule. Choisissez une autre étape si la classe avance plus vite ou plus lentement.")
@@ -214,37 +209,6 @@ internal fun ProgressCard(state: ParentAreaState, onSetSchoolLevel: (SchoolLevel
             label = { "Étape $it" },
             onSelect = onSetUnlockedStep,
         )
-    }
-}
-
-/** Ce que l'enfant sait déjà faire et ce qu'il travaille : les noms des jeux, sans note ni pourcentage. */
-@Composable
-private fun SkillLists(skills: List<SkillState>) {
-    val c = LocalKlemo.current
-    val (gestures, judged) = skills.partition { it.skill.isGesture }
-    val (acquired, learning) = judged.partition { it.isAcquired }
-    val (eased, ongoing) = learning.partition { it.difficulty == Difficulty.EASY }
-    SkillList("Déjà acquis", acquired, c.green)
-    SkillList("En cours", ongoing, c.blue)
-    SkillList("À reprendre en douceur", eased, c.gold)
-    SkillList("Gestes et comptines pratiqués", gestures, c.blue)
-    Caption(
-        if (skills.isEmpty()) {
-            "Après quelques jeux, vous verrez ici ce qui est acquis et ce qui est en cours."
-        } else {
-            "Klémo ajuste chaque jeu tout seul : plus simple dès que Léo a dû montrer la réponse, un peu plus difficile après plusieurs réussites " +
-                "du premier coup, sans jamais dépasser le programme de la classe."
-        },
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SkillList(title: String, skills: List<SkillState>, accent: Color) {
-    if (skills.isEmpty()) return
-    SectionTitle(title)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (state in skills) InfoPill(state.skill.label, accent = accent)
     }
 }
 
@@ -300,15 +264,8 @@ internal fun VoiceCard(state: ParentAreaState, actions: ParentAreaActions) {
 }
 
 @Composable
-internal fun SessionCard(state: ParentAreaState, actions: ParentAreaActions) {
-    ParentCard("Séance") {
-        SectionTitle("Durée conseillée")
-        ChipRow(
-            options = SESSION_MINUTES,
-            isSelected = { it == state.settings.sessionMinutes },
-            label = { "$it min" },
-            onSelect = actions.onSetSessionMinutes,
-        )
+internal fun EffectsCard(state: ParentAreaState, actions: ParentAreaActions) {
+    ParentCard("Sons et vibrations") {
         ToggleRow("Effets sonores", state.settings.soundEffectsEnabled, actions.onSetSoundEffects)
         ToggleRow("Vibrations", state.settings.hapticsEnabled, actions.onSetHaptics)
     }

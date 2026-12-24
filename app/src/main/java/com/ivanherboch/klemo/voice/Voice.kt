@@ -96,9 +96,9 @@ interface Voice {
         play(VoiceItem(id = id, category = VoiceCategory.WORD, written = text, spoken = text), PlaybackMode.TTS_PLAIN, text)
     }
 
-    /** Attend la fin de la lecture en cours (au plus 15 secondes par sécurité). */
-    suspend fun awaitIdle() {
-        withTimeoutOrNull(15_000) { speaking.first { !it } }
+    /** Attend la fin de la lecture en cours, au plus [atMostMs] par sécurité. */
+    suspend fun awaitIdle(atMostMs: Long = 15_000L) {
+        withTimeoutOrNull(atMostMs) { speaking.first { !it } }
     }
 
     companion object {

@@ -118,9 +118,9 @@ class KlemoScreenshotsTest {
     )
 
     @Composable
-    private fun Home(state: ChildHomeState, hasUpdateAvailable: Boolean = false) = ChildHomeScreen(
+    private fun Home(state: ChildHomeState, parentNews: String? = null) = ChildHomeScreen(
         state = state,
-        hasUpdateAvailable = hasUpdateAvailable,
+        parentNews = parentNews,
         actions = HomeActions(),
         outside = Outside(Moment.SPRING),
     )
@@ -136,7 +136,6 @@ class KlemoScreenshotsTest {
         onSpeakWord = {},
         onRepeat = {},
         onSpeakSyllable = { _, _ -> },
-        onSpeakWordBySyllables = {},
     )
 
     private fun render(
@@ -224,7 +223,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun childHomeMenuPhone() {
         render {
-            Home(sampleChild.copy(space = ChildSpace.MENU), hasUpdateAvailable = true)
+            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_menu_phone")
     }
@@ -292,7 +291,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun childHomeTablet() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.MENU), hasUpdateAvailable = true)
+            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_tablet")
     }
@@ -303,7 +302,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = TABLET)
     fun childHomeTabS11Land() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.MENU), hasUpdateAvailable = true)
+            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_tab_s11_land")
     }
@@ -312,7 +311,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = TABLET_PORT)
     fun childHomeTabS11Port() {
         render(isTwoPane = false, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.MENU), hasUpdateAvailable = true)
+            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_tab_s11_port")
     }

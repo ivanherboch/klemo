@@ -27,7 +27,6 @@ internal fun TraceLayout(
     completed: Boolean,
     style: LetterStyle,
     onLeoClick: () -> Unit,
-    onStrokeCompleted: () -> Unit,
     onLetterCompleted: () -> Unit,
     modifier: Modifier = Modifier,
     display: String? = Progression.graphemeById[sign]?.display ?: sign,
@@ -50,7 +49,6 @@ internal fun TraceLayout(
                 completed = completed,
                 enabled = open,
                 scenery = scenery,
-                onStrokeCompleted = onStrokeCompleted,
                 onLetterCompleted = onLetterCompleted,
                 modifier = Modifier
                     .answer(open || completed)

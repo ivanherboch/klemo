@@ -72,13 +72,14 @@ class HomeActions(
  * - Cadenas discret des parents : appui long puis question écrite. Un appui court ne fait que répondre
  *   « C'est pour les grands ! » et affiche brièvement le mode d'emploi, à l'écrit, pour l'adulte.
  * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
+ *   [parentNews] : ce qui les attend, une mise à jour ou un conseil.
  * - Gros bouton « Réécouter » (≥ 64 dp, 72 dp sur tablette) toujours en haut à droite.
  */
 @Composable
 fun ChildHomeScreen(
     state: ChildHomeState,
     actions: HomeActions,
-    hasUpdateAvailable: Boolean = false,
+    parentNews: String? = null,
     outside: Outside = remember { Outside.at(LocalDateTime.now()) },
 ) {
     var touches by remember { mutableIntStateOf(0) }
@@ -99,7 +100,7 @@ fun ChildHomeScreen(
         backdrop = if (state.space == ChildSpace.MENU) Modifier.outside(outside) { leo } else Modifier.hills(world.page),
     ) {
         when (state.space) {
-            ChildSpace.MENU -> MenuTopBar(state, hasUpdateAvailable, actions)
+            ChildSpace.MENU -> MenuTopBar(state, parentNews, actions)
             ChildSpace.LETTERS, ChildSpace.NUMBERS -> SpaceTopBar(state, actions.onBackToMenu, actions.onRepeat)
             ChildSpace.HOUSE -> SpaceTopBar(state, actions.onBackToMenu, actions.onRepeat) {
                 PlayPill("Jouer avec les images du monde") { actions.onOpenGame(SessionMode.DISCOVER) }

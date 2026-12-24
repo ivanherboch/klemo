@@ -57,9 +57,10 @@ class LessonViewModelTest {
         assertNull("Plus rien n'est éclairé une fois que Léo se tait", vm.state.value!!.spokenPiece)
 
         voice.plays.clear()
-        vm.nextPage()
-        vm.nextPage()
-        advanceUntilIdle()
+        repeat(2) {
+            vm.nextPage()
+            advanceUntilIdle()
+        }
         assertTrue(vm.state.value!!.isLastPage)
         assertEquals("Maintenant, on joue ! Touche le bouton vert.", spoken.last())
         vm.nextPage()

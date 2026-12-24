@@ -43,7 +43,6 @@ import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
-import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.WordCatalog
@@ -107,7 +106,7 @@ private fun CelebrationLayout(state: StepUiState, session: ExerciseSessionState,
                 verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
             ) {
                 RewardCard(state, session, actions)
-                EndButtons(state.level, nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
+                EndButtons(canReplay = !state.level.isNursery && !session.isLast, nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
             }
         }
     } else {
@@ -118,7 +117,7 @@ private fun CelebrationLayout(state: StepUiState, session: ExerciseSessionState,
             )
             if (session.celebratedKlemo) KlemoBanner(state.letterStyle)
             RewardCard(state, session, actions)
-            EndButtons(state.level, nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
+            EndButtons(canReplay = !state.level.isNursery && !session.isLast, nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
         }
     }
 }
@@ -329,9 +328,9 @@ private fun SoundBubble(sound: String, isNew: Boolean, mastered: Boolean, style:
     }
 }
 
-/** En maternelle, rien n'invite à enchaîner : une séance courte, puis on fait autre chose. */
+/** En maternelle, et quand Léo va dormir, rien n'invite à enchaîner : une séance courte, puis on fait autre chose. */
 @Composable
-private fun EndButtons(level: SchoolLevel, nextLesson: Boolean, onHome: () -> Unit, onReplay: () -> Unit) {
+private fun EndButtons(canReplay: Boolean, nextLesson: Boolean, onHome: () -> Unit, onReplay: () -> Unit) {
     val height = adaptive(phone = 78.dp, compact = 64.dp, tablet = 88.dp)
     Row(
         Modifier.widthIn(max = 720.dp).fillMaxWidth(),
@@ -346,7 +345,7 @@ private fun EndButtons(level: SchoolLevel, nextLesson: Boolean, onHome: () -> Un
             iconSize = adaptive(phone = 44.dp, compact = 36.dp, tablet = 44.dp),
             contentDescription = "Retour au menu",
         )
-        if (!level.isNursery) KlemoPillButton(
+        if (canReplay) KlemoPillButton(
             color = KlemoGreen,
             onClick = onReplay,
             modifier = Modifier.weight(1f),

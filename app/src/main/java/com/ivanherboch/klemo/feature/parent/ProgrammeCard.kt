@@ -25,7 +25,7 @@ internal fun ProgrammeCard(state: ParentAreaState, onSetActive: (Boolean) -> Uni
             onSelect = onSetActive,
         )
         if (!custom) {
-            Caption("Le bouton « Jouer » suit le programme ${level.ofClass} : un peu de chaque domaine, et une seule nouveauté par séance.")
+            Caption("Le bouton « Jouer » suit le programme ${level.ofClass} : un peu de chaque domaine, et une leçon jamais travaillée à chaque séance.")
             return@ParentCard
         }
         val count = level.skills.count { it in chosen }
@@ -41,7 +41,7 @@ internal fun ProgrammeCard(state: ParentAreaState, onSetActive: (Boolean) -> Uni
     }
 }
 
-private val SchoolLevel.ofClass: String get() = if (this == SchoolLevel.CP) "du CP" else "de ${label.lowercase()}"
+internal val SchoolLevel.ofClass: String get() = if (this == SchoolLevel.CP) "du CP" else "de ${label.lowercase()}"
 
 /** Les leçons d'un domaine, à choisir une par une ou toutes à la fois. */
 @Composable

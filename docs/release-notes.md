@@ -1,3 +1,24 @@
+## Klémo 0.25.0 — Léo sait s'arrêter
+
+Klémo repère ce que votre enfant réussit et vous conseille, propose des leçons jamais travaillées, ne répète plus vingt fois la même lettre, et fait une pause avant que l'écran ne dure trop.
+
+- **Un temps de jeu limité, sans drame** : au bout de 15 minutes, Léo a sommeil et va dormir une heure.
+  - Trois minutes avant, il prévient : « Je commence à avoir sommeil. Tu peux encore jouer un petit peu, et après, je fais dodo ! ». Le dernier jeu est annoncé avant de commencer.
+  - Un jeu ou une leçon commencés vont toujours au bout. La pause peut donc arriver quelques minutes plus tard.
+  - C'est l'enfant qui éteint la lampe de Léo. Ensuite, la lune avance vers le soleil : il voit combien de temps il reste, sans savoir lire l'heure.
+  - Fermer l'application ne relance pas le jeu.
+  - Durées à changer dans l'Espace parents, « Réglages », « Temps de jeu » : 10, 15, 20, 30 minutes ou sans limite, puis une pause de 30 minutes à « jusqu'à demain ». Pendant la pause, vous pouvez aussi laisser rejouer.
+- **Ce qui est réussi, ce qui résiste** : dans l'Espace parents, « Mon enfant » montre ce qu'il réussit très bien, ce qui est à renforcer et ce qu'il n'a pas encore travaillé.
+- **Un conseil, quand il y en a un** : travailler un moment quelques leçons, revenir au programme complet, ou changer de classe dans Klémo. Un point sur le cadenas le signale. Rien ne change sans vous.
+- **Du nouveau à chaque séance** : le bouton vert propose une leçon jamais travaillée, avec sa petite explication, sans dépasser la classe. Ce qui a posé problème revient un autre jour. Un enfant qui réussit très bien en découvre deux ; si trop de choses résistent, il consolide d'abord.
+- **Fini « G, G, G, G »** : dans l'abécédaire, l'imagier et les leçons, il n'y a plus qu'une grande flèche verte. Elle s'ouvre quand Léo a nommé la page.
+  - Léo redit une chose trois fois au plus, puis montre la flèche verte et se tait. Il répond de nouveau après quelques secondes.
+  - Le bouton bleu « précédent » disparaît : glisser le doigt vers la droite revient en arrière.
+- **Tracés** : Léo dit « des bâtons verticaux » et « des bâtons horizontaux ».
+- **Vos données** : profils, progression, programme et réglages sont conservés, et l'application ne demande aucune autorisation de plus. Le suivi « réussit très bien » se remplit au fil des prochains jeux.
+- **À savoir** : la pause ne ferme que Klémo, pas le reste du téléphone. Chaque profil a son propre temps de jeu.
+- **Vérifications** : **606 tests sur 606 réussis**. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.24.0 — Une boîte à jouets pour chaque classe
 
 La boîte à jouets, réservée jusqu'ici à la petite section, existe maintenant en moyenne section, en grande section et au CP, avec d'autres jeux. Et quand Léo demande deux poires, ce sont les poires touchées qui partent.

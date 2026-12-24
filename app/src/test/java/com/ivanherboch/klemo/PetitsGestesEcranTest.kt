@@ -337,7 +337,6 @@ class PetitsGestesEcranTest {
                 name = Line.DOTS.spoken,
                 letterStyle = LetterStyle.UPPERCASE,
                 completed = false,
-                onStrokeCompleted = { log += "point" },
                 onLetterCompleted = { log += "fini" },
                 modifier = Modifier.size(320.dp).testTag("ardoise"),
             )
@@ -345,7 +344,7 @@ class PetitsGestesEcranTest {
         for (dot in LetterStrokes.strokesFor(Line.DOTS.sign)) {
             rule.onNodeWithTag("ardoise").performTouchInput { click(Offset(dot.first().x * width, dot.first().y * height)) }
         }
-        assertEquals(List(4) { "point" } + "fini", log)
+        assertEquals(listOf("fini"), log)
     }
 
     private val countToSix = Exercise.Recite("c", Skill.COUNTING, listOf("un", "deux", "trois", "quatre", "cinq", "six"), (1..6).map { it.toString() })
@@ -371,7 +370,6 @@ class PetitsGestesEcranTest {
                 display = "l",
                 letterStyle = LetterStyle.UPPERCASE,
                 completed = false,
-                onStrokeCompleted = {},
                 onLetterCompleted = { log += "lettre" },
                 modifier = Modifier.size(320.dp).testTag("ardoise"),
             )
@@ -395,7 +393,6 @@ class PetitsGestesEcranTest {
             display = sign,
             letterStyle = LetterStyle.UPPERCASE,
             completed = false,
-            onStrokeCompleted = { log += "trait" },
             onLetterCompleted = { log += "lettre" },
             modifier = Modifier.size(320.dp).testTag("ardoise"),
         )
@@ -412,7 +409,7 @@ class PetitsGestesEcranTest {
                 up()
             }
         }
-        rule.runOnIdle { assertEquals(listOf("trait", "lettre"), log) }
+        rule.runOnIdle { assertEquals(listOf("lettre"), log) }
     }
 
     @Test
@@ -459,20 +456,19 @@ class PetitsGestesEcranTest {
     }
 
     @Test
-    fun alphabetPageTurnsWithTheFingerOrTheArrows() {
+    fun alphabetPageTurnsWithTheFingerOrTheGreenArrow() {
         showLetterB()
         val card = node("Lettre b, une banane. Touche pour écouter.")
         card.performTouchInput { swipeLeft() }
         card.performTouchInput { swipeRight() }
         node("Lettre suivante").performClick()
-        node("Lettre précédente").performClick()
-        rule.runOnIdle { assertEquals(listOf("suivante", "précédente", "suivante", "précédente"), log) }
+        rule.runOnIdle { assertEquals(listOf("suivante", "précédente", "suivante"), log) }
     }
 
-    /** L'abécédaire avait plus de trente touches : une lettre, sa photo et six boutons suffisent. */
+    /** L'abécédaire avait plus de trente touches : une lettre, sa photo et cinq boutons suffisent. */
     @Test
     fun alphabetShowsOnlyAFewThingsToTouch() {
         showLetterB()
-        rule.onAllNodes(hasClickAction()).assertCountEquals(7)
+        rule.onAllNodes(hasClickAction()).assertCountEquals(6)
     }
 }
