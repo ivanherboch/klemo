@@ -131,7 +131,12 @@ class PetiteSectionTest {
     @Test
     fun patternsAlternateAndSizesAreVeryDifferent() {
         for (ex in picks(Skill.PATTERN)) assertEquals("$ex", 2, (ex.stage as Face.Necklace).beads.distinct().size)
-        for (ex in picks(Skill.LENGTH)) assertEquals("$ex", setOf(1f, 0.5f), ex.cards.map { (it as Face.Pencil).length }.toSet())
+        for (ex in picks(Skill.LENGTH)) {
+            // Deux crayons très différents, ou deux paires dont une seule de même longueur.
+            val lengths = ex.cards.map { card -> (card as? Face.Pencil)?.let { listOf(it.length) } ?: (card as Face.PencilRow).pencils.map { it.length } }
+            if (lengths.all { it.size == 1 }) assertEquals("$ex", setOf(1f, 0.5f), lengths.flatten().toSet())
+            else assertEquals("$ex", listOf(ex.right), lengths.indices.filter { lengths[it].distinct().size == 1 })
+        }
         for (ex in picks(Skill.ASSEMBLY)) for (card in ex.cards) assertTrue("Quatre pièces au plus : $ex", (card as Face.Assembly).model.pieces <= 4)
     }
 
@@ -149,7 +154,8 @@ class PetiteSectionTest {
 
     @Test
     fun storiesAndQuestionsAreAboutEverydayLife() {
-        val told = picks(Skill.STORY).filter { ex -> ex.cards.none { it is Face.Page } }.map { it.question }.toSet()
+        val told = (0 until 60).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = petite, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.STORY)) }
+            .filterIsInstance<Exercise.PickCard>().filter { ex -> ex.cards.none { it is Face.Page } }.map { it.question }.toSet()
         val known = STORIES.filter { it.from == petite }
         assertEquals(known.size, told.size)
         assertTrue(known.size >= 6 && known.all { story -> told.any { story.question in it } })

@@ -1,3 +1,23 @@
+## Klémo 0.28.0 — Le programme, point par point
+
+Le programme officiel a été relu objectif par objectif, de la petite section au CP. Klémo passe de 64 à **113 savoir-faire**, chacun avec sa petite leçon et ses jeux. L'accueil ne change pas : tout arrive par le bouton vert et par les cartes que votre enfant connaît déjà.
+
+- **Petite section (7 de plus)** : qui fait quoi dans une phrase, à quoi sert un écrit, les petits problèmes, les animaux et leurs petits, les outils, les lieux de l'école, l'eau et la glace.
+- **Moyenne section (15 de plus)** : deux mots pour la même chose, un mot à plusieurs sens, un mot qui en rappelle un autre, fort ou doux, remettre les lettres d'un mot dans l'ordre, compter par paquets, cubes et boules, matin et soir, hier et demain, ce qui dure longtemps, comment vivent les animaux, naître et grandir, ce qui flotte, trier, vivre ensemble.
+- **Grande section (11 de plus)** : les personnages des contes, situer un son dans un mot, doubles et moitiés, comparer des nombres, autrefois, lire un plan, la Terre, vivant ou non, les articulations, fabriquer, portrait ou paysage.
+- **CP (16 de plus)** : contraires, ordre alphabétique et accents, accords, phrases à lire et à remettre dans l'ordre, ponctuation, dizaines, nombres en lettres, calculs, euros, côtés et sommets, centimètres, tableaux, heure, aliments, symboles de la France. Jusqu'ici, le CP ajoutait surtout la lecture à la grande section.
+- **Les leçons d'avant s'enrichissent aussi** : problèmes à trois parties, colliers faits pareil avec d'autres couleurs, un mot à repérer dans une phrase, lettres qui se ressemblent.
+- **[Le tableau complet](https://github.com/ivanherboch/klemo/blob/main/docs/programme-officiel.md)** : 207 points du programme, avec la page et la leçon. 186 sont travaillés dans Klémo, souvent en partie. 21 restent entièrement hors de l'écran : parler, bouger, chanter, construire, écouter une autre langue. Le tableau dit pourquoi.
+- **CP, rentrée 2026** : les leçons suivent les nouveaux programmes d'histoire-géographie et de sciences.
+- **Dans l'Espace parents**, le nombre de compétences « à découvrir » augmente : ce sont les nouvelles leçons. Votre enfant n'a rien perdu. Si vous aviez choisi vos leçons une à une, les nouvelles ne sont pas cochées.
+- **Corrigé** : « le pion avance de une case » se dit maintenant « d'une case ».
+- **À savoir** :
+  - « couvert » veut dire que chaque point a au moins une leçon et quelques jeux. L'école, elle, y revient toute l'année ;
+  - les solides sont dessinés en relief, alors que le programme de maternelle préfère les vrais objets : commencez par un vrai cube ;
+  - les nouvelles phrases n'ont pas été écoutées sur un appareil, et aucun enfant ne les a encore essayées.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **698 tests sur 698 réussis**, 1 125 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.27.2 — Plus léger
 
 Une version pour la fluidité et la batterie. Rien ne change à l'écran, ni dans les jeux.

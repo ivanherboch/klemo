@@ -32,7 +32,9 @@ internal class LetterGames(private val setup: GameSetup) {
     fun twins(id: String, worked: List<String>): Exercise {
         val right = worked.filter { it in AlphabetContent.byLetter }.ifEmpty { letters }.take(TWIN_LETTERS).random(rng)
         val writing = if (setup.young || setup.skills.isEasy(Skill.LETTER_TWINS) || rng.nextBoolean()) Writing.SCRIPT else Writing.CURSIVE
-        val wrong = AlphabetContent.letters.map { it.letter }.filter { it != right && !looksLike(it, right) }.shuffled(rng)
+        val (alike, others) = AlphabetContent.letters.map { it.letter }.filter { it != right }.shuffled(rng).partition { looksLike(it, right) }
+        // « Distinguer des lettres visuellement proches » : à partir de la grande section, et quand l'enfant est à l'aise.
+        val wrong = if (!setup.young && setup.skills.difficulty(Skill.LETTER_TWINS) == Difficulty.HARD) alike.take(1) + others else others
         return setup.pick(
             id, Skill.LETTER_TWINS, "C'est la lettre ${nameOf(right)}. Où est-elle écrite autrement ?", "C'est aussi la lettre ${nameOf(right)}.", right, wrong,
             stage = Face.Letter(right, Writing.CAPITAL),

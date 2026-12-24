@@ -365,7 +365,7 @@ val Exercise.photoWordIds: List<String>
         is Exercise.PickCard -> (cards + listOfNotNull(stage)).flatMap { it.photoWordIds }
         is Exercise.Look -> cards.flatMap { it.photoWordIds }
         is Exercise.WriteSign -> stage?.photoWordIds.orEmpty()
-        is Exercise.Arrange -> pieces.flatMap { it.face.photoWordIds } + (board as? Board.Share)?.guests.orEmpty()
+        is Exercise.Arrange -> pieces.flatMap { it.face.photoWordIds } + (board as? Board.Share)?.guests.orEmpty() + listOfNotNull((board as? Board.Line)?.wordId)
         is Exercise.LetterListenChoose, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
         is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace, is Exercise.TouchLeo, is Exercise.Album,
         -> emptyList()
@@ -379,6 +379,10 @@ private val Face.photoWordIds: List<String>
         is Face.Shares -> listOf(thing.wordId)
         is Face.Queue -> wordIds
         is Face.Balance -> listOf(heavy, light)
+        is Face.Crowd -> wordIds
+        is Face.Step -> tale.pictures.getOrNull(rank)?.photoWordIds.orEmpty()
+        is Face.Framed -> image.photoWordIds
+        is Face.Chart -> things.map { it.wordId }
         else -> emptyList()
     }
 

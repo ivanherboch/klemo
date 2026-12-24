@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.Bin
 import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Face
@@ -34,12 +36,13 @@ import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Home
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Place
+import com.ivanherboch.klemo.content.Sketch
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 
 // Les plateaux des jeux de mains : la planche à encastrement, le modèle à refaire, les caisses, le train, le collier, la table et la boîte,
-// les assiettes, l'escalier de crayons, l'histoire en images et la bande des nombres.
+// les assiettes, l'escalier de crayons, l'histoire en images, la bande des nombres, et les cases où l'on range des lettres ou des mots.
 
 private val Ink = Color(0xFF22304F)
 private val Waiting = Color(0xFF8A98BC)
@@ -68,6 +71,7 @@ internal class BoardPlan(private val board: Board) {
         is Board.Stairs -> 0.86f
         is Board.Story -> 0.44f
         is Board.Strip -> 0.32f
+        is Board.Line -> if (board.spelled) 0.6f else if (board.spots <= 3) 0.32f else 0.5f
     }
 
     val spots: List<Rect> = when (board) {
@@ -95,6 +99,7 @@ internal class BoardPlan(private val board: Board) {
         is Board.Stairs -> minOf(0.2f, 0.92f / board.steps).let { width -> List(board.steps) { Rect(Offset(0.5f + (it - board.steps / 2f) * width, 0.05f), Size(width, 0.66f)) } }
         is Board.Story -> List(board.spots) { square(0.17f + it * 0.33f, 0.16f, 0.3f) }
         is Board.Strip -> board.missing.map { cell(board, it) }
+        is Board.Line -> if (board.spelled) letterCells(board.spots) else wordCells(board.spots)
     }
 
     /** Toutes les perles du collier, celles qui y sont déjà comprises. */
@@ -105,6 +110,16 @@ internal class BoardPlan(private val board: Board) {
     /** La case numéro [index] de la bande des nombres. */
     fun cell(board: Board.Strip, index: Int): Rect = minOf(0.2f, 0.93f / board.values.size).let { step ->
         Rect(Offset(0.5f + (index - board.values.size / 2f) * step + 0.006f, 0.05f), Size(step - 0.012f, 0.19f))
+    }
+
+    /** Une case par lettre, sous le modèle. */
+    private fun letterCells(count: Int): List<Rect> = minOf(0.2f, 0.93f / count).let { step -> List(count) { Rect(Offset(0.5f + (it - count / 2f) * step + 0.006f, 0.33f), Size(step - 0.012f, 0.2f)) } }
+
+    /** Une case par mot : trois sur une ligne, puis on continue dessous, comme dans un livre. */
+    private fun wordCells(count: Int): List<Rect> {
+        val columns = if (count == 4) 2 else minOf(count, 3)
+        val width = 0.93f / columns
+        return List(count) { Rect(Offset(0.035f + it % columns * width + 0.008f, 0.055f + it / columns * 0.2f), Size(width - 0.016f, 0.18f)) }
     }
 
     /** Les places d'un plat : une rangée jusqu'à trois, deux ensuite. */
@@ -156,6 +171,7 @@ internal fun BoardBack(ex: Exercise.Arrange, plan: BoardPlan, next: Int?, modifi
     when (val board = ex.board) {
         is Board.Strip -> StripBoard(board, plan, modifier)
         is Board.Share -> ShareBoard(board, plan, modifier)
+        is Board.Line -> LineBoard(board, plan, modifier)
         else -> DrawnBack(board, plan, next, modifier)
     }
 }
@@ -173,7 +189,7 @@ private fun DrawnBack(board: Board, plan: BoardPlan, next: Int?, modifier: Modif
         is Board.Plate -> sheet.dish(plan)
         is Board.Stairs -> sheet.stairs(plan)
         is Board.Story -> sheet.frames(plan)
-        is Board.Share, is Board.Strip -> Unit
+        is Board.Share, is Board.Strip, is Board.Line -> Unit
     }
 }
 
@@ -202,8 +218,8 @@ internal fun PieceArt(ex: Exercise.Arrange, piece: Int, modifier: Modifier) {
     when {
         ex.board is Board.Thread && face is Face.Figure -> Canvas(modifier) { marble(face.color.color, center, size.minDimension * 0.45f) }
         face is Face.Photo && (ex.board is Board.Plate || ex.board is Board.Share) -> FaceArt(face, modifier.clip(RoundedCornerShape(30)))
-        face is Face.Digit -> Box(modifier.padding(1.dp).numberTile(12.dp).padding(6.dp)) { FaceArt(face, Modifier.fillMaxSize()) }
-        face is Face.Photo || face is Face.Step -> Box(modifier.padding(2.dp).card(shape = RoundedCornerShape(26), depth = 4.dp).padding(6.dp)) { FaceArt(face, Modifier.fillMaxSize()) }
+        face is Face.Digit || face is Face.Letter || face is Face.Written -> Box(modifier.padding(1.dp).numberTile(12.dp).padding(6.dp)) { FaceArt(face, Modifier.fillMaxSize()) }
+        face is Face.Photo || face is Face.Step || face is Face.Drawing -> Box(modifier.padding(2.dp).card(shape = RoundedCornerShape(26), depth = 4.dp).padding(6.dp)) { FaceArt(face, Modifier.fillMaxSize()) }
         else -> FaceArt(face, modifier)
     }
 }
@@ -257,7 +273,7 @@ private fun Square.homeBack(home: Home) {
         FamilyHome.GARAGE -> Color(0xFFDCE3EE)
         FamilyHome.WARDROBE -> Color(0xFFF6E3D3)
         FamilyHome.BASKET -> Color(0xFFFFF1CF)
-        is Home.PaintedBox, is Home.FormBox -> Color.White
+        is Home.PaintedBox, is Home.FormBox, is Bin -> Color.White
     }
     scope.piece(path, paper, 0.02f * side)
     scope.clipPath(path) {
@@ -288,6 +304,7 @@ private fun Square.homeBack(home: Home) {
             }
             is Home.PaintedBox -> boxInside(home.hue.color)
             is Home.FormBox -> boxInside(Wood)
+            is Bin -> boxInside(home.color)
         }
     }
 }
@@ -318,8 +335,29 @@ private fun Square.homeFront(home: Home) {
             // La forme est peinte en blanc : sa couleur ne compte pas.
             scope.drawPath(Square(scope, 0.2f * side, at(x + 0.145f, 0.488f)).formOutline(home.form), Color.White)
         }
+        is Bin -> {
+            wedge(home.color, 0.02f to 0.48f, 0.47f to 0.48f, 0.435f to 0.7f, 0.055f to 0.7f, corner = 0.025f, thick = 0.02f)
+            circle(Color.White, 0.245f, 0.592f, 0.095f)
+            Square(scope, 0.15f * side, at(0.17f, 0.515f)).sketch(home.emblem)
+        }
     }
 }
+
+/** La couleur des bacs de tri. */
+private val Bin.color: Color
+    get() = when (this) {
+        Bin.YELLOW -> Hue.YELLOW.color
+        Bin.GREEN -> Hue.GREEN.color
+        Bin.BROWN -> Color(0xFF9A6A3C)
+    }
+
+/** Ce qu'on y jette, dessiné sur le bac : la couleur seule ne suffit pas. */
+private val Bin.emblem: Sketch
+    get() = when (this) {
+        Bin.YELLOW -> Sketch.PLASTIC_BOTTLE
+        Bin.GREEN -> Sketch.JAR
+        Bin.BROWN -> Sketch.PEEL
+    }
 
 private fun Square.boxInside(color: Color) = polygon(color.deep(0.45f), 0.05f to 0.3f, 0.44f to 0.3f, 0.47f to 0.5f, 0.02f to 0.5f)
 
@@ -438,6 +476,28 @@ private fun Square.frames(plan: BoardPlan) = plan.spots.forEachIndexed { index, 
         line(Waiting, middle + 0.015f to y - 0.02f, middle + 0.035f to y, 0.012f)
         line(Waiting, middle + 0.015f to y + 0.02f, middle + 0.035f to y, 0.012f)
     }
+}
+
+/** Des cases creuses où poser des lettres, sous leur modèle, ou des mots. */
+@Composable
+private fun LineBoard(board: Board.Line, plan: BoardPlan, modifier: Modifier) = BoxWithConstraints(modifier) {
+    Canvas(Modifier.fillMaxSize()) {
+        with(Square(this, size.width, Offset.Zero)) {
+            plank(plan) {
+                for (spot in plan.spots) {
+                    val hole = Path().apply { addRoundRect(RoundRect(Rect(at(spot.left, spot.top), at(spot.right, spot.bottom)), CornerRadius(0.035f * side))) }
+                    scope.hollow(hole, WoodLight.deep(0.24f), 0.012f * side)
+                }
+            }
+        }
+    }
+    if (!board.spelled) return@BoxWithConstraints
+    // Le modèle au-dessus des cases, à côté de l'image du mot s'il en a une.
+    val photo = board.wordId
+    Box(Modifier.offset(maxWidth * 0.035f, maxWidth * 0.045f).size(maxWidth * 0.93f, maxWidth * 0.25f).clip(RoundedCornerShape(18.dp)).background(Color.White))
+    if (photo != null) FaceArt(Face.Photo(photo), Modifier.offset(maxWidth * 0.06f, maxWidth * 0.055f).size(maxWidth * 0.23f))
+    val left = if (photo == null) 0.08f else 0.32f
+    FittedLetter(board.marks.joinToString(""), LetterStyle.UPPERCASE, Modifier.offset(maxWidth * left, maxWidth * 0.06f).size(maxWidth * (0.94f - left), maxWidth * 0.22f))
 }
 
 /** La bande de la classe, où des cases sont vides. */

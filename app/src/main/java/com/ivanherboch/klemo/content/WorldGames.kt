@@ -13,7 +13,7 @@ internal class WorldGames(private val setup: GameSetup) {
     private val factsLeft = FACTS.filter { it.from <= setup.level }.groupBy { it.skill }.mapValues { (_, facts) -> setup.deck(facts) }
     private val moments = setup.deck(MOMENTS)
     private val bodyParts = setup.deck(BODY_PARTS)
-    private val tales = setup.deck(Tale.entries.filter { !youngest || it.daily })
+    private val tales = Tale.entries.filter { !youngest || it.daily }.groupBy { it.skill }.mapValues { (_, tales) -> setup.deck(tales) }
 
     /** Une question dont la réponse est une photo, tirée de [FACTS]. */
     fun fact(id: String, skill: Skill): Exercise = ask(id, factsLeft.getValue(skill).next())
@@ -29,9 +29,12 @@ internal class WorldGames(private val setup: GameSetup) {
 
     // ---- Espace ----
 
-    /** Autour de la table jusqu'en moyenne section et dans un jeu simplifié ; la boîte (dans, devant, derrière) vient en grande section. */
+    /**
+     * Autour de la table, comme dans la leçon, la première fois et dans un jeu simplifié. Ensuite : dans, devant et derrière la boîte, près et loin dès la petite section ;
+     * en haut, en bas et entre deux arbres à partir de la moyenne.
+     */
     fun place(id: String): Exercise {
-        val family = if (young || setup.skills.isEasy(Skill.PLACE) || rng.nextBoolean()) PlaceFamily.TABLE else PlaceFamily.BOX
+        val family = if (setup.skills.isEasy(Skill.PLACE) || !setup.skills.isKnown(Skill.PLACE)) PlaceFamily.TABLE else (FIRST_PLACES + if (youngest) emptyList() else LATER_PLACES).random(rng)
         return ball(id, Skill.PLACE, family) { "La balle est ${it.spoken}." }
     }
 
@@ -88,18 +91,18 @@ internal class WorldGames(private val setup: GameSetup) {
     }
 
     /** Le début ou la fin d'une petite histoire ; quand l'enfant est à l'aise, ce qui vient juste après une image. */
-    fun sequence(id: String): Exercise {
-        val tale = tales.next()
+    fun sequence(id: String, skill: Skill = Skill.SEQUENCE): Exercise {
+        val tale = tales.getValue(skill).next()
         val last = tale.steps.lastIndex
-        if (setup.skills.difficulty(Skill.SEQUENCE) == Difficulty.HARD && !youngest) {
+        if (setup.skills.difficulty(skill) == Difficulty.HARD && !youngest) {
             val shown = (0 until last).random(rng)
-            return setup.pick(id, Skill.SEQUENCE, "${tale.opening} Qu'est-ce qui vient juste après cette image ?", tale.told, shown + 1, (0..last) - (shown + 1) - shown, stage = Face.Step(tale, shown)) {
+            return setup.pick(id, skill, "${tale.opening} Qu'est-ce qui vient juste après cette image ?", tale.told, shown + 1, (0..last) - (shown + 1) - shown, stage = Face.Step(tale, shown)) {
                 Face.Step(tale, it)
             }
         }
         val first = rng.nextBoolean()
         val (right, wrong) = if (first) 0 to listOf(last, 1) else last to listOf(0, 1)
-        return setup.pick(id, Skill.SEQUENCE, "${tale.opening} Qu'est-ce qui vient en ${if (first) "premier" else "dernier"} ?", tale.told, right, wrong) { Face.Step(tale, it) }
+        return setup.pick(id, skill, "${tale.opening} Qu'est-ce qui vient en ${if (first) "premier" else "dernier"} ?", tale.told, right, wrong) { Face.Step(tale, it) }
     }
 
     fun week(id: String) = Exercise.Recite(id, Skill.WEEK, DAYS)
@@ -131,6 +134,8 @@ internal class WorldGames(private val setup: GameSetup) {
     }
 
     private companion object {
+        val FIRST_PLACES = listOf(PlaceFamily.TABLE, PlaceFamily.BOX, PlaceFamily.DISTANCE)
+        val LATER_PLACES = listOf(PlaceFamily.HEIGHT, PlaceFamily.ROW)
         val SEASONS = listOf(Moment.SPRING, Moment.SUMMER, Moment.AUTUMN, Moment.WINTER)
 
         /** Photos où l'on ne voit rien d'autre du corps : les seules à servir de piège. Sur celle du nez, il y a aussi une main et des oreilles. */
@@ -218,6 +223,8 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.HEALTH, "Où est-ce qu'on se repose la nuit ?", "lit", "La nuit, on dort dans son lit pour grandir et être en forme.", listOf("table", "voiture", "banc")),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on met sur la tête quand le soleil tape fort ?", "casquette", "La casquette protège la tête du soleil.", listOf("gant", "chaussette", "botte")),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on peut manger tous les jours pour être en forme ?", "pomme", "Les fruits, comme la pomme, sont bons pour la santé.", listOf("gateau", "bille", "colle"), SchoolLevel.MOYENNE),
+    Fact(Skill.HEALTH, "Qu'est-ce qui fait bouger tout le corps ?", "velo", "Faire du vélo, courir, sauter : bouger chaque jour, c'est bon pour le cœur.", listOf("telephone", "canape", "livre"), SchoolLevel.CP),
+    Fact(Skill.HEALTH, "Qu'est-ce qu'on éteint bien avant d'aller dormir ?", "telephone", "On éteint les écrans bien avant de dormir : on dort mieux.", listOf("pyjama", "lit", "livre"), SchoolLevel.CP),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on met pour ne pas avoir froid aux mains ?", "gant", "On met des gants pour ne pas avoir froid aux mains.", listOf("casquette", "botte", "jupe")),
 
     Fact(Skill.THINGS, "Qu'est-ce qu'on met quand il fait froid ?", "manteau", "On met un manteau quand il fait froid.", listOf("jupe", "casquette", "pyjama")),
@@ -238,6 +245,8 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.MATTER, "Qu'est-ce qui est en papier ?", "livre", "Les pages du livre sont en papier.", listOf("chaise", "botte", "bille")),
     Fact(Skill.MATTER, "Qu'est-ce qui est en verre ?", "bille", "La bille est en verre.", listOf("pull", "chaise", "livre"), SchoolLevel.GRANDE),
     Fact(Skill.MATTER, "Qu'est-ce qui fond au soleil ?", "neige", "La neige fond au soleil : elle devient de l'eau.", listOf("rocher", "table", "pull")),
+    Fact(Skill.MATTER, "Qu'est-ce qu'on verse dans un verre ?", "jus", "On verse le jus : il coule.", listOf("pomme", "pain", "chaussette")),
+    Fact(Skill.MATTER, "Qu'est-ce que le vent fait voler ?", "feuille", "Le vent fait voler la feuille : c'est de l'air qui bouge.", listOf("rocher", "table", "camion")),
     Fact(Skill.MATTER, "Qu'est-ce qui coule au fond de l'eau ?", "rocher", "Le rocher coule au fond de l'eau.", listOf("bateau", "feuille", "kayak"), SchoolLevel.GRANDE),
 
     Fact(Skill.SAFETY, "Qu'est-ce qui protège la tête à vélo ?", "casque", "Le casque protège la tête à vélo.", listOf("chaussette", "gant", "jupe"), SchoolLevel.MOYENNE),

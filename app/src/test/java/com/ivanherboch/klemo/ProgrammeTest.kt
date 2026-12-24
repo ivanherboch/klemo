@@ -68,20 +68,26 @@ class ProgrammeTest {
 
     @Test
     fun everyQuestionHasOneRightCardAmongDifferentOnes() {
+        val onlyTwo = mutableSetOf<Skill>()
         for (level in SchoolLevel.entries) {
             for (mode in gameModes) {
                 for (ex in picks(level, mode)) {
                     // « Plus que », « le plus lourd », « à gauche » : on compare toujours deux choses. Autant et les chemins se comptent sur de grandes cartes.
-                    val two = level <= SchoolLevel.MOYENNE || ex.skill in setOf(Skill.COMPARE, Skill.SAME_QUANTITY, Skill.WEIGHT, Skill.LEFT_RIGHT, Skill.PATH)
-                    assertEquals("$ex", if (two) 2 else 3, ex.cards.size)
+                    val two = level <= SchoolLevel.MOYENNE || ex.skill in setOf(Skill.COMPARE, Skill.SAME_QUANTITY, Skill.LEFT_RIGHT, Skill.PATH)
+                    if (two) assertEquals("$ex", 2, ex.cards.size) else assertTrue("$ex", ex.cards.size in 2..3)
+                    if (ex.cards.size == 2 && !two) onlyTwo += ex.skill
                 }
                 for (ex in allPicks(level, mode)) {
                     assertTrue("$ex", ex.right in ex.cards.indices)
-                    assertEquals("Deux cartes pareilles : $ex", ex.cards.size, ex.cards.map(::meaning).distinct().size)
+                    assertEquals("Deux cartes pareilles : $ex", ex.cards.size, ex.cards.map { if (ex.skill == Skill.DATA) it else meaning(it) }.distinct().size)
                     assertTrue("$ex", ex.question.endsWith("?") && ex.answer.last() in ".!")
                 }
             }
         }
+        assertEquals("Deux cartes quand il n'y a que deux réponses possibles", emptySet<Skill>(), onlyTwo - setOf(
+                Skill.SENTENCE, Skill.MEANINGS, Skill.LENGTH, Skill.WEIGHT, Skill.MEASURE, Skill.DURATION, Skill.DAY_MOMENTS, Skill.PLACE, Skill.TOWN, Skill.PAST, Skill.AGREEMENT, Skill.GLOBE,
+                Skill.ANIMAL_LIFE, Skill.LIVING, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.SAFETY, Skill.RULES, Skill.FRANCE,
+            ))
     }
 
     /** Ce qui distingue une carte d'une autre pour l'enfant : ni la couleur d'une forme, ni la façon de poser une collection. */
@@ -98,6 +104,8 @@ class ProgrammeTest {
     fun quantitiesStayWithinTheClass() {
         for (level in SchoolLevel.entries) {
             val most = mostIn(level)
+            // Au CP, on lit et on écrit les nombres jusqu'à cent ; on ne compte et ne partage que des collections de trente au plus.
+            fun written(value: Int) = if (level == SchoolLevel.CP && value in 1..100) emptyList() else listOf(value)
             // En petite section, « ne pas se limiter aux petites collections » quand on compare d'un coup d'œil : voir PetiteSectionTest.
             val exercises = Difficulty.entries.flatMap { sessions(level, SessionMode.NUMBERS, it) + sessions(level, SessionMode.GUIDED, it) }.flatten()
                 .filter { level != SchoolLevel.PETITE || it.practises != Skill.COMPARE }
@@ -114,17 +122,18 @@ class ProgrammeTest {
                     is Exercise.PickCard -> ex.faces().flatMap { face ->
                         when (face) {
                             is Face.Group -> listOf(face.count + face.added, face.count - face.removed)
-                            is Face.Digit -> listOf(face.value)
-                            is Face.NumberStrip -> face.values
+                            is Face.Digit -> written(face.value)
+                            is Face.NumberStrip -> face.values.flatMap(::written)
                             is Face.Track -> listOf(face.cells, face.at)
-                            is Face.Shares -> listOf(face.plates.sum())
+                            // Deux collections que l'on compare ne se comptent pas ensemble.
+                            is Face.Shares -> if ("en plus" in ex.question) face.plates else listOf(face.plates.sum())
                             else -> emptyList()
                         }
                     }
                     else -> emptyList()
                 }
             }
-            assertTrue("$level : ${counts.min()}..${counts.max()}", counts.min() >= 1 && counts.max() <= most)
+            assertTrue("$level : ${counts.min()}..${counts.max()}", counts.min() >= 1 && counts.max() <= if (level == SchoolLevel.CP) 30 else most)
         }
         val young = allPicks(SchoolLevel.MOYENNE, SessionMode.NUMBERS).flatMap { it.faces() }
         val withDigits = allPicks(SchoolLevel.MOYENNE, SessionMode.NUMBERS).filter { ex -> ex.faces().any { it is Face.Digit || it is Face.NumberStrip || it is Face.Track } }
@@ -164,7 +173,7 @@ class ProgrammeTest {
     fun necklacesAndPencilsHaveOnlyOneAnswer() {
         for (level in SchoolLevel.entries) {
             for (ex in allPicks(level, SessionMode.NUMBERS)) {
-                (ex.stage as? Face.Necklace)?.let { assertEquals("$ex", it.beads[it.missing], ex.cards[ex.right]) }
+                (ex.stage as? Face.Necklace)?.takeIf { it.missing >= 0 }?.let { assertEquals("$ex", it.beads[it.missing], ex.cards[ex.right]) }
                 if (ex.cards.first() is Face.Pencil) {
                     val lengths = ex.cards.map { (it as Face.Pencil).length }
                     assertEquals("$ex", if ("long" in ex.question) lengths.max() else lengths.min(), lengths[ex.right])
@@ -190,11 +199,17 @@ class ProgrammeTest {
     fun theWorldFollowsTheClass() {
         val young = allPicks(SchoolLevel.MOYENNE, SessionMode.DISCOVER)
         val moments = young.flatMap { it.cards }.filterIsInstance<Face.Scene>().map { it.moment }.toSet()
-        assertEquals("Le jour et la nuit, l'été et l'hiver", setOf(Moment.DAY, Moment.NIGHT, Moment.SUMMER, Moment.WINTER), moments)
-        assertTrue("La boîte attend la grande section", young.flatMap { it.cards }.none { it is Face.BallAt && it.place.family != PlaceFamily.TABLE })
+        assertEquals("Les moments de la journée, l'été et l'hiver", setOf(Moment.DAY, Moment.NIGHT, Moment.MORNING, Moment.NOON, Moment.EVENING, Moment.SUMMER, Moment.WINTER), moments)
+        fun places(level: SchoolLevel) = allPicks(level, SessionMode.DISCOVER).flatMap { it.cards }.filterIsInstance<Face.BallAt>().map { it.place.family }.toSet()
+        val first = setOf(PlaceFamily.TABLE, PlaceFamily.BOX, PlaceFamily.DISTANCE)
+        assertEquals("« Dans, dehors, à côté, au loin, tout près, devant, derrière »", first, places(SchoolLevel.PETITE))
+        assertEquals("« Entre, plus haut, plus bas »", first + PlaceFamily.HEIGHT + PlaceFamily.ROW, places(SchoolLevel.MOYENNE))
+        assertEquals("« Distinguer la gauche de la droite »", PlaceFamily.entries.toSet(), places(SchoolLevel.GRANDE))
         val later = FACTS.filter { it.from > SchoolLevel.MOYENNE }.map { it.question }
         assertTrue(young.none { it.question in later })
-        assertTrue("Tout finit par être demandé en grande section", allPicks(SchoolLevel.GRANDE, SessionMode.DISCOVER).map { it.question }.containsAll(FACTS.map { it.question }))
+        assertTrue("Tout finit par être demandé au CP", FACTS.map { it.skill }.toSet().flatMap { skill ->
+            (0 until 60).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.CP, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill)) }
+        }.filterIsInstance<Exercise.PickCard>().map { it.question }.containsAll(FACTS.map { it.question }))
     }
 
     /** « Un jeton et encore un jeton, cela fait deux jetons » : jamais « un, deux, trois » en pointant les objets. */

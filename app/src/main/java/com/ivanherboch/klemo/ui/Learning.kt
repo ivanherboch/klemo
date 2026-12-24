@@ -59,6 +59,7 @@ fun FittedLetter(
     modifier: Modifier = Modifier,
     maxSize: TextUnit = 400.sp,
     color: Color = LocalKlemo.current.text,
+    minSize: TextUnit = 16.sp,
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
         BasicText(
@@ -66,7 +67,7 @@ fun FittedLetter(
             style = TextStyle(color = color, fontFamily = fontForStyle(style), fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = maxSize, stepSize = 2.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = maxSize, stepSize = 2.sp),
         )
     }
 }

@@ -116,6 +116,38 @@ internal fun DrawScope.scene(moment: Moment) = inSquare {
             hill(Color(0xFF34525A), 0.3f, 0.73f, 1.6f)
             cottage(0.46f, 0.84f, 1.05f, glowing = true, roof = Color(0xFFB24E54))
         }
+        Moment.MORNING -> {
+            // Le soleil sort tout juste de derrière la colline, et le coq chante.
+            fade(Color(0xFFBFE0F5), Color(0xFFFFE3C2))
+            sun(0.76f, 0.5f, 0.13f)
+            cloud(0.3f, 0.2f, 0.8f, Color(0xFFFFF6EE))
+            hill(Grass.lit(0.3f), 0.85f, 0.58f, 1.1f)
+            hill(Grass.lit(0.08f), 0.3f, 0.7f, 1.6f)
+            cottage(0.28f, 0.82f, 0.8f)
+            Square(scope, 0.34f * side, at(0.6f, 0.6f)).rooster()
+        }
+        Moment.NOON -> {
+            sky()
+            sun(0.5f, 0.17f, 0.12f)
+            cloud(0.14f, 0.24f, 0.6f)
+            cloud(0.87f, 0.3f, 0.6f)
+            hill(Grass.lit(0.25f), 0.85f, 0.6f, 1.1f)
+            hill(Grass, 0.3f, 0.7f, 1.6f)
+            // La table est mise dehors.
+            for (x in listOf(0.26f, 0.7f)) block(WoodDark, x, 0.7f, 0.045f, 0.22f, corner = 0.01f, thick = 0.008f)
+            block(Wood, 0.18f, 0.66f, 0.64f, 0.06f, corner = 0.02f, thick = 0.018f)
+            Square(scope, 0.3f * side, at(0.35f, 0.47f)).meal()
+        }
+        Moment.EVENING -> {
+            // Le soleil se couche, et la maison s'allume.
+            fade(Color(0xFF7E6BB5), Color(0xFFFFAE6B))
+            cloud(0.68f, 0.18f, 0.8f, Color(0xFFE2A4B8))
+            circle(Color(0xFFFFD98A), 0.17f, 0.55f, 0.19f, alpha = 0.3f)
+            circle(Color(0xFFFF8A4C), 0.17f, 0.55f, 0.115f)
+            hill(Color(0xFF6E8F6A), 0.12f, 0.58f, 1.1f)
+            hill(Color(0xFF567A60), 0.72f, 0.7f, 1.6f)
+            cottage(0.6f, 0.84f, 1.05f, glowing = true, roof = Color(0xFFC4554C))
+        }
         Moment.SPRING -> {
             sky()
             cloud(0.2f, 0.18f, 0.8f)

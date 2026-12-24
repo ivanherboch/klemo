@@ -67,7 +67,7 @@ private val Token = Color(0xFF2F6BE0)
 
 /** Dessine une carte, en jouets de bois peint (voir [piece]) ; [paper] teinte le fond blanc des photos. */
 @Composable
-fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null) = when (face) {
+fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Unit = when (face) {
     is Face.Photo -> WordCatalog.byId[face.wordId]?.photo?.let { Picture(it, modifier, paper = paper) } ?: Unit
     is Face.Group -> GroupArt(face, modifier, paper)
     is Face.Digit -> FittedLetter(face.value.toString(), LetterStyle.UPPERCASE, modifier)
@@ -88,7 +88,7 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null) = w
     is Face.Assembly -> Canvas(modifier) { inSquare { assembly(face) } }
     is Face.PencilRow -> Canvas(modifier) { pencilRow(face.pencils) }
     is Face.Balance -> BalanceArt(face, modifier)
-    is Face.Step -> Canvas(modifier) { inSquare { step(face) } }
+    is Face.Step -> face.tale.pictures.getOrNull(face.rank)?.let { FaceArt(it, modifier, paper) } ?: Canvas(modifier) { inSquare { step(face) } }
     is Face.Board -> Canvas(modifier) { inSquare { board(face) } }
     is Face.Arrows -> Canvas(modifier) { arrows(face.moves) }
     is Face.Land -> Postcard(modifier) { inSquare { landscape(face.landscape) } }
@@ -99,6 +99,27 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null) = w
     is Face.Instrument -> InstrumentArt(face.kind, modifier)
     Face.NoiseBox -> Canvas(modifier) { inSquare { noiseBox() } }
     is Face.Page -> Postcard(modifier) { inSquare { page(face.book, face.number) } }
+    is Face.Drawing -> Canvas(modifier) { inSquare { sketch(face.sketch) } }
+    is Face.Crowd -> CrowdArt(face, modifier, paper)
+    is Face.Written -> WrittenArt(face.text, modifier)
+    is Face.SoundPlace -> SoundPlaceArt(face, modifier)
+    is Face.Ranked -> RankedArt(face, modifier)
+    is Face.Dice -> DiceArt(face, modifier)
+    is Face.Tens -> TensArt(face, modifier)
+    is Face.Euros -> EurosArt(face, modifier)
+    is Face.Ruler -> RulerArt(face, modifier)
+    is Face.Chart -> ChartArt(face, modifier)
+    is Face.Table -> Canvas(modifier) { inSquare { table(face) } }
+    is Face.Dots -> Canvas(modifier) { inSquare { dots(face) } }
+    is Face.Clock -> ClockArt(face, modifier)
+    is Face.DatePage -> DatePageArt(face, modifier)
+    is Face.RoomPlan -> Canvas(modifier) { inSquare { roomPlan(face.near) } }
+    is Face.World -> Canvas(modifier) { world(face.continent) }
+    is Face.OnMap -> Canvas(modifier) { worldWith(face.spot) }
+    is Face.Flag -> Canvas(modifier) { flag(face.country) }
+    is Face.Thermometer -> Canvas(modifier) { inSquare { thermometer(face.heat) } }
+    is Face.JointAt -> Canvas(modifier) { inSquare { puppet(face.joint) } }
+    is Face.Framed -> FramedArt(face, modifier)
 }
 
 /** Un paysage carré aux coins arrondis, entier quelle que soit la forme de la carte. */
@@ -186,13 +207,13 @@ fun ThingsArt(
 
 @Composable
 private fun GroupArt(face: Face.Group, modifier: Modifier, paper: Color?) {
+    val gone = if (face.removed > 0) face.count - face.removed until face.count else IntRange.EMPTY
     if (face.added == 0) {
-        val gone = if (face.removed > 0) face.count - face.removed until face.count else IntRange.EMPTY
         ThingsArt(face.count, face.thing, modifier, face.arrangement, face.seed, paper, faded = gone)
         return
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        ThingsArt(face.count, face.thing, Modifier.weight(1.7f).fillMaxHeight(), face.arrangement, paper = paper)
+        ThingsArt(face.count, face.thing, Modifier.weight(1.7f).fillMaxHeight(), face.arrangement, paper = paper, faded = gone)
         // Ce qu'on ajoute attend à part, sur son propre papier.
         Box(Modifier.weight(1f).fillMaxHeight(0.8f).numberTile(24.dp).padding(8.dp)) {
             ThingsArt(face.added, face.thing, Modifier.fillMaxSize(), face.arrangement, paper = KlemoVowelBg)
@@ -362,6 +383,22 @@ private fun Square.ballAt(place: Place) {
             oval(Color(0xFF232A4D), 0.5f, 0.83f, 0.42f, 0.06f, alpha = 0.10f)
             closedCarton(0.33f, 0.38f, 0.34f, 0.43f)
             stripedBall(if (place == Place.LEFT) 0.15f else 0.85f, 0.68f)
+        }
+        PlaceFamily.HEIGHT -> {
+            oval(Grass, 0.5f, 0.91f, 0.94f, 0.13f)
+            tree(0.46f, 0.92f, 1.16f, Color(0xFF3FA65E))
+            if (place == Place.HIGH) stripedBall(0.46f, 0.23f, radius = 0.12f) else stripedBall(0.68f, 0.83f, radius = 0.12f)
+        }
+        // La maison ne bouge pas : seule la balle s'éloigne.
+        PlaceFamily.DISTANCE -> {
+            oval(Grass, 0.5f, 0.83f, 0.99f, 0.17f)
+            cottage(0.22f, 0.84f, 0.78f)
+            stripedBall(if (place == Place.NEAR) 0.52f else 0.9f, 0.77f, radius = 0.085f)
+        }
+        PlaceFamily.ROW -> {
+            oval(Grass, 0.5f, 0.83f, 0.99f, 0.17f)
+            for (x in listOf(0.18f, 0.61f)) tree(x, 0.84f, 0.56f, Color(0xFF3FA65E))
+            stripedBall(if (place == Place.BETWEEN) 0.395f else 0.885f, 0.77f, radius = 0.09f)
         }
     }
 }

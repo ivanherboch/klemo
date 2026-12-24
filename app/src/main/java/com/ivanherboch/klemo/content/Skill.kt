@@ -32,27 +32,42 @@ enum class Skill(
     CLOSE_WORDS("close_words", "Distinguer deux mots proches", Domain.SPEECH),
     EMOTIONS("emotions", "Reconnaître les émotions", Domain.SPEECH),
     STORY("story", "Comprendre une petite histoire", Domain.SPEECH),
+    SENTENCE("sentence", "Comprendre qui fait quoi, quand et pourquoi", Domain.SPEECH),
+    SYNONYMS("synonyms", "Deux mots pour la même chose", Domain.SPEECH, SchoolLevel.MOYENNE),
+    MEANINGS("meanings", "Un mot, plusieurs sens", Domain.SPEECH, SchoolLevel.MOYENNE),
+    WORD_FAMILY("word_family", "Deviner un mot grâce à un autre", Domain.SPEECH, SchoolLevel.MOYENNE),
+    CHARACTERS("characters", "Les personnages des contes", Domain.SPEECH, SchoolLevel.GRANDE),
+    OPPOSITES("opposites", "Trouver le contraire", Domain.SPEECH, SchoolLevel.CP),
 
     BEAT_SYLLABLES("beat_syllables", "Frapper les syllabes d'un mot", Domain.SOUNDS, until = SchoolLevel.PETITE, isGesture = true),
     HEAR_NOISE("hear_noise", "Reconnaître un bruit ou un instrument", Domain.SOUNDS, until = SchoolLevel.PETITE),
+    NUANCE("nuance", "Fort ou doux, aigu ou grave, lent ou rapide", Domain.SOUNDS, SchoolLevel.MOYENNE),
     COUNT_SYLLABLES("count_syllables", "Compter les syllabes", Domain.SOUNDS, SchoolLevel.MOYENNE),
     JOIN_SYLLABLES("join_syllables", "Réunir des syllabes", Domain.SOUNDS, SchoolLevel.MOYENNE),
     FIRST_SYLLABLE("first_syllable", "Entendre la même première syllabe", Domain.SOUNDS, SchoolLevel.MOYENNE),
-    CHANGE_SYLLABLES("change_syllables", "Enlever ou changer une syllabe", Domain.SOUNDS, SchoolLevel.GRANDE),
+    CHANGE_SYLLABLES("change_syllables", "Enlever ou changer une syllabe", Domain.SOUNDS, SchoolLevel.MOYENNE),
     RHYME("rhyme", "Trouver une rime", Domain.SOUNDS, SchoolLevel.GRANDE),
     FIRST_SOUND("first_sound", "Entendre le début d'un mot", Domain.SOUNDS, SchoolLevel.MOYENNE),
     HEAR_SOUND("hear_sound", "Entendre un son dans un mot", Domain.SOUNDS, SchoolLevel.GRANDE),
+    LOCATE_SOUND("locate_sound", "Situer un son dans un mot", Domain.SOUNDS, SchoolLevel.GRANDE),
 
     FIRST_NAME("first_name", "Reconnaître son prénom", Domain.READING),
+    WRITINGS("writings", "Savoir à quoi sert un écrit", Domain.READING),
     LETTER("letter", "Reconnaître une lettre", Domain.READING),
     LETTER_TWINS("letter_twins", "Relier une lettre dans plusieurs écritures", Domain.READING, SchoolLevel.MOYENNE),
     TRACE_LINES("trace_lines", "Tracer des traits, des ronds et des boucles", Domain.READING, until = SchoolLevel.PETITE, isGesture = true),
     TRACE_LETTER("trace_letter", "Tracer les lettres", Domain.READING, SchoolLevel.MOYENNE, isGesture = true),
     WRITE_LETTER("write_letter", "Écrire une lettre sans tracé à suivre", Domain.READING, SchoolLevel.MOYENNE, isGesture = true),
+    SPELL("spell", "Remettre les lettres d'un mot dans l'ordre", Domain.READING, SchoolLevel.MOYENNE),
     SYLLABLE("syllable", "Reconnaître une syllabe écrite", Domain.READING, SchoolLevel.GRANDE),
     WRITE_SYLLABLE("write_syllable", "Écrire une syllabe", Domain.READING, SchoolLevel.GRANDE),
     WORD("word", "Reconnaître un mot écrit", Domain.READING, SchoolLevel.CP),
     WRITE_WORD("write_word", "Écrire un mot", Domain.READING, SchoolLevel.CP),
+    ALPHABET("alphabet", "L'ordre alphabétique et les accents", Domain.READING, SchoolLevel.CP),
+    AGREEMENT("agreement", "Accorder les mots : un, une, des, je suis", Domain.READING, SchoolLevel.CP),
+    READ_SENTENCE("read_sentence", "Lire une phrase", Domain.READING, SchoolLevel.CP),
+    ORDER_SENTENCE("order_sentence", "Remettre les mots d'une phrase dans l'ordre", Domain.READING, SchoolLevel.CP),
+    PUNCTUATION("punctuation", "La majuscule, le point et la question", Domain.READING, SchoolLevel.CP),
 
     QUANTITY("quantity", "Reconnaître une quantité", Domain.NUMBERS),
     GIVE("give", "Donner la bonne quantité", Domain.NUMBERS, isGesture = true),
@@ -70,6 +85,14 @@ enum class Skill(
     NUMBER_LINE("number_line", "Suivre la suite des nombres", Domain.NUMBERS, SchoolLevel.MOYENNE),
     RANK("rank", "Premier, deuxième, troisième", Domain.NUMBERS, SchoolLevel.MOYENNE),
     MOVE("move", "Avancer et reculer sur une piste", Domain.NUMBERS, SchoolLevel.MOYENNE),
+    PROBLEM("problem", "Résoudre un petit problème", Domain.NUMBERS),
+    GROUPS("groups", "Compter par paquets", Domain.NUMBERS, SchoolLevel.MOYENNE),
+    DOUBLES("doubles", "Les doubles et les moitiés", Domain.NUMBERS, SchoolLevel.GRANDE),
+    COMPARE_NUMBERS("compare_numbers", "Comparer deux nombres écrits", Domain.NUMBERS, SchoolLevel.GRANDE),
+    TENS("tens", "Les dizaines et les unités", Domain.NUMBERS, SchoolLevel.CP),
+    NUMBER_WORDS("number_words", "Lire un nombre écrit en lettres", Domain.NUMBERS, SchoolLevel.CP),
+    TABLES("tables", "Calculer avec +, − et =", Domain.NUMBERS, SchoolLevel.CP),
+    MONEY("money", "Payer avec des euros", Domain.NUMBERS, SchoolLevel.CP),
 
     SHAPE("shape", "Reconnaître une forme", Domain.SHAPES),
     DRAW_SHAPE("draw_shape", "Dessiner une forme", Domain.SHAPES, SchoolLevel.MOYENNE, isGesture = true),
@@ -78,25 +101,51 @@ enum class Skill(
     LENGTH("length", "Comparer des longueurs", Domain.SHAPES),
     SORT_SIZE("sort_size", "Ranger du plus court au plus long", Domain.SHAPES, SchoolLevel.MOYENNE),
     WEIGHT("weight", "Comparer lourd et léger", Domain.SHAPES, SchoolLevel.MOYENNE),
+    SOLIDS("solids", "Reconnaître un cube, une boule, un cylindre", Domain.SHAPES, SchoolLevel.MOYENNE),
+    CORNERS("corners", "Compter les côtés et les sommets", Domain.SHAPES, SchoolLevel.CP),
+    MEASURE("measure", "Mesurer en centimètres", Domain.SHAPES, SchoolLevel.CP),
+    DATA("data", "Lire un tableau ou un graphique", Domain.SHAPES, SchoolLevel.CP),
 
     TIME("time", "Le jour, la nuit et les saisons", Domain.SPACE_TIME),
     SEQUENCE("sequence", "Remettre une histoire dans l'ordre", Domain.SPACE_TIME),
     WEEK("week", "Réciter les jours de la semaine", Domain.SPACE_TIME, SchoolLevel.MOYENNE, isGesture = true),
     MONTHS("months", "Réciter les mois de l'année", Domain.SPACE_TIME, SchoolLevel.GRANDE, isGesture = true),
+    DAY_MOMENTS("day_moments", "Le matin, le midi et le soir", Domain.SPACE_TIME, SchoolLevel.MOYENNE),
+    CALENDAR("calendar", "Hier, aujourd'hui et demain", Domain.SPACE_TIME, SchoolLevel.MOYENNE),
+    DURATION("duration", "Comparer des durées", Domain.SPACE_TIME, SchoolLevel.MOYENNE),
+    PAST("past", "Autrefois et aujourd'hui", Domain.SPACE_TIME, SchoolLevel.GRANDE),
+    CLOCK("clock", "Lire l'heure", Domain.SPACE_TIME, SchoolLevel.CP),
     PLACE("place", "Se repérer : sur, sous, à côté", Domain.SPACE_TIME),
     LEFT_RIGHT("left_right", "La gauche et la droite", Domain.SPACE_TIME, SchoolLevel.GRANDE),
     PATH("path", "Suivre un chemin avec des flèches", Domain.SPACE_TIME, SchoolLevel.GRANDE),
     LANDSCAPE("landscape", "Reconnaître un paysage", Domain.SPACE_TIME, SchoolLevel.GRANDE),
+    TOWN("town", "L'école, le quartier et ses bâtiments", Domain.SPACE_TIME),
+    PLAN("plan", "Lire un plan", Domain.SPACE_TIME, SchoolLevel.GRANDE),
+    GLOBE("globe", "La Terre, les continents et la France", Domain.SPACE_TIME, SchoolLevel.GRANDE),
 
     ANIMALS("animals", "Connaître les animaux", Domain.WORLD),
+    YOUNG_ANIMALS("young_animals", "Le petit, la femelle et le mâle", Domain.WORLD),
+    ANIMAL_LIFE("animal_life", "Savoir comment vivent les animaux", Domain.WORLD, SchoolLevel.MOYENNE),
+    LIFE_CYCLE("life_cycle", "Naître et grandir", Domain.WORLD, SchoolLevel.MOYENNE),
     PLANTS("plants", "Connaître les plantes", Domain.WORLD),
+    LIVING("living", "Vivant ou non vivant", Domain.WORLD, SchoolLevel.GRANDE),
     BODY("body", "Connaître le corps et la famille", Domain.WORLD),
+    JOINTS("joints", "Le genou, le coude, la cheville", Domain.WORLD, SchoolLevel.GRANDE),
     SENSES("senses", "Les cinq sens", Domain.WORLD, SchoolLevel.MOYENNE),
     HEALTH("health", "Prendre soin de soi", Domain.WORLD),
+    FOOD("food", "Savoir d'où viennent les aliments", Domain.WORLD, SchoolLevel.CP),
     THINGS("things", "Savoir à quoi servent les objets", Domain.WORLD),
+    TOOLS("tools", "Choisir le bon outil", Domain.WORLD),
+    MAKING("making", "Fabriquer, étape par étape", Domain.WORLD, SchoolLevel.GRANDE),
     MATTER("matter", "Connaître les matières", Domain.WORLD),
+    WATER("water", "L'eau, la glace et les mélanges", Domain.WORLD),
+    EXPERIMENTS("experiments", "L'aimant, ce qui flotte et ce qui coule", Domain.WORLD, SchoolLevel.MOYENNE),
+    ENVIRONMENT("environment", "Trier et ne pas gaspiller", Domain.WORLD, SchoolLevel.MOYENNE),
     SAFETY("safety", "Éviter les dangers", Domain.WORLD, SchoolLevel.MOYENNE),
+    RULES("rules", "Vivre ensemble", Domain.WORLD, SchoolLevel.MOYENNE),
     COLORS("colors", "Connaître les couleurs", Domain.WORLD),
+    PICTURES("pictures", "Portrait, paysage ou nature morte", Domain.WORLD, SchoolLevel.GRANDE),
+    FRANCE("france", "Les symboles de la France", Domain.WORLD, SchoolLevel.CP),
     ;
 
     companion object {
@@ -115,28 +164,48 @@ val SchoolLevel.skills: List<Skill> get() = Skill.entries.filter { this in it.fr
  */
 val Skill.buildsOn: Skill?
     get() = when (this) {
-        Skill.CATEGORY, Skill.CLOSE_WORDS, Skill.STORY -> Skill.VOCABULARY
+        Skill.CATEGORY, Skill.CLOSE_WORDS, Skill.STORY, Skill.SENTENCE, Skill.SYNONYMS, Skill.MEANINGS -> Skill.VOCABULARY
+        Skill.WORD_FAMILY, Skill.OPPOSITES -> Skill.SYNONYMS
+        Skill.CHARACTERS -> Skill.STORY
         Skill.COUNT_SYLLABLES -> Skill.BEAT_SYLLABLES
         Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE -> Skill.COUNT_SYLLABLES
         Skill.CHANGE_SYLLABLES -> Skill.JOIN_SYLLABLES
         Skill.RHYME -> Skill.FIRST_SYLLABLE
         Skill.HEAR_SOUND -> Skill.FIRST_SOUND
-        Skill.LETTER_TWINS, Skill.SYLLABLE -> Skill.LETTER
+        Skill.LOCATE_SOUND -> Skill.HEAR_SOUND
+        Skill.LETTER_TWINS, Skill.SYLLABLE, Skill.SPELL -> Skill.LETTER
+        Skill.ALPHABET -> Skill.LETTER_TWINS
         Skill.WRITE_LETTER -> Skill.TRACE_LETTER
         Skill.WRITE_SYLLABLE, Skill.WORD -> Skill.SYLLABLE
-        Skill.WRITE_WORD -> Skill.WORD
+        Skill.WRITE_WORD, Skill.AGREEMENT, Skill.READ_SENTENCE -> Skill.WORD
+        Skill.ORDER_SENTENCE, Skill.PUNCTUATION -> Skill.READ_SENTENCE
         Skill.SAME_QUANTITY, Skill.COMPARE, Skill.DIGIT, Skill.ONE_MORE, Skill.RANK -> Skill.QUANTITY
-        Skill.DECOMPOSE -> Skill.ONE_MORE
+        Skill.DECOMPOSE, Skill.PROBLEM -> Skill.ONE_MORE
         Skill.CALCULATE -> Skill.DECOMPOSE
-        Skill.SHARE -> Skill.SAME_QUANTITY
-        Skill.WRITE_NUMBER, Skill.NUMBER_LINE -> Skill.DIGIT
-        Skill.MOVE -> Skill.NUMBER_LINE
-        Skill.ASSEMBLY, Skill.DRAW_SHAPE -> Skill.SHAPE
-        Skill.SORT_SIZE -> Skill.LENGTH
+        Skill.DOUBLES, Skill.TABLES -> Skill.CALCULATE
+        Skill.SHARE, Skill.GROUPS -> Skill.SAME_QUANTITY
+        Skill.WRITE_NUMBER, Skill.NUMBER_LINE, Skill.TENS -> Skill.DIGIT
+        Skill.MOVE, Skill.COMPARE_NUMBERS -> Skill.NUMBER_LINE
+        Skill.NUMBER_WORDS, Skill.MONEY -> Skill.TENS
+        Skill.ASSEMBLY, Skill.DRAW_SHAPE, Skill.SOLIDS, Skill.CORNERS -> Skill.SHAPE
+        Skill.SORT_SIZE, Skill.MEASURE -> Skill.LENGTH
+        Skill.DATA -> Skill.COMPARE
         Skill.LEFT_RIGHT -> Skill.PLACE
         Skill.PATH -> Skill.LEFT_RIGHT
-        Skill.MONTHS -> Skill.WEEK
-        Skill.SENSES, Skill.HEALTH -> Skill.BODY
+        Skill.PLAN -> Skill.PATH
+        Skill.GLOBE -> Skill.LANDSCAPE
+        Skill.DAY_MOMENTS -> Skill.TIME
+        Skill.CLOCK -> Skill.DAY_MOMENTS
+        Skill.MONTHS, Skill.CALENDAR -> Skill.WEEK
+        Skill.PAST -> Skill.CALENDAR
+        Skill.DURATION, Skill.LIFE_CYCLE -> Skill.SEQUENCE
+        Skill.YOUNG_ANIMALS, Skill.ANIMAL_LIFE -> Skill.ANIMALS
+        Skill.LIVING, Skill.FOOD -> Skill.ANIMAL_LIFE
+        Skill.SENSES, Skill.HEALTH, Skill.JOINTS -> Skill.BODY
+        Skill.TOOLS, Skill.ENVIRONMENT -> Skill.THINGS
+        Skill.MAKING -> Skill.TOOLS
+        Skill.WATER, Skill.EXPERIMENTS -> Skill.MATTER
+        Skill.FRANCE -> Skill.GLOBE
         else -> null
     }
 

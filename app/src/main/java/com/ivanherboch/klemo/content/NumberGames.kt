@@ -12,7 +12,8 @@ internal class NumberGames(private val setup: GameSetup) {
     private val young = setup.young
     private val youngest = setup.youngest
     private val most = if (youngest) 4 else if (young) 6 else 10
-    private val things = setup.deck(Countable.entries)
+    val things = setup.deck(Countable.entries)
+    private val cp = setup.level == SchoolLevel.CP
 
     /** Quatre pièces au plus en petite section. */
     private val knownModels = Model.entries.filter { !youngest || it.pieces <= 4 }
@@ -109,8 +110,12 @@ internal class NumberGames(private val setup: GameSetup) {
         )
     }
 
-    /** Un partage juste : autant dans chaque assiette. */
+    /** Un partage juste : autant dans chaque assiette. À partir de la grande section, entre trois enfants aussi, ou avec un reste. */
     fun share(id: String): Exercise {
+        if (!young && !skills.isEasy(Skill.SHARE)) when (rng.nextInt(3)) {
+            0 -> return shareInThree(id)
+            1 -> return shareWithRest(id)
+        }
         val thing = things.next()
         val each = when (skills.difficulty(Skill.SHARE)) {
             Difficulty.EASY -> 1..2
@@ -124,12 +129,43 @@ internal class NumberGames(private val setup: GameSetup) {
         ) { Face.Shares(thing, it) }
     }
 
+    private fun shareInThree(id: String): Exercise {
+        val thing = things.next()
+        val each = (2..if (cp) 5 else 3).random(rng)
+        val wrong = listOf(listOf(each + 1, each, each - 1), listOf(each - 1, each - 1, each + 2)).shuffled(rng)
+        return setup.pick(
+            id, Skill.SHARE, "Trois enfants se partagent ${thing.amount(each * 3)}. Où est-ce que le partage est juste ?", "${thing.amount(each).capitalized()} pour chacun : le partage est juste.", List(3) { each }, wrong,
+        ) { Face.Shares(thing, it) }
+    }
+
+    private fun shareWithRest(id: String): Exercise {
+        val thing = things.next()
+        val children = if (cp) (2..3).random(rng) else 2
+        val each = (1..if (cp) 5 else 4).random(rng)
+        val left = (1 until children).random(rng)
+        val total = children * each + left
+        return setup.pick(
+            id, Skill.SHARE, "${numberWord(children).capitalized()} enfants se partagent ${thing.amount(total)}. Chacun en a ${if (each == 1) thing.unit else numberWord(each)}. Combien est-ce qu'il en reste ?",
+            "Il reste ${thing.amount(left)} : pas assez pour en redonner à chacun.", left, nearby(left, Skill.SHARE), stage = Face.Group(total, thing, Spread.ROWS), card = answers(Skill.SHARE),
+        )
+    }
+
     // ---- Chiffres et suite des nombres ----
 
     fun digit(id: String): Exercise {
+        if (cp && !skills.isEasy(Skill.DIGIT)) return largeNumber(id)
         val right = setup.draw(Skill.DIGIT, amounts(Skill.DIGIT), Int::toString)
         // Le 6 et le 9 se retournent l'un dans l'autre : pas ensemble.
         val wrong = (1..if (youngest) amounts(Skill.DIGIT).last else most).filter { it != right && it + right != 15 }.shuffled(rng)
+        return setup.pick(id, Skill.DIGIT, "Où est écrit le nombre ${numberWord(right)} ?", "C'est le nombre ${numberWord(right)}.", right, wrong, card = Face::Digit)
+    }
+
+    /** « Lire les nombres entiers jusqu'à cent » : le piège est le même nombre à une dizaine près, ou ses deux chiffres retournés. */
+    private fun largeNumber(id: String): Exercise {
+        val range = if (skills.difficulty(Skill.DIGIT) == Difficulty.HARD) 21..100 else 10..69
+        val right = range.random(rng)
+        val turned = right % 10 * 10 + right / 10
+        val wrong = listOf(turned, right + 10, right - 10, right + 1).distinct().filter { it != right && it in range }.shuffled(rng)
         return setup.pick(id, Skill.DIGIT, "Où est écrit le nombre ${numberWord(right)} ?", "C'est le nombre ${numberWord(right)}.", right, wrong, card = Face::Digit)
     }
 
@@ -145,9 +181,17 @@ internal class NumberGames(private val setup: GameSetup) {
         )
     }
 
-    /** La comptine jusqu'à six en petite section, jusqu'à douze en moyenne section ; ensuite jusqu'à trente, par morceaux, et à rebours. */
+    /**
+     * La comptine jusqu'à six en petite section, jusqu'à douze en moyenne section ; ensuite jusqu'à trente, par morceaux, à partir d'un autre nombre que un,
+     * à rebours et de deux en deux. Au CP, les dizaines difficiles à dire, et de dix en dix jusqu'à cent.
+     */
     fun counting(id: String): Exercise {
-        val stretches = if (youngest) listOf(1..6) else if (young) listOf(1..6, 1..10, 1..12) else listOf(1..10, 11..20, 21..30, 10 downTo 1)
+        val stretches = when {
+            youngest -> listOf(1..6)
+            young -> listOf(1..6, 1..10, 1..12)
+            cp -> listOf(21..30, 60..69, 70..79, 80..89, 90..100, 10..100 step 10, 5..50 step 5, 2..20 step 2, 10 downTo 1)
+            else -> listOf(1..10, 5..14, 11..20, 21..30, 10 downTo 1, 2..20 step 2)
+        }
         val numbers = stretches.random(rng).toList()
         return Exercise.Recite(id, Skill.COUNTING, numbers.map(::numberWord), numbers.map { it.toString() })
     }
@@ -199,17 +243,20 @@ internal class NumberGames(private val setup: GameSetup) {
             Difficulty.NORMAL -> 1..most - 3
             Difficulty.HARD -> most / 2 - 1..most - 3
         }.random(rng)
+            .let { if (cp && !skills.isEasy(Skill.NUMBER_LINE)) (8..96).random(rng) else it }
         val values = List(4) { first + it }
         val missing = (1..2).random(rng)
         val right = values[missing]
+        val wrong = if (right > most) listOf(right - 10, right + 10, first + 4, first - 1).filter { it in 1..100 && it !in values }.shuffled(rng) else nearby(right, Skill.NUMBER_LINE)
         return setup.pick(
-            id, Skill.NUMBER_LINE, "Quel nombre manque ?", values.joinToString(", ") { numberWord(it) }.capitalized() + ".", right, nearby(right, Skill.NUMBER_LINE),
+            id, Skill.NUMBER_LINE, "Quel nombre manque ?", values.joinToString(", ") { numberWord(it) }.capitalized() + ".", right, wrong,
             stage = Face.NumberStrip(values, missing), card = Face::Digit,
         )
     }
 
-    /** Une file d'animaux : trois ou quatre en moyenne section, jusqu'à cinq ensuite. */
+    /** Une file d'animaux : trois ou quatre en moyenne section, jusqu'à cinq ensuite, puis une longue file de jetons : jusqu'à dix, et jusqu'à vingt au CP. */
     fun rank(id: String): Exercise {
+        if (!young && !skills.isEasy(Skill.RANK) && rng.nextBoolean()) return longRank(id)
         val length = when (skills.difficulty(Skill.RANK)) {
             Difficulty.EASY -> 3
             Difficulty.NORMAL -> if (young) 3 else 4
@@ -218,22 +265,47 @@ internal class NumberGames(private val setup: GameSetup) {
         val queue = List(length) { animals.next() }.distinct().let { found -> found + (QUEUE_ANIMALS - found.toSet()).shuffled(rng).take(length - found.size) }
         val rank = (1..length).random(rng)
         val right = queue[rank - 1]
+        // « Le dernier » en moyenne section, « l'avant-dernier » ensuite : ces mots-là aussi disent un rang.
+        val fromEnd = if (rank == length) "dernier" else if (rank == length - 1 && !young) "avant-dernier" else null
+        if (fromEnd != null && rng.nextBoolean()) {
+            val name = if (fromEnd == "dernier") "le dernier" else "l'avant-dernier"
+            return setup.photos(id, Skill.RANK, "Le premier est près du drapeau. Qui est $name ?", "${name.capitalized()}, c'est ${entry(right).spokenWithThe}.", right, queue - right, stage = Face.Queue(queue))
+        }
         return setup.photos(
             id, Skill.RANK, "Le premier est près du drapeau. Qui est le ${rankWord(rank)} ?", "Le ${rankWord(rank)}, c'est ${entry(right).spokenWithThe}.", right, queue - right, stage = Face.Queue(queue),
         )
     }
 
-    /** Une ou deux cases, comme aux petits chevaux ; on recule aussi quand l'enfant est à l'aise. */
+    private fun longRank(id: String): Exercise {
+        val length = if (cp && skills.difficulty(Skill.RANK) == Difficulty.HARD) 20 else 10
+        val right = (3 until length).random(rng)
+        val wrong = listOf(right - 1, right + 1, right - 2).filter { it in 1..length }.shuffled(rng)
+        return setup.pick(id, Skill.RANK, "On compte à partir du drapeau. Où est-ce que le ${rankWord(right)} jeton est rouge ?", "C'est le ${rankWord(right)} jeton.", right, wrong) { Face.Ranked(length, it) }
+    }
+
+    /** Une ou deux cases, comme aux petits chevaux ; on recule aussi quand l'enfant est à l'aise. À partir de la grande section, on cherche parfois d'où le pion est parti. */
     fun move(id: String): Exercise {
         val difficulty = skills.difficulty(Skill.MOVE)
+        if (!young && difficulty != Difficulty.EASY && rng.nextInt(3) == 0) return startOfMove(id)
         val steps = if (difficulty == Difficulty.EASY) 1 else (1..if (young || difficulty == Difficulty.NORMAL) 2 else 3).random(rng)
         val back = difficulty == Difficulty.HARD && rng.nextBoolean()
         val at = if (back) (steps + 1..most).random(rng) else (1..most - steps).random(rng)
         val arrival = if (back) at - steps else at + steps
-        val cells = if (steps == 1) "une case" else "${numberWord(steps)} cases"
+        val cells = if (steps == 1) "d'une case" else "de ${numberWord(steps)} cases"
         return setup.pick(
-            id, Skill.MOVE, "Le pion est sur la case ${numberWord(at)}. Il ${if (back) "recule" else "avance"} de $cells. Où arrive-t-il ?", "Il arrive sur la case ${numberWord(arrival)}.",
+            id, Skill.MOVE, "Le pion est sur la case ${numberWord(at)}. Il ${if (back) "recule" else "avance"} $cells. Où arrive-t-il ?", "Il arrive sur la case ${numberWord(arrival)}.",
             arrival, (listOf(at) + nearby(arrival, Skill.MOVE)).distinct().filter { it != arrival }, stage = Face.Track(most, at), card = Face::Digit,
+        )
+    }
+
+    private fun startOfMove(id: String): Exercise {
+        val steps = (1..if (skills.difficulty(Skill.MOVE) == Difficulty.HARD) 3 else 2).random(rng)
+        val at = (steps + 1..most).random(rng)
+        val start = at - steps
+        val cells = if (steps == 1) "d'une case" else "de ${numberWord(steps)} cases"
+        return setup.pick(
+            id, Skill.MOVE, "Le pion a avancé $cells. Maintenant, il est sur la case ${numberWord(at)}. D'où est-il parti ?", "Il est parti de la case ${numberWord(start)}.",
+            start, (listOf(at) + nearby(start, Skill.MOVE)).distinct().filter { it != start }, stage = Face.Track(most, at), card = Face::Digit,
         )
     }
 
@@ -247,13 +319,13 @@ internal class NumberGames(private val setup: GameSetup) {
     }
 
     /** Des constellations de dé jusqu'en moyenne section, et tant que l'enfant de grande section bute ; des chiffres ensuite. */
-    private fun answers(skill: Skill): (Int) -> Face =
+    fun answers(skill: Skill): (Int) -> Face =
         if (young || (setup.level == SchoolLevel.GRANDE && skills.isEasy(skill))) { count -> Face.Group(count) } else Face::Digit
 
     private fun group(count: Int, thing: Countable) = Face.Group(count, thing, Spread.entries.random(rng), seed = rng.nextInt(1_000))
 
     /** Quantités voisines ; jusqu'en moyenne section au-delà de trois, et dans un jeu simplifié, l'écart est d'au moins deux pour se voir sans compter. */
-    private fun nearby(right: Int, skill: Skill): List<Int> {
+    fun nearby(right: Int, skill: Skill): List<Int> {
         val gap = if ((young && right > 3) || skills.isEasy(skill)) 2 else 1
         val far = (1..most).filter { it != right }.sortedBy { kotlin.math.abs(it - right) }
         return far.filter { it !in right - gap + 1..right + gap - 1 }.take(setup.cards(skill)).shuffled(rng)
@@ -302,6 +374,9 @@ internal class NumberGames(private val setup: GameSetup) {
     /** Petite et moyenne section, ou jeu simplifié : deux perles qui alternent, à prolonger. Ensuite : un motif de trois, avec un trou à combler. */
     fun necklace(id: String): Exercise {
         val difficulty = skills.difficulty(Skill.PATTERN)
+        if (!young && difficulty == Difficulty.HARD && rng.nextBoolean()) return growingNecklace(id)
+        if (!young && difficulty != Difficulty.EASY && rng.nextInt(3) == 0) return twinNecklace(id)
+        if (young && !youngest && difficulty == Difficulty.HARD && rng.nextInt(3) == 0) return steadyNecklace(id)
         val alternating = youngest || difficulty == Difficulty.EASY || (young && difficulty == Difficulty.NORMAL)
         val prolong = young || alternating
         val (a, b, c) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
@@ -315,7 +390,41 @@ internal class NumberGames(private val setup: GameSetup) {
         return setup.pick(id, Skill.PATTERN, question, names.joinToString(", ").capitalized() + ".", right, wrong, stage = Face.Necklace(beads, missing)) { it }
     }
 
+    /** « Reconnaître des motifs ayant la même structure » : les mêmes règles, avec d'autres couleurs. */
+    private fun twinNecklace(id: String): Exercise {
+        val hues = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
+        val (a, b) = hues
+        val (c, d) = hues.drop(2)
+        fun beads(rule: String, one: Face.Figure, other: Face.Figure) = Face.Necklace(List(6) { if (rule[it % rule.length] == 'A') one else other })
+        // AAB et ABB ne se suivent pas dans la même question : une fois commencés, ils se ressemblent trop.
+        val rules = listOf(listOf("AB", "ABB", "AABB"), listOf("ABB", "AB", "AABB"), listOf("AAB", "AB", "AABB")).random(rng)
+        return setup.pick(
+            id, Skill.PATTERN, "Regarde ce collier. Lequel est fait pareil, mais avec d'autres couleurs ?", "Les perles se suivent de la même façon : seules les couleurs changent.", rules[0], rules.drop(1), stage = beads(rules[0], a, b),
+        ) { beads(it, c, d) }
+    }
+
+    /** « Identifier parmi plusieurs configurations celle qui contient un motif répétitif » : dans l'autre, une perle se trompe de place. */
+    private fun steadyNecklace(id: String): Exercise {
+        val (a, b) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
+        val names = List(6) { (if (it % 2 == 0) a else b).color.spoken }
+        return setup.pick(
+            id, Skill.PATTERN, "Quel collier recommence toujours pareil ?", "${names.joinToString(", ")} : il recommence toujours pareil.".capitalized(), "ABABAB", listOf("ABBABA", "ABAABB").shuffled(rng), count = 2,
+        ) { rule -> Face.Necklace(rule.map { if (it == 'A') a else b }) }
+    }
+
+    /** « Motif évolutif » : une perle, puis deux, puis trois entre les mêmes. */
+    private fun growingNecklace(id: String): Exercise {
+        val (a, b) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
+        val beads = (1..3).flatMap { count -> listOf(a) + List(count) { b } }
+        val missing = listOf(5, beads.lastIndex).random(rng)
+        return setup.pick(
+            id, Skill.PATTERN, "À chaque fois, il y a une perle ${b.color.feminine} de plus. Quelle perle manque au collier ?", beads.joinToString(", ") { it.color.spoken }.capitalized() + ".",
+            beads[missing], listOf(a, b).filter { it != beads[missing] }, stage = Face.Necklace(beads, missing),
+        ) { it }
+    }
+
     fun pencils(id: String): Exercise {
+        if (rng.nextInt(4) == 0) return samePencils(id)
         // Petite section : deux longueurs très différentes, toujours.
         val lengths = if (youngest || setup.cards(Skill.LENGTH) == 2) listOf(1f, 0.5f) else listOf(1f, 0.74f, 0.5f)
         val longest = rng.nextBoolean()
@@ -323,6 +432,15 @@ internal class NumberGames(private val setup: GameSetup) {
         val paints = Hue.entries.shuffled(rng).iterator()
         val name = "le crayon le plus ${if (longest) "long" else "court"}"
         return setup.pick(id, Skill.LENGTH, "Où est $name ?", "C'est $name.", right, lengths - right) { Face.Pencil(it, paints.next()) }
+    }
+
+    /** « De même longueur » : deux crayons pareils, et des crayons dont l'un dépasse. */
+    private fun samePencils(id: String): Exercise {
+        val gaps = if (youngest || skills.isEasy(Skill.LENGTH)) listOf(1f to 0.5f, 0.5f to 1f) else listOf(1f to 0.74f, 0.74f to 1f)
+        val (one, other) = Hue.entries.shuffled(rng)
+        return setup.pick(id, Skill.LENGTH, "Où les deux crayons ont-ils la même longueur ?", "Ils ont la même longueur : aucun ne dépasse.", 0.8f to 0.8f, gaps.shuffled(rng), count = 2) {
+            Face.PencilRow(listOf(Face.Pencil(it.first, one), Face.Pencil(it.second, other)))
+        }
     }
 
     /** Les mêmes crayons sur chaque carte ; une seule les range du plus court au plus long. */
@@ -337,6 +455,7 @@ internal class NumberGames(private val setup: GameSetup) {
 
     /** « La taille ne dit pas le poids » : c'est la balance qui répond. */
     fun weight(id: String): Exercise {
+        if (!young && rng.nextInt(3) == 0) return if (skills.isEasy(Skill.WEIGHT) || rng.nextBoolean()) sameWeight(id) else threeWeights(id)
         val (heavy, light) = weights.next()
         val heavier = rng.nextBoolean()
         val answer = if (heavier) {
@@ -350,7 +469,28 @@ internal class NumberGames(private val setup: GameSetup) {
         )
     }
 
+    /** La balance reste droite quand les deux côtés pèsent autant. */
+    private fun sameWeight(id: String): Exercise {
+        val (heavy, light) = weights.next()
+        return setup.pick(
+            id, Skill.WEIGHT, "Où les deux côtés de la balance sont-ils aussi lourds l'un que l'autre ?", "La balance reste droite : les deux côtés sont aussi lourds.", true, listOf(false), count = 2,
+        ) { if (it) Face.Balance(light, light, heavyOnLeft = true, isEven = true) else Face.Balance(heavy, light, heavyOnLeft = rng.nextBoolean()) }
+    }
+
+    /** Ranger trois choses d'après deux pesées : la deuxième est plus légère que la première, et plus lourde que la troisième. */
+    private fun threeWeights(id: String): Exercise {
+        val (heavy, middle, light) = THREE_WEIGHTS.random(rng).map { entry(it) }
+        val heaviest = rng.nextBoolean()
+        val right = if (heaviest) heavy else light
+        val told = "${heavy.spokenWithThe.capitalized()} pèse plus que ${middle.spokenWithThe}, et ${middle.spokenWithThe} pèse plus que ${light.spokenWithThe}."
+        val name = "le plus ${if (heaviest) "lourd" else "léger"}"
+        return setup.photos(id, Skill.WEIGHT, "$told Qu'est-ce qui est $name ?", "C'est ${right.spokenWithThe} : c'est $name de tous.", right.id, (listOf(heavy, middle, light) - right).map { it.id }, count = 3)
+    }
+
     private companion object {
+        /** Du plus lourd au plus léger. */
+        val THREE_WEIGHTS = listOf(listOf("chaise", "livre", "gomme"), listOf("sac", "pomme", "bille"), listOf("rocher", "botte", "feuille"))
+
         /** Un objet lourd, puis un léger, que tout enfant a déjà portés. */
         val WEIGHTS = listOf("pomme" to "bille", "livre" to "gomme", "botte" to "chaussette", "banane" to "fraise", "sac" to "stylo", "rocher" to "feuille", "pain" to "olive")
 

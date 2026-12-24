@@ -50,7 +50,7 @@ internal suspend fun SpeechSequence.sayPrompt(
             if (!reminder) tourPictures(ex.choiceWordIds, onHighlight)
             val reference = ex.referenceWordId?.let(WordCatalog.byId::getValue)
             if (reference != null) {
-                say("Touche l'image qui commence comme ${reference.spoken}")
+                say(if (ex.isInitial) "Touche l'image qui commence comme ${reference.spoken}" else "Écoute le début de ${reference.spoken}. Dans quelle image est-ce que tu entends le même son ?")
             } else {
                 say(if (ex.isInitial) "Touche l'image qui commence par" else "Touche l'image où tu entends")
                 saySound(ex.graphemeId)
@@ -182,10 +182,18 @@ internal suspend fun SpeechSequence.sayGoodTry() = say("Merci, tu as bien essay�
 
 private val Exercise.Recite.isCountdown: Boolean get() = marks.lastOrNull() == "1"
 
+/** « de deux en deux, » quand la comptine saute des nombres. */
+private val Exercise.Recite.stride: String
+    get() {
+        val numbers = marks.mapNotNull { it.toIntOrNull() }
+        val step = if (numbers.size < 2) 1 else numbers[1] - numbers[0]
+        return if (step <= 1) "" else "de ${numberWord(step)} en ${numberWord(step)}, "
+    }
+
 private fun reciting(ex: Exercise.Recite): String = when (ex.recited) {
     Skill.WEEK -> "Dis avec moi les jours de la semaine."
     Skill.MONTHS -> "Dis avec moi les mois de l'année."
-    else -> if (ex.isCountdown) "On compte à l'envers, de ${ex.items.first()} à un." else "Compte avec moi, de ${ex.items.first()} à ${ex.items.last()}."
+    else -> if (ex.isCountdown) "On compte à l'envers, de ${ex.items.first()} à un." else "Compte avec moi, ${ex.stride}de ${ex.items.first()} à ${ex.items.last()}."
 }
 
 /** Ce que Léo dit quand le train est complet, après le dernier wagon. */
@@ -310,7 +318,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.LetterListenChoose -> sayName(ex.graphemeId)
         is Exercise.LetterPictureMatch -> {
             val reference = ex.referenceWordId?.let(WordCatalog.byId::getValue)
-            if (reference != null) say("Comme ${reference.spoken}") else saySound(ex.graphemeId)
+            if (reference != null) say("Comme ${if (ex.isInitial) "" else "au début de "}${reference.spoken}") else saySound(ex.graphemeId)
         }
         is Exercise.LetterTrace -> sayName(ex.graphemeId)
         is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)

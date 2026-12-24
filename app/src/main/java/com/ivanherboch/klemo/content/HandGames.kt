@@ -5,7 +5,7 @@ package com.ivanherboch.klemo.content
  * les mêmes savoir-faire que les cartes à choisir, qui viennent ensuite.
  * Petite section : un encastrement, deux familles, une balle autour d'une table. Puis chaque classe a les siens, d'après ses attendus.
  */
-internal class HandGames(private val setup: GameSetup) {
+internal class HandGames(private val setup: GameSetup, private val reading: ReadingGames) {
     private val rng = setup.rng
     private val skills = setup.skills
     private val young = setup.young
@@ -14,7 +14,7 @@ internal class HandGames(private val setup: GameSetup) {
     private val parts = setup.deck(LeoPart.entries)
     private val animals = setup.deck(TRAVELLERS)
     private val snacks = setup.deck(listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA))
-    private val tales = setup.deck(Tale.entries)
+    private val tales = Tale.entries.groupBy { it.skill }.mapValues { (_, tales) -> setup.deck(tales) }
 
     fun of(skill: Skill, id: String): Exercise = when (skill) {
         Skill.SHAPE -> if (youngest || rng.nextBoolean()) puzzle(id) else shapeBoxes(id)
@@ -29,7 +29,10 @@ internal class HandGames(private val setup: GameSetup) {
         Skill.NUMBER_LINE -> strip(id)
         Skill.RANK -> rank(id)
         Skill.SORT_SIZE -> stairs(id)
-        Skill.SEQUENCE -> story(id)
+        Skill.SEQUENCE, Skill.DAY_MOMENTS, Skill.LIFE_CYCLE, Skill.MAKING -> story(id, skill)
+        Skill.ENVIRONMENT -> bins(id)
+        Skill.SPELL -> reading.spell(id)
+        Skill.ORDER_SENTENCE -> reading.orderSentence(id)
         else -> error("Pas de jeu de mains pour $skill")
     }
 
@@ -120,6 +123,18 @@ internal class HandGames(private val setup: GameSetup) {
         )
     }
 
+    /** Trier les déchets : les emballages et les restes de repas ; le verre vient ensuite. */
+    private fun bins(id: String): Exercise {
+        val counts = if (young) bySkill(Skill.ENVIRONMENT, listOf(2, 2), listOf(3, 2), listOf(3, 2)) else bySkill(Skill.ENVIRONMENT, listOf(2, 2), listOf(2, 2, 1), listOf(3, 2, 1))
+        val homes = listOf(Bin.YELLOW, Bin.BROWN, Bin.GREEN).take(counts.size)
+        val pieces = homes.flatMapIndexed { spot, bin ->
+            WASTE.getValue(bin).shuffled(rng).take(counts[spot]).map { (name, face) -> Piece(face, setOf(spot), "$name, ${bin.inside}", "${name.capitalized()} ? ${bin.inside.capitalized()}, on met ${bin.holds} !") }
+        }
+        return Exercise.Arrange(
+            id, Skill.ENVIRONMENT, Board.Sorting(homes), pieces.shuffled(rng), "Trie les déchets ! ${homes.joinToString(" ") { "${it.inside.capitalized()}, on met ${it.holds}." }}", "Tout est trié : on pourra s'en resservir.",
+        )
+    }
+
     /** Petite section : quatre choses à ranger, ou cinq quand l'enfant est à l'aise. */
     private fun perHome(skill: Skill) = bySkill(skill, 2, 2, 3)
 
@@ -165,18 +180,22 @@ internal class HandGames(private val setup: GameSetup) {
         )
     }
 
-    /** « Restituer la chronologie d'une histoire simple » : ses trois images, dans l'ordre. */
-    private fun story(id: String): Exercise {
-        val tale = tales.next()
+    /** « Restituer la chronologie d'une histoire simple », d'une journée, d'une vie ou d'une fabrication : ses trois images, dans l'ordre. */
+    private fun story(id: String, skill: Skill): Exercise {
+        val tale = tales.getValue(skill).next()
         val pieces = tale.steps.mapIndexed { rank, step -> Piece(Face.Step(tale, rank), setOf(rank), step, "Toi, tu as pris $step.") }
-        return Exercise.Arrange(id, Skill.SEQUENCE, Board.Story(tale), pieces.shuffled(rng), "${tale.opening} Remets les images dans l'ordre !", tale.told)
+        return Exercise.Arrange(id, skill, Board.Story(tale), pieces.shuffled(rng), "${tale.opening} Remets les images dans l'ordre !", tale.told)
     }
 
     // ---- Espace ----
 
-    /** « Dans, sur, sous, devant, derrière, à côté » : ce n'est plus à regarder, c'est à faire. La boîte vient en grande section. */
+    /** « Dans, sur, sous, devant, derrière, à côté » : ce n'est plus à regarder, c'est à faire. La boîte vient quand les mots de la table sont connus. */
     private fun ball(id: String): Exercise {
-        val family = if (young || skills.isEasy(Skill.PLACE)) PlaceFamily.TABLE else PlaceFamily.BOX
+        val family = when {
+            skills.isEasy(Skill.PLACE) || !skills.isKnown(Skill.PLACE) -> PlaceFamily.TABLE
+            young -> listOf(PlaceFamily.TABLE, PlaceFamily.BOX).random(rng)
+            else -> PlaceFamily.BOX
+        }
         val places = Place.entries.filter { it.family == family }
         val right = places.random(rng)
         val order = "Mets la balle ${right.spoken} !"
@@ -240,11 +259,12 @@ internal class HandGames(private val setup: GameSetup) {
 
     companion object {
         /** Ce qui se travaille avec les mains dans cette classe, et remplit sa boîte à jouets. */
-        fun skillsOf(level: SchoolLevel): List<Skill> = if (level == SchoolLevel.PETITE) FIRST_SKILLS else LATER_SKILLS
+        fun skillsOf(level: SchoolLevel): List<Skill> = if (level == SchoolLevel.PETITE) FIRST_SKILLS else LATER_SKILLS.filter { it in level.skills }
 
         private val FIRST_SKILLS = listOf(Skill.SHAPE, Skill.SEATS, Skill.BODY, Skill.ASSEMBLY, Skill.CATEGORY, Skill.COLORS, Skill.PATTERN, Skill.PLACE)
         private val LATER_SKILLS = listOf(
             Skill.ASSEMBLY, Skill.SHARE, Skill.PATTERN, Skill.SEQUENCE, Skill.SHAPE, Skill.SORT_SIZE, Skill.NUMBER_LINE, Skill.CATEGORY, Skill.RANK, Skill.PLACE,
+            Skill.SPELL, Skill.DAY_MOMENTS, Skill.LIFE_CYCLE, Skill.ENVIRONMENT, Skill.MAKING, Skill.ORDER_SENTENCE,
         )
 
         private const val LEFT_BEHIND = 2
@@ -255,6 +275,12 @@ internal class HandGames(private val setup: GameSetup) {
         private val TRAVELLERS = listOf("chien", "lapin", "vache", "mouton", "poule", "cheval", "ours", "chat")
         private val HOMES = mapOf(
             Family.ANIMALS to FamilyHome.MEADOW, Family.FRUITS to FamilyHome.BASKET, Family.CLOTHES to FamilyHome.WARDROBE, Family.VEHICLES to FamilyHome.GARAGE,
+        )
+
+        private val WASTE = mapOf(
+            Bin.YELLOW to listOf(Sketch.PLASTIC_BOTTLE, Sketch.CAN, Sketch.CARTON, Sketch.NEWSPAPER).map { it.spoken to drawn(it) },
+            Bin.BROWN to listOf(Sketch.PEEL.spoken to drawn(Sketch.PEEL), "un trognon de pomme" to Face.Step(Tale.APPLE, 2)),
+            Bin.GREEN to listOf(Sketch.JAR.spoken to drawn(Sketch.JAR)),
         )
 
         private val SOUGHT_HOLES = mapOf(

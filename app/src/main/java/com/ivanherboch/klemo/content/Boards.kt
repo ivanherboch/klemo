@@ -108,11 +108,28 @@ sealed interface Board {
         override fun wrongSpot(spot: Int) = listOf("Ici, c'est le début de l'histoire.", "Ici, c'est le milieu de l'histoire.", "Ici, c'est la fin de l'histoire.")[spot]
     }
 
+    /**
+     * Des lettres ou des mots à remettre dans l'ordre, de gauche à droite. [spelled] : ce sont des lettres, et leur modèle est au-dessus,
+     * avec l'image du mot [wordId] s'il en a une ; sinon, ce sont les mots d'une phrase que Léo a dite.
+     */
+    data class Line(val marks: List<String>, val spelled: Boolean, val wordId: String? = null) : Board {
+        override val spots get() = marks.size
+        override fun wrongSpot(spot: Int) =
+            if (spelled) "Regarde le modèle : ici, c'est la lettre ${nameOf(marks[spot])}." else "Dis la phrase avec moi : ${marks.take(spot + 1).joinToString(" ").removeSuffix(".")}."
+    }
+
     /** Un morceau de la bande numérique, où manquent les nombres des rangs [missing]. */
     data class Strip(val values: List<Int>, val missing: List<Int>) : Board {
         override val spots get() = missing.size
         override fun wrongSpot(spot: Int) = "Compte avec moi : ${values.take(missing[spot] + 1).joinToString(", ") { numberWord(it) }}."
     }
+}
+
+/** Poubelles de tri, de la même couleur partout en France. */
+enum class Bin(override val inside: String, override val holds: String) : Home {
+    YELLOW("dans la poubelle jaune", "les emballages et le papier"),
+    GREEN("dans la poubelle verte", "le verre"),
+    BROWN("dans la poubelle marron", "les restes de repas"),
 }
 
 /** Où l'on range. [inside] : « dans le pré » ; [holds] : « les animaux ». */

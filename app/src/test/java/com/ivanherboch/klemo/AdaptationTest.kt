@@ -148,7 +148,11 @@ class AdaptationTest {
             "plants senses health matter safety colors " +
             "beat_syllables trace_lines " +
             "write_letter write_number draw_shape " +
-            "hear_noise seats"
+            "hear_noise seats " +
+            "sentence synonyms meanings word_family characters opposites nuance locate_sound writings spell alphabet agreement " +
+            "read_sentence order_sentence punctuation problem groups doubles compare_numbers tens number_words tables money solids corners " +
+            "measure data day_moments calendar duration past clock town plan globe young_animals animal_life life_cycle living joints food " +
+            "tools making water experiments environment rules pictures france"
         assertEquals(saved.split(" ").toSet(), Skill.entries.map { it.id }.toSet())
         assertEquals(listOf("EASY", "NORMAL", "HARD"), Difficulty.entries.map { it.name })
         assertEquals("Des noms différents pour les parents", Skill.entries.size, Skill.entries.map { it.label }.distinct().size)

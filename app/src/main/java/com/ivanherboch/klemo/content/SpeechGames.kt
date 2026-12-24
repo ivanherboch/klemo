@@ -4,11 +4,18 @@ package com.ivanherboch.klemo.content
 internal class SpeechGames(private val setup: GameSetup) {
     private val rng = setup.rng
     private val stories = setup.deck(STORIES.filter { it.from <= setup.level })
-    private val feelings = setup.deck(FEELINGS)
+    private val feelings = setup.deck(FEELINGS.filter { it.right.from <= setup.level })
     private val books = setup.deck(Book.entries)
+    private val heard = setup.deck(HEARD)
 
     /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
     fun name(id: String): Exercise {
+        // « Identifier un mot donné à l'oral dans une phrase » : une fois le jeu connu, le mot se cache parfois dans une phrase.
+        if (setup.skills.isKnown(Skill.VOCABULARY) && !setup.skills.isEasy(Skill.VOCABULARY) && rng.nextInt(3) == 0) {
+            val (sentence, word) = heard.next()
+            val family = NAMED_THEMES.map { WordCatalog.wordsByTheme(it) }.first { words -> words.any { it.id == word } }.map { it.id }
+            return setup.photos(id, Skill.VOCABULARY, "Écoute bien. $sentence De quoi est-ce que j'ai parlé ?", "J'ai parlé ${of(entry(word).spokenWithThe)}.", word, family.filter { it != word && it !in sentence })
+        }
         val family = WordCatalog.wordsByTheme(NAMED_THEMES.random(rng)).shuffled(rng)
         return whereIs(id, Skill.VOCABULARY, family.first().id, family.drop(1).map { it.id })
     }
@@ -43,9 +50,9 @@ internal class SpeechGames(private val setup: GameSetup) {
         val guess = (setup.skills.difficulty(Skill.EMOTIONS) == Difficulty.HARD && !setup.youngest) || (!setup.young && !setup.skills.isEasy(Skill.EMOTIONS) && rng.nextBoolean())
         if (guess) {
             val feeling = feelings.next()
-            return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.shuffled(rng)) { Face.Mood(it) }
+            return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.filter { it.from <= setup.level }.shuffled(rng)) { Face.Mood(it) }
         }
-        val known = if (setup.young) Emotion.entries - Emotion.FEAR else Emotion.entries
+        val known = Emotion.entries.filter { it.from <= setup.level }
         val right = setup.draw(Skill.EMOTIONS, known, Emotion::label)
         return setup.pick(id, Skill.EMOTIONS, right.asked, right.explained, right, (known - right).shuffled(rng)) { Face.Mood(it) }
     }
@@ -85,6 +92,18 @@ internal enum class Family(val one: String, val wordIds: List<String>) {
     SCHOOL("un objet de l'école", listOf("stylo", "gomme", "cahier", "trousse", "colle")),
 }
 
+/** Une phrase, et le mot qu'il faut y reconnaître. */
+internal val HEARD: List<Pair<String, String>> = listOf(
+    "Ce matin, maman a mangé une pomme." to "pomme",
+    "Dans le jardin, un lapin court très vite." to "lapin",
+    "Il fait froid : Zoé met son manteau." to "manteau",
+    "Papa coupe le pain pour le goûter." to "pain",
+    "La vache est couchée dans l'herbe." to "vache",
+    "Tom a perdu une chaussette sous son lit." to "chaussette",
+    "Regarde là-haut : une girafe mange des feuilles !" to "girafe",
+    "Sami épluche sa banane tout seul." to "banane",
+)
+
 /** Mots qui se ressemblent à l'oreille et dont chacun a sa photo. */
 internal val CLOSE_WORDS: List<List<String>> = listOf(
     listOf("gateau", "bateau", "manteau"),
@@ -109,6 +128,8 @@ internal val FEELINGS: List<Feeling> = listOf(
     Feeling("Sami voit son frère casser exprès sa belle tour.", Emotion.ANGER, "Sami est en colère : ce n'est pas juste.", listOf(Emotion.JOY, Emotion.FEAR)),
     Feeling("Nour retrouve sa mamie après un long voyage.", Emotion.JOY, "Nour est joyeuse : sa mamie est là.", listOf(Emotion.SADNESS, Emotion.ANGER, Emotion.FEAR)),
     Feeling("Le copain de Léo déménage très loin.", Emotion.SADNESS, "Léo est triste : son copain va lui manquer.", listOf(Emotion.JOY, Emotion.FEAR)),
+    Feeling("Lina ouvre une boîte, et un clown en sort d'un coup.", Emotion.SURPRISE, "Lina est surprise : elle ne s'y attendait pas.", listOf(Emotion.SADNESS, Emotion.DISGUST)),
+    Feeling("Tom sent une odeur de poubelle.", Emotion.DISGUST, "Tom est dégoûté : cela sent très mauvais.", listOf(Emotion.JOY, Emotion.SURPRISE)),
 )
 
 /**

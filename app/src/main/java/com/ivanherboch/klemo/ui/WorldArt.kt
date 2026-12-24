@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Emotion
 import com.ivanherboch.klemo.content.Face
@@ -73,22 +74,24 @@ internal fun HiddenBoxArt(face: Face.HiddenBox, modifier: Modifier, paper: Color
         }
     }
 
-/** Une assiette par enfant, côte à côte ou l'une sous l'autre selon la carte. Tout a la même taille : seul le nombre distingue deux parts. */
+/** Une assiette par enfant, rangées selon la place. Tout a la même taille : seul le nombre distingue deux parts. */
 @Composable
 internal fun SharesArt(face: Face.Shares, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val gap = 10.dp
-    val upright = maxHeight > maxWidth
-    val plate = if (upright) minOf(maxWidth, (maxHeight - gap) / 2) else minOf(maxHeight, (maxWidth - gap) / 2)
+    val count = face.plates.size
+    // Le rangement qui donne les plus grandes assiettes.
+    fun plate(columns: Int): Dp = ceil(count / columns.toFloat()).let { rows -> minOf((maxWidth - gap * (columns - 1)) / columns, (maxHeight - gap * (rows - 1)) / rows) }
+    val columns = (count downTo 1).maxBy { plate(it) }
+    val plate = plate(columns)
     fun perRow(count: Int) = ceil(sqrt(count.toFloat())).toInt()
     val widest = perRow(face.plates.max())
-    val plates: @Composable () -> Unit = {
-        for (count in face.plates) {
-            Box(Modifier.size(plate).plate(), contentAlignment = Alignment.Center) {
-                if (count > 0) ThingsArt(count, face.thing, Modifier.size(plate * 0.74f * perRow(count) / widest), paper = KlemoVowelBg, perRow = perRow(count))
+    Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
+        for (row in face.plates.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            for (served in row) Box(Modifier.size(plate).plate(), contentAlignment = Alignment.Center) {
+                if (served > 0) ThingsArt(served, face.thing, Modifier.size(plate * 0.74f * perRow(served) / widest), paper = KlemoVowelBg, perRow = perRow(served))
             }
         }
     }
-    if (upright) Column(verticalArrangement = Arrangement.spacedBy(gap)) { plates() } else Row(horizontalArrangement = Arrangement.spacedBy(gap)) { plates() }
 }
 
 /** Une assiette bleu pâle, au bord marqué. */
@@ -254,7 +257,7 @@ internal fun DrawScope.pencilRow(pencils: List<Face.Pencil>) {
     }
 }
 
-/** Une balance à deux plateaux : le côté le plus lourd descend. */
+/** Une balance à deux plateaux : le côté le plus lourd descend, et les plateaux sont à la même hauteur si tout pèse autant. */
 @Composable
 internal fun BalanceArt(face: Face.Balance, modifier: Modifier) {
     val (left, right) = (if (face.heavyOnLeft) face.heavy to face.light else face.light to face.heavy).toList()
@@ -263,7 +266,7 @@ internal fun BalanceArt(face: Face.Balance, modifier: Modifier) {
         inSquare {
             val low = 0.68f
             val high = 0.48f
-            val (leftPlate, rightPlate) = if (face.heavyOnLeft) low to high else high to low
+            val (leftPlate, rightPlate) = if (face.isEven) 0.58f to 0.58f else if (face.heavyOnLeft) low to high else high to low
             oval(Ink, 0.5f, 0.945f, 0.5f, 0.05f, alpha = 0.10f)
             wedge(Wood, 0.5f to 0.6f, 0.65f to 0.92f, 0.35f to 0.92f)
             line(Blue.deep(0.3f), 0.22f to leftPlate + 0.09f, 0.78f to rightPlate + 0.09f, 0.04f)
@@ -467,6 +470,8 @@ internal fun Square.step(face: Face.Step) {
                 }
             }
         }
+        // Les autres histoires ont déjà leurs images : voir [Tale.pictures].
+        else -> Unit
     }
 }
 
@@ -538,11 +543,14 @@ internal fun Square.plant(part: PlantPart) {
 internal fun Square.mood(emotion: Emotion) {
     disc(Color(0xFFFFCF4D), 0.5f, 0.485f, 0.44f, thick = 0.035f, shadow = true)
     for (x in listOf(0.2f, 0.8f)) oval(Color(0xFFFF9C6B), x, 0.57f, 0.14f, 0.09f, alpha = 0.45f)
-    val wide = emotion == Emotion.FEAR
+    val wide = emotion == Emotion.FEAR || emotion == Emotion.SURPRISE
     for (x in listOf(0.34f, 0.66f)) {
         if (wide) circle(Color.White, x, 0.41f, 0.115f)
         if (emotion == Emotion.JOY) {
             curve(Ink, x - 0.075f to 0.44f, x to 0.32f, x + 0.075f to 0.44f, 0.045f)
+        } else if (emotion == Emotion.DISGUST) {
+            // Des yeux plissés, sous des sourcils froncés.
+            curve(Ink, x - 0.075f to 0.42f, x to 0.46f, x + 0.075f to 0.42f, 0.04f)
         } else {
             oval(Ink, x, 0.42f, if (wide) 0.09f else 0.1f, if (wide) 0.1f else 0.13f)
             circle(Color.White, x + 0.014f, 0.395f, if (wide) 0.015f else 0.02f)
@@ -575,8 +583,26 @@ internal fun Square.mood(emotion: Emotion) {
         Emotion.FEAR -> {
             curve(Ink, 0.22f to 0.27f, 0.31f to 0.17f, 0.42f to 0.22f, 0.032f)
             curve(Ink, 0.78f to 0.27f, 0.69f to 0.17f, 0.58f to 0.22f, 0.032f)
-            oval(Mouth, 0.5f, 0.73f, 0.18f, 0.22f)
-            oval(Color(0xFFF2706F), 0.5f, 0.79f, 0.11f, 0.08f)
+            // Il claque des dents : sa bouche ne ressemble pas au rond de la surprise.
+            rect(Mouth, 0.33f, 0.64f, 0.34f, 0.15f, corner = 0.06f)
+            rect(Color.White, 0.355f, 0.665f, 0.29f, 0.1f, corner = 0.035f)
+            line(Mouth, 0.36f to 0.715f, 0.64f to 0.715f, 0.014f)
+            for (x in listOf(0.43f, 0.5f, 0.57f)) line(Mouth, x to 0.67f, x to 0.76f, 0.014f)
+            drop(Water, 0.84f, 0.36f, 0.045f)
+        }
+        Emotion.SURPRISE -> {
+            for (x in listOf(0.34f, 0.66f)) curve(Ink, x - 0.09f to 0.25f, x to 0.13f, x + 0.09f to 0.25f, 0.034f)
+            circle(Mouth, 0.5f, 0.71f, 0.075f)
+        }
+        Emotion.DISGUST -> {
+            line(Ink, 0.24f to 0.3f, 0.42f to 0.35f, 0.04f)
+            line(Ink, 0.76f to 0.3f, 0.58f to 0.35f, 0.04f)
+            for (x in listOf(0.47f, 0.53f)) line(Ink.copy(alpha = 0.55f), x to 0.46f, x + (x - 0.5f) * 0.6f to 0.53f, 0.016f)
+            // La langue sort d'une bouche tordue.
+            block(Color(0xFFF2706F), 0.48f, 0.68f, 0.16f, 0.17f, corner = 0.08f, thick = 0.012f)
+            line(Color(0xFFC94F55), 0.56f to 0.71f, 0.56f to 0.78f, 0.012f)
+            curve(Ink, 0.33f to 0.7f, 0.42f to 0.6f, 0.52f to 0.68f, 0.045f)
+            curve(Ink, 0.52f to 0.68f, 0.6f to 0.73f, 0.69f to 0.65f, 0.045f)
         }
     }
 }

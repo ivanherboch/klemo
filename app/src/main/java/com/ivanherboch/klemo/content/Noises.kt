@@ -13,20 +13,35 @@ enum class Noise(val spoken: String, val face: Face, private val kin: Kin) {
     CLOCK("l'horloge", Face.Instrument(Sounding.CLOCK), Kin.KNOCKS),
     TRAIN("le train", Face.Photo("train"), Kin.HOOTS),
     CAR("la voiture", Face.Photo("voiture"), Kin.HOOTS),
+
+    // Des sons sans objet, à comparer deux à deux : voir [CONTRASTS].
+    LOUD("fort", Face.Drawing(Sketch.LOUD), Kin.NUANCES),
+    SOFT("doux", Face.Drawing(Sketch.SOFT), Kin.NUANCES),
+    HIGH("aigu", Face.Drawing(Sketch.HIGH), Kin.NUANCES),
+    LOW("grave", Face.Drawing(Sketch.LOW), Kin.NUANCES),
+    QUICK("rapide", Face.Drawing(Sketch.QUICK), Kin.NUANCES),
+    SLOW("lent", Face.Drawing(Sketch.SLOW), Kin.NUANCES),
+    BRIEF("court", Face.Drawing(Sketch.BRIEF), Kin.NUANCES),
+    HELD("long", Face.Drawing(Sketch.HELD), Kin.NUANCES),
     ;
 
     /** Nom du son, dans `res/raw`. */
     val clipKey: String get() = "noise_${name.lowercase()}"
 
-    /** « C'est le tambour », « Ce sont les maracas ». */
+    /** « C'est le tambour », « Ce sont les maracas », « C'est fort ». */
     val told: String get() = "${if (spoken.startsWith("les ")) "Ce sont" else "C'est"} $spoken"
 
     fun soundsLike(other: Noise): Boolean = kin == other.kin
 
-    private enum class Kin { KNOCKS, RINGS, RATTLES, HOOTS }
+    private enum class Kin { KNOCKS, RINGS, RATTLES, HOOTS, NUANCES }
 
     companion object {
+        /** Les bruits de tous les jours. */
+        val FAMILIAR = entries.filter { it.kin != Kin.NUANCES }
         val INSTRUMENTS = listOf(DRUM, BELL, MARACAS)
+
+        /** « Fort ou doux, aigu ou grave, lent ou rapide, bref ou tenu ». */
+        val CONTRASTS = listOf(LOUD to SOFT, HIGH to LOW, QUICK to SLOW, BRIEF to HELD)
     }
 }
 

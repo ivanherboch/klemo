@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.27.2` (`versionCode = 37`), publiée en release GitHub `v0.27.2`.
+- **Version actuelle du code** : `0.28.0` (`versionCode = 38`), publiée en release GitHub `v0.28.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -85,10 +85,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     sauvegardes sûres, Espace parents refermé derrière l'adulte. Chaque défaut a son test, sauf le cadre vide de la fête, vérifié sur ses captures (`JoursDeReussiteTest`, `RetourDansKlemoTest`, et les fichiers du domaine concerné).
 38. **[LIVRÉ v0.27.2]** **Klémo plus léger** (demande de l'auteur : optimiser les performances), sans changement visible : mouvements lents à une trentaine d'images par seconde, dessins animés dans leur calque,
     lettre collée au doigt dans « glisser pour fusionner », démarrage préparé en arrière-plan sous l'écran de lancement, séances et tableau de bord calculés hors du fil de l'écran (`FluiditeTest`).
+39. **[LIVRÉ v0.28.0]** **Le programme, point par point** (demande de l'auteur : couvrir de manière exhaustive les points du programme pour la PS, la MS, la GS et le CP) : 49 savoir-faire de plus (113), `docs/programme-officiel.md`
+    relit chaque objectif et `ProgrammeOfficielTest` le vérifie ; le CP suit les programmes d'histoire-géographie et de sciences de la rentrée 2026.
 
 ---
 
-## 3. Architecture actuelle (`v0.27.2`)
+## 3. Architecture actuelle (`v0.28.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -111,8 +113,8 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
   du premier coup de suite. Ce qui est `EASY` depuis un autre jour revient une fois par séance (`SkillBook.pick`, `revisit`). Un nouveau jeu déclare son `Exercise.skill`.
 - Les `id` de `Skill` et l'ordre de `Difficulty` sont enregistrés chez les familles : ne jamais les changer. Rien de cela ne se montre à l'enfant.
-- **Un savoir-faire = une entrée de `Skill`** (domaine, première classe `from`, dernière classe `until` pour un geste que la suite remplace, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans le tableau
-  de l'audit avec la page du programme. `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
+- **Un savoir-faire = une entrée de `Skill`** (domaine, première classe `from`, dernière classe `until` pour un geste que la suite remplace, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans
+  `docs/programme-officiel.md` avec la page du programme (`ProgrammeOfficielTest`). `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
   `SavoirFaireScreenshotsTest` dessine chacun sur petit téléphone, téléphone couché et tablette.
 - **Séance guidée** (`StepGenerator`, `SuiviTest`, `SavoirFaireTest`) : une nouveauté par séance (`discovery`), sa leçon puis son jeu, deux si l'enfant réussit très bien (`SkillBook.isThriving`) ; et, dans une autre place (`around`, `pending`), un savoir-faire
   à reprendre au plus, avec sa leçon. Quatre savoir-faire ou plus qui résistent (`isOverloaded`) : la reprise passe avant la nouveauté. Au CP, chaque séance choisit entre les lettres, les nombres et le monde, là où il reste du nouveau.
@@ -140,7 +142,10 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   secondes plus tard. L'alarme de fin est à dix minutes près, faute de l'autorisation des réveille-matin. Les écrans d'accueil tirés d'Android (Pixel, LineageOS, Lawnchair) retirent un raccourci dont l'entrée est éteinte : réglage éteint d'office chez eux (`DROPPING_HOMES`).
 - **Programme personnalisé** (`CustomProgramme` dans `Prefs.kt`) : il ne change que le bouton « Jouer », ne propose que les savoir-faire de la classe et des classes d'avant,
   et, vide, laisse le programme de la classe. Il est compris dans la sauvegarde.
-- Les activités physiques et artistiques, les solides, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
+- **Questions à images** (`Quiz.kt`, `LanguageQuizzes.kt`, `SpaceTimeQuizzes.kt`, `WorldQuizzes.kt`) : une question, une bonne réponse, une phrase qui l'explique, un ou deux pièges, et la première classe où elle se pose (`from`). Trois questions au moins par savoir-faire et par classe
+  (`LeconsDuProgrammeTest`). Les calculs, la monnaie, l'heure et les mesures sont fabriqués par `SchoolNumbers.kt` et `TimeGames.kt`, les phrases du CP par `ReadingGames.kt`.
+- **Dessins** (`Sketch.kt`, `ui/Sketch*.kt`, `ui/SchoolArt.kt`, `ui/WorldArt.kt`) : ce qui n'a pas de photo se dessine avec la feuille `Square`. `DessinsTest` les dessine tous sur cinq planches et vérifie qu'aucun croquis n'est vide ni pareil à un autre.
+- Les activités physiques et artistiques, les solides à prendre en main, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
 - **Quatre cartes à l'accueil, jamais plus** (`HomeDoors`, `AccueilTest`) : lettres, ardoise, nombres et jouets, imagier, à la même place de la moyenne section au CP. Un nouveau contenu entre dans la séance guidée,
   derrière la carte des lettres (`LettersShelf`), celle des nombres (`NumbersShelf`) ou dans l'imagier. En petite section, la boîte à jouets tient la place de l'ardoise ; ensuite, elle partage la carte des nombres.
 - **Ce que l'enfant touche est ce qui bouge**, jamais un autre objet pareil (`JeuxDeMainsEcranTest`, `usedTileIndices`). « Donne-moi » est un plateau comme les autres (`Board.Plate`), où un appui suffit.
@@ -310,8 +315,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 678 tests, 850 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 850 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 698 tests, 1 125 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 125 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 

@@ -132,13 +132,13 @@ class SuiviTest {
         }
     }
 
-    /** Trois jours pour chaque savoir-faire, mais pas des mois pour la classe : à qui réussit tout, Klémo conseille vite la suivante. */
+    /** Trois jours pour chaque savoir-faire, mais pas l'année entière pour la classe : à qui réussit tout, Klémo conseille la suivante en deux mois au plus, pour une classe de quatre-vingt-dix savoir-faire. */
     @Test
     fun aChildWhoManagesEverythingIsNotHeldBack() {
-        for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE, SchoolLevel.GRANDE)) {
+        val waits = listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE, SchoolLevel.GRANDE).associateWith { level ->
             val states = mutableMapOf<Skill, SkillState>()
             val rng = Random(1)
-            val days = (1..90).firstOrNull { day ->
+            (1..90).firstOrNull { day ->
                 val now = NOW + day * SpacedReview.DAY_MS
                 repeat(2) {
                     for (ex in guided(level, SkillBook(states, now), rng, now)) {
@@ -148,8 +148,8 @@ class SuiviTest {
                 }
                 adviceFor(level, states.values) is Advice.GoUp
             }
-            assertTrue("$level : ${days ?: "plus de 90"} jours", days != null && days <= 45)
         }
+        assertTrue("Jours avant le conseil : $waits", waits.values.all { it != null && it <= 62 })
     }
 
     private fun guided(level: SchoolLevel, book: SkillBook, rng: Random, nowMs: Long = NOW): List<Exercise> = StepGenerator.buildSession(
