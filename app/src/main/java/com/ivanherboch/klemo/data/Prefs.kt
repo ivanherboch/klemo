@@ -123,6 +123,8 @@ data class KlemoSettings(
     val programmes: Map<Long, CustomProgramme> = emptyMap(),
     /** Durée de jeu avant la pause, et durée de la pause. */
     val playRule: PlayRule = PlayRule(),
+    /** L'icône de Klémo dort pendant la pause ; nul : les parents n'ont rien choisi, et cela dépend de l'écran d'accueil du téléphone. */
+    val iconSleeps: Boolean? = null,
     /** Dernier conseil lu par les parents ; voir [adviceMark]. */
     val adviceSeen: String = "",
 ) {
@@ -162,6 +164,7 @@ interface SettingsRepository {
     /** [change] part toujours du dernier programme enregistré : deux appuis rapides comptent tous les deux. */
     suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme)
     suspend fun setPlayRule(rule: PlayRule)
+    suspend fun setIconSleeps(sleeps: Boolean)
     suspend fun setAdviceSeen(mark: String)
 
     /** Temps de jeu de l'enfant, à part des autres réglages : il change sans cesse pendant qu'il joue. */
@@ -183,6 +186,7 @@ class Prefs(private val context: Context) : SettingsRepository {
     private val kProgrammes = stringPreferencesKey("programmes")
     private val kPlayMinutes = intPreferencesKey("play_minutes")
     private val kRestMinutes = intPreferencesKey("rest_minutes")
+    private val kIconSleeps = booleanPreferencesKey("icon_sleeps")
     private val kAdviceSeen = stringPreferencesKey("advice_seen")
     private val kPlayTimes = stringPreferencesKey("play_times")
 
@@ -199,6 +203,7 @@ class Prefs(private val context: Context) : SettingsRepository {
             schoolLevels = SchoolLevelsFormat.read(p[kSchoolLevels]),
             programmes = ProgrammesFormat.read(p[kProgrammes]),
             playRule = PlayRule(p[kPlayMinutes] ?: PlayRule.DEFAULT_PLAY, p[kRestMinutes] ?: PlayRule.DEFAULT_REST),
+            iconSleeps = p[kIconSleeps],
             adviceSeen = p[kAdviceSeen].orEmpty(),
         )
     }
@@ -255,6 +260,10 @@ class Prefs(private val context: Context) : SettingsRepository {
             it[kPlayMinutes] = rule.playMinutes
             it[kRestMinutes] = rule.restMinutes
         }
+    }
+
+    override suspend fun setIconSleeps(sleeps: Boolean) {
+        context.klemoSettingsStore.edit { it[kIconSleeps] = sleeps }
     }
 
     override suspend fun setAdviceSeen(mark: String) {

@@ -134,14 +134,15 @@ internal fun RestingCard(name: String, untilMs: Long, onLetPlay: () -> Unit) {
 
 /** Temps de jeu avant la pause, durée de la pause, et longueur d'une séance. */
 @Composable
-internal fun PlayTimeCard(rule: PlayRule, sessionMinutes: Int, onSetRule: (PlayRule) -> Unit, onSetSessionMinutes: (Int) -> Unit) {
+internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions) {
+    val rule = state.settings.playRule
     ParentCard("Temps de jeu") {
         SectionTitle("Jouer au plus")
         ChipRow(
             options = PlayRule.PLAY_CHOICES,
             isSelected = { it == rule.playMinutes },
             label = { if (it == PlayRule.NO_LIMIT) "Sans limite" else "$it min" },
-            onSelect = { onSetRule(rule.copy(playMinutes = it)) },
+            onSelect = { actions.onSetPlayRule(rule.copy(playMinutes = it)) },
         )
         if (rule.isOn) {
             SectionTitle("Puis une pause")
@@ -155,19 +156,24 @@ internal fun PlayTimeCard(rule: PlayRule, sessionMinutes: Int, onSetRule: (PlayR
                         else -> "${it / 60} h"
                     }
                 },
-                onSelect = { onSetRule(rule.copy(restMinutes = it)) },
+                onSelect = { actions.onSetPlayRule(rule.copy(restMinutes = it)) },
             )
             Caption(
                 "Léo prévient trois minutes avant, puis demande qu'on éteigne sa lampe et s'endort. Un jeu ou une leçon commencés vont toujours au bout : " +
                     "la pause peut donc arriver quelques minutes plus tard.",
             )
+            ToggleRow("L'icône de Klémo dort aussi", state.iconSleeps, actions.onSetIconSleeps)
+            Caption(
+                if (state.homeDropsIcons) "Votre écran d'accueil retire l'icône quand elle change : mieux vaut laisser ce réglage éteint."
+                else "Si l'icône quitte l'écran d'accueil après une pause, éteignez ce réglage.",
+            )
         }
         SectionTitle("Une séance dure environ")
         ChipRow(
             options = SESSION_MINUTES,
-            isSelected = { it == sessionMinutes },
+            isSelected = { it == state.settings.sessionMinutes },
             label = { "$it min" },
-            onSelect = onSetSessionMinutes,
+            onSelect = actions.onSetSessionMinutes,
         )
     }
 }

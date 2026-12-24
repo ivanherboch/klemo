@@ -84,6 +84,7 @@ class ParentAreaActions(
     val onSetSpeechRate: (Float) -> Unit = {},
     val onSetSessionMinutes: (Int) -> Unit = {},
     val onSetPlayRule: (PlayRule) -> Unit = {},
+    val onSetIconSleeps: (Boolean) -> Unit = {},
     /** Suivre le conseil du moment. */
     val onFollowAdvice: (Advice) -> Unit = {},
     /** Réveiller Léo avant la fin de sa pause. */
@@ -151,6 +152,7 @@ fun ParentAreaScreen(
             onSetSpeechRate = vm::setSpeechRate,
             onSetSessionMinutes = vm::setSessionMinutes,
             onSetPlayRule = vm::setPlayRule,
+            onSetIconSleeps = vm::setIconSleeps,
             onFollowAdvice = vm::follow,
             onLetPlay = onLetPlay,
             onSetSoundEffects = vm::setSoundEffectsEnabled,
@@ -242,7 +244,7 @@ fun ParentAreaContent(
                             PlayTogetherCard(state.settings.levelOf(state.activeProfile))
                         }
                         ParentTab.SETTINGS -> {
-                            PlayTimeCard(state.settings.playRule, state.settings.sessionMinutes, actions.onSetPlayRule, actions.onSetSessionMinutes)
+                            PlayTimeCard(state, actions)
                             VoiceCard(state, actions)
                             EffectsCard(state, actions)
                             ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }

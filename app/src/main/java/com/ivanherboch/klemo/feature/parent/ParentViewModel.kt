@@ -48,6 +48,8 @@ data class ParentAreaState(
     val skills: List<SkillState> = emptyList(),
     /** Le conseil du moment, tiré de ces savoir-faire. */
     val advice: Advice? = null,
+    /** L'écran d'accueil du téléphone retire un raccourci dont l'icône change. */
+    val homeDropsIcons: Boolean = false,
     val offlineFrenchAvailable: Boolean? = null,
     val voiceName: String? = null,
     val mediaVolumeZero: Boolean = false,
@@ -61,6 +63,9 @@ data class ParentAreaState(
 ) {
     /** Trouvée à l'instant, ou lors d'une recherche passée et pas encore installée. */
     val hasUpdate: Boolean get() = updateRelease != null || AppUpdates.isNewer(settings.updateAvailable, BuildConfig.VERSION_NAME)
+
+    /** L'icône de Klémo dort en même temps que Léo. */
+    val iconSleeps: Boolean get() = settings.iconSleeps ?: !homeDropsIcons
 
     /** Marque du conseil, voir [adviceMark]. */
     val adviceMark: String? get() = advice?.let { adviceMark(activeProfile?.id ?: return null, it) }
@@ -83,10 +88,12 @@ class ParentViewModel(
     private val settingsRepo: SettingsRepository,
     private val voice: Voice,
     private val updates: AppUpdates,
+    homeDropsIcons: () -> Boolean = { false },
     private val apkDownloader: suspend (String, File, (Long, Long) -> Unit) -> File = { url, dest, onProg ->
         AppUpdates.downloadApk(url, dest, validateHost = true, onProgress = onProg)
     },
 ) : ViewModel() {
+    private val dropsIcons by lazy(homeDropsIcons)
     private val extra = MutableStateFlow(ExtraState())
 
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
@@ -110,6 +117,7 @@ class ParentViewModel(
             wordsReadCount = words.count { it.readCount > 0 },
             skills = met,
             advice = adviceFor(profile.level, met, profile.programme),
+            homeDropsIcons = dropsIcons,
             offlineFrenchAvailable = info.offlineFrenchAvailable,
             voiceName = info.voiceName,
             mediaVolumeZero = info.mediaVolumeZero,
@@ -204,6 +212,10 @@ class ParentViewModel(
 
     fun setPlayRule(rule: PlayRule) {
         viewModelScope.launch { settingsRepo.setPlayRule(rule) }
+    }
+
+    fun setIconSleeps(sleeps: Boolean) {
+        viewModelScope.launch { settingsRepo.setIconSleeps(sleeps) }
     }
 
     fun setSoundEffectsEnabled(enabled: Boolean) {

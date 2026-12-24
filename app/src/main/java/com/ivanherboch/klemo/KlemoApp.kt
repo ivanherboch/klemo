@@ -20,6 +20,7 @@ import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
+import com.ivanherboch.klemo.feature.rest.LauncherIcon
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
@@ -50,6 +51,8 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     }
     /** Le lecteur de l'ardoise magique, lu une seule fois. */
     val slateReader = PatientReader { InkReader(appContext.resources.openRawResource(R.raw.ink_reader).use { it.readBytes() }) }
+    /** L'icône de Klémo sur l'écran d'accueil du téléphone, qui dort en même temps que Léo. */
+    val launcherIcon: LauncherIcon by lazy { LauncherIcon(appContext, profiles, settings, scope) }
     private val voiceLazy = lazy { AndroidVoice(appContext) }
     val voice: Voice get() = voiceLazy.value
     val reviewStore: VoiceReviewStore by lazy { DataStoreVoiceReviewStore(appContext, scope) }
@@ -78,7 +81,7 @@ object KlemoViewModels {
         }
         initializer {
             val c = container()
-            ParentViewModel(c.profiles, c.progress, c.settings, c.voice, c.updates)
+            ParentViewModel(c.profiles, c.progress, c.settings, c.voice, c.updates, homeDropsIcons = c.launcherIcon::homeDropsIcons)
         }
         initializer {
             val c = container()

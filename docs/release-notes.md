@@ -1,3 +1,16 @@
+## Klémo 0.26.0 — L'icône dort aussi
+
+Quand Léo dort, l'icône de Klémo dort avec lui : votre enfant voit qu'il faut attendre avant même d'ouvrir l'application.
+
+- **Une icône de nuit** : Léo sous sa couverture, les yeux fermés, sous la lune. Elle s'appelle « Klémo dort ». Impossible de la confondre avec l'icône bleu ciel de la journée.
+- **Quand elle change** : une ou deux secondes après avoir quitté Klémo pendant la pause. Elle se réveille toute seule à la fin, dix minutes plus tard au maximum en temps normal. Si Léo est réveillé avant elle, on peut déjà jouer.
+- **Aucun jeu n'est coupé** : Android ferme une application dont l'icône change. Klémo attend donc toujours que l'enfant soit parti, et plus longtemps encore si un jeu est resté ouvert.
+- **Votre raccourci actuel est conservé** à la mise à jour.
+- **À vérifier à la première pause** : certains écrans d'accueil retirent une icône qui change. C'est le cas des Pixel, où le changement est donc éteint d'office. Pour Samsung, nous n'avons pas pu le vérifier. Si l'icône disparaît, elle reste dans la liste des applications : remettez-la, puis éteignez « L'icône de Klémo dort aussi » dans l'Espace parents, « Réglages », « Temps de jeu ».
+- **Une autorisation de plus** : savoir que l'appareil vient de redémarrer, pour ne pas laisser l'icône endormie après une nuit éteinte. Android l'accorde sans rien demander, et elle ne donne accès à aucune donnée.
+- **Vos données** : profils, progression, programme et réglages sont conservés.
+- **Vérifications** : **616 tests sur 616 réussis**. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.25.0 — Léo sait s'arrêter
 
 Klémo repère ce que votre enfant réussit et vous conseille, propose des leçons jamais travaillées, ne répète plus vingt fois la même lettre, et fait une pause avant que l'écran ne dure trop.
