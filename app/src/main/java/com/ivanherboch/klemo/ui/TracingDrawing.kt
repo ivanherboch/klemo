@@ -2,7 +2,6 @@ package com.ivanherboch.klemo.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
@@ -18,16 +17,19 @@ import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.StrokePoint
+import com.ivanherboch.klemo.content.StrokeTrack
 import kotlin.math.atan2
 
 // Dessins de l'ardoise de tracé. Les points d'un trait vont de 0 à 1 dans chaque sens.
 
 /** Couloir de la lettre, à remplir du doigt. */
 internal val TracingLane = Color(0xFFDFE7FB)
+internal val InkWidth = 22.dp
 private val TracingDashes = Color(0xFF8FA9EC)
 private val GroundLine = Color(0xFFC3CBE2)
 private val FaintLine = Color(0xFFE6EAF5)
 private val TargetOrange = Color(0xFFF07A24)
+private const val ARROW_LOOKS_AHEAD = 0.08f
 
 private fun DrawScope.at(point: StrokePoint) = Offset(point.x * size.width, point.y * size.height)
 
@@ -42,37 +44,48 @@ internal fun DrawScope.drawWritingLines() {
     line(0.80f, GroundLine, width = 3.dp)
 }
 
-internal fun DrawScope.drawLetterStroke(points: List<StrokePoint>, color: Color, width: Dp, pathEffect: PathEffect? = null) {
-    if (points.isEmpty()) return
-    val path = Path().apply {
-        val start = at(points.first())
-        moveTo(start.x, start.y)
-        points.drop(1).forEach { at(it).let { p -> lineTo(p.x, p.y) } }
-        // Un point seul ne se verrait pas.
-        if (points.size == 1) lineTo(start.x + 0.1f, start.y + 0.1f)
-    }
-    drawPath(path, color, style = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = pathEffect))
+/** Le trait entier. */
+internal fun StrokeTrack.path(size: Size): Path = Path().also { it.follow(this, length, size) }
+
+/** Le trait, de son départ jusqu'à [distance]. */
+private fun Path.follow(track: StrokeTrack, distance: Float, size: Size) {
+    fun Path.goTo(point: StrokePoint) = lineTo(point.x * size.width, point.y * size.height)
+    val start = track.points.first()
+    moveTo(start.x * size.width, start.y * size.height)
+    for (i in 1 until track.passed(distance)) goTo(track.points[i])
+    goTo(track.at(distance))
 }
 
+/** L'encre d'un trait en cours. [path] ressert d'une image à l'autre. */
+internal fun DrawScope.drawInk(path: Path, track: StrokeTrack, distance: Float, color: Color) {
+    path.rewind()
+    path.follow(track, distance, size)
+    drawStroke(path, color, InkWidth)
+}
+
+internal fun DrawScope.drawStroke(path: Path, color: Color, width: Dp, pathEffect: PathEffect? = null) =
+    drawPath(path, color, style = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = pathEffect))
+
 /** Trait à faire, en pointillés discrets. */
-internal fun DrawScope.drawDashedStroke(points: List<StrokePoint>) = drawLetterStroke(
-    points,
+internal fun DrawScope.drawDashedStroke(path: Path) = drawStroke(
+    path,
     TracingDashes,
     width = 3.5.dp,
     pathEffect = PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 10.dp.toPx())),
 )
 
-/** Point orange à suivre, avec une flèche blanche dans le sens du tracé. */
-internal fun DrawScope.drawTarget(points: List<StrokePoint>, index: Int, pulse: Float, scale: Float) {
-    val center = at(points[index])
+/** Point orange à suivre, à [distance] du départ, avec une flèche blanche dans le sens du tracé. */
+internal fun DrawScope.drawTarget(track: StrokeTrack, distance: Float, pulse: Float, scale: Float) {
+    val center = at(track.at(distance))
     drawCircle(TargetOrange.copy(alpha = 0.2f), radius = 26.dp.toPx() * pulse * scale, center = center)
     drawCircle(TargetOrange, radius = 17.dp.toPx() * scale, center = center)
-
-    val direction = at(points[(index + 2).coerceAtMost(points.lastIndex)]) - center
-    if (direction.getDistance() <= 4f || points.size <= 3) {
+    if (track.isDot) {
         drawCircle(Color.White, radius = 5.5.dp.toPx(), center = center)
         return
     }
+    // La flèche regarde un peu plus loin sur le trait : elle tourne doucement dans les courbes.
+    val from = distance.coerceIn(0f, (track.length - ARROW_LOOKS_AHEAD).coerceAtLeast(0f))
+    val direction = at(track.at(from + ARROW_LOOKS_AHEAD)) - at(track.at(from))
     rotate(degrees = Math.toDegrees(atan2(direction.y.toDouble(), direction.x.toDouble())).toFloat(), pivot = center) {
         val r = 6.dp.toPx()
         val arrow = Path().apply {
@@ -84,11 +97,9 @@ internal fun DrawScope.drawTarget(points: List<StrokePoint>, index: Int, pulse: 
     }
 }
 
-/** Main qui montre le geste, du point [index] jusqu'au bout du trait ; [progress] va de 0 à 1. */
-internal fun DrawScope.drawGuidingHand(hand: VectorPainter, points: List<StrokePoint>, index: Int, progress: Float) {
-    val along = index + (points.lastIndex - index) * progress
-    val before = along.toInt().coerceIn(0, points.lastIndex)
-    val tip = lerp(at(points[before]), at(points[(before + 1).coerceAtMost(points.lastIndex)]), along - before)
+/** Main qui montre le geste, à [distance] du départ. */
+internal fun DrawScope.drawGuidingHand(hand: VectorPainter, track: StrokeTrack, distance: Float) {
+    val tip = at(track.at(distance))
     val side = 72.dp.toPx()
     translate(tip.x - side * HAND_TIP_X, tip.y - side * HAND_TIP_Y) {
         with(hand) {

@@ -1,19 +1,24 @@
 package com.ivanherboch.klemo.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,16 +32,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -44,9 +54,10 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.icons.TouchApp
-import kotlin.math.hypot
+import kotlin.math.ceil
 import kotlinx.coroutines.delay
 
 /** Hésitation avant la première démonstration du geste, puis après un tracé commencé. */
@@ -55,6 +66,17 @@ private const val DEMO_AGAIN_MS = 4_000L
 private const val DEMO_LOOPS = 3
 private const val DEMO_HIDDEN = -1f
 
+/** Vitesse de l'encre qui rattrape l'enfant, en largeurs d'ardoise par seconde : sous le doigt, puis après un simple appui. */
+private const val INK_SPEED = 4f
+private const val INK_SPEED_ALONE = 1.4f
+
+/** Sous cet écart, l'encre est tout de suite sous le doigt ; au-delà, elle glisse jusqu'à lui. */
+private const val INK_DIRECT = 0.06f
+
+/** Un doigt trace dès qu'il bouge un peu ; s'il a bougé de moins de [TAP_SLOP], c'était aussi un appui. */
+private val TRACE_SLOP = 3.dp
+private val TAP_SLOP = 8.dp
+
 /** Au-delà, un doigt immobile à côté d'un autre est une main posée, pas un appui. */
 private const val RESTING_MS = 450L
 
@@ -62,10 +84,11 @@ private const val RESTING_MS = 450L
  * Ardoise de tracé tactile pour tout l'alphabet (A–Z), les digrammes et les chiffres ; [name] : « la lettre A », « le chiffre 7 ».
  * - [display] nul : une page blanche, sans ligne d'écriture ni modèle, pour les premiers traits et les ronds.
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
+ * - L'encre suit le doigt en continu ([Tracing]) ; seul son calque est redessiné.
  * - Toujours en capitales, comme en maternelle ; le petit modèle du coin montre la lettre dans l'écriture [letterStyle].
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
  * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
- * - Un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
+ * - Un geste ou un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
  * - Tous les doigts comptent : une paume ou un pouce posé sur l'ardoise ne bloque plus le tracé.
  * - Si l'enfant hésite, une main montre le geste sur le trait à faire, puis s'efface.
  * - [enabled] faux : un doigt posé ne trace rien ; un tracé déjà commencé, lui, va jusqu'au bout.
@@ -86,27 +109,42 @@ fun LetterTracingCanvas(
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
-    val strokes = remember(graphemeId) { LetterStrokes.strokesFor(graphemeId) }
+    val tracing = remember(graphemeId, letterStyle) { Tracing(LetterStrokes.strokesFor(graphemeId), done = completed) }
 
-    var activeStrokeIdx by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
-    var activePointIdx by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
-    var nudgeCount by remember(graphemeId, letterStyle) { mutableIntStateOf(0) }
-    val nudgeScale = remember(graphemeId, letterStyle) { Animatable(1f) }
-    var touching by remember(graphemeId, letterStyle) { mutableStateOf(false) }
-    val demo = remember(graphemeId, letterStyle) { Animatable(DEMO_HIDDEN) }
+    var nudgeCount by remember(tracing) { mutableIntStateOf(0) }
+    val nudgeScale = remember(tracing) { Animatable(1f) }
+    var touching by remember(tracing) { mutableStateOf(false) }
+    val demo = remember(tracing) { Animatable(DEMO_HIDDEN) }
     val hand = rememberVectorPainter(Icons.Rounded.TouchApp)
 
     val canStart by rememberUpdatedState(enabled)
+    val inkColor = animateColorAsState(if (completed) c.green else c.blue, if (animEnabled) tween(280) else snap(), label = "inkColor")
 
-    LaunchedEffect(activeStrokeIdx, activePointIdx, touching, completed, enabled, animEnabled) {
+    LaunchedEffect(tracing, completed) { if (completed) tracing.finish() }
+
+    LaunchedEffect(tracing, animEnabled) {
+        snapshotFlow { tracing.goal }.collect {
+            if (!animEnabled) tracing.pour(Float.MAX_VALUE)
+            if (tracing.ink >= tracing.goal) return@collect
+            var before = withFrameNanos { it }
+            while (tracing.ink < tracing.goal) {
+                withFrameNanos { now ->
+                    tracing.pour((now - before) / 1e9f * if (touching) INK_SPEED else INK_SPEED_ALONE)
+                    before = now
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(tracing, tracing.stroke, touching, completed, enabled, animEnabled) {
         demo.snapTo(DEMO_HIDDEN)
-        if (!animEnabled || !enabled || touching || completed || activeStrokeIdx >= strokes.size) return@LaunchedEffect
-        val started = activeStrokeIdx > 0 || activePointIdx > 0
-        delay(if (started) DEMO_AGAIN_MS else DEMO_FIRST_MS)
-        val points = strokes[activeStrokeIdx].size - activePointIdx
+        val track = tracing.active
+        if (!animEnabled || !enabled || touching || completed || track == null) return@LaunchedEffect
+        delay(if (tracing.goal > 0f) DEMO_AGAIN_MS else DEMO_FIRST_MS)
+        val left = track.length - tracing.inkOn(tracing.stroke)
         repeat(DEMO_LOOPS) {
             demo.snapTo(0f)
-            demo.animateTo(1f, tween((points * 70).coerceIn(700, 2_600)))
+            demo.animateTo(1f, tween((left * 1_300).toInt().coerceIn(700, 2_600)))
             delay(350L)
             demo.snapTo(DEMO_HIDDEN)
             delay(1_600L)
@@ -131,64 +169,20 @@ fun LetterTracingCanvas(
         )
     } else null
 
-    val density = LocalDensity.current
-    val tolerancePx = with(density) { 48.dp.toPx() }
-    val tapTolerancePx = with(density) { 68.dp.toPx() }
-
-    fun advanceTo(newStroke: Int, newPoint: Int) {
-        if (completed) return
-        if (newStroke >= strokes.size) {
-            activeStrokeIdx = strokes.size
-            activePointIdx = 0
-            fb?.success()
-            onLetterCompleted()
-        } else {
-            if (newStroke > activeStrokeIdx) {
+    fun announce(step: TraceStep) {
+        when (step) {
+            TraceStep.STROKE_DONE -> {
                 fb?.key()
                 onStrokeCompleted()
             }
-            activeStrokeIdx = newStroke
-            activePointIdx = newPoint
+            TraceStep.ALL_DONE -> {
+                fb?.success()
+                onLetterCompleted()
+            }
+            TraceStep.NOTHING, TraceStep.MOVED -> Unit
         }
     }
 
-    fun stepByDrag(pos: Offset, width: Float, height: Float) {
-        if (completed || activeStrokeIdx >= strokes.size) return
-        val pts = strokes[activeStrokeIdx]
-        var idx = activePointIdx
-        while (idx < pts.size && hypot(pos.x - pts[idx].x * width, pos.y - pts[idx].y * height) <= tolerancePx) idx++
-        when {
-            idx == activePointIdx -> Unit
-            idx == pts.size -> advanceTo(activeStrokeIdx + 1, 0)
-            else -> advanceTo(activeStrokeIdx, idx)
-        }
-    }
-
-    fun stepByTapAt(pos: Offset, width: Float, height: Float) {
-        if (completed || activeStrokeIdx >= strokes.size) return
-        val pts = strokes[activeStrokeIdx]
-        val curPt = pts[activePointIdx.coerceIn(0, pts.lastIndex)]
-        val target = Offset(curPt.x * width, curPt.y * height)
-        if (hypot(pos.x - target.x, pos.y - target.y) > tapTolerancePx) {
-            // Appui dans le blanc : attire doucement le regard sur le point de départ orange.
-            nudgeCount++
-            return
-        }
-        if (pts.size <= 3) {
-            // Ex. point sur le « i » : validé en un seul appui près de la cible.
-            advanceTo(activeStrokeIdx + 1, 0)
-            return
-        }
-        val step = (pts.size / 4).coerceAtLeast(1)
-        val next = activePointIdx + step
-        if (next >= pts.size - 1) {
-            advanceTo(activeStrokeIdx + 1, 0)
-        } else {
-            advanceTo(activeStrokeIdx, next)
-        }
-    }
-
-    val active = strokes.getOrNull(activeStrokeIdx).takeUnless { completed }
     Box(
         modifier
             .card(ring = c.green.takeIf { completed })
@@ -200,64 +194,56 @@ fun LetterTracingCanvas(
                 }
             },
     ) {
-        Canvas(
+        Spacer(
             Modifier
                 .fillMaxSize()
-                .pointerInput(graphemeId, letterStyle, completed) {
+                .pointerInput(tracing, completed) {
                     if (completed) return@pointerInput
-                    val slop = 8.dp.toPx()
-                    awaitEachGesture {
-                        val w = size.width.toFloat()
-                        val h = size.height.toFloat()
-                        val downs = mutableMapOf<PointerId, PointerInputChange>()
-                        val tracing = mutableSetOf<PointerId>()
-                        val first = awaitFirstDown()
-                        if (!canStart) return@awaitEachGesture
-                        downs[first.id] = first
-                        touching = true
-                        try {
-                            do {
-                                val event = awaitPointerEvent()
-                                for (change in event.changes) {
-                                    val down = downs.getOrPut(change.id) { change }
-                                    if (change.pressed) {
-                                        if (change.id !in tracing && (change.position - down.position).getDistance() > slop) {
-                                            tracing += change.id
-                                            stepByDrag(down.position, w, h)
-                                        }
-                                        if (change.id in tracing) {
-                                            // Points intermédiaires compris : un geste rapide ne saute aucun repère.
-                                            for (past in change.historical) stepByDrag(past.position, w, h)
-                                            stepByDrag(change.position, w, h)
-                                            change.consume()
-                                        }
-                                    } else if (change.previousPressed && change.id !in tracing) {
-                                        // Une paume posée longtemps à côté d'un autre doigt n'est pas un appui.
-                                        val resting = downs.size > 1 && change.uptimeMillis - down.uptimeMillis > RESTING_MS
-                                        if (!resting) stepByTapAt(change.position, w, h)
-                                    }
-                                }
-                            } while (event.changes.any { it.pressed })
-                        } finally {
-                            touching = false
+                    traceWithFinger(
+                        tracing = tracing,
+                        canStart = { canStart },
+                        onTouching = { touching = it },
+                        onStep = ::announce,
+                        onMissed = { nudgeCount++ },
+                    )
+                }
+                // Le modèle ne change qu'entre deux traits : le doigt qui avance ne le redessine pas.
+                .graphicsLayer {}
+                .drawWithCache {
+                    val paths = tracing.tracks.map { it.path(size) }
+                    onDrawBehind {
+                        if (display != null) drawWritingLines()
+                        for (path in paths) drawStroke(path, TracingLane, width = 36.dp)
+                        if (!completed) paths.getOrNull(tracing.stroke)?.let { drawDashedStroke(it) }
+                    }
+                },
+        )
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {}
+                .drawWithCache {
+                    val paths = tracing.tracks.map { it.path(size) }
+                    val started = Path()
+                    onDrawBehind {
+                        tracing.tracks.forEachIndexed { i, track ->
+                            val poured = tracing.inkOn(i)
+                            if (poured >= track.length) {
+                                drawStroke(paths[i], inkColor.value, InkWidth)
+                            } else if (poured > 0f) {
+                                drawInk(started, track, poured, inkColor.value)
+                            }
                         }
                     }
                 },
-        ) {
-            if (display != null) drawWritingLines()
-            for (stroke in strokes) drawLetterStroke(stroke, TracingLane, width = 36.dp)
-            if (active != null) drawDashedStroke(active)
-            for (stroke in if (completed) strokes else strokes.take(activeStrokeIdx)) {
-                drawLetterStroke(stroke, if (completed) c.green else c.blue, width = 22.dp)
-            }
-            if (active != null && activePointIdx > 0) drawLetterStroke(active.take(activePointIdx + 1), c.blue, width = 22.dp)
-        }
+        )
         // Le point qui bat et la main ont leur propre calque : la lettre n'est pas redessinée à chaque image.
-        if (active != null) {
+        if (!completed) {
             Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
-                val index = activePointIdx.coerceIn(0, active.lastIndex)
-                drawTarget(active, index, pulse = pulse?.value ?: 1f, scale = nudgeScale.value)
-                if (demo.value >= 0f) drawGuidingHand(hand, active, index, demo.value)
+                val track = tracing.active ?: return@Canvas
+                val tip = tracing.inkOn(tracing.stroke).coerceIn(0f, track.length)
+                drawTarget(track, tip, pulse = if (touching) 1f else pulse?.value ?: 1f, scale = nudgeScale.value)
+                if (demo.value >= 0f) drawGuidingHand(hand, track, tip + (track.length - tip) * demo.value)
             }
         }
 
@@ -280,6 +266,74 @@ fun LetterTracingCanvas(
                 fontWeight = FontWeight.SemiBold,
                 color = c.text,
             )
+        }
+    }
+}
+
+/** Suit tous les doigts posés sur l'ardoise. [onMissed] : le geste ou l'appui était loin du trait. */
+private suspend fun PointerInputScope.traceWithFinger(
+    tracing: Tracing,
+    canStart: () -> Boolean,
+    onTouching: (Boolean) -> Unit,
+    onStep: (TraceStep) -> Unit,
+    onMissed: () -> Unit,
+) {
+    val tolerance = TraceTolerance(
+        reach = 48.dp.toPx() / size.width,
+        bridge = (72.dp.toPx() / size.width).coerceAtMost(0.2f),
+        end = 24.dp.toPx() / size.width,
+    )
+    fun onSlate(position: Offset) = StrokePoint(position.x / size.width, position.y / size.height)
+
+    /** Un geste rapide passe aussi par tous les points intermédiaires. */
+    fun follow(from: Offset, to: Offset) {
+        val steps = ceil((to - from).getDistance() / 8.dp.toPx()).toInt().coerceAtLeast(1)
+        for (i in 1..steps) onStep(tracing.follow(onSlate(lerp(from, to, i.toFloat() / steps)), tolerance))
+    }
+
+    fun tap(position: Offset) {
+        val track = tracing.active ?: return
+        val target = track.at(tracing.inkOn(tracing.stroke).coerceAtLeast(0f))
+        val away = position - Offset(target.x * size.width, target.y * size.height)
+        // Appui dans le blanc : attire doucement le regard sur le point orange.
+        if (away.getDistance() > 68.dp.toPx()) onMissed() else onStep(tracing.tap(tolerance))
+    }
+
+    awaitEachGesture {
+        val downs = mutableMapOf<PointerId, PointerInputChange>()
+        val last = mutableMapOf<PointerId, Offset>()
+        val first = awaitFirstDown()
+        if (!canStart()) return@awaitEachGesture
+        val before = tracing.goal
+        var dragged = false
+        downs[first.id] = first
+        onTouching(true)
+        try {
+            do {
+                val event = awaitPointerEvent()
+                for (change in event.changes) {
+                    val down = downs.getOrPut(change.id) { change }
+                    val travelled = (change.position - down.position).getDistance()
+                    if (change.pressed) {
+                        if (change.id !in last && travelled > TRACE_SLOP.toPx()) last[change.id] = down.position
+                        var from = last[change.id] ?: continue
+                        for (past in change.historical) from = past.position.also { follow(from, it) }
+                        follow(from, change.position)
+                        last[change.id] = change.position
+                        if (travelled > TAP_SLOP.toPx()) dragged = true
+                        change.consume()
+                    } else if (change.previousPressed) {
+                        // Une paume posée longtemps à côté d'un autre doigt n'est pas un appui.
+                        val resting = downs.size > 1 && change.uptimeMillis - down.uptimeMillis > RESTING_MS
+                        val lifted = if (change.id in last) tracing.lift(tolerance).also(onStep) else TraceStep.NOTHING
+                        if (lifted == TraceStep.NOTHING && !dragged && travelled <= TAP_SLOP.toPx() && !resting) tap(change.position)
+                    }
+                }
+                if (tracing.goal - tracing.ink <= INK_DIRECT) tracing.pour(INK_DIRECT)
+            } while (event.changes.any { it.pressed })
+            if (dragged && tracing.goal == before) onMissed()
+        } finally {
+            onTouching(false)
         }
     }
 }

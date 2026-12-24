@@ -1,3 +1,17 @@
+## Klémo 0.19.1 — Des tracés fluides
+
+L'encre suit maintenant le doigt, dans tous les tracés : lettres, chiffres, traits, ronds et boucles.
+
+- **Plus de saccades** : avant, l'encre sautait d'un repère à l'autre et prenait de l'avance sur le doigt. Elle avance maintenant en continu, juste sous lui.
+- **Des courbes vraiment rondes** : les ronds, les boucles et le ventre des lettres n'ont plus d'angles, même sur une grande tablette. Le « S » est mieux dessiné.
+- **Toujours indulgent**
+  - Un doigt qui tremble, qui va vite ou qui s'écarte un peu continue son trait.
+  - Un trait commencé et lâché juste avant la fin se termine tout seul.
+  - Un geste loin du trait fait rebondir le point orange, pour montrer où commencer.
+- **Plus doux** : l'encre glisse après un simple appui, et la lettre finie passe du bleu au vert en fondu.
+- **Abécédaire** : un seul petit retour entre deux traits, au lieu de deux.
+- **Vérifications** : **389 tests sur 389 réussis**. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.19.0 — La petite section
 
 Klémo accueille les enfants dès 3 ans. La nouvelle classe suit les objectifs « à aborder avant 4 ans » du programme officiel de l'école maternelle.
