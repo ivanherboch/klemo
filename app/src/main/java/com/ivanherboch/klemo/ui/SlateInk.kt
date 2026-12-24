@@ -115,12 +115,13 @@ private const val TAP_MS = 450L
  * Écrire librement, au doigt ou au stylet. Dès que le stylet touche l'ardoise, il est seul à écrire.
  * [onLift] : plus aucun doigt sur l'ardoise.
  */
-internal suspend fun PointerInputScope.writeFreely(ink: SlateInk, onDown: () -> Unit, onLift: () -> Unit) {
+internal suspend fun PointerInputScope.writeFreely(ink: SlateInk, isOpen: () -> Boolean, onDown: () -> Unit, onLift: () -> Unit) {
     fun onSlate(position: Offset) = StrokePoint(position.x / size.width, position.y / size.width)
     awaitEachGesture {
         val downs = mutableMapOf<PointerId, PointerInputChange>()
         val lines = mutableMapOf<PointerId, InkLine>()
         val first = awaitFirstDown()
+        if (!isOpen()) return@awaitEachGesture
         downs[first.id] = first
         onDown()
         do {

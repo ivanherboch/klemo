@@ -30,7 +30,7 @@ internal fun AdviceCard(state: ParentAreaState, onFollow: (Advice) -> Unit) {
     val advice = state.advice ?: return
     val name = state.activeProfile?.name ?: "votre enfant"
     val level = state.settings.levelOf(state.activeProfile)
-    val replacesChoice = advice is Advice.Focus && state.settings.programmes[state.activeProfile?.id]?.skills?.isNotEmpty() == true
+    val replacesChoice = advice is Advice.Focus && state.hasChosenLessons
     ParentCard("Un conseil pour $name") {
         Text(
             when (advice) {

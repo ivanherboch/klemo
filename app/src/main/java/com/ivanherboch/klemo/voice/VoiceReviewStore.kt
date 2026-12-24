@@ -6,7 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.ivanherboch.klemo.data.sturdyStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,13 +14,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.json.JSONObject
 
-private val Context.voiceLabStore: DataStore<Preferences> by preferencesDataStore(name = "klemo_voice_lab")
+private val Context.voiceLabStore: DataStore<Preferences> by sturdyStore("klemo_voice_lab")
 
 /** Stockage local des avis et réglages du banc d'écoute voix (testable avec un faux). */
 interface VoiceReviewStore {
     val reviews: StateFlow<Map<String, ItemReview>>
     val speechRate: StateFlow<Float>
-    suspend fun saveReview(id: String, review: ItemReview)
+
+    /** [change] part toujours du dernier avis enregistré : deux appuis rapides comptent tous les deux. */
+    suspend fun updateReview(id: String, change: (ItemReview) -> ItemReview)
     suspend fun setSpeechRate(rate: Float)
     suspend fun clearAll()
 }
@@ -43,9 +45,10 @@ class DataStoreVoiceReviewStore(
             .map { prefs -> prefs[speechRateKey] ?: Voice.DEFAULT_SPEECH_RATE }
             .stateIn(scope, SharingStarted.Eagerly, Voice.DEFAULT_SPEECH_RATE)
 
-    override suspend fun saveReview(id: String, review: ItemReview) {
+    override suspend fun updateReview(id: String, change: (ItemReview) -> ItemReview) {
         context.voiceLabStore.edit { prefs ->
             val map = decodeReviews(prefs[reviewsKey].orEmpty()).toMutableMap()
+            val review = change(map[id] ?: ItemReview())
             if (review.verdict == Verdict.UNRATED && review.customSpoken == null && review.comment.isBlank() && review.lastMode == null) {
                 map.remove(id)
             } else {

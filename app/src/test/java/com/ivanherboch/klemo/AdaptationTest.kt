@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Board
+import com.ivanherboch.klemo.content.Book
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
@@ -305,6 +306,22 @@ class AdaptationTest {
         }
         assertEquals("Un autre savoir-faire ne change pas", velo, queue[1])
         assertEquals("L'exercice à l'écran non plus", letters("e1", "m"), queue[0])
+    }
+
+    /** L'histoire, puis sa question : l'exercice repris attend que les deux soient passées. */
+    @Test
+    fun aRepeatedExerciseNeverComesBetweenAStoryAndItsGame() {
+        val album = Exercise.Album("b", Book.entries.first())
+        val question = Exercise.PickCard("q", Skill.STORY, "?", "!", listOf(Face.Page(album.book, 0), Face.Page(album.book, 1)), right = 0)
+        fun queueAfterAShownAnswer(vararg rest: Exercise): List<String> {
+            var state = SessionEngine.start(SessionMode.GUIDED, listOf(letters("e1", "m"), *rest))
+            for (wrong in listOf("a", "a", "s")) state = SessionEngine.submitChoice(state, wrong).state
+            assertTrue(state.revealCorrect)
+            return state.queue.map { it.id }
+        }
+        assertEquals(listOf("e1", "c", "b", "q", "e1_retry", "e3"), queueAfterAShownAnswer(velo, album, question, letters("e3", "s")))
+        assertEquals("après la question, il reprend sa place", listOf("e1", "b", "q", "e1_retry", "c"), queueAfterAShownAnswer(album, question, velo))
+        assertEquals(listOf("e1", "b", "q", "e1_retry"), queueAfterAShownAnswer(album, question))
     }
 
     /** Repris juste après avoir été montré, l'exercice ne dit rien de ce que l'enfant sait faire seul. */

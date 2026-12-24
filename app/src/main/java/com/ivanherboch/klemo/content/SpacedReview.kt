@@ -1,5 +1,8 @@
 package com.ivanherboch.klemo.content
 
+import java.time.Instant
+import java.time.ZoneId
+
 /**
  * Logique pure de révision espacée des graphèmes (sans dépendance Android).
  * Règle clé de Klémo : une clé gagnée ([GraphemeState.masteredAt] > 0) n'est JAMAIS retirée,
@@ -24,13 +27,17 @@ object SpacedReview {
     /** Intervalles de révision espacée en jours. */
     val INTERVAL_DAYS: List<Int> = listOf(1, 3, 7, 14, 30, 60)
 
+    /** Numéro du jour de l'instant [ms], à l'heure de la famille : chez elle, un autre jour commence à minuit, et non à l'heure de Greenwich. */
+    fun dayOf(ms: Long, zone: ZoneId = ZoneId.systemDefault()): Long = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()
+
     fun isMastered(state: GraphemeState): Boolean = state.masteredAt > 0L
 
+    /** Un rappel plus lointain que le plus long délai vient d'une date mal réglée, corrigée depuis : il est temps aussi. */
     fun isDue(state: GraphemeState, nowMs: Long): Boolean =
-        state.nextReviewAt > 0L && state.nextReviewAt <= nowMs
+        state.nextReviewAt > 0L && (state.nextReviewAt <= nowMs || state.nextReviewAt > nowMs + INTERVAL_DAYS.last() * DAY_MS)
 
-    /** Enregistre une réussite à l'instant [nowMs] (jour [epochDay]). */
-    fun recordSuccess(old: GraphemeState, nowMs: Long, epochDay: Long): GraphemeState {
+    /** Enregistre une réussite à l'instant [nowMs] (jour [epochDay]). Un dernier jour « à venir », d'une date corrigée depuis, vaut aujourd'hui. */
+    fun recordSuccess(old: GraphemeState, nowMs: Long, epochDay: Long = dayOf(nowMs)): GraphemeState {
         val newDay = epochDay > old.lastSuccessDay
         val days = if (newDay) old.successDays + 1 else old.successDays
         val mastered = if (old.masteredAt > 0L) old.masteredAt
@@ -39,7 +46,7 @@ object SpacedReview {
         val interval = INTERVAL_DAYS[nextStage]
         return old.copy(
             successDays = days,
-            lastSuccessDay = maxOf(old.lastSuccessDay, epochDay),
+            lastSuccessDay = epochDay,
             masteredAt = mastered,
             srsStage = nextStage,
             nextReviewAt = nowMs + interval * DAY_MS,

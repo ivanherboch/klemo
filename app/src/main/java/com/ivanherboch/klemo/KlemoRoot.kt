@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import android.os.PowerManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import com.ivanherboch.klemo.feature.lesson.LessonScreen
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
 import com.ivanherboch.klemo.feature.parent.ParentAreaScreen
+import com.ivanherboch.klemo.feature.parent.ParentDoor
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
@@ -90,6 +92,10 @@ fun KlemoRoot(container: AppContainer) {
     FeedbackSettings(container.feedback, childState.settings)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { childVm.refreshVoiceStatus() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { childVm.onAppPaused() }
+    CloseBehindParents(container.parentDoor) {
+        if (screen == RootScreen.VOICE_LAB) parentVm.restoreSpeechRate()
+        screen = RootScreen.CHILD
+    }
 
     val inChildZone = childState.loaded && play.loaded && childState.profiles.isNotEmpty() && screen == RootScreen.CHILD
     SystemBars(hidden = inChildZone)
@@ -198,13 +204,24 @@ private fun CountPlayTime(vm: PlayTimeViewModel, active: Boolean) {
     }
 }
 
+/** L'adulte s'est absenté trop longtemps : [onClose] ramène à la zone enfant avant que l'écran ne se montre. */
+@Composable
+private fun CloseBehindParents(door: ParentDoor, onClose: () -> Unit) {
+    val power = LocalContext.current.getSystemService(PowerManager::class.java)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { door.onLeft(screenOff = !power.isInteractive) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (door.closedMeanwhile()) onClose() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { door.onBack() }
+}
+
 /** Léo dort : ce qui était ouvert se range et se tait, et l'accueil attendra l'enfant au réveil. */
 @Composable
 private fun PutEverythingAway(childVm: ChildHomeViewModel) {
     val sessionVm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
+    val lessonVm: LessonViewModel = viewModel(factory = KlemoViewModels.Factory)
     val slateVm: SlateViewModel = viewModel(factory = KlemoViewModels.Factory)
     LaunchedEffect(Unit) {
         if (childVm.state.value.openMode != null) sessionVm.closeAll()
+        lessonVm.close()
         if (childVm.state.value.openSlate) slateVm.close()
         childVm.putAway()
     }
@@ -226,7 +243,8 @@ private fun ChildRoot(
     val openMode = state.openMode
     val openLessons = state.openLessons
     val openRoom = state.openRoom
-    LaunchedEffect(state.place) { playVm.onPlace(state.place) }
+    // À chaque ouverture aussi : après la fête d'un jeu, la leçon suivante est de nouveau un jeu commencé, qui va au bout.
+    LaunchedEffect(state.place, state.sessionNonce) { playVm.onPlace(state.place) }
     when {
         openMode != null -> SessionRoot(
             mode = openMode,
@@ -343,7 +361,7 @@ private fun SlateRoot(letter: AlphabetLetter?, onBack: () -> Unit, onPlay: (() -
 private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> Unit, onPlay: (lessonNumber: Int) -> Unit) {
     val vm: LessonViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(nonce, step, mode) { vm.open(mode, step) }
+    LaunchedEffect(nonce, step, mode) { vm.open(mode, step, opening = nonce) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppPaused() }
 
     val open = state
@@ -397,7 +415,7 @@ private fun SessionRoot(
 ) {
     val vm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lessonNumber, timeLeft) }
+    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lessonNumber, timeLeft, opening = nonce) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppPaused() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppResumed() }
 

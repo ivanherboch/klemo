@@ -3,9 +3,11 @@ package com.ivanherboch.klemo.data
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -19,11 +21,19 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.voice.Voice
+import kotlin.properties.ReadOnlyProperty
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.klemoSettingsStore: DataStore<Preferences> by preferencesDataStore(name = "klemo_settings")
+/**
+ * Un petit fichier de réglages. Abîmé (tablette éteinte en pleine écriture), il repart de zéro : sinon, Klémo se fermerait à chaque lancement, et il faudrait
+ * effacer aussi les profils et la progression, rangés ailleurs.
+ */
+internal fun sturdyStore(name: String): ReadOnlyProperty<Context, DataStore<Preferences>> =
+    preferencesDataStore(name, corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
+
+private val Context.klemoSettingsStore: DataStore<Preferences> by sturdyStore("klemo_settings")
 
 /** Style d'affichage des lettres d'apprentissage (ordre pédagogique : majuscules bâton, script, cursive). */
 enum class LetterStyle(val id: String, val label: String) {
@@ -172,8 +182,14 @@ interface SettingsRepository {
     suspend fun setPlayTime(profileId: Long, time: PlayTime)
 }
 
+/** Les réglages, tels qu'une sauvegarde les emporte et les remet. */
+interface SettingsBackup {
+    suspend fun snapshot(): Map<String, Any>
+    suspend fun restore(values: Map<String, Any>)
+}
+
 /** Implémentation DataStore Preferences de [SettingsRepository] avec export/import pour la sauvegarde. */
-class Prefs(private val context: Context) : SettingsRepository {
+class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     private val kActiveProfile = longPreferencesKey("active_profile_id")
     private val kLetterStyle = stringPreferencesKey("letter_style")
     private val kSpeechRate = floatPreferencesKey("speech_rate")
@@ -278,7 +294,7 @@ class Prefs(private val context: Context) : SettingsRepository {
     }
 
     /** Instantané typé des réglages pour `UserBackup` ; le temps de jeu du moment reste sur l'appareil. */
-    suspend fun snapshot(): Map<String, Any> {
+    override suspend fun snapshot(): Map<String, Any> {
         val p = context.klemoSettingsStore.data.first()
         val map = LinkedHashMap<String, Any>()
         p[kActiveProfile]?.let { map[kActiveProfile.name] = it }
@@ -296,7 +312,7 @@ class Prefs(private val context: Context) : SettingsRepository {
     }
 
     /** Restaure les réglages sauvegardés (en ignorant toute clé inconnue). */
-    suspend fun restore(values: Map<String, Any>) {
+    override suspend fun restore(values: Map<String, Any>) {
         context.klemoSettingsStore.edit { p ->
             (values[kActiveProfile.name] as? Long)?.let { p[kActiveProfile] = it }
             (values[kLetterStyle.name] as? String)?.let { p[kLetterStyle] = it }

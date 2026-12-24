@@ -1,10 +1,11 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
-import com.ivanherboch.klemo.content.SchoolLevel
-import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Step1Content
@@ -15,13 +16,13 @@ import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.data.finishing
 import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.data.finishing
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.Voice
@@ -241,6 +242,24 @@ class Step1SessionViewModelTest {
         advanceUntilIdle()
         assertEquals("fermer deux fois n'écrit rien", 2, progress.games.value.size)
         collectJob.cancel()
+    }
+
+    /** Les parents reviennent à une étape dont toutes les clés sont gagnées : une bonne réponse ne défait pas leur choix. */
+    @Test
+    fun theStepChosenByTheParentsHolds() = runTest {
+        val profiles = S1FakeProfiles()
+        profiles.list.value = listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 3))
+        val progress = S1FakeProgress()
+        for (step in 1..3) for (id in Progression.stepOf(step).graphemeIds) progress.saveGrapheme(GraphemeProgress(1L, id, successDays = 3, lastSuccessDay = 118L, masteredAt = 1L))
+        val vm = StepSessionViewModel(profiles, progress, S1FakeSettings(), S1RecordingVoice(), SLATE, clockMs = { 120L * SpacedReview.DAY_MS })
+        backgroundScope.launch { vm.state.collect() }
+        vm.startSession(SessionMode.LETTERS, step = 3)
+        advanceUntilIdle()
+        val ex = vm.state.value.session!!.current!!
+        vm.onChoiceSelected(SessionEngine.choiceSpec(ex)!!.first)
+        advanceUntilIdle()
+        assertTrue("la réponse compte", progress.graphemes.value.any { it.lastSuccessDay == 120L })
+        assertEquals(3, profiles.list.value.first().unlockedUpToStep)
     }
 
     @Test

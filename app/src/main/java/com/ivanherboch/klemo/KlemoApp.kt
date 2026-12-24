@@ -19,6 +19,7 @@ import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
+import com.ivanherboch.klemo.feature.parent.ParentDoor
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.rest.LauncherIcon
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
@@ -53,6 +54,8 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val slateReader = PatientReader { InkReader(appContext.resources.openRawResource(R.raw.ink_reader).use { it.readBytes() }) }
     /** L'icône de Klémo sur l'écran d'accueil du téléphone, qui dort en même temps que Léo. */
     val launcherIcon: LauncherIcon by lazy { LauncherIcon(appContext, profiles, settings, scope) }
+    /** Repose la question parentale à qui revient après une absence. */
+    val parentDoor = ParentDoor()
     private val voiceLazy = lazy { AndroidVoice(appContext) }
     val voice: Voice get() = voiceLazy.value
     val reviewStore: VoiceReviewStore by lazy { DataStoreVoiceReviewStore(appContext, scope) }

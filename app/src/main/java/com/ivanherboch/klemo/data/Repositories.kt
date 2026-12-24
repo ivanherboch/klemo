@@ -21,7 +21,7 @@ interface ProgressRepository {
     fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>>
     suspend fun saveGrapheme(progress: GraphemeProgress)
 
-    /** Ajoute un jeu au journal, et en oublie ce qui a plus d'un an. */
+    /** Ajoute un jeu au journal, qui n'en garde que les [RoomProgressRepository.MOST_GAMES] derniers. */
     suspend fun saveGame(game: PlayedGame)
     suspend fun saveSkill(progress: SkillProgress)
     suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long = System.currentTimeMillis())
@@ -56,7 +56,7 @@ class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository
 
     override suspend fun saveGame(game: PlayedGame) {
         db.progress().insertGame(game)
-        db.progress().forgetGames(game.playedAt - YEAR_MS)
+        db.progress().forgetGames(keep = MOST_GAMES)
     }
 
     override suspend fun saveGrapheme(progress: GraphemeProgress) =
@@ -69,6 +69,9 @@ class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository
         val current = db.progress().word(profileId, wordId) ?: WordProgress(profileId, wordId)
         db.progress().upsertWord(current.copy(readCount = current.readCount + 1, lastReadAt = nowMs))
     }
-}
 
-private const val YEAR_MS = 365L * 24 * 60 * 60 * 1000
+    companion object {
+        /** Bien plus d'un an de jeu pour un enfant, et quelques mégaoctets au plus. */
+        const val MOST_GAMES = 20_000
+    }
+}

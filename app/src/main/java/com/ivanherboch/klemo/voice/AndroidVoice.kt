@@ -68,6 +68,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private var pendingTts: Triple<Int, VoiceItem, String>? = null
     private var pendingTtsMode: PlaybackMode = PlaybackMode.TTS_PLAIN
     private var delayedStart: Runnable? = null
+
+    /** La dernière phrase redonnée à un moteur neuf : une seule fois, pour ne pas tourner en rond. */
+    private var retried = 0
     private var volumeReceiverRegistered = false
 
     private val volumeReceiver = object : BroadcastReceiver() {
@@ -135,6 +138,11 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         _engineInfo.update { it.copy(offlineFrenchAvailable = null, voiceName = null, offlineFrenchVoicesCount = 0) }
     }
 
+    private fun restartEngine() {
+        shutdownEngine()
+        prepare()
+    }
+
     override fun refreshStatus() {
         refreshEnvironmentOnly()
         val engine = tts
@@ -142,6 +150,8 @@ class AndroidVoice(context: Context) : Voice, Closeable {
             engine == null || _engineInfo.value.offlineFrenchAvailable == false -> prepare()
             // Le moteur démarre encore : lui demander ses voix maintenant ferait croire qu'il n'en a pas.
             _engineInfo.value.offlineFrenchAvailable == null -> Unit
+            // Il ne répond plus : Android l'a arrêté ou mis à jour. Ses voix sont toujours là, c'est lui qu'il faut relancer.
+            runCatching { engine.voices }.getOrNull() == null -> restartEngine()
             else -> inspectVoices(engine)
         }
     }
@@ -301,8 +311,16 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         val result = runCatching {
             engine.speak(payload, TextToSpeech.QUEUE_FLUSH, null, token.toString())
         }.getOrDefault(TextToSpeech.ERROR)
-        if (result == TextToSpeech.ERROR) {
-            finishPlayback()
+        when {
+            result != TextToSpeech.ERROR -> Unit
+            retried == token -> finishPlayback()
+            else -> {
+                // Android arrête parfois le moteur vocal sans prévenir : un neuf dira la phrase, sinon Léo resterait muet jusqu'à la fin de la séance.
+                retried = token
+                pendingTts = Triple(token, item, spoken)
+                pendingTtsMode = mode
+                restartEngine()
+            }
         }
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,7 +92,7 @@ class ExerciseActions(
     val onNextExercise: () -> Unit = {},
     val onReplaySession: () -> Unit = {},
     val onEncourageReading: () -> Unit = {},
-    /** Un doigt s'est posé quelque part : l'enfant est bien là. */
+    /** Un doigt s'est posé quelque part, ou y glisse : l'enfant est bien là. */
     val onChildActivity: () -> Unit = {},
     val onAskLeave: () -> Unit = {},
     val onStay: () -> Unit = {},
@@ -104,7 +105,8 @@ class ExerciseActions(
  */
 @Composable
 fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions) {
-    var askingLeave by remember { mutableStateOf(false) }
+    // Gardée si Android redessine l'écran : Léo repose alors sa question, et les deux boutons doivent être là.
+    var askingLeave by rememberSaveable { mutableStateOf(false) }
     val requestExit: () -> Unit = {
         val started = session.progressCount > 0 || session.attemptsOnCurrent > 0
         if (session.finished || !started) {
@@ -129,7 +131,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
         background = session.mode.world.page,
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.onAnyTouch(onTouch = actions.onChildActivity),
+        modifier = Modifier.onAnyTouch(moving = true, onTouch = actions.onChildActivity),
         overlay = {
             ConfettiBurst(
                 burstKey = when {

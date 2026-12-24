@@ -107,7 +107,7 @@ data class SkillProgress(
     @ColumnInfo(defaultValue = "0") val reviewStage: Int = 0,
 )
 
-/** Le journal : une ligne par jeu terminé, gardée un an sur l'appareil. Il nourrit le bilan des parents et fait revenir ce qui fait hésiter. */
+/** Le journal : une ligne par jeu terminé, les [RoomProgressRepository.MOST_GAMES] dernières, sur l'appareil. Il nourrit le bilan des parents et fait revenir ce qui fait hésiter. */
 @Entity(
     tableName = "played_games",
     foreignKeys = [
@@ -183,8 +183,9 @@ interface ProgressDao {
     @Insert
     suspend fun insertGames(items: List<PlayedGame>)
 
-    @Query("DELETE FROM played_games WHERE playedAt < :beforeMs")
-    suspend fun forgetGames(beforeMs: Long)
+    /** Compté en jeux et non en jours : une tablette dont la date avance trop ne fait rien oublier. */
+    @Query("DELETE FROM played_games WHERE id <= (SELECT MAX(id) FROM played_games) - :keep")
+    suspend fun forgetGames(keep: Int)
 
     @Query("SELECT * FROM grapheme_progress")
     suspend fun allGraphemes(): List<GraphemeProgress>

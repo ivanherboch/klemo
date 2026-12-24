@@ -115,7 +115,7 @@ class CockpitScreenshotsTest {
 
     private fun details(name: String, skill: Skill, chosen: Set<Skill> = emptySet(), fontScale: Float = 1f) = rule.shoot(name, Device.PHONE) {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            Column(Modifier.padding(16.dp)) { SkillDetails(skill, report(states, chosen = chosen), chosen, {}, {}) }
+            Column(Modifier.padding(16.dp)) { SkillDetails(skill, report(states, chosen = chosen), chosen, replaces = chosen.isNotEmpty(), {}, {}) }
         }
     }
 

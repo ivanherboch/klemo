@@ -42,6 +42,7 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
+import com.ivanherboch.klemo.data.hasKeysOf
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.playedGame
 import com.ivanherboch.klemo.data.skillsFor
@@ -146,6 +147,9 @@ class StepSessionViewModel(
     /** Léo donne une consigne, une question ou une aide. Un petit son que l'enfant déclenche lui-même n'en est pas une. */
     private val listeningFlow = MutableStateFlow(false)
     private var startJob: Job? = null
+
+    /** L'ouverture de l'écran à laquelle répond la séance en cours. */
+    private var opened: Int? = null
     private var speechJob: Job? = null
     private var advanceJob: Job? = null
     private var idleJob: Job? = null
@@ -202,8 +206,13 @@ class StepSessionViewModel(
 
     // ---- Vie de la séance ----
 
-    /** [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots. */
-    fun startSession(mode: SessionMode, step: Int, lessonNumber: Int = 0, timeLeft: TimeLeft? = null) {
+    /**
+     * [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots.
+     * [opening] change à chaque ouverture de l'écran : s'il est déjà connu, Android n'a fait que redessiner l'écran en plein jeu, et la séance continue.
+     */
+    fun startSession(mode: SessionMode, step: Int, lessonNumber: Int = 0, timeLeft: TimeLeft? = null, opening: Int? = null) {
+        if (opening != null && opening == opened) return
+        opened = opening ?: opened
         val safeStep = Progression.safeStep(step)
         cancelTimers()
         this.timeLeft = timeLeft
@@ -215,7 +224,7 @@ class StepSessionViewModel(
             skillsLevel = child.level
             playerId = child.active?.id
             val since = now - JOURNAL_DAYS * SpacedReview.DAY_MS
-            val hesitations = activeProfile.observeForActive { progressRepo.observeGames(it, since) }.first().toTraces().filter { it.level == child.level }.hesitationsOf()
+            val hesitations = activeProfile.observeForActive { progressRepo.observeGames(it, since) }.first().toTraces().filter { it.level == child.level && it.playedAt <= now }.hesitationsOf()
             skills = activeProfile.observeForActive(progressRepo::observeSkills).first().skillsFor(child.level)
             val lesson = if (mode.hasLessons) Lessons.at(mode, safeStep, lessonNumber) else null
             fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, safeStep, child)
@@ -262,6 +271,7 @@ class StepSessionViewModel(
     }
 
     fun closeAll() {
+        opened = null
         startJob?.cancel()
         writeInJournal()
         cancelTimers()
@@ -528,7 +538,7 @@ class StepSessionViewModel(
             val newlyMastered = mutableSetOf<String>()
             for (graphemeId in ex.targetGraphemeIds.distinct()) {
                 val old = graphemeState(graphemeId)
-                val next = SpacedReview.recordSuccess(old, now, epochDay = now / SpacedReview.DAY_MS)
+                val next = SpacedReview.recordSuccess(old, now)
                 progressRepo.saveGrapheme(next.toProgress(profile.id))
                 if (!SpacedReview.isMastered(old) && SpacedReview.isMastered(next)) newlyMastered += graphemeId
             }
@@ -536,17 +546,17 @@ class StepSessionViewModel(
                 sessionFlow.value = sessionFlow.value?.let { SessionEngine.markNewlyMastered(it, newlyMastered) }
             }
             ex.targetWordId?.let { progressRepo.markWordRead(profile.id, it, now) }
-            unlockNextStepIfReady(step, profile, newlyMastered)
+            if (newlyMastered.isNotEmpty()) unlockNextStepIfReady(step, profile)
         }
     }
 
-    /** L'étape suivante s'ouvre toute seule quand toutes les clés de l'étape en cours sont gagnées, sans dépasser la classe de l'enfant. */
-    private suspend fun unlockNextStepIfReady(step: Int, profile: ChildProfile, newlyMastered: Set<String>) {
+    /**
+     * L'étape suivante s'ouvre toute seule quand l'enfant gagne la dernière clé de l'étape en cours, sans dépasser sa classe. À ce moment-là seulement :
+     * si les parents reviennent ensuite à une étape déjà finie, c'est leur choix, et un jeu réussi ne le défait pas.
+     */
+    private suspend fun unlockNextStepIfReady(step: Int, profile: ChildProfile) {
         if (step >= state.value.level.maxStep || profile.unlockedUpToStep > step) return
-        val allMastered = Progression.stepOf(step).graphemeIds.all {
-            it in newlyMastered || SpacedReview.isMastered(graphemeState(it))
-        }
-        if (allMastered) profileRepo.setUnlockedStep(profile.id, step + 1)
+        if (progressRepo.observeGraphemes(profile.id).first().hasKeysOf(step)) profileRepo.setUnlockedStep(profile.id, step + 1)
     }
 
     /** Planifie un rappel ; une clé gagnée n'est jamais reprise. */

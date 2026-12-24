@@ -65,16 +65,19 @@ class KlemoDatabaseTest {
         assertTrue(db.progress().allGames().isEmpty())
     }
 
-    /** Le journal garde un an : un jeu de plus efface ce qui est plus vieux. */
+    /** Le journal garde les derniers jeux, comptés un à un : une tablette réglée deux ans trop tard ne lui fait rien oublier. */
     @Test
-    fun theJournalForgetsAfterAYear() = runBlocking {
+    fun theJournalForgetsByCountNotByDate() = runBlocking {
         val pid = db.profiles().insert(ChildProfile(name = "Lina", avatarId = "avatar_renard", createdAt = 1_000L))
         val day = SpacedReview.DAY_MS
         fun game(at: Long) = PlayedGame(profileId = pid, schoolLevel = "ms", skillId = "quantity", playedAt = at * day, seconds = 30)
         val repository = RoomProgressRepository(db)
-        for (at in listOf(1L, 300L, 400L)) repository.saveGame(game(at))
-        assertEquals(listOf(300L, 400L), db.progress().allGames().map { it.playedAt / day })
-        assertEquals(listOf(400L), repository.observeGames(pid, 350 * day).first().map { it.playedAt / day })
+        for (at in listOf(1L, 300L, 1_100L, 1_100L, 301L)) repository.saveGame(game(at))
+        assertEquals(listOf(1L, 300L, 301L, 1_100L, 1_100L), db.progress().allGames().map { it.playedAt / day })
+        assertEquals(listOf(301L, 1_100L, 1_100L), repository.observeGames(pid, 301 * day).first().map { it.playedAt / day })
+
+        db.progress().forgetGames(keep = 3)
+        assertEquals("les trois derniers notés", listOf(301L, 1_100L, 1_100L), db.progress().allGames().map { it.playedAt / day })
     }
 
     /** Depuis la 0.26.0 : ce qui était acquis l'est encore, et le journal commence vide. */

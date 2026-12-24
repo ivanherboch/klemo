@@ -68,6 +68,7 @@ internal fun SlatePad(
     val hesitating = hesitationMs != null && rememberIdle(Triple(model, hesitationKey, touching), hesitationMs, enabled = open && !touching && ink.isEmpty)
     val writing by rememberUpdatedState(onWriting)
     val paused by rememberUpdatedState(onPause)
+    val isOpen by rememberUpdatedState(open)
     val frame = adaptive(phone = 12.dp, compact = 9.dp, tablet = 18.dp)
     Box(
         modifier
@@ -81,19 +82,24 @@ internal fun SlatePad(
             Modifier
                 .fillMaxSize()
                 .clipToBounds()
-                .pointerInput(ink, open) {
-                    if (!open) return@pointerInput
-                    writeFreely(
-                        ink,
-                        onDown = {
-                            touching = true
-                            writing()
-                        },
-                        onLift = {
-                            touching = false
-                            paused(ink.strokes)
-                        },
-                    )
+                .pointerInput(ink) {
+                    try {
+                        writeFreely(
+                            ink,
+                            // Fermée, l'ardoise n'accepte pas de nouveau trait ; celui qui est commencé va au bout.
+                            isOpen = { isOpen },
+                            onDown = {
+                                touching = true
+                                writing()
+                            },
+                            onLift = {
+                                touching = false
+                                paused(ink.strokes)
+                            },
+                        )
+                    } finally {
+                        touching = false
+                    }
                 }
                 .graphicsLayer {}
                 .drawBehind { ink.draw(this, if (read) SlateGold else Color.White) },

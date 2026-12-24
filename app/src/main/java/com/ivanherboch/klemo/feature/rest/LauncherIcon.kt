@@ -73,7 +73,8 @@ class LauncherIcon(
         val face = if (restUntil == null) IconFace.AWAKE else IconFace.ASLEEP
         val change = face != shown()
         callBackAt(if (change && wait) clockMs() + LATER_MS else restUntil)
-        if (change && !wait) show(face)
+        // Relu au dernier moment : l'enfant a pu rouvrir Klémo pendant ces lectures, et l'échange le fermerait devant lui.
+        if (change && !wait && !inFront) show(face)
     }
 
     /** Fin de la pause en cours ; nul si Léo est réveillé, ou si son icône ne doit pas changer. */

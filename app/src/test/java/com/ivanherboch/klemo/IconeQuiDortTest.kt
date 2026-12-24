@@ -32,6 +32,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.feature.rest.IconFace
 import com.ivanherboch.klemo.feature.rest.LauncherIcon
 import java.time.ZoneId
@@ -136,6 +137,20 @@ class IconeQuiDortTest {
         advanceTimeBy(LauncherIcon.SETTLE_MS / 2)
         icon.onShown()
         advanceTimeBy(LauncherIcon.SETTLE_MS)
+        assertEquals(listOf(IconFace.AWAKE), launchable())
+    }
+
+    /** L'enfant rouvre Klémo pendant que l'icône lit les réglages : l'échange fermerait l'application devant lui. */
+    @Test
+    fun comingBackDuringTheChangeStopsIt() = runTest {
+        settings.setPlayRule(rule)
+        leoSleeps()
+        lateinit var icon: LauncherIcon
+        val slow = object : SettingsRepository by settings {
+            override suspend fun playTime(profileId: Long): PlayTime = this@IconeQuiDortTest.settings.playTime(profileId).also { icon.onShown() }
+        }
+        icon = LauncherIcon(context, S1FakeProfiles(), slow, backgroundScope, { START + testScheduler.currentTime }, zone)
+        leave(icon)
         assertEquals(listOf(IconFace.AWAKE), launchable())
     }
 

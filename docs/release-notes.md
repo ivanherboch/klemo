@@ -1,3 +1,27 @@
+## Klémo 0.27.1 — Une grande relecture
+
+Une version de corrections : tout le code a été relu, et 21 défauts sont corrigés. Rien de nouveau à apprendre à utiliser.
+
+- **Pour l'enfant** :
+  - au CP, Léo ne s'endort plus au milieu de la « leçon suivante » : une leçon commencée va toujours au bout ;
+  - si Android arrête la voix en plein jeu, Léo la relance tout seul au lieu de rester muet ;
+  - la flèche verte de l'abécédaire et de l'imagier marche encore quand on revient après une interruption ;
+  - un long trait sur l'ardoise n'est plus coupé ni effacé ;
+  - un exercice repris ne s'intercale plus entre une histoire et sa question ;
+  - changer la taille d'affichage ou brancher un clavier ne fait plus recommencer la séance ;
+  - la fête de la boîte à jouets n'affiche plus de cadre vide ;
+  - Klémo ne se ferme plus si l'on y revient pile quand son icône s'endort.
+- **Pour les parents** :
+  - **l'Espace parents se referme derrière vous** : dès que l'écran s'éteint, ou après 30 secondes dans une autre application. Il faut alors répondre de nouveau à la question. Choisir un fichier ou installer une voix laisse dix minutes ;
+  - une compétence ne peut plus être déclarée « acquise » en une seule journée ;
+  - si vous revenez à une étape de lecture déjà finie, votre choix tient ;
+  - « Travailler cette leçon » prévient aussi quand elle remplace des leçons mises de côté.
+- **Sauvegardes** : « Sauvegarde enregistrée » n'apparaît que si le fichier est bien écrit. Une restauration qui échoue ne change plus rien, un fichier trop gros est refusé, et l'écran ne se fige plus.
+- **Dates** : les « trois jours différents » se comptent à l'heure de chez vous, outre-mer compris. Une date mal réglée, puis corrigée, ne bloque plus la progression et n'efface plus le journal.
+- **Réglages abîmés** : après un arrêt brutal de la tablette, Klémo démarre avec les réglages de départ au lieu de se fermer. Les profils et la progression restent.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus. Le journal garde maintenant les 20 000 derniers jeux, au lieu d'un an.
+- **Vérifications** : **672 tests sur 672 réussis**. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.27.0 — Le tableau de bord des parents
 
 L'Espace parents s'ouvre maintenant sur un tableau de bord : où en est votre enfant, ce qui le fait hésiter, et ce que Klémo prépare. Les séances s'ajustent aussi plus finement.
