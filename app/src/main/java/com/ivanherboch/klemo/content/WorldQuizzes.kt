@@ -33,6 +33,8 @@ private val ANIMAL_LIFE = listOf(
     life("Où est-ce que l'oiseau pond ses œufs ?", drawn(Sketch.NEST), "L'oiseau pond dans son nid.", drawn(Sketch.KENNEL, Sketch.HIVE), GS),
     life("Où est-ce que vivent les abeilles ?", drawn(Sketch.HIVE), "Les abeilles vivent dans une ruche.", drawn(Sketch.NEST, Sketch.KENNEL), GS),
     life("Avec quoi est-ce qu'un oiseau peut voler ? Quel animal en a aussi ?", seen("papillon"), "Un oiseau vole avec ses ailes. Le papillon en a aussi.", seen("cheval", "poisson"), GS),
+    life("Où est-ce que vit le poisson ?", seen("mare"), "Le poisson vit dans l'eau : dans la mare, la rivière ou la mer.", seen("foret", "montagne"), GS),
+    life("Où est-ce que l'ours trouve à manger, et se cache ?", seen("foret"), "L'ours vit dans la forêt.", seen("rue", "maison"), GS),
     life("Quel animal porte sa maison sur son dos ?", drawn(Sketch.SNAIL), "L'escargot porte sa coquille sur son dos.", drawn(Sketch.SNAKE, Sketch.MOUSE), GS),
 )
 
@@ -50,6 +52,7 @@ private val LIVING = listOf(
     living("Qu'est-ce qui n'est pas vivant ?", seen("rocher"), "Le rocher n'est pas vivant : il ne mange pas et il ne grandit pas.", seen("chat", "herbe", "pigeon")),
     living("Qu'est-ce qui n'est pas vivant ?", seen("voiture"), "La voiture roule, mais elle n'est pas vivante : elle ne grandit pas.", seen("chien", "sapin", "poisson")),
     living("Qu'est-ce qui a besoin de manger pour grandir ?", seen("bebe"), "Le bébé est vivant : il mange et il grandit.", seen("chaise", "lampe")),
+    living("Lequel a été construit par un animal ?", drawn(Sketch.NEST), "C'est le nid : l'oiseau l'a construit. Le reste a été fabriqué par des hommes et des femmes.", listOf(drawn(Sketch.KENNEL), seen("maison"), seen("chaise")), CP),
     living("Un robot parle et marche. Est-ce qu'il est vivant ?", drawn(Sketch.NO), "Non : un robot ne naît pas, et il ne grandit pas.", listOf(drawn(Sketch.YES)), CP),
 )
 
@@ -69,6 +72,10 @@ private val FOOD = listOf(
     food("Qu'est-ce qui vient d'une plante ?", drawn(Sketch.CARROT), "La carotte est la racine d'une plante.", drawn(Sketch.EGG, Sketch.MEAT)),
     food("Qu'est-ce qui vient d'un animal ?", drawn(Sketch.EGG), "L'œuf vient de la poule : c'est un animal.", listOf(seen("pain"), drawn(Sketch.CARROT))),
     food("Avec quoi est-ce qu'on fait la compote ?", seen("pomme"), "On fait la compote avec des pommes cuites.", listOf(drawn(Sketch.MILK), seen("fromage"))),
+    food("Qu'est-ce qui est un légume ?", drawn(Sketch.CARROT), "La carotte est un légume.", listOf(seen("fromage"), drawn(Sketch.MEAT))),
+    food("Qu'est-ce qui est un produit laitier ?", seen("fromage"), "Le fromage est un produit laitier : il est fait avec du lait.", seen("pain", "pomme")),
+    food("Qu'est-ce qui est un féculent ?", seen("pain"), "Le pain est un féculent, comme les pâtes et le riz : il donne des forces pour longtemps.", listOf(seen("fraise"), drawn(Sketch.MEAT))),
+    food("Qu'est-ce qui est une boisson ?", seen("jus"), "Le jus est une boisson. Mais la meilleure, c'est l'eau !", seen("pain", "fromage")),
     food("Qu'est-ce qu'il faut manger chaque jour pour rester en bonne santé ?", drawn(Sketch.CARROT), "Il faut manger des légumes et des fruits chaque jour.", listOf(seen("gateau"), drawn(Sketch.HONEY))),
 )
 
@@ -84,23 +91,31 @@ private val TOOLS = listOf(
     tool("Avec quoi est-ce qu'on enfonce un clou ?", Sketch.HAMMER, "On tape sur le clou avec un marteau.", Sketch.SPONGE, Sketch.BROOM, from = MS),
     tool("Avec quoi est-ce qu'on ouvre une porte fermée ?", Sketch.KEY, "On ouvre la porte avec une clé.", Sketch.SPOON, Sketch.HAMMER, from = MS),
     tool("Avec quoi est-ce qu'on mange la soupe ?", Sketch.SPOON, "On mange la soupe avec une cuillère.", Sketch.KEY, Sketch.SCISSORS, from = MS),
-    tool("Qu'est-ce qui tourne quand le vent souffle ?", Sketch.PINWHEEL, "Le moulin à vent tourne : c'est l'air qui le pousse.", Sketch.HAMMER, Sketch.KEY, from = GS),
+    tool("Qu'est-ce qui tourne quand le vent souffle ?", Sketch.PINWHEEL, "Le moulin à vent tourne : c'est l'air qui le pousse.", Sketch.SCISSORS, Sketch.SPONGE),
 )
 
 private val MAKING = listOf(
     Quiz(Skill.MAKING, "Avec quoi est-ce qu'on tricote un bonnet ?", drawn(Sketch.WOOL), "On tricote un bonnet avec de la laine.", drawn(Sketch.LOG, Sketch.NAIL), seen("bonnet")),
     Quiz(Skill.MAKING, "Avec quoi est-ce qu'on fabrique une table ?", drawn(Sketch.LOG), "On fabrique une table avec du bois.", drawn(Sketch.WOOL, Sketch.DOUGH), seen("table")),
     Quiz(Skill.MAKING, "Qu'est-ce qui existe dans la nature, sans que personne ne l'ait fabriqué ?", seen("rocher"), "Le rocher est naturel. Les autres ont été fabriqués.", seen("chaise", "velo"), from = CP),
+    need("La nuit, on veut voir clair. Qu'est-ce qu'on a inventé pour cela ?", "lampe", "On a inventé la lampe pour voir clair la nuit.", "chaise", "stylo"),
+    need("On veut parler à quelqu'un qui est très loin. Qu'est-ce qu'on a inventé pour cela ?", "telephone", "On a inventé le téléphone pour se parler de loin.", "table", "gomme"),
+    need("On veut traverser la mer. Qu'est-ce qu'on a inventé pour cela ?", "bateau", "On a inventé le bateau pour aller sur la mer.", "velo", "luge"),
     Quiz(Skill.MAKING, "Qu'est-ce que les hommes ont fabriqué ?", seen("telephone"), "Le téléphone a été fabriqué. Le reste vient de la nature.", seen("montagne", "herbe"), from = CP),
 )
 
-private fun water(question: String, right: Face, answer: String, wrong: List<Face>, stage: Face? = null, from: SchoolLevel = MS) = Quiz(Skill.WATER, question, right, answer, wrong, stage, from)
+/** On répond à un besoin : voir la nuit, parler de loin, traverser la mer. */
+private fun need(question: String, right: String, answer: String, vararg wrong: String) = Quiz(Skill.MAKING, question, seen(right), answer, seen(*wrong), from = CP)
+
+private fun water(question: String, right: Face, answer: String, wrong: List<Face>, stage: Face? = null, from: SchoolLevel = SchoolLevel.PETITE) = Quiz(Skill.WATER, question, right, answer, wrong, stage, from)
 
 private val WATER = listOf(
+    water("Qu'est-ce qui est très froid quand on le touche ?", drawn(Sketch.ICE_CUBE), "Le glaçon est très froid : c'est de l'eau gelée.", listOf(seen("pull"), drawn(Sketch.SPONGE))),
+    water("Je mélange de la farine et de l'eau. Qu'est-ce que j'obtiens ?", drawn(Sketch.DOUGH), "La farine et l'eau font une pâte.", drawn(Sketch.CARROT, Sketch.EGG)),
     water("Je mets de l'eau au congélateur. Qu'est-ce que j'obtiens ?", drawn(Sketch.ICE_CUBE), "L'eau gèle : elle devient de la glace.", drawn(Sketch.STEAM, Sketch.PUDDLE)),
     water("Je laisse le glaçon au soleil. Qu'est-ce qu'il devient ?", drawn(Sketch.PUDDLE), "Le glaçon fond : il redevient de l'eau.", listOf(drawn(Sketch.STEAM)), drawn(Sketch.ICE_CUBE)),
-    water("Qu'est-ce qui tombe des nuages quand il fait doux ?", drawn(Sketch.RAIN), "C'est la pluie : de l'eau liquide.", drawn(Sketch.ICE_CUBE, Sketch.STEAM)),
-    water("Qu'est-ce qui tombe des nuages quand il fait très froid ?", seen("neige"), "C'est la neige : de l'eau gelée.", listOf(drawn(Sketch.RAIN))),
+    water("Qu'est-ce qui tombe des nuages quand il fait doux ?", drawn(Sketch.RAIN), "C'est la pluie : de l'eau liquide.", drawn(Sketch.ICE_CUBE, Sketch.STEAM), from = MS),
+    water("Qu'est-ce qui tombe des nuages quand il fait très froid ?", seen("neige"), "C'est la neige : de l'eau gelée.", listOf(drawn(Sketch.RAIN)), from = MS),
     water("L'eau bout dans la casserole. Où voit-on de la buée ?", drawn(Sketch.STEAM), "L'eau très chaude s'envole en vapeur. On ne touche pas : cela brûle !", drawn(Sketch.ICE_CUBE, Sketch.PUDDLE), from = GS),
     water("Quel thermomètre montre qu'il fait très chaud ?", Face.Thermometer(Heat.HOT), "Il fait très chaud : le trait rouge monte tout en haut.", listOf(Face.Thermometer(Heat.COLD), Face.Thermometer(Heat.MILD)), from = CP),
     water("Il gèle dehors. Quel thermomètre est-ce que je vois ?", Face.Thermometer(Heat.COLD), "Il fait très froid : le trait rouge est tout en bas.", listOf(Face.Thermometer(Heat.HOT), Face.Thermometer(Heat.MILD)), from = CP),

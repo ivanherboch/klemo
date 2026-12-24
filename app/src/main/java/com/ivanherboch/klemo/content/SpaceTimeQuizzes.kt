@@ -16,6 +16,8 @@ private fun longer(right: Pair<String, String>, wrong: Pair<String, String>, ans
 private fun shorter(right: Pair<String, String>, wrong: Pair<String, String>, answer: String, from: SchoolLevel = SchoolLevel.MOYENNE) =
     Quiz(Skill.DURATION, "Qu'est-ce qui dure le moins longtemps ?", seen(right.first), answer, listOf(seen(wrong.first)), from = from, names = listOf(right.second, wrong.second))
 
+private fun howMany(what: String, right: Int, answer: String, vararg wrong: Int) = Quiz(Skill.DURATION, "Combien $what ?", Face.Digit(right), answer, wrong.map { Face.Digit(it) }, from = CP)
+
 private val DURATIONS = listOf(
     longer("lit" to "dormir toute la nuit", "main" to "se laver les mains", "Dormir toute la nuit, c'est très long. Se laver les mains, c'est court."),
     longer("gateau" to "préparer un gâteau", "pomme" to "croquer dans une pomme", "Préparer un gâteau, c'est plus long que croquer dans une pomme."),
@@ -24,6 +26,13 @@ private val DURATIONS = listOf(
     Quiz(Skill.DURATION, "Quand tout le sable est tombé, c'est fini. Qu'est-ce que c'est ?", drawn(Sketch.HOURGLASS), "C'est un sablier : il montre combien de temps il reste.", drawn(Sketch.WATCH, Sketch.ALARM_CLOCK)),
     longer("sapin" to "devenir un grand arbre", "bebe" to "faire la sieste", "Un arbre met des années à grandir. La sieste ne dure qu'un moment.", GS),
     shorter("dent" to "se brosser les dents", "train" to "faire un long voyage en train", "Se brosser les dents, c'est plus court qu'un long voyage.", GS),
+    howMany("de jours y a-t-il dans une semaine", 7, "Une semaine a sept jours, de lundi à dimanche.", 5, 12),
+    howMany("de mois y a-t-il dans une année", 12, "Une année a douze mois, de janvier à décembre.", 7, 24),
+    howMany("d'heures y a-t-il dans un jour entier, avec la nuit", 24, "Un jour entier a vingt-quatre heures.", 12, 7),
+    Quiz(
+        Skill.DURATION, "Une semaine, un mois ou une année : qu'est-ce qui dure le plus longtemps ?", Face.Written("une année"), "L'année dure le plus longtemps : elle a douze mois.", listOf(Face.Written("un mois"), Face.Written("une semaine")),
+        from = CP, names = listOf("une année", "un mois", "une semaine"),
+    ),
     Quiz(Skill.DURATION, "Qu'est-ce qu'on porte au poignet pour lire l'heure ?", drawn(Sketch.WATCH), "C'est une montre.", drawn(Sketch.HOURGLASS, Sketch.ALARM_CLOCK), from = GS),
 )
 
@@ -37,12 +46,22 @@ private val PAST = listOf(
     longAgo("Il vivait il y a très, très longtemps, bien avant les hommes. Qui est-ce ?", drawn(Sketch.DINOSAUR), "Les dinosaures vivaient bien avant nous. Il n'y en a plus aujourd'hui.", seen("vache"), seen("girafe")),
     longAgo("Où est-ce qu'habitaient les chevaliers ?", drawn(Sketch.CASTLE), "Les chevaliers habitaient dans un château fort.", drawn(Sketch.HOSPITAL), drawn(Sketch.SCHOOL)),
     longAgo("Papa, son papa, et son bébé. Qui est né en premier ?", seen("papi"), "Papi est né en premier : c'est le papa de papa.", seen("papa"), seen("bebe")),
+    longAgo("La maman de maman, qui est-ce ?", seen("mamie"), "La maman de maman, c'est mamie.", seen("tante"), seen("fille"), from = CP),
+    longAgo("Le frère de papa, qui est-ce ?", seen("oncle"), "Le frère de papa, c'est ton oncle.", seen("papi"), seen("bebe"), from = CP),
     longAgo("Qui sera grand plus tard, dans le futur ?", seen("bebe"), "Le bébé grandira : c'est lui qui sera grand plus tard.", seen("papi"), seen("mamie"), from = CP),
 )
 
 private fun place(question: String, right: Sketch, answer: String, vararg wrong: Sketch, from: SchoolLevel = SchoolLevel.MOYENNE) = Quiz(Skill.TOWN, question, drawn(right), answer, wrong.map { drawn(it) }, from = from)
 
+/** « Explorer les différents lieux de l'école et leur associer des éléments caractéristiques ». */
+private fun atSchool(question: String, right: Face, answer: String, vararg wrong: Face) = Quiz(Skill.TOWN, question, right, answer, wrong.toList())
+
 private val TOWN = listOf(
+    atSchool("À l'école, on se repose au dortoir. Qu'est-ce qu'on y trouve ?", seen("lit"), "Au dortoir, il y a de petits lits pour se reposer.", seen("four"), seen("voiture")),
+    atSchool("À l'école, on déjeune à la cantine. Qu'est-ce qu'on y trouve ?", drawn(Sketch.MEAL), "À la cantine, il y a une assiette pour chacun.", seen("lit"), seen("livre")),
+    atSchool("À l'école, on joue dehors, dans la cour. Qu'est-ce qu'on y trouve ?", Face.Ball, "Dans la cour, on joue au ballon.", seen("lit"), drawn(Sketch.MEAL)),
+    atSchool("À l'école, on se lave les mains aux toilettes. Qu'est-ce qu'on y trouve ?", drawn(Sketch.TAP_OFF), "Aux toilettes, il y a un robinet pour se laver les mains.", seen("livre"), seen("lit")),
+    atSchool("À l'école, on écoute des histoires à la bibliothèque. Qu'est-ce qu'on y trouve ?", seen("livre"), "À la bibliothèque, il y a plein de livres.", drawn(Sketch.MEAL), Face.Ball),
     place("Où est-ce qu'on achète du pain ?", Sketch.BAKERY, "On achète du pain à la boulangerie.", Sketch.PHARMACY, Sketch.SCHOOL),
     place("Où est-ce qu'on achète des médicaments ?", Sketch.PHARMACY, "On les achète à la pharmacie, avec sa croix verte.", Sketch.BAKERY, Sketch.SCHOOL),
     place("Où est-ce qu'on va pour apprendre ?", Sketch.SCHOOL, "On va à l'école pour apprendre.", Sketch.PHARMACY, Sketch.BAKERY),
@@ -85,7 +104,18 @@ private val PLANS = listOf(
 private fun continent(right: Continent, vararg wrong: Continent, from: SchoolLevel = GS) =
     Quiz(Skill.GLOBE, "Sur la carte du monde, où est ${right.spoken} ?", Face.World(right), right.explained, wrong.map { Face.World(it) }, from = from, names = (listOf(right) + wrong).map { it.spoken })
 
+private fun onMap(right: MapSpot, vararg wrong: MapSpot, asked: String = "Le bateau est sur ${right.spoken}. Quelle carte est-ce ?") =
+    Quiz(Skill.GLOBE, asked, Face.OnMap(right), right.explained, wrong.map { Face.OnMap(it) }, from = CP)
+
 private val GLOBE = listOf(
+    onMap(MapSpot.FRANCE, MapSpot.BRAZIL, MapSpot.AUSTRALIA, asked = "Sur la carte du monde, où est la France ?"),
+    onMap(MapSpot.ATLANTIC, MapSpot.PACIFIC, MapSpot.INDIAN),
+    onMap(MapSpot.PACIFIC, MapSpot.ATLANTIC, MapSpot.INDIAN),
+    onMap(MapSpot.INDIAN, MapSpot.ATLANTIC, MapSpot.PACIFIC),
+    Quiz(
+        Skill.GLOBE, "La Terre tourne sur elle-même. Chez nous, il fait jour. Et de l'autre côté de la Terre, est-ce le jour ou la nuit ?", Face.Scene(Moment.NIGHT), "De l'autre côté, il fait nuit : le soleil n'éclaire qu'un côté de la Terre à la fois.",
+        listOf(Face.Scene(Moment.DAY)), drawn(Sketch.EARTH), from = CP, names = listOf("la nuit", "le jour"),
+    ),
     Quiz(Skill.GLOBE, "Voici la Terre. De quelle couleur est la mer ?", seen("bleu"), "La mer est en bleu : il y en a beaucoup plus que de terre.", seen("rouge", "jaune"), drawn(Sketch.EARTH)),
     Quiz(Skill.GLOBE, "Pour aller d'un pays à un autre par la mer, qu'est-ce qu'on prend ?", seen("bateau"), "Sur la mer, on voyage en bateau.", seen("velo", "train")),
     Quiz(Skill.GLOBE, "Dans quel pays est-ce que nous vivons ? Montre son drapeau. Lequel est-ce ?", Face.Flag(Country.FRANCE), "Nous vivons en France. Son drapeau est bleu, blanc, rouge.", listOf(Face.Flag(Country.JAPAN), Face.Flag(Country.SPAIN))),

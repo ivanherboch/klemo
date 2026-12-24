@@ -6,9 +6,16 @@ internal class SpeechGames(private val setup: GameSetup) {
     private val stories = setup.deck(STORIES.filter { it.from <= setup.level })
     private val feelings = setup.deck(FEELINGS.filter { it.right.from <= setup.level })
     private val books = setup.deck(Book.entries)
+    private val heard = setup.deck(HEARD)
 
     /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
     fun name(id: String): Exercise {
+        // « Identifier un mot donné à l'oral dans une phrase » : une fois le jeu connu, le mot se cache parfois dans une phrase.
+        if (setup.skills.isKnown(Skill.VOCABULARY) && !setup.skills.isEasy(Skill.VOCABULARY) && rng.nextInt(3) == 0) {
+            val (sentence, word) = heard.next()
+            val family = NAMED_THEMES.map { WordCatalog.wordsByTheme(it) }.first { words -> words.any { it.id == word } }.map { it.id }
+            return setup.photos(id, Skill.VOCABULARY, "Écoute bien. $sentence De quoi est-ce que j'ai parlé ?", "J'ai parlé ${of(entry(word).spokenWithThe)}.", word, family.filter { it != word && it !in sentence })
+        }
         val family = WordCatalog.wordsByTheme(NAMED_THEMES.random(rng)).shuffled(rng)
         return whereIs(id, Skill.VOCABULARY, family.first().id, family.drop(1).map { it.id })
     }
@@ -84,6 +91,18 @@ internal enum class Family(val one: String, val wordIds: List<String>) {
     FURNITURE("un meuble", listOf("table", "chaise", "lit", "canape")),
     SCHOOL("un objet de l'école", listOf("stylo", "gomme", "cahier", "trousse", "colle")),
 }
+
+/** Une phrase, et le mot qu'il faut y reconnaître. */
+internal val HEARD: List<Pair<String, String>> = listOf(
+    "Ce matin, maman a mangé une pomme." to "pomme",
+    "Dans le jardin, un lapin court très vite." to "lapin",
+    "Il fait froid : Zoé met son manteau." to "manteau",
+    "Papa coupe le pain pour le goûter." to "pain",
+    "La vache est couchée dans l'herbe." to "vache",
+    "Tom a perdu une chaussette sous son lit." to "chaussette",
+    "Regarde là-haut : une girafe mange des feuilles !" to "girafe",
+    "Sami épluche sa banane tout seul." to "banane",
+)
 
 /** Mots qui se ressemblent à l'oreille et dont chacun a sa photo. */
 internal val CLOSE_WORDS: List<List<String>> = listOf(

@@ -283,17 +283,29 @@ internal class NumberGames(private val setup: GameSetup) {
         return setup.pick(id, Skill.RANK, "On compte à partir du drapeau. Où est-ce que le ${rankWord(right)} jeton est rouge ?", "C'est le ${rankWord(right)} jeton.", right, wrong) { Face.Ranked(length, it) }
     }
 
-    /** Une ou deux cases, comme aux petits chevaux ; on recule aussi quand l'enfant est à l'aise. */
+    /** Une ou deux cases, comme aux petits chevaux ; on recule aussi quand l'enfant est à l'aise. À partir de la grande section, on cherche parfois d'où le pion est parti. */
     fun move(id: String): Exercise {
         val difficulty = skills.difficulty(Skill.MOVE)
+        if (!young && difficulty != Difficulty.EASY && rng.nextInt(3) == 0) return startOfMove(id)
         val steps = if (difficulty == Difficulty.EASY) 1 else (1..if (young || difficulty == Difficulty.NORMAL) 2 else 3).random(rng)
         val back = difficulty == Difficulty.HARD && rng.nextBoolean()
         val at = if (back) (steps + 1..most).random(rng) else (1..most - steps).random(rng)
         val arrival = if (back) at - steps else at + steps
-        val cells = if (steps == 1) "une case" else "${numberWord(steps)} cases"
+        val cells = if (steps == 1) "d'une case" else "de ${numberWord(steps)} cases"
         return setup.pick(
-            id, Skill.MOVE, "Le pion est sur la case ${numberWord(at)}. Il ${if (back) "recule" else "avance"} de $cells. Où arrive-t-il ?", "Il arrive sur la case ${numberWord(arrival)}.",
+            id, Skill.MOVE, "Le pion est sur la case ${numberWord(at)}. Il ${if (back) "recule" else "avance"} $cells. Où arrive-t-il ?", "Il arrive sur la case ${numberWord(arrival)}.",
             arrival, (listOf(at) + nearby(arrival, Skill.MOVE)).distinct().filter { it != arrival }, stage = Face.Track(most, at), card = Face::Digit,
+        )
+    }
+
+    private fun startOfMove(id: String): Exercise {
+        val steps = (1..if (skills.difficulty(Skill.MOVE) == Difficulty.HARD) 3 else 2).random(rng)
+        val at = (steps + 1..most).random(rng)
+        val start = at - steps
+        val cells = if (steps == 1) "d'une case" else "de ${numberWord(steps)} cases"
+        return setup.pick(
+            id, Skill.MOVE, "Le pion a avancé $cells. Maintenant, il est sur la case ${numberWord(at)}. D'où est-il parti ?", "Il est parti de la case ${numberWord(start)}.",
+            start, (listOf(at) + nearby(start, Skill.MOVE)).distinct().filter { it != start }, stage = Face.Track(most, at), card = Face::Digit,
         )
     }
 
@@ -363,6 +375,8 @@ internal class NumberGames(private val setup: GameSetup) {
     fun necklace(id: String): Exercise {
         val difficulty = skills.difficulty(Skill.PATTERN)
         if (!young && difficulty == Difficulty.HARD && rng.nextBoolean()) return growingNecklace(id)
+        if (!young && difficulty != Difficulty.EASY && rng.nextInt(3) == 0) return twinNecklace(id)
+        if (young && !youngest && difficulty == Difficulty.HARD && rng.nextInt(3) == 0) return steadyNecklace(id)
         val alternating = youngest || difficulty == Difficulty.EASY || (young && difficulty == Difficulty.NORMAL)
         val prolong = young || alternating
         val (a, b, c) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
@@ -374,6 +388,28 @@ internal class NumberGames(private val setup: GameSetup) {
         val question = if (prolong) "${names.dropLast(1).joinToString(", ").capitalized()}. Quelle perle vient après ?" else "Quelle perle manque au collier ?"
         val wrong = (if (alternating) motif else listOf(a, b, c)).filter { it != right }
         return setup.pick(id, Skill.PATTERN, question, names.joinToString(", ").capitalized() + ".", right, wrong, stage = Face.Necklace(beads, missing)) { it }
+    }
+
+    /** « Reconnaître des motifs ayant la même structure » : les mêmes règles, avec d'autres couleurs. */
+    private fun twinNecklace(id: String): Exercise {
+        val hues = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
+        val (a, b) = hues
+        val (c, d) = hues.drop(2)
+        fun beads(rule: String, one: Face.Figure, other: Face.Figure) = Face.Necklace(List(6) { if (rule[it % rule.length] == 'A') one else other })
+        // AAB et ABB ne se suivent pas dans la même question : une fois commencés, ils se ressemblent trop.
+        val rules = listOf(listOf("AB", "ABB", "AABB"), listOf("ABB", "AB", "AABB"), listOf("AAB", "AB", "AABB")).random(rng)
+        return setup.pick(
+            id, Skill.PATTERN, "Regarde ce collier. Lequel est fait pareil, mais avec d'autres couleurs ?", "Les perles se suivent de la même façon : seules les couleurs changent.", rules[0], rules.drop(1), stage = beads(rules[0], a, b),
+        ) { beads(it, c, d) }
+    }
+
+    /** « Identifier parmi plusieurs configurations celle qui contient un motif répétitif » : dans l'autre, une perle se trompe de place. */
+    private fun steadyNecklace(id: String): Exercise {
+        val (a, b) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
+        val names = List(6) { (if (it % 2 == 0) a else b).color.spoken }
+        return setup.pick(
+            id, Skill.PATTERN, "Quel collier recommence toujours pareil ?", "${names.joinToString(", ")} : il recommence toujours pareil.".capitalized(), "ABABAB", listOf("ABBABA", "ABAABB").shuffled(rng), count = 2,
+        ) { rule -> Face.Necklace(rule.map { if (it == 'A') a else b }) }
     }
 
     /** « Motif évolutif » : une perle, puis deux, puis trois entre les mêmes. */

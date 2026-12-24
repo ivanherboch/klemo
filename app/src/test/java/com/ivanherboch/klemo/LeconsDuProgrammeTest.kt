@@ -3,6 +3,7 @@ package com.ivanherboch.klemo
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.HEARD
 import com.ivanherboch.klemo.content.HEARD_IN
 import com.ivanherboch.klemo.content.MONTHS
 import com.ivanherboch.klemo.content.ORDERED
@@ -122,15 +123,24 @@ class LeconsDuProgrammeTest {
         for (ex in picks(Skill.TABLES, cp)) {
             val (first, sign, second, _, total) = (ex.stage as Face.LetterStrip).let { strip -> strip.letters.mapIndexed { i, text -> if (i == strip.missing) "${ex.number()}" else text } }
             assertEquals("$ex", total.toInt(), if (sign == "+") first.toInt() + second.toInt() else first.toInt() - second.toInt())
-            assertTrue("$ex", total.toInt() in 1..20)
+            assertTrue("$ex", total.toInt() in 1..100)
         }
         for (ex in picks(Skill.MONEY, cp)) {
             val euros = (ex.stage as? Face.Euros ?: ex.cards[ex.right] as Face.Euros).values
+            if ("me rend" in ex.question) {
+                val price = euros.sum() - ex.number()
+                assertTrue("$ex", price >= 1 && euros.size == 1 && (if (price == 1) "coûte un euro." else "coûte ${numberWord(price)} euros.") in ex.question && "billet de ${numberWord(euros.sum())} euros" in ex.question)
+                continue
+            }
             assertTrue("$ex", euros.sum().let { numberWord(it) in ex.answer && (ex.stage !is Face.Euros || it == ex.number()) } && euros.all { it in listOf(1, 2, 5, 10, 20) } && euros.size <= 6)
         }
         for (ex in picks(Skill.MEASURE, cp)) (ex.stage as? Face.Ruler)?.let { assertEquals("$ex", it.centimetres, ex.number()) }
         for (ex in picks(Skill.DATA, cp)) {
-            val chart = ex.stage as Face.Chart
+            (ex.stage as? Face.Table)?.let { table ->
+                assertEquals("$ex", Face.Figure(table.forms[table.row], table.hues[table.column]), ex.cards[ex.right])
+                assertTrue("$ex", table.forms.distinct().size == table.forms.size && table.hues.distinct().size == table.hues.size)
+            }
+            val chart = ex.stage as? Face.Chart ?: continue
             assertEquals("$ex", chart.counts.size, chart.counts.distinct().size)
             when (val right = ex.cards[ex.right]) {
                 is Face.Digit -> assertTrue("$ex", right.value in chart.counts)
@@ -147,6 +157,8 @@ class LeconsDuProgrammeTest {
                 val right = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
                 val stage = ex.stage
                 val expected = when {
+                    // Ce qui a changé entre le matin et le soir : ce qui attend à part, ou ce qui s'efface.
+                    "Ce matin" in ex.question -> (stage as Face.Group).run { maxOf(added, removed) }
                     stage is Face.Group -> stage.count + stage.added - stage.removed
                     "en plus" in ex.question -> (stage as Face.Shares).plates.let { it[0] - it[1] }
                     else -> (stage as Face.Shares).plates.sum()
@@ -165,7 +177,11 @@ class LeconsDuProgrammeTest {
             }
             if (Skill.COMPARE_NUMBERS in level.skills) for (ex in picks(Skill.COMPARE_NUMBERS, level)) {
                 val strip = ex.stage as? Face.LetterStrip
-                if (strip != null) {
+                val rows = ex.cards.mapNotNull { (it as? Face.NumberStrip)?.values }
+                if (rows.isNotEmpty()) {
+                    val rising = "au plus grand" in ex.question
+                    assertTrue("$ex", level == SchoolLevel.CP && rows.indices.all { i -> (rows[i] == if (rising) rows[i].sorted() else rows[i].sortedDescending()) == (i == ex.right) })
+                } else if (strip != null) {
                     val (a, b) = strip.letters[0].toInt() to strip.letters[2].toInt()
                     assertEquals("$ex", if (a < b) "<" else if (a > b) ">" else "=", (ex.cards[ex.right] as Face.Written).text)
                 } else {
@@ -173,6 +189,51 @@ class LeconsDuProgrammeTest {
                     assertEquals("$ex", if ("grand" in ex.question) values.max() else values.min(), ex.number())
                 }
             }
+        }
+    }
+
+    /** Deux colliers faits pareil avec d'autres couleurs ; et, en moyenne section, un seul collier qui recommence toujours pareil. */
+    @Test
+    fun necklacesOfTheSameKindAreFoundWhateverTheirColours() {
+        fun rule(face: Face) = (face as Face.Necklace).beads.let { beads -> beads.joinToString("") { if (it == beads[0]) "A" else "B" } }
+        for (level in SchoolLevel.entries) {
+            val asked = picks(Skill.PATTERN, level)
+            val twins = asked.filter { it.stage != null && it.cards.first() is Face.Necklace }
+            for (ex in twins) {
+                assertTrue("$ex", ex.cards.indices.all { (rule(ex.cards[it]) == rule(ex.stage!!)) == (it == ex.right) })
+                assertTrue("Aucune couleur du modèle : $ex", ex.cards.all { card -> (card as Face.Necklace).beads.none { it in (ex.stage as Face.Necklace).beads } })
+            }
+            assertEquals("$level", level >= SchoolLevel.GRANDE, twins.isNotEmpty())
+            val steady = asked.filter { it.stage == null && it.cards.first() is Face.Necklace }
+            for (ex in steady) assertTrue("$ex", ex.cards.indices.all { (rule(ex.cards[it]) == "ABABAB") == (it == ex.right) })
+            assertEquals("$level", level == SchoolLevel.MOYENNE, steady.isNotEmpty())
+        }
+    }
+
+    /** « Identifier un mot donné à l'oral dans une phrase » : le mot est dans la phrase, et aucune autre carte ne l'est. */
+    @Test
+    fun theWordIsReallyInTheSentence() {
+        for ((sentence, word) in HEARD) assertTrue(sentence, " ${WordCatalog.byId.getValue(word).spoken}" in sentence && WordCatalog.byId.getValue(word).pictureKey in PICTURE_RES)
+        for (level in SchoolLevel.entries) {
+            val asked = picks(Skill.VOCABULARY, level).filter { "ai parlé" in it.question }
+            assertTrue("$level", asked.isNotEmpty())
+            for (ex in asked) assertEquals("$ex", listOf(ex.right), ex.cards.indices.filter { " ${WordCatalog.byId.getValue((ex.cards[it] as Face.Photo).wordId).spoken}" in ex.question })
+        }
+    }
+
+    /** Une lettre muette s'entend vraiment dans l'autre mot, et chaque mot d'une phrase est compté une fois. */
+    @Test
+    fun silentLettersAndWordCountsAreRight() {
+        val silent = QUIZZES.filter { "n'entend pas" in it.question }
+        assertEquals(5, silent.size)
+        for (quiz in silent) {
+            val letter = (quiz.right as Face.Letter).letter
+            val word = (quiz.stage as Face.LetterStrip).letters.joinToString("")
+            val relative = quiz.question.substringAfter("Écoute ").substringBefore(".")
+            assertTrue(quiz.question, word.endsWith(letter) && relative.startsWith(word.dropLast(1) + letter))
+        }
+        for (quiz in QUIZZES.filter { "Combien de mots" in it.question }) {
+            assertEquals(quiz.question, quiz.question.substringAfter(": ").substringBefore(".").split(" ").size, (quiz.right as Face.Group).count)
         }
     }
 

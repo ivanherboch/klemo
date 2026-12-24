@@ -58,11 +58,11 @@ internal fun PickCardLayout(
     val game: @Composable (Modifier) -> Unit = { m ->
         val stage = ex.stage
         when {
-            stage != null -> StageAndCards(stage, ex.cards.size, m, ex.noise?.let { { onNoise(it) } }, card)
+            stage != null -> StageAndCards(stage, ex.cards.size, m, ex.noise?.let { { onNoise(it) } }, stacked = ex.cards.any { it.isStrip }, card)
             // Des longueurs se comparent côte à côte, posées sur la même ligne.
             ex.cards.first() is Face.Pencil -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 380.dp, tablet = 560.dp)).then(m), card)
-            // Sur un téléphone couché, trois partages l'un sous l'autre seraient minuscules.
-            ex.cards.first() is Face.Shares && LocalCompactHeight.current -> CardRow(ex.cards.size, m, card)
+            // Sur un téléphone couché, trois partages ou trois planisphères l'un sous l'autre seraient minuscules.
+            LocalCompactHeight.current && ex.cards.any { it.isWide } && ex.cards.none { it.isLong } -> CardRow(ex.cards.size, m, card)
             ex.cards.any { it.isWide } -> WideCards(ex.cards.size, m, card)
             else -> ChoiceGrid(ex.cards.size, m, card)
         }
@@ -73,9 +73,17 @@ internal fun PickCardLayout(
 
 /** Une carte plus large que haute : mise au carré, elle deviendrait minuscule. */
 private val Face.isWide: Boolean
-    get() = this is Face.Label || this is Face.Shares || this is Face.Queue || this is Face.Track || this is Face.Necklace || this is Face.NumberStrip ||
-        this is Face.HiddenBox || (this is Face.Group && added > 0) || this is Face.LetterStrip || this is Face.Crowd || this is Face.SoundPlace || this is Face.Ranked ||
-        this is Face.Dice || this is Face.Euros || this is Face.Ruler || this is Face.World || (this is Face.Written && text.length > SHORT_WORD)
+    get() = isLong || this is Face.Shares || this is Face.HiddenBox || (this is Face.Group && added > 0) || this is Face.Crowd || this is Face.SoundPlace ||
+        this is Face.Dice || this is Face.World || this is Face.OnMap
+
+/** Une ligne de mots, de cases ou de perles : il lui faut toute la largeur, même sur un téléphone couché. */
+private val Face.isLong: Boolean
+    get() = this is Face.Label || this is Face.Queue || this is Face.Track || this is Face.Necklace || this is Face.NumberStrip || this is Face.LetterStrip || this is Face.Ranked ||
+        this is Face.Ruler || (this is Face.Euros && values.size > 2) || (this is Face.Written && text.length > SHORT_WORD)
+
+/** Sous une grande image, trois de ces cartes ne tiendraient pas côte à côte. */
+private val Face.isStrip: Boolean
+    get() = this is Face.Necklace || (this is Face.Crowd && wordIds.size > 1) || (this is Face.Written && text.length > SHORT_WORD)
 
 /** Au-delà, un mot écrit serait minuscule sur une carte carrée. */
 private const val SHORT_WORD = 3
@@ -118,6 +126,8 @@ internal fun LookLayout(
     }
     when {
         ex.cards.first() is Face.Pencil -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 380.dp, tablet = 560.dp)).then(m), card)
+        // La flèche verte prend déjà le bas d'un téléphone couché : côte à côte, tout reste grand.
+        LocalCompactHeight.current && ex.cards.any { it.isWide } -> CardRow(ex.cards.size, Modifier.heightIn(max = 190.dp).then(m), card)
         ex.cards.any { it.isWide } -> WideCards(ex.cards.size, m, card)
         ex.cards.size == 4 && LocalIsTwoPane.current -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 170.dp, tablet = 260.dp)).then(m), card)
         else -> ChoiceGrid(ex.cards.size, m, card)
@@ -126,10 +136,10 @@ internal fun LookLayout(
 
 /**
  * La grande image, puis les cartes : côte à côte en paysage, l'une au-dessus des autres en portrait, ou sur une tablette pour un long dessin.
- * [onStage] : ce que fait l'image quand on la touche, si elle fait quelque chose.
+ * [onStage] : ce que fait l'image quand on la touche, si elle fait quelque chose. [stacked] : des cartes en longueur, l'une sous l'autre.
  */
 @Composable
-private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: (() -> Unit)?, card: @Composable (Int, Modifier) -> Unit) {
+private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: (() -> Unit)?, stacked: Boolean = false, card: @Composable (Int, Modifier) -> Unit) {
     val picture: @Composable (Modifier) -> Unit = { m ->
         val art: @Composable () -> Unit = { FaceArt(stage, Modifier.fillMaxSize().padding(adaptive(phone = 18.dp, compact = 16.dp, tablet = 36.dp))) }
         if (onStage == null) {
@@ -139,17 +149,26 @@ private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: 
         }
     }
     val cardHeight = adaptive(phone = 132.dp, tablet = 210.dp)
+    val answers: @Composable (Modifier) -> Unit = { m ->
+        if (stacked) {
+            Column(m, verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, compact = 8.dp, tablet = 20.dp), Alignment.CenterVertically)) {
+                for (index in 0 until cards) card(index, Modifier.weight(1f, fill = false).heightIn(max = adaptive(phone = 100.dp, tablet = 150.dp)).fillMaxHeight().fillMaxWidth())
+            }
+        } else {
+            CardRow(cards, m.height(cardHeight), card)
+        }
+    }
     val sideways = LocalIsTwoPane.current
     val band = stage.isWide
     if (sideways && !(band && LocalIsTablet.current)) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp))) {
             picture(Modifier.weight(1f).heightIn(max = adaptive(phone = 260.dp, tablet = 420.dp)).fillMaxHeight())
-            CardRow(cards, Modifier.weight(1.1f).height(cardHeight), card)
+            answers(Modifier.weight(1.1f))
         }
     } else {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(adaptive(phone = 16.dp, tablet = 28.dp), if (sideways) Alignment.CenterVertically else Alignment.Top)) {
             picture(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = adaptive(phone = 300.dp, tablet = if (sideways) 320.dp else 520.dp)).fillMaxHeight())
-            CardRow(cards, Modifier.fillMaxWidth().height(cardHeight), card)
+            answers(if (stacked) Modifier.fillMaxWidth().height(cardHeight * cards * 0.55f) else Modifier.fillMaxWidth())
         }
     }
 }
@@ -174,7 +193,8 @@ private fun FaceCard(face: Face, status: ChoiceStatus, named: Boolean, onClick: 
         onClick = onClick,
         modifier = modifier.answer(status, named),
     ) {
-        FaceArt(face, Modifier.fillMaxSize().padding(adaptive(phone = 14.dp, tablet = 22.dp)), paper = paper)
+        // Une page de calendrier a déjà ses marges : son nom doit rester lisible.
+        FaceArt(face, Modifier.fillMaxSize().padding(if (face is Face.DatePage) adaptive(phone = 8.dp, tablet = 14.dp) else adaptive(phone = 14.dp, tablet = 22.dp)), paper = paper)
         if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(4.dp))
     }
 }

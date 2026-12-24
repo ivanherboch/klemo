@@ -223,6 +223,8 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.HEALTH, "Où est-ce qu'on se repose la nuit ?", "lit", "La nuit, on dort dans son lit pour grandir et être en forme.", listOf("table", "voiture", "banc")),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on met sur la tête quand le soleil tape fort ?", "casquette", "La casquette protège la tête du soleil.", listOf("gant", "chaussette", "botte")),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on peut manger tous les jours pour être en forme ?", "pomme", "Les fruits, comme la pomme, sont bons pour la santé.", listOf("gateau", "bille", "colle"), SchoolLevel.MOYENNE),
+    Fact(Skill.HEALTH, "Qu'est-ce qui fait bouger tout le corps ?", "velo", "Faire du vélo, courir, sauter : bouger chaque jour, c'est bon pour le cœur.", listOf("telephone", "canape", "livre"), SchoolLevel.CP),
+    Fact(Skill.HEALTH, "Qu'est-ce qu'on éteint bien avant d'aller dormir ?", "telephone", "On éteint les écrans bien avant de dormir : on dort mieux.", listOf("pyjama", "lit", "livre"), SchoolLevel.CP),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on met pour ne pas avoir froid aux mains ?", "gant", "On met des gants pour ne pas avoir froid aux mains.", listOf("casquette", "botte", "jupe")),
 
     Fact(Skill.THINGS, "Qu'est-ce qu'on met quand il fait froid ?", "manteau", "On met un manteau quand il fait froid.", listOf("jupe", "casquette", "pyjama")),
@@ -243,6 +245,8 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.MATTER, "Qu'est-ce qui est en papier ?", "livre", "Les pages du livre sont en papier.", listOf("chaise", "botte", "bille")),
     Fact(Skill.MATTER, "Qu'est-ce qui est en verre ?", "bille", "La bille est en verre.", listOf("pull", "chaise", "livre"), SchoolLevel.GRANDE),
     Fact(Skill.MATTER, "Qu'est-ce qui fond au soleil ?", "neige", "La neige fond au soleil : elle devient de l'eau.", listOf("rocher", "table", "pull")),
+    Fact(Skill.MATTER, "Qu'est-ce qu'on verse dans un verre ?", "jus", "On verse le jus : il coule.", listOf("pomme", "pain", "chaussette")),
+    Fact(Skill.MATTER, "Qu'est-ce que le vent fait voler ?", "feuille", "Le vent fait voler la feuille : c'est de l'air qui bouge.", listOf("rocher", "table", "camion")),
     Fact(Skill.MATTER, "Qu'est-ce qui coule au fond de l'eau ?", "rocher", "Le rocher coule au fond de l'eau.", listOf("bateau", "feuille", "kayak"), SchoolLevel.GRANDE),
 
     Fact(Skill.SAFETY, "Qu'est-ce qui protège la tête à vélo ?", "casque", "Le casque protège la tête à vélo.", listOf("chaussette", "gant", "jupe"), SchoolLevel.MOYENNE),

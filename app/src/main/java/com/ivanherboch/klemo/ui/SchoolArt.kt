@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -49,6 +50,7 @@ import com.ivanherboch.klemo.content.Furniture
 import com.ivanherboch.klemo.content.Heat
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Joint
+import com.ivanherboch.klemo.content.MapSpot
 import com.ivanherboch.klemo.data.LetterStyle
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -257,6 +259,32 @@ internal fun ChartArt(face: Face.Chart, modifier: Modifier) = FitInside(modifier
     }
 }
 
+/** Des formes en lignes et des couleurs en colonnes ; dans la case à remplir, des pointillés. */
+internal fun Square.table(face: Face.Table) {
+    val lines = face.forms.size + 1
+    val cell = 0.94f / lines
+    fun Square.inCell(column: Int, row: Int, share: Float, draw: Square.() -> Unit) {
+        val margin = cell * (1f - share) / 2f
+        Square(scope, side * cell * share, at(0.03f + cell * column + margin, 0.03f + cell * row + margin)).draw()
+    }
+    for (row in 0 until lines) for (column in 0..face.hues.size) {
+        if (row == 0 && column == 0) continue
+        val isHead = row == 0 || column == 0
+        val isGap = row == face.row + 1 && column == face.column + 1
+        inCell(column, row, 0.94f) { rect(if (isHead) KlemoVowelBg else Color.White, 0f, 0f, 1f, 1f, corner = 0.14f) }
+        when {
+            row == 0 -> inCell(column, row, 0.62f) { circle(face.hues[column - 1].color, 0.5f, 0.5f, 0.5f) }
+            column == 0 -> inCell(column, row, 0.86f) { scope.drawPath(formOutline(face.forms[row - 1]), Faint.deep(0.45f), style = Stroke(0.06f * side)) }
+            isGap -> inCell(column, row, 0.8f) {
+                scope.drawRoundRect(
+                    Faint.deep(0.35f), at(0f, 0f), Size(side, side), CornerRadius(0.16f * side), style = Stroke(0.05f * side, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.14f * side, 0.1f * side))),
+                )
+            }
+            else -> inCell(column, row, 0.86f) { figure(Face.Figure(face.forms[row - 1], face.hues[column - 1])) }
+        }
+    }
+}
+
 /** Trois points, et rien d'autre : c'est à l'œil de tracer la ligne. */
 internal fun Square.dots(face: Face.Dots) {
     val angle = Math.toRadians(face.turn.toDouble())
@@ -305,7 +333,10 @@ internal fun DatePageArt(face: Face.DatePage, modifier: Modifier) = BoxWithConst
                 for (x in listOf(width * 0.28f, width * 0.72f)) block(Steel, x - 0.022f, 0.01f, 0.044f, 0.16f, corner = 0.022f, thick = 0.008f)
             }
         }
-        FittedLetter(face.text, LetterStyle.UPPERCASE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.6f).padding(horizontal = height * 0.06f, vertical = height * 0.08f))
+        FittedLetter(
+            face.text, LetterStyle.UPPERCASE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.6f).padding(horizontal = height * 0.05f, vertical = height * 0.08f),
+            minSize = 8.sp, // « MERCREDI » sur la petite carte d'un petit téléphone.
+        )
     }
 }
 
@@ -372,20 +403,48 @@ private val LANDS: Map<Continent, List<List<Pair<Int, Int>>>> = mapOf(
 )
 
 /** Le planisphère : la mer en bleu, les terres en gris, et un seul continent en couleurs. */
-internal fun DrawScope.world(continent: Continent) {
-    val width = minOf(size.width, size.height * 1.9f)
-    val height = width / 1.9f
-    val origin = Offset((size.width - width) / 2f, (size.height - height) / 2f)
-    val sea = Path().apply { addRoundRect(RoundRect(Rect(origin, Size(width, height)), CornerRadius(height * 0.09f))) }
-    drawPath(sea, Color(0xFFBFE0F8))
-    fun outline(points: List<Pair<Int, Int>>) = roundedPolygon(points.map { (longitude, latitude) -> origin + Offset((longitude + 180) / 360f * width, (86 - latitude) / 176f * height) }, height * 0.012f)
-    clipPath(sea) {
-        for ((land, parts) in LANDS) if (land != continent) for (part in parts) drawPath(outline(part), Color(0xFFF7F4EA))
-        for (part in LANDS.getValue(continent)) {
-            val path = outline(part)
-            drawPath(path, Cherry)
-            drawPath(path, Cherry.deep(0.3f), style = Stroke(height * 0.008f))
+internal fun DrawScope.world(continent: Continent) = planisphere { outline, height ->
+    for (part in LANDS.getValue(continent)) {
+        val path = outline(part)
+        drawPath(path, Cherry)
+        drawPath(path, Cherry.deep(0.3f), style = Stroke(height * 0.008f))
+    }
+}
+
+/** Le même planisphère : une épingle rouge sur un pays, ou un bateau sur un océan. */
+internal fun DrawScope.worldWith(spot: MapSpot) = planisphere { _, height ->
+    val at = onMap(spot.longitude, spot.latitude)
+    with(Square(this, height * 0.34f, at - Offset(height * 0.17f, height * 0.17f))) {
+        if (!spot.isOcean) {
+            polygon(Cherry, 0.5f to 0.5f, 0.33f to 0.14f, 0.67f to 0.14f)
+            ball(Cherry, 0.5f, 0.1f, 0.24f)
+            circle(Color.White, 0.5f, 0.1f, 0.09f)
+        } else {
+            polygon(Color.White, 0.52f to 0.1f, 0.52f to 0.58f, 0.86f to 0.58f)
+            polygon(Sunny, 0.46f to 0.22f, 0.46f to 0.58f, 0.2f to 0.58f)
+            polygon(Cherry, 0.08f to 0.64f, 0.92f to 0.64f, 0.74f to 0.92f, 0.26f to 0.92f)
         }
+    }
+}
+
+/** Le cadre du planisphère, deux fois plus large que haut, au milieu de la carte. */
+private fun DrawScope.mapFrame(): Rect {
+    val width = minOf(size.width, size.height * 1.9f)
+    return Rect(Offset((size.width - width) / 2f, (size.height - width / 1.9f) / 2f), Size(width, width / 1.9f))
+}
+
+private fun DrawScope.onMap(longitude: Int, latitude: Int): Offset = mapFrame().let { it.topLeft + Offset((longitude + 180) / 360f * it.width, (86 - latitude) / 176f * it.height) }
+
+/** La mer et toutes les terres ; [mark] dessine par-dessus, avec de quoi tracer un contour et la hauteur de la carte. */
+private fun DrawScope.planisphere(mark: DrawScope.(outline: (List<Pair<Int, Int>>) -> Path, height: Float) -> Unit) {
+    val frame = mapFrame()
+    val height = frame.height
+    val sea = Path().apply { addRoundRect(RoundRect(frame, CornerRadius(height * 0.09f))) }
+    drawPath(sea, Color(0xFFBFE0F8))
+    val outline = { points: List<Pair<Int, Int>> -> roundedPolygon(points.map { (longitude, latitude) -> onMap(longitude, latitude) }, height * 0.012f) }
+    clipPath(sea) {
+        for (parts in LANDS.values) for (part in parts) drawPath(outline(part), Color(0xFFF7F4EA))
+        mark(outline, height)
     }
 }
 

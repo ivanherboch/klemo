@@ -23,13 +23,17 @@ import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Country
 import com.ivanherboch.klemo.content.Emotion
 import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Furniture
 import com.ivanherboch.klemo.content.Heat
+import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Joint
 import com.ivanherboch.klemo.content.Landscape
+import com.ivanherboch.klemo.content.MapSpot
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.content.Sketch
+import com.ivanherboch.klemo.content.Spread
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.inSquare
 import com.ivanherboch.klemo.ui.sketch
@@ -100,7 +104,9 @@ class DessinsTest {
     @Test
     fun schoolCards() = sheet(
         "dessins_ecole",
-        Continent.entries.map { Face.World(it) } + listOf(
+        Continent.entries.map { Face.World(it) } + MapSpot.entries.map { Face.OnMap(it) } + listOf(
+            Face.Table(listOf(Form.DISC, Form.SQUARE, Form.TRIANGLE), listOf(Hue.RED, Hue.BLUE, Hue.YELLOW), row = 1, column = 2), Face.Table(listOf(Form.DISC, Form.SQUARE), listOf(Hue.GREEN, Hue.BLUE), row = 0, column = 0),
+            Face.Necklace(List(6) { Face.Figure(Form.DISC, if (it % 3 == 0) Hue.RED else Hue.BLUE) }), Face.Group(8, Countable.MARBLE, Spread.ROWS, added = 2, removed = 3),
             Face.Ranked(10, 4), Face.Ranked(20, 13), Face.Dice(listOf(3, 3)), Face.Euros(listOf(1, 2)), Face.Euros(listOf(20, 10, 5, 2, 2)), Face.Ruler(3), Face.Ruler(12),
             Face.Tens(1, 0), Face.Tens(0, 1), Face.Tens(2, 3), Face.Tens(9, 9), Face.SoundPlace(2, 0), Face.SoundPlace(3, 1), Face.Written("cinquante-quatre"), Face.Written("Maman lave le mouton."), Face.Written("Liberté, Égalité, Fraternité"),
             Face.DatePage("lundi", 0), Face.DatePage("septembre", 2), Face.Crowd(listOf("garcon", "fille")), Face.Shares(Countable.APPLE, listOf(2, 2, 2)),

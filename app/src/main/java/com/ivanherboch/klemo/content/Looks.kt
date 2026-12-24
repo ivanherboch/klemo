@@ -129,7 +129,9 @@ internal class Looks(private val setup: GameSetup) {
         Skill.DURATION -> look(id, skill, "Certaines choses durent longtemps, et d'autres non.", seen("lit") to "Dormir, c'est long.", seen("nez") to "Éternuer, c'est très court.", drawn(Sketch.HOURGLASS) to "Le sablier mesure le temps qui passe.")
         Skill.PAST -> look(id, skill, "Autrefois, on ne vivait pas comme aujourd'hui.", drawn(Sketch.CARRIAGE) to "Autrefois, on voyageait en carrosse.", seen("voiture") to "Aujourd'hui, on voyage en voiture.")
         Skill.CLOCK -> look(id, skill, "Quand la grande aiguille est sur le douze, la petite montre l'heure.", *listOf(1, 3, 6).map { Face.Clock(it) to "Il est ${hourWord(it)}." }.toTypedArray())
-        Skill.TOWN -> look(id, skill, "Regarde bien les bâtiments de ton quartier !", drawn(Sketch.SCHOOL) to "l'école", drawn(Sketch.BAKERY) to "la boulangerie", drawn(Sketch.PHARMACY) to "la pharmacie, avec sa croix verte")
+        Skill.TOWN -> if (setup.youngest) {
+            look(id, skill, "Dans l'école, chaque endroit sert à quelque chose.", seen("lit") to "Au dortoir, on se repose.", drawn(Sketch.MEAL) to "À la cantine, on mange.", Face.Ball to "Dans la cour, on joue.")
+        } else look(id, skill, "Regarde bien les bâtiments de ton quartier !", drawn(Sketch.SCHOOL) to "l'école", drawn(Sketch.BAKERY) to "la boulangerie", drawn(Sketch.PHARMACY) to "la pharmacie, avec sa croix verte")
         Skill.PLAN -> look(id, skill, "Sur un plan, on voit tout d'en haut, comme un oiseau.", seen("table") to "une table", drawn(Sketch.TABLE_FROM_ABOVE) to "la même table, vue d'en haut")
         Skill.GLOBE -> look(id, skill, "Sur la carte du monde, on voit les mers et les continents.", drawn(Sketch.EARTH) to "La Terre est une boule.", Face.World(Continent.EUROPE) to "Voici l'Europe.", Face.Flag(Country.FRANCE) to "La France est en Europe.")
         Skill.PLACE -> places(id, skill, PlaceFamily.TABLE, "Écoute bien le petit mot : sur, sous, à côté.")

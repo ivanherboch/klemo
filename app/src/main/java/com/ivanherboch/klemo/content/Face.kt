@@ -33,8 +33,8 @@ sealed interface Face {
     /** Un crayon debout ; [length] de 0 à 1. Tous partent du même bas, pour que l'œil compare les longueurs. */
     data class Pencil(val length: Float, val color: Hue) : Face
 
-    /** Un collier de perles, où la perle [missing] est à trouver. */
-    data class Necklace(val beads: List<Figure>, val missing: Int) : Face
+    /** Un collier de perles, où la perle [missing] est à trouver ; un collier entier si elle est négative. */
+    data class Necklace(val beads: List<Figure>, val missing: Int = -1) : Face
     data class BallAt(val place: Place) : Face
     data class Scene(val moment: Moment) : Face
 
@@ -98,6 +98,9 @@ sealed interface Face {
     /** Ce que des enfants ont choisi : un tableau de nombres, ou un graphique en barres si [bars]. */
     data class Chart(val things: List<Countable>, val counts: List<Int>, val bars: Boolean) : Face
 
+    /** Un tableau à double entrée : une forme par ligne, une couleur par colonne, et une case à remplir. */
+    data class Table(val forms: List<Form>, val hues: List<Hue>, val row: Int, val column: Int) : Face
+
     /** Trois points, sur une même ligne droite ou non. */
     data class Dots(val areAligned: Boolean, val turn: Int) : Face
 
@@ -126,6 +129,9 @@ sealed interface Face {
 
     /** La carte du monde, dont un seul continent est en couleurs. */
     data class World(val continent: Continent) : Face
+
+    /** La carte du monde, avec un repère : une épingle sur un pays, ou un bateau sur un océan. */
+    data class OnMap(val spot: MapSpot) : Face
 
     data class Flag(val country: Country) : Face
     data class Thermometer(val heat: Heat) : Face
@@ -376,6 +382,16 @@ enum class Continent(val spoken: String, val explained: String) {
     AMERICA("l'Amérique", "C'est l'Amérique : elle va presque d'un pôle à l'autre."),
     OCEANIA("l'Océanie", "C'est l'Océanie : les koalas y vivent."),
     ANTARCTICA("l'Antarctique", "C'est l'Antarctique : il est couvert de glace."),
+}
+
+/** Un repère à trouver sur la carte du monde ; [longitude] et [latitude] : où il est posé. */
+enum class MapSpot(val spoken: String, val longitude: Int, val latitude: Int, val explained: String, val isOcean: Boolean = true) {
+    FRANCE("la France", 2, 47, "La France est en Europe.", isOcean = false),
+    BRAZIL("le Brésil", -52, -10, "Le Brésil est en Amérique.", isOcean = false),
+    AUSTRALIA("l'Australie", 134, -25, "L'Australie est en Océanie.", isOcean = false),
+    ATLANTIC("l'océan Atlantique", -38, 28, "L'océan Atlantique est entre l'Amérique et l'Europe."),
+    PACIFIC("l'océan Pacifique", -142, 2, "L'océan Pacifique est le plus grand : il touche l'Amérique et l'Asie."),
+    INDIAN("l'océan Indien", 76, -22, "L'océan Indien est entre l'Afrique et l'Océanie."),
 }
 
 /** Pays dont on compare les drapeaux. */

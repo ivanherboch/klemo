@@ -3,6 +3,18 @@ package com.ivanherboch.klemo.content
 private val MS = SchoolLevel.MOYENNE
 private val GS = SchoolLevel.GRANDE
 
+/** « Segmenter l'oral en mots » : aucune élision, pour que chaque mot se détache. */
+private fun howManyWords(sentence: String, count: Int) = Quiz(
+    Skill.SENTENCE, "Écoute : $sentence Combien de mots est-ce que tu entends ?", Face.Group(count), "${sentence.dropLast(1).split(" ").joinToString(", ").lowercase().capitalized()} : cela fait ${numberWord(count)} mots.",
+    listOf(count - 1, count + 1, count + 2).filter { it > 1 }.map { Face.Group(it) }, from = GS,
+)
+
+/** Le verbe, le nom et l'adjectif, sans encore les appeler ainsi. */
+private fun whichWord(what: String, right: String, vararg wrong: String) = Quiz(
+    Skill.SENTENCE, "Le chat noir dort. Quel mot dit ${if (what.startsWith("fait")) "ce que" else "comment"} $what ?", Face.Written(right), "C'est le mot « $right ».", wrong.map { Face.Written(it) }, from = SchoolLevel.CP,
+    names = listOf(right) + wrong,
+)
+
 /** « Il », « elle », « ils » ; « ne… pas » ; ce qui va se passer et ce qui est déjà fait ; puis « parce que », « si », « avant de ». */
 private val SENTENCES = listOf(
     Quiz(Skill.SENTENCE, "Elle joue. Qui est-ce qui joue ?", seen("fille"), "Elle joue : c'est la fille.", listOf(seen("garcon"), Face.Crowd(listOf("garcon", "fille")))),
@@ -26,6 +38,18 @@ private val SENTENCES = listOf(
     Quiz(
         Skill.SENTENCE, "Avant de monter dans le train, Lina achète un livre. Qu'est-ce qu'elle fait en premier ?", seen("livre"), "Elle achète d'abord un livre. Ensuite, elle monte dans le train.", listOf(seen("train")),
         from = GS, names = listOf("Elle achète un livre.", "Elle monte dans le train."),
+    ),
+    Quiz(Skill.SENTENCE, "Lina appelle papa. Il arrive en courant. Qui est-ce qui court ?", seen("papa"), "Il, c'est papa : c'est lui qui court.", seen("fille", "bebe"), from = GS),
+    Quiz(Skill.SENTENCE, "Papi lit une histoire à Lina. Elle s'endort. Qui est-ce qui dort ?", seen("fille"), "Elle, c'est Lina : c'est elle qui dort.", seen("papi", "garcon"), from = GS),
+    howManyWords("Papa dort.", 2),
+    howManyWords("Le chat dort.", 3),
+    howManyWords("Papa lit un livre.", 4),
+    howManyWords("Le lapin mange une carotte.", 5),
+    whichWord("fait le chat", "dort", "chat", "noir"),
+    whichWord("est le chat", "noir", "dort", "chat"),
+    Quiz(
+        Skill.SENTENCE, "Quel mot est le nom d'un animal ?", Face.Written("lapin"), "Lapin est un nom : c'est le nom d'un animal.", listOf(Face.Written("sauter"), Face.Written("rapide")), from = SchoolLevel.CP,
+        names = listOf("lapin", "sauter", "rapide"),
     ),
     Quiz(Skill.SENTENCE, "Le chat ne dort plus, mais le lapin dort encore. Qui est-ce qui dort ?", seen("lapin"), "Le lapin dort encore. Le chat, lui, est réveillé.", listOf(seen("chat")), from = GS),
 )
@@ -71,6 +95,15 @@ private val MEANINGS = listOf(
 
 private fun derived(question: String, right: String, answer: String, wrong: List<Face>, from: SchoolLevel = MS) = Quiz(Skill.WORD_FAMILY, question, seen(right), answer, wrong, from = from)
 
+/** « La présence d'une lettre muette finale, à l'aide d'un mot de la même famille » : chaton fait entendre le t de chat. */
+private fun silentLetter(word: String, relative: String): Quiz {
+    val last = word.last().toString()
+    return Quiz(
+        Skill.WORD_FAMILY, "Quelle lettre est-ce qu'on n'entend pas à la fin de $word ? Écoute $relative. Quelle lettre est-ce ?", Face.Letter(last, Writing.CAPITAL), "C'est la lettre ${nameOf(last)} : on l'entend dans $relative.",
+        listOf("t", "d", "s", "l").filter { it != last }.map { Face.Letter(it, Writing.CAPITAL) }, Face.LetterStrip(word.map { it.toString() }, missing = word.lastIndex), from = SchoolLevel.CP,
+    )
+}
+
 /** Dans un mot nouveau, on entend souvent un mot que l'on connaît. */
 private val WORD_FAMILIES = listOf(
     derived("Qu'est-ce qu'on trouve dans une animalerie ?", "lapin", "Dans animalerie, on entend animal : on y trouve des lapins, des chats et des poissons.", seen("livre", "pain")),
@@ -84,6 +117,11 @@ private val WORD_FAMILIES = listOf(
     derived("Qu'est-ce que soigne un dentiste ?", "dent", "Dans dentiste, on entend dent : il soigne les dents.", seen("oreille", "main"), GS),
     derived("Le jardin est enneigé. Qu'est-ce qui est tombé ?", "neige", "Dans enneigé, on entend neige : la neige est tombée partout.", seen("feuille", "pomme"), GS),
     derived("La journée est ensoleillée. Qu'est-ce qu'on voit dans le ciel ?", "soleil", "Dans ensoleillée, on entend soleil.", seen("lune", "etoile"), GS),
+    silentLetter("chat", "chaton"),
+    silentLetter("dent", "dentiste"),
+    silentLetter("grand", "grandir"),
+    silentLetter("bras", "brassard"),
+    silentLetter("gros", "grossir"),
     derived("Zoé part en chevauchée. Sur quoi est-ce qu'elle monte ?", "cheval", "Dans chevauchée, on entend presque cheval : c'est une promenade à cheval.", seen("vache", "velo"), GS),
 )
 
@@ -129,4 +167,38 @@ private val WRITINGS = listOf(
     Quiz(Skill.WRITINGS, "Où est la majuscule ?", Face.Letter("a", Writing.CAPITAL), "C'est la majuscule : on la met au début d'une phrase et d'un prénom.", listOf(Face.Letter("a", Writing.SCRIPT)), from = GS),
 )
 
-internal val LANGUAGE_QUIZZES: List<Quiz> = SENTENCES + SYNONYMS + MEANINGS + WORD_FAMILIES + CHARACTERS + OPPOSITES + WRITINGS
+private fun accent(right: String, name: String, word: String, vararg wrong: String) =
+    Quiz(Skill.ALPHABET, "Où est la lettre $name ?", Face.Written(right), "Voilà la lettre $name, comme dans $word.", wrong.map { Face.Written(it) })
+
+private val ACCENTS = listOf(
+    accent("é", "e, avec un accent aigu", "bébé", "è", "ê"),
+    accent("è", "e, avec un accent grave", "zèbre", "é", "ê"),
+    accent("ê", "e, avec un accent circonflexe", "tête", "é", "è"),
+    accent("ç", "cé, avec une cédille", "garçon", "c", "s"),
+)
+
+private fun missingWord(question: String, sentence: String, answer: String, right: String, vararg wrong: String, stage: Face = Face.Written(sentence)) =
+    Quiz(Skill.AGREEMENT, question, Face.Written(right), answer, wrong.map { Face.Written(it) }, stage, names = listOf(right) + wrong)
+
+/** Être et avoir au présent, puis l'adjectif qui s'accorde avec son nom. */
+private val AGREEMENTS = listOf(
+    missingWord("Quel mot va après « je » ?", "Je … content.", "Je suis content.", "suis", "sommes", "sont"),
+    missingWord("Quel mot va après « nous » ?", "Nous … à l'école.", "Nous sommes à l'école.", "sommes", "suis", "sont"),
+    missingWord("Quel mot va après « tu » ?", "Tu … un vélo.", "Tu as un vélo.", "as", "avons", "ont"),
+    missingWord("Quel mot va après « ils » ?", "Ils … un chat.", "Ils ont un chat.", "ont", "avons", "ai"),
+    missingWord("Comment dit-on : une grand maison, ou une grande maison ?", "", "On dit : une grande maison.", "grande", "grand", stage = seen("maison")),
+    missingWord("Comment dit-on : un petit lit, ou un petite lit ?", "", "On dit : un petit lit.", "petit", "petite", stage = seen("lit")),
+)
+
+private fun kindOfSentence(question: String, right: String, answer: String, vararg wrong: String, spoken: Boolean = false) =
+    Quiz(Skill.PUNCTUATION, question, Face.Written(right), answer, wrong.map { Face.Written(it) }, names = if (spoken) (listOf(right) + wrong).map { it.dropLast(1).trim() } else emptyList())
+
+/** La question, l'ordre, la surprise et la négation. */
+private val SENTENCE_KINDS = listOf(
+    kindOfSentence("Cherche le point d'interrogation. Quelle phrase pose une question ?", "Tu joues ?", "Le point d'interrogation montre que c'est une question.", "Tu joues.", "Tu joues !"),
+    kindOfSentence("Cherche le point d'exclamation. Quelle phrase montre la surprise ?", "Il neige !", "Le point d'exclamation montre la surprise, ou la joie.", "Il neige.", "Il neige ?"),
+    kindOfSentence("Quelle phrase donne un ordre ?", "Viens ici !", "Viens ici : c'est un ordre.", "Il est ici.", "Tu viens ?", spoken = true),
+    kindOfSentence("Quelle phrase dit le contraire de : il dort ?", "Il ne dort pas.", "Il ne dort pas : avec « ne » et « pas », on dit non.", "Il dort bien.", "Il a dormi.", spoken = true),
+)
+
+internal val LANGUAGE_QUIZZES: List<Quiz> = SENTENCES + SYNONYMS + MEANINGS + WORD_FAMILIES + CHARACTERS + OPPOSITES + WRITINGS + ACCENTS + AGREEMENTS + SENTENCE_KINDS

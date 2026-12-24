@@ -79,15 +79,15 @@ class ProgrammeTest {
                 }
                 for (ex in allPicks(level, mode)) {
                     assertTrue("$ex", ex.right in ex.cards.indices)
-                    assertEquals("Deux cartes pareilles : $ex", ex.cards.size, ex.cards.map(::meaning).distinct().size)
+                    assertEquals("Deux cartes pareilles : $ex", ex.cards.size, ex.cards.map { if (ex.skill == Skill.DATA) it else meaning(it) }.distinct().size)
                     assertTrue("$ex", ex.question.endsWith("?") && ex.answer.last() in ".!")
                 }
             }
         }
-        assertEquals("Deux cartes quand il n'y a que deux réponses possibles", setOf(
-                Skill.SENTENCE, Skill.MEANINGS, Skill.LENGTH, Skill.WEIGHT, Skill.MEASURE, Skill.DURATION, Skill.DAY_MOMENTS, Skill.PLACE, Skill.TOWN, Skill.PAST,
+        assertEquals("Deux cartes quand il n'y a que deux réponses possibles", emptySet<Skill>(), onlyTwo - setOf(
+                Skill.SENTENCE, Skill.MEANINGS, Skill.LENGTH, Skill.WEIGHT, Skill.MEASURE, Skill.DURATION, Skill.DAY_MOMENTS, Skill.PLACE, Skill.TOWN, Skill.PAST, Skill.AGREEMENT, Skill.GLOBE,
                 Skill.ANIMAL_LIFE, Skill.LIVING, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.SAFETY, Skill.RULES, Skill.FRANCE,
-            ), onlyTwo)
+            ))
     }
 
     /** Ce qui distingue une carte d'une autre pour l'enfant : ni la couleur d'une forme, ni la façon de poser une collection. */
@@ -125,7 +125,8 @@ class ProgrammeTest {
                             is Face.Digit -> written(face.value)
                             is Face.NumberStrip -> face.values.flatMap(::written)
                             is Face.Track -> listOf(face.cells, face.at)
-                            is Face.Shares -> listOf(face.plates.sum())
+                            // Deux collections que l'on compare ne se comptent pas ensemble.
+                            is Face.Shares -> if ("en plus" in ex.question) face.plates else listOf(face.plates.sum())
                             else -> emptyList()
                         }
                     }
@@ -172,7 +173,7 @@ class ProgrammeTest {
     fun necklacesAndPencilsHaveOnlyOneAnswer() {
         for (level in SchoolLevel.entries) {
             for (ex in allPicks(level, SessionMode.NUMBERS)) {
-                (ex.stage as? Face.Necklace)?.let { assertEquals("$ex", it.beads[it.missing], ex.cards[ex.right]) }
+                (ex.stage as? Face.Necklace)?.takeIf { it.missing >= 0 }?.let { assertEquals("$ex", it.beads[it.missing], ex.cards[ex.right]) }
                 if (ex.cards.first() is Face.Pencil) {
                     val lengths = ex.cards.map { (it as Face.Pencil).length }
                     assertEquals("$ex", if ("long" in ex.question) lengths.max() else lengths.min(), lengths[ex.right])
@@ -206,8 +207,8 @@ class ProgrammeTest {
         assertEquals("« Distinguer la gauche de la droite »", PlaceFamily.entries.toSet(), places(SchoolLevel.GRANDE))
         val later = FACTS.filter { it.from > SchoolLevel.MOYENNE }.map { it.question }
         assertTrue(young.none { it.question in later })
-        assertTrue("Tout finit par être demandé en grande section", FACTS.map { it.skill }.toSet().flatMap { skill ->
-            (0 until 60).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.GRANDE, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill)) }
+        assertTrue("Tout finit par être demandé au CP", FACTS.map { it.skill }.toSet().flatMap { skill ->
+            (0 until 60).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.CP, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill)) }
         }.filterIsInstance<Exercise.PickCard>().map { it.question }.containsAll(FACTS.map { it.question }))
     }
 

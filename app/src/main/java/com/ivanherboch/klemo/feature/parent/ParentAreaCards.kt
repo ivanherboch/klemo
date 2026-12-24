@@ -277,7 +277,7 @@ private val OFF_SCREEN = listOf(
     "Raconter" to "faire parler l'enfant de ses journées, des livres lus et des images : une application écoute mal un enfant.",
     "Créer" to "dessiner, modeler, découper, chanter, jouer d'un instrument.",
     "Compter pour de vrai" to "mettre la table, distribuer les parts, jouer au dé et aux petits chevaux.",
-    "Reconnaître les solides" to "toucher et empiler des cubes, des boules et des boîtes : sur une image à plat, ils trompent.",
+    "Manipuler les solides" to "toucher et empiler des cubes, des boules et des boîtes. Klémo les montre, la main les fait comprendre.",
     "Écrire en cursive" to "le geste s'apprend avec l'enseignant, sur une feuille.",
     "Toucher et essayer" to "cuisiner, transvaser de l'eau, faire fondre un glaçon, planter une graine.",
     "Se repérer" to "nommer le jour chaque matin, raconter sa journée dans l'ordre.",

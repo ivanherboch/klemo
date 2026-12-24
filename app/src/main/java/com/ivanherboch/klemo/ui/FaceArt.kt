@@ -109,11 +109,13 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Un
     is Face.Euros -> EurosArt(face, modifier)
     is Face.Ruler -> RulerArt(face, modifier)
     is Face.Chart -> ChartArt(face, modifier)
+    is Face.Table -> Canvas(modifier) { inSquare { table(face) } }
     is Face.Dots -> Canvas(modifier) { inSquare { dots(face) } }
     is Face.Clock -> ClockArt(face, modifier)
     is Face.DatePage -> DatePageArt(face, modifier)
     is Face.RoomPlan -> Canvas(modifier) { inSquare { roomPlan(face.near) } }
     is Face.World -> Canvas(modifier) { world(face.continent) }
+    is Face.OnMap -> Canvas(modifier) { worldWith(face.spot) }
     is Face.Flag -> Canvas(modifier) { flag(face.country) }
     is Face.Thermometer -> Canvas(modifier) { inSquare { thermometer(face.heat) } }
     is Face.JointAt -> Canvas(modifier) { inSquare { puppet(face.joint) } }
@@ -205,13 +207,13 @@ fun ThingsArt(
 
 @Composable
 private fun GroupArt(face: Face.Group, modifier: Modifier, paper: Color?) {
+    val gone = if (face.removed > 0) face.count - face.removed until face.count else IntRange.EMPTY
     if (face.added == 0) {
-        val gone = if (face.removed > 0) face.count - face.removed until face.count else IntRange.EMPTY
         ThingsArt(face.count, face.thing, modifier, face.arrangement, face.seed, paper, faded = gone)
         return
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        ThingsArt(face.count, face.thing, Modifier.weight(1.7f).fillMaxHeight(), face.arrangement, paper = paper)
+        ThingsArt(face.count, face.thing, Modifier.weight(1.7f).fillMaxHeight(), face.arrangement, paper = paper, faded = gone)
         // Ce qu'on ajoute attend à part, sur son propre papier.
         Box(Modifier.weight(1f).fillMaxHeight(0.8f).numberTile(24.dp).padding(8.dp)) {
             ThingsArt(face.added, face.thing, Modifier.fillMaxSize(), face.arrangement, paper = KlemoVowelBg)

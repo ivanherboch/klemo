@@ -4,11 +4,11 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.27.2 — Le tableau de bord des parents
+## État actuel : v0.28.0 — Le programme, point par point
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
-- **64 savoir-faire en 7 domaines**, du langage aux nombres et à la découverte du monde, chacun avec sa petite leçon et ses jeux.
+- **113 savoir-faire en 7 domaines**, du langage aux nombres et à la découverte du monde, chacun avec sa petite leçon et ses jeux. [Le programme officiel, point par point](docs/programme-officiel.md), dit lequel travaille quoi, et ce qui reste hors de l'écran.
 - **Un programme au choix des parents** : toute la classe, ou seulement certaines leçons.
 - **Une difficulté qui suit l'enfant** : un jeu se simplifie quand il bloque, se corse quand il est facile, et ce qui a posé problème revient plus tard, avec sa base s'il le faut, sans dépasser la classe. Ce qui est acquis revient de moins en moins souvent.
 - **Un tableau de bord pour les parents** : ce qui est acquis, en bonne voie, à renforcer ou à découvrir, le rythme de la semaine, et pour chaque compétence ce qui fait hésiter l'enfant ou ce qu'il confond. Un conseil à la fois, jamais appliqué sans leur accord.
@@ -40,7 +40,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 678 tests, 850 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 698 tests, 1 125 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

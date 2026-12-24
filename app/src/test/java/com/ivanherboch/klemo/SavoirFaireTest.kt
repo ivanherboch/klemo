@@ -96,7 +96,7 @@ class SavoirFaireTest {
                     if (difficulty == Difficulty.EASY && cards) assertEquals("$where : $ex", 2, choices.size)
                 }
                 if (ex is Exercise.PickCard) {
-                    assertEquals("$where : deux cartes pareilles", ex.cards.size, ex.cards.map(::meaning).distinct().size)
+                    assertEquals("$where : deux cartes pareilles", ex.cards.size, ex.cards.map { if (ex.skill == Skill.DATA) it else meaning(it) }.distinct().size)
                     assertTrue("$where : $ex", ex.question.endsWith("?") && ex.answer.last() in ".!" && (ex.names.isEmpty() || ex.names.size == ex.cards.size))
                 }
                 if (ex is Exercise.Look) assertTrue("$where : $ex", ex.cards.size in 1..4 && ex.names.size == ex.cards.size && ex.names.all { it.isNotBlank() } && ex.moral.last() in ".!")
@@ -128,8 +128,8 @@ class SavoirFaireTest {
             Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE, Skill.FIRST_SOUND, Skill.LETTER_TWINS, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.TRACE_DIGIT, Skill.WRITE_NUMBER,
             Skill.DRAW_SHAPE, Skill.SHARE,
             Skill.NUMBER_LINE, Skill.RANK, Skill.MOVE, Skill.SORT_SIZE, Skill.WEIGHT, Skill.WEEK, Skill.SENSES, Skill.SAFETY,
-            Skill.SYNONYMS, Skill.MEANINGS, Skill.WORD_FAMILY, Skill.NUANCE, Skill.CHANGE_SYLLABLES, Skill.SPELL, Skill.GROUPS, Skill.SOLIDS, Skill.DAY_MOMENTS, Skill.CALENDAR, Skill.DURATION, Skill.TOWN,
-            Skill.ANIMAL_LIFE, Skill.LIFE_CYCLE, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.RULES,
+            Skill.SYNONYMS, Skill.MEANINGS, Skill.WORD_FAMILY, Skill.NUANCE, Skill.CHANGE_SYLLABLES, Skill.SPELL, Skill.GROUPS, Skill.SOLIDS, Skill.DAY_MOMENTS, Skill.CALENDAR, Skill.DURATION,
+            Skill.ANIMAL_LIFE, Skill.LIFE_CYCLE, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.RULES,
         )
         // Remplacés ensuite par « Compter les syllabes », « Tracer les lettres », le premier son et « Donner la bonne quantité ».
         val petiteOnly = setOf(Skill.BEAT_SYLLABLES, Skill.HEAR_NOISE, Skill.TRACE_LINES, Skill.SEATS)
@@ -243,6 +243,12 @@ class SavoirFaireTest {
             for (ex in picks(Skill.MOVE, level)) {
                 val track = ex.stage as Face.Track
                 val arrival = ex.right<Face.Digit>().value
+                if ("D'où est-il parti" in ex.question) {
+                    assertTrue("$ex", level >= SchoolLevel.GRANDE && arrival in track.shown && track.at - arrival in 1..3 && "${numberWord(track.at)}. D'où" in ex.question && numberWord(arrival) in ex.answer)
+                    val told = if (track.at - arrival == 1) "d'une case" else "de ${numberWord(track.at - arrival)} cases"
+                    assertTrue("$ex", "avancé $told" in ex.question)
+                    continue
+                }
                 val steps = arrival - track.at
                 assertTrue("La case d'arrivée se voit : $ex", arrival in track.shown && track.at in track.shown)
                 assertTrue("$ex", arrival in 1..track.cells && steps != 0 && steps in -3..3 && (steps > 0) == ("avance" in ex.question))
@@ -346,11 +352,12 @@ class SavoirFaireTest {
     }
 
     @Test
-    fun lettersInAnotherWritingAreNeverLookalikes() {
+    fun lettersInAnotherWritingAreRarelyLookalikes() {
         for (level in levels) for (ex in picks(Skill.LETTER_TWINS, level)) {
             val right = ex.right<Face.Letter>()
             assertEquals((ex.stage as Face.Letter).letter, right.letter)
-            assertTrue("$ex", ex.cards.map { it as Face.Letter }.none { it != right && looksLike(it.letter, right.letter) })
+            // « Distinguer des lettres visuellement proches (b/d, c/e/o, p/q) » : une seule à la fois, et jamais en moyenne section.
+            assertTrue("$ex", ex.cards.map { it as Face.Letter }.count { it != right && looksLike(it.letter, right.letter) } <= if (level >= SchoolLevel.GRANDE) 1 else 0)
             if (level == SchoolLevel.MOYENNE) assertEquals("La cursive attend la grande section", Writing.SCRIPT, right.writing)
         }
     }
@@ -403,7 +410,7 @@ class SavoirFaireTest {
     fun sentencesAreWellFormed() = runTest {
         val broken = Regex("\\b(de|le|la|du|que) [aeiouhéèêœ](?!uit\\b|ui)\\w*|  | \\.|\\b(le le|la la|un un)\\b|l' ", RegexOption.IGNORE_CASE)
         // Un nombre se cite tel quel : « le double de un », « sur le un ».
-        val allowed = Regex("la ou |(de|le) un[ .]|de une |que un |un et un|haut|hanche|huit|hublot|onze|le a |du a ", RegexOption.IGNORE_CASE)
+        val allowed = Regex("la ou |(de|le|que) un[ .]|que un |un et un|haut|hanche|huit|hublot|onze|le a |du a ", RegexOption.IGNORE_CASE)
         val sentences = levels.flatMap { level ->
             level.skills.flatMap { skill -> (0 until 12).flatMap { only(skill, level, it, Difficulty.entries[it % 3]) } }
         }.flatMap { ex ->

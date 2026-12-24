@@ -1,10 +1,10 @@
 # Audit pédagogique — Klémo et l'école française
 
-Décembre 2026, version 0.19.0. L'application est comparée aux textes de l'Éducation nationale, pris sur ses sites officiels : programmes, guides pour les enseignants, ressources d'accompagnement et conseils aux familles sur les écrans.
+Décembre 2026, version 0.28.0. L'application est comparée aux textes de l'Éducation nationale, pris sur ses sites officiels : programmes, guides pour les enseignants, ressources d'accompagnement et conseils aux familles sur les écrans.
 
 ## Verdict
 
-**Klémo a une leçon et des jeux pour 59 savoir-faire du programme de maternelle**, rangés en 7 domaines : tout ce que nous avons trouvé dans le texte officiel et qui se travaille honnêtement sur un écran. La liste complète est plus bas, avec la page du programme, et ce qui reste hors de l'écran.
+**Klémo a une leçon et des jeux pour 113 savoir-faire, de la petite section au CP**, rangés en 7 domaines. Le programme a été relu objectif par objectif : [le tableau point par point](programme-officiel.md) dit, pour chacun, quelle leçon le travaille, ou pourquoi il reste hors de l'écran.
 
 Parler, bouger, dessiner, manipuler et écrire en cursive n'y sont pas : cela demande une conversation, un corps, des mains et de vrais objets. **Aucune application ne couvre à elle seule le programme.**
 
@@ -20,16 +20,18 @@ Les deux premiers sont corrigés. Le troisième dépend de la famille : l'Espace
 
 | Domaine du programme | Dans Klémo | Hors de l'écran |
 |---|---|---|
-| **Le langage** (oral et écrit) | Vocabulaire, familles de mots, émotions, petites histoires, jeux d'oreille, prénom, lettres | Parler, raconter, écouter des histoires longues, écrire à la main |
-| **Les premiers outils mathématiques** | Nombres, petits problèmes, formes, longueurs, masses, colliers | Manipuler de vrais objets, soupeser, les solides, les motifs sonores ou gestuels |
-| **Le temps et l'espace** | Jour, saisons, semaine, mois, ordre d'une histoire ; positions, gauche et droite, chemins, paysages | Vivre une journée, la date, se déplacer, faire un plan, un globe |
-| **Le vivant, la matière et les objets** | Animaux, plantes, corps, santé, sens, objets, matières, dangers, couleurs | Élever, planter, transvaser, mélanger, construire |
+| **Le langage** (oral et écrit) | Vocabulaire, familles de mots, émotions, histoires et personnages, qui fait quoi, à quoi sert un écrit, jeux d'oreille, prénom, lettres | Parler, raconter, écouter des histoires longues, la cursive, les autres langues |
+| **Les premiers outils mathématiques** | Nombres, petits problèmes, partages et paquets, formes et solides, longueurs, masses, colliers | Manipuler de vrais objets, soupeser, les motifs en gestes ou en sons |
+| **Le temps et l'espace** | Moments de la journée, semaine, mois, hier et demain, durées, autrefois ; positions, chemins, plan, quartier, paysages, planisphère | Vivre une journée, se déplacer, faire une maquette |
+| **Le vivant, la matière et les objets** | Animaux et petits, cycles de vie, plantes, corps et articulations, santé, sens, outils, matières, eau et glace, mélanges, ce qui flotte, dangers, tri | Élever, planter, transvaser, construire |
 | **Les activités physiques** | Rien | Tout |
-| **Les activités artistiques** | Rien | Tout |
+| **Les activités artistiques** | Bruits et nuances, couleurs, portrait ou paysage | Dessiner, chanter, danser, jouer, voir des œuvres |
 
 L'Espace parents propose des idées pour la colonne de droite.
 
-## Les 64 savoir-faire, un par un
+## Les savoir-faire d'avant la 0.28.0, un par un
+
+Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officiel.md), avec la page du programme.
 
 « PS » : dès la petite section, avec les objectifs « à aborder avant 4 ans ». « MS » : dès la moyenne section. « GS » : à partir de la grande section. « CP » : au CP seulement. Un enfant garde les savoir-faire des classes d'avant, sauf quatre de petite section, que d'autres remplacent. Les pages sont celles du programme de l'école maternelle.
 
@@ -138,11 +140,11 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Dans le programme | Pourquoi pas dans Klémo | À faire à la maison |
 |---|---|---|
 | Parler, raconter, construire ses phrases (p. 6-11) | L'application n'écoute pas l'enfant | Raconter sa journée, une histoire du soir |
-| Les solides : cube, boule, pyramide (p. 47) | « Les représentations en perspective de solides ne sont pas abordées ou utilisées en maternelle » (p. 46) | Cubes, boîtes, ballons |
+| Prendre les solides en main (p. 46-47) | Klémo aide à les reconnaître et à les relier à des objets, mais le programme écarte les dessins en perspective en maternelle (p. 46) | Cubes, boîtes, ballons |
 | La cursive (p. 17-18) | Le geste s'apprend sur papier, avec l'enseignant | Suivre le cahier de l'école |
 | Motifs en sons ou en gestes (p. 49-50) | Ils se font avec le corps | « Tape, tape, saute », et on recommence |
-| Mélanger, dissoudre, faire flotter, aimanter (p. 60-62) | « Manipuler » vient avant l'image | Cuisine, bain, jardin |
-| La date, la durée, les trajets (p. 53-57) | Ils se vivent | Un calendrier, un sablier, le chemin de l'école |
+| Mélanger, dissoudre, faire flotter, aimanter pour de vrai (p. 60-62) | Klémo demande ce qui va se passer, mais « manipuler » vient avant l'image | Cuisine, bain, jardin |
+| Vivre la date, la durée, les trajets (p. 53-57) | Klémo en apprend les mots ; le reste se vit | Un calendrier, un sablier, le chemin de l'école |
 | Activités physiques et artistiques (p. 21-34) | Elles demandent un corps et des mains | Parc, danse, peinture, chansons |
 
 ## Les nombres et le monde : ce que disent les textes, ce que fait Klémo
@@ -290,6 +292,16 @@ Cette version ne change pas les contenus, mais la façon de dire ce qui est su e
 - **Un répit après deux jeux difficiles**, pour que l'enfant ne termine pas découragé.
 - **À lire avec recul** : Klémo voit quelques jeux sur un écran. Il ne sait pas si l'enfant était fatigué, aidé ou distrait, et il ne remplace ni le regard des parents ni celui de l'enseignant.
 
+## Ce que la 0.28.0 ajoute
+
+Le programme a été relu en entier pour les quatre classes, objectif par objectif, et chaque manque qui pouvait se travailler honnêtement sur un écran a reçu une leçon et des jeux.
+
+- **49 savoir-faire de plus** : 7 commencent en petite section, 15 en moyenne section, 11 en grande section et 16 au CP.
+- **Le CP a maintenant ses mathématiques, son temps et son monde** : dizaines, calculs, monnaie, centimètres, heure, tableaux, phrases, accords, France et planisphère. Avant, il n'y retrouvait que la grande section.
+- **Le CP suit les programmes de la rentrée 2026** : l'histoire-géographie et les sciences y remplacent « Questionner le monde ».
+- **Le tableau point par point est vérifié par un test** : une leçon citée dans la mauvaise classe, ou oubliée, fait échouer la compilation.
+- **« Couvrir » veut dire « rencontrer »** : chaque point a au moins une leçon et quelques jeux. L'école, elle, y revient toute l'année, avec des objets, des livres et des échanges.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer. Glisser une image du doigt n'est pas tenir un objet : une vraie boîte à formes, de vraies perles et un vrai tambour restent préférables.
@@ -299,7 +311,8 @@ Cette version ne change pas les contenus, mais la façon de dire ce qui est su e
 
 - **Le temps d'écran reste votre décision.** Même améliorée, l'application ne remplace ni les jeux, ni les livres, ni l'enseignant. À éviter : le matin avant l'école, pendant les repas, dans la chambre, avant de dormir.
 - **Compter sur un écran ne remplace pas la manipulation**, que le programme place en premier : mettre la table ou distribuer des parts reste la meilleure leçon.
-- **Les mathématiques et le « Questionner le monde » du CP** n'ont pas été étudiés : seul le programme de français du cycle 2 l'a été.
+- **Le CP est couvert par de petites leçons, pas par un cours.** Klémo aide à reconnaître et à s'entrainer ; la lecture suivie, l'écriture cursive, les opérations posées et les vraies mesures restent en classe et sur le cahier.
+- **Les solides sont dessinés en relief**, alors que le programme de maternelle préfère les vrais objets. C'est notre plus grand écart : proposez d'abord un vrai cube et une vraie boule.
 - **Le son seul d'une consonne** (« mmm », « sss ») n'est pas dit : la voix du téléphone ne le produit pas de façon sûre. Un adulte peut le dire avec l'enfant.
 - **La cursive ne se trace pas** dans l'application : elle s'apprend sur papier, avec l'enseignant.
 - **Q** ne figure pas parmi les lettres du prénom travaillées dans les jeux ; il est dans l'abécédaire.
@@ -313,6 +326,10 @@ Cette version ne change pas les contenus, mais la façon de dire ce qui est su e
 - [Ressource « Les activités phonologiques »](https://eduscol.education.gouv.fr/sites/default/files/document/ressc1section2partie2activitesphonologiques569598pdf-74055.pdf), maternelle.
 - [« Bien grandir avec les écrans »](https://eduscol.education.gouv.fr/sites/default/files/document/flyerreperesnumerique-113379.pdf) et [la page du ministère](https://www.education.gouv.fr/bien-grandir-avec-les-ecrans-des-reperes-pour-chaque-age-451121).
 - [Programme de français du cycle 2](https://www.education.gouv.fr/sites/default/files/document/Annexe%203%20%E2%80%93%20Programme%20de%20fran%C3%A7ais%20du%20cycle%202-403818.pdf).
+- [Programme de mathématiques du cycle 2](https://www.education.gouv.fr/sites/default/files/document/Annexe%204%20%E2%80%93%20Programme%20de%20math%C3%A9matiques%20du%20cycle%202-403821.pdf).
+- [Programme d'histoire et géographie du cycle 2](https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf), rentrée 2026.
+- [Programme de sciences et technologie du cycle 2](https://www.education.gouv.fr/sites/default/files/document/bulletin-officiel-ndeg-24-du-11-juin-2026-519026.pdf), rentrée 2026.
+- [Programme d'enseignement moral et civique](https://www.education.gouv.fr/sites/default/files/document/Bulletin%20officiel%20n%C2%B0%2024%20du%2013%20juin%202024-402177.pdf).
 - [Guide « Pour enseigner la lecture et l'écriture au CP »](https://eduscol.education.gouv.fr/sites/default/files/document/guide-pour-enseigner-la-lecture-et-l-ecriture-au-cp-67854.pdf).
 
-Ces règles sont vérifiées par `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest` et `PetiteSectionTest`.
+Ces règles sont vérifiées par `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.
