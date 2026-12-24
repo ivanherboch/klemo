@@ -11,16 +11,24 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -155,6 +164,30 @@ internal fun SchoolLevelChoice(level: SchoolLevel, onSelect: (SchoolLevel) -> Un
     Caption(level.summary)
 }
 
+/** Une ligne qui se déplie au toucher : le détail n'est là que pour qui le demande. */
+@Composable
+internal fun Fold(title: String, note: String? = null, noted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val c = LocalKlemo.current
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(KlemoRadius.L)).background(c.surfaceSubtle)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { open = !open }
+                .semantics { stateDescription = if (open) "déplié" else "replié" }
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(title, color = c.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (note != null) Text(note, color = if (noted) c.blueRole.text else c.muted, style = MaterialTheme.typography.labelLarge)
+            Icon(if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = c.muted)
+        }
+        if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
 /** Classe, progression en mots simples et, au CP, choix de l'étape. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -240,9 +273,9 @@ internal fun LetterStyleCard(style: LetterStyle, onSelect: (LetterStyle) -> Unit
 }
 
 @Composable
-internal fun VoiceAndSessionCard(state: ParentAreaState, actions: ParentAreaActions) {
+internal fun VoiceCard(state: ParentAreaState, actions: ParentAreaActions) {
     val c = LocalKlemo.current
-    ParentCard("Voix et séance") {
+    ParentCard("Voix") {
         Caption(
             when (state.offlineFrenchAvailable) {
                 true -> "Voix française hors-ligne : ${state.voiceName ?: "disponible"}"
@@ -263,7 +296,13 @@ internal fun VoiceAndSessionCard(state: ParentAreaState, actions: ParentAreaActi
             KlemoButton("Tester la voix", actions.onTestVoice, Modifier.weight(1f), accent = c.blue, variant = ButtonVariant.PRIMARY, icon = Icons.AutoMirrored.Rounded.VolumeUp)
             KlemoButton("Banc d'écoute", actions.onOpenVoiceLab, Modifier.weight(1f), accent = c.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Hearing)
         }
-        SectionTitle("Durée conseillée d'une séance")
+    }
+}
+
+@Composable
+internal fun SessionCard(state: ParentAreaState, actions: ParentAreaActions) {
+    ParentCard("Séance") {
+        SectionTitle("Durée conseillée")
         ChipRow(
             options = SESSION_MINUTES,
             isSelected = { it == state.settings.sessionMinutes },
@@ -318,21 +357,24 @@ internal fun PlayTogetherCard(level: SchoolLevel) {
         if (level == SchoolLevel.PETITE) Caption("Avant 3 ans, il demande de s'en passer tout à fait. En petite section, une séance de 5 minutes suffit largement.", color = LocalKlemo.current.text)
         Caption("À éviter à tout âge : le matin avant l'école, pendant les repas, dans la chambre et avant de dormir.")
         if (level.isNursery) {
-            SectionTitle("Le reste du programme se vit sans écran")
-            for ((domain, idea) in OFF_SCREEN) Caption("$domain : $idea", color = LocalKlemo.current.text)
+            Fold("Le reste du programme, sans écran") {
+                for ((domain, idea) in OFF_SCREEN) Caption("$domain : $idea", color = LocalKlemo.current.text)
+            }
         }
-        SectionTitle("Rester dans Klémo")
-        Caption(
-            "Activez l'épinglage d'application dans les réglages de sécurité d'Android, puis, dans les applications récentes, touchez " +
-                "l'icône de Klémo et choisissez « Épingler ». Pour revenir ici, gardez le doigt deux secondes sur le cadenas de l'accueil.",
-        )
+        Fold("Empêcher de quitter Klémo") {
+            Caption(
+                "Activez l'épinglage d'application dans les réglages de sécurité d'Android, puis, dans les applications récentes, touchez " +
+                    "l'icône de Klémo et choisissez « Épingler ». Pour revenir ici, gardez le doigt deux secondes sur le cadenas de l'accueil.",
+                color = LocalKlemo.current.text,
+            )
+        }
     }
 }
 
 @Composable
 internal fun BackupCard(message: String?, onExport: () -> Unit, onImport: () -> Unit) {
     val c = LocalKlemo.current
-    ParentCard("Sauvegarde hors-ligne") {
+    ParentCard("Sauvegarde") {
         Caption("Exportez ou restaurez les profils et la progression dans un fichier JSON local.")
         EqualRow {
             KlemoButton("Exporter", onExport, Modifier.weight(1f), accent = c.green, variant = ButtonVariant.PRIMARY, icon = Icons.Rounded.Download)
@@ -344,7 +386,7 @@ internal fun BackupCard(message: String?, onExport: () -> Unit, onImport: () -> 
 
 @Composable
 internal fun AboutCard() {
-    ParentCard("À propos et licences") {
+    ParentCard("À propos") {
         Text(
             "Klémo v${BuildConfig.VERSION_NAME} — © Ivan Herboch, 2026.",
             color = LocalKlemo.current.text,
@@ -352,12 +394,13 @@ internal fun AboutCard() {
             fontWeight = FontWeight.SemiBold,
         )
         Caption("Confidentialité : aucune publicité, aucun compte, aucun suivi, aucun microphone. Toutes les données restent sur cet appareil.")
-        Caption(
-            "Licences :\n" +
+        Fold("Licences") {
+            Caption(
                 "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +
-                "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
-                "• Voix provisoires : Piper SIWIS (CC BY 4.0)\n" +
-                "• Icônes Material (Apache 2.0)",
-        )
+                    "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
+                    "• Voix provisoires : Piper SIWIS (CC BY 4.0)\n" +
+                    "• Icônes Material (Apache 2.0)",
+            )
+        }
     }
 }

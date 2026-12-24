@@ -27,7 +27,9 @@ import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.ChildSpace
+import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.ui.ChildZone
+import com.ivanherboch.klemo.ui.Outside
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,15 +62,8 @@ class ProgrammeScreenshotsTest {
                         offlineFrenchAvailable = true,
                         space = space,
                     ),
-                    onOpenMenu = {},
-                    onSelectSpace = {},
-                    onBackToMenu = {},
-                    onRepeat = {},
-                    onQuickPlay = {},
-                    onOpenGame = {},
-                    onOpenLessons = {},
-                    onOpenRoom = {},
-                    onOpenAlphabet = {},
+                    actions = HomeActions(),
+                    outside = Outside(Moment.SPRING),
                 )
             }
         }

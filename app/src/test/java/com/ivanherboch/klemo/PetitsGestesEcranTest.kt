@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -49,11 +50,14 @@ import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
+import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.WRONG_ANSWER_MS
+import com.ivanherboch.klemo.ui.BubblePlay
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
+import com.ivanherboch.klemo.ui.LeoTrick
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
@@ -92,18 +96,15 @@ class PetitsGestesEcranTest {
     @Composable
     private fun Home() = ChildHomeScreen(
         state = ChildHomeState(loaded = true, activeProfile = ChildProfile(1L, "Lina", "avatar_renard", 1000L), offlineFrenchAvailable = true),
-        onOpenMenu = { log += "menu" },
-        onSelectSpace = {},
-        onBackToMenu = {},
-        onRepeat = {},
-        onQuickPlay = { log += "jouer" },
-        onOpenGame = { log += it.name },
-        onOpenLessons = {},
-        onOpenRoom = {},
-        onOpenAlphabet = {},
-        onNameTap = { log += "prénom" },
-        onParentLockTap = { log += "cadenas" },
-        onIdleReminder = { log += "relance" },
+        actions = HomeActions(
+            onQuickPlay = { log += "jouer" },
+            onOpenGame = { log += it.name },
+            onLeoTrick = { log += it.name },
+            onNameTap = { log += "prénom" },
+            onIdleReminder = { log += "relance" },
+            onParentLockTap = { log += "cadenas" },
+            onOpenParents = { log += "parents" },
+        ),
     )
 
     @Composable
@@ -127,7 +128,7 @@ class PetitsGestesEcranTest {
     @Test
     fun parentLockIgnoresTapsAndOpensAfterALongPress() {
         show { Home() }
-        val lock = node("Menu des parents")
+        val lock = node("Espace parents")
         repeat(5) { lock.performClick() }
         rule.runOnIdle { assertEquals(List(5) { "cadenas" }, log) }
         rule.onNodeWithText("Parents : gardez le doigt sur le cadenas").assertIsDisplayed()
@@ -138,7 +139,7 @@ class PetitsGestesEcranTest {
         assertTrue("Rien avant la fin de l'appui", log.isEmpty())
         rule.mainClock.advanceTimeBy(PARENT_HOLD_MS)
         lock.performTouchInput { up() }
-        rule.runOnIdle { assertEquals(listOf("menu"), log) }
+        rule.runOnIdle { assertEquals(listOf("parents"), log) }
     }
 
     /** Le prénom se voit, et se touche pour être épelé ; il ne change jamais d'enfant. */
@@ -148,6 +149,33 @@ class PetitsGestesEcranTest {
         rule.onNodeWithText("LINA").assertIsDisplayed()
         node("Ton prénom : Lina, touche pour entendre ses lettres").performClick()
         rule.runOnIdle { assertEquals(listOf("prénom"), log) }
+    }
+
+    /** Léo est un jouet : chaque toucher fait un autre tour, et il finit le sien avant d'en commencer un autre. */
+    @Test
+    fun touchingLeoMakesHimPlay() {
+        rule.mainClock.autoAdvance = false
+        show { Home() }
+        val leo = node("Léo le renardeau, touche pour jouer avec lui")
+        for (trick in LeoTrick.entries + LeoTrick.entries.first()) {
+            log.clear()
+            leo.performClick()
+            rule.mainClock.advanceTimeBy(300L)
+            repeat(3) { leo.performClick() }
+            rule.mainClock.advanceTimeBy(2_000L)
+            assertEquals(listOf(trick.name), log)
+        }
+    }
+
+    /** Une bulle éclate sous le doigt, et n'enlève jamais son appui à un bouton. */
+    @Test
+    fun bubblesNeverStealATouch() {
+        rule.mainClock.autoAdvance = false
+        show { BubblePlay(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().testTag("bouton").clickable { log += "bouton" }) } }
+        rule.mainClock.advanceTimeBy(3_000L)
+        rule.onNodeWithTag("bouton").performClick()
+        rule.mainClock.advanceTimeBy(100L)
+        assertEquals(listOf("bouton"), log)
     }
 
     @Test
@@ -178,7 +206,7 @@ class PetitsGestesEcranTest {
         node("Continuer à jouer").performClick()
         rule.runOnIdle { assertEquals(listOf("question", "reste"), log) }
         node("Retour").performClick()
-        node("Arrêter et revenir au grand menu").performClick()
+        node("Arrêter et revenir au menu").performClick()
         rule.runOnIdle { assertEquals(listOf("question", "reste", "question", "sortie"), log) }
     }
 

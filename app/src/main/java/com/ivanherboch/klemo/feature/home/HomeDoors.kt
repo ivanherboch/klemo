@@ -2,10 +2,8 @@ package com.ivanherboch.klemo.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,11 +21,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Progression
-import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
+import com.ivanherboch.klemo.content.initialOfName
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.DrumArt
@@ -48,69 +46,87 @@ import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 
+/** Une carte à pousser : la couleur du monde qu'elle ouvre, sa description pour TalkBack, et ce qu'on y fait, dessiné. */
+private class Door(val world: World, val description: String, val onOpen: () -> Unit, val art: @Composable () -> Unit)
+
 /**
- * De quatre à six énormes cartes de couleur (zéro défilement), celles de la classe de l'enfant : en moyenne section, rien à lire ;
- * les syllabes écrites arrivent en grande section et les mots au CP. Chacune montre ce qu'on y apprend, sans décor :
- * des lettres, un tambour, deux sons collés, un mot sous sa photo, un dé et des formes, son initiale à la craie, des photos de l'imagier. Sa couleur est celle de tous les écrans qu'elle ouvre.
+ * Les quatre mondes de l'accueil, en carré : les lettres et les sons, l'ardoise, les nombres, l'imagier. Ils ne changent ni de nombre ni de place d'une classe
+ * à l'autre ; ce qui s'ajoute avec l'âge se range derrière les lettres ([LettersShelf]).
+ * En petite section, le tambour tient la place de l'ardoise, et l'abécédaire s'ouvre tout droit.
  */
 @Composable
-internal fun MenuGrid(
-    style: LetterStyle,
-    level: SchoolLevel,
-    step: Int,
-    onOpenAlphabet: () -> Unit,
-    onOpenGame: (SessionMode) -> Unit,
-    onOpenLessons: (SessionMode) -> Unit,
-    onOpenHouse: () -> Unit,
-    onOpenSlate: () -> Unit,
-    initial: String,
-    modifier: Modifier = Modifier,
-) {
-    val preview = StepContent.previewForStep(step)
-    val gap = adaptive(phone = 14.dp, compact = 10.dp, tablet = 20.dp)
-    val art = Modifier.fillMaxSize(adaptive(phone = 0.84f, compact = 0.86f, tablet = 0.80f))
-    val modes = level.modes
-    val cards: List<@Composable RowScope.() -> Unit> = buildList {
-        add { WorldCard(World.LETTERS, "Les lettres et l'abécédaire", onOpenAlphabet) { LettersArt(style) } }
-        if (SessionMode.EARS in modes) add { WorldCard(World.EARS, "Jouer avec les syllabes à l'oreille", { onOpenGame(SessionMode.EARS) }) { DrumArt(art) } }
-        if (SessionMode.SYLLABLES in modes) add {
-            WorldCard(World.SYLLABLES, "Apprendre les syllabes", { onOpenLessons(SessionMode.SYLLABLES) }) {
+internal fun HomeDoors(state: ChildHomeState, actions: HomeActions, modifier: Modifier = Modifier) {
+    val writes = SessionMode.WRITING in state.level.modes
+    Doors(
+        listOf(
+            listOf(
+                if (writes) Door(World.LETTERS, "Les lettres et les sons", { actions.onSelectSpace(ChildSpace.LETTERS) }) { LettersArt(state.letterStyle) } else alphabet(state, actions),
+                if (writes) {
+                    Door(World.SLATE, "L'ardoise magique : écrire et dessiner, Léo reconnaît", actions.onOpenSlate) { SlateArt(initialOfName(state.activeProfile?.name.orEmpty()).letter, artSize()) }
+                } else {
+                    drum(actions)
+                },
+            ),
+            listOf(
+                Door(World.NUMBERS, "Jouer avec les nombres et les formes", { actions.onOpenGame(SessionMode.NUMBERS) }) { NumbersArt(artSize()) },
+                Door(World.HOUSE, "L'imagier et le monde : animaux, nourriture, transports, nature…", { actions.onSelectSpace(ChildSpace.HOUSE) }) { ImagierArt(artSize()) },
+            ),
+        ),
+        modifier,
+    )
+}
+
+/** Derrière la carte des lettres, deux ou trois jeux selon la classe : l'abécédaire, puis le tambour des syllabes, les syllabes écrites, les mots. */
+@Composable
+internal fun LettersShelf(state: ChildHomeState, actions: HomeActions) {
+    val modes = state.level.modes
+    val style = state.letterStyle
+    val preview = StepContent.previewForStep(state.activeTargetStep)
+    val doors = buildList {
+        add(alphabet(state, actions))
+        if (SessionMode.EARS in modes) add(drum(actions))
+        if (SessionMode.SYLLABLES in modes) add(
+            Door(World.SYLLABLES, "Apprendre les syllabes", { actions.onOpenLessons(SessionMode.SYLLABLES) }) {
                 SyllableArt(Progression.displayToken(preview.slideConsonant), Progression.displayToken(preview.slideVowel), style)
-            }
-        }
-        if (SessionMode.WORDS in modes) add {
-            WorldCard(World.WORDS, "Apprendre les mots", { onOpenLessons(SessionMode.WORDS) }) {
-                WordCatalog.byId[preview.wordId]?.let { WordArt(it, style) }
-            }
-        }
-        add { WorldCard(World.NUMBERS, "Jouer avec les nombres et les formes", { onOpenGame(SessionMode.NUMBERS) }) { NumbersArt(art) } }
-        // Juste avant l'imagier : les autres cartes gardent la place que l'enfant connaît.
-        if (SessionMode.WRITING in modes) add { WorldCard(World.SLATE, "L'ardoise magique : écrire et dessiner, Léo reconnaît", onOpenSlate) { SlateArt(initial, art) } }
-        // Avec un nombre impair de cartes, l'imagier prend toute la largeur : le vocabulaire est la priorité de la maternelle.
-        val wide = size % 2 == 0 && LocalIsTwoPane.current
-        add {
-            WorldCard(World.HOUSE, "L'imagier et le monde : animaux, nourriture, transports, nature…", onOpenHouse) { ImagierArt(art, inOneRow = wide) }
-        }
+            },
+        )
+        if (SessionMode.WORDS in modes) add(
+            Door(World.WORDS, "Apprendre les mots", { actions.onOpenLessons(SessionMode.WORDS) }) { WordCatalog.byId[preview.wordId]?.let { WordArt(it, style) } },
+        )
     }
+    Doors(if (LocalIsTwoPane.current) listOf(doors) else doors.map(::listOf), Modifier.fillMaxSize())
+}
+
+private fun alphabet(state: ChildHomeState, actions: HomeActions) = Door(World.LETTERS, "L'abécédaire", actions.onOpenAlphabet) { LettersArt(state.letterStyle) }
+
+private fun drum(actions: HomeActions) = Door(World.EARS, "Jouer avec les syllabes à l'oreille", { actions.onOpenGame(SessionMode.EARS) }) { DrumArt(artSize()) }
+
+@Composable
+private fun artSize(): Modifier = Modifier.fillMaxSize(adaptive(phone = 0.84f, compact = 0.86f, tablet = 0.80f))
+
+/** Les cartes se partagent toute la place, sans défilement. */
+@Composable
+private fun Doors(rows: List<List<Door>>, modifier: Modifier) {
+    val gap = adaptive(phone = 14.dp, compact = 10.dp, tablet = 20.dp)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
-        for (row in cards.chunked(2)) {
+        for (row in rows) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                for (card in row) card()
+                for (door in row) {
+                    ToyKey(
+                        contentDescription = door.description,
+                        onClick = door.onOpen,
+                        color = door.world.tile,
+                        shape = RoundedCornerShape(adaptive(phone = 36.dp, compact = 28.dp, tablet = 44.dp)),
+                        rippleColor = Color.White,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        door.art()
+                    }
+                }
             }
         }
     }
 }
-
-@Composable
-private fun RowScope.WorldCard(world: World, contentDescription: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) = ToyKey(
-    contentDescription = contentDescription,
-    onClick = onClick,
-    color = world.tile,
-    shape = RoundedCornerShape(adaptive(phone = 36.dp, compact = 28.dp, tablet = 44.dp)),
-    rippleColor = Color.White,
-    modifier = Modifier.weight(1f).fillMaxHeight(),
-    content = content,
-)
 
 /** Trois cubes de bois : un grand A, puis b et c plus petits, empilés de travers comme dans une chambre d'enfant. */
 @Composable

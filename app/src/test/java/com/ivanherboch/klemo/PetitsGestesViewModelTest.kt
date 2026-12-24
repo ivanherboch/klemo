@@ -16,6 +16,7 @@ import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.home.ChildSpace
+import com.ivanherboch.klemo.ui.LeoTrick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -480,6 +481,29 @@ class PetitsGestesViewModelTest {
         said { vm.openDirectMode(SessionMode.DISCOVER) }
         assertEquals(listOf("Te voilà à l'imagier !"), said { vm.closeSession() })
         assertEquals(ChildSpace.HOUSE, vm.state.value.space)
+    }
+
+    /** Tout ce qui s'ouvre depuis les lettres y ramène ; une fois un jeu fini aussi. */
+    @Test
+    fun everythingOpenedFromTheLettersComesBackToThem() = runTest {
+        val vm = home()
+        assertEquals(listOf("Les lettres et les sons ! Touche une image."), said { vm.selectSpace(ChildSpace.LETTERS) })
+        assertEquals(listOf("Les lettres et les sons ! Touche une image."), said(vm::repeatInstruction))
+        val back = listOf("Te voilà aux lettres !")
+        said(vm::openAlphabet)
+        assertEquals(back, said(vm::backInAlphabet))
+        said { vm.openLessons(SessionMode.SYLLABLES) }
+        assertEquals(back, said(vm::closeLessons))
+        said { vm.openDirectMode(SessionMode.EARS) }
+        assertEquals(back, said { vm.closeSession(finished = true) })
+        assertEquals(ChildSpace.LETTERS, vm.state.value.space)
+        assertEquals(listOf("Te voilà au grand menu !"), said(vm::backToMenu))
+    }
+
+    @Test
+    fun touchingLeoMakesHimTalk() = runTest {
+        val vm = home()
+        for (trick in LeoTrick.entries) assertEquals(listOf(trick.words), said { vm.playWithLeo(trick) })
     }
 
     @Test

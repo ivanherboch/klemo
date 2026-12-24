@@ -35,6 +35,7 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -45,28 +46,29 @@ import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
+import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.AlphabetActions
 import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.AlphabetScreen
-import com.ivanherboch.klemo.feature.parent.AppMenuSheet
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.ChildSpace
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
+import com.ivanherboch.klemo.feature.home.HomeActions
+import com.ivanherboch.klemo.feature.home.RoomBookScreen
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
-import com.ivanherboch.klemo.feature.parent.UpdateActions
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
-import com.ivanherboch.klemo.feature.home.RoomBookScreen
-import com.ivanherboch.klemo.feature.exercise.ExerciseActions
-import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
-import com.ivanherboch.klemo.feature.exercise.StepUiState
+import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.Outside
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,15 +121,8 @@ class KlemoScreenshotsTest {
     private fun Home(state: ChildHomeState, hasUpdateAvailable: Boolean = false) = ChildHomeScreen(
         state = state,
         hasUpdateAvailable = hasUpdateAvailable,
-        onOpenMenu = {},
-        onSelectSpace = {},
-        onBackToMenu = {},
-        onRepeat = {},
-        onQuickPlay = {},
-        onOpenGame = {},
-        onOpenLessons = {},
-        onOpenRoom = {},
-        onOpenAlphabet = {},
+        actions = HomeActions(),
+        outside = Outside(Moment.SPRING),
     )
 
     /** L'imagier ouvert sur le morse, qui finit par un « e » muet. */
@@ -252,23 +247,28 @@ class KlemoScreenshotsTest {
         rule.capture("child_home_house_phone")
     }
 
+    private fun parentArea(name: String, tab: ParentTab, state: ParentAreaState = sampleParent) {
+        render { ParentAreaContent(state, ParentAreaActions(), tab) }
+        rule.capture(name)
+    }
+
+    /** Une version à installer et une voix à installer : dites en tête de la première page, et nulle part ailleurs. */
     @Test
     @Config(qualifiers = PHONE)
-    fun appMenuSheetPhone() {
-        render {
-            Home(sampleChild.copy(space = ChildSpace.MENU), hasUpdateAvailable = true)
-            AppMenuSheet(
-                state = sampleParent.copy(
-                    updateStatus = "Version 0.9.0 disponible.",
-                    updateRelease = sampleRelease,
-                ),
-                updates = UpdateActions(),
-                onOpenParentArea = {},
-                onClose = {},
-            )
-        }
-        rule.capture("app_menu_sheet_phone")
-    }
+    fun parentAreaNoticesPhone() = parentArea("parent_area_notices_phone", ParentTab.CHILD, sampleParent.copy(offlineFrenchAvailable = false, updateRelease = sampleRelease))
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun parentAreaLessonsPhone() = parentArea("parent_area_lessons_phone", ParentTab.LESSONS)
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun parentAreaSettingsPhone() = parentArea("parent_area_settings_phone", ParentTab.SETTINGS)
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun parentAreaUpdatePhone() =
+        parentArea("parent_area_update_phone", ParentTab.SETTINGS, sampleParent.copy(updateStatus = "Version 0.9.0 disponible.", updateRelease = sampleRelease))
 
     @Test
     @Config(qualifiers = PHONE)
@@ -725,7 +725,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun childHomeParentHelpPhone() {
         phoneHome()
-        rule.onNodeWithContentDescription("Menu des parents").performClick()
+        rule.onNodeWithContentDescription("Espace parents").performClick()
         rule.capture("child_home_parent_help_phone")
     }
 

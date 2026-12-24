@@ -23,19 +23,20 @@ import androidx.compose.ui.unit.dp
 /**
  * Cadre commun des écrans enfant : fond de l'univers ([background]) et ses deux collines ton sur ton, zones sûres et marges adaptées à l'appareil,
  * sans défilement.
- * [overlay] se pose par-dessus tout l'écran (confettis, question de Léo).
+ * [backdrop] remplace ce fond, sur l'accueil. [overlay] se pose par-dessus tout l'écran (confettis, question de Léo).
  */
 @Composable
 fun ChildScreen(
     background: Color,
     gap: Dp,
     modifier: Modifier = Modifier,
+    backdrop: Modifier = Modifier.hills(background),
     verticalPadding: Dp = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().hills(background).then(modifier)) {
+    Box(Modifier.fillMaxSize().then(backdrop).then(modifier)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -52,7 +53,7 @@ fun ChildScreen(
 }
 
 /** Un ciel qui s'éclaircit et deux collines ton sur ton, tout en bas : assez pâles pour ne jamais distraire de l'exercice. */
-private fun Modifier.hills(page: Color): Modifier = drawWithCache {
+internal fun Modifier.hills(page: Color): Modifier = drawWithCache {
     val sky = Brush.verticalGradient(listOf(page.lit(0.45f), page), endY = size.height * 0.7f)
     val rise = size.height * 0.16f
     fun hill(from: Float, crest: Float, crestAt: Float, to: Float) = Path().apply {

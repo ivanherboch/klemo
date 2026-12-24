@@ -75,7 +75,7 @@ internal fun LeaveSessionOverlay(
                     height = if (compact) 64.dp else 76.dp,
                     icon = Icons.Rounded.Home,
                     iconSize = 40.dp,
-                    contentDescription = "Arrêter et revenir au grand menu",
+                    contentDescription = "Arrêter et revenir au menu",
                 )
                 HeroPlayButton(
                     height = if (compact) 76.dp else 96.dp,

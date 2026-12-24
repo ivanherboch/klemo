@@ -75,7 +75,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
         ) {
             ChildBackButton(
                 onClick = actions.onBack,
-                contentDescription = if (state.alphabetPage == AlphabetPage.LETTER) "Retour au grand menu" else "Retour à la lettre",
+                contentDescription = if (state.alphabetPage == AlphabetPage.LETTER) "Retour" else "Retour à la lettre",
             )
             when (state.alphabetPage) {
                 AlphabetPage.LETTER -> AllLettersKey(style, actions.onShowAllLetters)

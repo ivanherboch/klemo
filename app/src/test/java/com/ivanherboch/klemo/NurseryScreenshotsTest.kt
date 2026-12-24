@@ -12,6 +12,7 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Line
+import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
@@ -24,11 +25,14 @@ import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
+import com.ivanherboch.klemo.feature.home.ChildSpace
+import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.ui.ChildZone
+import com.ivanherboch.klemo.ui.Outside
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +48,7 @@ class NurseryScreenshotsTest {
 
     private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
 
-    private fun home(name: String, level: SchoolLevel, device: Device) = shoot(name, device) {
+    private fun home(name: String, level: SchoolLevel, device: Device, space: ChildSpace = ChildSpace.MENU, outside: Outside = Outside(Moment.SPRING)) = shoot(name, device) {
         ChildZone {
             ChildHomeScreen(
                 state = ChildHomeState(
@@ -52,16 +56,10 @@ class NurseryScreenshotsTest {
                     activeProfile = lina,
                     settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)),
                     offlineFrenchAvailable = true,
+                    space = space,
                 ),
-                onOpenMenu = {},
-                onSelectSpace = {},
-                onBackToMenu = {},
-                onRepeat = {},
-                onQuickPlay = {},
-                onOpenGame = {},
-                onOpenLessons = {},
-                onOpenRoom = {},
-                onOpenAlphabet = {},
+                actions = HomeActions(),
+                outside = outside,
             )
         }
     }
@@ -82,7 +80,16 @@ class NurseryScreenshotsTest {
     private val count = Exercise.SyllableCount("c", "velo", listOf(1, 2, 3))
     private val robot = Exercise.RobotWord("r", "lapin", listOf("chat", "lapin", "pantalon"))
 
-    private fun end(name: String, device: Device) = shoot(name, device) {
+    /** [after] : le temps écoulé depuis la fin de la séance, pour voir les bulles monter. */
+    private fun end(name: String, device: Device, after: Long = 0L) {
+        if (after > 0L) rule.mainClock.autoAdvance = false
+        rule.prepare(device) { End() }
+        rule.mainClock.advanceTimeBy(after)
+        rule.capture(name)
+    }
+
+    @Composable
+    private fun End() {
         val session = ExerciseSessionState(
             mode = SessionMode.EARS,
             queue = listOf(drum, count, robot),
@@ -97,6 +104,9 @@ class NurseryScreenshotsTest {
             }
         }
     }
+
+    @Test @Config(qualifiers = PHONE)
+    fun endWithBubblesPhone() = end("ear_end_bubbles_phone", Device.PHONE, after = 6_000L)
 
     private fun parents(name: String, level: SchoolLevel, device: Device) = shoot(name, device) {
         val state = ParentAreaState(
@@ -117,6 +127,33 @@ class NurseryScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun moyenneHomePhone() = home("home_ms_phone", SchoolLevel.MOYENNE, Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun moyenneLettersPhone() = home("letters_ms_phone", SchoolLevel.MOYENNE, Device.PHONE, ChildSpace.LETTERS)
+
+    @Test @Config(qualifiers = PHONE)
+    fun cpLettersPhone() = home("letters_cp_phone", SchoolLevel.CP, Device.PHONE, ChildSpace.LETTERS)
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun grandeLettersLandscape() = home("letters_gs_landscape", SchoolLevel.GRANDE, Device.LANDSCAPE, ChildSpace.LETTERS)
+
+    @Test @Config(qualifiers = TABLET)
+    fun grandeLettersTablet() = home("letters_gs_tab_s11_land", SchoolLevel.GRANDE, Device.TABLET, ChildSpace.LETTERS)
+
+    @Test @Config(qualifiers = PHONE)
+    fun summerHome() = home("home_summer_phone", SchoolLevel.MOYENNE, Device.PHONE, outside = Outside(Moment.SUMMER))
+
+    @Test @Config(qualifiers = PHONE)
+    fun autumnHome() = home("home_autumn_phone", SchoolLevel.MOYENNE, Device.PHONE, outside = Outside(Moment.AUTUMN))
+
+    @Test @Config(qualifiers = PHONE)
+    fun winterHome() = home("home_winter_phone", SchoolLevel.MOYENNE, Device.PHONE, outside = Outside(Moment.WINTER))
+
+    @Test @Config(qualifiers = PHONE)
+    fun nightHome() = home("home_night_phone", SchoolLevel.MOYENNE, Device.PHONE, outside = Outside(Moment.SPRING, night = true))
+
+    @Test @Config(qualifiers = TABLET)
+    fun winterNightHomeTablet() = home("home_winter_night_tab_s11_land", SchoolLevel.GRANDE, Device.TABLET, outside = Outside(Moment.WINTER, night = true))
 
     @Test @Config(qualifiers = SMALL)
     fun moyenneHomeSmallPhone() = home("home_ms_small", SchoolLevel.MOYENNE, Device.PHONE)

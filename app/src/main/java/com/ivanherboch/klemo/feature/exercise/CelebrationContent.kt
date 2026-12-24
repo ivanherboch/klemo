@@ -50,6 +50,7 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.isEarGame
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.BubblePlay
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.KlemoBlue
@@ -58,12 +59,12 @@ import com.ivanherboch.klemo.ui.KlemoKeyBg
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoVowelBg
 import com.ivanherboch.klemo.ui.LearningText
-import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
+import com.ivanherboch.klemo.ui.PlayfulLeo
 import com.ivanherboch.klemo.ui.SyllableDots
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.ToyKey
@@ -71,7 +72,7 @@ import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.icons.VpnKey
 
-/** Fin de séance : Léo fait la fête, les sons travaillés s'écoutent encore, puis on rentre ou on rejoue. */
+/** Fin de séance : Léo fait la fête, des bulles s'envolent, les sons travaillés s'écoutent encore, puis on rentre ou on rejoue. */
 @Composable
 internal fun CelebrationContent(
     state: StepUiState,
@@ -81,7 +82,11 @@ internal fun CelebrationContent(
 ) {
     val fb = LocalFeedback.current
     LaunchedEffect(Unit) { fb?.party() }
+    BubblePlay(modifier) { CelebrationLayout(state, session, actions, Modifier.fillMaxSize()) }
+}
 
+@Composable
+private fun CelebrationLayout(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions, modifier: Modifier) {
     if (LocalIsTwoPane.current) {
         Row(
             modifier,
@@ -93,7 +98,7 @@ internal fun CelebrationContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
-                LeoMascot(mood = LeoMood.CELEBRATING, size = adaptive(phone = 148.dp, compact = 112.dp, tablet = 188.dp))
+                PlayfulLeo(mood = LeoMood.CELEBRATING, size = adaptive(phone = 148.dp, compact = 112.dp, tablet = 188.dp))
                 if (session.celebratedKlemo) KlemoBanner(state.letterStyle)
             }
             Column(
@@ -107,7 +112,7 @@ internal fun CelebrationContent(
         }
     } else {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-            LeoMascot(
+            PlayfulLeo(
                 mood = LeoMood.CELEBRATING,
                 size = adaptive(phone = if (session.celebratedKlemo) 118.dp else 140.dp, tablet = 176.dp),
             )
@@ -339,7 +344,7 @@ private fun EndButtons(level: SchoolLevel, nextLesson: Boolean, onHome: () -> Un
             height = height,
             icon = Icons.Rounded.Home,
             iconSize = adaptive(phone = 44.dp, compact = 36.dp, tablet = 44.dp),
-            contentDescription = "Retour au grand menu",
+            contentDescription = "Retour au menu",
         )
         if (!level.isNursery) KlemoPillButton(
             color = KlemoGreen,
