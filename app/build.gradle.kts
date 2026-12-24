@@ -22,8 +22,8 @@ android {
         applicationId = "com.ivanherboch.klemo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "0.20.0"
+        versionCode = 28
+        versionName = "0.20.1"
     }
 
     val storePath = secret("KLEMO_STORE_FILE")
@@ -71,7 +71,7 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        val roborazziRecord = providers.gradleProperty("roborazzi.test.record").orElse("true").get()
+        val shotDir = providers.environmentVariable("SHOT_DIR").orElse("").get()
         val robolectricRepoUrl =
             providers.gradleProperty("robolectric.dependency.repo.url")
                 .orElse("https://maven-central.storage-download.googleapis.com/maven2")
@@ -79,7 +79,18 @@ android {
         unitTests.all {
             // Le journal de GitHub dit ainsi ce qu'un test attendait, et pas seulement à quelle ligne il a échoué.
             it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-            it.systemProperty("roborazzi.test.record", roborazziRecord)
+            // Un cœur reste libre pour la compilation. Chaque processus vit peu : inutile d'y optimiser le code à fond.
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+            it.jvmArgs("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC")
+            // Avec robolectric.properties : un seul Android simulé pour tous les tests, car chaque variante met plusieurs secondes à démarrer.
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            // SHOT_DIR=dossier enregistre les captures (voir Captures.kt) ; Gradle ne doit alors pas resservir un ancien résultat.
+            it.inputs.property("captures", shotDir)
+            if (shotDir.isNotEmpty()) {
+                it.outputs.upToDateWhen { false }
+                it.outputs.doNotCacheIf("les captures sont hors du projet") { true }
+            }
+            it.systemProperty("roborazzi.test.record", "true")
             it.systemProperty("robolectric.dependency.repo.url", robolectricRepoUrl)
         }
     }

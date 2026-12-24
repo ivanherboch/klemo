@@ -9,12 +9,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
 class AppUpdatesTest {
     @Test
     fun isNewerComparesSemverCorrectly() {

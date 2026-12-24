@@ -3,12 +3,9 @@ package com.ivanherboch.klemo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
@@ -30,44 +27,19 @@ import com.ivanherboch.klemo.feature.lesson.LessonActions
 import com.ivanherboch.klemo.feature.lesson.LessonScreen
 import com.ivanherboch.klemo.feature.lesson.LessonUiState
 import com.ivanherboch.klemo.ui.ChildZone
-import com.ivanherboch.klemo.ui.KlemoTheme
-import com.ivanherboch.klemo.ui.LocalCompactHeight
-import com.ivanherboch.klemo.ui.LocalIsTablet
-import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** Captures des leçons de syllabes et de mots, et des jeux qui les suivent. */
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class LessonScreenshotsTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private enum class Device(val twoPane: Boolean = false, val compact: Boolean = false, val tablet: Boolean = false) {
-        PHONE, LANDSCAPE(twoPane = true, compact = true), TABLET(twoPane = true, tablet = true), TABLET_PORT(tablet = true)
-    }
-
-    private fun shoot(name: String, device: Device, content: @Composable () -> Unit) {
-        rule.setContent {
-            CompositionLocalProvider(
-                LocalIsTwoPane provides device.twoPane,
-                LocalCompactHeight provides device.compact,
-                LocalIsTablet provides device.tablet,
-            ) {
-                KlemoTheme { ChildZone { Box(Modifier.fillMaxSize()) { content() } } }
-            }
-        }
-        rule.waitForIdle()
-        val dir = System.getenv("SHOT_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: File("build/screenshots")
-        dir.mkdirs()
-        rule.onRoot().captureRoboImage(File(dir, "$name.png"))
-    }
+    private fun shoot(name: String, device: Device, content: @Composable () -> Unit) =
+        rule.shoot(name, device) { ChildZone { Box(Modifier.fillMaxSize()) { content() } } }
 
     private fun lesson(
         name: String,

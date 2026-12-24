@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.20.0` (`versionCode = 27`), publiée en release GitHub `v0.20.0`.
+- **Version actuelle du code** : `0.20.1` (`versionCode = 28`), publiée en release GitHub `v0.20.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -68,10 +68,11 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 27. **[LIVRÉ v0.19.1]** **Des tracés fluides** (demande de l'auteur) : l'encre suit le doigt en continu (`StrokeTrack`, `Tracing`), courbes rondes, un calque par élément qui bouge.
 28. **[LIVRÉ v0.20.0]** **L'ardoise magique** (choix de l'auteur parmi cinq propositions) : l'enfant écrit sans modèle, Léo lit la lettre ; un petit réseau de neurones entraîné pour Klémo
     (`docs/ardoise-magique.md`), 37 ko, sans bibliothèque ni réseau ; les lettres du prénom se rangent dans leurs cases.
+29. **[LIVRÉ v0.20.1]** **Tests rapides** (demande de l'auteur), sans changement visible : les mêmes 430 tests en 35 s environ au lieu de 2 min 40, sur la même machine.
 
 ---
 
-## 3. Architecture actuelle (`v0.20.0`)
+## 3. Architecture actuelle (`v0.20.1`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -185,6 +186,13 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   L'horloge d'Android y avance bien plus lentement que la vraie : avant d'attendre l'effet d'un délai de l'application, la faire avancer avec `ShadowLooper.idleMainLooper`.
 - Avant d'écrire une carte, une touche ou une pastille, chercher dans `ui/` : elle existe sans doute déjà.
 
+### Tests rapides (à garder)
+- Une capture passe toujours par `capture` ou `shoot` (`Captures.kt`) : l'écran est composé, placé et dessiné en réduit, et le test échoue s'il plante ou reste vide.
+  Les vraies images ne sont faites qu'avec `SHOT_DIR` ; les comparer à celles de la version précédente avant de publier un changement visuel.
+- Un seul Android simulé pour tous (`robolectric.properties`, `robolectric.graphicsMode` dans `app/build.gradle.kts`) : ne pas fixer `sdk` ni `@GraphicsMode` dans un test.
+- Les tests tournent dans plusieurs processus à la fois : aucun ne doit dépendre d'un autre, ni d'un fichier partagé.
+- Une attente en temps réel est presque toujours une erreur : faire avancer l'horloge simulée.
+
 ### Fluidité et état (à garder)
 - Une photo s'affiche avec `rememberPhoto` (jamais `painterResource`, qui la relit à chaque affichage) ; `PreloadPhotos` prépare celles de l'écran suivant, et
   `Exercise.photoWordIds` dit lesquelles : le compléter avec chaque nouvel exercice.
@@ -220,8 +228,8 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la cause, la corriger et continuer jusqu'à la publication, puis dire ce qui s'est passé.
 
 1. Sur une branche : changer `versionCode` et `versionName` dans `app/build.gradle.kts`, ajouter la section `## Klémo X.Y.Z` en tête de
-   `docs/release-notes.md`, pousser, et attendre que le workflow `Tests` réussisse.
-2. Ouvrir une PR et la fusionner dans `main`.
+   `docs/release-notes.md`, et pousser.
+2. Ouvrir une PR, attendre que le workflow `Tests` réussisse (il ne tourne que sur les PR et sur `main`), et la fusionner dans `main`.
 3. `.github/workflows/release-tag.yml` démarre seul, parce que `app/build.gradle.kts` a changé : il vérifie les 4 secrets, teste, compile, signe,
    contrôle l'empreinte SHA-256, puis crée le tag et la release `vX.Y.Z` avec `Klemo-X.Y.Z.apk` et `Klemo.apk`.
 
@@ -233,7 +241,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 430 tests et 540 captures Roborazzi
+./gradlew --no-daemon :app:testDebugUnitTest   # 430 tests, 540 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 540 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 

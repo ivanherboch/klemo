@@ -32,12 +32,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Captures des jeux de nombres, de formes et du monde, et du prénom de l'enfant sur l'accueil. */
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class ProgrammeScreenshotsTest {
     @get:Rule
     val rule = createComposeRule()

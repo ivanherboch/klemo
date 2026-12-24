@@ -26,7 +26,6 @@ import org.robolectric.shadows.ShadowTextToSpeech
 
 /** La vraie voix face à un moteur Android qui démarre lentement, manque, ou répond en retard. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
 class AndroidVoiceTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val audio = context.getSystemService(AudioManager::class.java)
