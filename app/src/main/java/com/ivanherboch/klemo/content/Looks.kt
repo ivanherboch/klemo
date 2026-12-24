@@ -94,7 +94,7 @@ internal class Looks(private val setup: GameSetup) {
                 drawn(Sketch.SOLID_CUBE) to "un cube", drawn(Sketch.SOLID_BOX) to "un pavé", drawn(Sketch.SOLID_SPHERE) to "une boule", drawn(Sketch.SOLID_CYLINDER) to "un cylindre",
             )
         } else {
-            look(id, skill, "Prends un dé et une balle : lequel roule le mieux ?", drawn(Sketch.DIE) to "Le dé est un cube.", Face.Ball to "La balle est une boule.", drawn(Sketch.CAN) to "La boîte de conserve est un cylindre.")
+            look(id, skill, "La balle roule de tous les côtés. Le dé, lui, reste posé sur une face.", drawn(Sketch.DIE) to "Le dé est un cube.", Face.Ball to "La balle est une boule.", drawn(Sketch.CAN) to "La boîte de conserve est un cylindre.")
         }
         Skill.CORNERS -> look(id, skill, "Un sommet, c'est un coin. Un côté va d'un sommet à l'autre.", Face.Figure(Form.TRIANGLE, Hue.RED) to "Trois côtés, trois sommets.", Face.Figure(Form.SQUARE, Hue.BLUE) to "Quatre côtés, quatre sommets.")
         Skill.MEASURE -> look(id, skill, "On pose le crayon sur le zéro, et on lit le nombre au bout.", Face.Ruler(5) to "Ce crayon mesure cinq centimètres.")

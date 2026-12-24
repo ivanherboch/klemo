@@ -36,12 +36,14 @@ fun adviceFor(level: SchoolLevel, states: Collection<SkillState>, chosen: Set<Sk
     val judged = level.skills.filterNot { it.isGesture }.toSet()
     val met = states.filter { it.skill in judged }
     val easy = met.count { it.comesEasily }
+    // Ce qu'il vient de découvrir ne dit encore rien, ni en bien ni en mal.
+    val tried = met.count { it.comesEasily || it.recent.size >= SkillState.ENOUGH_GAMES }
     val weak = met.filter { it.ease == Ease.WEAK }
     val above = SchoolLevel.entries.getOrNull(level.ordinal + 1)
     val below = SchoolLevel.entries.getOrNull(level.ordinal - 1)
     return when {
-        // La moitié de la classe déjà vue, et presque tout très bien réussi.
-        above != null && met.size * 2 >= judged.size && easy * 4 >= met.size * 3 && weak.size <= 1 -> Advice.GoUp(above)
+        // La moitié de la classe déjà vue, le tiers assez joué pour en juger, et presque tout très bien réussi.
+        above != null && met.size * 2 >= judged.size && tried * 3 >= judged.size && easy * 4 >= tried * 3 && weak.size <= 1 -> Advice.GoUp(above)
         below != null && weak.size >= WEAK_TO_GO_DOWN && weak.size * 2 >= met.size -> Advice.GoDown(below)
         chosen.isNotEmpty() -> Advice.FullProgramme.takeIf {
             val worked = met.filter { it.skill in chosen }

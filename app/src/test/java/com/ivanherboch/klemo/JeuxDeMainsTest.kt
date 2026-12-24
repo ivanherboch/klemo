@@ -28,6 +28,7 @@ import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.content.skill
+import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.feature.exercise.LEO_SPOTS
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.exercise.Tabletop
@@ -138,16 +139,22 @@ class JeuxDeMainsTest {
 
     /**
      * À quatre ans : « jusqu'à cinq éléments », deux familles, l'amorce d'un motif à prolonger, « six gâteaux entre deux poupées », la bande
-     * numérique et les rangs « jusqu'à six ». À cinq ans : le rectangle, une silhouette pleine, des motifs de trois, et les nombres jusqu'à dix.
+     * numérique et les rangs « jusqu'à six », un mot court à écrire sous son modèle, une journée et une vie à remettre dans l'ordre, et le tri
+     * des déchets. À cinq ans : le rectangle, une silhouette pleine, des motifs de trois, les nombres jusqu'à dix, et ce qu'on fabrique.
      */
     @Test
     fun theToyBoxOfEachClassStaysWithinItsProgramme() {
         val worked = setOf(Skill.SHAPE, Skill.ASSEMBLY, Skill.CATEGORY, Skill.PATTERN, Skill.PLACE, Skill.SHARE, Skill.SEQUENCE, Skill.SORT_SIZE, Skill.NUMBER_LINE, Skill.RANK)
+        val added = mapOf(
+            SchoolLevel.MOYENNE to setOf(Skill.SPELL, Skill.DAY_MOMENTS, Skill.LIFE_CYCLE, Skill.ENVIRONMENT),
+            SchoolLevel.GRANDE to setOf(Skill.SPELL, Skill.DAY_MOMENTS, Skill.LIFE_CYCLE, Skill.ENVIRONMENT, Skill.MAKING),
+            SchoolLevel.CP to setOf(Skill.SPELL, Skill.DAY_MOMENTS, Skill.LIFE_CYCLE, Skill.ENVIRONMENT, Skill.MAKING, Skill.ORDER_SENTENCE),
+        )
         for (level in SchoolLevel.entries - SchoolLevel.PETITE) {
             val young = level == SchoolLevel.MOYENNE
             val most = if (young) 6 else 10
             val games = Difficulty.entries.flatMap { later.getValue(level to it) }
-            assertEquals("$level", worked, games.map { it.practises }.toSet())
+            assertEquals("$level", worked + added.getValue(level), games.map { it.practises }.toSet())
             for (ex in games) {
                 val where = "$level : $ex"
                 when (val board = ex.board) {
@@ -165,18 +172,25 @@ class JeuxDeMainsTest {
                         assertTrue("Deux couleurs en moyenne section : $where", !young || motif.toSet().size == 2)
                         assertTrue("La dernière perle aussi se choisit : $where", ex.pieces.size > ex.goal)
                     }
-                    is Board.Around -> assertEquals(where, if (young) PlaceFamily.TABLE else board.places[0].family, board.places.map { it.family }.distinct().single())
+                    is Board.Around -> assertTrue(where, board.places.map { it.family }.distinct().single() in setOf(PlaceFamily.TABLE, PlaceFamily.BOX))
                     is Board.Share -> assertTrue(where, board.each * 2 in 4..most && ex.pieces.size == board.each * 2 && board.guests.toSet().size == 2)
                     is Board.Ranks -> assertTrue(where, board.seats in 3..(if (young) 4 else 5) && ex.pieces.size == 1)
                     is Board.Stairs -> assertTrue(where, board.steps in 3..(if (young) 4 else 5) && ex.pieces.map { (it.face as Face.Pencil).length }.toSet().size == board.steps)
                     is Board.Story -> assertEquals(where, 3, ex.pieces.size)
                     is Board.Strip -> assertTrue(where, board.values.last() <= most && 0 !in board.missing && ex.pieces.size == board.missing.size && (!young || board.values[0] == 1))
+                    is Board.Line -> {
+                        assertTrue(where, ex.pieces.size == board.spots && ex.pieces.all { it.fits.isNotEmpty() })
+                        assertTrue("Des phrases seulement au CP : $where", board.spelled || level == SchoolLevel.CP)
+                        assertTrue(where, board.spots in 3..6)
+                        assertTrue("Des mots de quatre lettres au plus en moyenne section : $where", !young || board.wordId == null || board.spots <= 4)
+                    }
                     is Board.Wagon, is Board.Plate -> fail(where)
                 }
             }
         }
         fun boards(level: SchoolLevel) = Difficulty.entries.flatMap { later.getValue(level to it) }.map { it.board }
         assertEquals("Le CP révise la grande section", boards(SchoolLevel.GRANDE).map { it::class }.toSet(), boards(SchoolLevel.CP).map { it::class }.toSet())
+        assertTrue("Les mots d'une phrase, au CP", boards(SchoolLevel.CP).any { it is Board.Line && !it.spelled })
         assertTrue("La boîte vient en grande section", boards(SchoolLevel.GRANDE).any { it is Board.Around && Place.BEHIND in it.places })
         assertTrue(boards(SchoolLevel.GRANDE).any { it is Board.Picture && it.plain })
     }
@@ -308,7 +322,7 @@ class JeuxDeMainsTest {
     /** Une pièce peut aussi se tromper de place : sans cela, il n'y aurait rien à apprendre. */
     @Test
     fun aWrongPlaceIsPossible() = tabletops { ex, top, area ->
-        if (ex.board is Board.Holes || ex.board is Board.Sorting || ex.board is Board.Around || ex.board is Board.Ranks || ex.board is Board.Stairs || ex.board is Board.Story || ex.board is Board.Strip) for (piece in ex.pieces.indices) {
+        if (ex.board is Board.Holes || ex.board is Board.Sorting || ex.board is Board.Around || ex.board is Board.Ranks || ex.board is Board.Stairs || ex.board is Board.Story || ex.board is Board.Strip || ex.board is Board.Line) for (piece in ex.pieces.indices) {
             val wrong = (0 until ex.board.spots).first { it !in ex.pieces[piece].fits }
             assertEquals("${ex.practises}, $area", wrong, top.spotUnder(top.spots[wrong].center, piece, emptyMap()))
         }
@@ -348,12 +362,29 @@ class JeuxDeMainsTest {
             val games = (0 until 60).flatMap {
                 StepGenerator.buildSession(1, SessionMode.EARS, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(difficulty))
             }.filterIsInstance<Exercise.PickCard>().filter { it.skill == Skill.HEAR_NOISE }
-            assertEquals("Tous les bruits reviennent", Noise.entries.toSet(), games.mapNotNull { it.noise }.toSet())
+            assertEquals("Tous les bruits familiers reviennent", Noise.FAMILIAR.toSet(), games.mapNotNull { it.noise }.toSet())
             for (ex in games) {
                 val heard = ex.noise!!
                 val shown = ex.cards.map { card -> Noise.entries.single { it.face == card } }
                 assertEquals("$ex", heard, shown[ex.right])
                 assertTrue("Un bruit qui ressemble : $ex", shown.none { it != heard && heard.soundsLike(it) })
+            }
+        }
+    }
+
+    /** Fort ou doux, aigu ou grave, rapide ou lent, court ou long : une seule chose change, et les deux cartes disent les deux contraires. */
+    @Test
+    fun oneSoundQualityAtATime() {
+        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet(), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
+        for (level in SchoolLevel.entries.filter { Skill.NUANCE in it.skills }) {
+            val games = (0 until 40).flatMap {
+                StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.NUANCE))
+            }.filterIsInstance<Exercise.PickCard>()
+            assertEquals("$level", Noise.CONTRASTS.flatMap { it.toList() }.toSet(), games.mapNotNull { it.noise }.toSet())
+            for (ex in games) {
+                val pair = ex.cards.map { card -> Noise.entries.single { it.face == card } }.toSet()
+                assertTrue("$ex", Noise.CONTRASTS.any { it.toList().toSet() == pair })
+                assertEquals("$ex", ex.noise!!.face, ex.cards[ex.right])
             }
         }
     }

@@ -97,13 +97,14 @@ class PedagogieTest {
             for (ex in sessions(step).filterIsInstance<Exercise.LetterPictureMatch>()) {
                 val grapheme = Progression.graphemeById.getValue(ex.graphemeId)
                 if (!grapheme.isConsonant) continue
-                assertTrue("Consonne cachée au milieu d'un mot : $ex", ex.isInitial)
                 val reference = ex.referenceWordId
                 assertNotNull("Mot-repère absent : $ex", reference)
                 assertEquals("$ex", grapheme.soundId, StepContent.wordInitialSoundId(reference!!))
                 assertFalse("Le mot-repère donne la réponse : $ex", reference in ex.choiceWordIds)
             }
         }
+        // Au milieu d'un mot aussi, une consonne se cherche à partir d'un mot-repère : Léo ne la dit jamais seule.
+        assertTrue("Une consonne au milieu d'un mot", sessions(2).any { it is Exercise.LetterPictureMatch && !it.isInitial && Progression.graphemeById.getValue(it.graphemeId).isConsonant })
         val l = sessions(1).filterIsInstance<Exercise.LetterPictureMatch>().filter { it.graphemeId == "l" }
         assertEquals("Le même repère que dans l'abécédaire", setOf("lapin"), l.map { it.referenceWordId }.toSet())
     }

@@ -47,7 +47,7 @@ internal class TimeGames(private val setup: GameSetup, private val quizzes: Quiz
 
     companion object {
         /** Ce que l'enfant fête ou vit chaque année, et le numéro du mois à partir de zéro. */
-        val EVENTS = listOf("est-ce qu'on fête Noël" to 11, "est-ce qu'on fait la rentrée des classes" to 8, "est-ce que commence la nouvelle année" to 0, "est-ce que l'été commence" to 5, "est le 14 juillet, la fête nationale" to 6)
+        val EVENTS = listOf("est-ce qu'on fête Noël" to 11, "est-ce qu'on fait la rentrée des classes" to 8, "est-ce que commence la nouvelle année" to 0, "est-ce que l'été commence" to 5, "est-ce qu'on voit le feu d'artifice de la fête nationale" to 6)
     }
 }
 

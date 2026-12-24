@@ -551,7 +551,7 @@ internal fun Square.cone(color: Color, x: Float, top: Float, bottom: Float, radi
 }
 
 internal fun Square.die() {
-    floor(0.8f, 0.9f)
+    floor(0.8f, 0.86f)
     cuboid(Color(0xFFF7F8FC), 0.12f, 0.3f, 0.54f, 0.56f, 0.24f)
     for ((x, y) in listOf(0.25f to 0.43f, 0.53f to 0.43f, 0.39f to 0.58f, 0.25f to 0.73f, 0.53f to 0.73f)) circle(Cherry, x, y, 0.048f)
     for ((x, y) in listOf(0.38f to 0.24f, 0.63f to 0.21f)) oval(Midnight, x, y, 0.085f, 0.045f)
@@ -559,7 +559,7 @@ internal fun Square.die() {
 }
 
 internal fun Square.gift() {
-    floor(0.8f, 0.9f)
+    floor(0.8f, 0.86f)
     cuboid(Ocean, 0.14f, 0.36f, 0.5f, 0.5f, 0.22f)
     rect(Sunny, 0.34f, 0.36f, 0.1f, 0.5f, corner = 0f)
     polygon(Sunny.lit(0.3f), 0.34f to 0.36f, 0.56f to 0.224f, 0.66f to 0.224f, 0.44f to 0.36f, corner = 0.004f)
@@ -587,7 +587,7 @@ internal fun Square.partyHat() {
 }
 
 internal fun Square.brick() {
-    floor(0.9f, 0.84f)
+    floor(0.9f, 0.76f)
     cuboid(Color(0xFFCB6242), 0.05f, 0.46f, 0.7f, 0.3f, 0.2f)
     for (x in listOf(0.28f, 0.48f, 0.68f)) oval(Color(0xFF8E3D26), x, 0.4f, 0.11f, 0.055f)
 }
@@ -605,7 +605,7 @@ internal fun Square.pyramid() {
 }
 
 internal fun Square.solidCube() {
-    floor(0.8f, 0.9f)
+    floor(0.8f, 0.84f)
     cuboid(Cherry, 0.12f, 0.3f, 0.54f, 0.54f, 0.24f)
 }
 
@@ -622,7 +622,7 @@ internal fun Square.solidCone() {
 }
 
 internal fun Square.solidBox() {
-    floor(0.92f, 0.86f)
+    floor(0.92f, 0.78f)
     cuboid(Grape, 0.05f, 0.42f, 0.68f, 0.36f, 0.22f)
 }
 

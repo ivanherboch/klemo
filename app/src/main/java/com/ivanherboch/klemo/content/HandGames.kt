@@ -189,9 +189,13 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
 
     // ---- Espace ----
 
-    /** « Dans, sur, sous, devant, derrière, à côté » : ce n'est plus à regarder, c'est à faire. La boîte vient en grande section. */
+    /** « Dans, sur, sous, devant, derrière, à côté » : ce n'est plus à regarder, c'est à faire. La boîte vient quand les mots de la table sont connus. */
     private fun ball(id: String): Exercise {
-        val family = if (young || skills.isEasy(Skill.PLACE)) PlaceFamily.TABLE else PlaceFamily.BOX
+        val family = when {
+            skills.isEasy(Skill.PLACE) || !skills.isKnown(Skill.PLACE) -> PlaceFamily.TABLE
+            young -> listOf(PlaceFamily.TABLE, PlaceFamily.BOX).random(rng)
+            else -> PlaceFamily.BOX
+        }
         val places = Place.entries.filter { it.family == family }
         val right = places.random(rng)
         val order = "Mets la balle ${right.spoken} !"

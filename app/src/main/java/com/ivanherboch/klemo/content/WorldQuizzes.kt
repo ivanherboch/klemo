@@ -38,6 +38,7 @@ private val ANIMAL_LIFE = listOf(
 
 private val LIFE_CYCLE = listOf(
     Quiz(Skill.LIFE_CYCLE, "Qui est-ce qui deviendra un papillon ?", drawn(Sketch.CATERPILLAR), "La chenille deviendra un papillon.", drawn(Sketch.SNAIL, Sketch.CHICK)),
+    Quiz(Skill.LIFE_CYCLE, "Qui est-ce qui deviendra un chat ?", drawn(Sketch.KITTEN), "Le chaton deviendra un chat.", drawn(Sketch.CHICK, Sketch.CATERPILLAR)),
     Quiz(Skill.LIFE_CYCLE, "Qui est-ce qui sort de l'œuf de la poule ?", drawn(Sketch.CHICK), "C'est le poussin : il casse la coquille avec son bec.", drawn(Sketch.CATERPILLAR, Sketch.KITTEN), drawn(Sketch.EGG)),
 )
 

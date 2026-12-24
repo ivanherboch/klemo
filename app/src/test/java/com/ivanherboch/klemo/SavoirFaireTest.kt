@@ -116,13 +116,20 @@ class SavoirFaireTest {
     @Test
     fun eachClassHasItsOwnSkills() {
         val grande = setOf(
-            Skill.CHANGE_SYLLABLES, Skill.RHYME, Skill.HEAR_SOUND, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.CALCULATE, Skill.MONTHS, Skill.LEFT_RIGHT, Skill.PATH, Skill.LANDSCAPE,
+            Skill.RHYME, Skill.HEAR_SOUND, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.CALCULATE, Skill.MONTHS, Skill.LEFT_RIGHT, Skill.PATH, Skill.LANDSCAPE,
+            Skill.CHARACTERS, Skill.LOCATE_SOUND, Skill.DOUBLES, Skill.COMPARE_NUMBERS, Skill.PAST, Skill.PLAN, Skill.GLOBE, Skill.LIVING, Skill.JOINTS, Skill.MAKING, Skill.PICTURES,
         )
-        val cp = setOf(Skill.WORD, Skill.WRITE_WORD)
+        // « Les contraires » : le programme n'en parle qu'au cycle 2.
+        val cp = setOf(
+            Skill.WORD, Skill.WRITE_WORD, Skill.OPPOSITES, Skill.ALPHABET, Skill.AGREEMENT, Skill.READ_SENTENCE, Skill.ORDER_SENTENCE, Skill.PUNCTUATION,
+            Skill.TENS, Skill.NUMBER_WORDS, Skill.TABLES, Skill.MONEY, Skill.CORNERS, Skill.MEASURE, Skill.DATA, Skill.CLOCK, Skill.FOOD, Skill.FRANCE,
+        )
         val moyenne = setOf(
             Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE, Skill.FIRST_SOUND, Skill.LETTER_TWINS, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.TRACE_DIGIT, Skill.WRITE_NUMBER,
             Skill.DRAW_SHAPE, Skill.SHARE,
             Skill.NUMBER_LINE, Skill.RANK, Skill.MOVE, Skill.SORT_SIZE, Skill.WEIGHT, Skill.WEEK, Skill.SENSES, Skill.SAFETY,
+            Skill.SYNONYMS, Skill.MEANINGS, Skill.WORD_FAMILY, Skill.NUANCE, Skill.CHANGE_SYLLABLES, Skill.SPELL, Skill.GROUPS, Skill.SOLIDS, Skill.DAY_MOMENTS, Skill.CALENDAR, Skill.DURATION, Skill.TOWN,
+            Skill.ANIMAL_LIFE, Skill.LIFE_CYCLE, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.RULES,
         )
         // Remplacés ensuite par « Compter les syllabes », « Tracer les lettres », le premier son et « Donner la bonne quantité ».
         val petiteOnly = setOf(Skill.BEAT_SYLLABLES, Skill.HEAR_NOISE, Skill.TRACE_LINES, Skill.SEATS)
@@ -155,7 +162,7 @@ class SavoirFaireTest {
             val rng = Random(seed)
             val met = mutableMapOf<Skill, SkillState>()
             var sessions = 0
-            while (!met.keys.containsAll(level.skills) && sessions < 150) {
+            while (!met.keys.containsAll(level.skills) && sessions < 200) {
                 val now = sessions * SpacedReview.DAY_MS
                 val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), now, rng, level = level, firstName = "Lina", skills = SkillBook(met.toMap(), now))
                 val fresh = session.filterIsInstance<Exercise.Look>().map { it.taught }
@@ -165,7 +172,8 @@ class SavoirFaireTest {
                 sessions++
             }
             assertEquals("$level : jamais rencontrés", emptySet<Skill>(), level.skills.toSet() - met.keys)
-            assertTrue("$level : $sessions séances", sessions <= 60)
+            // Une nouveauté par séance au plus, mais les jeux d'ardoise et de syllabes arrivent en plus.
+            assertTrue("$level : $sessions séances", sessions <= level.skills.size)
         }
     }
 
@@ -198,11 +206,20 @@ class SavoirFaireTest {
                 val hidden = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
                 assertTrue("$ex", box.visible + hidden <= most && ex.question.startsWith("Il y a ${box.thing.amount(box.visible + hidden)} en tout"))
             }
-            for (ex in picks(Skill.SHARE, level)) {
+            // À partir de la grande section, un partage peut laisser un reste : trop peu pour en redonner à chacun.
+            val (even, rest) = picks(Skill.SHARE, level).partition { it.stage == null }
+            assertEquals("$level", level >= SchoolLevel.GRANDE, rest.isNotEmpty())
+            for (ex in rest) {
+                val children = if (ex.question.startsWith("Trois")) 3 else 2
+                val total = (ex.stage as Face.Group).count
+                val left = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
+                assertTrue("$ex", left in 1 until children && (total - left) % children == 0 && total <= if (level == SchoolLevel.CP) 30 else most)
+            }
+            for (ex in even) {
                 val equal = ex.cards.map { (it as Face.Shares).plates }.map { it.distinct().size == 1 }
                 assertEquals("$ex", listOf(ex.right), equal.indices.filter { equal[it] })
                 assertEquals("Le même nombre à partager : $ex", 1, ex.cards.map { (it as Face.Shares).plates.sum() }.distinct().size)
-                assertTrue(ex.cards.all { (it as Face.Shares).plates.sum() <= most })
+                assertTrue("$ex", ex.cards.all { (it as Face.Shares).plates.sum() <= if (level == SchoolLevel.CP) 30 else most })
             }
             for (ex in picks(Skill.SAME_QUANTITY, level)) assertEquals("$ex", (ex.stage as Face.Group).count, ex.right<Face.Group>().count)
         }
@@ -212,10 +229,16 @@ class SavoirFaireTest {
     fun ranksMovesAndDigitsAreRight() {
         for (level in levels) {
             for (ex in picks(Skill.RANK, level)) {
-                val queue = (ex.stage as Face.Queue).wordIds
+                val queue = (ex.stage as? Face.Queue)?.wordIds
+                if (queue == null) {
+                    val file = ex.right<Face.Ranked>()
+                    assertTrue("$ex", level >= SchoolLevel.GRANDE && "le ${rankWord(file.at)} jeton" in ex.question && file.count <= if (level == SchoolLevel.CP) 20 else 10)
+                    continue
+                }
                 assertEquals("Chaque animal une seule fois", queue.size, queue.distinct().size)
                 val rank = queue.indexOf(ex.right<Face.Photo>().wordId) + 1
-                assertTrue("$ex", ex.question.endsWith("Qui est le ${rankWord(rank)} ?"))
+                val names = listOfNotNull("le ${rankWord(rank)}", "le dernier".takeIf { rank == queue.size }, "l'avant-dernier".takeIf { rank == queue.size - 1 && level >= SchoolLevel.GRANDE })
+                assertTrue("$ex", names.any { ex.question.endsWith("Qui est $it ?") })
             }
             for (ex in picks(Skill.MOVE, level)) {
                 val track = ex.stage as Face.Track
@@ -229,7 +252,7 @@ class SavoirFaireTest {
             for (ex in picks(Skill.DIGIT, level)) {
                 val values = ex.cards.map { (it as Face.Digit).value }
                 assertFalse("6 et 9 se confondent : $ex", values[ex.right] in listOf(6, 9) && values.containsAll(listOf(6, 9)))
-                assertTrue(values.max() <= mostIn(level))
+                assertTrue("$ex", values.max() <= if (level == SchoolLevel.CP) 100 else mostIn(level))
             }
         }
     }
@@ -243,6 +266,12 @@ class SavoirFaireTest {
                 assertEquals("$ex", listOf(ex.right), rows.indices.filter { rows[it] == rows[it].sorted() })
             }
             for (ex in picks(Skill.WEIGHT, level)) {
+                if (ex.stage == null) {
+                    // Ranger trois masses, ou reconnaître une balance droite : à partir de la grande section.
+                    assertTrue("$ex", level >= SchoolLevel.GRANDE)
+                    (ex.cards[ex.right] as? Face.Balance)?.let { assertTrue("$ex", it.isEven && ex.cards.count { card -> (card as Face.Balance).isEven } == 1) }
+                    continue
+                }
                 val balance = ex.stage as Face.Balance
                 assertEquals("$ex", if ("lourd" in ex.question) balance.heavy else balance.light, ex.right<Face.Photo>().wordId)
             }
@@ -373,7 +402,8 @@ class SavoirFaireTest {
     @Test
     fun sentencesAreWellFormed() = runTest {
         val broken = Regex("\\b(de|le|la|du|que) [aeiouhéèêœ](?!uit\\b|ui)\\w*|  | \\.|\\b(le le|la la|un un)\\b|l' ", RegexOption.IGNORE_CASE)
-        val allowed = Regex("la ou |de un |de une |que un |haut|huit|hublot|onze|le a |du a ")
+        // Un nombre se cite tel quel : « le double de un », « sur le un ».
+        val allowed = Regex("la ou |(de|le) un[ .]|de une |que un |un et un|haut|hanche|huit|hublot|onze|le a |du a ", RegexOption.IGNORE_CASE)
         val sentences = levels.flatMap { level ->
             level.skills.flatMap { skill -> (0 until 12).flatMap { only(skill, level, it, Difficulty.entries[it % 3]) } }
         }.flatMap { ex ->

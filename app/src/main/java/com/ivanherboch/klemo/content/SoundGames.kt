@@ -35,7 +35,7 @@ internal class SoundGames(private val setup: GameSetup) {
         val syllables = OralWords.syllables(word)
         val rank = if (at == syllables.lastIndex) "dernier" else rankWord(at + 1)
         return setup.pick(
-            id, Skill.LOCATE_SOUND, "Dans ${spoken(word)}, dans quel morceau est-ce que tu entends « $sound » ? ${syllables.joinToString(", ").capitalized()}.", "${syllables.joinToString(", ").capitalized()} : on entend « $sound » dans le $rank morceau.",
+            id, Skill.LOCATE_SOUND, "${spoken(word).capitalized()} : ${syllables.joinToString(", ")}. Dans quel morceau est-ce que tu entends « $sound » ?", "${syllables.joinToString(", ").capitalized()} : on entend « $sound » dans le $rank morceau.",
             at, (syllables.indices - at).shuffled(rng), stage = Face.Photo(word),
         ) { Face.SoundPlace(syllables.size, it) }
     }
@@ -77,13 +77,17 @@ internal class SoundGames(private val setup: GameSetup) {
         return setup.photos(id, Skill.CHANGE_SYLLABLES, change.question, change.answer, change.right, wrong, stage = Face.Photo(change.from))
     }
 
-    /** Une voyelle, puis une consonne, que l'on entend au milieu ou à la fin d'un mot, parmi les lettres [worked] de l'enfant. */
+    /**
+     * Une voyelle ou une consonne que l'on entend au milieu ou à la fin d'un mot, parmi les lettres [worked] de l'enfant.
+     * Une consonne ne se dit pas seule : on cherche le même son qu'au début d'un mot-repère, celui de l'abécédaire.
+     */
     fun hearSound(id: String, worked: List<String>): Exercise {
         val graphemeId = heardIn.filter { it in worked }.ifEmpty { heardIn }.random(rng)
         val sound = Progression.graphemeById.getValue(graphemeId).soundId
         val right = HEARD_IN.getValue(graphemeId).random(rng)
         val wrong = HEARD_IN.values.flatten().distinct().filter { sound !in StepContent.wordSoundIds(it) }.shuffled(rng).take(setup.cards(Skill.HEAR_SOUND) - 1)
-        return Exercise.LetterPictureMatch(id, graphemeId, isInitial = false, right, (wrong + right).shuffled(rng))
+        val reference = if (Progression.graphemeById.getValue(graphemeId).isConsonant) StepContent.wordsStartingLike(graphemeId).first() else null
+        return Exercise.LetterPictureMatch(id, graphemeId, isInitial = false, right, (wrong + right).shuffled(rng), reference)
     }
 
     private fun initialOf(wordId: String): Char = entry(wordId).initial
@@ -138,7 +142,7 @@ internal val HEARD_IN: Map<String, List<String>> = mapOf(
 internal val SOUND_PLACES: List<Triple<String, String, Int>> = listOf(
     Triple("mouton", "ou", 0), Triple("mouton", "on", 1), Triple("lapin", "a", 0), Triple("lapin", "in", 1), Triple("sapin", "in", 1), Triple("velo", "é", 0), Triple("velo", "o", 1),
     Triple("chapeau", "a", 0), Triple("bateau", "o", 1), Triple("gateau", "a", 0), Triple("camion", "on", 1), Triple("avion", "a", 0), Triple("poisson", "on", 1), Triple("maison", "on", 1),
-    Triple("papillon", "on", 2), Triple("papillon", "i", 1), Triple("pantalon", "a", 1), Triple("pantalon", "on", 2), Triple("salami", "i", 2), Triple("canape", "é", 2), Triple("pyjama", "i", 0),
+    Triple("papillon", "on", 2), Triple("pantalon", "a", 1), Triple("pantalon", "on", 2), Triple("salami", "i", 2), Triple("canape", "é", 2), Triple("pyjama", "i", 0),
 )
 
 /** Une syllabe enlevée, ajoutée ou changée, qui donne un autre mot connu. [alsoClose] : mots qui troubleraient la réponse. */

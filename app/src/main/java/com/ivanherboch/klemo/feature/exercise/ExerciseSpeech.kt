@@ -50,7 +50,7 @@ internal suspend fun SpeechSequence.sayPrompt(
             if (!reminder) tourPictures(ex.choiceWordIds, onHighlight)
             val reference = ex.referenceWordId?.let(WordCatalog.byId::getValue)
             if (reference != null) {
-                say("Touche l'image qui commence comme ${reference.spoken}")
+                say(if (ex.isInitial) "Touche l'image qui commence comme ${reference.spoken}" else "Écoute le début de ${reference.spoken}. Dans quelle image est-ce que tu entends le même son ?")
             } else {
                 say(if (ex.isInitial) "Touche l'image qui commence par" else "Touche l'image où tu entends")
                 saySound(ex.graphemeId)
@@ -318,7 +318,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.LetterListenChoose -> sayName(ex.graphemeId)
         is Exercise.LetterPictureMatch -> {
             val reference = ex.referenceWordId?.let(WordCatalog.byId::getValue)
-            if (reference != null) say("Comme ${reference.spoken}") else saySound(ex.graphemeId)
+            if (reference != null) say("Comme ${if (ex.isInitial) "" else "au début de "}${reference.spoken}") else saySound(ex.graphemeId)
         }
         is Exercise.LetterTrace -> sayName(ex.graphemeId)
         is Exercise.SyllableSlideBlend -> saySyllable(ex.syllable)

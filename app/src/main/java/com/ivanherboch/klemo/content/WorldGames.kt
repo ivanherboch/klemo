@@ -29,9 +29,12 @@ internal class WorldGames(private val setup: GameSetup) {
 
     // ---- Espace ----
 
-    /** Autour de la table dans un jeu simplifié ; en haut, en bas, près et loin dès la petite section ; puis dans, devant et derrière la boîte, et entre deux arbres. */
+    /**
+     * Autour de la table, comme dans la leçon, la première fois et dans un jeu simplifié. Ensuite : dans, devant et derrière la boîte, près et loin dès la petite section ;
+     * en haut, en bas et entre deux arbres à partir de la moyenne.
+     */
     fun place(id: String): Exercise {
-        val family = if (setup.skills.isEasy(Skill.PLACE)) PlaceFamily.TABLE else (FIRST_PLACES + if (youngest) emptyList() else LATER_PLACES).random(rng)
+        val family = if (setup.skills.isEasy(Skill.PLACE) || !setup.skills.isKnown(Skill.PLACE)) PlaceFamily.TABLE else (FIRST_PLACES + if (youngest) emptyList() else LATER_PLACES).random(rng)
         return ball(id, Skill.PLACE, family) { "La balle est ${it.spoken}." }
     }
 
@@ -131,8 +134,8 @@ internal class WorldGames(private val setup: GameSetup) {
     }
 
     private companion object {
-        val FIRST_PLACES = listOf(PlaceFamily.TABLE, PlaceFamily.HEIGHT, PlaceFamily.DISTANCE)
-        val LATER_PLACES = listOf(PlaceFamily.BOX, PlaceFamily.ROW)
+        val FIRST_PLACES = listOf(PlaceFamily.TABLE, PlaceFamily.BOX, PlaceFamily.DISTANCE)
+        val LATER_PLACES = listOf(PlaceFamily.HEIGHT, PlaceFamily.ROW)
         val SEASONS = listOf(Moment.SPRING, Moment.SUMMER, Moment.AUTUMN, Moment.WINTER)
 
         /** Photos où l'on ne voit rien d'autre du corps : les seules à servir de piège. Sur celle du nez, il y a aussi une main et des oreilles. */

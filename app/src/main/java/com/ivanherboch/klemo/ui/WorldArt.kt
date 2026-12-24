@@ -583,8 +583,12 @@ internal fun Square.mood(emotion: Emotion) {
         Emotion.FEAR -> {
             curve(Ink, 0.22f to 0.27f, 0.31f to 0.17f, 0.42f to 0.22f, 0.032f)
             curve(Ink, 0.78f to 0.27f, 0.69f to 0.17f, 0.58f to 0.22f, 0.032f)
-            oval(Mouth, 0.5f, 0.73f, 0.18f, 0.22f)
-            oval(Color(0xFFF2706F), 0.5f, 0.79f, 0.11f, 0.08f)
+            // Il claque des dents : sa bouche ne ressemble pas au rond de la surprise.
+            rect(Mouth, 0.33f, 0.64f, 0.34f, 0.15f, corner = 0.06f)
+            rect(Color.White, 0.355f, 0.665f, 0.29f, 0.1f, corner = 0.035f)
+            line(Mouth, 0.36f to 0.715f, 0.64f to 0.715f, 0.014f)
+            for (x in listOf(0.43f, 0.5f, 0.57f)) line(Mouth, x to 0.67f, x to 0.76f, 0.014f)
+            drop(Water, 0.84f, 0.36f, 0.045f)
         }
         Emotion.SURPRISE -> {
             for (x in listOf(0.34f, 0.66f)) curve(Ink, x - 0.09f to 0.25f, x to 0.13f, x + 0.09f to 0.25f, 0.034f)

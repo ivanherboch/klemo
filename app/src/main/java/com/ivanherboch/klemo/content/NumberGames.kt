@@ -437,7 +437,7 @@ internal class NumberGames(private val setup: GameSetup) {
     private fun sameWeight(id: String): Exercise {
         val (heavy, light) = weights.next()
         return setup.pick(
-            id, Skill.WEIGHT, "Quelle balance montre que les deux côtés sont aussi lourds ?", "La balance reste droite : les deux côtés sont aussi lourds.", true, listOf(false), count = 2,
+            id, Skill.WEIGHT, "Où les deux côtés de la balance sont-ils aussi lourds l'un que l'autre ?", "La balance reste droite : les deux côtés sont aussi lourds.", true, listOf(false), count = 2,
         ) { if (it) Face.Balance(light, light, heavyOnLeft = true, isEven = true) else Face.Balance(heavy, light, heavyOnLeft = rng.nextBoolean()) }
     }
 

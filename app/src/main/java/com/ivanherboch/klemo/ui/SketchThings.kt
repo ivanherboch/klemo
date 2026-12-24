@@ -160,7 +160,7 @@ internal fun Square.lamp(isOn: Boolean) {
 internal fun Square.shirt(isDirty: Boolean) {
     floor(0.5f)
     wedge(
-        if (isDirty) Color.White.deep(0.06f) else Color.White, 0.34f to 0.12f, 0.66f to 0.12f, 0.95f to 0.3f, 0.86f to 0.48f, 0.73f to 0.42f, 0.73f to 0.9f, 0.27f to 0.9f, 0.27f to 0.42f, 0.14f to 0.48f, 0.05f to 0.3f,
+        if (isDirty) Color(0xFFECE9E2) else Color(0xFFE6F1FF), 0.34f to 0.12f, 0.66f to 0.12f, 0.95f to 0.3f, 0.86f to 0.48f, 0.73f to 0.42f, 0.73f to 0.9f, 0.27f to 0.9f, 0.27f to 0.42f, 0.14f to 0.48f, 0.05f to 0.3f,
         corner = 0.03f, thick = 0.022f,
     )
     for (y in listOf(0.5f, 0.62f, 0.74f)) rect(Ocean, 0.27f, y, 0.46f, 0.05f, corner = 0f)
