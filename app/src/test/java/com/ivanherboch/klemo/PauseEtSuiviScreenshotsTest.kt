@@ -7,7 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -203,6 +205,9 @@ class PauseEtSuiviScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun playTimePhone() = parents("parent_play_time_phone", parent(null), tab = ParentTab.SETTINGS)
 
+    @Test @Config(qualifiers = PHONE)
+    fun iconMayVanishPhone() = parents("parent_play_time_icon_phone", parent(null).copy(homeDropsIcons = true), tab = ParentTab.SETTINGS)
+
     /** Le conseil se suit d'un appui, et les listes se déplient plus bas. */
     @Test @Config(qualifiers = PHONE)
     fun adviceIsFollowedInOneTap() {
@@ -219,9 +224,12 @@ class PauseEtSuiviScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun playTimeIsSetInOneTap() {
         val rules = mutableListOf<PlayRule>()
-        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onSetPlayRule = { rules += it }), ParentTab.SETTINGS) }
+        val sleeps = mutableListOf<Boolean>()
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onSetPlayRule = { rules += it }, onSetIconSleeps = { sleeps += it }), ParentTab.SETTINGS) }
         rule.onNode(hasText("20 min") and hasClickAction()).performClick()
         rule.onNode(hasText("Jusqu'à demain") and hasClickAction()).performClick()
+        rule.onAllNodes(isToggleable()).onFirst().performScrollTo().performClick()
+        rule.runOnIdle { assertEquals("l'icône dort d'office, et s'éteint d'un appui", listOf(false), sleeps) }
         rule.runOnIdle { assertEquals(listOf(PlayRule(20, PlayRule.DEFAULT_REST), PlayRule(PlayRule.DEFAULT_PLAY, PlayRule.UNTIL_TOMORROW)), rules) }
     }
 }

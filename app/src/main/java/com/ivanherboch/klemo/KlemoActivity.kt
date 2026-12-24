@@ -21,8 +21,8 @@ import com.ivanherboch.klemo.ui.isCompactHeight
 import com.ivanherboch.klemo.ui.isTablet
 import com.ivanherboch.klemo.ui.isTwoPane
 
-/** Activité unique de Klémo : prépare la fenêtre, puis laisse la place à [KlemoRoot]. */
-class MainActivity : ComponentActivity() {
+/** Activité unique de Klémo : prépare la fenêtre, puis laisse la place à [KlemoRoot]. Les deux icônes du manifeste l'ouvrent. */
+class KlemoActivity : ComponentActivity() {
     private val container get() = (application as KlemoApp).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,6 +48,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        container.launcherIcon.onShown()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) container.launcherIcon.onLeft()
+        super.onStop()
     }
 
     override fun onDestroy() {

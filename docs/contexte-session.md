@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.25.0` (`versionCode = 33`), publiée en release GitHub `v0.25.0`.
+- **Version actuelle du code** : `0.26.0` (`versionCode = 34`), publiée en release GitHub `v0.26.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -78,10 +78,11 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 33. **[LIVRÉ v0.24.0]** **Une boîte à jouets pour chaque classe** (demande de l'auteur) : dix savoir-faire à faire avec les mains de la moyenne section au CP ; « Donne-moi » donne l'objet touché, et non le premier de la rangée.
 34. **[LIVRÉ v0.25.0]** **Léo sait s'arrêter** (demandes de l'auteur : suivre ce qui est réussi ou non et le proposer aux parents, faire découvrir du nouveau, ne plus entendre « G, G, G, G », limiter le temps de jeu sans drame) :
     suivi et conseils, découverte à chaque séance, flèche verte seule, garde anti-répétition, pause de Léo.
+35. **[LIVRÉ v0.26.0]** **L'icône dort aussi** (demande de l'auteur : pendant la pause, l'icône dort et ne se confond pas avec l'icône normale) : deux icônes, échangées en l'absence de l'enfant.
 
 ---
 
-## 3. Architecture actuelle (`v0.25.0`)
+## 3. Architecture actuelle (`v0.26.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -113,6 +114,9 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   appliquent. Le cadenas le signale une fois par sorte de conseil (`adviceSeen`). Jamais de note, de pourcentage ni de comparaison ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
 - **Temps de jeu** (`PlayTime.kt`, `feature/rest/`, `TempsDeJeuTest`) : compté par profil et gardé dans les réglages, seulement quand l'enfant joue. Un jeu ou une leçon commencés ne s'interrompent jamais ; `PlayTimeViewModel` décide entre deux.
   Toute nouvelle destination de l'enfant doit déclarer sa `PlayPlace` dans `KlemoRoot`. La pause ne promet rien et ne sonne pas quand elle finit.
+- **L'icône qui dort** (`feature/rest/LauncherIcon.kt`, `IconeQuiDortTest`) : deux `activity-alias` vers `KlemoActivity`, un seul allumé. **Ne jamais renommer `.MainActivity` ni `.SleepingLeo`** : les raccourcis des familles y sont attachés (`.MainActivity` était l'activité elle-même
+  jusqu'à la 0.25.0). Android ferme la tâche lancée par une entrée qu'on éteint : l'échange se fait seulement une fois Klémo quitté, et pas avec un jeu, une page ou l'Espace parents ouverts (`busy`). Sans `DONT_KILL_APP`, exprès : avec, l'écran d'accueil n'est prévenu que dix
+  secondes plus tard. L'alarme de fin est à dix minutes près, faute de l'autorisation des réveille-matin. Les écrans d'accueil tirés d'Android (Pixel, LineageOS, Lawnchair) retirent un raccourci dont l'entrée est éteinte : réglage éteint d'office chez eux (`DROPPING_HOMES`).
 - **Programme personnalisé** (`CustomProgramme` dans `Prefs.kt`) : il ne change que le bouton « Jouer », ne propose que les savoir-faire de la classe et des classes d'avant,
   et, vide, laisse le programme de la classe. Il est compris dans la sauvegarde.
 - Les activités physiques et artistiques, les solides, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
@@ -145,7 +149,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
 - Une photo posée sur une couleur reçoit `Picture(paper = couleur)` : les photos ont toutes un fond blanc pur, elles s'y fondent.
 - Une carte de l'accueil montre ce qu'on trouve derrière, avec de vrais éléments de l'application ; `FitInside` l'ajuste d'un bloc à la place disponible.
-- Léo se dessine dans `LeoDrawing.kt` (repère 240 × 240) ; l'icône `ic_launcher_foreground.xml` et `ic_launcher_monochrome.xml` reprennent les mêmes tracés.
+- Léo se dessine dans `LeoDrawing.kt` (repère 240 × 240) ; l'icône `ic_launcher_foreground.xml` et `ic_launcher_monochrome.xml` reprennent les mêmes tracés, ainsi que les trois `ic_launcher_asleep_*.xml` de l'icône endormie.
 
 ### Règles d'ergonomie 4–5 ans (à respecter pour tout nouvel écran enfant)
 - Chaque écran enfant est placé dans `ChildZone` (`ui/ChildZone.kt`) : tolérance de glissement ×2,5 et taille de police plafonnée à 1,15.
@@ -172,7 +176,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 - `KlemoApp.kt` — `AppContainer` (une instance de chaque service) et `KlemoViewModels.Factory`.
-- `MainActivity.kt` — prépare la fenêtre (bord à bord, touches de volume, taille d'écran), puis appelle `KlemoRoot`.
+- `KlemoActivity.kt` — prépare la fenêtre (bord à bord, touches de volume, taille d'écran), puis appelle `KlemoRoot`.
 - `KlemoRoot.kt` — aiguillage : premier lancement, zone enfant (accueil, abécédaire, leçons, ardoise, imagier, séance), espaces des parents
   derrière la question parentale ; barres Android, écran allumé, réglages des sons et vibrations.
 - `content/` (pur Kotlin, aucune dépendance Android) :
@@ -203,7 +207,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `lesson/` : `LessonViewModel.kt`, `LessonScreen.kt` (`LessonActions`), `LessonPages.kt` (page d'une syllabe ou d'un mot), `LessonGrid.kt` (touche du haut et choix d'une leçon).
   - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`, `ParentTab` : les trois onglets), `ParentAreaCards.kt` (une carte par rubrique, `Fold` pour les détails), `ProgrammeCard.kt` (choix des leçons), `GuidanceCards.kt` (conseil, listes, temps de jeu, pause en cours), `ProfileEditorSheet.kt`,
     `BackupFiles.kt`, `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`).
-  - `rest/` : `PlayTimeViewModel.kt` (compte le temps, prévient, endort Léo entre deux jeux ; `TimeLeft` pour les séances), `RestScreen.kt` (la lampe, la nuit, l'annonce).
+  - `rest/` : `PlayTimeViewModel.kt` (compte le temps, prévient, endort Léo entre deux jeux ; `TimeLeft` pour les séances), `RestScreen.kt` (la lampe, la nuit, l'annonce), `LauncherIcon.kt` (l'icône du téléphone et son alarme).
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
@@ -278,8 +282,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 606 tests, 835 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 835 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 616 tests, 838 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 838 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 
@@ -288,6 +292,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Icône endormie v0.26.0** : sur Samsung (téléphone et tablette), le raccourci reste-t-il à sa place quand l'icône s'endort, puis se réveille ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`. L'enfant comprend-il l'icône de nuit ?
    - **Pause v0.25.0** : comprend-il qu'il faut attendre, éteint-il la lampe volontiers, réclame-t-il ensuite ? Quinze minutes, est-ce trop court ou trop long ? Le chemin de la lune est-il compris sans aide ?
    - **Répétitions v0.25.0** : accepte-t-il que la flèche verte attende Léo, ou s'impatiente-t-il ? Sait-il revenir en arrière en glissant le doigt ?
    - **Suivi v0.25.0** : après une dizaine de séances, les listes et le conseil correspondent-ils à ce que vous voyez ?

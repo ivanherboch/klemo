@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Permet de lancer l'installeur Android après un téléchargement manuel de mise à jour depuis le dépôt GitHub. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Une tablette rallumée pendant ou après la pause doit montrer la bonne icône : endormie ou réveillée. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Android 11+ : indispensable pour découvrir les moteurs de synthèse vocale installés sur l'appareil. -->
     <queries>
@@ -13,6 +15,11 @@
         </intent>
         <intent>
             <action android:name="android.speech.tts.engine.INSTALL_TTS_DATA" />
+        </intent>
+        <!-- Reconnaître les écrans d'accueil qui retirent un raccourci dont l'icône change. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
     </queries>
 
@@ -27,16 +34,46 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Klemo">
         <activity
-            android:name=".MainActivity"
+            android:name=".KlemoActivity"
             android:theme="@style/Theme.Klemo.Starting"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
+        <!--
+            Les deux icônes de Klémo, une seule allumée à la fois (feature/rest/LauncherIcon.kt).
+            Ne jamais renommer ces deux entrées : le raccourci des familles y est attaché.
+        -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".KlemoActivity"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".SleepingLeo"
+            android:targetActivity=".KlemoActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_asleep"
+            android:roundIcon="@mipmap/ic_launcher_asleep"
+            android:label="Klémo dort">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <receiver
+            android:name=".feature.rest.IconReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"

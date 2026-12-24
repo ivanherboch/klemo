@@ -105,6 +105,7 @@ internal class S1FakeSettings : SettingsRepository {
         s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
     }
     override suspend fun setPlayRule(rule: PlayRule) { s.value = s.value.copy(playRule = rule) }
+    override suspend fun setIconSleeps(sleeps: Boolean) { s.value = s.value.copy(iconSleeps = sleeps) }
     override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = mark) }
     val playTimes = mutableMapOf<Long, PlayTime>()
     override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,6 +100,8 @@ fun KlemoRoot(container: AppContainer) {
     }
     CountPlayTime(playVm, active = inChildZone && parentQuestion == null)
     if (play.resting) PutEverythingAway(childVm)
+    val nothingOpen = inChildZone && parentQuestion == null && (play.resting || childState.place == PlayPlace.MENU)
+    SideEffect { container.launcherIcon.busy = !nothingOpen }
 
     Box(Modifier.fillMaxSize()) {
         when {
@@ -178,6 +181,14 @@ fun KlemoRoot(container: AppContainer) {
     }
 }
 
+/** Où en est l'enfant : rien de commencé, une page ouverte, ou un jeu. */
+private val ChildHomeState.place: PlayPlace
+    get() = when {
+        openMode != null || openLessons != null -> PlayPlace.GAME
+        openSlate || openAlphabet || openRoom != null -> PlayPlace.PAGE
+        else -> PlayPlace.MENU
+    }
+
 /** Compte le temps de jeu, seulement quand l'enfant a l'écran devant lui. */
 @Composable
 private fun CountPlayTime(vm: PlayTimeViewModel, active: Boolean) {
@@ -215,12 +226,7 @@ private fun ChildRoot(
     val openMode = state.openMode
     val openLessons = state.openLessons
     val openRoom = state.openRoom
-    val place = when {
-        openMode != null || openLessons != null -> PlayPlace.GAME
-        state.openSlate || state.openAlphabet || openRoom != null -> PlayPlace.PAGE
-        else -> PlayPlace.MENU
-    }
-    LaunchedEffect(place) { playVm.onPlace(place) }
+    LaunchedEffect(state.place) { playVm.onPlace(state.place) }
     when {
         openMode != null -> SessionRoot(
             mode = openMode,

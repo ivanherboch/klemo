@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo
 
+import kotlinx.coroutines.cancel
+import org.junit.After
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
@@ -38,7 +40,7 @@ class ParcoursTest {
     }
 
     @get:Rule
-    val rule = createAndroidComposeRule<MainActivity>()
+    val rule = createAndroidComposeRule<KlemoActivity>()
 
     private fun described(text: String) = hasContentDescription(text, substring = true)
 
@@ -57,6 +59,10 @@ class ParcoursTest {
         ShadowLooper.idleMainLooper(20, TimeUnit.SECONDS)
         tap(described(text) and isEnabled())
     }
+
+    /** Klémo quitté, son icône se met à jour une seconde plus tard : ici, l'Android simulé n'existe plus. */
+    @After
+    fun leave() = ApplicationProvider.getApplicationContext<KlemoApp>().container.scope.cancel()
 
     @Test
     fun duPremierLancementAuBancDEcoute() {
