@@ -20,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import kotlin.random.Random
 import org.junit.Assert.assertNotNull
@@ -147,6 +148,8 @@ class Step1ExercisesTest {
                             is Exercise.RobotWord -> assertTrue("$ex", ex.wordId in ex.choiceWordIds && ex.choiceWordIds.toSet().size == 3)
                             is Exercise.SyllableSlideBlend, is Exercise.SyllableBuild, is Exercise.SyllableDrum, is Exercise.GiveObjects -> Unit
                             is Exercise.PickCard -> assertTrue("$ex", ex.cards.size in 2..3 && ex.right in ex.cards.indices)
+                            // Petite section seulement : voir JeuxDeMainsTest.
+                            is Exercise.Arrange, is Exercise.TouchLeo, is Exercise.Album -> fail("$ex : pas avant quatre ans")
                         }
                     }
                 }

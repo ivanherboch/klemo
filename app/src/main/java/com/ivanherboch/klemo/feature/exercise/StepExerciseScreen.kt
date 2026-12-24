@@ -39,6 +39,7 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Ink
+import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SyllableOption
@@ -80,6 +81,9 @@ class ExerciseActions(
     /** Coup de tambour, objet donné à Léo ou wagon ajouté au train. */
     val onNextTap: () -> Unit = {},
     val onPlayAnswer: (String) -> Unit = {},
+    val onPlayNoise: (Noise) -> Unit = {},
+    /** Une pièce posée sur une place du plateau. */
+    val onPiecePlaced: (piece: Int, spot: Int) -> Unit = { _, _ -> },
     val onInteractiveCompleted: () -> Unit = {},
     /** Un doigt se pose sur l'ardoise, puis se lève : ce qui est écrit à ce moment-là. */
     val onWriting: () -> Unit = {},
@@ -175,9 +179,9 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                 }
             }
 
-            // Bouton « Suivant » uniquement après une petite leçon, que l'enfant quitte quand il veut, et quand la réponse est
+            // Bouton « Suivant » uniquement après une petite leçon ou une page d'album, que l'enfant quitte quand il veut, et quand la réponse est
             // révélée après 3 essais (la séance continue alors de toute façon toute seule une fois la voix terminée).
-            val looking = exercise is Exercise.Look
+            val looking = exercise is Exercise.Look || exercise is Exercise.Album
             if (looking || (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER)) {
                 KlemoPillButton(
                     color = KlemoGreen,
@@ -187,7 +191,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                     height = adaptive(phone = 72.dp, tablet = 82.dp),
                     icon = Icons.AutoMirrored.Rounded.ArrowForward,
                     iconSize = 42.dp,
-                    contentDescription = "Exercice suivant",
+                    contentDescription = if (exercise is Exercise.Album && session.page < exercise.book.pages - 1) "Tourner la page" else "Exercice suivant",
                 )
             }
         }
@@ -347,6 +351,7 @@ private fun ExerciseBody(
             onLetterCompleted = actions.onInteractiveCompleted,
             modifier = modifier,
             display = null,
+            scenery = ex.line,
         )
         is Exercise.WriteSign -> WriteLayout(ex, mood, state.slate, solved, actions.onRepeat, actions.onWriting, actions.onWritten, modifier)
         is Exercise.SyllableSlideBlend -> SlideBlendLayout(
@@ -420,8 +425,11 @@ private fun ExerciseBody(
             modifier = modifier,
         )
         is Exercise.RobotWord -> PictureChoices(ex.choiceWordIds, ex.wordId)
-        is Exercise.PickCard -> PickCardLayout(ex, mood, session, state.highlightedWordId, actions.onRepeat, actions.onChoiceSelected, modifier)
-        is Exercise.Look -> LookLayout(ex, mood, state.highlightedWordId, actions.onRepeat, actions.onPlayAnswer, modifier)
+        is Exercise.PickCard -> PickCardLayout(ex, mood, session, state.highlightedWordId, actions.onRepeat, actions.onChoiceSelected, modifier, actions.onPlayNoise)
+        is Exercise.Look -> LookLayout(ex, mood, state.highlightedWordId, actions.onRepeat, actions.onPlayAnswer, modifier, actions.onPlayNoise)
+        is Exercise.Arrange -> ArrangeLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onPiecePlaced, modifier)
+        is Exercise.TouchLeo -> TouchLeoLayout(ex, mood, session, actions.onChoiceSelected, modifier)
+        is Exercise.Album -> AlbumLayout(ex, mood, session.page, actions.onRepeat, modifier)
         is Exercise.Recite -> ReciteLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onNextTap, modifier)
         is Exercise.GiveObjects -> GiveLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onNextTap, modifier)
     }

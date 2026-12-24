@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.voice
 
+import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
@@ -97,6 +98,12 @@ internal class SpeechSequence(private val voice: Voice) {
         }
     }
 
+    /** Un bruit enregistré, à sa place dans ce que dit Léo. */
+    suspend fun playNoise(noise: Noise) {
+        pauseBetween()
+        voice.play(noise)
+    }
+
     /** Attend la fin de ce qui vient d'être dit. */
     suspend fun finish() = voice.awaitIdle()
 
@@ -107,16 +114,21 @@ internal class SpeechSequence(private val voice: Voice) {
     suspend fun tourPictures(wordIds: List<String>, onHighlight: (String?) -> Unit) =
         tour(wordIds.mapNotNull { id -> WordCatalog.byId[id]?.let { id to it.spoken } }, onHighlight)
 
-    /** La même visite sur des cartes qui ne sont pas toutes des photos : [onHighlight] reçoit le numéro de la carte. */
-    suspend fun tourCards(names: List<String>, onHighlight: (String?) -> Unit) = tour(names.mapIndexed { index, name -> index.toString() to name }, onHighlight)
+    /** La même visite sur des cartes qui ne sont pas toutes des photos : [onHighlight] reçoit le numéro de la carte. [noises] : le bruit de chacune, juste après son nom. */
+    suspend fun tourCards(names: List<String>, onHighlight: (String?) -> Unit, noises: List<Noise> = emptyList()) =
+        tour(names.mapIndexed { index, name -> index.toString() to name }, onHighlight, noises)
 
-    private suspend fun tour(stops: List<Pair<String, String>>, onHighlight: (String?) -> Unit) {
+    private suspend fun tour(stops: List<Pair<String, String>>, onHighlight: (String?) -> Unit, noises: List<Noise> = emptyList()) {
         try {
-            for ((id, name) in stops) {
+            stops.forEachIndexed { index, (id, name) ->
                 pauseBetween(PICTURE_PAUSE_MS)
                 onHighlight(id)
                 voice.speakInstruction(name, "s_tour_$id")
                 voice.awaitIdle()
+                noises.getOrNull(index)?.let {
+                    playNoise(it)
+                    voice.awaitIdle()
+                }
             }
         } finally {
             onHighlight(null)

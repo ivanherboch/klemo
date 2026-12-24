@@ -205,7 +205,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         refreshEnvironmentOnly()
         val token = current
         val effectiveSpoken = spokenOverride?.takeIf { it.isNotBlank() } ?: item.spoken
-        val clipResId = item.clipKey?.let { CLIP_RES[it] }
+        val clipResId = item.clipKey?.let { CLIP_RES[it] ?: NOISE_RES[it] }
 
         val targetSource = when (mode) {
             PlaybackMode.AUTO -> if (clipResId != null) VoiceSource.CLIP else VoiceSource.TTS_PLAIN

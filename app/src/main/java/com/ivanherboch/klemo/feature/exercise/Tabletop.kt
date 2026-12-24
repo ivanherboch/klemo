@@ -1,0 +1,109 @@
+package com.ivanherboch.klemo.feature.exercise
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import com.ivanherboch.klemo.content.Board
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.ui.BoardPlan
+import kotlin.math.ceil
+
+/**
+ * La table de jeu, en pixels : le plateau, puis les pièces à prendre, dessous en portrait ou à droite en paysage ([sideways]).
+ * Que du calcul, sans rien d'affiché : c'est ici que se décide où tombe une pièce lâchée.
+ */
+internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: Boolean, gap: Float) {
+    val plan = BoardPlan(ex.board)
+
+    /** Le plateau : le plus grand possible, en laissant aux pièces une place où les prendre. */
+    val board: Rect
+
+    /** L'étagère où attendent les pièces. */
+    val tray: Rect
+
+    init {
+        val few = ex.pieces.size == 1
+        if (sideways) {
+            val side = minOf(area.height / plan.height, (area.width - gap) * if (few) 0.72f else 0.62f)
+            val shelf = minOf(area.width - gap - side, side * if (few) 0.45f else 0.8f)
+            val left = (area.width - side - gap - shelf) / 2f
+            val height = side * plan.height
+            board = Rect(Offset(left, (area.height - height) / 2f), Size(side, height))
+            val shelfHeight = if (few) minOf(area.height, shelf) else minOf(area.height, maxOf(height, side * 0.62f))
+            tray = Rect(Offset(board.right + gap, (area.height - shelfHeight) / 2f), Size(shelf, shelfHeight))
+        } else {
+            val side = minOf(area.width, area.height * (if (few) 0.72f else 0.6f) / plan.height)
+            val height = side * plan.height
+            val shelf = minOf(area.height - gap - height, side * if (few) 0.36f else 0.62f)
+            val top = (area.height - height - gap - shelf) / 2f
+            board = Rect(Offset((area.width - side) / 2f, top), Size(side, height))
+            val shelfWidth = if (few) minOf(area.width, shelf * 1.6f) else area.width
+            tray = Rect(Offset((area.width - shelfWidth) / 2f, board.bottom + gap), Size(shelfWidth, shelf))
+        }
+    }
+
+    val spots: List<Rect> = plan.spots.map(::onBoard)
+
+    /** Le coin de l'étagère où l'on prend chaque pièce : bien plus grand qu'elle quand elle est petite. */
+    val homes: List<Rect> = cells()
+
+    /** Une pièce à prendre est à la taille de sa place : c'est en la comparant que l'enfant trouve. Une photo, elle, s'agrandit. */
+    val waiting: List<Rect> = homes.mapIndexed { piece, cell -> fit(landingOf(piece).size, cell, if (ex.board.isShared || ex.board is Board.Wagon) 1.7f else 1f) }
+
+    fun landing(spot: Int, before: Int): Rect = onBoard(plan.landing(spot, before))
+
+    /** La taille d'une pièce sous le doigt : jamais plus petite que sur l'étagère. */
+    fun heldSize(piece: Int): Size = maxOf(landingOf(piece).size, waiting[piece].size, compareBy { it.width })
+
+    /** La pièce que l'on prend en touchant [at]. */
+    fun pieceAt(at: Offset, placed: Map<Int, Int>): Int? = homes.indices.filter { it !in placed && homes[it].contains(at) }.minByOrNull { (homes[it].center - at).getDistance() }
+
+    /**
+     * La place où tombe la pièce [piece] lâchée en [at], nulle si elle revient sur l'étagère sans que ce soit une erreur.
+     * Un petit doigt lâche souvent un peu à côté : la bonne place attire de plus loin que les autres.
+     */
+    fun spotUnder(at: Offset, piece: Int, placed: Map<Int, Int>): Int? {
+        val free = spots.indices.filter { ex.isFree(it, placed) }
+        fun distance(spot: Int) = (spots[spot].center - at).getDistance()
+        return when {
+            ex.board.isShared -> free.firstOrNull { spots[it].contains(at) }
+            // Le train et le collier se remplissent : n'importe où dessus, c'est au bon endroit.
+            ex.board.goesOnItsOwn -> if (board.contains(at)) free.minByOrNull(::distance) else null
+            else -> free.filter { it in ex.pieces[piece].fits && distance(it) <= reach(it) }.minByOrNull(::distance)
+                ?: free.filter { spots[it].contains(at) }.minByOrNull(::distance)
+        }
+    }
+
+    private fun reach(spot: Int) = maxOf(spots[spot].width, spots[spot].height) / 2f + board.width * 0.07f
+
+    private fun landingOf(piece: Int): Rect = landing(ex.pieces[piece].fits.first(), 0)
+
+    private fun onBoard(rect: Rect) = Rect(board.topLeft + rect.topLeft * board.width, rect.size * board.width)
+
+    private fun fit(size: Size, cell: Rect, most: Float): Rect {
+        val scale = minOf(cell.width * FILLED / size.width, cell.height * FILLED / size.height, most)
+        return Rect(cell.center - Offset(size.width, size.height) * scale / 2f, size * scale)
+    }
+
+    /** Autant de cases que de pièces, en rangées ; on garde le rangement où la plus à l'étroit est la plus grande. */
+    private fun cells(): List<Rect> {
+        val count = ex.pieces.size
+        fun grid(columns: Int): List<Rect> {
+            val rows = ceil(count / columns.toFloat()).toInt()
+            val cell = Size(tray.width / columns, tray.height / rows)
+            return List(count) { index ->
+                val row = index / columns
+                val inRow = minOf(columns, count - row * columns)
+                val start = tray.left + (tray.width - inRow * cell.width) / 2f
+                Rect(Offset(start + index % columns * cell.width, tray.top + row * cell.height), cell)
+            }
+        }
+        return (1..count).map(::grid).maxBy { cells ->
+            cells.withIndex().minOf { (piece, cell) -> landingOf(piece).let { minOf(cell.width / it.width, cell.height / it.height) } }
+        }
+    }
+
+    private companion object {
+        const val FILLED = 0.84f
+    }
+}

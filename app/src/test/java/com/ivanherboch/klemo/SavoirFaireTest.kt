@@ -84,14 +84,16 @@ class SavoirFaireTest {
             val where = "$level, $skill, $difficulty"
             assertTrue("$where : un seul savoir-faire", session.all { it.practises == skill || (skill == Skill.SYLLABLE || skill == Skill.WRITE_SYLLABLE) && it is Exercise.SyllableSlideBlend })
             val lesson = session.first()
-            assertTrue("$where : on apprend avant de jouer", skill.isGesture || lesson is Exercise.Look || lesson is Exercise.SyllableSlideBlend)
-            assertTrue("$where : au moins deux jeux", session.count { it !is Exercise.Look } >= 2)
+            assertTrue("$where : on apprend avant de jouer", skill.isGesture || lesson is Exercise.Look || lesson is Exercise.SyllableSlideBlend || lesson is Exercise.Album)
+            assertTrue("$where : au moins deux jeux", session.count { it !is Exercise.Look && it !is Exercise.Album } >= 2)
             assertEquals("$where : un geste n'est jamais jugé", skill.isGesture, session.none { it.skill != null })
             for (ex in session) {
                 assertEquals("$where : photo absente", emptyList<String>(), ex.photoWordIds.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
                 SessionEngine.choiceSpec(ex)?.let { (right, choices) ->
-                    assertTrue("$where : $ex", right in choices && choices.size in 2..3 && choices.distinct().size == choices.size)
-                    if (difficulty == Difficulty.EASY) assertEquals("$where : $ex", 2, choices.size)
+                    // Sur Léo, tout se touche : ce n'est pas un choix entre des cartes.
+                    val cards = ex !is Exercise.TouchLeo
+                    assertTrue("$where : $ex", right in choices && (choices.size in 2..3 || !cards) && choices.distinct().size == choices.size)
+                    if (difficulty == Difficulty.EASY && cards) assertEquals("$where : $ex", 2, choices.size)
                 }
                 if (ex is Exercise.PickCard) {
                     assertEquals("$where : deux cartes pareilles", ex.cards.size, ex.cards.map(::meaning).distinct().size)
@@ -122,15 +124,15 @@ class SavoirFaireTest {
             Skill.DRAW_SHAPE, Skill.SHARE,
             Skill.NUMBER_LINE, Skill.RANK, Skill.MOVE, Skill.SORT_SIZE, Skill.WEIGHT, Skill.WEEK, Skill.SENSES, Skill.SAFETY,
         )
-        // Remplacés ensuite par « Compter les syllabes » et « Tracer les lettres ».
-        val petiteOnly = setOf(Skill.BEAT_SYLLABLES, Skill.TRACE_LINES)
+        // Remplacés ensuite par « Compter les syllabes », « Tracer les lettres », le premier son et « Donner la bonne quantité ».
+        val petiteOnly = setOf(Skill.BEAT_SYLLABLES, Skill.HEAR_NOISE, Skill.TRACE_LINES, Skill.SEATS)
         assertEquals(Skill.entries.toSet() - moyenne - grande - cp, SchoolLevel.PETITE.skills.toSet())
         assertEquals(Skill.entries.toSet() - petiteOnly - grande - cp, SchoolLevel.MOYENNE.skills.toSet())
         assertEquals(Skill.entries.toSet() - petiteOnly - cp, SchoolLevel.GRANDE.skills.toSet())
         assertEquals(Skill.entries - petiteOnly, SchoolLevel.CP.skills)
-        // Petite section : à l'oreille, « frapper les syllabes d'un mot dans ses mains », et rien d'autre.
+        // Petite section : à l'oreille, reconnaître un bruit et « frapper les syllabes d'un mot dans ses mains », et rien d'autre.
         for (level in levels) for (domain in Domain.entries) {
-            val least = if (level == SchoolLevel.PETITE) (if (domain == Domain.SOUNDS) 1 else 3) else 4
+            val least = if (level == SchoolLevel.PETITE) (if (domain == Domain.SOUNDS) 2 else 3) else 4
             assertTrue("$level : $domain", level.skills.count { it.domain == domain } >= least)
         }
     }
@@ -371,13 +373,15 @@ class SavoirFaireTest {
     @Test
     fun sentencesAreWellFormed() = runTest {
         val broken = Regex("\\b(de|le|la|du|que) [aeiouhéèêœ](?!uit\\b|ui)\\w*|  | \\.|\\b(le le|la la|un un)\\b|l' ", RegexOption.IGNORE_CASE)
-        val allowed = Regex("la ou |de un |de une |que un |haut|huit|onze|le a |du a ")
+        val allowed = Regex("la ou |de un |de une |que un |haut|huit|hublot|onze|le a |du a ")
         val sentences = levels.flatMap { level ->
             level.skills.flatMap { skill -> (0 until 12).flatMap { only(skill, level, it, Difficulty.entries[it % 3]) } }
         }.flatMap { ex ->
             when (ex) {
                 is Exercise.PickCard -> listOf(ex.question, ex.answer) + ex.names
                 is Exercise.Look -> ex.names + ex.moral
+                is Exercise.Album -> ex.book.told + ex.book.questions.flatMap { listOf(it.asked, it.answer) }
+                is Exercise.Arrange -> listOf(ex.question, ex.answer) + ex.pieces.flatMap { listOf(it.said, it.sought) } + (0 until ex.board.spots).map(ex.board::wrongSpot)
                 else -> said { sayPrompt(ex, reminder = false, onHighlight = {}, onSyllable = {}); sayAnswer(ex) }
             }
         }.distinct()

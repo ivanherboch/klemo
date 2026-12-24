@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.22.0` (`versionCode = 30`), publiée en release GitHub `v0.22.0`.
+- **Version actuelle du code** : `0.23.0` (`versionCode = 31`), publiée en release GitHub `v0.23.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -73,10 +73,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     devient un exercice des séances ; 62 savoir-faire, aucun écran ni bouton de plus à l'accueil.
 31. **[LIVRÉ v0.22.0]** **Le grand rangement** (demandes de l'auteur : rendre l'ardoise visible, refaire les dessins, épurer l'application, qu'elle plaise à son fils) : quatre cartes à l'accueil dont l'ardoise,
     étagère des lettres, espace parents en trois onglets sans menu intermédiaire, relief commun à tous les dessins, Léo qui joue, paysage selon la saison et l'heure, bulles de fin de séance.
+32. **[LIVRÉ v0.23.0]** **Une petite section qu'on fait avec ses mains** (demande de l'auteur : « un peu basique ») : boîte à jouets, bruits, albums, tracés avec un décor ; 64 savoir-faire, 33 en petite section.
+    Les autres classes ne changent pas.
 
 ---
 
-## 3. Architecture actuelle (`v0.22.0`)
+## 3. Architecture actuelle (`v0.23.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -89,6 +91,9 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Petite section** (`GameSetup.youngest`, `PetiteSectionTest`) : deux cartes, trois seulement en `HARD` ; quantités jusqu'à 3, voire 4 ; deux collections à comparer vont au moins du
   simple au double ; jour et nuit sans saisons ; frapper les syllabes sans les compter ; trois premières lettres du prénom ; séances plus courtes. Elle n'est jamais attribuée d'office :
   une famille qui n'a rien choisi reste en moyenne section (`suggestedFor`).
+- **Petite section : manipuler d'abord, reconnaître ensuite** (`HandGames`, `JeuxDeMainsTest`). Un savoir-faire de `HandGames.SKILLS` se joue avec les mains la première fois, trois fois sur quatre ensuite, toujours dans
+  `SessionMode.TOYS` ; sinon, sur des cartes. Chaque séance guidée a au moins un jeu où l'on pose, donne ou touche. Une pièce mal posée revient et Léo dit pourquoi : jamais de réponse montrée d'office, autant d'essais qu'il faut ;
+  la bonne place s'allume après deux erreurs. Le train n'est jamais noté. Un bruit n'est jamais opposé à un bruit qui lui ressemble (`Noise.soundsLike`).
 - **Nombres** (`NumberGames`) : jusqu'à 6 et en points de dé en moyenne section, jusqu'à 10 et en chiffres ensuite. Léo compte « une pomme, deux pommes », jamais
   « un, deux, trois » en montrant chaque objet. La photo d'une chose à compter n'en montre qu'une (ni citron, ni kiwi, ni olive : ils sont plusieurs sur la photo).
 - **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.from` et `ShortStory.from` donnent la première classe d'une question.
@@ -104,7 +109,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   et, vide, laisse le programme de la classe. Il est compris dans la sauvegarde.
 - Les activités physiques et artistiques, les solides, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
 - **Quatre cartes à l'accueil, jamais plus** (`HomeDoors`, `AccueilTest`) : lettres, ardoise, nombres, imagier, à la même place de la moyenne section au CP. Un nouveau contenu entre dans la séance guidée,
-  derrière la carte des lettres (`LettersShelf`) ou dans l'imagier. En petite section, tout s'ouvre depuis l'accueil et le tambour tient la place de l'ardoise.
+  derrière la carte des lettres (`LettersShelf`) ou dans l'imagier. En petite section, la boîte à jouets tient la place de l'ardoise ; l'abécédaire et le tambour sont derrière les lettres, comme dans les autres classes.
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
   Klémo doit plaire par ce qu'on y fait : les tours de Léo et les bulles de fin de séance sont toujours les mêmes, ne se gagnent pas et ne se comptent pas.
@@ -144,6 +149,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   acceptée. À l'écran, `LocalAnswersOpen` et `Modifier.answer` mettent les réponses en retrait : tout nouvel exercice doit s'en servir. Un son déclenché par l'enfant
   (`playAside`) ne le fait jamais attendre et ne coupe jamais une consigne.
 - Les appuis en trop sont ignorés : `MISTAKE_LOCK_MS`, `NEW_EXERCISE_LOCK_MS` (`StepSessionViewModel`).
+- **Poser une pièce** (`Tabletop`, `ArrangeLayout`) : on la glisse, ou on la touche puis on touche sa place ; lâchée ailleurs, elle revient sans que ce soit une erreur. Un seul doigt la tient, une case mesure au moins 48 dp.
 - Rien de ce qui est réservé aux parents ne s'ouvre par un appui court. Un appui de l'enfant ne change jamais de profil.
 - **Léo joue sur l'accueil et en fin de séance** (`PlayfulLeo`) ; pendant un exercice, le toucher redit la consigne.
 - `HandHint`, `ConfettiBurst`, `PlayfulLeo` et `BubblePlay` respectent le réglage Android « Supprimer les animations ».
@@ -161,11 +167,11 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Step1Content.kt`, `SyllableTables.kt`, `StepContent.kt` — syllabes vérifiées à la main et aperçus des cartes du menu ; `WordTileAudio.kt` — son de chaque tuile de mot.
   - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
     de leçons de l'étape désigne le tour suivant, plus difficile.
-  - `Exercise.kt` — les 18 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
+  - `Exercise.kt` — les 23 types d'exercice et `SessionMode` ; `StepGenerator.kt` — composition des séances ; `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
   - `SchoolLevel.kt` — classe de l'enfant et lettres de son prénom ; `OralWords.kt` — mots des jeux d'oreille, par nombre de syllabes.
   - `Face.kt` — ce qu'une carte peut montrer (photo, objets, chiffre, forme, collier, scène, train, piste, chemin…).
   - Questions, un fichier par famille : `SpeechGames.kt`, `SoundGames.kt`, `LetterGames.kt`, `NumberGames.kt` (nombres, formes, tailles), `WorldGames.kt` (temps, espace, monde) ;
-    `GameSetup.kt` — classe, difficulté et hasard communs à tous ; `Looks.kt` — la petite leçon de chaque savoir-faire.
+    `HandGames.kt` (boîte à jouets) avec `Boards.kt` (plateaux et pièces), `Noises.kt` (bruits), `Books.kt` (albums) ; `GameSetup.kt` — classe, difficulté et hasard communs à tous ; `Looks.kt` — la petite leçon de chaque savoir-faire.
   - `Skill.kt` — savoir-faire, difficulté et ce qui revient (`SkillState`, `SkillBook`).
   - `InkReader.kt` — réseau de neurones qui lit un tracé ; `MagicSlate.kt` — ce que Léo en dit (`SlateReading`), lettres du prénom à écrire.
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
@@ -175,7 +181,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   `VoiceCatalog.kt` (206 éléments du banc d'écoute), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
-    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
+    famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
   - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt`, `HeroStage.kt`, `HomeDoors.kt` : les quatre cartes et l'étagère des lettres, `HouseSpace.kt`) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
     `PageTurning.kt` (glisser et flèches, communs à l'abécédaire, à l'imagier et aux leçons).
@@ -191,7 +197,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
   - Ardoise magique : `SlateInk.kt` (encre libre, doigt et stylet), `SlateArt.kt` (couleurs, touche, gomme).
   - Dessin : `Relief.kt` (épaisseur, lumière, feuille `Square`), `SceneArt.kt` (arbres, maisons, saisons, paysages).
-  - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
+  - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `BoardArt.kt` (plateaux et pièces), `BookArt.kt` (pages des albums), `NoiseArt.kt` (instruments, boîte à bruits), `LineScenery.kt` (décor des tracés), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
@@ -224,6 +230,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/gen_sound_clips.py` — 35 clips WAV (`fr_FR-siwis-medium`, CC BY 4.0) via `voice.phonemize`. Voir `art/audio/CREDITS.txt`.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
+- `scripts/gen_noises.py` — 8 bruits et instruments synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 
@@ -257,9 +264,9 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 487 tests, 576 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 576 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
+./gradlew --no-daemon :app:testDebugUnitTest   # 530 tests, 697 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 697 captures
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 
 ---
@@ -267,6 +274,8 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Boîte à jouets v0.23.0** : l'enfant glisse-t-il les pièces, ou touche-t-il la pièce puis sa place ? Les huit bruits, fabriqués par calcul et jamais écoutés par une personne, sont-ils reconnaissables sur le téléphone ?
+     Tourne-t-il seul les pages d'un album ?
    - **Ardoise magique v0.20.0** : Léo lit-il l'écriture de l'enfant, combien de fois se tait-il ou se trompe-t-il, et sur quelles lettres ? Attend-il assez entre deux traits, ou trop ? La gomme est-elle comprise ?
    - **Tracés v0.19.1** : l'encre colle-t-elle au doigt sur le téléphone et sur la tablette, au doigt comme au stylet ? Un doigt qui s'écarte beaucoup se remet-il facilement sur le trait ?
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.

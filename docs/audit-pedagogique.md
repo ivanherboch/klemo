@@ -29,25 +29,26 @@ Les deux premiers sont corrigés. Le troisième dépend de la famille : l'Espace
 
 L'Espace parents propose des idées pour la colonne de droite.
 
-## Les 59 savoir-faire, un par un
+## Les 64 savoir-faire, un par un
 
-« PS » : dès la petite section, avec les objectifs « à aborder avant 4 ans ». « MS » : dès la moyenne section. « GS » : à partir de la grande section. « CP » : au CP seulement. Un enfant garde les savoir-faire des classes d'avant, sauf deux gestes de petite section, que d'autres remplacent. Les pages sont celles du programme de l'école maternelle.
+« PS » : dès la petite section, avec les objectifs « à aborder avant 4 ans ». « MS » : dès la moyenne section. « GS » : à partir de la grande section. « CP » : au CP seulement. Un enfant garde les savoir-faire des classes d'avant, sauf quatre de petite section, que d'autres remplacent. Les pages sont celles du programme de l'école maternelle.
 
 **Parler et comprendre**
 
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Associer un mot à son image | PS | Enrichir le vocabulaire (p. 7-9) | Deux ou trois images de la même famille |
-| Ranger les mots par famille | PS | « Attribuer un objet à une catégorie » (p. 7), « trouver un intrus » (p. 8) | L'intrus surtout en GS |
+| Ranger les mots par famille | PS | « Attribuer un objet à une catégorie », « ranger des jeux familiers par catégorie » (p. 7), « trouver un intrus » (p. 8) | En PS, 4 ou 5 choses à ranger dans deux maisons ; l'intrus surtout en GS |
 | Distinguer deux mots proches | PS | « Dire des comptines courtes comprenant des phonèmes proches » (p. 12-13) | `gâteau` et `bateau`, en images |
 | Reconnaître les émotions | PS | « Les mots des émotions, des sentiments » (p. 8) | Le visage seulement en PS ; ce qu'on devine ensuite |
-| Comprendre une petite histoire | PS | Des histoires proches de « la vie quotidienne (le bain, le coucher, etc.) », puis « les informations implicites » (p. 16) | Deux phrases ; deviner surtout en GS |
+| Comprendre une petite histoire | PS | Des histoires proches de « la vie quotidienne (le bain, le coucher, etc.) », puis « les informations implicites » (p. 16) | En PS, le plus souvent un album de trois pages, puis une question ; deviner surtout en GS |
 
 **Entendre les sons des mots**
 
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Frapper les syllabes d'un mot | PS seule | « Frapper les syllabes d'un mot dans ses mains » (p. 12) | Léo dit la syllabe à chaque coup ; on ne compte pas |
+| Reconnaître un bruit ou un instrument | PS seule | « Discriminer et identifier des sons familiers » (p. 12), « reconnaitre, à l'écoute seulement, les sons du quotidien » (p. 32), « faire sonner quelques petits instruments » (p. 31) | Huit bruits fabriqués par calcul ; un vrai tambour vaut mieux |
 | Compter les syllabes | MS | « Dénombrer les syllabes de mots familiers » (p. 13) | Jamais de mot en « e » muet |
 | Réunir des syllabes | MS | « Fusion » (p. 13) | — |
 | Entendre la même première syllabe | MS | « Discriminer une syllabe » et classer (p. 13) | Pièges proches si l'enfant est à l'aise |
@@ -75,6 +76,7 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Reconnaître, donner ; trouver autant | PS | Collections « jusqu'à trois, voire quatre » (p. 37), puis six (p. 39), puis dix (p. 40) | 3 puis 4 en PS, 6 en MS, 10 ensuite |
+| Un voyageur pour chaque siège | PS seule | « La situation du voyageur » : « un voyageur sur chaque siège », sans siège vide ni voyageur en trop (p. 37) | 2 ou 3 sièges, 4 quand c'est facile ; jamais noté |
 | Comparer deux quantités | PS | « Un facteur au moins égal à deux », sans « se limiter aux petites collections » (p. 38) | En PS, toujours au moins le double, jusqu'à 8 objets |
 | Lire les chiffres | PS | Représentation chiffrée (p. 38-40) | 3 puis 4 en PS, 6 en MS, 10 ensuite |
 | Tracer les chiffres | MS | « Écrire en chiffres les nombres de un à six » (p. 39), puis à dix (p. 41) | 6 en MS, 9 ensuite |
@@ -92,10 +94,10 @@ L'Espace parents propose des idées pour la colonne de droite.
 
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
-| Reconnaître une forme | PS | « De même forme qu'un objet donné » avant 4 ans (p. 46) ; triangle, carré, disque ; rectangle à 5 ans (p. 47) | En PS, un modèle à retrouver, d'une autre couleur |
+| Reconnaître une forme | PS | « De même forme qu'un objet donné » avant 4 ans (p. 46) ; triangle, carré, disque ; rectangle à 5 ans (p. 47) | En PS, des formes à mettre dans leur trou (« encastrer des objets », p. 47), puis un modèle à retrouver |
 | Dessiner une forme | MS | « Reproduire différents motifs (boucles, spirales, formes géométriques, etc.) » (p. 28) ; triangle, carré, disque, puis rectangle à 5 ans (p. 47) | Au doigt, après Léo ; un carré un peu de travers est accepté |
-| Retrouver un assemblage de formes | PS | « Au plus quatre éléments », puis « au maximum cinq » (p. 47) | Reconnaître ; assembler se fait en vrai |
-| Continuer un collier | PS | Une « alternance » avant 4 ans (p. 49), « prolonger l'amorce d'un motif répétitif » (p. 50) | Deux couleurs en PS ; jamais de motif évolutif |
+| Retrouver un assemblage de formes | PS | « Au plus quatre éléments », puis « au maximum cinq » (p. 47) | En PS, on pose 3 ou 4 pièces sur un modèle ; ensuite, on reconnaît, et assembler se fait en vrai |
+| Continuer un collier | PS | « Recopier à l'identique » une « alternance » avant 4 ans (p. 49), « prolonger l'amorce d'un motif répétitif » (p. 50) | En PS, on enfile les perles du même collier, deux couleurs ; jamais de motif évolutif |
 | Comparer des longueurs | PS | Des longueurs « très différentes » avant 4 ans (p. 48) | En PS, du simple au double |
 | Ranger du plus court au plus long | MS | « Ordonner des objets rectilignes » (p. 48) | 3 crayons en MS, 4 ensuite |
 | Comparer lourd et léger | MS | « Comparer les masses de deux objets » (p. 48) | La balance répond, jamais la taille |
@@ -108,7 +110,7 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Remettre une histoire dans l'ordre | PS | « Le bain, le coucher » avant 4 ans, « restituer la chronologie des actions majeures » ensuite (p. 53) | En PS, ce qui vient en premier ou en dernier |
 | Réciter les jours de la semaine | MS | « Nommer les jours de la semaine » (p. 52) | On récite, rien n'est jugé |
 | Réciter les mois de l'année | GS | « Nommer la plupart des mois » (p. 53) | On récite, rien n'est jugé |
-| Se repérer : sur, sous, à côté | PS | « Situer des objets entre eux » (p. 55) | Dans, devant, derrière en GS |
+| Se repérer : sur, sous, à côté | PS | « Situer des objets entre eux » (p. 55) | En PS, on met la balle à sa place ; dans, devant, derrière en GS |
 | La gauche et la droite | GS | « Distinguer la gauche de la droite » à 5 ans (p. 56) | Celles de l'enfant, face à l'écran |
 | Suivre un chemin avec des flèches | GS | « Coder à l'aide de flèches le déplacement » (p. 57) | 2 ou 3 flèches |
 | Reconnaître un paysage | GS | « La ville, la campagne, la mer, la montagne » (p. 57) | Les quatre |
@@ -118,12 +120,12 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Connaître les animaux, les plantes | PS | « Tête, bouche, bec, yeux, pattes, nageoires, ailes » ; « racine, tige, feuille, fleur » (p. 59) | Le petit et l'adulte d'une espèce manquent : pas de photos |
-| Connaître le corps et la famille | PS | « Nommer et représenter quelques parties du corps » (p. 59) | On nomme en PS ; à quoi elles servent ensuite |
+| Connaître le corps et la famille | PS | « Nommer et représenter quelques parties du corps » (p. 59) | En PS, on montre celles de Léo, puis les siennes ; à quoi elles servent ensuite |
 | Les cinq sens | MS | « Associer les yeux et la vue, le nez et l'odorat » (p. 60) | — |
 | Prendre soin de soi | PS | « Règles d'hygiène corporelle » (p. 60) | — |
 | Savoir à quoi servent les objets ; connaître les matières | PS | « Leur nom et leur fonction » ; papier, métal, bois (p. 61) | — |
 | Éviter les dangers | MS | « Prendre en compte les risques » (p. 62) | Ne remplace pas la surveillance |
-| Connaître les couleurs | PS | Décrire les « couleurs » d'un album avant 4 ans (p. 30) ; « mélanger du jaune avec du bleu » (p. 11) | Quatre couleurs franches en PS, les mélanges en GS |
+| Connaître les couleurs | PS | Décrire les « couleurs » d'un album avant 4 ans (p. 30) ; « mélanger du jaune avec du bleu » (p. 11) | Quatre couleurs franches en PS, à trier ; les mélanges en GS |
 
 ### Comment ils se travaillent
 
@@ -163,7 +165,7 @@ La classe se choisit dans l'Espace parents. Changer de classe n'efface rien.
 
 | Classe | Ce que disent les textes | Dans Klémo |
 |---|---|---|
-| **Petite section** | Les objectifs « à aborder avant 4 ans » : « scander » et « frapper les syllabes d'un mot » [p. 12], des quantités « jusqu'à trois, voire quatre » [p. 37]. | Des mots et de petites histoires, son prénom, le tambour, des traits et des ronds, les nombres jusqu'à 3 puis 4, les formes, le jour et la nuit, le monde. Deux images au choix, séances plus courtes. **Rien à lire.** |
+| **Petite section** | Les objectifs « à aborder avant 4 ans » : « scander » et « frapper les syllabes d'un mot » [p. 12], des quantités « jusqu'à trois, voire quatre » [p. 37]. | Une boîte à jouets où l'on pose et range, des mots et de petits albums, son prénom, le tambour et les bruits, des traits et des ronds, les nombres jusqu'à 3 puis 4, les formes, le jour et la nuit, le monde. Deux images au choix, séances plus courtes. **Rien à lire.** |
 | **Moyenne section** | « Nommer les lettres de son prénom et quelques lettres de mots connus » ; « à l'oral et sans support écrit, dénombrer les syllabes de mots familiers ». [Programme, p. 13] | Lettres du prénom et voyelles, jeux d'oreille, nombres jusqu'à 6 et formes, le monde. **Rien à lire.** |
 | **Grande section** | Valeur sonore des lettres « hormis les occlusives » (`p`, `t`, `k`, `b`, `d`, `g`), intrus au début des mots, trois écritures. [Programme, p. 14] | La même chose, avec les sons qui durent, l'intrus, les premières syllabes écrites et les nombres jusqu'à 10. Pas de mots à lire. |
 | **CP** | « Il ne donne à lire que des mots […] déchiffrables. » [Programme du cycle 2, p. 4] | Syllabes, puis mots, étape par étape. Les nombres et le monde y restent ceux de la grande section : une révision, pas le programme de mathématiques du CP. |
@@ -235,9 +237,20 @@ La maternelle sert à « préparer l'apprentissage de la lecture et de l'écritu
 - **Le paysage de l'accueil suit la saison et le jour ou la nuit**, qui sont au programme : de quoi en parler avec l'enfant.
 - **Plaire sans retenir** : Léo répond quand on le touche et des bulles montent en fin de séance, mais rien ne se gagne, ne se perd ni ne s'accumule. Le ministère déconseille les écrans de 3 à 6 ans : l'application n'invite jamais à enchaîner.
 
+## Ce que la 0.23.0 ajoute
+
+La petite section demandait presque toujours de choisir entre deux images. Or le programme y parle surtout de prendre, poser, ranger et construire.
+
+- **On manipule d'abord, on reconnaît ensuite.** Huit savoir-faire se font maintenant avec les mains : mettre les formes dans leur trou, asseoir les voyageurs, ranger par famille ou par couleur, fabriquer un sapin ou une maison, enfiler un collier, mettre la balle sous la table, montrer les oreilles de Léo. Les cartes à choisir reviennent de temps en temps.
+- **Chaque séance guidée contient au moins un jeu de ce genre**, sans être plus longue.
+- **Une erreur ne ferme rien** : la pièce revient, Léo dit pourquoi, et l'enfant recommence autant qu'il veut.
+- **Deux savoir-faire de plus**, tous deux « à aborder avant 4 ans » : reconnaître un bruit [p. 12 et 32], et la « situation du voyageur » [p. 37].
+- **Des albums plus souvent que des phrases** : trois pages que l'enfant tourne, sur « le bain, le coucher » [p. 16], le goûter et la pluie, puis une question sur ce qu'il vient d'entendre.
+- **Les autres classes ne changent pas.**
+
 ## Limites
 
-- **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer.
+- **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer. Glisser une image du doigt n'est pas tenir un objet : une vraie boîte à formes, de vraies perles et un vrai tambour restent préférables.
 
 - **Reconnaître n'est pas produire.** Presque tous les jeux demandent de toucher une image. Trouver une rime dans trois images est plus facile qu'en inventer une, ce que l'école demande aussi. L'écriture fait exception, avec l'ardoise magique et les exercices où l'on écrit.
 - **Léo peut mal lire une lettre.** Il a appris sur des écritures d'adultes et des tracés déformés par calcul, pas sur des écritures d'enfants. Un adulte à côté reste le meilleur lecteur. Et le doigt sur un écran ne remplace ni le crayon ni le papier.

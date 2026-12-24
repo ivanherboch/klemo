@@ -11,6 +11,8 @@ import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.LeoPart
+import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
@@ -47,6 +49,7 @@ import com.ivanherboch.klemo.feature.slate.isWritten
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.SpeechSequence
 import com.ivanherboch.klemo.voice.Voice
+import com.ivanherboch.klemo.voice.play
 import com.ivanherboch.klemo.voice.speak
 import com.ivanherboch.klemo.voice.toNameItem
 import com.ivanherboch.klemo.voice.toVoiceItem
@@ -296,7 +299,30 @@ class StepSessionViewModel(
         val result = SessionEngine.submitChoice(cur, choiceId)
         if (cur.revealCorrect && !result.solved) return
         highlightedWordIdFlow.value = null
-        applyResult(ex, result)
+        // Sur Léo, l'enfant apprend aussi le nom de ce qu'il a touché à la place.
+        val touched = if (ex is Exercise.TouchLeo && !result.solved) "Ici, ${LeoPart.valueOf(choiceId).shown.replaceFirstChar { it.lowercase() }}." else null
+        applyResult(ex, result, touched)
+    }
+
+    /** Une pièce posée sur le plateau : Léo la nomme, ou dit pourquoi elle revient. */
+    fun onPiecePlaced(piece: Int, spot: Int) {
+        val cur = sessionFlow.value ?: return
+        val ex = cur.current as? Exercise.Arrange ?: return
+        if (answersClosed || cur.isSettled) return
+        val result = SessionEngine.place(cur, piece, spot)
+        when {
+            result.state === cur -> return
+            result.feedback == FeedbackKind.TRY_AGAIN -> {
+                sessionFlow.value = result.state
+                lockInput(MISTAKE_LOCK_MS)
+                speakSequence(listen = true) { sayMisplaced(ex, piece, spot) }
+            }
+            result.solved -> applyResult(ex, result, ex.said(piece, result.state.placed.size))
+            else -> {
+                sessionFlow.value = result.state
+                ex.said(piece, result.state.placed.size).takeIf { it.isNotEmpty() }?.let { speakNow(it, "s_piece_${ex.id}_$piece") }
+            }
+        }
     }
 
     fun onTileTapped(tile: String) {
@@ -344,8 +370,15 @@ class StepSessionViewModel(
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
         if (cur.feedback == FeedbackKind.CORRECT) return
+        if (ex is Exercise.Album && cur.page < ex.book.pages - 1) {
+            if (answersClosed) return
+            val turned = SessionEngine.turnPage(cur)
+            sessionFlow.value = turned
+            speakSequence(listen = true) { sayPage(ex, turned.page) }
+            return
+        }
         val result = SessionEngine.completeInteractive(cur)
-        if (ex is Exercise.Look) {
+        if (ex is Exercise.Look || ex is Exercise.Album) {
             // Rien n'était à trouver : pas de « Bravo », le jeu suit tout de suite.
             if (answersClosed) return
             sessionFlow.value = result.state
@@ -413,7 +446,8 @@ class StepSessionViewModel(
         else -> Progression.graphemes.firstOrNull { it.display.lowercase() == tile }?.id
     }
 
-    private fun applyResult(ex: Exercise, result: AttemptResult) {
+    /** [first] : ce que Léo dit d'abord de ce que l'enfant vient de toucher. */
+    private fun applyResult(ex: Exercise, result: AttemptResult, first: String? = null) {
         sessionFlow.value = result.state
         val profile = state.value.activeProfile
         when {
@@ -423,24 +457,33 @@ class StepSessionViewModel(
         }
         val outcome = result.outcome
         if (profile != null && outcome != null) recordSkill(ex, outcome, profile)
-        react(ex, result)
+        react(ex, result, first?.takeIf { it.isNotEmpty() })
     }
 
     /** Ce que Léo dit et ce que l'écran accepte après une réponse. */
-    private fun react(ex: Exercise, result: AttemptResult) {
+    private fun react(ex: Exercise, result: AttemptResult, first: String?) {
         when (result.feedback) {
             FeedbackKind.CORRECT -> {
                 stopReminders()
-                speakSequence { sayCorrect(ex, praise = ::nextPraise) }
+                speakSequence {
+                    first?.let { say(it) }
+                    sayCorrect(ex, praise = ::nextPraise)
+                }
                 if (result.solved) advanceAfterSpeech(CORRECT_PAUSE_MS)
             }
             FeedbackKind.TRY_AGAIN -> {
                 lockInput(MISTAKE_LOCK_MS)
-                speakSequence(listen = true) { sayTryAgain(ex) }
+                speakSequence(listen = true) {
+                    first?.let { say(it) }
+                    sayTryAgain(ex)
+                }
             }
             FeedbackKind.FEWER_CHOICES -> {
                 lockInput(MISTAKE_LOCK_MS)
-                speakSequence(listen = true) { sayFewerChoices(ex) }
+                speakSequence(listen = true) {
+                    first?.let { say(it) }
+                    sayFewerChoices(ex)
+                }
             }
             FeedbackKind.SHOW_ANSWER -> {
                 lockInput(MISTAKE_LOCK_MS)
@@ -641,6 +684,9 @@ class StepSessionViewModel(
         voice.speak(syl.toVoiceItem(SpeechSequence.syllableVoiceId(syl)))
     }
 
+    /** Un instrument touché dans la petite leçon, ou la boîte à bruits : on réécoute autant qu'on veut. */
+    fun playNoise(noise: Noise) = playAside { voice.play(noise) }
+
     /** Fin de séance : une carte trouvée se réécoute, avec sa phrase. */
     fun playAnswer(answer: String) = speakNow(answer, "s_answer_${answer.hashCode()}")
 
@@ -681,6 +727,7 @@ class StepSessionViewModel(
                 onHighlight = { highlightedWordIdFlow.value = it },
                 onSyllable = { readingSyllableFlow.value = it },
                 onShow = ::showModel,
+                page = sessionFlow.value?.page ?: 0,
             )
         }
         if (!reminder && !appPaused) armIdleReminders()

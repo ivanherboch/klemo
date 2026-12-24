@@ -43,3 +43,15 @@ val CLIP_RES: Map<String, Int> = mapOf(
     "son_x" to R.raw.clip_son_x,
     "son_z" to R.raw.clip_son_z,
 )
+
+/** De même pour les bruits à reconnaître en petite section, fabriqués par `scripts/gen_noises.py`. */
+val NOISE_RES: Map<String, Int> = mapOf(
+    "noise_drum" to R.raw.noise_drum,
+    "noise_bell" to R.raw.noise_bell,
+    "noise_maracas" to R.raw.noise_maracas,
+    "noise_xylophone" to R.raw.noise_xylophone,
+    "noise_telephone" to R.raw.noise_telephone,
+    "noise_clock" to R.raw.noise_clock,
+    "noise_train" to R.raw.noise_train,
+    "noise_car" to R.raw.noise_car,
+)

@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Domain
 import com.ivanherboch.klemo.content.Emotion
@@ -56,14 +57,15 @@ class PetiteSectionTest {
     @Test
     fun onlyTheSkillsOfTheClassAreWorked() {
         assertEquals(petite.skills.toSet(), everything.map { it.practises }.toSet())
-        assertEquals("Rien à lire, les mêmes jeux qu'en moyenne section, sauf écrire", SchoolLevel.MOYENNE.modes - SessionMode.WRITING, petite.modes)
+        assertEquals("Rien à lire, les mêmes jeux qu'en moyenne section, et une boîte à jouets au lieu d'écrire", SchoolLevel.MOYENNE.modes - SessionMode.WRITING + SessionMode.TOYS, petite.modes)
+        assertTrue("La boîte à jouets est pour les plus petits", SchoolLevel.entries.all { (SessionMode.TOYS in it.modes) == (it == petite) })
     }
 
-    /** « Scander les syllabes » : frapper suffit. Les compter, les réunir ou entendre un son vient à partir de 4 ans. */
+    /** « Scander les syllabes » et reconnaître « les sons du quotidien » suffisent. Compter les syllabes, les réunir ou entendre un son vient à partir de 4 ans. */
     @Test
-    fun earGamesOnlyBeatSyllablesOrTellCloseWordsApart() {
+    fun earGamesBeatSyllablesOrTellNoisesAndCloseWordsApart() {
         val ears = (0 until 40).flatMap { session(SessionMode.EARS, it) }
-        assertEquals(setOf(Skill.BEAT_SYLLABLES, Skill.CLOSE_WORDS), ears.map { it.practises }.toSet())
+        assertEquals(setOf(Skill.BEAT_SYLLABLES, Skill.HEAR_NOISE, Skill.CLOSE_WORDS), ears.map { it.practises }.toSet())
         assertTrue(everything.none { it is Exercise.SyllableCount || it is Exercise.RobotWord || it is Exercise.LetterPictureMatch || it is Exercise.WordOddOneOut })
     }
 
@@ -89,6 +91,7 @@ class PetiteSectionTest {
         fun counts(difficulty: Difficulty) = (0 until 200).flatMap { session(SessionMode.NUMBERS, it, difficulty) }.flatMap { ex ->
             when {
                 ex is Exercise.GiveObjects -> listOf(ex.count)
+                ex is Exercise.Arrange && ex.board is Board.Wagon -> listOf(ex.board.spots)
                 ex is Exercise.PickCard && ex.skill in setOf(Skill.QUANTITY, Skill.SAME_QUANTITY, Skill.DIGIT) -> listOf(ex.cards[ex.right]).map { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
                 else -> emptyList()
             }
@@ -147,7 +150,7 @@ class PetiteSectionTest {
 
     @Test
     fun storiesAndQuestionsAreAboutEverydayLife() {
-        val told = picks(Skill.STORY).map { it.question }.toSet()
+        val told = picks(Skill.STORY).filter { ex -> ex.cards.none { it is Face.Page } }.map { it.question }.toSet()
         val known = STORIES.filter { it.from == petite }
         assertEquals(known.size, told.size)
         assertTrue(known.size >= 6 && known.all { story -> told.any { story.question in it } })
@@ -167,7 +170,7 @@ class PetiteSectionTest {
     @Test
     fun sessionsAreShorterThanInMoyenneSection() {
         fun games(level: SchoolLevel, mode: SessionMode, minutes: Int) =
-            StepGenerator.buildSession(1, mode, minutes, emptyMap(), 0L, Random(4), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL)).count { it !is Exercise.Look }
+            StepGenerator.buildSession(1, mode, minutes, emptyMap(), 0L, Random(4), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL)).count { it !is Exercise.Look && it !is Exercise.Album }
         assertEquals(listOf(5, 6, 7), listOf(5, 7, 10).map { games(petite, SessionMode.GUIDED, it) })
         for (mode in petite.modes) for (minutes in listOf(5, 7, 10)) assertTrue("$mode, $minutes min", games(petite, mode, minutes) < games(SchoolLevel.MOYENNE, mode, minutes))
     }
@@ -182,6 +185,16 @@ class PetiteSectionTest {
             assertTrue(games.any { it.practises.domain in setOf(Domain.NUMBERS, Domain.SHAPES) })
             assertTrue(games.any { it.practises.domain in setOf(Domain.SPACE_TIME, Domain.WORLD) })
             assertTrue("Une seule nouveauté", games.count { it is Exercise.Look } <= 1)
+        }
+    }
+
+    /** « Manipuler d'abord » : chaque séance du jour fait poser, donner ou toucher, le premier jour comme les suivants. */
+    @Test
+    fun everyDailySessionHasSomethingForTheHands() {
+        val books = listOf(SkillBook()) + Difficulty.entries.map(::allSkillsAt)
+        for (skills in books) for (minutes in listOf(3, 5, 7, 10)) for (seed in 0 until 150) {
+            val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(seed), level = petite, firstName = "Lina", skills = skills)
+            assertTrue("$minutes min, $seed : $games", games.any { it is Exercise.Arrange || it is Exercise.TouchLeo || it is Exercise.GiveObjects })
         }
     }
 

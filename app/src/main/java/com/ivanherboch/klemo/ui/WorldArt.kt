@@ -183,7 +183,7 @@ fun TrainArt(count: Int, filled: Int, marks: List<String>, modifier: Modifier = 
 
 private const val LOCOMOTIVE = -1
 
-private fun Square.locomotive() {
+internal fun Square.locomotive() {
     // La fumée, la cheminée, la chaudière, puis la cabine et sa fenêtre.
     circle(Faint, 0.8f, 0.05f, 0.055f)
     circle(Faint, 0.9f, 0f, 0.04f)
@@ -210,39 +210,39 @@ private val WAGONS = listOf(Red, Blue, Leaf, Color(0xFF8A4FC7))
 
 // ---- Formes et grandeurs ----
 
+/** Une pièce d'assemblage : la boîte qui l'entoure dans l'image, son épaisseur et son contour. */
+internal class PartShape(val box: Rect, val thick: Float, val outline: Square.() -> Path)
+
+private fun slab(x: Float, y: Float, width: Float, height: Float, thick: Float = 0.025f) = PartShape(Rect(x, y, x + width, y + height), thick) {
+    Path().apply { addRoundRect(RoundRect(Rect(at(x, y), Size(width * side, height * side)), CornerRadius(0.03f * side))) }
+}
+
+private fun gable(vararg points: Pair<Float, Float>) = PartShape(
+    Rect(points.minOf { it.first }, points.minOf { it.second }, points.maxOf { it.first }, points.maxOf { it.second }), 0.025f,
+) { roundedPolygon(points.map { (x, y) -> at(x, y) }, 0.04f * side) }
+
+private fun round(x: Float, y: Float, radius: Float, thick: Float) = PartShape(Rect(Offset(x, y), radius), thick) { Path().apply { addOval(Rect(at(x, y), radius * side)) } }
+
+private val PARTS: Map<Model, List<PartShape>> = mapOf(
+    Model.HOUSE to listOf(slab(0.2f, 0.46f, 0.6f, 0.44f), gable(0.12f to 0.44f, 0.5f to 0.1f, 0.88f to 0.44f), slab(0.42f, 0.62f, 0.16f, 0.28f, thick = 0f)),
+    Model.BOAT to listOf(slab(0.1f, 0.68f, 0.8f, 0.18f), gable(0.54f to 0.12f, 0.54f to 0.62f, 0.88f to 0.62f), gable(0.46f to 0.26f, 0.46f to 0.62f, 0.18f to 0.62f)),
+    Model.FIR to listOf(slab(0.42f, 0.74f, 0.16f, 0.18f), gable(0.5f to 0.34f, 0.86f to 0.74f, 0.14f to 0.74f), gable(0.5f to 0.08f, 0.76f to 0.4f, 0.24f to 0.4f)),
+    Model.ROCKET to listOf(slab(0.34f, 0.34f, 0.32f, 0.4f), gable(0.5f to 0.06f, 0.66f to 0.32f, 0.34f to 0.32f), round(0.5f, 0.5f, 0.09f, thick = 0.012f), slab(0.2f, 0.76f, 0.6f, 0.15f)),
+    Model.ROBOT to listOf(slab(0.34f, 0.2f, 0.32f, 0.24f), slab(0.24f, 0.46f, 0.52f, 0.28f), slab(0.28f, 0.76f, 0.14f, 0.18f), slab(0.58f, 0.76f, 0.14f, 0.18f), round(0.5f, 0.11f, 0.07f, thick = 0.025f)),
+)
+
+internal fun partsOf(model: Model): List<PartShape> = PARTS.getValue(model)
+
 /** Chaque pièce a sa couleur, dans l'ordre de [Face.Assembly.colors]. */
-internal fun Square.assembly(face: Face.Assembly) {
-    fun color(piece: Int) = face.colors[piece].color
-    when (face.model) {
-        Model.HOUSE -> {
-            block(color(0), 0.2f, 0.46f, 0.6f, 0.44f)
-            wedge(color(1), 0.12f to 0.44f, 0.5f to 0.1f, 0.88f to 0.44f)
-            block(color(2), 0.42f, 0.62f, 0.16f, 0.28f, thick = 0f)
-        }
-        Model.BOAT -> {
-            block(color(0), 0.1f, 0.68f, 0.8f, 0.18f)
-            wedge(color(1), 0.54f to 0.12f, 0.54f to 0.62f, 0.88f to 0.62f)
-            wedge(color(2), 0.46f to 0.26f, 0.46f to 0.62f, 0.18f to 0.62f)
-        }
-        Model.FIR -> {
-            block(color(0), 0.42f, 0.74f, 0.16f, 0.18f)
-            wedge(color(1), 0.5f to 0.34f, 0.86f to 0.74f, 0.14f to 0.74f)
-            wedge(color(2), 0.5f to 0.08f, 0.76f to 0.4f, 0.24f to 0.4f)
-        }
-        Model.ROCKET -> {
-            block(color(0), 0.34f, 0.34f, 0.32f, 0.4f)
-            wedge(color(1), 0.5f to 0.06f, 0.66f to 0.32f, 0.34f to 0.32f)
-            disc(color(2), 0.5f, 0.5f, 0.09f, thick = 0.012f)
-            block(color(3), 0.2f, 0.76f, 0.6f, 0.15f)
-        }
-        Model.ROBOT -> {
-            block(color(0), 0.34f, 0.2f, 0.32f, 0.24f)
-            block(color(1), 0.24f, 0.46f, 0.52f, 0.28f)
-            block(color(2), 0.28f, 0.76f, 0.14f, 0.18f)
-            block(color(3), 0.58f, 0.76f, 0.14f, 0.18f)
-            disc(color(4), 0.5f, 0.11f, 0.07f)
-        }
-    }
+internal fun Square.assembly(face: Face.Assembly) = partsOf(face.model).forEachIndexed { index, part -> part(part, face.colors[index].color) }
+
+private fun Square.part(part: PartShape, color: Color) = scope.piece(part.outline(this), color, part.thick * side, shadow = false)
+
+/** Une seule pièce, qui remplit la place qu'on lui donne sans se déformer. */
+internal fun DrawScope.loosePart(face: Face.Part) {
+    val part = partsOf(face.whole.model)[face.index]
+    val side = minOf(size.width / part.box.width, size.height / part.box.height)
+    Square(this, side, center - part.box.center * side).part(part, face.whole.colors[face.index].color)
 }
 
 /** Les mêmes crayons côte à côte, posés sur la même ligne. */
@@ -328,11 +328,11 @@ private fun Square.blossom(petals: Color, heart: Color, x: Float, y: Float) {
     ball(heart, x, y, 0.075f)
 }
 
-private val Foam = Color(0xFFCFE2FA)
-private val Water = Color(0xFF55A9EE)
+internal val Foam = Color(0xFFCFE2FA)
+internal val Water = Color(0xFF55A9EE)
 
 /** Un petit canard jaune, posé sur l'eau. */
-private fun Square.duck(x: Float, y: Float) {
+internal fun Square.duck(x: Float, y: Float) {
     polygon(SunYellow.deep(0.1f), x - 0.08f to y - 0.01f, x - 0.15f to y - 0.07f, x - 0.05f to y - 0.05f)
     oval(SunYellow, x, y, 0.21f, 0.13f)
     ball(SunYellow, x + 0.06f, y - 0.09f, 0.065f)

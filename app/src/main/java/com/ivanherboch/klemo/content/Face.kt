@@ -81,6 +81,19 @@ sealed interface Face {
     /** Une plante entière, dont seule la partie [part] est en couleurs. */
     data class Plant(val part: PlantPart) : Face
     data class Mood(val emotion: Emotion) : Face
+
+    // ---- Jeux de petite section ----
+
+    /** La pièce numéro [index] d'un assemblage, seule. */
+    data class Part(val whole: Assembly, val index: Int) : Face
+    data object Ball : Face
+    data class Instrument(val kind: Sounding) : Face
+
+    /** La boîte d'où sort un bruit à reconnaître. */
+    data object NoiseBox : Face
+
+    /** Une page d'un album de Léo. */
+    data class Page(val book: Book, val number: Int) : Face
 }
 
 /** Les trois écritures que l'enfant rencontre à l'école. */
@@ -118,8 +131,8 @@ private val RANK_WORDS = listOf("premier", "deuxième", "troisième", "quatrièm
 
 fun rankWord(rank: Int): String = RANK_WORDS[rank - 1]
 
-/** Couleurs franches, faciles à nommer. */
-enum class Hue(val spoken: String) { RED("rouge"), BLUE("bleu"), YELLOW("jaune"), GREEN("vert") }
+/** Couleurs franches, faciles à nommer. [feminine] : « une perle bleue ». */
+enum class Hue(val spoken: String, val feminine: String) { RED("rouge", "rouge"), BLUE("bleu", "bleue"), YELLOW("jaune", "jaune"), GREEN("vert", "verte") }
 
 /** Formes de maternelle, avec le mot exact : « disque », et non « rond ». [sign] : son contour, dans [LetterStrokes]. */
 enum class Form(val spoken: String, val explained: String, val sign: String) {
@@ -152,8 +165,17 @@ enum class Moment(val asked: String, val explained: String) {
     WINTER("Où est l'hiver ?", "C'est l'hiver : il fait froid, il neige."),
 }
 
-/** Assemblages de formes, de trois à cinq pièces comme en maternelle. */
-enum class Model(val pieces: Int) { HOUSE(3), BOAT(3), FIR(3), ROCKET(4), ROBOT(5) }
+/** Assemblages de formes, de trois à cinq pièces comme en maternelle. [parts] : le nom de chaque pièce, dans l'ordre où elles se superposent. */
+enum class Model(val spoken: String, val parts: List<String>) {
+    HOUSE("une maison", listOf("le mur", "le toit", "la porte")),
+    BOAT("un bateau", listOf("la coque", "la grande voile", "la petite voile")),
+    FIR("un sapin", listOf("le tronc", "les grandes branches", "les petites branches")),
+    ROCKET("une fusée", listOf("le corps de la fusée", "la pointe", "le hublot", "le moteur")),
+    ROBOT("un robot", listOf("la tête", "le corps", "une jambe", "une jambe", "l'antenne")),
+    ;
+
+    val pieces: Int get() = parts.size
+}
 
 /** Petites histoires en trois images : [steps] les nomme dans l'ordre. [daily] : ce que vit l'enfant, dès la petite section. */
 enum class Tale(val opening: String, val steps: List<String>, val told: String, val daily: Boolean = false) {

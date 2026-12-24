@@ -94,6 +94,11 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null) = w
     is Face.Land -> Postcard(modifier) { inSquare { landscape(face.landscape) } }
     is Face.Plant -> Canvas(modifier) { inSquare { plant(face.part) } }
     is Face.Mood -> Canvas(modifier) { inSquare { mood(face.emotion) } }
+    is Face.Part -> Canvas(modifier) { loosePart(face) }
+    Face.Ball -> Canvas(modifier) { inSquare { stripedBall(0.5f, 0.48f, radius = 0.44f) } }
+    is Face.Instrument -> InstrumentArt(face.kind, modifier)
+    Face.NoiseBox -> Canvas(modifier) { inSquare { noiseBox() } }
+    is Face.Page -> Postcard(modifier) { inSquare { page(face.book, face.number) } }
 }
 
 /** Un paysage carré aux coins arrondis, entier quelle que soit la forme de la carte. */
@@ -239,24 +244,28 @@ private fun NecklaceArt(face: Face.Necklace, modifier: Modifier) {
 
 // ---- Formes et crayons ----
 
-/** Triangles et rectangles ne se ressemblent pas tous : l'enfant apprend la forme, pas une image. La lumière, elle, ne tourne pas. */
-private fun Square.figure(face: Face.Figure) {
+/** Le contour d'une forme, au milieu du carré. [variant] : triangles et rectangles ne se ressemblent pas tous, l'enfant apprend la forme, pas une image. */
+internal fun Square.formOutline(form: Form, variant: Int = 0): Path {
     fun corners(vararg points: Pair<Float, Float>) = roundedPolygon(points.map { (x, y) -> at(x, y) }, radius = 0.055f * side)
-    val path = when (face.form) {
+    return when (form) {
         Form.DISC -> Path().apply { addOval(Rect(at(0.5f, 0.5f), 0.37f * side)) }
         Form.SQUARE -> corners(0.19f to 0.19f, 0.81f to 0.19f, 0.81f to 0.81f, 0.19f to 0.81f)
         Form.RECTANGLE -> {
-            val half = listOf(0.16f, 0.2f, 0.23f)[face.variant]
+            val half = listOf(0.16f, 0.2f, 0.23f)[variant]
             corners(0.09f to 0.5f - half, 0.91f to 0.5f - half, 0.91f to 0.5f + half, 0.09f to 0.5f + half)
         }
-        Form.TRIANGLE -> when (face.variant) {
+        Form.TRIANGLE -> when (variant) {
             0 -> corners(0.5f to 0.1f, 0.89f to 0.77f, 0.11f to 0.77f)
             1 -> corners(0.16f to 0.13f, 0.87f to 0.82f, 0.16f to 0.82f)
             else -> corners(0.28f to 0.19f, 0.95f to 0.74f, 0.08f to 0.74f)
         }
     }
+}
+
+/** La lumière, elle, ne tourne pas avec la forme. */
+internal fun Square.figure(face: Face.Figure) {
     val thick = 0.05f * side
-    scope.translate(top = -thick * 0.6f) { piece(path.turned(face.turn.toFloat(), at(0.5f, 0.5f)), face.color.color, thick) }
+    scope.translate(top = -thick * 0.6f) { piece(formOutline(face.form, face.variant).turned(face.turn.toFloat(), at(0.5f, 0.5f)), face.color.color, thick) }
 }
 
 /** Un crayon de couleur à six pans, sa mine taillée et sa gomme rose. */
@@ -302,7 +311,7 @@ internal fun DrawScope.pencil(face: Face.Pencil) {
 // ---- Espace et temps ----
 
 /** Une balle rouge à bande blanche. */
-private fun Square.stripedBall(x: Float, y: Float, radius: Float = 0.13f) {
+internal fun Square.stripedBall(x: Float, y: Float, radius: Float = 0.13f) {
     ball(Hue.RED.color, x, y, radius, shadow = true)
     val band = Path().apply {
         val (left, right) = at(x - radius * 0.97f, y - radius * 0.24f) to at(x + radius * 0.97f, y - radius * 0.24f)
@@ -320,14 +329,19 @@ private fun Square.stripedBall(x: Float, y: Float, radius: Float = 0.13f) {
 
 private val Cardboard = Color(0xFFDDA468)
 
+/** Une table de bois, un peu à gauche : il reste de la place à côté. [under] : ce qui est dessous, derrière ses pieds. */
+internal inline fun Square.table(under: Square.() -> Unit = {}) {
+    oval(Color(0xFF232A4D), 0.42f, 0.905f, 0.72f, 0.07f, alpha = 0.10f)
+    under()
+    for (x in listOf(0.14f, 0.6f)) block(WoodDark, x, 0.46f, 0.075f, 0.43f, thick = 0.012f)
+    block(Wood, 0.05f, 0.38f, 0.7f, 0.075f, corner = 0.035f, thick = 0.035f)
+    line(WoodLight, 0.14f to 0.41f, 0.42f to 0.41f, 0.012f, alpha = 0.8f)
+}
+
 private fun Square.ballAt(place: Place) {
     when (place.family) {
         PlaceFamily.TABLE -> {
-            oval(Color(0xFF232A4D), 0.42f, 0.905f, 0.72f, 0.07f, alpha = 0.10f)
-            if (place == Place.UNDER) stripedBall(0.4f, 0.765f)
-            for (x in listOf(0.14f, 0.6f)) block(WoodDark, x, 0.46f, 0.075f, 0.43f, thick = 0.012f)
-            block(Wood, 0.05f, 0.38f, 0.7f, 0.075f, corner = 0.035f, thick = 0.035f)
-            line(WoodLight, 0.14f to 0.41f, 0.42f to 0.41f, 0.012f, alpha = 0.8f)
+            table { if (place == Place.UNDER) stripedBall(0.4f, 0.765f) }
             when (place) {
                 Place.ON -> stripedBall(0.4f, 0.25f)
                 Place.UNDER -> Unit

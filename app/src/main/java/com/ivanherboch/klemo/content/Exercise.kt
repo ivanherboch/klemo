@@ -18,6 +18,9 @@ enum class SessionMode(val spokenTitle: String) {
 
     /** L'ardoise : écrire des lettres et des nombres, dessiner des formes. */
     WRITING("L'ardoise magique"),
+
+    /** Avant quatre ans, à la place de l'ardoise : prendre, poser, encastrer, trier, enfiler. */
+    TOYS("La boîte à jouets"),
 }
 
 /** Syllabe avec son texte affiché, sa prononciation TTS corrigée et les deux graphèmes qu'elle assemble. */
@@ -176,6 +179,7 @@ sealed interface Exercise {
      * Tous les jeux de nombres, de formes et du monde passent par là : l'enfant n'a qu'un seul geste à connaître.
      * [answer] : la phrase entière, dite à la réussite comme à la correction.
      * [names] : ce que montrent les cartes, dit par Léo avant la question quand il faut écouter les mots ; vide sinon.
+     * [noise] : le bruit à écouter avant la question.
      */
     data class PickCard(
         override val id: String,
@@ -186,6 +190,7 @@ sealed interface Exercise {
         val right: Int,
         val stage: Face? = null,
         val names: List<String> = emptyList(),
+        val noise: Noise? = null,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String? = null
@@ -193,7 +198,7 @@ sealed interface Exercise {
 
     /**
      * La petite leçon avant un jeu : Léo nomme chaque carte ([names]), puis dit ce qu'il faut retenir ([moral]).
-     * Rien à trouver : l'enfant réécoute les cartes qu'il veut, puis touche la flèche verte.
+     * Rien à trouver : l'enfant réécoute les cartes qu'il veut, puis touche la flèche verte. [noises] : le bruit de chaque carte, s'il y en a.
      */
     data class Look(
         override val id: String,
@@ -201,6 +206,7 @@ sealed interface Exercise {
         val cards: List<Face>,
         val names: List<String>,
         val moral: String,
+        val noises: List<Noise> = emptyList(),
     ) : Exercise {
         override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String? = null
@@ -245,6 +251,61 @@ sealed interface Exercise {
         override val targetWordId: String? = null
     }
 
+    /**
+     * Prendre chaque pièce et la poser à sa place sur [board], en la faisant glisser ou en deux appuis. Une pièce mal posée revient,
+     * et Léo dit pourquoi ; après deux erreurs, une main montre où elle va. L'enfant finit donc toujours tout seul.
+     */
+    data class Arrange(
+        override val id: String,
+        val arranged: Skill,
+        val board: Board,
+        val pieces: List<Piece>,
+        val question: String,
+        val answer: String,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+
+        /** Pièces à poser pour finir. Il reste des voyageurs sur le quai : on en prend juste ce qu'il faut. */
+        val goal: Int get() = if (board.isShared) pieces.size else minOf(pieces.size, board.spots)
+
+        /** Une place encore libre. Les perles s'enfilent dans l'ordre : seule la suivante l'est. */
+        fun isFree(spot: Int, placed: Map<Int, Int>): Boolean = when {
+            spot !in 0 until board.spots -> false
+            board.isShared -> true
+            board is Board.Thread -> spot == placed.size
+            else -> spot !in placed.values
+        }
+
+        /** Ce que Léo dit de la pièce qui vient d'être posée, la [count]e ; il compte les voyageurs, et nomme le reste. */
+        fun said(piece: Int, count: Int): String = when {
+            board !is Board.Wagon -> pieces[piece].said
+            count == 1 -> "un voyageur"
+            else -> "${numberWord(count)} voyageurs"
+        }
+
+        /** Une place libre qui va à cette pièce, s'il en reste une. */
+        fun spotFor(piece: Int, placed: Map<Int, Int>): Int? = pieces[piece].fits.sorted().firstOrNull { isFree(it, placed) }
+    }
+
+    /** « Où sont mes oreilles ? » : l'enfant montre une partie du corps sur Léo lui-même. */
+    data class TouchLeo(
+        override val id: String,
+        val part: LeoPart,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
+    /** Un album de Léo, qu'on écoute page par page ; la question vient après. Rien à trouver. */
+    data class Album(
+        override val id: String,
+        val book: Book,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
     /** « Donne-moi trois pommes » : chaque appui en donne une, et Léo s'arrête au compte. Impossible de se tromper. */
     data class GiveObjects(
         override val id: String,
@@ -280,14 +341,18 @@ val Exercise.practises: Skill
         is Exercise.DigitTrace -> Skill.TRACE_DIGIT
         is Exercise.WriteSign -> written
         is Exercise.GiveObjects -> Skill.GIVE
+        is Exercise.Arrange -> arranged
+        is Exercise.TouchLeo -> Skill.BODY
+        is Exercise.Album -> Skill.STORY
     }
 
 /** Savoir-faire que l'exercice met à l'épreuve ; nul pour une leçon ou un geste, que Klémo ne juge pas. */
 val Exercise.skill: Skill?
     get() = when (this) {
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look, is Exercise.Album,
         -> null
+        is Exercise.Arrange -> arranged.takeUnless { it.isGesture }
         else -> practises
     }
 
@@ -306,8 +371,9 @@ val Exercise.photoWordIds: List<String>
         is Exercise.Look -> cards.flatMap { it.photoWordIds }
         is Exercise.GiveObjects -> listOf(thing.wordId)
         is Exercise.WriteSign -> stage?.photoWordIds.orEmpty()
+        is Exercise.Arrange -> pieces.flatMap { it.face.photoWordIds }
         is Exercise.LetterListenChoose, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
-        is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace,
+        is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace, is Exercise.TouchLeo, is Exercise.Album,
         -> emptyList()
     }
 
@@ -346,7 +412,7 @@ internal fun Exercise.keeping(ids: Set<String>): Exercise = when (this) {
         copy(cards = kept.map(cards::get), right = kept.indexOf(right), names = kept.mapNotNull(names::getOrNull))
     }
     is Exercise.WordOddOneOut, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-    is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+    is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look, is Exercise.Arrange, is Exercise.TouchLeo, is Exercise.Album,
     -> this
 }
 
@@ -372,4 +438,7 @@ fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.DigitTrace -> copy(id = newId)
     is Exercise.WriteSign -> copy(id = newId)
     is Exercise.GiveObjects -> copy(id = newId)
+    is Exercise.Arrange -> copy(id = newId)
+    is Exercise.TouchLeo -> copy(id = newId)
+    is Exercise.Album -> copy(id = newId)
 }

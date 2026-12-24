@@ -1,3 +1,27 @@
+## Klémo 0.23.0 — Une petite section qu'on fait avec ses mains
+
+En petite section, on ne choisit plus seulement entre deux images : on prend, on pose, on range et on construit. Les autres classes ne changent pas.
+
+- **La boîte à jouets**, sur l'accueil, à la place de l'ardoise des plus grands :
+  - mettre chaque forme dans son trou ;
+  - asseoir un voyageur sur chaque siège du train, qui siffle et part ;
+  - ranger les animaux dans le pré, les fruits dans le panier, les vêtements dans l'armoire, ou trier des couleurs ;
+  - fabriquer une maison, un bateau ou un sapin avec 3 ou 4 pièces ;
+  - enfiler les perles du même collier que Léo ;
+  - mettre la balle sur, sous ou à côté de la table ;
+  - montrer les oreilles, le nez ou le ventre de Léo, puis les siens.
+- **Deux façons de faire** : glisser la pièce, ou la toucher puis toucher sa place.
+- **On peut se tromper** : la pièce revient, Léo dit pourquoi, et l'enfant recommence autant qu'il veut.
+- **Des bruits à reconnaître** : tambour, clochette, maracas, xylophone, téléphone, horloge, train et voiture. Pendant la leçon, on touche les instruments pour les faire sonner.
+- **Quatre petits albums** à tourner page à page : le bain, le coucher, le goûter et la pluie. Les histoires de deux phrases reviennent moins souvent.
+- **Des tracés qui racontent** : la pluie, la neige, la route, le soleil et la laine du mouton.
+- **Dans la séance du bouton vert** : au moins un jeu où l'on fait quelque chose de ses mains, sans que la séance s'allonge.
+- **Un accueil comme dans les autres classes** : l'abécédaire et le tambour sont maintenant ensemble derrière la carte des lettres, un toucher plus loin.
+- **Dans le programme** : tout vient des objectifs « à aborder avant 4 ans », page par page dans l'[audit pédagogique](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md). Deux savoir-faire s'ajoutent, 64 en tout.
+- **Vos données** : profils, progression, programme et réglages sont conservés, et l'application ne demande aucune autorisation de plus.
+- **À savoir** : les bruits sont fabriqués par calcul et n'ont pas encore été écoutés sur un téléphone. Et une vraie boîte à formes ou de vraies perles valent toujours mieux qu'un écran.
+- **Vérifications** : **530 tests sur 530 réussis**. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.22.0 — Plus simple, plus jolie, plus vivante
 
 Un grand rangement : un accueil toujours pareil, un espace parents plus court, des dessins entièrement refaits et un Léo qui joue avec votre enfant.

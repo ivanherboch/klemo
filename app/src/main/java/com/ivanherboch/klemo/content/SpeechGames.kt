@@ -5,6 +5,7 @@ internal class SpeechGames(private val setup: GameSetup) {
     private val rng = setup.rng
     private val stories = setup.deck(STORIES.filter { it.from <= setup.level })
     private val feelings = setup.deck(FEELINGS)
+    private val books = setup.deck(Book.entries)
 
     /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
     fun name(id: String): Exercise {
@@ -52,6 +53,17 @@ internal class SpeechGames(private val setup: GameSetup) {
     fun story(id: String): Exercise {
         val story = stories.next()
         return setup.photos(id, Skill.STORY, "Écoute l'histoire. ${story.told} ${story.question}", story.answer, story.right, story.wrong)
+    }
+
+    /** Un album de Léo, puis une question dont les réponses sont ses pages. */
+    fun album(id: () -> String): List<Exercise> {
+        val book = books.next()
+        val question = book.questions.random(rng)
+        val pages = (0 until book.pages).toList()
+        return listOf(
+            Exercise.Album(id(), book),
+            setup.pick(id(), Skill.STORY, question.asked, question.answer, question.page, (pages - question.page).shuffled(rng)) { Face.Page(book, it) },
+        )
     }
 
     private fun whereIs(id: String, skill: Skill, right: String, wrong: List<String>) =

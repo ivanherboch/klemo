@@ -29,7 +29,7 @@ internal const val HAND_TIP_X = 0.47f
 internal const val HAND_TIP_Y = 0.18f
 
 /**
- * Main qui montre quoi faire, sans un mot : elle tapote sur place, ou glisse vers la droite de [travel].
+ * Main qui montre quoi faire, sans un mot : elle tapote sur place, ou glisse de [travel] vers la droite et de [travelDown] vers le bas.
  * Purement visuelle : elle ne reçoit aucun appui et TalkBack l'ignore.
  * Si Android supprime les animations, elle reste immobile sur la cible.
  */
@@ -38,12 +38,14 @@ fun HandHint(
     modifier: Modifier = Modifier,
     size: Dp = 60.dp,
     travel: Dp = 0.dp,
+    travelDown: Dp = 0.dp,
 ) {
     val animate = rememberAnimationsEnabled()
+    val slides = travel != 0.dp || travelDown != 0.dp
     // Lu pendant le dessin seulement : la main bouge sans que l'écran soit recomposé à chaque image.
     val phase = if (animate) {
         val transition = rememberInfiniteTransition(label = "handHint")
-        if (travel > 0.dp) {
+        if (slides) {
             transition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
@@ -65,10 +67,11 @@ fun HandHint(
             .size(size)
             .graphicsLayer {
                 val at = phase?.value ?: 0f
-                if (travel > 0.dp) {
+                if (slides) {
                     // Glisse, marque un temps à l'arrivée, puis s'efface avant de repartir.
                     val slide = (at / 0.7f).coerceAtMost(1f)
                     translationX = travel.toPx() * slide
+                    translationY = travelDown.toPx() * slide
                     alpha = if (at > 0.85f) ((1f - at) / 0.15f).coerceIn(0f, 1f) else 1f
                 } else {
                     translationY = -10.dp.toPx() * at

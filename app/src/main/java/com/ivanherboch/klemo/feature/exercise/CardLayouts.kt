@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.HandHint
@@ -48,6 +49,7 @@ internal fun PickCardLayout(
     onListen: () -> Unit,
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onNoise: (Noise) -> Unit = {},
 ) {
     val card: @Composable (Int, Modifier) -> Unit = { index, m ->
         val id = index.toString()
@@ -56,7 +58,7 @@ internal fun PickCardLayout(
     val game: @Composable (Modifier) -> Unit = { m ->
         val stage = ex.stage
         when {
-            stage != null -> StageAndCards(stage, ex.cards.size, m, card)
+            stage != null -> StageAndCards(stage, ex.cards.size, m, ex.noise?.let { { onNoise(it) } }, card)
             // Des longueurs se comparent côte à côte, posées sur la même ligne.
             ex.cards.first() is Face.Pencil -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 380.dp, tablet = 560.dp)).then(m), card)
             // Sur un téléphone couché, trois partages l'un sous l'autre seraient minuscules.
@@ -97,6 +99,7 @@ internal fun LookLayout(
     onListen: () -> Unit,
     onPlayName: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onNoise: (Noise) -> Unit = {},
 ) = PictureStage(mood, onListen, modifier) { m ->
     val card: @Composable (Int, Modifier) -> Unit = { index, cardModifier ->
         val named = highlightedCard == index.toString()
@@ -104,7 +107,8 @@ internal fun LookLayout(
             contentDescription = "${ex.names[index]} Touche pour réécouter",
             ring = LocalKlemo.current.select.takeIf { named },
             enabled = LocalAnswersOpen.current,
-            onClick = { onPlayName(ex.names[index]) },
+            // Un instrument sonne ; le reste redit son nom.
+            onClick = { ex.noises.getOrNull(index)?.let(onNoise) ?: onPlayName(ex.names[index]) },
             modifier = cardModifier.answer(LocalAnswersOpen.current || named),
         ) { FaceArt(ex.cards[index], Modifier.fillMaxSize().padding(adaptive(phone = 14.dp, tablet = 22.dp))) }
     }
@@ -116,11 +120,19 @@ internal fun LookLayout(
     }
 }
 
-/** La grande image, puis les cartes : côte à côte en paysage, l'une au-dessus des autres en portrait, ou sur une tablette pour un long dessin. */
+/**
+ * La grande image, puis les cartes : côte à côte en paysage, l'une au-dessus des autres en portrait, ou sur une tablette pour un long dessin.
+ * [onStage] : ce que fait l'image quand on la touche, si elle fait quelque chose.
+ */
 @Composable
-private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, card: @Composable (Int, Modifier) -> Unit) {
+private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: (() -> Unit)?, card: @Composable (Int, Modifier) -> Unit) {
     val picture: @Composable (Modifier) -> Unit = { m ->
-        Box(m.card()) { FaceArt(stage, Modifier.fillMaxSize().padding(adaptive(phone = 18.dp, compact = 16.dp, tablet = 36.dp))) }
+        val art: @Composable () -> Unit = { FaceArt(stage, Modifier.fillMaxSize().padding(adaptive(phone = 18.dp, compact = 16.dp, tablet = 36.dp))) }
+        if (onStage == null) {
+            Box(m.card()) { art() }
+        } else {
+            ToyKey("Réécouter le bruit", onStage, m.answer(), enabled = LocalAnswersOpen.current, contentPadding = 0.dp) { art() }
+        }
     }
     val cardHeight = adaptive(phone = 132.dp, tablet = 210.dp)
     val sideways = LocalIsTwoPane.current

@@ -120,14 +120,19 @@ class ParcoursTest {
         tap(described("Retour"))
     }
 
-    /** La petite section se choisit dans l'Espace parents : quatre cartes sans rien à lire, et une séance qui commence par un mot. */
+    /** La petite section se choisit dans l'Espace parents : la boîte à jouets, le tambour derrière les lettres, et une séance qui commence par un mot. */
     private fun petiteSection() {
         tapInPage("Petite section")
         await(hasText("des traits et des ronds", substring = true))
         tap(described("Retour"))
+        tap(described("La boîte à jouets"))
+        await(described("Pièce 1") or described("Léo : mon nez") or described("Exercice suivant"))
+        tap(described("Retour"))
+        tap(described("Les lettres et les sons"))
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
+        tap(described("Retour au grand menu"))
         tap(described("Jouer tout de suite"))
         await(described("Image à choisir") or described("Carte à choisir"))
         tap(described("Retour"))
