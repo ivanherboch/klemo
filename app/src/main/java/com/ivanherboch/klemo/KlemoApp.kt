@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ivanherboch.klemo.content.InkReader
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.Prefs
@@ -19,6 +20,7 @@ import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
+import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.voice.AndroidVoice
@@ -44,6 +46,8 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val updates: AppUpdates by lazy {
         AppUpdates(runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty())
     }
+    /** Le lecteur de l'ardoise magique, lu une seule fois. */
+    val inkReader: InkReader by lazy { InkReader(appContext.resources.openRawResource(R.raw.ink_reader).use { it.readBytes() }) }
     private val voiceLazy = lazy { AndroidVoice(appContext) }
     val voice: Voice get() = voiceLazy.value
     val reviewStore: VoiceReviewStore by lazy { DataStoreVoiceReviewStore(appContext, scope) }
@@ -85,6 +89,10 @@ object KlemoViewModels {
         initializer {
             val c = container()
             LessonViewModel(c.profiles, c.settings, c.voice)
+        }
+        initializer {
+            val c = container()
+            SlateViewModel(c.profiles, c.settings, c.voice, loadReader = { c.inkReader })
         }
     }
 }

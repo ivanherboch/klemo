@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.19.1` (`versionCode = 26`), publiée en release GitHub `v0.19.1`.
+- **Version actuelle du code** : `0.20.0` (`versionCode = 27`), publiée en release GitHub `v0.20.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -66,10 +66,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 26. **[LIVRÉ v0.19.0]** **La petite section** (objectifs « à aborder avant 4 ans ») : `SchoolLevel.PETITE`, 31 savoir-faire, deux gestes qui lui sont réservés (frapper les syllabes,
     tracer des traits et des ronds) ; `PetiteSectionTest` vérifie ses limites.
 27. **[LIVRÉ v0.19.1]** **Des tracés fluides** (demande de l'auteur) : l'encre suit le doigt en continu (`StrokeTrack`, `Tracing`), courbes rondes, un calque par élément qui bouge.
+28. **[LIVRÉ v0.20.0]** **L'ardoise magique** (choix de l'auteur parmi cinq propositions) : l'enfant écrit sans modèle, Léo lit la lettre ; un petit réseau de neurones entraîné pour Klémo
+    (`docs/ardoise-magique.md`), 37 ko, sans bibliothèque ni réseau ; les lettres du prénom se rangent dans leurs cases.
 
 ---
 
-## 3. Architecture actuelle (`v0.19.1`)
+## 3. Architecture actuelle (`v0.20.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -100,6 +102,9 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
 - L'ardoise est en capitales, quelle que soit l'écriture choisie pour lire.
+- **L'ardoise magique** (`feature/slate/`, `InkReader`, `MagicSlate.kt`) : elle s'ouvre depuis la page du crayon, jamais depuis l'accueil. Léo se tait plutôt que de se tromper et ne dit jamais « faux » ;
+  il attend plus longtemps quand ce qu'il voit peut être le début de la lettre du prénom. En petite section, pas de prénom à copier. Rien de ce que l'enfant écrit n'est enregistré.
+  Changer `LetterStrokes.kt` ou les seuils demande de repasser `ArdoiseMagiqueTest` et `scripts/lecteur/evaluate.py`.
 - **L'encre suit le doigt** : `StrokeTrack` (pur Kotlin) projette le doigt sur le trait et avance en distance, jamais de repère en repère ; `Tracing` garde l'endroit atteint et l'encre
   qui le rejoint. Leur état ne se lit que dans le dessin, pour ne rien recomposer pendant le geste. `TraceFluideTest` vérifie que l'encre reste sous le doigt pour tout ce qui se trace.
 
@@ -147,6 +152,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - Questions, un fichier par famille : `SpeechGames.kt`, `SoundGames.kt`, `LetterGames.kt`, `NumberGames.kt` (nombres, formes, tailles), `WorldGames.kt` (temps, espace, monde) ;
     `GameSetup.kt` — classe, difficulté et hasard communs à tous ; `Looks.kt` — la petite leçon de chaque savoir-faire.
   - `Skill.kt` — savoir-faire, difficulté et ce qui revient (`SkillState`, `SkillBook`).
+  - `InkReader.kt` — réseau de neurones qui lit un tracé ; `MagicSlate.kt` — ce que Léo en dit (`SlateReading`), lettres du prénom à écrire.
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
 - `data/` — `KlemoDatabase.kt` (Room v2 ; schémas dans `app/schemas/`, migration automatique testée par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
@@ -158,6 +164,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `home/` : `ChildHomeViewModel.kt` ; menu (`ChildHomeScreen.kt`, `HomeTopBars.kt`, `HeroStage.kt`, `MenuGrid.kt`, `HouseSpace.kt`) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
     `PageTurning.kt` (glisser et flèches, communs à l'abécédaire, à l'imagier et aux leçons).
+  - `slate/` : `SlateViewModel.kt`, `SlateScreen.kt` (`SlateActions`) — l'ardoise magique.
   - `lesson/` : `LessonViewModel.kt`, `LessonScreen.kt` (`LessonActions`), `LessonPages.kt` (page d'une syllabe ou d'un mot), `LessonGrid.kt` (touche du haut et choix d'une leçon).
   - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`), `ParentAreaCards.kt` (une carte par rubrique), `ProgrammeCard.kt` (choix des leçons), `ProfileEditorSheet.kt`,
     `BackupFiles.kt`, `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `AppMenuSheet.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`, partagé par le menu et l'Espace parents).
@@ -166,6 +173,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations) et `LeoDrawing.kt` (dessin), `HandHint.kt`, `Confetti.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
+  - Ardoise magique : `SlateInk.kt` (encre libre, doigt et stylet), `SlateArt.kt` (couleurs, touche, gomme).
   - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
@@ -189,6 +197,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/slice_montessori_sheet.py` — découpe 3×3 des photos studio Montessori (`320×320` WebP) + `--check-all`.
 - `scripts/gen_color_tablets.py` — 12 tablettes de couleur en bois Montessori (`320×320` WebP).
 - `scripts/gen_sound_clips.py` — 35 clips WAV (`fr_FR-siwis-medium`, CC BY 4.0) via `voice.phonemize`. Voir `art/audio/CREDITS.txt`.
+- `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 37 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
@@ -222,7 +231,7 @@ Consigne de l'auteur (23/12/2026) : quand un changement de l'application est ter
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 389 tests et 528 captures Roborazzi
+./gradlew --no-daemon :app:testDebugUnitTest   # 430 tests et 540 captures Roborazzi
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips + 4 effets WAV, 167 WebP)
 ```
 
@@ -231,6 +240,7 @@ Commandes :
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Ardoise magique v0.20.0** : Léo lit-il l'écriture de l'enfant, combien de fois se tait-il ou se trompe-t-il, et sur quelles lettres ? Attend-il assez entre deux traits, ou trop ? La gomme est-elle comprise ?
    - **Tracés v0.19.1** : l'encre colle-t-elle au doigt sur le téléphone et sur la tablette, au doigt comme au stylet ? Un doigt qui s'écarte beaucoup se remet-il facilement sur le trait ?
    - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
@@ -246,6 +256,7 @@ Commandes :
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
+   - **v0.20.0** : « C'est la lettre … ! », « Maintenant, la lettre … ! », « Mais elle regarde de l'autre côté. »
    - **v0.19.0** : « Trace un rond, comme le soleil ! », « Où est la main ? », les quatre histoires du quotidien.
    - **v0.18.0** : syllabes dites seules (« commence pareil », syllabe enlevée), rimes, jours, mois et nombres récités, petites histoires.
    - **v0.16.0** : prénom épelé, « une pomme, deux pommes », questions sur le monde (liaisons, intonation).

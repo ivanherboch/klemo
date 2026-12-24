@@ -47,6 +47,9 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaScreen
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.parent.rememberUpdateActions
+import com.ivanherboch.klemo.feature.slate.SlateActions
+import com.ivanherboch.klemo.feature.slate.SlateScreen
+import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Feedback
@@ -168,6 +171,7 @@ private fun ChildRoot(
             onNextLesson = vm::nextLesson,
         )
         openLessons != null -> LessonRoot(openLessons, state.openStep, state.sessionNonce, onBack = vm::closeLessons, onPlay = vm::playLesson)
+        state.openSlate -> SlateRoot(onBack = vm::closeSlate)
         state.openAlphabet -> ChildZone {
             AlphabetScreen(
                 state = state,
@@ -183,6 +187,7 @@ private fun ChildRoot(
                         onPlayLetters = { vm.openDirectMode(SessionMode.LETTERS) },
                         onTrace = vm::traceLetter,
                         onTraceCompleted = vm::praiseTrace,
+                        onOpenSlate = vm::openSlate,
                     )
                 },
             )
@@ -219,6 +224,29 @@ private fun ChildRoot(
             )
         }
     }
+}
+
+/** L'ardoise magique, neuve à chaque ouverture. */
+@Composable
+private fun SlateRoot(onBack: () -> Unit) {
+    val vm: SlateViewModel = viewModel(factory = KlemoViewModels.Factory)
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(vm) { vm.open() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.close() }
+    val actions = remember(vm, onBack) {
+        SlateActions(
+            onBack = {
+                vm.close()
+                onBack()
+            },
+            onAsk = vm::ask,
+            onWriting = vm::onWriting,
+            onPause = vm::onPause,
+            onErase = vm::erase,
+            onRestartName = vm::restartName,
+        )
+    }
+    ChildZone { SlateScreen(state, actions) }
 }
 
 /** Leçon de syllabes ou de mots ; [nonce] change à chaque ouverture, pour reprendre à la première leçon pas encore faite. */

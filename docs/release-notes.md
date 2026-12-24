@@ -1,3 +1,19 @@
+## Klémo 0.20.0 — L'ardoise magique
+
+L'enfant écrit une lettre sur une ardoise vide, sans modèle dessous. Dès qu'il s'arrête, Léo la lit : « C'est la lettre L ! ».
+
+- **Où la trouver** : Lettres → crayon orange → petite ardoise noire, en haut.
+- **Son prénom, lettre par lettre** : chaque lettre réussie s'envole dans sa case, avec l'écriture de l'enfant. Toute autre lettre est lue aussi, avec son mot (« comme dans robe »). Les chiffres également.
+- **Jamais « faux »**
+  - Si Léo hésite, il le dit et montre comment la lettre s'écrit.
+  - Une lettre à l'envers est montrée une fois dans le bon sens, puis acceptée.
+  - Devant un dessin, il dit que c'est joli, et la gomme attend l'enfant.
+- **Au doigt ou au stylet**, main posée sur l'écran comprise. Léo laisse le temps de finir une lettre en plusieurs traits.
+- **En petite section**, pas de prénom à copier : l'enfant écrit ce qu'il veut.
+- **Tout reste sur l'appareil** : la reconnaissance marche sans connexion, et ce que l'enfant écrit n'est ni enregistré ni envoyé. L'application ne demande aucune autorisation de plus.
+- **À savoir** : Léo a appris sur des écritures d'adultes et des tracés déformés par calcul, pas sur des écritures d'enfants. Il lit 88 % des capitales d'adultes qu'il n'a jamais vues et en confond 1 % ; sinon, il se tait. Un 5 très rond peut être lu « S ».
+- **Vérifications** : **430 tests sur 430 réussis**. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.19.1 — Des tracés fluides
 
 L'encre suit maintenant le doigt, dans tous les tracés : lettres, chiffres, traits, ronds et boucles.
