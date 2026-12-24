@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.SlateReading
@@ -30,17 +31,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 private const val SLATE = "Ardoise magique : écris une lettre avec ton doigt"
 private const val ERASER = "Effacer l'ardoise"
 
 /** L'ardoise magique sous un vrai doigt, puis ses captures. */
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = PHONE)
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = PHONE)
 class ArdoiseMagiqueEcranTest {
     @get:Rule val rule = createComposeRule()
 

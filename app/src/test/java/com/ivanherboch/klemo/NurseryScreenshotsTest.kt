@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
@@ -32,21 +29,13 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.ui.ChildZone
-import com.ivanherboch.klemo.ui.KlemoTheme
-import com.ivanherboch.klemo.ui.LocalCompactHeight
-import com.ivanherboch.klemo.ui.LocalIsTablet
-import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Captures de la maternelle : accueil par classe, jeux d'oreille, et choix de la classe par les parents. */
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class NurseryScreenshotsTest {
     @get:Rule
     val rule = createComposeRule()

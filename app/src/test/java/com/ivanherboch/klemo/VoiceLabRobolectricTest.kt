@@ -13,12 +13,10 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabActions
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
@@ -40,23 +38,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** Captures Roborazzi du banc d'écoute voix (téléphone portrait/paysage, grande police, alertes, tablette). */
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class VoiceLabRobolectricTest {
     @get:Rule
     val rule = createComposeRule()
-
-    private fun shotFile(name: String): File {
-        val dir = System.getenv("SHOT_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
-            ?: File("build/screenshots")
-        dir.mkdirs()
-        return File(dir, "$name.png")
-    }
 
     private fun render(
         state: VoiceLabState,
@@ -111,7 +98,7 @@ class VoiceLabRobolectricTest {
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    @Config(qualifiers = PHONE)
     fun phonePortraitSounds() {
         render(
             VoiceLabState(
@@ -123,11 +110,11 @@ class VoiceLabRobolectricTest {
                 lastSource = VoiceSource.CLIP,
             ),
         )
-        rule.onRoot().captureRoboImage(shotFile("phone_portrait_sounds"))
+        rule.capture("phone_portrait_sounds")
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    @Config(qualifiers = PHONE)
     fun phonePortraitAlerts() {
         render(
             VoiceLabState(
@@ -141,11 +128,11 @@ class VoiceLabRobolectricTest {
                 ),
             ),
         )
-        rule.onRoot().captureRoboImage(shotFile("phone_portrait_alerts"))
+        rule.capture("phone_portrait_alerts")
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    @Config(qualifiers = PHONE)
     fun phonePortraitEditor() {
         render(
             VoiceLabState(
@@ -157,11 +144,11 @@ class VoiceLabRobolectricTest {
         )
         rule.onNodeWithText("Corriger la prononciation").performScrollTo()
         rule.waitForIdle()
-        rule.onRoot().captureRoboImage(shotFile("phone_portrait_editor"))
+        rule.capture("phone_portrait_editor")
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    @Config(qualifiers = PHONE)
     fun phonePortraitCompare() {
         render(
             VoiceLabState(
@@ -173,11 +160,11 @@ class VoiceLabRobolectricTest {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("chaise"))
         rule.onNodeWithText("chaizeu").performScrollTo()
         rule.waitForIdle()
-        rule.onRoot().captureRoboImage(shotFile("phone_portrait_variants"))
+        rule.capture("phone_portrait_variants")
     }
 
     @Test
-    @Config(qualifiers = "w760dp-h360dp-land-xxhdpi")
+    @Config(qualifiers = LANDSCAPE)
     fun phoneLandscape() {
         render(
             VoiceLabState(
@@ -188,11 +175,11 @@ class VoiceLabRobolectricTest {
             isTwoPane = true,
             compactHeight = true,
         )
-        rule.onRoot().captureRoboImage(shotFile("phone_landscape"))
+        rule.capture("phone_landscape")
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    @Config(qualifiers = PHONE)
     fun phoneLargeFont() {
         render(
             VoiceLabState(
@@ -205,11 +192,11 @@ class VoiceLabRobolectricTest {
             ),
             fontScale = 1.6f,
         )
-        rule.onRoot().captureRoboImage(shotFile("phone_large_font"))
+        rule.capture("phone_large_font")
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    @Config(qualifiers = PHONE)
     fun phoneLargeFontCard() {
         render(
             VoiceLabState(
@@ -222,7 +209,7 @@ class VoiceLabRobolectricTest {
         )
         rule.onNodeWithText("Mauvais").performScrollTo()
         rule.waitForIdle()
-        rule.onRoot().captureRoboImage(shotFile("phone_large_font_card"))
+        rule.capture("phone_large_font_card")
     }
 
     @Test
@@ -238,6 +225,6 @@ class VoiceLabRobolectricTest {
             isTwoPane = true,
             compactHeight = false,
         )
-        rule.onRoot().captureRoboImage(shotFile("tablet_landscape"))
+        rule.capture("tablet_landscape")
     }
 }

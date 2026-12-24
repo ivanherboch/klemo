@@ -33,12 +33,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Captures des réponses qui attendent que Léo ait fini de parler, et de ce que les parents voient des savoir-faire. */
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class AdaptationScreenshotsTest {
     @get:Rule
     val rule = createComposeRule()

@@ -38,12 +38,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Captures de la leçon et d'un jeu de chaque savoir-faire, et du programme que les parents composent. */
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class SavoirFaireScreenshotsTest {
     @get:Rule
     val rule = createComposeRule()

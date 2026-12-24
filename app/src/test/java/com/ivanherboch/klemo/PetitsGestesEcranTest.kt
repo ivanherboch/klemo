@@ -67,7 +67,7 @@ import org.robolectric.annotation.Config
 
 /** Gestes maladroits d'un enfant de 4-5 ans sur les vrais écrans : doigt qui glisse, paume posée, appuis au hasard. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w360dp-h760dp-xxhdpi")
+@Config(qualifiers = "w360dp-h760dp-xxhdpi")
 class PetitsGestesEcranTest {
     @get:Rule
     val rule = createComposeRule()

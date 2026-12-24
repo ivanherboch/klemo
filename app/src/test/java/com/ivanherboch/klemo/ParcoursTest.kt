@@ -31,7 +31,7 @@ import org.robolectric.shadows.ShadowLooper
 
 /** Parcours complet dans la vraie activité : premier lancement, écrans de l'enfant, cadenas et espaces des parents. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w360dp-h760dp-mdpi")
+@Config(qualifiers = "w360dp-h760dp-mdpi")
 class ParcoursTest {
     init {
         val context = ApplicationProvider.getApplicationContext<Context>()

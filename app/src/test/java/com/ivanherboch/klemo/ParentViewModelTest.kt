@@ -115,7 +115,6 @@ private class DummyVoice : Voice {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
-@org.robolectric.annotation.Config(sdk = [34])
 class ParentViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 

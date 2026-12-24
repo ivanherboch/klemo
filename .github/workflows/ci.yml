@@ -1,9 +1,17 @@
 name: Tests
 
-# Chaque push et chaque pull request lancent tous les tests unitaires (JVM et Robolectric).
+# Chaque pull request, puis chaque arrivée sur main, lancent tous les tests unitaires (JVM et Robolectric).
+# Une branche n'est testée qu'à travers sa pull request : sinon chaque envoi passait deux fois les mêmes tests.
 on:
   push:
+    branches:
+      - main
   pull_request:
+
+# Un nouvel envoi sur une pull request arrête les tests de l'envoi précédent.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:

@@ -1,3 +1,11 @@
+## Klémo 0.20.1 — Des vérifications plus rapides
+
+Rien ne change dans l'application : cette version accélère les tests qui la vérifient avant chaque publication.
+
+- **Les mêmes 430 tests, bien plus vite** : environ 35 secondes au lieu de 2 min 40, sur la même machine.
+- **Aucun test retiré**, et un contrôle de plus : un écran qui resterait vide fait maintenant échouer les tests.
+- **Vos données** : rien à refaire, tout est conservé.
+
 ## Klémo 0.20.0 — L'ardoise magique
 
 L'enfant écrit une lettre sur une ardoise vide, sans modèle dessous. Dès qu'il s'arrête, Léo la lit : « C'est la lettre L ! ».
