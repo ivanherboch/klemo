@@ -169,7 +169,7 @@ class Step1SessionViewModelTest {
             ),
         )
 
-        val vm = StepSessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE, clockMs = { now })
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
@@ -233,7 +233,7 @@ class Step1SessionViewModelTest {
             ),
         )
 
-        val vm = StepSessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE, clockMs = { now })
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
@@ -255,7 +255,7 @@ class Step1SessionViewModelTest {
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
         val voice = S1RecordingVoice()
-        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
@@ -274,7 +274,7 @@ class Step1SessionViewModelTest {
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
         val voice = S1RecordingVoice()
-        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
@@ -336,7 +336,7 @@ class Step1SessionViewModelTest {
         val voice = S1RecordingVoice()
         val now = 50L * SpacedReview.DAY_MS
 
-        val vm = StepSessionViewModel(profiles, progress, settings, voice, clockMs = { now })
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE, clockMs = { now })
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
@@ -364,7 +364,7 @@ class Step1SessionViewModelTest {
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
         val voice = S1RecordingVoice()
-        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
@@ -386,7 +386,7 @@ class Step1SessionViewModelTest {
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
         val voice = S1RecordingVoice()
-        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
@@ -407,7 +407,7 @@ class Step1SessionViewModelTest {
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
         val voice = S1RecordingVoice()
-        val vm = StepSessionViewModel(profiles, progress, settings, voice)
+        val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 

@@ -331,6 +331,8 @@ private fun SessionRoot(
             onNextTap = vm::onNextTap,
             onPlayAnswer = vm::playAnswer,
             onInteractiveCompleted = vm::onInteractiveCompleted,
+            onWriting = vm::onWriting,
+            onWritten = vm::onWritten,
             onNextExercise = vm::nextExercise,
             onReplaySession = {
                 if (mode.hasLessons) {

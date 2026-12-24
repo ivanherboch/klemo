@@ -149,6 +149,10 @@ object SessionEngine {
         return if (state.feedback == FeedbackKind.CORRECT) AttemptResult(state, solved = true) else success(state, ex)
     }
 
+    /** L'enfant a essayé plusieurs fois d'écrire : on passe à la suite, sans fêter un signe que Léo n'a pas reconnu. */
+    fun leaveInteractive(state: ExerciseSessionState): ExerciseSessionState =
+        state.current?.let { state.copy(completedOriginalIds = state.completedOriginalIds + it.id) } ?: state
+
     fun markNewlyMastered(state: ExerciseSessionState, ids: Set<String>): ExerciseSessionState =
         state.copy(newlyMasteredGraphemes = state.newlyMasteredGraphemes + ids)
 

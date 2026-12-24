@@ -38,6 +38,10 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
     fun photos(id: String, skill: Skill, question: String, answer: String, right: String, wrong: List<String>, stage: Face? = null, named: Boolean = false, count: Int = cards(skill)) =
         pick(id, skill, question, answer, right, wrong.shuffled(rng), stage, count, name = if (named) ::spoken else null) { Face.Photo(it) }
 
+    /** En moyenne section, Léo écrit d'abord devant l'enfant ; ensuite, seulement la première fois. */
+    fun write(id: String, skill: Skill, sign: InkSign, question: String, showing: String, answer: String, stage: Face? = null) =
+        Exercise.WriteSign(id, sign, skill, question, showing, answer, shown = young || !skills.isKnown(skill), stage = stage)
+
     fun <T> deck(cards: List<T>) = Deck(cards, rng)
 }
 

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SyllableOption
@@ -80,6 +81,9 @@ class ExerciseActions(
     val onNextTap: () -> Unit = {},
     val onPlayAnswer: (String) -> Unit = {},
     val onInteractiveCompleted: () -> Unit = {},
+    /** Un doigt se pose sur l'ardoise, puis se lève : ce qui est écrit à ce moment-là. */
+    val onWriting: () -> Unit = {},
+    val onWritten: (Ink) -> Unit = {},
     val onNextExercise: () -> Unit = {},
     val onReplaySession: () -> Unit = {},
     val onEncourageReading: () -> Unit = {},
@@ -346,6 +350,7 @@ private fun ExerciseBody(
             modifier = modifier,
             display = null,
         )
+        is Exercise.WriteSign -> WriteLayout(ex, mood, state.slate, solved, actions.onRepeat, actions.onWriting, actions.onWritten, modifier)
         is Exercise.SyllableSlideBlend -> SlideBlendLayout(
             ex = ex,
             mood = mood,

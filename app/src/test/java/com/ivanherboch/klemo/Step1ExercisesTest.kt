@@ -15,6 +15,7 @@ import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -128,6 +129,7 @@ class Step1ExercisesTest {
                             is Exercise.Recite -> assertTrue("$ex", ex.items.size in 6..12 && ex.items.none { it != it.lowercase() })
                             is Exercise.DigitTrace -> assertTrue("$ex", LetterStrokes.isTraceable(ex.digit.toString()))
                             is Exercise.LineTrace -> assertTrue("$ex", LetterStrokes.isTraceable(ex.line.sign))
+                            is Exercise.WriteSign -> assertTrue("Léo ne sait pas l'écrire : $ex", LetterStrokes.isTraceable(ex.sign.model))
                             is Exercise.WordBuildSyllables -> {
                                 val w = WordCatalog.byId.getValue(ex.wordId)
                                 assertTrue(ex.tilePool.size >= w.syllables.size)

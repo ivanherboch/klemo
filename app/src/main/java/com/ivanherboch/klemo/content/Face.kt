@@ -121,12 +121,12 @@ fun rankWord(rank: Int): String = RANK_WORDS[rank - 1]
 /** Couleurs franches, faciles à nommer. */
 enum class Hue(val spoken: String) { RED("rouge"), BLUE("bleu"), YELLOW("jaune"), GREEN("vert") }
 
-/** Formes de maternelle, avec le mot exact : « disque », et non « rond ». */
-enum class Form(val spoken: String, val explained: String) {
-    SQUARE("carré", "C'est un carré : ses quatre côtés sont pareils."),
-    TRIANGLE("triangle", "C'est un triangle : il a trois côtés."),
-    DISC("disque", "C'est un disque : il est tout rond."),
-    RECTANGLE("rectangle", "C'est un rectangle : il a deux grands côtés et deux petits."),
+/** Formes de maternelle, avec le mot exact : « disque », et non « rond ». [sign] : son contour, dans [LetterStrokes]. */
+enum class Form(val spoken: String, val explained: String, val sign: String) {
+    SQUARE("carré", "C'est un carré : ses quatre côtés sont pareils.", "□"),
+    TRIANGLE("triangle", "C'est un triangle : il a trois côtés.", "△"),
+    DISC("disque", "C'est un disque : il est tout rond.", "○"),
+    RECTANGLE("rectangle", "C'est un rectangle : il a deux grands côtés et deux petits.", "▭"),
 }
 
 /** Où est la balle : autour de la table, dans et autour de la boîte, ou d'un côté de la boîte. */

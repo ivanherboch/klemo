@@ -18,7 +18,7 @@ enum class Line(val sign: String, val spoken: String, val like: String) {
 
 /**
  * Trajectoires normalisées (0..1) des lettres capitales : les 26 lettres, les lettres accentuées (`é, è, ê, ç`),
- * les graphèmes à 2 lettres (`ou, ch, on, gn`), les chiffres de 1 à 9, et les tracés de petite section ([Line]).
+ * les graphèmes à 2 lettres (`ou, ch, on, gn`), les chiffres de 1 à 9, les tracés de petite section ([Line]) et le contour des formes ([Form]).
  *
  * À l'école, on trace d'abord les capitales, puis la cursive avec l'enseignant ; le script se lit, il ne s'écrit pas.
  * L'ardoise reste donc en capitales, quelle que soit l'écriture choisie pour lire.
@@ -212,7 +212,7 @@ object LetterStrokes {
             arc(cx = 0.53f, cy = 0.47f, rx = 0.24f, ry = 0.29f, startDeg = -45f, endDeg = -315f, steps = 18),
             arc(cx = 0.53f, cy = 0.84f, rx = 0.08f, ry = 0.08f, startDeg = -110f, endDeg = 135f, steps = 8),
         ),
-    ) + digitStrokes() + lineStrokes()
+    ) + digitStrokes() + lineStrokes() + shapeStrokes()
 
     /** De haut en bas, de gauche à droite, et des ronds qui tournent comme ceux des lettres. */
     private fun lineStrokes(): Map<Char, List<List<StrokePoint>>> = mapOf(
@@ -226,6 +226,17 @@ object LetterStrokes {
                 StrokePoint(x = 0.24f + 0.26f * turns + 0.17f * sin(2 * PI * turns).toFloat(), y = 0.50f + 0.24f * cos(2 * PI * turns).toFloat())
             },
         ),
+    )
+
+    /** Le contour d'une forme d'un seul trait, en partant du haut. Le disque est le rond de [Line]. */
+    private fun shapeStrokes(): Map<Char, List<List<StrokePoint>>> = mapOf(
+        '□' to outline(0.22f to 0.22f, 0.78f to 0.22f, 0.78f to 0.78f, 0.22f to 0.78f),
+        '▭' to outline(0.14f to 0.30f, 0.86f to 0.30f, 0.86f to 0.70f, 0.14f to 0.70f),
+        '△' to outline(0.50f to 0.20f, 0.18f to 0.78f, 0.82f to 0.78f),
+    )
+
+    private fun outline(vararg corners: Pair<Float, Float>): List<List<StrokePoint>> = listOf(
+        (corners.asList() + corners.first()).zipWithNext { (x0, y0), (x1, y1) -> line(x0, y0, x1, y1, steps = 12) }.reduce { path, side -> path + side.drop(1) },
     )
 
     /** Les chiffres tels qu'on les écrit à l'école en France : un « 1 » avec son trait, un « 7 » avec sa barre. */

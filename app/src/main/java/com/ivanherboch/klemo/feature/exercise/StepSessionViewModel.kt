@@ -8,6 +8,7 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.Outcome
@@ -18,6 +19,7 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.SyllableOption
@@ -40,6 +42,8 @@ import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toProgress
 import com.ivanherboch.klemo.data.toStates
+import com.ivanherboch.klemo.feature.slate.PatientReader
+import com.ivanherboch.klemo.feature.slate.isWritten
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.SpeechSequence
 import com.ivanherboch.klemo.voice.Voice
@@ -55,6 +59,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @Immutable
@@ -71,9 +76,32 @@ data class StepUiState(
     val highlightedWordId: String? = null,
     /** Syllabe que Léo est en train de lire dans le mot affiché. */
     val readingSyllableIndex: Int? = null,
+    val slate: SlateState = SlateState(),
     /** Vrai quand l'enfant n'a plus rien touché malgré les relances : l'écran peut alors s'éteindre. */
     val resting: Boolean = false,
 )
+
+/** L'ardoise d'un exercice où l'on écrit. */
+@Immutable
+data class SlateState(
+    /** Change chaque fois qu'elle s'efface. */
+    val page: Int = 0,
+    /** Change chaque fois que Léo y écrit le modèle ; zéro tant qu'il n'a rien montré. */
+    val shows: Int = 0,
+    /** Essais que Léo n'a pas reconnus. */
+    val misses: Int = 0,
+    /** Léo a reconnu ce qu'il attendait : l'encre devient dorée. */
+    val read: Boolean = false,
+) {
+    /** Le modèle reste sous le doigt. */
+    val stays: Boolean get() = misses >= MISSES_BEFORE_FOLLOWING
+
+    companion object {
+        /** Une fois de mémoire, une fois en repassant sur le modèle, puis on passe à la suite. */
+        const val MISSES_BEFORE_FOLLOWING = 2
+        const val MOST_MISSES = 3
+    }
+}
 
 /**
  * ViewModel unifié des 6 étapes :
@@ -96,12 +124,14 @@ class StepSessionViewModel(
     private val progressRepo: ProgressRepository,
     private val settingsRepo: SettingsRepository,
     private val voice: Voice,
+    private val reader: PatientReader,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
     private val highlightedWordIdFlow = MutableStateFlow<String?>(null)
     private val readingSyllableFlow = MutableStateFlow<Int?>(null)
     private val restingFlow = MutableStateFlow(false)
+    private val slateFlow = MutableStateFlow(SlateState())
 
     /** Léo donne une consigne, une question ou une aide. Un petit son que l'enfant déclenche lui-même n'en est pas une. */
     private val listeningFlow = MutableStateFlow(false)
@@ -110,6 +140,7 @@ class StepSessionViewModel(
     private var advanceJob: Job? = null
     private var idleJob: Job? = null
     private var lockJob: Job? = null
+    private var readJob: Job? = null
     private var remindersArmed = false
     private var inputLocked = false
     private var appPaused = false
@@ -131,7 +162,7 @@ class StepSessionViewModel(
     val state: StateFlow<StepUiState> = combine(
         activeProfile,
         graphemeStates,
-        combine(sessionFlow, highlightedWordIdFlow, readingSyllableFlow, restingFlow, ::SessionView),
+        combine(sessionFlow, highlightedWordIdFlow, readingSyllableFlow, restingFlow, slateFlow, ::SessionView),
         combine(voice.speaking, listeningFlow, voice.engineInfo, ::Triple),
     ) { profile, graphemes, view, (speaking, listening, info) ->
         StepUiState(
@@ -145,6 +176,7 @@ class StepSessionViewModel(
             session = view.session,
             highlightedWordId = view.highlightedWordId,
             readingSyllableIndex = view.readingSyllableIndex,
+            slate = view.slate,
             resting = view.resting,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepUiState())
@@ -178,7 +210,10 @@ class StepSessionViewModel(
                 programme = child.programme,
             )
             val started = SessionEngine.start(mode, exercises, lesson)
+            freshSlate()
             sessionFlow.value = started
+            // Le lecteur se prépare pendant que Léo parle, s'il doit servir.
+            if (exercises.any { it is Exercise.WriteSign }) launch { reader.prepare() }
             val intro = when {
                 mode == SessionMode.GUIDED -> "C'est parti !"
                 lesson != null -> "On joue !"
@@ -197,6 +232,7 @@ class StepSessionViewModel(
     internal fun startSessionForTest(mode: SessionMode, exercises: List<Exercise>, step: Int = 1) {
         cancelTimers()
         this.step = Progression.safeStep(step)
+        freshSlate()
         sessionFlow.value = SessionEngine.start(mode, exercises)
     }
 
@@ -319,6 +355,50 @@ class StepSessionViewModel(
         }
     }
 
+    /** Un doigt se pose sur l'ardoise : l'enfant n'a pas fini, Léo attend. */
+    fun onWriting() {
+        readJob?.cancel()
+    }
+
+    /** Le doigt se lève : si l'enfant ne reprend pas, Léo lit. */
+    fun onWritten(ink: Ink) {
+        val ex = sessionFlow.value?.current as? Exercise.WriteSign ?: return
+        if (answersClosed || !ink.isWritten) return
+        readJob?.cancel()
+        readJob = viewModelScope.launch { onRead(ex, reader.read(ink, ex.sign)) }
+    }
+
+    private fun onRead(ex: Exercise.WriteSign, reading: SlateReading) {
+        val cur = sessionFlow.value ?: return
+        if (cur.current?.id != ex.id || cur.isSettled) return
+        val slate = slateFlow.value
+        val seen = reading as? SlateReading.Sign
+        // À l'envers, Léo remontre une fois ; ensuite, il accepte.
+        if (seen?.sign == ex.sign && (!seen.mirrored || slate.misses > 0)) {
+            slateFlow.value = slate.copy(read = true)
+            onInteractiveCompleted()
+            return
+        }
+        val misses = slate.misses + 1
+        lockInput(MISTAKE_LOCK_MS)
+        if (misses < SlateState.MOST_MISSES) {
+            speakSequence(listen = true) { sayMissed(ex, reading, follow = misses >= SlateState.MISSES_BEFORE_FOLLOWING) { showModel(misses) } }
+            armIdleReminders()
+        } else {
+            stopReminders()
+            sessionFlow.value = SessionEngine.leaveInteractive(cur)
+            state.value.activeProfile?.let { recordSkill(ex, Outcome.HELPED, it) }
+            speakSequence(listen = true) { sayGoodTry() }
+            advanceAfterSpeech(CORRECT_PAUSE_MS)
+        }
+    }
+
+    /** L'ardoise s'efface, et Léo y écrit le modèle : plus rien à lire. */
+    private fun showModel(misses: Int = slateFlow.value.misses) {
+        readJob?.cancel()
+        slateFlow.update { it.copy(page = it.page + 1, shows = it.shows + 1, misses = misses) }
+    }
+
     /** Bouton « suivant » : un double appui ne saute jamais un exercice. */
     fun nextExercise() {
         if (answersClosed) return
@@ -439,6 +519,7 @@ class StepSessionViewModel(
         highlightedWordIdFlow.value = null
         val cur = sessionFlow.value ?: return
         val next = SessionEngine.advance(cur)
+        freshSlate()
         sessionFlow.value = next
         // Le doigt encore posé sur l'ancien écran ne doit pas répondre au nouveau.
         lockInput(NEW_EXERCISE_LOCK_MS)
@@ -502,8 +583,14 @@ class StepSessionViewModel(
         restingFlow.value = false
     }
 
+    private fun freshSlate() {
+        readJob?.cancel()
+        slateFlow.value = SlateState()
+    }
+
     private fun cancelTimers() {
         cancelSpeech()
+        readJob?.cancel()
         stopReminders()
         advanceJob?.cancel()
         advanceJob = null
@@ -593,6 +680,7 @@ class StepSessionViewModel(
                 reminder,
                 onHighlight = { highlightedWordIdFlow.value = it },
                 onSyllable = { readingSyllableFlow.value = it },
+                onShow = ::showModel,
             )
         }
         if (!reminder && !appPaused) armIdleReminders()
@@ -632,6 +720,7 @@ class StepSessionViewModel(
         val highlightedWordId: String?,
         val readingSyllableIndex: Int?,
         val resting: Boolean,
+        val slate: SlateState,
     )
 
     companion object {

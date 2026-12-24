@@ -3,7 +3,7 @@ import jax, jax.numpy as jnp
 from jax import lax, random
 from data import K, N, CLASSES
 G, BOX = 28, 22.0
-FILTERS = [(1, 14), (14, 14), 'pool', (14, 28), (28, 28), 'pool', (28, 40), 'pool']
+FILTERS = [(1, 16), (16, 16), 'pool', (16, 32), (32, 32), 'pool', (32, 48), 'pool']
 def raster(X, M, r):
     """L'encre en image : 1 sur le trait, 0 au-delà ; la boîte du tracé tient dans BOX pixels."""
     m = M[:, :, None, None]; big = 1e9
@@ -22,7 +22,7 @@ def init(key):
     for f in FILTERS:
         if f == 'pool': continue
         p.append((random.normal(keys[i], (3, 3) + f) * (2/(9*f[0]))**.5, jnp.zeros(f[1]))); i += 1
-    p.append((random.normal(keys[i], (3*3*40, len(CLASSES))) * .02, jnp.zeros(len(CLASSES)))); return p
+    p.append((random.normal(keys[i], (3*3*48, len(CLASSES))) * .02, jnp.zeros(len(CLASSES)))); return p
 def apply(p, x, key=None):
     i = 0
     for f in FILTERS:

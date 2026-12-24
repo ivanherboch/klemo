@@ -33,7 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-private const val SLATE = "Ardoise magique : écris une lettre avec ton doigt"
+private const val PAD = "Ardoise magique : écris une lettre avec ton doigt"
 private const val ERASER = "Effacer l'ardoise"
 
 /** L'ardoise magique sous un vrai doigt, puis ses captures. */
@@ -62,7 +62,7 @@ class ArdoiseMagiqueEcranTest {
     }
 
     /** Écrit [strokes], qui vont de 0 à 1, au milieu de l'ardoise. */
-    private fun write(strokes: Ink, share: Float = 0.8f) = rule.onNodeWithContentDescription(SLATE).performTouchInput {
+    private fun write(strokes: Ink, share: Float = 0.8f) = rule.onNodeWithContentDescription(PAD).performTouchInput {
         val side = minOf(width, height) * share
         fun place(x: Float, y: Float) = Offset((width - side) / 2 + x * side, (height - side) / 2 + y * side)
         for (stroke in strokes) {
@@ -90,14 +90,14 @@ class ArdoiseMagiqueEcranTest {
         rule.runOnIdle {
             assertEquals("Un doigt levé après chaque trait", letter.size, pauses.size)
             assertEquals(letter.size, pauses.last().size)
-            assertEquals(SlateReading.Letter(AlphabetContent.byLetter.getValue("a")), SLATE_READER.guess(pauses.last()).reading)
+            assertEquals(seen("a"), SLATE_READER.guess(pauses.last()).reading)
         }
     }
 
     @Test
     fun theInkStaysUnderTheFinger() {
         open()
-        rule.onNodeWithContentDescription(SLATE).performTouchInput {
+        rule.onNodeWithContentDescription(PAD).performTouchInput {
             down(Offset(width * 0.3f, height * 0.3f))
             moveTo(Offset(width * 0.7f, height * 0.6f))
             up()
@@ -113,7 +113,7 @@ class ArdoiseMagiqueEcranTest {
     @Test
     fun aRestingHandLeavesNoMark() {
         open()
-        rule.onNodeWithContentDescription(SLATE).performTouchInput {
+        rule.onNodeWithContentDescription(PAD).performTouchInput {
             down(0, Offset(width * 0.9f, height * 0.9f))
             down(1, Offset(width * 0.3f, height * 0.2f))
             repeat(10) { moveBy(1, Offset(0f, 12.dp.toPx())) }
@@ -180,16 +180,24 @@ class ArdoiseMagiqueEcranTest {
     fun shotRead() {
         open(start = named("Lina", "li"))
         write(handwritten("r"))
-        rule.runOnIdle { state = state.copy(read = SlateReading.Letter(AlphabetContent.byLetter.getValue("r")), speaking = true) }
+        rule.runOnIdle { state = state.copy(read = seen("r"), speaking = true) }
         rule.capture("slate_read_phone")
     }
 
     @Test
-    fun shotDigit() {
+    fun shotDigitShapeAndTwins() {
         open(start = named("Lina", "li"))
         write(handwritten("4"))
-        rule.runOnIdle { state = state.copy(read = SlateReading.Digit(4), speaking = true) }
+        rule.runOnIdle { state = state.copy(read = seen("4"), speaking = true) }
         rule.capture("slate_digit_phone")
+        rule.runOnIdle { state = state.copy(read = null, speaking = false, page = 1) }
+        write(handwritten("△"))
+        rule.runOnIdle { state = state.copy(read = seen("△")) }
+        rule.capture("slate_shape_phone")
+        rule.runOnIdle { state = state.copy(read = null, page = 2) }
+        write(handwritten("○"))
+        rule.runOnIdle { state = state.copy(read = seen("o", twin = "○")) }
+        rule.capture("slate_twins_phone")
     }
 
     @Test
@@ -242,7 +250,7 @@ class ArdoiseMagiqueEcranTest {
     fun shotTablet() {
         open(Device.TABLET, named("Lina", "li"))
         write(handwritten("r"))
-        rule.runOnIdle { state = state.copy(read = SlateReading.Letter(AlphabetContent.byLetter.getValue("r")), speaking = true) }
+        rule.runOnIdle { state = state.copy(read = seen("r"), speaking = true) }
         rule.capture("slate_read_tab_s11_land")
     }
 

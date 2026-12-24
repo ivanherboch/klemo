@@ -54,7 +54,7 @@ class PetitsGestesViewModelTest {
     private val progress = S1FakeProgress()
 
     private fun TestScope.session(exercises: List<Exercise> = this@PetitsGestesViewModelTest.exercises): StepSessionViewModel {
-        val vm = StepSessionViewModel(S1FakeProfiles(), progress, S1FakeSettings(), voice)
+        val vm = StepSessionViewModel(S1FakeProfiles(), progress, S1FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         vm.startSessionForTest(SessionMode.LETTERS, exercises)
@@ -318,7 +318,7 @@ class PetitsGestesViewModelTest {
     @Test
     fun thePlayButtonFollowsTheParentsChoice() = runTest {
         val settings = S1FakeSettings()
-        val vm = StepSessionViewModel(S1FakeProfiles(), progress, settings, voice)
+        val vm = StepSessionViewModel(S1FakeProfiles(), progress, settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         settings.updateProgramme(1L) { it.copy(skills = setOf(Skill.SHAPE), active = true) }
         advanceUntilIdle()

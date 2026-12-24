@@ -39,6 +39,11 @@ internal class LetterGames(private val setup: GameSetup) {
         ) { Face.Letter(it, writing) }
     }
 
+    /** La lettre à écrire de mémoire, dans l'écriture que l'enfant veut. */
+    fun write(id: String, letter: AlphabetLetter): Exercise = InkSign.Letter(letter).let { sign ->
+        setup.write(id, Skill.WRITE_LETTER, sign, "Écris ${sign.spoken} !", "Regarde, j'écris ${sign.spoken}.", "C'est ${sign.spoken}.")
+    }
+
     private companion object {
         const val LEO = "Léo"
         const val TWIN_LETTERS = 6

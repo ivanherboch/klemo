@@ -21,7 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
-import com.ivanherboch.klemo.feature.slate.SlateViewModel
+import com.ivanherboch.klemo.feature.slate.PatientReader
 import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
@@ -106,7 +106,7 @@ class ParcoursTest {
             up()
         }
         // Ici, l'horloge d'Android avance bien plus lentement que la vraie : on lui fait passer le temps que Léo laisse à l'enfant.
-        ShadowLooper.idleMainLooper(SlateViewModel.SHORT_REST_MS, TimeUnit.MILLISECONDS)
+        ShadowLooper.idleMainLooper(PatientReader.SHORT_REST_MS, TimeUnit.MILLISECONDS)
         await(described("Léo lit la lettre m"))
         tap(described("Retour au tracé des lettres"))
         tap(described("Retour à la lettre"))

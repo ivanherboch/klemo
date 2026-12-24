@@ -15,7 +15,7 @@ enum class Domain(val label: String) {
  * Un savoir-faire du programme, avec sa petite leçon et ses jeux. Les attendus de chaque classe sont dans `docs/audit-pedagogique.md`.
  * [id] : enregistré, ne jamais le changer. [label] : pour les parents. [from] : première classe où il se travaille.
  * [until] : dernière classe, pour un geste de petite section qui laisse ensuite la place au jeu qui le prolonge.
- * [isGesture] : on trace, on récite ou on donne sans pouvoir se tromper ; Klémo ne dit donc jamais qu'il est acquis.
+ * [isGesture] : on trace, on écrit, on récite ou on donne, et rien n'y est jugé ; Klémo ne dit donc jamais qu'il est acquis.
  */
 enum class Skill(
     val id: String,
@@ -45,6 +45,7 @@ enum class Skill(
     LETTER_TWINS("letter_twins", "Relier une lettre dans plusieurs écritures", Domain.READING, SchoolLevel.MOYENNE),
     TRACE_LINES("trace_lines", "Tracer des traits, des ronds et des boucles", Domain.READING, until = SchoolLevel.PETITE, isGesture = true),
     TRACE_LETTER("trace_letter", "Tracer les lettres", Domain.READING, SchoolLevel.MOYENNE, isGesture = true),
+    WRITE_LETTER("write_letter", "Écrire une lettre sans tracé à suivre", Domain.READING, SchoolLevel.MOYENNE, isGesture = true),
     SYLLABLE("syllable", "Reconnaître une syllabe écrite", Domain.READING, SchoolLevel.GRANDE),
     WRITE_SYLLABLE("write_syllable", "Écrire une syllabe", Domain.READING, SchoolLevel.GRANDE),
     WORD("word", "Reconnaître un mot écrit", Domain.READING, SchoolLevel.CP),
@@ -56,6 +57,7 @@ enum class Skill(
     COMPARE("compare", "Comparer deux quantités", Domain.NUMBERS),
     DIGIT("digit", "Lire les chiffres", Domain.NUMBERS),
     TRACE_DIGIT("trace_digit", "Tracer les chiffres", Domain.NUMBERS, SchoolLevel.MOYENNE, isGesture = true),
+    WRITE_NUMBER("write_number", "Écrire un nombre en chiffres", Domain.NUMBERS, SchoolLevel.MOYENNE, isGesture = true),
     COUNTING("counting", "Réciter les nombres", Domain.NUMBERS, isGesture = true),
     ONE_MORE("one_more", "Un de plus, un de moins", Domain.NUMBERS),
     DECOMPOSE("decompose", "Trouver ce qui est caché", Domain.NUMBERS),
@@ -66,6 +68,7 @@ enum class Skill(
     MOVE("move", "Avancer et reculer sur une piste", Domain.NUMBERS, SchoolLevel.MOYENNE),
 
     SHAPE("shape", "Reconnaître une forme", Domain.SHAPES),
+    DRAW_SHAPE("draw_shape", "Dessiner une forme", Domain.SHAPES, SchoolLevel.MOYENNE, isGesture = true),
     ASSEMBLY("assembly", "Retrouver un assemblage de formes", Domain.SHAPES),
     PATTERN("pattern", "Continuer un collier", Domain.SHAPES),
     LENGTH("length", "Comparer des longueurs", Domain.SHAPES),

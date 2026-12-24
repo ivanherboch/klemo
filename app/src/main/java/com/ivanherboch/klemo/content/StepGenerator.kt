@@ -140,6 +140,9 @@ private class SessionComposer(
     /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
     private val fewLetters = Turns(if (setup.young) ordered.take(1) + ordered.drop(1).shuffled(rng) else ordered)
     private val tracedLetters = Turns(ordered)
+
+    /** Une lettre s'écrit seule sur l'ardoise : ni « ou », ni « é ». */
+    private val writtenLetters = Turns(ordered.filter { it in AlphabetContent.byLetter }.ifEmpty { NURSERY_VOWELS })
     private val vowels = setup.deck(VOWELS_AT_WORD_START)
     private val lines = setup.deck(Line.entries)
     private val syllablesInTurn = Turns(syllableLesson.syllables)
@@ -201,6 +204,7 @@ private class SessionComposer(
             Skill.LETTER_TWINS -> letters.twins(id(), ordered)
             Skill.TRACE_LINES -> Exercise.LineTrace(id(), lines.next())
             Skill.TRACE_LETTER -> traceLetter(tracedLetters.next())
+            Skill.WRITE_LETTER -> writeLetter(writtenLetters.next())
             Skill.SYLLABLE -> listenToSyllable(syllablesInTurn.next())
             Skill.WRITE_SYLLABLE -> buildSyllable(syllablesInTurn.next())
             Skill.WORD -> wordsInTurn.next().let { if (rng.nextBoolean()) matchWordToPicture(it) else findWrittenWord(it) }
@@ -211,6 +215,7 @@ private class SessionComposer(
             Skill.COMPARE -> numbers.compare(id())
             Skill.DIGIT -> numbers.digit(id())
             Skill.TRACE_DIGIT -> numbers.traceDigit(id())
+            Skill.WRITE_NUMBER -> numbers.writeNumber(id())
             Skill.COUNTING -> numbers.counting(id())
             Skill.ONE_MORE -> numbers.oneMore(id())
             Skill.DECOMPOSE -> numbers.decompose(id())
@@ -220,6 +225,7 @@ private class SessionComposer(
             Skill.RANK -> numbers.rank(id())
             Skill.MOVE -> numbers.move(id())
             Skill.SHAPE -> numbers.shape(id())
+            Skill.DRAW_SHAPE -> numbers.drawShape(id())
             Skill.ASSEMBLY -> numbers.assembly(id())
             Skill.PATTERN -> numbers.necklace(id())
             Skill.LENGTH -> numbers.pencils(id())
@@ -296,18 +302,18 @@ private class SessionComposer(
 
     // ---- Séances ----
 
-    /** Reconnaître une lettre, l'entendre, la tracer ; puis, à tour de rôle, le prénom et la même lettre dans une autre écriture. */
+    /** Reconnaître une lettre, l'entendre, la tracer, puis l'écrire sans tracé à suivre ; et, à tour de rôle, le prénom et la même lettre dans une autre écriture. */
     private fun letters(count: Int): List<Exercise> {
         if (setup.youngest) return firstLetters(count)
-        val games = List(count - 1) { i ->
-            val turn = i / 3
-            when (i % 3) {
-                0 -> game(Skill.LETTER)
-                1 -> if (level == SchoolLevel.MOYENNE) game(Skill.TRACE_LETTER) else matchLetterToPicture(ordered[turn % ordered.size])
-                else -> if (level == SchoolLevel.MOYENNE) firstVowel() else game(Skill.TRACE_LETTER)
-            }
-        }
-        return games.take(3) + discovery(listOf(Skill.FIRST_NAME, Skill.LETTER_TWINS)) + games.drop(3)
+        val moyenne = level == SchoolLevel.MOYENNE
+        var heard = 0
+        val hear = { if (moyenne) firstVowel() else matchLetterToPicture(ordered[heard++ % ordered.size]) }
+        val find = { game(Skill.LETTER) }
+        val trace = { game(Skill.TRACE_LETTER) }
+        val write = { game(Skill.WRITE_LETTER) }
+        val games = Turns(if (moyenne) listOf(find, trace, write, hear) else listOf(find, hear, trace, write))
+        val start = List(3) { games.next()() }
+        return start + discovery(listOf(Skill.FIRST_NAME, Skill.LETTER_TWINS)) + List(count - 4) { games.next()() }
     }
 
     /** Petite section : son prénom ou une de ses lettres, le geste, et l'on recommence. */
@@ -353,7 +359,7 @@ private class SessionComposer(
     /** Séance de moyenne section : une lettre de son prénom, l'oreille, les nombres, une découverte et le monde. Rien à lire. */
     private fun guidedMoyenne(count: Int): List<Exercise> {
         val letter = fewLetters.next()
-        used += setOf(Skill.LETTER, Skill.TRACE_LETTER)
+        used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER)
         val ear = tapAndCount(oralWord(2))
         val number = turn(*NUMBERS)
         val around = turn(*WORLD)
@@ -362,11 +368,11 @@ private class SessionComposer(
             { listOf(firstVowel()) },
             { turn(*WORLD) },
         ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
-        val trace = if (count > 6) listOf(traceLetter(letter)) else emptyList()
+        val trace = if (count > 6) listOf(traceOrWrite(letter)) else emptyList()
         return listOf(listenToLetter(letter)) + trace + ear + number + discovery(level.skills) + around + more
     }
 
-    /** Séance de grande section : une lettre et son son, l'oreille, les nombres, une découverte, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
+    /** Séance de grande section : une lettre, puis son son un jour et son écriture le lendemain, l'oreille, les nombres, une découverte, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
     private fun guidedGrande(count: Int): List<Exercise> {
         val letter = ordered[0]
         val syllable = syllableLesson.syllables[0]
@@ -374,8 +380,12 @@ private class SessionComposer(
         val ear = tapAndCount(oralWord(anyCount()))
         val number = turn(*NUMBERS)
         val around = turn(*WORLD)
-        val sound = if (count > 6) listOf(matchLetterToPicture(letter)) else emptyList()
-        if (count > 6) used += Skill.FIRST_SOUND
+        val heardLast = skills.lastPlayedAt(Skill.FIRST_SOUND) > maxOf(skills.lastPlayedAt(Skill.TRACE_LETTER), skills.lastPlayedAt(Skill.WRITE_LETTER))
+        val letterAgain = when {
+            count <= 6 -> emptyList()
+            heardLast -> listOf(traceOrWrite(letter)).also { used += setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER) }
+            else -> listOf(matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
+        }
         if (count > 8) used += Skill.SYLLABLE
         val found = discovery(level.skills)
         val more = listOf(
@@ -383,7 +393,7 @@ private class SessionComposer(
             { listOf(listenToSyllable(syllable)) },
             { turn(Domain.SHAPES) },
         ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
-        return listOf(listenToLetter(letter)) + sound + ear + number + found + around + more
+        return listOf(listenToLetter(letter)) + letterAgain + ear + number + found + around + more
     }
 
     /** Premier tour : on fabrique chaque syllabe en la glissant, puis on la reconnaît. Ensuite, on la reconnaît et on l'écrit. */
@@ -447,14 +457,14 @@ private class SessionComposer(
         val star = if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null
         val w0 = star ?: wordLesson.words[0]
         val w1 = wordLesson.words.first { it.id != w0.id }
-        used += setOf(Skill.LETTER, Skill.FIRST_SOUND, Skill.TRACE_LETTER, Skill.SYLLABLE, Skill.WORD)
+        used += setOf(Skill.LETTER, Skill.FIRST_SOUND, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WORD)
         // Une seule nouveauté par séance : un jour les sons et les lettres, un jour les nombres, un jour le monde ; d'abord là où il reste un jeu jamais joué.
         val days = listOf(WRITTEN, NUMBERS, WORLD)
         val news = days.filter { pool(*it).any(skills::awaitsReview) }.ifEmpty { days.filter { pool(*it).any { skill -> skills.lastPlayedAt(skill) == 0L } } }.ifEmpty { days }.random(rng)
         return listOf(
             { listOf(listenToLetter(g0)) },
             { if (news === WRITTEN) discovery(pool(*WRITTEN)) else listOf(matchLetterToPicture(g0)) },
-            { listOf(traceLetter(g0)) },
+            { listOf(traceOrWrite(g0)) },
             { listOf(Exercise.SyllableSlideBlend(id(), s0)) },
             { listOf(listenToSyllable(s0)) },
             { if (news === NUMBERS) discovery(pool(*NUMBERS)) else turn(*NUMBERS) },
@@ -580,6 +590,15 @@ private class SessionComposer(
 
     private fun traceLetter(gid: String): Exercise =
         if (LetterStrokes.isTraceable(gid)) Exercise.LetterTrace(id(), gid) else listenToLetter(gid)
+
+    private fun writeLetter(gid: String): Exercise = AlphabetContent.byLetter[gid]?.let { letters.write(id(), it) } ?: traceLetter(gid)
+
+    /** En moyenne section, l'enfant suit le tracé un jour et écrit la lettre tout seul la fois d'après ; ensuite, il ne suit le tracé que la première fois. */
+    private fun traceOrWrite(gid: String): Exercise {
+        val traced = skills.lastPlayedAt(Skill.TRACE_LETTER)
+        val alone = if (level == SchoolLevel.MOYENNE) traced > skills.lastPlayedAt(Skill.WRITE_LETTER) else traced > 0L
+        return if (alone) writeLetter(gid) else traceLetter(gid)
+    }
 
     // ---- Oreille ----
 

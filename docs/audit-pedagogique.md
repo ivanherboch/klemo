@@ -65,7 +65,8 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Relier une lettre dans plusieurs écritures | MS | « Les trois graphies » en GS (p. 14) | Capitale et script en MS, cursive en GS |
 | Tracer des traits, des ronds et des boucles | PS seule | « Traits verticaux, traits horizontaux, points, boucles et cercles » (p. 17) | Au doigt ; le crayon et la peinture d'abord |
 | Tracer les lettres | MS | Capitales (p. 17) | La cursive reste sur papier |
-| Écrire son prénom sans modèle dessous | MS | « Copier en lettres capitales son prénom » à partir de 4 ans (p. 18) | Sur l'ardoise magique, en capitales |
+| Écrire une lettre sans tracé à suivre | MS | « Tracer des lettres capitales » (p. 18) ; l'enseignant écrit « sous les yeux de ses élèves » (p. 17) | Léo écrit d'abord ; capitale, script ou cursive acceptés ; jamais jugé |
+| Écrire son prénom sans modèle dessous | MS | « Copier en lettres capitales son prénom » à partir de 4 ans (p. 18) | Sur l'ardoise magique ; modèle en capitales |
 | Reconnaître, puis écrire une syllabe | GS | Encoder des syllabes (p. 12 et 18) | Première étape en GS |
 | Reconnaître, puis écrire un mot | CP | Programme du cycle 2, p. 4 | Mots déchiffrables seulement |
 
@@ -77,6 +78,7 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Comparer deux quantités | PS | « Un facteur au moins égal à deux », sans « se limiter aux petites collections » (p. 38) | En PS, toujours au moins le double, jusqu'à 8 objets |
 | Lire les chiffres | PS | Représentation chiffrée (p. 38-40) | 3 puis 4 en PS, 6 en MS, 10 ensuite |
 | Tracer les chiffres | MS | « Écrire en chiffres les nombres de un à six » (p. 39), puis à dix (p. 41) | 6 en MS, 9 ensuite |
+| Écrire un nombre en chiffres | MS | « Représenter par une écriture chiffrée une quantité » (p. 39 et 41) | Toujours après avoir compté des objets ; 6 en MS, 9 ensuite |
 | Réciter les nombres | PS | « De un à six » (p. 38), « à douze » (p. 39), « à trente » et à rebours (p. 41) | Les mêmes |
 | Un de plus, un de moins | PS | Le nombre suivant (p. 37-40) | « De moins » en GS |
 | Trouver ce qui est caché | PS | Parties et tout (p. 44) ; « deux, trois, voire quatre » avant 4 ans (p. 38) | Total de 4 en PS, 6 en MS, 10 ensuite |
@@ -91,6 +93,7 @@ L'Espace parents propose des idées pour la colonne de droite.
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Reconnaître une forme | PS | « De même forme qu'un objet donné » avant 4 ans (p. 46) ; triangle, carré, disque ; rectangle à 5 ans (p. 47) | En PS, un modèle à retrouver, d'une autre couleur |
+| Dessiner une forme | MS | « Reproduire différents motifs (boucles, spirales, formes géométriques, etc.) » (p. 28) ; triangle, carré, disque, puis rectangle à 5 ans (p. 47) | Au doigt, après Léo ; un carré un peu de travers est accepté |
 | Retrouver un assemblage de formes | PS | « Au plus quatre éléments », puis « au maximum cinq » (p. 47) | Reconnaître ; assembler se fait en vrai |
 | Continuer un collier | PS | Une « alternance » avant 4 ans (p. 49), « prolonger l'amorce d'un motif répétitif » (p. 50) | Deux couleurs en PS ; jamais de motif évolutif |
 | Comparer des longueurs | PS | Des longueurs « très différentes » avant 4 ans (p. 48) | En PS, du simple au double |
@@ -183,7 +186,7 @@ La maternelle sert à « préparer l'apprentissage de la lecture et de l'écritu
 
 - Léo ne dit plus « ème, a, ma » : « un élève qui ne connaît que le nom de la lettre /r/ peinera à comprendre que RO fait /ro/ et non /èr-o/ ». [Guide maternelle, p. 43]
 - « Commence comme lapin » remplace « commence par aile ». L'abécédaire dit « a, comme dans avion ». [Guide maternelle, p. 37-38]
-- Chaque lettre est montrée dans les trois écritures ; l'ardoise fait tracer des capitales. [Programme, p. 13 et 17]
+- Chaque lettre est montrée dans les trois écritures ; l'ardoise montre des capitales. [Programme, p. 13 et 17]
 
 ## Ce qui était conforme et n'a pas changé
 
@@ -216,11 +219,20 @@ La maternelle sert à « préparer l'apprentissage de la lecture et de l'écritu
 - **Une lettre à l'envers**, courante à cet âge, est montrée une fois dans le bon sens, puis acceptée.
 - **En petite section**, pas de prénom à copier : l'enfant écrit ce qu'il veut.
 
+## Ce que la 0.21.0 ajoute
+
+- **Écrire dans les séances, plus seulement sur l'ardoise à part** : une lettre, un nombre ou une forme. Ces exercices prennent la place d'un tracé : la séance n'est pas plus longue.
+- **Du modèle à la mémoire**, comme en classe : Léo écrit sous les yeux de l'enfant [p. 17], son tracé s'efface, puis l'enfant écrit seul. Une lettre se suit d'abord du doigt, et s'écrit sans tracé la fois d'après ; en grande section, son écriture alterne avec son son.
+- **Un nombre s'écrit pour dire combien** : l'enfant compte des objets, puis écrit le chiffre. « Ne pas aborder l'écriture chiffrée des nombres avant d'en avoir installé le sens en termes de quantité » [p. 36].
+- **Toutes les écritures sont reconnues**, car elles sont toutes au programme. Léo, lui, ne montre que des capitales : la cursive s'apprend avec l'enseignant.
+- **Rien n'est jugé** : Léo dit ce qu'il voit, remontre, laisse repasser sur son tracé, puis remercie et passe à la suite. Aucun de ces essais ne compte comme une erreur dans l'Espace parents.
+- **Rien de tout cela en petite section** : l'écriture commence à 4 ans.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer.
 
-- **Reconnaître n'est pas produire.** Presque tous les jeux demandent de toucher une image. Trouver une rime dans trois images est plus facile qu'en inventer une, ce que l'école demande aussi. L'écriture fait exception, avec l'ardoise magique.
+- **Reconnaître n'est pas produire.** Presque tous les jeux demandent de toucher une image. Trouver une rime dans trois images est plus facile qu'en inventer une, ce que l'école demande aussi. L'écriture fait exception, avec l'ardoise magique et les exercices où l'on écrit.
 - **Léo peut mal lire une lettre.** Il a appris sur des écritures d'adultes et des tracés déformés par calcul, pas sur des écritures d'enfants. Un adulte à côté reste le meilleur lecteur. Et le doigt sur un écran ne remplace ni le crayon ni le papier.
 
 - **Le temps d'écran reste votre décision.** Même améliorée, l'application ne remplace ni les jeux, ni les livres, ni l'enseignant. À éviter : le matin avant l'école, pendant les repas, dans la chambre, avant de dormir.

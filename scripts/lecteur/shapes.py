@@ -27,7 +27,7 @@ def klemo(path):
         def drop(s, n): return Pts(s.a[n:])
     env = dict(listOf=lambda *a: list(a), arc=lambda *a, **k: Pts(arc(*a, **k)), line=lambda *a, **k: Pts(line(*a, **k)))
     for m in re.finditer(r"^        '(.)' to (listOf\(\n.*?\n        \)),\n", src, re.S | re.M):
-        if m[1] in '.|-○∞': continue
+        if m[1] in '.|-○∞□▭△': continue
         code = re.sub(r'(\d)f\b', r'\1', m[2])
         out[m[1]] = [p.a for p in eval('(' + code + ')', env)]
     return out
@@ -78,12 +78,31 @@ def allographs():
     a['9'] = [[J(arc(.5,.36,.18,.18,0,-360), P((.68,.36),(.66,.8)))], [arc(.48,.36,.19,.18,0,360), C((.67,.3),(.68,.6),(.55,.8),(.34,.76))]]
     return a
 
+def sides(rng, corners):
+    """Une forme fermée à côtés droits, faite d'un seul trait ou côté par côté ; les coins s'arrondissent, le trait dépasse ou s'arrête trop tôt."""
+    a = rng.uniform(0, 2*np.pi) if rng.rand() < .5 else rng.normal(0, .12); c = (corners - corners.mean(0)) @ np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
+    n = len(c); c = np.roll(c + rng.normal(0, .035, c.shape), rng.randint(n), 0)
+    if rng.rand() < .5: c = c[::-1]
+    c = np.concatenate([c, c[:1]]); edge = [c[i] + (c[i+1]-c[i])*np.linspace(0, 1, 24)[:, None] for i in range(n)]
+    r = rng.rand()
+    if r < .2: return [e[max(0, rng.randint(-3, 3)):] for e in edge]                     # côté par côté
+    if r < .35: k = rng.randint(1, n); return [np.concatenate(edge[:k]), np.concatenate(edge[k:])]
+    p = np.concatenate(edge)
+    if rng.rand() < .6: w = 2*rng.randint(1, 6 if n == 4 else 4)+1; q = np.concatenate([p[-w:], p, p[:w]]); p = np.stack([np.convolve(q[:, j], np.ones(w)/w, 'same') for j in (0, 1)], 1)[w:-w]
+    e = rng.randint(-5, 6); return [p[:e] if e < 0 else np.concatenate([p, p[:e]])]
+def quadrilateral(rng):
+    h = rng.uniform(.38, 1); w = rng.uniform(-.06, .06); return sides(rng, P((-.5, -h/2), (.5+w, -h/2), (.5-w, h/2), (-.5, h/2)))
+def triangle(rng):
+    while True:
+        t = rng.uniform(-.5, .5, (3, 2)); a, b, c = (np.hypot(*(t[i]-t[i-1])) for i in range(3)); u, v = t[1]-t[0], t[2]-t[0]
+        if abs(u[0]*v[1]-u[1]*v[0]) > .42*max(a, b, c)**2: return sides(rng, t)
+
 def nothing():
     """Des dessins simples et des signes : rien à lire."""
     o = []
     c = lambda x, y, r, s=-90, e=270: arc(x, y, r, r, s, e)
-    o.append([P((.5,.2),(.2,.8),(.8,.8),(.5,.2))]); o.append([P((.2,.2),(.8,.2),(.8,.8),(.2,.8),(.2,.2))]); o.append([P((.1,.35),(.9,.35),(.9,.7),(.1,.7),(.1,.35))])
-    o.append([P((.2,.5),(.8,.5))]); o.append([P((.2,.35),(.8,.35)), P((.2,.65),(.8,.65))]); o.append([P((.5,.2),(.5,.8)), P((.2,.5),(.8,.5))])
+    for n in (5, 6, 8): t = np.linspace(-np.pi/2, 1.5*np.pi, n+1); o.append([np.stack([.5+.35*np.cos(t), .5+.35*np.sin(t)], 1)])
+    o.append([P((.2,.5),(.8,.5))]); o.append([P((.2,.35),(.8,.35)), P((.2,.65),(.8,.65))])
     o.append([P((.35,.2),(.35,.8)), P((.65,.2),(.65,.8))]); o.append([P((.25,.2),(.25,.8)), P((.5,.2),(.5,.8)), P((.75,.2),(.75,.8))]); o.append([P((.15,.2),(.15,.8)), P((.38,.2),(.38,.8)), P((.62,.2),(.62,.8)), P((.85,.2),(.85,.8))])
     o.append([P((.2,.25),(.8,.25)), P((.2,.5),(.8,.5)), P((.2,.75),(.8,.75))])
     o.append([c(.5,.5,.35), c(.38,.4,.04), c(.62,.4,.04), arc(.5,.55,.17,.14,20,160)]); o.append([c(.5,.5,.35), c(.38,.4,.02), c(.62,.4,.02), arc(.5,.7,.17,.12,200,340)])
@@ -91,7 +110,7 @@ def nothing():
     o.append([C((.5,.35),(.35,.2),(.2,.38),(.5,.8),(.8,.38),(.65,.2),(.5,.35))]); o.append([P((.5,.15),(.7,.8),(.18,.4),(.82,.4),(.3,.8),(.5,.15))])
     t = np.linspace(0, 5*np.pi, 60); o.append([np.stack([.5+.07*t/np.pi*np.cos(t), .5+.07*t/np.pi*np.sin(t)], 1)]); t = np.linspace(0, 3.4*np.pi, 60); o.append([np.stack([.5+.1*t/np.pi*np.cos(t), .5+.1*t/np.pi*np.sin(t)], 1)])
     for n in (5, 6, 8, 10): o.append([P(*[(.1+.8*i/n, .3 if i%2 else .7) for i in range(n+1)])]); o.append([P(*[(.2+.6*i/n, .15 if i%2 else .85) for i in range(n+1)])])
-    o.append([P((.2,.45),(.2,.8),(.8,.8),(.8,.45),(.5,.2),(.2,.45),(.8,.45))]); o.append([c(.35,.5,.2), c(.68,.5,.2)]); o.append([c(.5,.35,.2), c(.5,.68,.15)]); o.append([c(.5,.5,.3), c(.5,.5,.12)])
+    o.append([P((.2,.45),(.2,.8),(.8,.8),(.8,.45),(.5,.2),(.2,.45),(.8,.45))]); o.append([c(.35,.5,.2), c(.68,.5,.2)]); o.append([c(.5,.5,.3), c(.5,.5,.12)])
     t = np.linspace(0, 1, 70); o.append([np.stack([.1+.7*t+.1*np.sin(8*np.pi*t), .5+.18*np.cos(8*np.pi*t)], 1)]); o.append([np.stack([.1+.8*t, .5+.15*np.sin(8*np.pi*t)], 1)]); o.append([np.stack([.1+.8*t, .5+.1*np.sin(5*np.pi*t)], 1)])
     o.append([P((.2,.5),(.8,.5),(.6,.3)), P((.8,.5),(.6,.7))]); o.append([c(.5,.3,.12), P((.5,.42),(.5,.7)), P((.3,.52),(.7,.52)), P((.5,.7),(.35,.9)), P((.5,.7),(.65,.9))])
     o.append([P((.3,.3),(.31,.31)), P((.7,.3),(.71,.31)), P((.5,.7),(.51,.71))]); o.append([c(.5,.5,.3), P((.5,.2),(.5,.8))]); o.append([c(.5,.5,.3), P((.2,.5),(.8,.5))])
