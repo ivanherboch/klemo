@@ -41,6 +41,7 @@ import com.ivanherboch.klemo.ui.NumbersArt
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.SlateArt
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
+import com.ivanherboch.klemo.ui.ToyBoxArt
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
@@ -52,19 +53,19 @@ private class Door(val world: World, val description: String, val onOpen: () -> 
 /**
  * Les quatre mondes de l'accueil, en carré : les lettres et les sons, l'ardoise, les nombres, l'imagier. Ils ne changent ni de nombre ni de place d'une classe
  * à l'autre ; ce qui s'ajoute avec l'âge se range derrière les lettres ([LettersShelf]).
- * En petite section, le tambour tient la place de l'ardoise, et l'abécédaire s'ouvre tout droit.
+ * En petite section, on joue avec ses mains avant d'écrire : la boîte à jouets tient la place de l'ardoise.
  */
 @Composable
 internal fun HomeDoors(state: ChildHomeState, actions: HomeActions, modifier: Modifier = Modifier) {
-    val writes = SessionMode.WRITING in state.level.modes
+    val toys = SessionMode.TOYS in state.level.modes
     Doors(
         listOf(
             listOf(
-                if (writes) Door(World.LETTERS, "Les lettres et les sons", { actions.onSelectSpace(ChildSpace.LETTERS) }) { LettersArt(state.letterStyle) } else alphabet(state, actions),
-                if (writes) {
-                    Door(World.SLATE, "L'ardoise magique : écrire et dessiner, Léo reconnaît", actions.onOpenSlate) { SlateArt(initialOfName(state.activeProfile?.name.orEmpty()).letter, artSize()) }
+                Door(World.LETTERS, "Les lettres et les sons", { actions.onSelectSpace(ChildSpace.LETTERS) }) { LettersArt(state.letterStyle) },
+                if (toys) {
+                    Door(World.TOYS, "La boîte à jouets : encastrer, construire, ranger", { actions.onOpenGame(SessionMode.TOYS) }) { ToyBoxArt(artSize()) }
                 } else {
-                    drum(actions)
+                    Door(World.SLATE, "L'ardoise magique : écrire et dessiner, Léo reconnaît", actions.onOpenSlate) { SlateArt(initialOfName(state.activeProfile?.name.orEmpty()).letter, artSize()) }
                 },
             ),
             listOf(

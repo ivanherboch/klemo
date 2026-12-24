@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Génère les 8 bruits à reconnaître en petite section (sons originaux, synthétisés, sans échantillon tiers).
+
+    python3 scripts/gen_noises.py
+
+Écrit app/src/main/res/raw/noise_*.wav (mono, 22,05 kHz, 16 bits). Bibliothèque standard uniquement ; toujours le même résultat.
+Chaque bruit dure deux secondes au plus et se répète un peu : à trois ans, une seule fois ne suffit pas.
+"""
+import math
+import random
+import struct
+import wave
+from pathlib import Path
+
+RATE = 22_050
+OUT = Path(__file__).resolve().parent.parent / "app/src/main/res/raw"
+PEAK = 0.6
+TAU = 2 * math.pi
+
+
+class Track:
+    """Une bande de [seconds] secondes où l'on ajoute des sons."""
+
+    def __init__(self, seconds, seed=7):
+        self.buf = [0.0] * int(seconds * RATE)
+        self.rng = random.Random(seed)
+
+    def add(self, start, length, sound):
+        first = int(start * RATE)
+        for i in range(min(int(length * RATE), len(self.buf) - first)):
+            self.buf[first + i] += sound(i / RATE)
+
+    def ring(self, start, partials, gain, attack=0.002):
+        """Des notes qui résonnent : (fréquence, volume, durée de résonance)."""
+        for freq, amp, decay in partials:
+            self.add(start, decay * 6, lambda t: gain * amp * min(1.0, t / attack) * math.exp(-t / decay) * math.sin(TAU * freq * t))
+
+    def hiss(self, start, length, gain, shape, low=0.0, high=1.0):
+        """Un souffle. [low] coupe les graves et [high] les aigus, de 0 à 1."""
+        soft = body = 0.0
+        first = int(start * RATE)
+        for i in range(min(int(length * RATE), len(self.buf) - first)):
+            raw = self.rng.uniform(-1, 1)
+            soft += high * (raw - soft)
+            body += low * (soft - body)
+            self.buf[first + i] += gain * shape(i / RATE) * (soft - body if low else soft)
+
+    def save(self, name):
+        fade = int(0.03 * RATE)
+        for i in range(fade):
+            self.buf[-1 - i] *= i / fade
+        top = max(abs(v) for v in self.buf)
+        with wave.open(str(OUT / f"{name}.wav"), "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(RATE)
+            f.writeframes(b"".join(struct.pack("<h", int(v / top * PEAK * 32_000)) for v in self.buf))
+        print(f"{name}.wav : {len(self.buf) / RATE:.2f} s")
+
+
+def drum():
+    """Une peau tendue : la hauteur descend très vite après le coup de baguette. Pas trop grave, pour s'entendre sur un téléphone."""
+    track = Track(1.9)
+    for start, gain in ((0.0, 1.0), (0.4, 1.0), (0.8, 0.8), (1.0, 0.8), (1.2, 1.0)):
+        phase = [0.0]
+
+        def skin(t):
+            phase[0] += TAU * (195 + 150 * math.exp(-t / 0.03)) / RATE
+            over = 0.55 * math.sin(1.59 * phase[0]) * math.exp(-t / 0.07) + 0.4 * math.sin(2.3 * phase[0]) * math.exp(-t / 0.04)
+            return gain * math.exp(-t / 0.12) * (math.sin(phase[0]) + over)
+
+        track.add(start, 0.7, skin)
+        track.hiss(start, 0.05, 0.5 * gain, lambda t: math.exp(-t / 0.008), high=0.4)
+    track.save("noise_drum")
+
+
+def bell():
+    """Une clochette qu'on secoue : des notes aiguës, qui ne tombent pas juste entre elles, comme dans le métal."""
+    track = Track(2.0)
+    for start, gain in ((0.0, 1.0), (0.3, 0.8), (0.6, 1.0), (0.9, 0.8)):
+        track.ring(start, [(1480, 1.0, 0.34), (1480 * 2.41, 0.55, 0.22), (1480 * 3.9, 0.32, 0.12), (1480 * 5.1, 0.16, 0.06), (1484, 0.5, 0.34)], gain, attack=0.001)
+    track.save("noise_bell")
+
+
+def maracas():
+    """Des graines qui frappent : un souffle très aigu, court, un temps fort sur deux."""
+    track = Track(1.9)
+    for i in range(10):
+        strong = i % 2 == 0
+        track.hiss(0.02 + i * 0.18, 0.15, 1.0 if strong else 0.55, lambda t: min(1.0, t / 0.012) * math.exp(-t / (0.035 if strong else 0.022)), low=0.45)
+    track.save("noise_maracas")
+
+
+def xylophone():
+    """La gamme qui monte, puis redescend d'un saut : des lames de bois, brèves et claires."""
+    track = Track(1.9)
+    scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5]
+    for i, freq in enumerate(scale + [523.25 * 2]):
+        track.ring(i * 0.15 if i < 8 else 1.35, [(freq, 1.0, 0.13), (freq * 3.93, 0.3, 0.04), (freq * 9.2, 0.1, 0.012)], 0.9)
+    track.save("noise_xylophone")
+
+
+def telephone():
+    """Une sonnerie d'autrefois : un petit marteau entre deux timbres."""
+    track = Track(2.0)
+    for burst in (0.0, 1.05):
+        for i in range(16):
+            freq = 1050 if i % 2 == 0 else 1320
+            track.ring(burst + i * 0.045, [(freq, 1.0, 0.09), (freq * 2.7, 0.45, 0.05), (freq * 4.2, 0.2, 0.03)], 0.7, attack=0.001)
+    track.save("noise_telephone")
+
+
+def clock():
+    """Tic, tac : deux petits chocs secs, l'un plus grave que l'autre."""
+    track = Track(2.0)
+    for i in range(5):
+        base = 2300 if i % 2 == 0 else 1650
+        track.ring(i * 0.42, [(base, 1.0, 0.018), (base * 1.52, 0.6, 0.012), (base * 0.42, 0.7, 0.03)], 1.0, attack=0.0005)
+        track.hiss(i * 0.42, 0.012, 0.7, lambda t: math.exp(-t / 0.003), low=0.3)
+    track.save("noise_clock")
+
+
+def train():
+    """Tchou, tchou : trois bouffées de vapeur, puis le sifflet, un accord soufflé."""
+    track = Track(2.0)
+    for i in range(3):
+        track.hiss(i * 0.24, 0.2, 0.55, lambda t: min(1.0, t / 0.02) * math.exp(-t / 0.055), high=0.35)
+
+    def whistle(length):
+        phases = [0.0, 0.0, 0.0]
+
+        def sound(t):
+            bend = 1 - 0.09 * math.exp(-t / 0.05) - 0.10 * max(0.0, (t - length + 0.12) / 0.12)
+            level = min(1.0, t / 0.05) * min(1.0, max(0.0, length - t) / 0.12)
+            total = 0.0
+            for k, freq in enumerate((370.0, 466.2, 554.4)):
+                phases[k] += TAU * freq * bend / RATE
+                total += math.sin(phases[k]) + 0.35 * math.sin(2 * phases[k]) + 0.12 * math.sin(3 * phases[k])
+            return 0.3 * level * total
+
+        return sound
+
+    for start, length in ((0.75, 0.35), (1.18, 0.75)):
+        track.add(start, length, whistle(length))
+        track.hiss(start, length, 0.10, lambda t: min(1.0, t / 0.05) * min(1.0, max(0.0, length - t) / 0.12), low=0.1)
+    track.save("noise_train")
+
+
+def car():
+    """Tut, tut : un klaxon à deux notes, riche en harmoniques."""
+    track = Track(1.5)
+
+    def horn(length):
+        def sound(t):
+            level = min(1.0, t / 0.012) * min(1.0, max(0.0, length - t) / 0.03)
+            return level * 0.3 * sum(math.sin(TAU * f * n * t) / n ** 0.9 for f in (415.3, 523.25) for n in range(1, 9))
+
+        return sound
+
+    for start, length in ((0.0, 0.28), (0.45, 0.7)):
+        track.add(start, length, horn(length))
+    track.save("noise_car")
+
+
+for make in (drum, bell, maracas, xylophone, telephone, clock, train, car):
+    make()

@@ -8,10 +8,10 @@ import java.text.Normalizer
  * [maxStep] : dernière étape de lecture que cette classe peut ouvrir. L'ordre est celui de l'école : on compare deux classes.
  */
 enum class SchoolLevel(val id: String, val label: String, val maxStep: Int, val modes: Set<SessionMode>) {
-    PETITE("ps", "Petite section", 1, NO_READING),
+    PETITE("ps", "Petite section", 1, NO_READING + SessionMode.TOYS),
     MOYENNE("ms", "Moyenne section", 1, NO_READING + SessionMode.WRITING),
-    GRANDE("gs", "Grande section", 2, SessionMode.entries.toSet() - SessionMode.WORDS),
-    CP("cp", "CP", Progression.LAST_STEP, SessionMode.entries.toSet() - SessionMode.EARS),
+    GRANDE("gs", "Grande section", 2, SessionMode.entries.toSet() - SessionMode.TOYS - SessionMode.WORDS),
+    CP("cp", "CP", Progression.LAST_STEP, SessionMode.entries.toSet() - SessionMode.TOYS - SessionMode.EARS),
     ;
 
     val isNursery: Boolean get() = this != CP
@@ -24,7 +24,7 @@ enum class SchoolLevel(val id: String, val label: String, val maxStep: Int, val 
     }
 }
 
-/** Ni syllabes ni mots écrits, et rien à écrire : cela commence à 4 ans. */
+/** Ni syllabes ni mots écrits, et rien à écrire : cela commence à 4 ans. Avant, la boîte à jouets tient la place de l'ardoise. */
 private val NO_READING = setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.EARS, SessionMode.NUMBERS, SessionMode.DISCOVER)
 
 /**

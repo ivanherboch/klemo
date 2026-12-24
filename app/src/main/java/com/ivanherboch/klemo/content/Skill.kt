@@ -32,6 +32,7 @@ enum class Skill(
     STORY("story", "Comprendre une petite histoire", Domain.SPEECH),
 
     BEAT_SYLLABLES("beat_syllables", "Frapper les syllabes d'un mot", Domain.SOUNDS, until = SchoolLevel.PETITE, isGesture = true),
+    HEAR_NOISE("hear_noise", "Reconnaître un bruit ou un instrument", Domain.SOUNDS, until = SchoolLevel.PETITE),
     COUNT_SYLLABLES("count_syllables", "Compter les syllabes", Domain.SOUNDS, SchoolLevel.MOYENNE),
     JOIN_SYLLABLES("join_syllables", "Réunir des syllabes", Domain.SOUNDS, SchoolLevel.MOYENNE),
     FIRST_SYLLABLE("first_syllable", "Entendre la même première syllabe", Domain.SOUNDS, SchoolLevel.MOYENNE),
@@ -53,6 +54,7 @@ enum class Skill(
 
     QUANTITY("quantity", "Reconnaître une quantité", Domain.NUMBERS),
     GIVE("give", "Donner la bonne quantité", Domain.NUMBERS, isGesture = true),
+    SEATS("seats", "Un voyageur pour chaque siège", Domain.NUMBERS, until = SchoolLevel.PETITE, isGesture = true),
     SAME_QUANTITY("same_quantity", "Trouver autant d'objets", Domain.NUMBERS),
     COMPARE("compare", "Comparer deux quantités", Domain.NUMBERS),
     DIGIT("digit", "Lire les chiffres", Domain.NUMBERS),

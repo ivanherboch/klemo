@@ -44,6 +44,10 @@ data class ExerciseSessionState(
     val revealCorrect: Boolean = false,
     val assembledTiles: List<String> = emptyList(),
     val lastWrongTiles: List<String> = emptyList(),
+    /** Pièces déjà posées sur le plateau, dans l'ordre : le numéro de la pièce, puis celui de sa place. */
+    val placed: Map<Int, Int> = emptyMap(),
+    /** Page ouverte d'un album. */
+    val page: Int = 0,
     val practicedGraphemes: Set<String> = emptySet(),
     val needsPracticeGraphemes: Set<String> = emptySet(),
     val newlyMasteredGraphemes: Set<String> = emptySet(),
@@ -134,6 +138,24 @@ object SessionEngine {
         return if (next == null) AttemptResult(state) else tapBuildTile(state, next)
     }
 
+    /**
+     * Pose la pièce [piece] sur la place [spot]. Mal posée, elle revient et l'enfant recommence autant qu'il veut : ici, rien n'est retiré ni
+     * montré d'office, c'est l'écran qui aide de plus en plus.
+     */
+    fun place(state: ExerciseSessionState, piece: Int, spot: Int): AttemptResult {
+        val ex = state.current as? Exercise.Arrange ?: return AttemptResult(state)
+        if (state.isSettled || piece !in ex.pieces.indices || piece in state.placed || !ex.isFree(spot, state.placed)) return AttemptResult(state)
+        if (spot !in ex.pieces[piece].fits) return AttemptResult(state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1, feedback = FeedbackKind.TRY_AGAIN))
+        val next = state.copy(placed = state.placed + (piece to spot), feedback = FeedbackKind.NONE)
+        return if (next.placed.size == ex.goal) success(next, ex) else AttemptResult(next)
+    }
+
+    /** Tourne une page de l'album ; à la dernière, l'état ne change pas. */
+    fun turnPage(state: ExerciseSessionState): ExerciseSessionState {
+        val book = (state.current as? Exercise.Album)?.book ?: return state
+        return state.copy(page = (state.page + 1).coerceAtMost(book.pages - 1))
+    }
+
     fun removeBuildSlot(state: ExerciseSessionState, slotIndex: Int): ExerciseSessionState {
         if (state.revealCorrect || state.feedback == FeedbackKind.CORRECT) return state
         if (slotIndex !in state.assembledTiles.indices) return state
@@ -165,6 +187,8 @@ object SessionEngine {
         revealCorrect = false,
         assembledTiles = emptyList(),
         lastWrongTiles = emptyList(),
+        placed = emptyMap(),
+        page = 0,
     )
 
     /** Réponse correcte et liste complète des identifiants proposés pour les exercices à choix. */
@@ -178,6 +202,8 @@ object SessionEngine {
         is Exercise.SyllableCount -> OralWords.count(ex.wordId).toString() to ex.choices.map { it.toString() }
         is Exercise.RobotWord -> ex.wordId to ex.choiceWordIds
         is Exercise.PickCard -> ex.right.toString() to ex.cards.indices.map { it.toString() }
+        // Tout Léo se touche : après deux erreurs, il ne reste que deux ronds.
+        is Exercise.TouchLeo -> ex.part.name to LeoPart.entries.map { it.name }
         else -> null
     }
 

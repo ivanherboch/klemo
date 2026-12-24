@@ -70,10 +70,18 @@ class AccueilTest {
         for (hidden in listOf("Apprendre les syllabes", "Apprendre les mots", "L'abécédaire")) rule.onNodeWithContentDescription(hidden).assertDoesNotExist()
     }
 
-    /** À trois ans, on ne descend pas d'un étage : l'abécédaire et le tambour sont sur l'accueil. */
+    /** Les quatre mêmes places que dans les autres classes : avant d'écrire, on joue avec ses mains, et la boîte à jouets tient la place de l'ardoise. */
     @Test
-    fun petiteSectionOpensEverythingAtOnce() =
-        assertEquals(listOf("abécédaire", "EARS", "NUMBERS", "page HOUSE"), opened(SchoolLevel.PETITE, ChildSpace.MENU, "L'abécédaire", "syllabes à l'oreille", "Jouer avec les nombres", "L'imagier"))
+    fun petiteSectionHasTheToyBox() {
+        assertEquals(listOf("page LETTERS", "TOYS", "NUMBERS", "page HOUSE"), opened(SchoolLevel.PETITE, ChildSpace.MENU, "Les lettres et les sons", "La boîte à jouets", "Jouer avec les nombres", "L'imagier"))
+        rule.onNodeWithContentDescription("L'ardoise magique").assertDoesNotExist()
+    }
+
+    @Test
+    fun behindTheLettersOfPetiteSection() {
+        assertEquals(listOf("abécédaire", "EARS"), opened(SchoolLevel.PETITE, ChildSpace.LETTERS, "L'abécédaire", "syllabes à l'oreille"))
+        rule.onNodeWithContentDescription("Apprendre les syllabes").assertDoesNotExist()
+    }
 
     @Test
     fun behindTheLettersOfGrandeSection() {
@@ -85,7 +93,7 @@ class AccueilTest {
     @Test
     fun everyGameOfAClassKeepsItsPlace() {
         val elsewhere = setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.DISCOVER)
-        val placed = setOf(SessionMode.EARS, SessionMode.SYLLABLES, SessionMode.WORDS, SessionMode.NUMBERS, SessionMode.WRITING)
+        val placed = setOf(SessionMode.EARS, SessionMode.SYLLABLES, SessionMode.WORDS, SessionMode.NUMBERS, SessionMode.WRITING, SessionMode.TOYS)
         assertEquals(SessionMode.entries.toSet(), elsewhere + placed)
     }
 

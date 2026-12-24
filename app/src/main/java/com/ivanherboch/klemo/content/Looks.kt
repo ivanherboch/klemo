@@ -7,7 +7,7 @@ package com.ivanherboch.klemo.content
 internal class Looks(private val setup: GameSetup) {
     private val young = setup.young
 
-    /** Nul pour un geste (tracer, écrire, réciter, donner) ou une syllabe à faire glisser : l'enfant apprend en le faisant. */
+    /** Nul pour un geste (tracer, écrire, réciter, donner, faire monter dans le train) ou une syllabe à faire glisser : l'enfant apprend en le faisant. */
     fun of(skill: Skill, id: String): Exercise.Look? = when (skill) {
         Skill.VOCABULARY -> setup.rng.let { rng -> LOOK_THEMES.random(rng).shuffled(rng).take(3) }
             .let { words -> photos(id, skill, words, words.map { entry(it).spokenWithArticle }, "Écoute bien le nom de chaque image.") }
@@ -18,6 +18,9 @@ internal class Looks(private val setup: GameSetup) {
             id, skill, listOf("lapin", "lit", "chaussette"), listOf("Le lapin cherche sa chaussette.", "Il regarde sous le lit.", "La voilà !"), "Une histoire, on l'écoute jusqu'au bout.",
         )
 
+        Skill.HEAR_NOISE -> Noise.INSTRUMENTS.let { heard ->
+            Exercise.Look(id, skill, heard.map { it.face }, heard.map { "${it.told}." }, "Chaque instrument a son bruit. Touche-les pour les faire sonner !", heard)
+        }
         Skill.COUNT_SYLLABLES -> syllables(id, skill, listOf("chat", "moto", "pantalon")) { "${syllableAmount(it)}." }
         Skill.JOIN_SYLLABLES -> syllables(id, skill, listOf("lapin", "moto")) { "${spoken(it)} !" }
         Skill.FIRST_SYLLABLE -> photos(id, skill, listOf("lapin", "lama"), listOf("lapin", "lama"), "Lapin, lama : on entend « la » au début des deux mots.")
@@ -89,7 +92,7 @@ internal class Looks(private val setup: GameSetup) {
         Skill.SAFETY -> photos(id, skill, listOf("four", "rue", "casque"), listOf("Le four brûle : on ne touche pas.", "Dans la rue, on donne la main.", "À vélo, on met un casque."), "Pour rester en sécurité, on demande à un adulte.")
         Skill.COLORS -> photos(id, skill, listOf("rouge", "bleu", "jaune"), listOf("le rouge", "le bleu", "le jaune"), "Cherche ces couleurs autour de toi !")
 
-        Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.GIVE, Skill.TRACE_DIGIT, Skill.WRITE_NUMBER, Skill.DRAW_SHAPE, Skill.COUNTING, Skill.WEEK, Skill.MONTHS -> null
+        Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.GIVE, Skill.SEATS, Skill.TRACE_DIGIT, Skill.WRITE_NUMBER, Skill.DRAW_SHAPE, Skill.COUNTING, Skill.WEEK, Skill.MONTHS -> null
     }
 
     private fun look(id: String, skill: Skill, moral: String, vararg cards: Pair<Face, String>) = Exercise.Look(id, skill, cards.map { it.first }, cards.map { it.second }, moral)

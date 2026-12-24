@@ -1,0 +1,406 @@
+package com.ivanherboch.klemo
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import com.ivanherboch.klemo.content.Board
+import com.ivanherboch.klemo.content.Book
+import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.Domain
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.Form
+import com.ivanherboch.klemo.content.LeoPart
+import com.ivanherboch.klemo.content.Model
+import com.ivanherboch.klemo.content.Noise
+import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SkillBook
+import com.ivanherboch.klemo.content.StepGenerator
+import com.ivanherboch.klemo.content.practises
+import com.ivanherboch.klemo.content.skill
+import com.ivanherboch.klemo.feature.exercise.LEO_SPOTS
+import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
+import com.ivanherboch.klemo.feature.exercise.Tabletop
+import com.ivanherboch.klemo.feature.exercise.leoPartAt
+import com.ivanherboch.klemo.feature.exercise.sayPrompt
+import com.ivanherboch.klemo.ui.partsOf
+import com.ivanherboch.klemo.voice.NOISE_RES
+import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.SpeechSequence
+import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** La boîte à jouets, les bruits et les albums de la petite section : ce qu'on y fait, où tombent les pièces, et ce que Léo en dit. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class JeuxDeMainsTest {
+    private fun toys(seed: Int, difficulty: Difficulty = Difficulty.NORMAL) =
+        StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(seed), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(difficulty))
+
+    private val byDifficulty: Map<Difficulty, List<Exercise>> by lazy { Difficulty.entries.associateWith { difficulty -> (0 until 80).flatMap { toys(it, difficulty) } } }
+    private val all: List<Exercise.Arrange> by lazy { byDifficulty.values.flatten().filterIsInstance<Exercise.Arrange>() }
+
+    private fun start(ex: Exercise) = ExerciseSessionState(SessionMode.TOYS, listOf(ex), totalPlanned = 1)
+
+    /** Pose chaque pièce qui peut l'être, dans l'ordre où elles se présentent. */
+    private fun solve(ex: Exercise.Arrange): List<ExerciseSessionState> {
+        val states = mutableListOf(start(ex))
+        while (states.last().feedback != FeedbackKind.CORRECT) {
+            val now = states.last()
+            val (piece, spot) = ex.pieces.indices.filter { it !in now.placed }.firstNotNullOf { piece -> ex.spotFor(piece, now.placed)?.let { piece to it } }
+            states += SessionEngine.place(now, piece, spot).state
+        }
+        return states
+    }
+
+    // ---- Ce qu'on fait dans la boîte à jouets ----
+
+    @Test
+    fun theToyBoxIsOnlyForTheHands() {
+        val games = byDifficulty.values.flatten().filterNot { it is Exercise.Look }
+        assertTrue(games.all { it is Exercise.Arrange || it is Exercise.TouchLeo })
+        assertEquals(setOf(Skill.SHAPE, Skill.SEATS, Skill.BODY, Skill.ASSEMBLY, Skill.CATEGORY, Skill.COLORS, Skill.PATTERN, Skill.PLACE), games.map { it.practises }.toSet())
+        for (seed in 0 until 40) for (difficulty in Difficulty.entries) {
+            val played = toys(seed, difficulty).map { it.practises }
+            assertEquals("Un jeu ne revient pas deux fois : $played", played.size, played.distinct().size)
+        }
+        val firstTime = StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(1), level = SchoolLevel.PETITE, firstName = "Lina", skills = SkillBook())
+        val firstNoises = (0 until 30).flatMap { StepGenerator.buildSession(1, SessionMode.EARS, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.PETITE, firstName = "Lina", skills = SkillBook()) }
+            .filterIsInstance<Exercise.PickCard>().filter { it.noise != null }
+        assertTrue("Le premier jour, seulement les instruments de la leçon", firstNoises.isNotEmpty() && firstNoises.all { game -> game.cards.all { card -> Noise.INSTRUMENTS.any { it.face == card } } })
+        assertTrue("Une leçon au plus le premier jour : $firstTime", firstTime.count { it is Exercise.Look } <= 1)
+    }
+
+    @Test
+    fun everyBoardCanBeFinished() {
+        for (ex in all) {
+            val states = solve(ex)
+            assertEquals("$ex", ex.goal, states.last().placed.size)
+            assertTrue("$ex", ex.pieces.all { piece -> piece.fits.isNotEmpty() && piece.fits.all { it in 0 until ex.board.spots } })
+            assertTrue("$ex", ex.question.last() in ".!" && ex.answer.last() in ".!")
+        }
+    }
+
+    /** Avant 4 ans : trois formes, trois ou quatre pièces, deux familles, deux couleurs qui alternent, trois sièges « voire quatre ». */
+    @Test
+    fun theBoardsStayWithinTheProgramme() {
+        fun boards(difficulty: Difficulty, skill: Skill) = byDifficulty.getValue(difficulty).filterIsInstance<Exercise.Arrange>().filter { it.practises == skill }
+        assertEquals(listOf(setOf(2), setOf(3), setOf(4)), Difficulty.entries.map { d -> boards(d, Skill.SHAPE).map { it.board.spots }.toSet() })
+        assertEquals(listOf(setOf(2), setOf(2, 3), setOf(3, 4)), Difficulty.entries.map { d -> boards(d, Skill.SEATS).map { it.board.spots }.toSet() })
+        for (ex in all) when (val board = ex.board) {
+            is Board.Holes -> assertTrue("$ex", board.forms.toSet().all { it in setOf(Form.DISC, Form.SQUARE, Form.TRIANGLE) })
+            is Board.Picture -> assertTrue("$ex", board.spots in 3..4 && ex.pieces.size == board.spots)
+            is Board.Sorting -> assertTrue("$ex", board.homes.size == 2 && ex.pieces.size in 4..5 && ex.pieces.all { it.fits.size == 1 })
+            is Board.Wagon -> assertTrue("Il en reste sur le quai : $ex", ex.pieces.size == board.seats + 2 && ex.pieces.distinct().size == ex.pieces.size)
+            is Board.Thread -> assertTrue("$ex", board.model.toSet().size == 2 && board.model.zipWithNext().all { (a, b) -> a != b })
+            is Board.Table -> assertEquals("$ex", listOf(3, 1), listOf(board.spots, ex.pieces.size))
+        }
+    }
+
+    /** Faire monter des voyageurs n'est pas noté ; le reste l'est comme les autres jeux. */
+    @Test
+    fun onlyTheTrainIsNeverJudged() {
+        for (ex in all) assertEquals("$ex", if (ex.board is Board.Wagon) null else ex.practises, ex.skill)
+    }
+
+    // ---- Poser une pièce ----
+
+    private val holes = all.first { it.board is Board.Holes && it.board.spots == 3 }
+
+    @Test
+    fun aMisplacedPieceComesBackAndTheChildTriesAgainAsMuchAsNeeded() {
+        val piece = 0
+        val right = holes.pieces[piece].fits.single()
+        val wrong = (0 until 3).first { it != right }
+        var state = start(holes)
+        repeat(6) {
+            val missed = SessionEngine.place(state, piece, wrong)
+            assertEquals(FeedbackKind.TRY_AGAIN, missed.feedback)
+            state = missed.state
+            assertTrue("Rien n'est posé, rien n'est montré", state.placed.isEmpty() && !state.isSettled)
+        }
+        state = SessionEngine.place(state, piece, right).state
+        assertEquals(mapOf(piece to right), state.placed)
+        assertSame("Une pièce posée ne bouge plus", state, SessionEngine.place(state, piece, wrong).state)
+        assertSame("Une place prise ne se dispute pas", state, SessionEngine.place(state, 1, right).state)
+        assertSame(state, SessionEngine.place(state, 99, 0).state)
+        assertSame(state, SessionEngine.place(state, 1, -1).state)
+    }
+
+    @Test
+    fun whatTheChildNeededIsRemembered() {
+        fun outcome(mistakes: Int): Outcome? {
+            var state = start(holes)
+            val right = holes.pieces[0].fits.single()
+            repeat(mistakes) { state = SessionEngine.place(state, 0, (0 until 3).first { it != right }).state }
+            state = SessionEngine.place(state, 0, right).state
+            state = SessionEngine.place(state, 1, holes.pieces[1].fits.single()).state
+            return SessionEngine.place(state, 2, holes.pieces[2].fits.single()).outcome
+        }
+        assertEquals(listOf(Outcome.ALONE, Outcome.HELPED), listOf(0, 1).map(::outcome))
+    }
+
+    /** Les perles s'enfilent dans l'ordre du modèle ; deux perles de la même couleur se valent. */
+    @Test
+    fun beadsGoOnOneAfterTheOther() {
+        val ex = all.first { it.board is Board.Thread }
+        val model = (ex.board as Board.Thread).model
+        val first = ex.pieces.indices.filter { (ex.pieces[it].face as Face.Figure).color == model[0] }
+        for (piece in first) {
+            assertEquals(mapOf(piece to 0), SessionEngine.place(start(ex), piece, 0).state.placed)
+            assertSame("Pas encore la troisième", start(ex).placed, SessionEngine.place(start(ex), piece, 2).state.placed)
+        }
+    }
+
+    // ---- Où tombent les pièces ----
+
+    private val screens = listOf(
+        Triple(Size(288f, 360f), false, 16f), Triple(Size(328f, 560f), false, 16f), Triple(Size(660f, 1_100f), false, 28f),
+        Triple(Size(592f, 270f), true, 12f), Triple(Size(500f, 240f), true, 12f), Triple(Size(980f, 740f), true, 28f),
+    )
+
+    private fun tabletops(test: (Exercise.Arrange, Tabletop, Size) -> Unit) {
+        val boards = all.distinctBy { ex -> Triple(ex.practises, ex.board.spots, ex.pieces.size) to (ex.board as? Board.Picture)?.model?.model }
+        assertTrue(boards.size > 14)
+        for (ex in boards) for ((area, sideways, gap) in screens) test(ex, Tabletop(ex, area, sideways, gap), area)
+    }
+
+    /** Tout tient à l'écran, rien ne se recouvre, et chaque pièce se prend par une case d'au moins 48 dp. */
+    @Test
+    fun everythingFitsAndEveryPieceIsEasyToTake() = tabletops { ex, top, area ->
+        val where = "${ex.practises}, $area"
+        val screen = Rect(Offset(-0.5f, -0.5f), Size(area.width + 1f, area.height + 1f))
+        fun Rect.inside(other: Rect) = left >= other.left - 0.5f && this.top >= other.top - 0.5f && right <= other.right + 0.5f && bottom <= other.bottom + 0.5f
+        assertTrue("$where : le plateau déborde", top.board.inside(screen) && top.tray.inside(screen) && !top.board.overlaps(top.tray))
+        for (cell in top.homes) assertTrue("$where : $cell", cell.inside(top.tray) && cell.width >= 48f && cell.height >= 48f)
+        for (a in top.homes.indices) for (b in 0 until a) assertTrue("$where : deux pièces au même endroit", !top.homes[a].deflate(0.5f).overlaps(top.homes[b].deflate(0.5f)))
+        for (piece in ex.pieces.indices) assertTrue("$where : la pièce $piece déborde de sa case", top.waiting[piece].inside(top.homes[piece]))
+        for (spot in top.spots) assertTrue("$where : la place $spot sort du plateau", spot.inside(top.board))
+        for (spot in top.spots.indices) for (before in 0..2) assertTrue("$where : une pièce rangée dépasse", top.landing(spot, before).inside(top.board))
+    }
+
+    /** Lâchée sur sa place, ou un peu à côté, une pièce y tombe ; lâchée sur l'étagère, elle y revient sans que ce soit une erreur. */
+    @Test
+    fun aPieceFallsWhereTheChildMeans() = tabletops { ex, top, area ->
+        for (piece in ex.pieces.indices) {
+            val spot = ex.spotFor(piece, emptyMap()) ?: continue
+            val where = "${ex.practises}, pièce $piece, $area"
+            val near = Offset(top.board.width, -top.board.width) * 0.035f
+            for (at in listOf(top.spots[spot].center, top.spots[spot].center + near, top.spots[spot].center - near)) {
+                val fallen = top.spotUnder(at, piece, emptyMap())
+                assertTrue("$where : tombée en $fallen", fallen != null && fallen in ex.pieces[piece].fits)
+            }
+            assertNull("$where : l'étagère n'est pas une réponse", top.spotUnder(top.tray.center, piece, emptyMap()))
+            assertEquals(where, piece, top.pieceAt(top.waiting[piece].center, emptyMap()))
+            assertNull("Une pièce posée ne se reprend pas", top.pieceAt(top.waiting[piece].center, mapOf(piece to spot)))
+        }
+    }
+
+    /** Une pièce peut aussi se tromper de place : sans cela, il n'y aurait rien à apprendre. */
+    @Test
+    fun aWrongPlaceIsPossible() = tabletops { ex, top, area ->
+        if (ex.board is Board.Holes || ex.board is Board.Sorting || ex.board is Board.Table) for (piece in ex.pieces.indices) {
+            val wrong = (0 until ex.board.spots).first { it !in ex.pieces[piece].fits }
+            assertEquals("${ex.practises}, $area", wrong, top.spotUnder(top.spots[wrong].center, piece, emptyMap()))
+        }
+    }
+
+    @Test
+    fun everyModelHasAsManyDrawingsAsNamedPieces() {
+        for (model in Model.entries) {
+            assertEquals("$model", model.pieces, partsOf(model).size)
+            if (model.pieces <= 4) assertEquals("$model : deux pièces du même nom", model.parts.size, model.parts.distinct().size)
+        }
+    }
+
+    // ---- Toucher Léo ----
+
+    @Test
+    fun everyPartOfLeoCanBeTouchedAndNoneHidesAnother() {
+        for (part in LeoPart.entries) for (spot in LEO_SPOTS.getValue(part)) {
+            val center = Offset(spot.x, spot.y)
+            for (asked in LeoPart.entries) assertEquals("$part touché quand on demande $asked", part, leoPartAt(center, asked))
+            assertEquals("Un peu à côté", part, leoPartAt(center + Offset(spot.radius * 1.2f, 0f), part))
+        }
+        val spots = LEO_SPOTS.flatMap { (part, spots) -> spots.map { part to it } }
+        for ((a, one) in spots) for ((b, other) in spots) if (a != b) assertTrue("$a et $b se touchent", one.distanceTo(Offset(other.x, other.y)) > maxOf(one.radius, other.radius))
+        assertNull("À côté de Léo, ce n'est pas une erreur", leoPartAt(Offset(10f, 10f), LeoPart.PAWS))
+        assertNull("Sa queue non plus", leoPartAt(Offset(215f, 165f), LeoPart.BELLY))
+    }
+
+    // ---- Les bruits ----
+
+    @Test
+    fun noisesAreAllRecordedAndNeverMistakenForOneAnother() {
+        assertEquals(Noise.entries.map { it.clipKey }.toSet(), NOISE_RES.keys)
+        assertEquals("Un fichier par bruit", NOISE_RES.size, NOISE_RES.values.toSet().size)
+        for (difficulty in Difficulty.entries) {
+            val games = (0 until 60).flatMap {
+                StepGenerator.buildSession(1, SessionMode.EARS, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(difficulty))
+            }.filterIsInstance<Exercise.PickCard>().filter { it.skill == Skill.HEAR_NOISE }
+            assertEquals("Tous les bruits reviennent", Noise.entries.toSet(), games.mapNotNull { it.noise }.toSet())
+            for (ex in games) {
+                val heard = ex.noise!!
+                val shown = ex.cards.map { card -> Noise.entries.single { it.face == card } }
+                assertEquals("$ex", heard, shown[ex.right])
+                assertTrue("Un bruit qui ressemble : $ex", shown.none { it != heard && heard.soundsLike(it) })
+            }
+        }
+    }
+
+    // ---- Les albums ----
+
+    @Test
+    fun albumsAreShortAndAskWhatTheyTold() {
+        for (book in Book.entries) {
+            assertEquals("$book", 3, book.pages)
+            assertTrue("$book", book.told.all { page -> page.last() in ".!" && page.split(' ').size <= 16 } && book.questions.all { it.asked.endsWith("?") && it.page in 0 until book.pages })
+        }
+        val stories = (0 until 200).map { seed ->
+            StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(seed), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.STORY))
+        }
+        for (session in stories) {
+            val album = session.first() as Exercise.Album
+            val question = session[1] as Exercise.PickCard
+            assertTrue("La question porte sur l'album qu'on vient d'entendre : $question", question.cards.all { it is Face.Page && it.book == album.book })
+        }
+        assertEquals("Les quatre albums reviennent", Book.entries.toSet(), stories.map { (it.first() as Exercise.Album).book }.toSet())
+    }
+
+    // ---- La séance ----
+
+    private val dispatcher = StandardTestDispatcher()
+    private val voice = S1RecordingVoice()
+
+    @Before fun setUp() { Dispatchers.setMain(dispatcher) }
+    @After fun tearDown() { Dispatchers.resetMain() }
+
+    private fun TestScope.play(vararg exercises: Exercise): StepSessionViewModel {
+        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice, SLATE)
+        backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+        vm.startSessionForTest(SessionMode.TOYS, exercises.toList())
+        testScheduler.advanceTimeBy(5_000L)
+        testScheduler.runCurrent()
+        voice.plays.clear()
+        return vm
+    }
+
+    private fun spoken() = voice.plays.map { it.first.spoken }
+
+    private val last = Exercise.LetterListenChoose("fin", "m", listOf("m", "a"))
+
+    @Test
+    fun leoNamesWhatIsPlacedAndSaysWhyAPieceComesBack() = runTest(dispatcher) {
+        val board = Board.Holes(listOf(Form.DISC, Form.SQUARE))
+        val ex = holes.copy(board = board, pieces = holes.pieces.map { it.copy(fits = setOf(board.forms.indexOf((it.face as Face.Figure).form))) }.filter { it.fits != setOf(-1) }.sortedBy { it.fits.first() })
+        val vm = play(ex, last)
+        vm.onPiecePlaced(0, 1)
+        testScheduler.advanceTimeBy(100L)
+        testScheduler.runCurrent()
+        assertEquals("Ce trou, c'est un carré.", spoken().first())
+        testScheduler.advanceTimeBy(4_000L)
+        assertEquals(listOf("Ce trou, c'est un carré.", "Cherche le trou tout rond !"), spoken())
+        voice.plays.clear()
+        vm.onPiecePlaced(0, 0)
+        testScheduler.runCurrent()
+        assertEquals(listOf("le rond"), spoken().map { it.replace("disque", "rond") })
+        vm.onPiecePlaced(1, 1)
+        testScheduler.advanceTimeBy(300L)
+        testScheduler.runCurrent()
+        assertEquals(FeedbackKind.CORRECT, vm.state.value.session!!.feedback)
+        testScheduler.advanceTimeBy(2_000L)
+        assertTrue("$ex : ${spoken()}", "le carré" in spoken() && ex.answer in spoken())
+        testScheduler.advanceTimeBy(10_000L)
+        assertEquals("La suite vient toute seule", 1, vm.state.value.session!!.index)
+    }
+
+    @Test
+    fun leoCountsTheTravellersAndTheTrainWhistles() = runTest(dispatcher) {
+        val ex = all.first { it.board == Board.Wagon(2) }
+        val vm = play(ex, last)
+        vm.onPiecePlaced(3, 0)
+        testScheduler.advanceTimeBy(1_000L)
+        vm.onPiecePlaced(1, 1)
+        testScheduler.advanceTimeBy(3_000L)
+        assertEquals(listOf("un voyageur", "deux voyageurs"), spoken().filter { it.endsWith("voyageur") || it == "deux voyageurs" })
+        assertTrue(voice.plays.any { (item, mode) -> item.clipKey == Noise.TRAIN.clipKey && mode == PlaybackMode.CLIP_ONLY })
+        assertEquals("Deux sièges, deux voyageurs : le train peut partir !", spoken().last { "sièges" in it })
+    }
+
+    @Test
+    fun leoNamesWhatTheChildTouchedOnHim() = runTest(dispatcher) {
+        val vm = play(Exercise.TouchLeo("t", LeoPart.EARS), last)
+        vm.onChoiceSelected(LeoPart.NOSE.name)
+        testScheduler.advanceTimeBy(4_000L)
+        assertEquals("Ici, c'est mon nez.", spoken().first())
+        voice.plays.clear()
+        vm.onChoiceSelected(LeoPart.EARS.name)
+        testScheduler.advanceTimeBy(4_000L)
+        assertTrue("${spoken()}", "Ce sont mes oreilles. Et toi, montre tes oreilles !" in spoken())
+    }
+
+    /** L'album se tourne page à page, sans « Bravo » : il n'y avait rien à trouver. */
+    @Test
+    fun theGreenArrowTurnsThePagesThenGoesOn() = runTest(dispatcher) {
+        val vm = play(Exercise.Album("a", Book.BATH), last)
+        for (page in 1..2) {
+            vm.onInteractiveCompleted()
+            testScheduler.advanceTimeBy(4_000L)
+            assertEquals(page, vm.state.value.session!!.page)
+            assertEquals(Book.BATH.told[page], spoken().last())
+        }
+        voice.plays.clear()
+        vm.onInteractiveCompleted()
+        testScheduler.advanceTimeBy(4_000L)
+        val now = vm.state.value.session!!
+        assertEquals(listOf(1, 0), listOf(now.index, now.page))
+        assertTrue("${spoken()}", spoken().none { "Bravo" in it })
+    }
+
+    /** Le bruit s'entend avant la question ; dans la leçon, juste après le nom de l'instrument. */
+    @Test
+    fun noisesAreHeardAtTheRightMoment() = runTest(dispatcher) {
+        val lesson = Exercise.Look("l", Skill.HEAR_NOISE, Noise.INSTRUMENTS.map { it.face }, Noise.INSTRUMENTS.map { "${it.told}." }, "Écoute !", Noise.INSTRUMENTS)
+        val game = Exercise.PickCard("n", Skill.HEAR_NOISE, "Qu'est-ce qui fait ce bruit ?", "C'est la cloche.", listOf(Noise.CLOCK, Noise.BELL).map { it.face }, right = 1, names = listOf("l'horloge", "la clochette"), stage = Face.NoiseBox, noise = Noise.BELL)
+        with(SpeechSequence(voice)) {
+            sayPrompt(lesson, reminder = false, onHighlight = {}, onSyllable = {})
+            sayPrompt(game, reminder = false, onHighlight = {}, onSyllable = {})
+        }
+        assertEquals(
+            listOf("C'est le tambour.", "noise_drum", "C'est la clochette.", "noise_bell", "Ce sont les maracas.", "noise_maracas", "Écoute !", "Touche la flèche verte pour jouer !", "l'horloge", "la clochette", "Écoute bien !", "noise_bell", "Qu'est-ce qui fait ce bruit ?"),
+            voice.plays.map { it.first.clipKey ?: it.first.spoken },
+        )
+    }
+
+    /** Les autres classes ne changent pas. */
+    @Test
+    fun olderChildrenKeepTheirOwnGames() {
+        for (level in SchoolLevel.entries - SchoolLevel.PETITE) for (mode in SessionMode.entries) for (seed in 0 until 10) {
+            val session = StepGenerator.buildSession(1, mode, 5, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD))
+            assertTrue("$level, $mode", session.isNotEmpty() && (mode == SessionMode.TOYS || session.none { it is Exercise.Arrange || it is Exercise.TouchLeo || it is Exercise.Album }))
+        }
+        assertEquals(Domain.SOUNDS, Skill.HEAR_NOISE.domain)
+    }
+}

@@ -1,8 +1,10 @@
 package com.ivanherboch.klemo.feature.exercise
 
 import com.ivanherboch.klemo.content.AlphabetContent
+import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
@@ -28,6 +30,7 @@ private fun naming(graphemeId: String): String {
 
 /**
  * Consigne complète d'un exercice. Une relance ([reminder]) va droit à la question, sans renommer toutes les images.
+ * [page] : celle où l'album est ouvert.
  */
 internal suspend fun SpeechSequence.sayPrompt(
     ex: Exercise,
@@ -35,6 +38,7 @@ internal suspend fun SpeechSequence.sayPrompt(
     onHighlight: (String?) -> Unit,
     onSyllable: (Int?) -> Unit,
     onShow: () -> Unit = {},
+    page: Int = 0,
 ) {
     when (ex) {
         is Exercise.LetterListenChoose -> {
@@ -111,11 +115,12 @@ internal suspend fun SpeechSequence.sayPrompt(
         }
         is Exercise.PickCard -> {
             if (!reminder) tourCards(ex.names, onHighlight)
+            ex.noise?.let { hearNoise(it) }
             say(ex.question)
         }
         is Exercise.Look -> {
             if (!reminder) {
-                tourCards(ex.names, onHighlight)
+                tourCards(ex.names, onHighlight, ex.noises)
                 say(ex.moral)
             }
             say("Touche la flèche verte pour jouer !")
@@ -129,7 +134,30 @@ internal suspend fun SpeechSequence.sayPrompt(
             say("Donne-moi ${ex.thing.amount(ex.count)} !")
             if (!reminder) say("Touche les ${ex.thing.many}.")
         }
+        is Exercise.Arrange -> say(ex.question)
+        is Exercise.TouchLeo -> say("${ex.part.asked} Montre-moi !")
+        is Exercise.Album -> {
+            if (page == 0 && !reminder) say("Écoute mon histoire : ${ex.book.title}")
+            sayPage(ex, page)
+        }
     }
+}
+
+/** Léo raconte la page [page] ; à la première, il dit comment la tourner. */
+internal suspend fun SpeechSequence.sayPage(ex: Exercise.Album, page: Int) {
+    say(ex.book.told[page])
+    if (page == 0) say("Touche la flèche verte pour tourner la page !")
+}
+
+private suspend fun SpeechSequence.hearNoise(noise: Noise) {
+    say("Écoute bien !")
+    playNoise(noise)
+}
+
+/** La pièce [piece] n'allait pas sur [spot] : Léo dit ce qu'il voit, puis ce qu'il faut chercher. Jamais « non », jamais « faux ». */
+internal suspend fun SpeechSequence.sayMisplaced(ex: Exercise.Arrange, piece: Int, spot: Int) {
+    ex.board.wrongSpot(spot).takeIf { it.isNotEmpty() }?.let { say(it) }
+    ex.pieces[piece].sought.takeIf { it.isNotEmpty() }?.let { say(it) }
 }
 
 /** Léo écrit sous les yeux de l'enfant, puis lui passe la craie. [follow] : son tracé reste, il suffit de repasser dessus. */
@@ -192,11 +220,16 @@ internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise) {
 
 /** 2e erreur : l'enfant comprend pourquoi un choix vient de disparaître. */
 internal suspend fun SpeechSequence.sayFewerChoices(ex: Exercise) {
-    if (ex is Exercise.WordMatchPicture && !ex.readAloud) {
-        say("J'enlève une image. Touche chaque syllabe pour t'aider !")
-    } else {
-        say("J'enlève un piège. Essaie encore !")
-        sayCue(ex)
+    when {
+        ex is Exercise.WordMatchPicture && !ex.readAloud -> say("J'enlève une image. Touche chaque syllabe pour t'aider !")
+        ex is Exercise.TouchLeo -> {
+            say("Je t'aide : regarde les ronds.")
+            sayCue(ex)
+        }
+        else -> {
+            say("J'enlève un piège. Essaie encore !")
+            sayCue(ex)
+        }
     }
 }
 
@@ -218,8 +251,9 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         }
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
+        is Exercise.TouchLeo -> say("${ex.part.shown}.")
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look, is Exercise.Arrange, is Exercise.Album,
         -> Unit
     }
 }
@@ -260,6 +294,13 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.DigitTrace -> say("C'est le chiffre ${numberWord(ex.digit)}.")
         is Exercise.LineTrace -> say("Tu as tracé ${ex.line.spoken}.")
         is Exercise.WriteSign -> say(ex.answer)
+        is Exercise.Arrange -> {
+            // Le train siffle avant de partir.
+            if (ex.board is Board.Wagon) playNoise(Noise.TRAIN)
+            say(ex.answer)
+        }
+        // Le corps s'apprend sur soi : l'écran renvoie l'enfant à lui-même.
+        is Exercise.TouchLeo -> say("${ex.part.shown}." + ex.part.yours?.let { " Et toi, montre $it !" }.orEmpty())
         else -> Unit
     }
 }
@@ -282,11 +323,16 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.WordMatchPicture -> if (ex.readAloud) sayWord(ex.wordId) else say("Lis doucement chaque syllabe.")
         is Exercise.WordOddOneOut -> say("Cherche celui qui ne commence pas pareil.")
         is Exercise.SyllableDrum, is Exercise.SyllableCount, is Exercise.RobotWord -> ex.targetWordId?.let { sayOralSyllables(it) }
-        is Exercise.PickCard -> say(ex.question)
+        is Exercise.PickCard -> {
+            ex.noise?.let { playNoise(it) }
+            say(ex.question)
+        }
         is Exercise.DigitTrace -> say(numberWord(ex.digit))
         is Exercise.LineTrace -> say(ex.line.spoken)
         is Exercise.WriteSign -> say(ex.question)
-        is Exercise.Look, is Exercise.Recite -> Unit
+        is Exercise.Look, is Exercise.Recite, is Exercise.Album -> Unit
+        is Exercise.Arrange -> say(ex.question)
+        is Exercise.TouchLeo -> say(ex.part.asked)
         is Exercise.GiveObjects -> say(ex.thing.amount(ex.count))
     }
 }
@@ -316,6 +362,7 @@ private fun bravoPhrase(session: ExerciseSessionState): String {
         session.mode == SessionMode.NUMBERS -> "Bravo ! Tu connais bien les nombres et les formes !"
         session.mode == SessionMode.DISCOVER -> "Bravo ! Tu connais plein de choses !"
         session.mode == SessionMode.WRITING -> "Bravo ! Tu as bien écrit et bien dessiné !"
+        session.mode == SessionMode.TOYS -> "Bravo ! Tu as de bonnes mains !"
         else -> "Bravo ! Tu as terminé ta séance !"
     }
 }

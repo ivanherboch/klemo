@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.voice
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.GraphemeDef
+import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.TileAudio
@@ -14,6 +15,10 @@ const val SILENT_H_SPOKEN = "hache, la lettre muette"
 
 /** Fait dire [item] à Léo avec le texte vérifié du contenu pédagogique. */
 fun Voice.speak(item: VoiceItem) = play(item, PlaybackMode.TTS_PLAIN, item.spoken)
+
+/** Fait entendre un bruit enregistré ; jamais remplacé par la voix, qui donnerait la réponse. */
+fun Voice.play(noise: Noise) =
+    play(VoiceItem(id = "s_${noise.clipKey}", category = VoiceCategory.SOUND, written = noise.spoken, spoken = noise.spoken, clipKey = noise.clipKey), PlaybackMode.CLIP_ONLY)
 
 /** [written] : ce que l'enfant voit quand il entend ce son, par défaut le graphème lui-même. */
 fun GraphemeDef.toVoiceItem(id: String, written: String = display): VoiceItem =

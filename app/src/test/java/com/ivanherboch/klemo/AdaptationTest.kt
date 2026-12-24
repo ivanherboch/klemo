@@ -77,7 +77,8 @@ class AdaptationTest {
             "give same_quantity digit trace_digit counting one_more decompose share rank move assembly sort_size weight sequence week months left_right path landscape " +
             "plants senses health matter safety colors " +
             "beat_syllables trace_lines " +
-            "write_letter write_number draw_shape"
+            "write_letter write_number draw_shape " +
+            "hear_noise seats"
         assertEquals(saved.split(" ").toSet(), Skill.entries.map { it.id }.toSet())
         assertEquals(listOf("EASY", "NORMAL", "HARD"), Difficulty.entries.map { it.name })
         assertEquals("Des noms différents pour les parents", Skill.entries.size, Skill.entries.map { it.label }.distinct().size)
@@ -124,7 +125,8 @@ class AdaptationTest {
         }
     }
 
-    private fun Exercise.choiceCount(): Int? = SessionEngine.choiceSpec(this)?.second?.size
+    /** Sur Léo, tout se touche : ce n'est pas un choix entre des cartes. */
+    private fun Exercise.choiceCount(): Int? = if (this is Exercise.TouchLeo) null else SessionEngine.choiceSpec(this)?.second?.size
 
     @Test
     fun anEasierGameNeverHasMoreThanTwoChoices() {
@@ -209,7 +211,8 @@ class AdaptationTest {
             for (ex in played(level, Difficulty.HARD).distinctBy { it.toString().replace(it.id, "") }) {
                 val spec = SessionEngine.choiceSpec(ex)
                 val expected = SessionEngine.expectedTiles(ex)
-                if (ex.skill == null) continue
+                // Une pièce mal posée revient sur l'étagère, et l'on recommence autant qu'on veut : rien n'est montré d'office.
+                if (ex.skill == null || ex is Exercise.Arrange) continue
                 var state = SessionEngine.start(SessionMode.GUIDED, listOf(ex))
                 repeat(3) {
                     if (state.revealCorrect) return@repeat
@@ -225,7 +228,7 @@ class AdaptationTest {
                 var again = SessionEngine.start(SessionMode.GUIDED, listOf(retry))
                 val solved = if (spec != null) {
                     val (right, choices) = SessionEngine.choiceSpec(retry)!!
-                    assertTrue("$retry", right in choices && choices.size == if (ex is Exercise.WordOddOneOut) spec.second.size else 2)
+                    assertTrue("$retry", right in choices && choices.size == if (ex is Exercise.WordOddOneOut || ex is Exercise.TouchLeo) spec.second.size else 2)
                     SessionEngine.submitChoice(again, right).solved
                 } else {
                     var done = false

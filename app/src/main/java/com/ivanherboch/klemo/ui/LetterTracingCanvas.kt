@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.icons.TouchApp
@@ -82,7 +83,7 @@ private const val RESTING_MS = 450L
 
 /**
  * Ardoise de tracé tactile pour tout l'alphabet (A–Z), les digrammes et les chiffres ; [name] : « la lettre A », « le chiffre 7 ».
- * - [display] nul : une page blanche, sans ligne d'écriture ni modèle, pour les premiers traits et les ronds.
+ * - [display] nul : une page sans ligne d'écriture ni modèle, pour les premiers traits et les ronds ; [scenery] y peint le paysage du trait.
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
  * - L'encre suit le doigt en continu ([Tracing]) ; seul son calque est redessiné.
  * - Toujours en capitales, comme en maternelle ; le petit modèle du coin montre la lettre dans l'écriture [letterStyle].
@@ -105,6 +106,7 @@ fun LetterTracingCanvas(
     modifier: Modifier = Modifier,
     name: String = "la lettre $display",
     enabled: Boolean = true,
+    scenery: Line? = null,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
@@ -212,6 +214,7 @@ fun LetterTracingCanvas(
                 .drawWithCache {
                     val paths = tracing.tracks.map { it.path(size) }
                     onDrawBehind {
+                        if (scenery != null) drawScenery(scenery)
                         if (display != null) drawWritingLines()
                         for (path in paths) drawStroke(path, TracingLane, width = 36.dp)
                         if (!completed) paths.getOrNull(tracing.stroke)?.let { drawDashedStroke(it) }

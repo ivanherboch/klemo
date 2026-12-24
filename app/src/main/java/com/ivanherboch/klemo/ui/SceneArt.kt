@@ -255,7 +255,7 @@ private fun Square.fir(x: Float, y: Float, scale: Float) {
 }
 
 /** Une étoile à cinq branches rondes. */
-private fun Square.star(color: Color, x: Float, y: Float, radius: Float) {
+internal fun Square.star(color: Color, x: Float, y: Float, radius: Float) {
     for (i in 0 until 5) {
         val angle = Math.toRadians(-90.0 + 72 * i)
         line(color, x to y, x + radius * 0.75f * cos(angle).toFloat() to y + radius * 0.75f * sin(angle).toFloat(), radius * 0.62f)

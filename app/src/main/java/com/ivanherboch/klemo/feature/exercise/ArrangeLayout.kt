@@ -1,0 +1,349 @@
+package com.ivanherboch.klemo.feature.exercise
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.ivanherboch.klemo.content.Board
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.ui.BoardBack
+import com.ivanherboch.klemo.ui.BoardFront
+import com.ivanherboch.klemo.ui.HandHint
+import com.ivanherboch.klemo.ui.LeoMood
+import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.PieceArt
+import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.dashedSlot
+import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.rememberIdle
+
+/** Silence devant le plateau avant que la main ne montre le geste, puis le chemin d'une pièce qui résiste. */
+private const val SHOW_GESTURE_MS = 3_000L
+private const val SHOW_WAY_MS = 900L
+
+/** Après autant d'essais, on ne montre plus seulement le geste : la bonne place s'éclaire. */
+private const val HELP_AFTER = 2
+
+/** Un doigt qui a moins bougé a seulement touché la pièce. */
+private val TAP_SLOP = 12.dp
+
+/**
+ * Prendre une pièce et la poser : le jeu de mains de la petite section.
+ * - La pièce suit le doigt dès qu'il la touche ; lâchée près de sa place, elle s'y met ; lâchée ailleurs, elle revient sans que ce soit une erreur.
+ * - Qui ne sait pas encore glisser touche la pièce, puis sa place ; dans le train et sur le collier, un seul appui suffit.
+ * - Une main ou une paume posée à côté ne gêne pas : on suit le doigt qui tient la pièce.
+ * - La main montre le geste si l'enfant hésite, et le chemin après deux erreurs.
+ */
+@Composable
+internal fun ArrangeLayout(
+    ex: Exercise.Arrange,
+    mood: LeoMood,
+    session: ExerciseSessionState,
+    speaking: Boolean,
+    onListen: () -> Unit,
+    onPlaced: (piece: Int, spot: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) = PictureStage(mood, onListen, modifier) { m ->
+    Box(m, contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.widthIn(max = adaptive(phone = 640.dp, tablet = if (LocalIsTwoPane.current) 980.dp else 660.dp)).fillMaxSize()) {
+            val density = LocalDensity.current
+            val sideways = LocalIsTwoPane.current
+            val gap = with(density) { adaptive(phone = 16.dp, compact = 12.dp, tablet = 28.dp).toPx() }
+            val area = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+            val top = remember(ex, area, sideways, gap) { Tabletop(ex, area, sideways, gap) }
+            Table(ex, top, session, speaking, onPlaced)
+        }
+    }
+}
+
+/** Où sont les pièces en ce moment, sous le doigt ou en train de rentrer chez elles. */
+@Stable
+private class Pieces(top: Tabletop) {
+    val at = top.waiting.map { mutableStateOf(it) }
+    var held by mutableIntStateOf(NONE)
+
+    /** Touchée sans être déplacée : elle attend qu'on montre où la poser. */
+    var chosen by mutableIntStateOf(if (at.size == 1) 0 else NONE)
+
+    /** La dernière qui s'est trompée de place. */
+    var stuck by mutableIntStateOf(NONE)
+
+    companion object {
+        const val NONE = -1
+    }
+}
+
+@Composable
+private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, speaking: Boolean, onPlaced: (Int, Int) -> Unit) {
+    val c = LocalKlemo.current
+    val fb = LocalFeedback.current
+    val density = LocalDensity.current
+    val open = LocalAnswersOpen.current && !session.isSettled
+    val placed = session.placed
+    val pieces = remember(ex, top) { Pieces(top) }
+    val slop = with(density) { TAP_SLOP.toPx() }
+    val canTake by rememberUpdatedState(open)
+    val nowPlaced by rememberUpdatedState(placed)
+
+    LaunchedEffect(placed.size) { if (placed.isNotEmpty() && !session.isSettled) fb?.key() }
+
+    fun put(piece: Int, spot: Int) {
+        if (spot !in ex.pieces[piece].fits) pieces.stuck = piece
+        pieces.chosen = if (ex.pieces.size == 1) 0 else Pieces.NONE
+        onPlaced(piece, spot)
+    }
+
+    fun touchPiece(piece: Int) {
+        val spot = if (ex.board.goesOnItsOwn) (0 until ex.board.spots).firstOrNull { ex.isFree(it, nowPlaced) } else null
+        if (spot != null) put(piece, spot) else pieces.chosen = piece
+    }
+
+    fun touchBoard(at: Offset) {
+        val piece = pieces.chosen.takeIf { it != Pieces.NONE && it !in nowPlaced } ?: return
+        top.spotUnder(at, piece, nowPlaced)?.let { put(piece, it) }
+    }
+
+    fun drop(piece: Int, tapped: Boolean) {
+        val at = pieces.at[piece].value.center
+        pieces.held = Pieces.NONE
+        if (tapped) touchPiece(piece) else top.spotUnder(at, piece, nowPlaced)?.let { put(piece, it) }
+    }
+
+    val guide = way(ex, session, pieces.stuck)
+    Box(
+        Modifier.fillMaxSize().pointerInput(ex, top) {
+            followFinger(
+                canTake = { canTake },
+                slop = slop,
+                pieceAt = { top.pieceAt(it, nowPlaced) },
+                onHeld = { piece, at ->
+                    pieces.held = piece
+                    pieces.chosen = piece
+                    pieces.at[piece].value = around(at, top.heldSize(piece))
+                },
+                onDropped = ::drop,
+                onLost = { pieces.held = Pieces.NONE },
+                onTapElsewhere = ::touchBoard,
+            )
+        },
+    ) {
+        Box(Modifier.at(top.tray, density).card(Color.White.copy(alpha = 0.55f), depth = 0.dp))
+        BoardBack(ex, top.plan, next = placed.size.takeIf { ex.board is Board.Thread && !session.isSettled }, Modifier.at(top.board, density))
+        BoardFront(ex, top.plan, Modifier.at(top.board, density).zIndex(2f))
+
+        if (open && guide != null) {
+            val spot = top.spots[guide.second]
+            Box(Modifier.at(spot, density).zIndex(2.5f).dashedSlot(c.select, corner = 22.dp, width = 5.dp))
+        }
+        for (spot in top.spots.indices) if (open && pieces.chosen != Pieces.NONE && ex.isFree(spot, placed)) {
+            Box(
+                Modifier.at(top.spots[spot], density).semantics {
+                    contentDescription = "Poser ici, place ${spot + 1}"
+                    role = Role.Button
+                    onClick { touchBoard(top.spots[spot].center); true }
+                },
+            )
+        }
+        for (piece in ex.pieces.indices) {
+            val spot = placed[piece]
+            val held = pieces.held == piece
+            val before = spot?.let { placed.entries.takeWhile { it.key != piece }.count { it.value == spot } } ?: 0
+            val target = if (spot != null) top.landing(spot, before) else top.waiting[piece]
+            PieceBox(
+                ex = ex,
+                piece = piece,
+                position = { pieces.at[piece].value },
+                onMove = { pieces.at[piece].value = it },
+                target = target,
+                held = held,
+                biggest = top.heldSize(piece),
+                ready = open || held || spot != null,
+                modifier = Modifier.zIndex(
+                    when {
+                        held -> 5f
+                        spot == null -> 3f
+                        // Les pièces d'une image se recouvrent dans l'ordre où on la dessine.
+                        else -> 1f + layerOf(ex, piece) * 0.01f
+                    },
+                ),
+            )
+            if (spot == null) {
+                val cell = top.homes[piece]
+                Box(
+                    Modifier.at(cell, density).zIndex(3.5f).then(if (pieces.chosen == piece && ex.pieces.size > 1 && !held && open) Modifier.dashedSlot(c.select, corner = 22.dp) else Modifier).semantics {
+                        contentDescription = "Pièce ${piece + 1}" + ex.pieces[piece].said.takeIf { it.isNotEmpty() }?.let { " : $it" }.orEmpty()
+                        role = Role.Button
+                        if (open) onClick { touchPiece(piece); true }
+                    },
+                )
+            }
+        }
+        Hand(ex, top, session, guide, pieces, open && !speaking, density)
+    }
+}
+
+/** Le rang d'une pièce dans l'image qu'elle fabrique ; sans importance sur les autres plateaux. */
+private fun layerOf(ex: Exercise.Arrange, piece: Int): Int = if (ex.board is Board.Picture) ex.pieces[piece].fits.first() else 0
+
+/** Après deux erreurs : la pièce à prendre, et sa place. */
+private fun way(ex: Exercise.Arrange, session: ExerciseSessionState, stuck: Int): Pair<Int, Int>? {
+    if (session.isSettled || session.attemptsOnCurrent < HELP_AFTER) return null
+    val waiting = ex.pieces.indices.filter { it !in session.placed }
+    if (ex.board is Board.Thread) {
+        val next = session.placed.size
+        return waiting.firstOrNull { next in ex.pieces[it].fits }?.let { it to next }
+    }
+    val piece = stuck.takeIf { it in waiting } ?: return null
+    return ex.spotFor(piece, session.placed)?.let { piece to it }
+}
+
+/** Une pièce, dessinée une fois pour toutes à sa plus grande taille : bouger ne redessine rien. */
+@Composable
+private fun PieceBox(
+    ex: Exercise.Arrange,
+    piece: Int,
+    position: () -> Rect,
+    onMove: (Rect) -> Unit,
+    target: Rect,
+    held: Boolean,
+    biggest: Size,
+    ready: Boolean,
+    modifier: Modifier,
+) {
+    val animations = rememberAnimationsEnabled()
+    LaunchedEffect(target, held) {
+        if (held) return@LaunchedEffect
+        if (animations && position() != target) {
+            animate(Rect.VectorConverter, position(), target, animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) { value, _ -> onMove(value) }
+        } else {
+            onMove(target)
+        }
+    }
+    val density = LocalDensity.current
+    Box(
+        modifier
+            .graphicsLayer {
+                val now = position()
+                transformOrigin = TransformOrigin(0f, 0f)
+                translationX = now.left
+                translationY = now.top
+                scaleX = now.width / biggest.width
+                scaleY = now.height / biggest.height
+            }
+            .size(with(density) { biggest.width.toDp() }, with(density) { biggest.height.toDp() })
+            .answer(ready),
+    ) { PieceArt(ex, piece, Modifier.fillMaxSize()) }
+}
+
+/** La main : d'abord le geste, de l'étagère vers le plateau, sans dire où ; puis, après deux erreurs, le vrai chemin. */
+@Composable
+private fun Hand(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, guide: Pair<Int, Int>?, pieces: Pieces, enabled: Boolean, density: Density) {
+    val still = Triple(ex.id, session.placed.size, session.attemptsOnCurrent) to pieces.held
+    val show = rememberIdle(still, if (guide != null) SHOW_WAY_MS else SHOW_GESTURE_MS, enabled = enabled && pieces.held == Pieces.NONE)
+    if (!show) return
+    val piece = guide?.first ?: ex.pieces.indices.firstOrNull { it !in session.placed } ?: return
+    val from = top.waiting[piece].center
+    val to = guide?.let { top.spots[it.second].center } ?: (from + (top.board.center - from) * 0.45f)
+    val size = adaptive(phone = 72.dp, tablet = 100.dp)
+    with(density) {
+        // Le bout de l'index part du milieu de la pièce.
+        HandHint(
+            Modifier.offset(from.x.toDp() - size * 0.47f, from.y.toDp() - size * 0.18f).zIndex(6f),
+            size = size,
+            travel = (to.x - from.x).toDp(),
+            travelDown = (to.y - from.y).toDp(),
+        )
+    }
+}
+
+private fun around(at: Offset, size: Size) = Rect(at - Offset(size.width / 2f, size.height / 2f), size)
+
+private fun Modifier.at(rect: Rect, density: Density) = with(density) { offset(rect.left.toDp(), rect.top.toDp()).size(rect.width.toDp(), rect.height.toDp()) }
+
+/** Suit le doigt qui a pris une pièce, et lui seul : les autres, posés à côté, ne comptent pas. */
+private suspend fun PointerInputScope.followFinger(
+    canTake: () -> Boolean,
+    slop: Float,
+    pieceAt: (Offset) -> Int?,
+    onHeld: (piece: Int, at: Offset) -> Unit,
+    onDropped: (piece: Int, tapped: Boolean) -> Unit,
+    onLost: () -> Unit,
+    onTapElsewhere: (Offset) -> Unit,
+) = awaitPointerEventScope {
+    var finger: PointerId? = null
+    var piece = 0
+    var start = Offset.Zero
+    var moved = false
+    try {
+        while (true) {
+            for (change in awaitPointerEvent().changes) {
+                when {
+                    finger == null && change.changedToDown() && canTake() -> {
+                        val taken = pieceAt(change.position)
+                        if (taken == null) {
+                            onTapElsewhere(change.position)
+                        } else {
+                            finger = change.id
+                            piece = taken
+                            start = change.position
+                            moved = false
+                            onHeld(piece, change.position)
+                        }
+                    }
+                    change.id == finger -> {
+                        moved = moved || (change.position - start).getDistance() > slop
+                        onHeld(piece, change.position)
+                        if (!change.pressed) {
+                            finger = null
+                            onDropped(piece, !moved)
+                        }
+                    }
+                }
+                change.consume()
+            }
+        }
+    } finally {
+        // Le geste est interrompu (appel, retour à l'accueil) : la pièce rentre chez elle.
+        if (finger != null) onLost()
+    }
+}

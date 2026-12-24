@@ -338,6 +338,8 @@ private fun SessionRoot(
             onRemoveSlot = vm::onRemoveSlot,
             onNextTap = vm::onNextTap,
             onPlayAnswer = vm::playAnswer,
+            onPlayNoise = vm::playNoise,
+            onPiecePlaced = vm::onPiecePlaced,
             onInteractiveCompleted = vm::onInteractiveCompleted,
             onWriting = vm::onWriting,
             onWritten = vm::onWritten,

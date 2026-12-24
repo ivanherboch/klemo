@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.ui
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -29,6 +30,8 @@ private val EarPink = Color(0xFFF7B29A)
 private val Tongue = Color(0xFFF26D6D)
 
 private fun shape(data: String): Path = PathParser().parsePathString(data).toPath()
+
+private val SUIT_DOTS = listOf(94f to 176f, 146f to 176f, 90f to 198f, 108f to 206f, 132f to 206f, 150f to 198f, 101f to 188f, 139f to 188f)
 
 /** Formes de Léo, construites une seule fois. */
 private object LeoShapes {
@@ -74,9 +77,9 @@ private object LeoShapes {
 
 /**
  * Dessine Léo sur toute la surface. [eyesOpen] et [mouthOpen] vont de 0 (fermé) à 1 (grand ouvert) ;
- * [wag] penche la queue, en degrés ; [cheering] : bras levés et yeux rieurs.
+ * [wag] penche la queue, en degrés ; [cheering] : bras levés et yeux rieurs. [suit] : la couleur de son pyjama ; [boots] : celle de ses bottes.
  */
-internal fun DrawScope.drawLeo(eyesOpen: Float, mouthOpen: Float, wag: Float, cheering: Boolean) {
+internal fun DrawScope.drawLeo(eyesOpen: Float, mouthOpen: Float, wag: Float, cheering: Boolean, suit: Color? = null, boots: Color? = null) {
     fun line(path: Path, color: Color, width: Float) =
         drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
@@ -88,12 +91,20 @@ internal fun DrawScope.drawLeo(eyesOpen: Float, mouthOpen: Float, wag: Float, ch
         }
         drawPath(LeoShapes.body, LeoShapes.bodyLight)
         drawPath(LeoShapes.chest, Cream)
-        for (x in listOf(99f, 141f)) {
+        if (suit != null) {
+            drawPath(LeoShapes.body, Brush.verticalGradient(listOf(suit.lit(0.15f), suit, suit.deep(0.12f)), 150f, 226f))
+            for ((x, y) in SUIT_DOTS) drawCircle(Color.White, 3.6f, Offset(x, y), alpha = 0.85f)
+        }
+        if (boots != null) for (x in listOf(99f, 141f)) {
+            drawRoundRect(boots, Offset(x - 13f, 200f), Size(26f, 32f), CornerRadius(8f))
+            drawRoundRect(boots.deep(0.2f), Offset(x - 16f, 222f), Size(32f, 12f), CornerRadius(6f))
+            drawLine(Color.White, Offset(x - 9f, 206f), Offset(x + 9f, 206f), strokeWidth = 4f, cap = StrokeCap.Round, alpha = 0.8f)
+        } else for (x in listOf(99f, 141f)) {
             drawLine(Night, Offset(x - 8f, 224.5f), Offset(x + 8f, 224.5f), strokeWidth = 16f, cap = StrokeCap.Round)
             for (toe in listOf(-4f, 4f)) drawLine(Color.White, Offset(x + toe, 226f), Offset(x + toe, 229f), strokeWidth = 2f, cap = StrokeCap.Round, alpha = 0.35f)
         }
         val arms = if (cheering) LeoShapes.armsUp else LeoShapes.armsDown
-        line(arms, DarkCoat, 14f)
+        line(arms, suit?.deep(0.1f) ?: DarkCoat, 14f)
         if (cheering) for (paw in listOf(Offset(50f, 146f), Offset(190f, 146f))) drawCircle(Night, 8.5f, paw)
         drawPath(LeoShapes.ears, Coat)
         drawPath(LeoShapes.earTips, Night)

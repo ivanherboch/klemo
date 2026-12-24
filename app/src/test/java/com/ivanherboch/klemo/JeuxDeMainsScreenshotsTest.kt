@@ -1,0 +1,115 @@
+package com.ivanherboch.klemo
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Book
+import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.LeoPart
+import com.ivanherboch.klemo.content.Noise
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.StepGenerator
+import com.ivanherboch.klemo.content.practises
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
+import com.ivanherboch.klemo.feature.exercise.StepUiState
+import com.ivanherboch.klemo.ui.ChildZone
+import kotlin.random.Random
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Captures des jeux de mains, des bruits et des albums de la petite section. */
+@RunWith(AndroidJUnit4::class)
+class JeuxDeMainsScreenshotsTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun session(ex: Exercise, change: ExerciseSessionState.() -> ExerciseSessionState = { this }) =
+        ExerciseSessionState(SessionMode.TOYS, listOf(ex), totalPlanned = 6).change()
+
+    /** Un jeu de chaque sorte, le plus chargé de la classe. */
+    private val toys: List<Exercise.Arrange> by lazy {
+        (0 until 60).asSequence().flatMap { seed ->
+            StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(seed), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD))
+        }.filterIsInstance<Exercise.Arrange>().distinctBy { it.practises }.toList()
+    }
+
+    /** Pose les [count] premières pièces, chacune à sa place. */
+    private fun ExerciseSessionState.placing(count: Int): ExerciseSessionState {
+        val ex = current as Exercise.Arrange
+        var state = this
+        while (state.placed.size < minOf(count, ex.goal)) {
+            val (piece, spot) = ex.pieces.indices.filter { it !in state.placed }.firstNotNullOf { piece -> ex.spotFor(piece, state.placed)?.let { piece to it } }
+            state = SessionEngine.place(state, piece, spot).state
+        }
+        return state
+    }
+
+    private fun games(): List<Pair<String, ExerciseSessionState>> = toys.flatMap { ex ->
+        val name = "toy_${ex.practises.id}"
+        listOf(name to session(ex), "${name}_begun" to session(ex) { placing(ex.goal - 1) }, "${name}_done" to session(ex) { placing(ex.goal) })
+    } + listOf(
+        "toy_leo" to session(Exercise.TouchLeo("t", LeoPart.EARS)),
+        "toy_leo_help" to session(Exercise.TouchLeo("t", LeoPart.CHEEKS)) { copy(attemptsOnCurrent = 2, eliminatedIds = LeoPart.entries.map { it.name }.toSet() - setOf("CHEEKS", "PAWS")) },
+        "toy_leo_found" to session(Exercise.TouchLeo("t", LeoPart.BELLY)) { copy(feedback = FeedbackKind.CORRECT) },
+        "noise_game" to session(Exercise.PickCard("n", Skill.HEAR_NOISE, "?", "!", listOf(Noise.CLOCK, Noise.BELL).map { it.face }, right = 1, stage = Face.NoiseBox, noise = Noise.BELL)),
+        "noise_game_objects" to session(Exercise.PickCard("n", Skill.HEAR_NOISE, "?", "!", listOf(Noise.XYLOPHONE, Noise.TELEPHONE, Noise.DRUM).map { it.face }, right = 1, stage = Face.NoiseBox, noise = Noise.TELEPHONE)),
+        "noise_lesson" to session(Exercise.Look("l", Skill.HEAR_NOISE, Noise.INSTRUMENTS.map { it.face }, Noise.INSTRUMENTS.map { it.told }, "", Noise.INSTRUMENTS)),
+    )
+
+    private fun albums(): List<Pair<String, ExerciseSessionState>> = Book.entries.flatMap { book ->
+        val name = "album_${book.name.lowercase()}"
+        (0 until book.pages).map { "${name}_${it + 1}" to session(Exercise.Album("a", book)) { copy(page = it) } } +
+            ("${name}_question" to session(Exercise.PickCard("q", Skill.STORY, "?", "!", (0 until book.pages).map { Face.Page(book, it) }, right = 0)))
+    }
+
+    private fun shootAll(screens: List<Pair<String, ExerciseSessionState>>, device: Device, suffix: String) {
+        var shown by mutableStateOf(screens.first().second)
+        rule.prepare(device) {
+            ChildZone { Box(Modifier.fillMaxSize()) { key(shown) { StepExerciseScreen(StepUiState(session = shown, level = SchoolLevel.PETITE), shown, ExerciseActions()) } } }
+        }
+        for ((name, screen) in screens) {
+            shown = screen
+            rule.capture("${name}_$suffix")
+        }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun gamesPhone() = shootAll(games(), Device.PHONE, "phone")
+
+    @Test @Config(qualifiers = SMALL)
+    fun gamesSmall() = shootAll(games().filterNot { "_done" in it.first }, Device.PHONE, "small")
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun gamesLandscape() = shootAll(games().filterNot { "_done" in it.first }, Device.LANDSCAPE, "landscape")
+
+    @Test @Config(qualifiers = TABLET)
+    fun gamesTablet() = shootAll(games().filterNot { "_done" in it.first }, Device.TABLET, "tab_s11_land")
+
+    @Test @Config(qualifiers = TABLET_PORT)
+    fun gamesTabletPortrait() = shootAll(games().filter { "_begun" in it.first || "leo_help" in it.first }, Device.TABLET_PORT, "tab_s11_port")
+
+    @Test @Config(qualifiers = PHONE)
+    fun albumsPhone() = shootAll(albums(), Device.PHONE, "phone")
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun albumsLandscape() = shootAll(albums().filter { "bath" in it.first }, Device.LANDSCAPE, "landscape")
+
+    @Test @Config(qualifiers = TABLET)
+    fun albumsTablet() = shootAll(albums().filter { "rain" in it.first }, Device.TABLET, "tab_s11_land")
+}

@@ -82,7 +82,7 @@ private val NURSERY_VOWELS = listOf("a", "e", "i", "o", "u")
 /** Savoir-faire que Klémo propose d'emblée dans chaque classe ; les autres arrivent un par un, chacun avec sa petite leçon. */
 private val SchoolLevel.familiar: Set<Skill>
     get() = if (this == SchoolLevel.PETITE) setOf(
-        Skill.VOCABULARY, Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.GIVE, Skill.SHAPE, Skill.LENGTH, Skill.TIME, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
+        Skill.VOCABULARY, Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.GIVE, Skill.SEATS, Skill.SHAPE, Skill.LENGTH, Skill.TIME, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
     ) else setOf(
         Skill.VOCABULARY, Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SOUND, Skill.LETTER, Skill.TRACE_LETTER, Skill.QUANTITY, Skill.GIVE, Skill.COMPARE,
         Skill.SHAPE, Skill.DRAW_SHAPE, Skill.PATTERN, Skill.LENGTH, Skill.TIME, Skill.PLACE, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
@@ -137,6 +137,10 @@ private class SessionComposer(
     private val numbers = NumberGames(setup)
     private val world = WorldGames(setup)
     private val looks = Looks(setup)
+    private val hands = HandGames(setup)
+
+    /** Dans la boîte à jouets, et une fois au moins par séance du jour, rien ne se joue sur des cartes. */
+    private var onlyHands = false
 
     /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
     private val fewLetters = Turns(if (setup.young) ordered.take(1) + ordered.drop(1).shuffled(rng) else ordered)
@@ -174,6 +178,7 @@ private class SessionComposer(
         SessionMode.NUMBERS -> numbers(count)
         SessionMode.DISCOVER -> world(count)
         SessionMode.WRITING -> writing(count)
+        SessionMode.TOYS -> toys(count)
         SessionMode.GUIDED -> when (level) {
             SchoolLevel.PETITE -> guidedPetite(count)
             SchoolLevel.MOYENNE -> guidedMoyenne(count)
@@ -186,7 +191,9 @@ private class SessionComposer(
 
     /** Aucun savoir-faire ne peut rester sans jeu : le compilateur le vérifie ici, et `Looks` fait de même pour les leçons. */
     private fun game(skill: Skill): Exercise {
-        used += skill
+        val first = used.add(skill)
+        // En petite section, on prend et on pose d'abord. Les cartes à choisir viennent ensuite : quand le jeu revient dans la séance, et de temps en temps un autre jour.
+        if (setup.youngest && skill in HandGames.SKILLS && (onlyHands || first && (!skills.isKnown(skill) || rng.nextInt(4) > 0))) return hands.of(skill, id())
         return when (skill) {
             Skill.VOCABULARY -> speech.name(id())
             Skill.CATEGORY -> speech.category(id())
@@ -194,6 +201,7 @@ private class SessionComposer(
             Skill.EMOTIONS -> speech.emotion(id())
             Skill.STORY -> speech.story(id())
             Skill.BEAT_SYLLABLES -> Exercise.SyllableDrum(id(), oralWord((2..OralWords.maxCount).random(rng)), Skill.BEAT_SYLLABLES)
+            Skill.HEAR_NOISE -> sounds.noise(id())
             Skill.COUNT_SYLLABLES -> countSyllables(oralWord(anyCount()))
             Skill.JOIN_SYLLABLES -> robotWord()
             Skill.FIRST_SYLLABLE -> sounds.firstSyllable(id())
@@ -213,6 +221,7 @@ private class SessionComposer(
             Skill.WRITE_WORD -> buildWord(longWord())
             Skill.QUANTITY -> numbers.quantity(id())
             Skill.GIVE -> numbers.give(id())
+            Skill.SEATS -> hands.seats(id())
             Skill.SAME_QUANTITY -> numbers.sameQuantity(id())
             Skill.COMPARE -> numbers.compare(id())
             Skill.DIGIT -> numbers.digit(id())
@@ -256,12 +265,19 @@ private class SessionComposer(
 
     /** Le jeu, précédé de sa leçon pour un savoir-faire nouveau, ou pour celui qui a posé problème un autre jour : une reprise par séance, pas plus. */
     private fun lessonAndGame(skill: Skill): List<Exercise> {
+        if (setup.youngest && skill == Skill.STORY && (!isMet(skill) || rng.nextInt(3) > 0)) return album()
         val explained = when {
             skill in used -> false
             !isMet(skill) -> true
             else -> skills.awaitsReview(skill) && !reviewed.also { reviewed = true }
         }
         return listOfNotNull(if (explained) lesson(skill) else null, game(skill))
+    }
+
+    /** En petite section, un album de Léo apprend à écouter une histoire mieux qu'une leçon : la question vient après la dernière page. */
+    private fun album(): List<Exercise> {
+        used += Skill.STORY
+        return speech.album(::id)
     }
 
     // ---- Ce que la séance fait travailler ----
@@ -298,7 +314,7 @@ private class SessionComposer(
         val today = chosen.shuffled(rng).sortedWith(compareBy({ !skills.awaitsReview(it) }, skills::lastPlayedAt)).take((count / GAMES_PER_SKILL).coerceAtLeast(1))
         return today.sorted().flatMapIndexed { index, skill ->
             val games = count / today.size + if (index < count % today.size) 1 else 0
-            listOfNotNull(lesson(skill)) + List(if (skill in RECITED) minOf(games, GAMES_PER_SKILL) else games) { game(skill) }
+            if (setup.youngest && skill == Skill.STORY) album() + List(games - 1) { game(skill) } else listOfNotNull(lesson(skill)) + List(if (skill in RECITED) minOf(games, GAMES_PER_SKILL) else games) { game(skill) }
         }
     }
 
@@ -325,10 +341,27 @@ private class SessionComposer(
         return start + List(count - 1) { game(turns.next()) }
     }
 
-    /** Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on joue avec les sons. En petite section, on frappe, et l'on distingue deux mots proches. */
+    /** Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on joue avec les sons. */
     private fun ears(count: Int): List<Exercise> {
-        if (setup.youngest) return List(count) { if (it % 2 == 0) listOf(game(Skill.BEAT_SYLLABLES)) else lessonAndGame(Skill.CLOSE_WORDS) }.flatten()
+        if (setup.youngest) return firstEars(count)
         return tapAndCount(oralWord(2)) + discovery(pool(Domain.SOUNDS)) + List(count - 3) { turn(Domain.SOUNDS) }.flatten()
+    }
+
+    /** Petite section : frapper un mot, puis reconnaître un bruit ou distinguer deux mots proches, et l'on recommence. */
+    private fun firstEars(count: Int): List<Exercise> {
+        val start = listOf(game(Skill.BEAT_SYLLABLES)) + discovery(listOf(Skill.HEAR_NOISE, Skill.CLOSE_WORDS))
+        val turns = Turns(listOf(Skill.BEAT_SYLLABLES, Skill.HEAR_NOISE, Skill.CLOSE_WORDS).filter { isMet(it) || it in used })
+        return start + List(count - 2) { game(turns.next()) }
+    }
+
+    /** La boîte à jouets : deux jeux déjà connus, une découverte, puis ceux qui n'ont pas encore servi. */
+    private fun toys(count: Int): List<Exercise> {
+        onlyHands = true
+        val pool = HandGames.SKILLS.filter { it in level.skills }
+        val start = List(2) { lessonAndGame(next(pool)) }.flatten() + discovery(pool)
+        val left = pool.filter { isMet(it) && it !in used }.shuffled(rng).sortedBy(skills::lastPlayedAt)
+        val turns = Turns(left + pool.filter { it in used }.shuffled(rng))
+        return start + List(count - 3) { lessonAndGame(turns.next()) }.flatten()
     }
 
     /** Une séance de nombres commence par une collection à construire, où l'on ne peut pas se tromper ; nombres et formes alternent ensuite. */
@@ -366,12 +399,15 @@ private class SessionComposer(
         return listOf(Exercise.SyllableDrum(id(), wordId), countSyllables(wordId))
     }
 
-    /** Séance de petite section, la plus courte : parler, frapper un mot, les nombres, une découverte et le monde ; puis son prénom ou un tracé, et une forme. */
+    /** Séance de petite section, la plus courte : parler, écouter, les nombres, une découverte et le monde ; puis son prénom ou un tracé, et une forme. */
     private fun guidedPetite(count: Int): List<Exercise> {
         val talk = turn(Domain.SPEECH)
-        val ear = game(Skill.BEAT_SYLLABLES)
+        val ear = turn(Domain.SOUNDS)
         val number = turn(*NUMBERS)
-        val around = turn(Domain.SPACE_TIME, Domain.WORLD)
+        // Si rien ne s'est encore pris ni posé, c'est le moment : toucher Léo, mettre la balle sous la table, ranger des couleurs.
+        onlyHands = (talk + ear + number).none { it is Exercise.Arrange || it is Exercise.TouchLeo || it is Exercise.GiveObjects }
+        val around = lessonAndGame(next(pool(Domain.SPACE_TIME, Domain.WORLD).filter { !onlyHands || it in HandGames.SKILLS }))
+        onlyHands = false
         val more = listOf(Domain.READING, Domain.SHAPES).take((count - 5).coerceAtLeast(0)).flatMap { turn(it) }
         return talk + ear + number + discovery(level.skills) + around + more
     }

@@ -9,6 +9,17 @@ internal class SoundGames(private val setup: GameSetup) {
     private val changes = setup.deck(SYLLABLE_CHANGES)
     private val heardIn = HEARD_IN.keys.toList()
 
+    /** Le jour de la leçon, on ne cherche que parmi les trois instruments qu'on vient d'entendre. */
+    private val noises = if (setup.skills.isKnown(Skill.HEAR_NOISE)) Noise.entries else Noise.INSTRUMENTS
+    private val heard = setup.deck(noises)
+
+    /** « Reconnaître les sons du quotidien » : un bruit, et des images dont aucune ne sonne presque pareil. */
+    fun noise(id: String): Exercise {
+        val right = heard.next()
+        val wrong = noises.filterNot(right::soundsLike).shuffled(rng)
+        return setup.pick(id, Skill.HEAR_NOISE, "Qu'est-ce qui fait ce bruit ?", "${right.told}.", right, wrong, stage = Face.NoiseBox, name = Noise::spoken) { it.face }.copy(noise = right)
+    }
+
     fun firstSyllable(id: String): Exercise {
         val (syllable, words) = SAME_START.entries.random(rng)
         val (model, right) = words.shuffled(rng)
