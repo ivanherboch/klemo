@@ -129,7 +129,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
         background = session.mode.world.page,
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.onAnyTouch(actions.onChildActivity),
+        modifier = Modifier.onAnyTouch(onTouch = actions.onChildActivity),
         overlay = {
             ConfettiBurst(
                 burstKey = when {
@@ -325,7 +325,6 @@ private fun ExerciseBody(
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
-            onStrokeCompleted = { actions.onPlayLetterName(ex.graphemeId) },
             onLetterCompleted = actions.onInteractiveCompleted,
             modifier = modifier,
         )
@@ -336,7 +335,6 @@ private fun ExerciseBody(
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
-            onStrokeCompleted = {},
             onLetterCompleted = actions.onInteractiveCompleted,
             modifier = modifier,
         )
@@ -347,7 +345,6 @@ private fun ExerciseBody(
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
-            onStrokeCompleted = {},
             onLetterCompleted = actions.onInteractiveCompleted,
             modifier = modifier,
             display = null,

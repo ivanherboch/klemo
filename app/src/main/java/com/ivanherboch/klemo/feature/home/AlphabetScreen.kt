@@ -57,7 +57,7 @@ class AlphabetActions(
 
 /**
  * Abécédaire parlant (26 lettres, zéro texte d'interface, zéro défilement), une seule chose à la fois :
- * - une lettre en très grand avec sa photo, qui se tourne comme une page de l'imagier ([LetterPage]) ;
+ * - une lettre en très grand avec sa photo ([LetterPage]) ; la grande flèche verte mène à la suivante ;
  * - derrière la touche « abc », le choix parmi les 26 lettres et le jeu des lettres ([AlphabetGrid]) ;
  * - derrière le crayon orange, le tracé sur un modèle ([AlphabetTracingPane]), puis l'ardoise magique, où la même lettre s'écrit sans modèle.
  */
@@ -89,17 +89,23 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
         when (state.alphabetPage) {
             AlphabetPage.LETTER -> {
                 LetterPage(letter, style, actions.onSpeakLetter, actions.onPrevLetter, actions.onNextLetter, content)
-                PageButtons("Lettre précédente", "Lettre suivante", actions.onPrevLetter, actions.onNextLetter) {
-                    KlemoPillButton(
-                        color = KlemoPencil,
-                        onClick = actions.onTrace,
-                        modifier = Modifier.weight(0.8f),
-                        height = adaptive(phone = 64.dp, tablet = 72.dp),
-                        icon = Icons.Rounded.Edit,
-                        iconSize = adaptive(phone = 32.dp, tablet = 38.dp),
-                        contentDescription = "Tracer la lettre ${letter.letter}",
-                    )
-                }
+                NextButton(
+                    "Lettre suivante",
+                    actions.onNextLetter,
+                    enabled = state.canTurn,
+                    showHand = state.pointsNext,
+                    side = {
+                        KlemoPillButton(
+                            color = KlemoPencil,
+                            onClick = actions.onTrace,
+                            modifier = Modifier.weight(0.45f),
+                            height = adaptive(phone = 64.dp, tablet = 72.dp),
+                            icon = Icons.Rounded.Edit,
+                            iconSize = adaptive(phone = 32.dp, tablet = 38.dp),
+                            contentDescription = "Tracer la lettre ${letter.letter}",
+                        )
+                    },
+                )
             }
             AlphabetPage.ALL_LETTERS -> AlphabetGrid(
                 selected = letter,
@@ -116,6 +122,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
                 letter = letter,
                 style = style,
                 speaking = state.speaking,
+                canTurn = state.canTurn,
                 onSpeak = actions.onSpeakLetter,
                 onCompleted = actions.onTraceCompleted,
                 onNextLetter = actions.onNextLetter,

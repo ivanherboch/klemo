@@ -116,23 +116,44 @@ enum class Difficulty { EASY, NORMAL, HARD }
 /** Comment un exercice s'est terminé : trouvé du premier coup, trouvé après une aide, ou montré par Léo. */
 enum class Outcome { ALONE, HELPED, SHOWN }
 
-/** Où en est un enfant dans un savoir-faire. [streak] : réussites du premier coup d'affilée à cette difficulté ; [stumbles] : aides d'affilée. */
+/** Comment l'enfant s'en sort dans un savoir-faire, quand il y a assez joué pour qu'on puisse le dire. Dit aux parents, jamais à l'enfant. */
+enum class Ease { STRONG, GROWING, WEAK }
+
+/**
+ * Où en est un enfant dans un savoir-faire. [streak] : réussites du premier coup d'affilée à cette difficulté ; [stumbles] : aides d'affilée.
+ * [recent] : comment se sont finis ses derniers jeux, du plus ancien au plus récent ; vide pour ce qui n'a pas été rejoué depuis la 0.25.0.
+ */
 data class SkillState(
     val skill: Skill,
     val difficulty: Difficulty = Difficulty.NORMAL,
     val streak: Int = 0,
     val stumbles: Int = 0,
     val lastPlayedAt: Long = 0L,
+    val recent: List<Outcome> = emptyList(),
 ) {
     /** Réussi plusieurs fois de suite à la plus grande difficulté de la classe ; une aide isolée ne remet rien en cause. */
     val isAcquired: Boolean get() = difficulty == Difficulty.HARD && streak >= STREAK_UP
+
+    /**
+     * Très bien réussi : presque toujours du premier coup, et jusqu'aux jeux les plus difficiles de la classe.
+     * Difficile : même simplifié, et après plusieurs aides ; un seul faux pas ne veut rien dire.
+     */
+    val ease: Ease
+        get() {
+            val alone = recent.count { it == Outcome.ALONE }
+            return when {
+                isAcquired || difficulty == Difficulty.HARD && recent.size >= ENOUGH_GAMES && alone * 4 >= recent.size * 3 -> Ease.STRONG
+                difficulty == Difficulty.EASY && (recent.isEmpty() || recent.size - alone >= STUMBLES_DOWN) -> Ease.WEAK
+                else -> Ease.GROWING
+            }
+        }
 
     /**
      * Un jeu devient plus facile dès que Léo a dû montrer la réponse, ou après [STUMBLES_DOWN] aides d'affilée.
      * Il ne redevient plus difficile qu'après [STREAK_UP] réussites du premier coup d'affilée : une seule peut être due au hasard.
      */
     fun after(outcome: Outcome, nowMs: Long): SkillState {
-        val played = copy(lastPlayedAt = nowMs)
+        val played = copy(lastPlayedAt = nowMs, recent = (recent + outcome).takeLast(MEMORY))
         return when (outcome) {
             Outcome.ALONE -> if (streak + 1 >= STREAK_UP && difficulty != Difficulty.HARD) {
                 played.moved(by = 1)
@@ -159,6 +180,10 @@ data class SkillState(
     companion object {
         const val STREAK_UP = 3
         const val STUMBLES_DOWN = 2
+
+        /** Jeux qu'il faut pour se prononcer, et jeux dont on se souvient : ce qui était difficile il y a un mois ne compte plus. */
+        const val ENOUGH_GAMES = 4
+        const val MEMORY = 8
     }
 }
 
@@ -175,5 +200,16 @@ class SkillBook(private val states: Map<Skill, SkillState> = emptyMap(), private
     /** Ce qui a posé problème un autre jour, à reprendre dans cette séance. */
     fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && day(lastPlayedAt(skill)) < day(nowMs)
 
+    /** Trop de choses résistent : on les consolide avant d'en ajouter. */
+    val isOverloaded: Boolean get() = states.values.count { it.ease == Ease.WEAK } >= OVERLOAD
+
+    /** Rien ne résiste, et plusieurs savoir-faire sont déjà très bien réussis : il peut découvrir plus vite. */
+    val isThriving: Boolean get() = states.values.none { it.ease == Ease.WEAK } && states.values.count { it.ease == Ease.STRONG } >= THRIVE
+
     private fun day(ms: Long) = ms / SpacedReview.DAY_MS
+
+    private companion object {
+        const val OVERLOAD = 4
+        const val THRIVE = 3
+    }
 }

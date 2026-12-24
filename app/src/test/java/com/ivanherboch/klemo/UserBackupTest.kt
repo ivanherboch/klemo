@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.PlayRule
+import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.BackupFormatException
 import com.ivanherboch.klemo.data.ChildProfile
@@ -48,17 +50,21 @@ class UserBackupTest {
         val pid = db.profiles().insert(ChildProfile(id = 42L, name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L, unlockedUpToStep = 3))
         db.progress().upsertGrapheme(GraphemeProgress(pid, "m", successDays = 3, lastSuccessDay = 5, masteredAt = 9_000L))
         db.progress().upsertWord(WordProgress(pid, "klemo", readCount = 1, lastReadAt = 9_500L))
-        val skill = SkillProgress(pid, "ms", "compare", difficulty = 0, streak = 2, stumbles = 1, lastPlayedAt = 9_800L)
+        val skill = SkillProgress(pid, "ms", "compare", difficulty = 0, streak = 2, stumbles = 1, lastPlayedAt = 9_800L, recent = "ahs")
         db.progress().upsertSkill(skill)
         prefs.setLetterStyle(LetterStyle.CURSIVE)
         val programme = CustomProgramme(setOf(Skill.SHAPE, Skill.WEEK), active = true)
         prefs.updateProgramme(pid) { programme }
+        val rule = PlayRule(playMinutes = 20, restMinutes = PlayRule.UNTIL_TOMORROW)
+        prefs.setPlayRule(rule)
+        prefs.setPlayTime(pid, PlayTime(playedMs = 60_000L, lastAt = 9_900L))
 
         val json = backup.exportJson("0.2.0", now = 10_000L)
 
         // Altère la base avant ré-import.
         db.profiles().deleteById(pid)
         prefs.updateProgramme(pid) { CustomProgramme() }
+        prefs.setPlayRule(PlayRule())
         assertEquals(0, db.profiles().all().size)
 
         val restored = backup.importJson(json)
@@ -70,6 +76,8 @@ class UserBackupTest {
         assertEquals(listOf(skill), db.progress().allSkills())
         // Les réglages sont communs à tous les tests : seul le programme de Sacha compte ici.
         assertEquals(programme, prefs.settings.first().programmes[pid])
+        assertEquals("Les règles du temps de jeu suivent", rule, prefs.settings.first().playRule)
+        assertEquals("Le temps déjà joué, non", PlayTime(), prefs.playTime(pid))
 
         // Un fichier invalide doit échouer sans rien effacer.
         var threw = false
@@ -80,6 +88,21 @@ class UserBackupTest {
         }
         assertEquals(true, threw)
         assertEquals(1, db.profiles().all().size)
+    }
+
+    /** Un fichier gardé avant la 0.25.0 ne dit rien des derniers jeux : ce qui est acquis le reste. */
+    @Test
+    fun aBackupFromBeforeTheFollowUpIsStillRead() = runBlocking {
+        val pid = db.profiles().insert(ChildProfile(id = 42L, name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L, unlockedUpToStep = 3))
+        val skill = SkillProgress(pid, "ms", "compare", difficulty = 2, streak = 4)
+        db.progress().upsertSkill(skill.copy(recent = "aaa"))
+        val old = JSONObject(backup.exportJson("0.24.0", now = 10_000L)).apply {
+            val skills = getJSONArray("skills")
+            for (i in 0 until skills.length()) skills.getJSONObject(i).remove("recent")
+        }
+
+        backup.importJson(old.toString())
+        assertEquals(listOf(skill), db.progress().allSkills())
     }
 
     /** Un fichier gardé par des parents avant la 0.17.0 se restaure toujours. */

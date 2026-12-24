@@ -20,6 +20,7 @@ import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
+import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
@@ -94,6 +95,10 @@ object KlemoViewModels {
         initializer {
             val c = container()
             SlateViewModel(c.profiles, c.settings, c.voice, c.slateReader)
+        }
+        initializer {
+            val c = container()
+            PlayTimeViewModel(c.profiles, c.settings, c.voice)
         }
     }
 }

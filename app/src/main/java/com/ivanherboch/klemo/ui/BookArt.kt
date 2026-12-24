@@ -195,11 +195,16 @@ private fun Square.asleep() {
     fade(Color(0xFF6D74B8), Color(0xFF9AA0D8))
     rect(Color(0xFF8A6A5A), 0f, 0.84f, 1f, 0.16f, corner = 0f)
     window(0.68f, 0.06f, 0.25f) { moonlight() }
+    leoInBed()
+}
+
+/** Léo sous sa couverture, son doudou à côté de lui. [eyesOpen] et [mouthOpen] : voir `drawLeo`. */
+internal fun Square.leoInBed(eyesOpen: Float = 0f, mouthOpen: Float = 0f) {
     // La tête de lit, l'oreiller, Léo, puis la couverture par-dessus.
     block(Wood, 0.08f, 0.26f, 0.84f, 0.5f, corner = 0.12f, thick = 0.02f)
     oval(Color(0xFFDDE4F5), 0.47f, 0.52f, 0.72f, 0.3f)
     oval(Color.White, 0.47f, 0.505f, 0.7f, 0.28f)
-    leo(0.17f, 0.2f, 0.6f, eyesOpen = 0f, suit = Hue.BLUE.color)
+    leo(0.17f, 0.2f, 0.6f, eyesOpen, mouthOpen, suit = Hue.BLUE.color)
     softToy(0.79f, 0.6f, 1.05f)
     block(Hue.GREEN.color, 0.05f, 0.62f, 0.9f, 0.31f, corner = 0.06f, thick = 0.02f)
     block(Hue.GREEN.color.lit(0.45f), 0.05f, 0.6f, 0.9f, 0.085f, corner = 0.04f, thick = 0.012f)

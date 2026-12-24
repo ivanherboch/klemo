@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.KlemoBlue
-import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
@@ -34,12 +32,13 @@ import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.adaptive
 
-/** Ardoise de l'abécédaire : Léo dit la lettre, l'enfant la trace, puis recommence ou passe à la suivante. */
+/** Tracé de l'abécédaire : Léo dit la lettre, l'enfant la trace ; la flèche verte mène à la suivante, et la touche bleue, une fois la lettre finie, la refait. */
 @Composable
 internal fun AlphabetTracingPane(
     letter: AlphabetLetter,
     style: LetterStyle,
     speaking: Boolean,
+    canTurn: Boolean,
     onSpeak: () -> Unit,
     onCompleted: () -> Unit,
     onNextLetter: () -> Unit,
@@ -57,8 +56,6 @@ internal fun AlphabetTracingPane(
                     display = letter.letter,
                     letterStyle = style,
                     completed = completed,
-                    // L'ardoise vibre déjà entre deux traits : redire toute la lettre couperait l'élan.
-                    onStrokeCompleted = {},
                     onLetterCompleted = {
                         completed = true
                         onCompleted()
@@ -70,21 +67,34 @@ internal fun AlphabetTracingPane(
             }
         }
     }
-    val leoAndButtons: @Composable () -> Unit = {
+    val leo: @Composable () -> Unit = {
         LeoMascot(
             mood = if (completed) LeoMood.CELEBRATING else if (speaking) LeoMood.SPEAKING else LeoMood.IDLE,
             size = if (twoPane) adaptive(phone = 124.dp, tablet = 168.dp) else adaptive(phone = 90.dp, tablet = 140.dp),
             onClick = onSpeak,
         )
-        if (completed) {
-            AfterTraceButtons(
-                onReset = {
-                    attempt++
-                    onSpeak()
-                },
-                onNextLetter = onNextLetter,
-            )
-        }
+    }
+    val buttons: @Composable (Modifier) -> Unit = { m ->
+        val small = adaptive(phone = 64.dp, tablet = 74.dp)
+        NextButton(
+            "Lettre suivante",
+            onNextLetter,
+            m,
+            enabled = canTurn,
+            side = if (!completed) null else ({
+                KlemoPillButton(
+                    color = KlemoBlue,
+                    onClick = {
+                        attempt++
+                        onSpeak()
+                    },
+                    modifier = Modifier.size(small),
+                    height = small,
+                    icon = Icons.Rounded.Refresh,
+                    contentDescription = "Tracer encore",
+                )
+            }),
+        )
     }
 
     if (twoPane) {
@@ -94,11 +104,12 @@ internal fun AlphabetTracingPane(
             horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 28.dp)),
         ) {
             Column(
-                Modifier.widthIn(min = adaptive(phone = 184.dp, tablet = 220.dp)),
+                Modifier.width(adaptive(phone = 192.dp, tablet = 240.dp)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                leoAndButtons()
+                leo()
+                buttons(Modifier)
             }
             slate(Modifier.weight(1f).fillMaxHeight())
         }
@@ -108,43 +119,9 @@ internal fun AlphabetTracingPane(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 20.dp)),
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                leoAndButtons()
-            }
+            leo()
             slate(Modifier.weight(1f).fillMaxWidth())
+            buttons(Modifier)
         }
-    }
-}
-
-/** Une fois la lettre finie : refaire (bleu, petit) ou lettre suivante (vert, grand). */
-@Composable
-private fun AfterTraceButtons(onReset: () -> Unit, onNextLetter: () -> Unit) {
-    val small = adaptive(phone = 64.dp, tablet = 74.dp)
-    val big = adaptive(phone = 76.dp, tablet = 88.dp)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 18.dp)),
-    ) {
-        KlemoPillButton(
-            color = KlemoBlue,
-            onClick = onReset,
-            modifier = Modifier.size(small),
-            height = small,
-            icon = Icons.Rounded.Refresh,
-            contentDescription = "Tracer encore",
-        )
-        KlemoPillButton(
-            color = KlemoGreen,
-            onClick = onNextLetter,
-            modifier = Modifier.width(big * 1.4f),
-            height = big,
-            icon = Icons.AutoMirrored.Rounded.ArrowForward,
-            iconSize = adaptive(phone = 42.dp, tablet = 48.dp),
-            contentDescription = "Lettre suivante",
-        )
     }
 }

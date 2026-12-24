@@ -1,5 +1,8 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.PlayRule
+import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.AppUpdates
@@ -94,6 +97,11 @@ private class FakeSettingsRepo : SettingsRepository {
     override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
         s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
     }
+    override suspend fun setPlayRule(rule: PlayRule) { s.value = s.value.copy(playRule = rule) }
+    override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = mark) }
+    val playTimes = mutableMapOf<Long, PlayTime>()
+    override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()
+    override suspend fun setPlayTime(profileId: Long, time: PlayTime) { playTimes[profileId] = time }
 }
 
 private class DummyVoice : Voice {
@@ -158,6 +166,48 @@ class ParentViewModelTest {
         vm.restoreSpeechRate()
         assertEquals(1.15f, voice.rate)
         job.cancel()
+    }
+
+    private fun ParentViewModel.programme() = state.value.settings.programmeOf(state.value.activeProfile)
+
+    /** Un conseil se signale une fois sur le cadenas, ne change rien de lui-même, et se suit d'un appui. */
+    @Test
+    fun adviceIsShownOnceAndOnlyParentsApplyIt() = runTest {
+        val progress = FakeProgressRepo()
+        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        backgroundScope.launch { vm.state.collect() }
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        advanceUntilIdle()
+        assertEquals(null, vm.state.value.news)
+
+        progress.s.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 0, recent = "ss"))
+        advanceUntilIdle()
+        val advice = Advice.Focus(listOf(Skill.COMPARE))
+        assertEquals(advice, vm.state.value.advice)
+        assertEquals("un conseil à lire", vm.state.value.news)
+        assertEquals("rien n'est appliqué sans les parents", emptySet<Skill>(), vm.programme())
+
+        vm.markAdviceSeen()
+        advanceUntilIdle()
+        assertEquals("lu : plus de signal", null, vm.state.value.news)
+        assertEquals("mais il reste dans l'espace parents", advice, vm.state.value.advice)
+
+        vm.follow(advice)
+        advanceUntilIdle()
+        assertEquals(setOf(Skill.COMPARE), vm.programme())
+
+        progress.s.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 2, recent = "aaaa"))
+        advanceUntilIdle()
+        assertEquals(Advice.FullProgramme, vm.state.value.advice)
+        vm.follow(Advice.FullProgramme)
+        advanceUntilIdle()
+        assertEquals(emptySet<Skill>(), vm.programme())
+
+        vm.follow(Advice.GoUp(SchoolLevel.GRANDE))
+        vm.setPlayRule(PlayRule(playMinutes = 20))
+        advanceUntilIdle()
+        assertEquals(SchoolLevel.GRANDE, vm.state.value.settings.levelOf(vm.state.value.activeProfile))
+        assertEquals(PlayRule(playMinutes = 20), vm.state.value.settings.playRule)
     }
 
     /** Les parents voient ce qui concerne la classe actuelle de l'enfant, et rien d'un jeu disparu. */

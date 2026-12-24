@@ -5,6 +5,10 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Ease
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoDatabase
@@ -60,7 +64,7 @@ class KlemoDatabaseTest {
     @Test
     fun updatingFromTheFirstDatabaseKeepsEverything() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        createFirstDatabase(context)
+        createDatabase(context, version = 1)
         val updated = KlemoDatabase.create(context)
         try {
             assertEquals(listOf(ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 4)), updated.profiles().all())
@@ -75,28 +79,46 @@ class KlemoDatabaseTest {
         }
     }
 
-    /** La base telle que la version 1 l'a créée, d'après son schéma exporté. */
-    private fun createFirstDatabase(context: Context) {
-        val schema = JSONObject(File("schemas/${KlemoDatabase::class.java.name}/1.json").readText()).getJSONObject("database")
+    /** Depuis la 0.24.0 : ce que l'enfant a acquis reste, et le suivi des derniers jeux commence vide. */
+    @Test
+    fun updatingFromTheSecondDatabaseKeepsWhatIsAcquired() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        createDatabase(context, version = 2) {
+            it.execSQL("INSERT INTO skill_progress (profileId, schoolLevel, skillId, difficulty, streak, stumbles, lastPlayedAt) VALUES (7, 'ms', 'shape', 2, 5, 0, 12000)")
+        }
+        val updated = KlemoDatabase.create(context)
+        try {
+            val skills = updated.progress().allSkills()
+            assertEquals(listOf(SkillProgress(7L, "ms", "shape", difficulty = 2, streak = 5, lastPlayedAt = 12_000L)), skills)
+            assertEquals(Ease.STRONG, skills.skillsFor(SchoolLevel.MOYENNE).getValue(Skill.SHAPE).ease)
+        } finally {
+            updated.close()
+        }
+    }
+
+    /** La base telle que cette [version] l'a créée, d'après son schéma exporté ; [more] : ce que la famille y avait encore. */
+    private fun createDatabase(context: Context, version: Int, more: (SQLiteDatabase) -> Unit = {}) {
+        val schema = JSONObject(File("schemas/${KlemoDatabase::class.java.name}/$version.json").readText()).getJSONObject("database")
         val file = context.getDatabasePath("klemo.db").apply { parentFile!!.mkdirs() }
-        SQLiteDatabase.openOrCreateDatabase(file, null).use { v1 ->
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
             val entities = schema.getJSONArray("entities")
             for (i in 0 until entities.length()) {
                 val entity = entities.getJSONObject(i)
                 val table = entity.getString("tableName")
-                v1.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+                db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
                 val indices = entity.optJSONArray("indices") ?: continue
-                for (j in 0 until indices.length()) v1.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+                for (j in 0 until indices.length()) db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
             }
             val setup = schema.getJSONArray("setupQueries")
-            for (i in 0 until setup.length()) v1.execSQL(setup.getString(i))
-            v1.version = 1
-            v1.execSQL("INSERT INTO child_profiles (id, name, avatarId, createdAt, unlockedUpToStep) VALUES (7, 'Tom', 'avatar_ours', 1000, 4)")
-            v1.execSQL(
+            for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+            db.version = version
+            db.execSQL("INSERT INTO child_profiles (id, name, avatarId, createdAt, unlockedUpToStep) VALUES (7, 'Tom', 'avatar_ours', 1000, 4)")
+            db.execSQL(
                 "INSERT INTO grapheme_progress (profileId, graphemeId, successDays, lastSuccessDay, masteredAt, srsStage, nextReviewAt, lastReviewedAt) " +
                     "VALUES (7, 'a', 3, 10, 10000, 2, 12000, 11000)",
             )
-            v1.execSQL("INSERT INTO word_progress (profileId, wordId, readCount, lastReadAt) VALUES (7, 'lama', 2, 10500)")
+            db.execSQL("INSERT INTO word_progress (profileId, wordId, readCount, lastReadAt) VALUES (7, 'lama', 2, 10500)")
+            more(db)
         }
     }
 }

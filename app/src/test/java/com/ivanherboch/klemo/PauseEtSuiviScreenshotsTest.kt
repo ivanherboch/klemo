@@ -1,0 +1,227 @@
+package com.ivanherboch.klemo
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.AlphabetContent
+import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Moment
+import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.PlayRule
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
+import com.ivanherboch.klemo.feature.exercise.StepUiState
+import com.ivanherboch.klemo.feature.home.AlphabetActions
+import com.ivanherboch.klemo.feature.home.AlphabetScreen
+import com.ivanherboch.klemo.feature.home.ChildHomeScreen
+import com.ivanherboch.klemo.feature.home.ChildHomeState
+import com.ivanherboch.klemo.feature.home.HomeActions
+import com.ivanherboch.klemo.feature.parent.ParentAreaActions
+import com.ivanherboch.klemo.feature.parent.ParentAreaContent
+import com.ivanherboch.klemo.feature.parent.ParentAreaState
+import com.ivanherboch.klemo.feature.parent.ParentTab
+import com.ivanherboch.klemo.feature.rest.PlayTimeState
+import com.ivanherboch.klemo.feature.rest.RestActions
+import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
+import com.ivanherboch.klemo.feature.rest.RestScreen
+import com.ivanherboch.klemo.ui.ChildZone
+import com.ivanherboch.klemo.ui.Outside
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** La pause de Léo, ce qu'il annonce avant, et le suivi montré aux parents. */
+@RunWith(AndroidJUnit4::class)
+class PauseEtSuiviScreenshotsTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
+    private val home = ChildHomeState(loaded = true, profiles = listOf(lina), activeProfile = lina, settings = settings(SchoolLevel.MOYENNE))
+
+    private fun settings(level: SchoolLevel) = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level))
+
+    // ---- Léo dort ----
+
+    private val untilMs = 1_770_000_000_000L
+    private val evening = PlayTimeState(loaded = true, resting = true, lampOn = true, restUntilMs = untilMs)
+    private fun night(done: Float) = evening.copy(lampOn = false, nightDone = done)
+
+    private fun rest(name: String, state: PlayTimeState, device: Device) = rule.shoot(name, device) { ChildZone { RestScreen(state, RestActions()) } }
+
+    @Test @Config(qualifiers = PHONE)
+    fun lampPhone() = rest("pause_lamp_phone", evening, Device.PHONE)
+
+    @Test @Config(qualifiers = SMALL)
+    fun lampSmall() = rest("pause_lamp_small", evening, Device.PHONE)
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun lampLandscape() = rest("pause_lamp_landscape", evening, Device.LANDSCAPE)
+
+    @Test @Config(qualifiers = TABLET)
+    fun lampTablet() = rest("pause_lamp_tab_s11_land", evening, Device.TABLET)
+
+    @Test @Config(qualifiers = PHONE)
+    fun nightPhone() = rest("pause_night_phone", night(0.05f), Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun almostSunPhone() = rest("pause_almost_sun_phone", night(0.9f), Device.PHONE)
+
+    @Test @Config(qualifiers = SMALL)
+    fun nightSmall() = rest("pause_night_small", night(0.4f), Device.PHONE)
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun nightLandscape() = rest("pause_night_landscape", night(0.4f), Device.LANDSCAPE)
+
+    @Test @Config(qualifiers = TABLET)
+    fun nightTablet() = rest("pause_night_tab_s11_land", night(0.6f), Device.TABLET)
+
+    @Test @Config(qualifiers = TABLET_PORT)
+    fun nightTabletPort() = rest("pause_night_tab_s11_port", night(0.6f), Device.TABLET_PORT)
+
+    /** L'enfant éteint lui-même ; pour les parents, le cadenas dit jusqu'à quand. Rien d'autre ne se touche. */
+    @Test @Config(qualifiers = PHONE)
+    fun theLampAndThePadlockWork() {
+        val log = mutableListOf<String>()
+        rule.prepare(Device.PHONE) {
+            ChildZone { RestScreen(evening, RestActions(onLampOff = { log += "lampe" }, onAsk = { log += "Léo" }, onParentLockTap = { log += "cadenas" })) }
+        }
+        rule.onNodeWithContentDescription("Éteindre la lampe").performClick()
+        rule.onNodeWithContentDescription("Léo est au lit, il a sommeil").performClick()
+        rule.onNodeWithContentDescription("Espace parents").performClick()
+        rule.runOnIdle { assertEquals(listOf("lampe", "Léo", "cadenas"), log) }
+        rule.capture("pause_parent_help_phone")
+    }
+
+    // ---- Léo prévient ----
+
+    private fun notice(name: String, device: Device) = rule.shoot(name, device) {
+        ChildZone {
+            Box(Modifier.fillMaxSize()) {
+                ChildHomeScreen(home, HomeActions(), outside = Outside(Moment.SPRING))
+                RestNoticeOverlay({}, {}, {})
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun noticePhone() = notice("pause_notice_phone", Device.PHONE)
+
+    @Test @Config(qualifiers = SMALL)
+    fun noticeSmall() = notice("pause_notice_small", Device.PHONE)
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun noticeLandscape() = notice("pause_notice_landscape", Device.LANDSCAPE)
+
+    @Test @Config(qualifiers = TABLET)
+    fun noticeTablet() = notice("pause_notice_tab_s11_land", Device.TABLET)
+
+    /** Au CP, la fin d'une séance propose de continuer ; pas quand c'était le dernier jeu. */
+    @Test @Config(qualifiers = PHONE)
+    fun theLastGameOnlyLeadsHome() {
+        val done = ExerciseSessionState(SessionMode.LETTERS, listOf(Exercise.LetterTrace("t", "l")), index = 1, practicedGraphemes = setOf("l"), isLast = true)
+        rule.prepare(Device.PHONE) { ChildZone { StepExerciseScreen(StepUiState(activeProfile = lina, level = SchoolLevel.CP, session = done), done, ExerciseActions()) } }
+        rule.onNodeWithContentDescription("Rejouer une séance").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Retour au menu").assertExists()
+        rule.capture("pause_last_game_phone")
+    }
+
+    // ---- La flèche verte ----
+
+    @Composable
+    private fun Letter(state: ChildHomeState, actions: AlphabetActions = AlphabetActions()) = ChildZone { AlphabetScreen(state, actions) }
+
+    private val letterG = home.copy(openAlphabet = true, alphabetLetter = AlphabetContent.byLetter.getValue("g"))
+
+    @Test @Config(qualifiers = PHONE)
+    fun theArrowWaitsThenIsPointedAt() {
+        val turned = mutableListOf<String>()
+        rule.prepare(Device.PHONE) { Letter(letterG.copy(canTurn = false), AlphabetActions(onNextLetter = { turned += "suivante" })) }
+        rule.onNodeWithContentDescription("Lettre suivante").assertIsNotEnabled().performClick()
+        rule.runOnIdle { assertEquals(emptyList<String>(), turned) }
+        rule.capture("arrow_waits_phone")
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun arrowPointedPhone() = rule.shoot("arrow_pointed_phone", Device.PHONE) { Letter(letterG.copy(pointsNext = true)) }
+
+    // ---- Les parents ----
+
+    private fun played(skill: Skill, difficulty: Difficulty, vararg recent: Outcome) = SkillState(skill, difficulty, lastPlayedAt = 1L, recent = recent.toList())
+
+    private val met = listOf(
+        played(Skill.COLORS, Difficulty.HARD, *Array(6) { Outcome.ALONE }),
+        played(Skill.SHAPE, Difficulty.HARD, *Array(5) { Outcome.ALONE }),
+        played(Skill.BEAT_SYLLABLES, Difficulty.HARD, *Array(5) { Outcome.ALONE }),
+        played(Skill.COMPARE, Difficulty.EASY, Outcome.SHOWN, Outcome.HELPED),
+        played(Skill.PATTERN, Difficulty.EASY, Outcome.SHOWN, Outcome.SHOWN),
+        played(Skill.QUANTITY, Difficulty.NORMAL, Outcome.ALONE),
+        played(Skill.COUNTING, Difficulty.NORMAL),
+    ).sortedBy { it.skill }
+
+    private fun parent(advice: Advice?, level: SchoolLevel = SchoolLevel.MOYENNE) =
+        ParentAreaState(profiles = listOf(lina), activeProfile = lina, settings = settings(level), skills = met, advice = advice, offlineFrenchAvailable = true)
+
+    private fun parents(name: String, state: ParentAreaState, device: Device = Device.PHONE, tab: ParentTab = ParentTab.CHILD, restUntilMs: Long? = null) =
+        rule.shoot(name, device) { ParentAreaContent(state, ParentAreaActions(), tab, restUntilMs = restUntilMs) }
+
+    @Test @Config(qualifiers = PHONE)
+    fun focusAdvicePhone() = parents("parent_advice_focus_phone", parent(Advice.Focus(listOf(Skill.COMPARE, Skill.PATTERN))))
+
+    @Test @Config(qualifiers = PHONE)
+    fun goUpAdvicePhone() = parents("parent_advice_up_phone", parent(Advice.GoUp(SchoolLevel.GRANDE)))
+
+    @Test @Config(qualifiers = PHONE)
+    fun goDownAdvicePhone() = parents("parent_advice_down_phone", parent(Advice.GoDown(SchoolLevel.GRANDE), SchoolLevel.CP))
+
+    @Test @Config(qualifiers = TABLET)
+    fun fullProgrammeAdviceTablet() = parents("parent_advice_full_tab_s11_land", parent(Advice.FullProgramme), Device.TABLET)
+
+    @Test @Config(qualifiers = PHONE)
+    fun restingNoticePhone() = parents("parent_resting_phone", parent(null), restUntilMs = untilMs)
+
+    @Test @Config(qualifiers = PHONE)
+    fun playTimePhone() = parents("parent_play_time_phone", parent(null), tab = ParentTab.SETTINGS)
+
+    /** Le conseil se suit d'un appui, et les listes se déplient plus bas. */
+    @Test @Config(qualifiers = PHONE)
+    fun adviceIsFollowedInOneTap() {
+        val advice = Advice.Focus(listOf(Skill.COMPARE, Skill.PATTERN))
+        val log = mutableListOf<Any>()
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(advice), ParentAreaActions(onFollowAdvice = { log += it })) }
+        rule.onNode(hasText("Travailler ces leçons") and hasClickAction()).performClick()
+        rule.runOnIdle { assertEquals(listOf<Any>(advice), log) }
+        rule.onNode(hasText("Réussit très bien")).performScrollTo()
+        rule.onNode(hasText("Pas encore travaillé")).performScrollTo().performClick()
+        rule.capture("parent_skills_phone")
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun playTimeIsSetInOneTap() {
+        val rules = mutableListOf<PlayRule>()
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onSetPlayRule = { rules += it }), ParentTab.SETTINGS) }
+        rule.onNode(hasText("20 min") and hasClickAction()).performClick()
+        rule.onNode(hasText("Jusqu'à demain") and hasClickAction()).performClick()
+        rule.runOnIdle { assertEquals(listOf(PlayRule(20, PlayRule.DEFAULT_REST), PlayRule(PlayRule.DEFAULT_PLAY, PlayRule.UNTIL_TOMORROW)), rules) }
+    }
+}

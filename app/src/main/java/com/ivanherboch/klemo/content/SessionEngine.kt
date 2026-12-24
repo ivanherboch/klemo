@@ -52,6 +52,8 @@ data class ExerciseSessionState(
     val needsPracticeGraphemes: Set<String> = emptySet(),
     val newlyMasteredGraphemes: Set<String> = emptySet(),
     val celebratedKlemo: Boolean = false,
+    /** Léo ira dormir après cette séance : à la fin, rien ne propose de rejouer. */
+    val isLast: Boolean = false,
 ) {
     val current: Exercise? get() = queue.getOrNull(index)
     val finished: Boolean get() = index >= queue.size

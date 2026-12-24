@@ -267,6 +267,18 @@ La petite section demandait presque toujours de choisir entre deux images. Or le
 - **Au CP, ces jeux sont ceux de la grande section** : une révision, pas le programme de mathématiques.
 - **La boîte à jouets n'est pas une récompense** : elle est toujours ouverte, et rien n'y est compté.
 
+## Ce que la 0.25.0 ajoute
+
+Cette version ne change pas les contenus, mais le moment où ils arrivent et le temps passé devant l'écran.
+
+- **Un temps de jeu limité par défaut** : 15 minutes, puis une heure de pause. Le ministère déconseille les écrans de 3 à 6 ans, sauf usage exceptionnel avec un adulte. Ces durées sont notre choix, pas un chiffre officiel : elles se règlent.
+- **L'arrêt est préparé, jamais brutal** : Léo prévient, le jeu ou la leçon commencés vont au bout, l'enfant éteint lui-même la lampe. La lune qui avance vers le soleil montre le temps qui reste à qui ne lit pas l'heure.
+- **La pause n'est ni une punition ni une attente à rejouer** : rien ne s'y gagne, rien ne sonne à la fin, et Léo invite à aller jouer à autre chose.
+- **Du nouveau à chaque séance** : un savoir-faire jamais travaillé dans la classe, sa leçon d'abord. Ce qui a posé problème revient un autre jour. Si quatre savoir-faire ou plus résistent, on consolide avant d'ajouter.
+- **Un suivi en mots, sans note** : « Réussit très bien » demande plusieurs jeux réussis seul, « À renforcer » plusieurs jeux où il a fallu aider. Une seule erreur ne compte pas. Les gestes et les comptines ne sont jamais jugés, et l'enfant ne voit rien de tout cela.
+- **Des conseils, pas des décisions** : cibler quelques leçons, reprendre le programme complet, ou essayer une autre classe dans Klémo. Ces conseils viennent de quelques jeux sur un écran ; ils ne disent rien du niveau scolaire de l'enfant, et l'enseignant reste le bon interlocuteur.
+- **Écouter plutôt qu'appuyer** : la flèche verte s'ouvre quand Léo a nommé la page, et Léo cesse de répéter ce qu'il vient de dire trois fois.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer. Glisser une image du doigt n'est pas tenir un objet : une vraie boîte à formes, de vraies perles et un vrai tambour restent préférables.

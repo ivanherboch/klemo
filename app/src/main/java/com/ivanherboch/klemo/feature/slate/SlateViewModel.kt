@@ -14,6 +14,8 @@ import com.ivanherboch.klemo.content.spoken
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
+import com.ivanherboch.klemo.voice.Again
+import com.ivanherboch.klemo.voice.Echo
 import com.ivanherboch.klemo.voice.Voice
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -57,7 +59,9 @@ class SlateViewModel(
     settingsRepo: SettingsRepository,
     private val voice: Voice,
     private val reader: PatientReader,
+    clockMs: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
+    private val echo = Echo(clockMs)
     private val slate = MutableStateFlow(SlateUiState())
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
     private var firstName = ""
@@ -119,7 +123,18 @@ class SlateViewModel(
 
     /** L'enfant touche Léo ou le haut-parleur : Léo lit ce qui est écrit, ou montre la prochaine lettre du prénom. */
     fun ask(ink: Ink) {
-        if (voice.engineInfo.value.mediaVolumeZero) voice.unmute()
+        if (voice.engineInfo.value.mediaVolumeZero) {
+            voice.unmute()
+            echo.forget()
+        }
+        when (echo.ask(slate.value.nextSign to ink.isWritten, speaking = job?.isActive == true || voice.speaking.value)) {
+            Again.SAY -> readOrShow(ink)
+            Again.MOVE_ON -> replaceJob { say(if (ink.isWritten) "Touche la gomme, et écris autre chose !" else "À toi d'écrire, avec ton doigt !") }
+            Again.HUSH -> Unit
+        }
+    }
+
+    private fun readOrShow(ink: Ink) {
         replaceJob {
             if (ink.isWritten) return@replaceJob read(reader.readNow(ink, slate.value.nextSign), ink)
             val next = slate.value.next

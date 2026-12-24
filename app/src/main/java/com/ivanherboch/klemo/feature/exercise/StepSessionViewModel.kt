@@ -44,8 +44,11 @@ import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toProgress
 import com.ivanherboch.klemo.data.toStates
+import com.ivanherboch.klemo.feature.rest.TimeLeft
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.isWritten
+import com.ivanherboch.klemo.voice.Again
+import com.ivanherboch.klemo.voice.Echo
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.SpeechSequence
 import com.ivanherboch.klemo.voice.Voice
@@ -152,6 +155,10 @@ class StepSessionViewModel(
     private var askingLeave = false
     private var praiseIndex = 0
 
+    /** Le temps de jeu, demandé entre deux exercices ; nul s'il n'est pas compté. */
+    private var timeLeft: TimeLeft? = null
+    private val echo = Echo(clockMs)
+
     /** Étape de la séance en cours. */
     private var step = 1
 
@@ -187,9 +194,10 @@ class StepSessionViewModel(
     // ---- Vie de la séance ----
 
     /** [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots. */
-    fun startSession(mode: SessionMode, step: Int, lessonNumber: Int = 0) {
+    fun startSession(mode: SessionMode, step: Int, lessonNumber: Int = 0, timeLeft: TimeLeft? = null) {
         val safeStep = Progression.safeStep(step)
         cancelTimers()
+        this.timeLeft = timeLeft
         this.step = safeStep
         startJob = viewModelScope.launch {
             // Relus à la source : [state] peut encore porter l'enfant de la séance d'avant, avec sa classe et ses progrès.
@@ -222,7 +230,7 @@ class StepSessionViewModel(
                 lesson != null -> "On joue !"
                 else -> "${mode.spokenTitle} !"
             }
-            promptExercise(started.current, intro = intro)
+            promptExercise(started.current, intro = listOfNotNull(intro, started.current?.let(::novelty)).joinToString(" "))
         }
     }
 
@@ -267,7 +275,7 @@ class StepSessionViewModel(
             return
         }
         // Une réponse trouvée ou montrée avance déjà toute seule vers l'exercice suivant.
-        if (sess.finished || !sess.isSettled) repeatCurrent()
+        if (sess.finished || !sess.isSettled) sayAgain()
     }
 
     /** L'enfant touche l'écran : la relance repart de zéro. */
@@ -286,7 +294,7 @@ class StepSessionViewModel(
     fun stayInSession() {
         askingLeave = false
         val sess = sessionFlow.value ?: return
-        if (!sess.finished && sess.isSettled) advance() else repeatCurrent()
+        if (!sess.finished && sess.isSettled) advance() else sayAgain()
     }
 
     // ---- Réponses de l'enfant ----
@@ -339,7 +347,7 @@ class StepSessionViewModel(
         val tileId = "s_tile_${tile.lowercase()}"
         if (ex is Exercise.SyllableBuild) {
             val graphemeId = graphemeOfTile(ex.target, tile.lowercase())
-            if (graphemeId != null) playSyllablePiece(graphemeId) else speakNow(tile, tileId)
+            if (graphemeId != null) sayPiece(graphemeId) else speakNow(tile, tileId)
         } else {
             playTile(ex.targetWordId, tile, tileId)
         }
@@ -561,7 +569,8 @@ class StepSessionViewModel(
         advanceJob?.cancel()
         highlightedWordIdFlow.value = null
         val cur = sessionFlow.value ?: return
-        val next = SessionEngine.advance(cur)
+        val moved = SessionEngine.advance(cur)
+        val next = if (moved.finished) moved.copy(isLast = timeLeft?.isLastGame() == true) else moved
         freshSlate()
         sessionFlow.value = next
         // Le doigt encore posé sur l'ancien écran ne doit pas répondre au nouveau.
@@ -571,9 +580,12 @@ class StepSessionViewModel(
             next.lesson?.let(::saveLessonDone)
             speakInstruction(celebrationPhrase(next, state.value.level))
         } else {
-            promptExercise(next.current)
+            promptExercise(next.current, intro = if (timeLeft?.takeWarning() == true) SLEEPY else next.current?.let(::novelty))
         }
     }
+
+    /** Ce que Léo montre pour la première fois s'annonce : l'enfant sait qu'il n'a pas à le connaître. */
+    private fun novelty(ex: Exercise): String? = "Voilà quelque chose de nouveau !".takeIf { ex is Exercise.Look && ex.practises !in skills }
 
     /** Passe à la suite quand la voix a fini de parler, puis après [pauseMs]. */
     private fun advanceAfterSpeech(pauseMs: Long) {
@@ -649,10 +661,41 @@ class StepSessionViewModel(
         speakSequence(listen = true) { say("À toi de lire ! Suis les lettres avec ton doigt.") }
     }
 
-    /** Redonne la consigne ; déjà en train d'être dite, elle ne repart pas de zéro, sauf si le son était coupé. */
+    /** L'enfant touche Léo ou « Réécouter ». Une consigne déjà en train d'être dite ne repart pas de zéro, sauf si le son était coupé. */
     fun repeatCurrent() {
-        val muted = voice.engineInfo.value.mediaVolumeZero
-        if (muted) voice.unmute() else if (listeningFlow.value) return
+        if (voice.engineInfo.value.mediaVolumeZero) {
+            voice.unmute()
+            echo.forget()
+        } else if (listeningFlow.value) {
+            return
+        }
+        val sess = sessionFlow.value
+        again("prompt_${sess?.current?.id}_${sess?.page}") { sayAgain() }
+    }
+
+    /**
+     * L'enfant touche encore [what] : dit plusieurs fois, Léo montre plutôt la suite, puis se tait ([Echo]). Les coups et les pièces qui font avancer le jeu,
+     * eux, s'entendent toujours.
+     */
+    private inline fun again(what: Any, say: () -> Unit) {
+        when (echo.ask(what, speaking = speechJob?.isActive == true || voice.speaking.value)) {
+            Again.SAY -> say()
+            Again.MOVE_ON -> {
+                val sess = sessionFlow.value
+                val current = sess?.current
+                speakInstruction(
+                    when {
+                        sess?.finished == true -> if (state.value.level.isNursery || sess.isLast) "Touche la maison !" else "Touche le bouton vert !"
+                        current is Exercise.Look || current is Exercise.Album -> "Touche la flèche verte !"
+                        else -> "À toi de jouer !"
+                    },
+                )
+            }
+            Again.HUSH -> Unit
+        }
+    }
+
+    private fun sayAgain() {
         val sess = sessionFlow.value
         when {
             sess == null -> speakInstruction("Appuie sur le bouton vert pour jouer !")
@@ -661,8 +704,8 @@ class StepSessionViewModel(
         }
     }
 
-    /** Le nom de la lettre : pendant qu'on la trace, ou sur une clé gagnée. */
-    fun playLetterName(gid: String) = playAside {
+    /** Une clé gagnée, à la fin de la séance : le nom de la lettre. */
+    fun playLetterName(gid: String) = playAgain("letter_$gid") {
         if (gid == Progression.SILENT_H) {
             voice.speakInstruction(SILENT_H_SPOKEN, SpeechSequence.SILENT_H_ID)
         } else {
@@ -670,39 +713,43 @@ class StepSessionViewModel(
         }
     }
 
-    /** Un morceau de syllabe qu'on déplace : la voyelle se fait entendre, la consonne attend la syllabe entière. */
-    fun playSyllablePiece(gid: String) = playAside {
+    /** Un morceau de syllabe que l'enfant touche : la voyelle se fait entendre, la consonne attend la syllabe entière. */
+    fun playSyllablePiece(gid: String) = playAgain("piece_$gid") { sayPiece(gid) }
+
+    private fun sayPiece(gid: String) = playAside {
         Progression.graphemeById[gid]?.takeUnless { it.isConsonant }?.let { voice.speak(it.toVoiceItem("s_sound_$gid")) }
     }
 
     /** Prononce une syllabe précise à l'intérieur d'un mot en respectant les règles contextuelles vérifiées. */
     fun playWordSyllable(wordId: String, syllable: String) {
-        playTile(wordId, syllable, ttsId = "s_wsyl_${wordId}_${syllable.lowercase()}")
+        val id = "s_wsyl_${wordId}_${syllable.lowercase()}"
+        playAgain(id) { playTile(wordId, syllable, ttsId = id) }
     }
 
-    fun playSyllable(syl: SyllableOption) = playAside {
-        voice.speak(syl.toVoiceItem(SpeechSequence.syllableVoiceId(syl)))
+    fun playSyllable(syl: SyllableOption) {
+        val id = SpeechSequence.syllableVoiceId(syl)
+        playAgain(id) { voice.speak(syl.toVoiceItem(id)) }
     }
 
-    /** Un instrument touché dans la petite leçon, ou la boîte à bruits : on réécoute autant qu'on veut. */
-    fun playNoise(noise: Noise) = playAside { voice.play(noise) }
+    /** Un instrument touché dans la petite leçon, ou la boîte à bruits. */
+    fun playNoise(noise: Noise) = playAgain(noise) { voice.play(noise) }
 
-    /** Fin de séance : une carte trouvée se réécoute, avec sa phrase. */
-    fun playAnswer(answer: String) = speakNow(answer, "s_answer_${answer.hashCode()}")
+    /** Une carte trouvée ou montrée, avec sa phrase. */
+    fun playAnswer(answer: String) = playAgain(answer) { voice.speakInstruction(answer, "s_answer_${answer.hashCode()}") }
 
     /** Dans les jeux d'oreille, le mot est dit sans article : « un » compterait pour une syllabe de plus. */
     fun playWordHint(wordId: String) {
         val word = WordCatalog.byId[wordId] ?: return
         val session = sessionFlow.value
         val item = word.toVoiceItem("s_word_${word.id}")
-        playAside {
+        playAgain(item.id) {
             voice.speak(if (session?.mode == SessionMode.EARS || session?.current?.isEarGame == true) item.copy(spoken = word.spoken) else item)
         }
     }
 
     private fun playTile(wordId: String?, tile: String, ttsId: String) {
         when (val audio = WordTileAudio.of(wordId, tile)) {
-            is TileAudio.Clip -> playSyllablePiece(audio.graphemeId)
+            is TileAudio.Clip -> sayPiece(audio.graphemeId)
             is TileAudio.Tts -> speakNow(audio.spoken, ttsId)
         }
     }
@@ -716,7 +763,16 @@ class StepSessionViewModel(
         sound()
     }
 
-    /** Donne la consigne. [intro] n'est dite qu'au début de la séance. */
+    /** Un son que l'enfant redemande, sans pouvoir le faire bégayer. */
+    private inline fun playAgain(what: Any, sound: () -> Unit) {
+        if (listeningFlow.value) return
+        again(what) {
+            cancelSpeech()
+            sound()
+        }
+    }
+
+    /** Donne la consigne. [intro] est dite avant, une seule fois : le début de la séance, une nouveauté, ou Léo qui a sommeil. */
     private fun promptExercise(ex: Exercise?, intro: String? = null, reminder: Boolean = false) {
         if (ex == null) return
         speakSequence(listen = true) {
@@ -730,6 +786,7 @@ class StepSessionViewModel(
                 page = sessionFlow.value?.page ?: 0,
             )
         }
+        if (!reminder) echo.said("prompt_${ex.id}_${sessionFlow.value?.page}")
         if (!reminder && !appPaused) armIdleReminders()
     }
 
@@ -792,6 +849,7 @@ class StepSessionViewModel(
         /** Leçons à venir que la séance « Jouer » peut déjà faire découvrir. */
         private const val NEARBY_LESSONS = 3
 
+        private const val SLEEPY = "Je commence à avoir sommeil. On finit ce jeu, et après, je fais dodo !"
         private val PRAISES = listOf("Bravo !", "Super !", "Bien joué !", "Génial !")
     }
 }

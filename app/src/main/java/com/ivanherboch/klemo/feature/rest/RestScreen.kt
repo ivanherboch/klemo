@@ -1,0 +1,189 @@
+package com.ivanherboch.klemo.feature.rest
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.feature.home.ParentCorner
+import com.ivanherboch.klemo.ui.ChildScreen
+import com.ivanherboch.klemo.ui.HandHint
+import com.ivanherboch.klemo.ui.KlemoGreen
+import com.ivanherboch.klemo.ui.KlemoPillButton
+import com.ivanherboch.klemo.ui.KlemoVeil
+import com.ivanherboch.klemo.ui.LampArt
+import com.ivanherboch.klemo.ui.LeoInBed
+import com.ivanherboch.klemo.ui.LocalCompactHeight
+import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.MoonPath
+import com.ivanherboch.klemo.ui.SleepyLeo
+import com.ivanherboch.klemo.ui.SunThenMoon
+import com.ivanherboch.klemo.ui.ToyKey
+import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
+
+/** Si l'enfant n'éteint pas la lampe, elle finit par s'éteindre toute seule. */
+internal const val LAMP_WAIT_MS = 25_000L
+
+private val EveningWall = Color(0xFFE9D9F2)
+private val NightWall = Color(0xFF2A3163)
+
+@Immutable
+class RestActions(
+    val onLampOff: () -> Unit = {},
+    val onAsk: () -> Unit = {},
+    val onParentLockTap: () -> Unit = {},
+    val onOpenParents: () -> Unit = {},
+)
+
+/**
+ * Léo est au lit : on ne joue plus, et l'enfant comprend pourquoi. D'abord la lampe est allumée, et c'est lui qui l'éteint ; ensuite, la lune avance vers
+ * le soleil, et quand elle l'atteint l'accueil revient. Ni bouton vert, ni compte à rebours en chiffres. Le cadenas reste là pour les parents.
+ */
+@Composable
+fun RestScreen(state: PlayTimeState, actions: RestActions) {
+    // « Retour » n'y change rien : Léo dort.
+    BackHandler(onBack = actions.onAsk)
+    LaunchedEffect(state.lampOn) {
+        if (state.lampOn) {
+            delay(LAMP_WAIT_MS)
+            actions.onLampOff()
+        }
+    }
+    val wall by animateColorAsState(if (state.lampOn) EveningWall else NightWall, tween(if (rememberAnimationsEnabled()) 1_600 else 0), label = "nightFalls")
+    val bed: @Composable (Modifier) -> Unit = { m ->
+        Box(
+            m
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = actions.onAsk)
+                .semantics { contentDescription = if (state.lampOn) "Léo est au lit, il a sommeil" else "Léo dort" },
+        ) {
+            LeoInBed(awake = state.lampOn, Modifier.fillMaxSize())
+        }
+    }
+    val below: @Composable (Modifier) -> Unit = { m ->
+        Box(m, contentAlignment = Alignment.Center) {
+            if (state.lampOn) LampKey(actions.onLampOff) else MoonWindow(state, actions.onAsk)
+        }
+    }
+    ChildScreen(background = wall, gap = adaptive(phone = 12.dp, compact = 4.dp, tablet = 20.dp), backdrop = Modifier.background(wall)) {
+        ParentCorner(message = "Pause jusqu'à ${clockTime(state.restUntilMs)}. Parents : gardez le doigt sur le cadenas", onShortTap = actions.onParentLockTap, onOpen = actions.onOpenParents)
+        if (LocalIsTwoPane.current) {
+            Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 40.dp))) {
+                bed(Modifier.weight(1f).fillMaxHeight())
+                below(Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            bed(Modifier.weight(1f).fillMaxWidth())
+            below(Modifier.fillMaxWidth().height(adaptive(phone = 210.dp, tablet = 340.dp)))
+        }
+    }
+}
+
+/** L'heure du réveil, pour l'adulte seulement. */
+internal fun clockTime(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String = CLOCK.format(Instant.ofEpochMilli(ms).atZone(zone))
+
+private val CLOCK = DateTimeFormatter.ofPattern("H 'h' mm")
+
+@Composable
+private fun LampKey(onClick: () -> Unit) = Box {
+    ToyKey(
+        contentDescription = "Éteindre la lampe",
+        onClick = onClick,
+        shape = CircleShape,
+        modifier = Modifier.size(adaptive(phone = 156.dp, compact = 136.dp, tablet = 220.dp)),
+        contentPadding = adaptive(phone = 14.dp, tablet = 22.dp),
+    ) {
+        LampArt(on = true, Modifier.fillMaxSize())
+    }
+    HandHint(Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 14.dp), size = adaptive(phone = 60.dp, tablet = 76.dp))
+}
+
+@Composable
+private fun MoonWindow(state: PlayTimeState, onClick: () -> Unit) = Box(
+    Modifier
+        .widthIn(max = adaptive(phone = 420.dp, tablet = 680.dp))
+        .fillMaxWidth()
+        .height(adaptive(phone = 150.dp, compact = 130.dp, tablet = 230.dp))
+        .card(shape = RoundedCornerShape(adaptive(phone = 32.dp, tablet = 44.dp)))
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
+        .padding(adaptive(phone = 8.dp, tablet = 12.dp))
+        .clip(RoundedCornerShape(adaptive(phone = 25.dp, tablet = 34.dp)))
+        .semantics { contentDescription = "La lune avance vers le soleil" },
+) {
+    MoonPath(state.nightDone, Modifier.fillMaxSize())
+}
+
+/**
+ * Léo prévient, avant de commencer le dernier jeu ou entre deux pages : en pyjama, il bâille ; le soleil d'abord, la lune ensuite.
+ * Une seule touche, la flèche verte : l'enfant a compris, et il continue.
+ */
+@Composable
+fun RestNoticeOverlay(onAccept: () -> Unit, onDismiss: () -> Unit, onRepeat: () -> Unit) {
+    BackHandler(onBack = onDismiss)
+    val compact = LocalCompactHeight.current
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(KlemoVeil)
+            // Le voile absorbe les appuis à côté de la carte.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier
+                .padding(20.dp)
+                .widthIn(max = adaptive(phone = 420.dp, tablet = 560.dp))
+                .card(elevation = 12.dp, shape = RoundedCornerShape(adaptive(phone = 40.dp, tablet = 52.dp)))
+                .padding(if (compact) 14.dp else 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp),
+        ) {
+            SleepyLeo(adaptive(phone = 168.dp, compact = 104.dp, tablet = 230.dp), contentDescription = "Léo a sommeil, touche pour réécouter", onClick = onRepeat)
+            SunThenMoon(Modifier.widthIn(max = adaptive(phone = 260.dp, compact = 230.dp, tablet = 400.dp)).fillMaxWidth(0.9f).height(adaptive(phone = 84.dp, compact = 60.dp, tablet = 120.dp)))
+            KlemoPillButton(
+                color = KlemoGreen,
+                onClick = onAccept,
+                modifier = Modifier.fillMaxWidth(),
+                height = if (compact) 64.dp else 80.dp,
+                icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                iconSize = 44.dp,
+                contentDescription = "J'ai compris, je continue",
+            )
+        }
+    }
+}

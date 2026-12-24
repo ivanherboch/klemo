@@ -101,7 +101,6 @@ fun LetterTracingCanvas(
     display: String?,
     letterStyle: LetterStyle,
     completed: Boolean,
-    onStrokeCompleted: () -> Unit,
     onLetterCompleted: () -> Unit,
     modifier: Modifier = Modifier,
     name: String = "la lettre $display",
@@ -173,10 +172,7 @@ fun LetterTracingCanvas(
 
     fun announce(step: TraceStep) {
         when (step) {
-            TraceStep.STROKE_DONE -> {
-                fb?.key()
-                onStrokeCompleted()
-            }
+            TraceStep.STROKE_DONE -> fb?.key()
             TraceStep.ALL_DONE -> {
                 fb?.success()
                 onLetterCompleted()

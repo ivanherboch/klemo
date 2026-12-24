@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.PlayRule
+import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Progression
@@ -102,6 +104,11 @@ internal class S1FakeSettings : SettingsRepository {
     override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
         s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
     }
+    override suspend fun setPlayRule(rule: PlayRule) { s.value = s.value.copy(playRule = rule) }
+    override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = mark) }
+    val playTimes = mutableMapOf<Long, PlayTime>()
+    override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()
+    override suspend fun setPlayTime(profileId: Long, time: PlayTime) { playTimes[profileId] = time }
 }
 
 internal class S1RecordingVoice : Voice {

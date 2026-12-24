@@ -297,14 +297,29 @@ private class SessionComposer(
     private fun turn(vararg domains: Domain): List<Exercise> = lessonAndGame(next(pool(*domains)))
 
     /**
-     * Le moment de découverte, une seule fois par séance : ce qui a posé problème ailleurs passe d'abord, puis un savoir-faire nouveau
-     * de [pool], le premier de son domaine ; quand tout est connu, ce qui attend depuis le plus longtemps.
+     * Le moment de découverte : un savoir-faire de [pool] jamais travaillé, le premier de son domaine. Ce qui a posé problème a sa propre place ([around]) et
+     * ne prend celle-ci que si trop de choses résistent ; quand tout est connu, c'est ce qui attend depuis le plus longtemps.
      */
     private fun discovery(pool: List<Skill>): List<Exercise> {
         val left = pool - used
         val review = left.filter(skills::awaitsReview).randomOrNull(rng)
-        val fresh = left.filterNot(::isMet).groupBy { it.domain }.values.randomOrNull(rng)?.first()
-        return lessonAndGame(review ?: fresh ?: next(pool))
+        val fresh = left.filterNot(::isMet).groupBy { it.domain }.values.randomOrNull(rng)?.first() ?: left.filter(::isUnplayed).randomOrNull(rng)
+        return lessonAndGame((if (skills.isOverloaded) review ?: fresh else fresh ?: review) ?: next(pool))
+    }
+
+    private fun isUnplayed(skill: Skill) = skills.lastPlayedAt(skill) == 0L
+
+    /** Ce qui a posé problème un autre jour et que la séance n'a pas encore repris. */
+    private fun pending(pool: List<Skill>): Skill? = if (reviewed) null else (pool - used).filter(skills::awaitsReview).randomOrNull(rng)
+
+    /** La reprise du jour, quel que soit son domaine ; sinon le monde et, pour un enfant qui réussit très bien, une seconde découverte. */
+    private fun around(): List<Exercise> {
+        val review = pending(level.skills)
+        return when {
+            review != null -> lessonAndGame(review)
+            skills.isThriving -> discovery(pool(*WORLD))
+            else -> turn(*WORLD)
+        }
     }
 
     /**
@@ -406,7 +421,8 @@ private class SessionComposer(
         val number = turn(*NUMBERS)
         // Si rien ne s'est encore pris ni posé, c'est le moment : toucher Léo, mettre la balle sous la table, ranger des couleurs.
         onlyHands = (talk + ear + number).none { it is Exercise.Arrange || it is Exercise.TouchLeo }
-        val around = lessonAndGame(next(pool(Domain.SPACE_TIME, Domain.WORLD).filter { !onlyHands || it in handSkills }))
+        val fits = { skill: Skill -> !onlyHands || skill in handSkills }
+        val around = lessonAndGame(pending(level.skills.filter(fits)) ?: next(pool(Domain.SPACE_TIME, Domain.WORLD).filter(fits)))
         onlyHands = false
         val more = listOf(Domain.READING, Domain.SHAPES).take((count - 5).coerceAtLeast(0)).flatMap { turn(it) }
         return talk + ear + number + discovery(level.skills) + around + more
@@ -419,7 +435,7 @@ private class SessionComposer(
         val ear = tapAndCount(oralWord(2))
         val trace = if (count > 6) listOf(traceOrWrite(letter)) else emptyList()
         val number = numberGame(count, writes = trace.any { it is Exercise.WriteSign })
-        val around = turn(*WORLD)
+        val around = around()
         val more = listOf(
             { turn(Domain.SHAPES) },
             { listOf(firstVowel()) },
@@ -441,7 +457,7 @@ private class SessionComposer(
             else -> listOf(matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
         }
         val number = numberGame(count, writes = letterAgain.any { it is Exercise.WriteSign })
-        val around = turn(*WORLD)
+        val around = around()
         if (count > 8) used += Skill.SYLLABLE
         val found = discovery(level.skills)
         val more = listOf(
@@ -516,16 +532,27 @@ private class SessionComposer(
         used += setOf(Skill.LETTER, Skill.FIRST_SOUND, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WORD)
         // Une seule nouveauté par séance : un jour les sons et les lettres, un jour les nombres, un jour le monde ; d'abord là où il reste un jeu jamais joué.
         val days = listOf(WRITTEN, NUMBERS, WORLD)
-        val news = days.filter { pool(*it).any(skills::awaitsReview) }.ifEmpty { days.filter { pool(*it).any { skill -> skills.lastPlayedAt(skill) == 0L } } }.ifEmpty { days }.random(rng)
+        val fresh = days.filter { !pool(*it).all(::isMet) }.ifEmpty { days.filter { pool(*it).any(::isUnplayed) } }
+        val due = days.filter { pool(*it).any(skills::awaitsReview) }
+        // La nouveauté laisse sa place à ce qui doit revenir : il reste d'autres domaines à découvrir.
+        val news = (if (skills.isOverloaded) due else fresh.filter { it !in due }).ifEmpty { fresh }.ifEmpty { days }.random(rng)
+        fun part(domains: Array<Domain>, usual: () -> List<Exercise>): List<Exercise> {
+            val review = pending(pool(*domains))
+            return when {
+                domains === news && (review == null || rng.nextBoolean()) -> discovery(pool(*domains))
+                review != null -> lessonAndGame(review)
+                else -> usual()
+            }
+        }
         return listOf(
             { listOf(listenToLetter(g0)) },
-            { if (news === WRITTEN) discovery(pool(*WRITTEN)) else listOf(matchLetterToPicture(g0)) },
+            { part(WRITTEN) { listOf(matchLetterToPicture(g0)) } },
             { listOf(traceOrWrite(g0)) },
             { listOf(Exercise.SyllableSlideBlend(id(), s0)) },
             { listOf(listenToSyllable(s0)) },
-            { if (news === NUMBERS) discovery(pool(*NUMBERS)) else turn(*NUMBERS) },
+            { part(NUMBERS) { turn(*NUMBERS) } },
             { listOf(matchWordToPicture(w0)) },
-            { if (news === WORLD) discovery(pool(*WORLD)) else turn(*WORLD) },
+            { part(WORLD) { turn(*WORLD) } },
             { listOf(findWrittenWord(w0)) },
             { listOf(if (wordLesson.isGentle) Exercise.SyllableSlideBlend(id(), s1) else oddOneOut(preferredGid = g0)) },
             { listOf(if (syllableLesson.isGentle) listenToSyllable(s1) else buildSyllable(s1)) },

@@ -45,13 +45,10 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
-import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoKeyBg
 import com.ivanherboch.klemo.ui.KlemoKeyInk
 import com.ivanherboch.klemo.ui.KlemoRadius
-import com.ivanherboch.klemo.ui.KlemoSpeakBg
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.PreloadPhotos
@@ -59,10 +56,8 @@ import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.RoomColors
 import com.ivanherboch.klemo.ui.SpeakerBadge
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
-import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
-import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.ui.icons.VpnKey
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberSyllableSpotlight
@@ -75,7 +70,7 @@ private const val WAVE_DELAY_MS = 420L
 /**
  * Imagier parlant d'une pièce : une seule carte à la fois (zéro défilement), sur le fond coloré de la pièce,
  * touches-syllabes parlantes clairement séparées de la photo, onde silencieuse d'invitation,
- * bouton « lire syllabe par syllabe puis le mot entier », glisser gauche/droite ou flèches pour tourner les pages,
+ * « Réécouter » qui lit syllabe par syllabe puis le mot entier, la grande flèche verte pour tourner la page (ou un glissement du doigt),
  * badge clé dorée sur les mots déchiffrables.
  */
 @Composable
@@ -88,7 +83,6 @@ fun RoomBookScreen(
     onSpeakWord: (WordEntry) -> Unit,
     onRepeat: () -> Unit,
     onSpeakSyllable: ((WordEntry, String) -> Unit)? = null,
-    onSpeakWordBySyllables: ((WordEntry) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
     val word = state.currentWord ?: return
@@ -121,11 +115,10 @@ fun RoomBookScreen(
                 onNext = onNext,
                 onSpeakWord = { onSpeakWord(word) },
                 onSpeakSyllable = onSpeakSyllable?.let { speak -> { syllable -> speak(word, syllable) } },
-                onSpeakBySyllables = onSpeakWordBySyllables?.let { speak -> { speak(word) } },
             )
             if (WordCatalog.isDecodableAt(word, state.unlockedStep)) KeyBadge(Modifier.align(Alignment.TopStart))
         }
-        PageButtons("Mot précédent", "Mot suivant", onPrev, onNext)
+        NextButton("Mot suivant", onNext, enabled = state.canTurn, showHand = state.pointsNext)
     }
 }
 
@@ -179,7 +172,7 @@ private fun ChildProgressBar(
     }
 }
 
-/** Page de l'imagier : la photo, le mot en touches-syllabes et le bouton de lecture ; elle se tourne en glissant. */
+/** Page de l'imagier : la photo et le mot en touches-syllabes. */
 @Composable
 private fun WordPage(
     word: WordEntry,
@@ -189,7 +182,6 @@ private fun WordPage(
     onNext: () -> Unit,
     onSpeakWord: () -> Unit,
     onSpeakSyllable: ((String) -> Unit)?,
-    onSpeakBySyllables: (() -> Unit)?,
 ) {
     val animations = rememberAnimationsEnabled()
     val scope = rememberCoroutineScope()
@@ -227,36 +219,22 @@ private fun WordPage(
             modifier = m,
         )
     }
-    val wordAndButton: @Composable () -> Unit = {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 18.dp)),
-        ) {
-            SyllableWordDisplay(
-                word = word,
-                style = style,
-                fontSize = wordFontSize(word),
-                showArcs = true,
-                showArticle = true,
-                highlightedSyllableIndex = spotlight.index,
-                highlightAll = spotlight.wholeWord,
-                onSyllableTap = onSpeakSyllable?.let { speak ->
-                    { index, syllable ->
-                        spotlight.tap(index)
-                        speak(syllable)
-                    }
-                },
-            )
-            if (word.syllables.size >= 2 && onSpeakBySyllables != null) {
-                ReadBySyllablesButton(
-                    syllableCount = word.syllables.size,
-                    onClick = {
-                        spotlight.stopWave()
-                        onSpeakBySyllables()
-                    },
-                )
-            }
-        }
+    val written: @Composable () -> Unit = {
+        SyllableWordDisplay(
+            word = word,
+            style = style,
+            fontSize = wordFontSize(word),
+            showArcs = true,
+            showArticle = true,
+            highlightedSyllableIndex = spotlight.index,
+            highlightAll = spotlight.wholeWord,
+            onSyllableTap = onSpeakSyllable?.let { speak ->
+                { index, syllable ->
+                    spotlight.tap(index)
+                    speak(syllable)
+                }
+            },
+        )
     }
 
     if (LocalIsTwoPane.current) {
@@ -266,7 +244,7 @@ private fun WordPage(
             horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 24.dp, tablet = 32.dp)),
         ) {
             photo(Modifier.weight(1f).fillMaxHeight())
-            Box(Modifier.weight(1.1f), contentAlignment = Alignment.Center) { wordAndButton() }
+            Box(Modifier.weight(1.1f), contentAlignment = Alignment.Center) { written() }
         }
     } else {
         Column(
@@ -274,7 +252,7 @@ private fun WordPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             photo(Modifier.weight(1f).fillMaxWidth())
-            Box(Modifier.padding(top = adaptive(phone = 14.dp, tablet = 22.dp), bottom = 4.dp)) { wordAndButton() }
+            Box(Modifier.padding(top = adaptive(phone = 14.dp, tablet = 22.dp), bottom = 4.dp)) { written() }
         }
     }
 }
@@ -319,40 +297,5 @@ private fun KeyBadge(modifier: Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = KlemoKeyInk, modifier = Modifier.size(adaptive(phone = 22.dp, tablet = 26.dp)))
-    }
-}
-
-/** Bouton sans texte : un haut-parleur et une gommette par syllabe ; lit syllabe par syllabe, puis le mot entier. */
-@Composable
-private fun ReadBySyllablesButton(syllableCount: Int, onClick: () -> Unit) {
-    ToyKey(
-        contentDescription = "Écouter syllabe par syllabe puis le mot entier",
-        onClick = onClick,
-        color = KlemoSpeakBg,
-        shape = PillShape,
-        modifier = Modifier.height(adaptive(phone = 64.dp, tablet = 74.dp)),
-    ) {
-        Row(
-            Modifier.padding(horizontal = adaptive(phone = 24.dp, tablet = 30.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 14.dp)),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = null,
-                tint = KlemoBlue,
-                modifier = Modifier.size(adaptive(phone = 32.dp, tablet = 36.dp)),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                repeat(syllableCount.coerceIn(2, 4)) { index ->
-                    Box(
-                        Modifier
-                            .size(adaptive(phone = 16.dp, tablet = 20.dp))
-                            .clip(CircleShape)
-                            .background(if (index % 2 == 0) LocalKlemo.current.text else KlemoBlue),
-                    )
-                }
-            }
-        }
     }
 }

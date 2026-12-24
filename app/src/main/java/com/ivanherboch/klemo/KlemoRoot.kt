@@ -22,7 +22,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.ParentGate
@@ -49,6 +51,12 @@ import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.parent.rememberUpdateActions
+import com.ivanherboch.klemo.feature.rest.PlayPlace
+import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
+import com.ivanherboch.klemo.feature.rest.RestActions
+import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
+import com.ivanherboch.klemo.feature.rest.RestScreen
+import com.ivanherboch.klemo.feature.rest.TimeLeft
 import com.ivanherboch.klemo.feature.slate.SlateActions
 import com.ivanherboch.klemo.feature.slate.SlateScreen
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
@@ -57,6 +65,7 @@ import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.World
+import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
 import com.ivanherboch.klemo.ui.world
 
@@ -70,6 +79,8 @@ fun KlemoRoot(container: AppContainer) {
     val parentVm: ParentViewModel = viewModel(factory = KlemoViewModels.Factory)
     val parentState by parentVm.state.collectAsStateWithLifecycle()
     val updates = rememberUpdateActions(parentVm)
+    val playVm: PlayTimeViewModel = viewModel(factory = KlemoViewModels.Factory)
+    val play by playVm.state.collectAsStateWithLifecycle()
 
     var screen by remember { mutableStateOf(RootScreen.CHILD) }
     var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
@@ -79,15 +90,19 @@ fun KlemoRoot(container: AppContainer) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { childVm.refreshVoiceStatus() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { childVm.onAppPaused() }
 
-    val inChildZone = childState.loaded && childState.profiles.isNotEmpty() && screen == RootScreen.CHILD
+    val inChildZone = childState.loaded && play.loaded && childState.profiles.isNotEmpty() && screen == RootScreen.CHILD
     SystemBars(hidden = inChildZone)
     LaunchedEffect(inChildZone) {
-        if (inChildZone) childVm.greet()
+        if (inChildZone) {
+            if (play.resting) playVm.greetAsleep() else childVm.greet()
+        }
     }
+    CountPlayTime(playVm, active = inChildZone && parentQuestion == null)
+    if (play.resting) PutEverythingAway(childVm)
 
     Box(Modifier.fillMaxSize()) {
         when {
-            !childState.loaded -> {
+            !childState.loaded || !play.loaded -> {
                 Box(Modifier.fillMaxSize().background(World.HOME.page))
                 LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
             }
@@ -111,21 +126,42 @@ fun KlemoRoot(container: AppContainer) {
                 vm = parentVm,
                 backup = container.backup,
                 updates = updates,
+                restUntilMs = play.restUntilMs.takeIf { play.resting },
+                onLetPlay = playVm::letPlay,
                 tab = parentTab,
                 onTab = { parentTab = it },
                 onBack = { screen = RootScreen.CHILD },
                 onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
             )
-            else -> ChildRoot(
-                vm = childVm,
-                state = childState,
-                hasUpdateAvailable = parentState.hasUpdate,
-                onOpenParents = { parentQuestion = ParentGate.pick() },
-                onIdleReminder = {
-                    // Un parent est peut-être en train de lire la question : Léo se tait.
-                    if (parentQuestion == null) childVm.remindPlay()
-                },
-            )
+            play.resting -> ChildZone {
+                RestScreen(
+                    state = play,
+                    actions = remember(playVm, childVm) {
+                        RestActions(
+                            onLampOff = playVm::lampOff,
+                            onAsk = playVm::askWhileAsleep,
+                            onParentLockTap = childVm::sayParentsOnly,
+                            onOpenParents = { parentQuestion = ParentGate.pick() },
+                        )
+                    },
+                )
+            }
+            else -> Box(Modifier.fillMaxSize().onAnyTouch(moving = true, onTouch = playVm::onTouch)) {
+                ChildRoot(
+                    vm = childVm,
+                    playVm = playVm,
+                    state = childState,
+                    parentNews = parentState.news,
+                    onOpenParents = { parentQuestion = ParentGate.pick() },
+                    onIdleReminder = {
+                        // Un parent est peut-être en train de lire la question, ou Léo en train de prévenir : il ne dit rien d'autre.
+                        if (parentQuestion == null && play.notice == null) childVm.remindPlay()
+                    },
+                )
+                if (play.notice != null) ChildZone {
+                    RestNoticeOverlay(onAccept = playVm::acceptNotice, onDismiss = playVm::dismissNotice, onRepeat = playVm::repeatNotice)
+                }
+            }
         }
 
         parentQuestion?.let { question ->
@@ -142,47 +178,87 @@ fun KlemoRoot(container: AppContainer) {
     }
 }
 
-/** Zone enfant : une séance, une leçon, l'abécédaire, une pièce de l'imagier, ou à défaut le grand menu. */
+/** Compte le temps de jeu, seulement quand l'enfant a l'écran devant lui. */
+@Composable
+private fun CountPlayTime(vm: PlayTimeViewModel, active: Boolean) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(vm, active, owner) {
+        if (active) owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { vm.count() }
+    }
+}
+
+/** Léo dort : ce qui était ouvert se range et se tait, et l'accueil attendra l'enfant au réveil. */
+@Composable
+private fun PutEverythingAway(childVm: ChildHomeViewModel) {
+    val sessionVm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
+    val slateVm: SlateViewModel = viewModel(factory = KlemoViewModels.Factory)
+    LaunchedEffect(Unit) {
+        if (childVm.state.value.openMode != null) sessionVm.closeAll()
+        if (childVm.state.value.openSlate) slateVm.close()
+        childVm.putAway()
+    }
+}
+
+/**
+ * Zone enfant : une séance, une leçon, l'abécédaire, une pièce de l'imagier, ou à défaut le grand menu.
+ * [playVm] décide si le temps de jeu permet de commencer un jeu ou de tourner une page ; un jeu commencé, lui, va toujours au bout.
+ */
 @Composable
 private fun ChildRoot(
     vm: ChildHomeViewModel,
+    playVm: PlayTimeViewModel,
     state: ChildHomeState,
-    hasUpdateAvailable: Boolean,
+    parentNews: String?,
     onOpenParents: () -> Unit,
     onIdleReminder: () -> Unit,
 ) {
     val openMode = state.openMode
     val openLessons = state.openLessons
     val openRoom = state.openRoom
+    val place = when {
+        openMode != null || openLessons != null -> PlayPlace.GAME
+        state.openSlate || state.openAlphabet || openRoom != null -> PlayPlace.PAGE
+        else -> PlayPlace.MENU
+    }
+    LaunchedEffect(place) { playVm.onPlace(place) }
     when {
         openMode != null -> SessionRoot(
             mode = openMode,
             step = state.openStep,
             lessonNumber = state.lessonNumber,
             nonce = state.sessionNonce,
-            onClose = vm::closeSession,
+            timeLeft = playVm,
+            onFinished = { playVm.onPlace(if (it) PlayPlace.PAGE else PlayPlace.GAME) },
+            onClose = { finished, last -> if (playVm.closeGame(last)) vm.closeSession(finished) },
+            onContinue = playVm::startGame,
             onNextLesson = vm::nextLesson,
         )
-        openLessons != null -> LessonRoot(openLessons, state.openStep, state.sessionNonce, onBack = vm::closeLessons, onPlay = vm::playLesson)
+        openLessons != null -> LessonRoot(
+            openLessons,
+            state.openStep,
+            state.sessionNonce,
+            onBack = { if (playVm.closeGame(last = false)) vm.closeLessons() },
+            onPlay = vm::playLesson,
+        )
         state.openSlate -> SlateRoot(
             letter = state.letterForSlate,
-            onBack = vm::closeSlate,
+            onBack = { playVm.turnPage(vm::closeSlate) },
             // Venu d'une lettre, on n'écrit qu'elle.
-            onPlay = if (state.openAlphabet) null else ({ vm.openDirectMode(SessionMode.WRITING) }),
+            onPlay = if (state.openAlphabet) null else ({ playVm.startGame { vm.openDirectMode(SessionMode.WRITING) } }),
         )
         state.openAlphabet -> ChildZone {
             AlphabetScreen(
                 state = state,
-                actions = remember(vm) {
+                actions = remember(vm, playVm) {
                     AlphabetActions(
-                        onBack = vm::backInAlphabet,
+                        onBack = { playVm.turnPage(vm::backInAlphabet) },
                         onRepeat = vm::repeatInstruction,
                         onSpeakLetter = vm::speakLetter,
                         onPrevLetter = vm::prevLetter,
-                        onNextLetter = vm::nextLetter,
+                        onNextLetter = { playVm.turnPage(vm::nextLetter) },
                         onShowAllLetters = vm::showAllLetters,
                         onSelectLetter = vm::showLetter,
-                        onPlayLetters = { vm.openDirectMode(SessionMode.LETTERS) },
+                        onPlayLetters = { playVm.startGame { vm.openDirectMode(SessionMode.LETTERS) } },
                         onTrace = vm::traceLetter,
                         onTraceCompleted = vm::praiseTrace,
                         onOpenSlate = vm::openSlate,
@@ -194,23 +270,22 @@ private fun ChildRoot(
             RoomBookScreen(
                 theme = openRoom,
                 state = state,
-                onBack = vm::closeRoom,
+                onBack = { playVm.turnPage(vm::closeRoom) },
                 onPrev = vm::prevWord,
-                onNext = vm::nextWord,
+                onNext = { playVm.turnPage(vm::nextWord) },
                 onSpeakWord = vm::speakWord,
                 onRepeat = vm::repeatInstruction,
                 onSpeakSyllable = vm::speakWordSyllable,
-                onSpeakWordBySyllables = vm::speakWordBySyllables,
             )
         }
         else -> ChildZone {
             ChildHomeScreen(
                 state = state,
-                hasUpdateAvailable = hasUpdateAvailable,
+                parentNews = parentNews,
                 actions = HomeActions(
-                    onQuickPlay = vm::quickPlay,
-                    onOpenGame = vm::openDirectMode,
-                    onOpenLessons = vm::openLessons,
+                    onQuickPlay = { playVm.startGame(vm::quickPlay) },
+                    onOpenGame = { mode -> playVm.startGame { vm.openDirectMode(mode) } },
+                    onOpenLessons = { mode -> playVm.startGame { vm.openLessons(mode) } },
                     onOpenAlphabet = vm::openAlphabet,
                     onOpenSlate = vm::openSlate,
                     onSelectSpace = vm::selectSpace,
@@ -271,12 +346,14 @@ private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> U
         return
     }
     val lessonNumber = open.lesson.number
-    val actions = remember(vm, lessonNumber, onBack, onPlay) {
+    val back by rememberUpdatedState(onBack)
+    val play by rememberUpdatedState(onPlay)
+    val actions = remember(vm, lessonNumber) {
         LessonActions(
             onBack = {
                 if (!vm.backToPage()) {
                     vm.close()
-                    onBack()
+                    back()
                 }
             },
             onRepeat = vm::repeat,
@@ -284,7 +361,7 @@ private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> U
             onNext = vm::nextPage,
             onPlay = {
                 vm.close()
-                onPlay(lessonNumber)
+                play(lessonNumber)
             },
             onPiece = vm::playPiece,
             onWord = vm::playWord,
@@ -298,6 +375,7 @@ private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> U
 /**
  * Séance d'exercices ; [nonce] change à chaque ouverture, pour repartir d'une séance neuve.
  * Après une leçon, « continuer » n'en rejoue pas une au hasard : [onNextLesson] apprend d'abord la suite.
+ * [timeLeft] prévient l'enfant entre deux exercices ; [onFinished] : la fête commence, ou une autre séance ; [onContinue] vérifie qu'il reste du temps pour une autre séance.
  */
 @Composable
 private fun SessionRoot(
@@ -305,12 +383,15 @@ private fun SessionRoot(
     step: Int,
     lessonNumber: Int,
     nonce: Int,
-    onClose: (finished: Boolean) -> Unit,
+    timeLeft: TimeLeft,
+    onFinished: (Boolean) -> Unit,
+    onClose: (finished: Boolean, last: Boolean) -> Unit,
+    onContinue: (begin: () -> Unit) -> Unit,
     onNextLesson: () -> Unit,
 ) {
     val vm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lessonNumber) }
+    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lessonNumber, timeLeft) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppPaused() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppResumed() }
 
@@ -320,12 +401,16 @@ private fun SessionRoot(
         Box(Modifier.fillMaxSize().background(mode.world.page))
         return
     }
-    val actions = remember(vm, mode, step, onClose, onNextLesson) {
+    LaunchedEffect(session.finished) { onFinished(session.finished) }
+    val close by rememberUpdatedState(onClose)
+    val goOn by rememberUpdatedState(onContinue)
+    val nextLesson by rememberUpdatedState(onNextLesson)
+    val actions = remember(vm, mode, step) {
         ExerciseActions(
             onExit = {
-                val finished = vm.state.value.session?.finished == true
+                val left = vm.state.value.session
                 vm.closeAll()
-                onClose(finished)
+                close(left?.finished == true, left?.isLast == true)
             },
             onRepeat = vm::repeatCurrent,
             onPlayLetterName = vm::playLetterName,
@@ -345,11 +430,13 @@ private fun SessionRoot(
             onWritten = vm::onWritten,
             onNextExercise = vm::nextExercise,
             onReplaySession = {
-                if (mode.hasLessons) {
-                    vm.closeAll()
-                    onNextLesson()
-                } else {
-                    vm.startSession(mode, step)
+                goOn {
+                    if (mode.hasLessons) {
+                        vm.closeAll()
+                        nextLesson()
+                    } else {
+                        vm.startSession(mode, step, timeLeft = timeLeft)
+                    }
                 }
             },
             onEncourageReading = vm::encourageReading,

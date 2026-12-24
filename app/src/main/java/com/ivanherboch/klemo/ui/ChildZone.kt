@@ -48,12 +48,12 @@ fun ChildZone(content: @Composable () -> Unit) {
     )
 }
 
-/** Signale chaque doigt posé ou levé, sans jamais prendre l'appui aux boutons. */
-fun Modifier.onAnyTouch(onTouch: () -> Unit): Modifier = pointerInput(onTouch) {
+/** Signale chaque doigt posé ou levé, et même qui glisse si [moving], sans jamais prendre l'appui aux boutons. */
+fun Modifier.onAnyTouch(moving: Boolean = false, onTouch: () -> Unit): Modifier = pointerInput(onTouch) {
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (event.changes.any { it.changedToDownIgnoreConsumed() || it.changedToUpIgnoreConsumed() }) onTouch()
+            if (moving || event.changes.any { it.changedToDownIgnoreConsumed() || it.changedToUpIgnoreConsumed() }) onTouch()
         }
     }
 }
