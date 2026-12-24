@@ -1,3 +1,21 @@
+## Klémo 0.22.0 — Plus simple, plus jolie, plus vivante
+
+Un grand rangement : un accueil toujours pareil, un espace parents plus court, des dessins entièrement refaits et un Léo qui joue avec votre enfant.
+
+- **Un accueil rangé** : quatre grandes cartes dans toutes les classes, même avec l'ardoise en plus. Il y en avait cinq en grande section et au CP.
+  - Lettres, ardoise, nombres et imagier gardent la même place de la moyenne section au CP.
+  - Le tambour, les syllabes et les mots sont maintenant derrière la carte des lettres : un toucher de plus pour y aller, et aucun jeu n'a disparu.
+  - En petite section, l'abécédaire et le tambour restent directement sur l'accueil.
+- **L'ardoise magique est sur l'accueil**, avec l'initiale de votre enfant à la craie. Son bouton vert lance une séance où l'on écrit et dessine. Une lettre suivie du doigt dans l'abécédaire peut s'écrire aussitôt sans modèle.
+- **Tout est redessiné** : des jouets en bois peint, épais et éclairés, à la place des formes plates. Formes, tambour, train, crayons, petites histoires, saisons, paysages, et Léo lui-même.
+- **Léo est un jouet** : quand on le touche sur l'accueil, il rit, saute, tourne ou se cache, à tour de rôle.
+- **L'accueil ressemble à dehors** : la saison et l'heure du téléphone y décident de l'arbre en fleurs ou sans feuilles, du soleil ou de la lune.
+- **Des bulles à éclater** à la fin de chaque séance, toujours les mêmes.
+- **Un espace parents plus court** : le cadenas y mène directement, sans menu intermédiaire. Trois onglets, « Mon enfant », « Leçons » et « Réglages », remplacent une très longue page. Une mise à jour ou une voix à installer ne s'affichent que s'il y a quelque chose à faire.
+- **Rien pour retenir votre enfant** : pas de points, de série de jours, de rappel ni de cadeau à débloquer. L'application cherche à lui plaire, pas à le faire jouer plus longtemps.
+- **Vos données** : profils, progression, programme et réglages sont conservés, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **487 tests sur 487 réussis**. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.21.0 — Écrire et dessiner
 
 Léo reconnaît maintenant aussi les minuscules, la cursive et les formes, et les séances font écrire et dessiner votre enfant.

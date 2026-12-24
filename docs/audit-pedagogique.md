@@ -228,6 +228,13 @@ La maternelle sert à « préparer l'apprentissage de la lecture et de l'écritu
 - **Rien n'est jugé** : Léo dit ce qu'il voit, remontre, laisse repasser sur son tracé, puis remercie et passe à la suite. Aucun de ces essais ne compte comme une erreur dans l'Espace parents.
 - **Rien de tout cela en petite section** : l'écriture commence à 4 ans.
 
+## Ce que la 0.22.0 change
+
+- **Les mêmes savoir-faire, mieux rangés** : quatre cartes à l'accueil. L'abécédaire, les syllabes à l'oreille, les syllabes écrites et les mots se retrouvent ensemble, comme dans le programme, où le nom des lettres et les sons des mots préparent la lecture.
+- **On écrit plus souvent** : presque à chaque séance de sept minutes, et une fois sur trois dans les plus courtes, sans que la séance s'allonge.
+- **Le paysage de l'accueil suit la saison et le jour ou la nuit**, qui sont au programme : de quoi en parler avec l'enfant.
+- **Plaire sans retenir** : Léo répond quand on le touche et des bulles montent en fin de séance, mais rien ne se gagne, ne se perd ni ne s'accumule. Le ministère déconseille les écrans de 3 à 6 ans : l'application n'invite jamais à enchaîner.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer.

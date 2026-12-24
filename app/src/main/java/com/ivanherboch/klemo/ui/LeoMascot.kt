@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.ui.icons.VolumeUp
 
 /** Attitude de Léo le renardeau (animations brèves et douces, jamais bloquantes). */
 enum class LeoMood {
