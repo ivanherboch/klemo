@@ -9,7 +9,7 @@ import java.text.Normalizer
  */
 enum class SchoolLevel(val id: String, val label: String, val maxStep: Int, val modes: Set<SessionMode>) {
     PETITE("ps", "Petite section", 1, NO_READING),
-    MOYENNE("ms", "Moyenne section", 1, NO_READING),
+    MOYENNE("ms", "Moyenne section", 1, NO_READING + SessionMode.WRITING),
     GRANDE("gs", "Grande section", 2, SessionMode.entries.toSet() - SessionMode.WORDS),
     CP("cp", "CP", Progression.LAST_STEP, SessionMode.entries.toSet() - SessionMode.EARS),
     ;
@@ -24,7 +24,7 @@ enum class SchoolLevel(val id: String, val label: String, val maxStep: Int, val 
     }
 }
 
-/** Tout sauf les syllabes et les mots écrits. */
+/** Ni syllabes ni mots écrits, et rien à écrire : cela commence à 4 ans. */
 private val NO_READING = setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.EARS, SessionMode.NUMBERS, SessionMode.DISCOVER)
 
 /**

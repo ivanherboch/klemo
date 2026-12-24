@@ -271,8 +271,7 @@ private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlayNa
             tint = c.text,
             modifier = Modifier
                 .size(adaptive(phone = 56.dp, compact = 42.dp, tablet = 68.dp))
-                .clip(CircleShape)
-                .background(c.gold)
+                .card(c.gold, shape = CircleShape)
                 .padding(adaptive(phone = 12.dp, compact = 9.dp, tablet = 14.dp)),
         )
         FlowRow(
@@ -302,8 +301,7 @@ private fun SoundBubble(sound: String, isNew: Boolean, mastered: Boolean, style:
         Modifier
             .widthIn(min = size)
             .height(size)
-            .clip(CircleShape)
-            .background(if (mastered) c.gold else KlemoVowelBg)
+            .card(if (mastered) c.gold else KlemoVowelBg, shape = CircleShape)
             .clickable(role = Role.Button) {
                 fb?.key()
                 onClick()

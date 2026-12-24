@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -10,9 +11,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 
-// Léo le renardeau en papier découpé : des aplats, aucun contour. Repère de 240 × 240, le même que ic_launcher_foreground.xml.
+// Léo le renardeau : une peluche ronde, éclairée d'en haut à gauche, sans contour. Repère de 240 × 240, le même que ic_launcher_foreground.xml.
 
 private const val LEO_SIDE = 240f
 
@@ -22,7 +24,8 @@ private val Cream = Color(0xFFFFF1DE)
 private val Night = Color(0xFF3A2A3F)
 private val Collar = Color(0xFF2F62D9)
 private val Key = Color(0xFFFFC940)
-private val Cheek = Color(0x8CFFB48A)
+private val Cheek = Color(0xFFFF9C7A)
+private val EarPink = Color(0xFFF7B29A)
 private val Tongue = Color(0xFFF26D6D)
 
 private fun shape(data: String): Path = PathParser().parsePathString(data).toPath()
@@ -51,6 +54,22 @@ private object LeoShapes {
     val armsDown = shape("M86 172C77 181 75 190 81 199M154 172C163 181 165 190 159 199")
     val armsUp = shape("M88 176C68 172 54 160 50 146M152 176C172 172 186 160 190 146")
     val keyShaft = shape("M120 180L120 197M120 189L127 189M120 196L127 196")
+
+    /** L'intérieur des oreilles, la mèche du front et la touffe du poitrail. */
+    val earInsides = shape(
+        "M66 66C62 50 62 36 66 29C78 34 90 44 97 56Z" +
+            "M174 66C178 50 178 36 174 29C162 34 150 44 143 56Z",
+    )
+    val tuft = shape("M108 42C110 33 116 29 122 27C120 32 121 35 124 37C128 34 133 33 138 34C133 38 131 41 131 45C124 48 114 47 108 42Z")
+    val chest = shape("M95 172C101 162 139 162 145 172C151 190 143 223 120 223C97 223 89 190 95 172Z")
+    val whiskers = shape("M60 118L42 114M60 125L43 127M180 118L198 114M180 125L197 127")
+
+    // Un éclairage par morceau, une fois pour toutes.
+    val coatLight = Brush.radialGradient(0f to Coat.lit(0.26f), 0.55f to Coat, 1f to DarkCoat, center = Offset(92f, 62f), radius = 128f)
+    val bodyLight = Brush.verticalGradient(listOf(DarkCoat.deep(0.08f), Coat, DarkCoat), startY = 150f, endY = 226f)
+    val tailLight = Brush.linearGradient(listOf(Coat.lit(0.08f), DarkCoat.deep(0.12f)), Offset(214f, 130f), Offset(156f, 220f))
+    val creamLight = Brush.verticalGradient(listOf(Color.White, Cream, Cream.deep(0.08f)), startY = 92f, endY = 156f)
+    val cheekLight = listOf(70f, 170f).map { x -> Brush.radialGradient(listOf(Cheek.copy(alpha = 0.75f), Cheek.copy(alpha = 0f)), center = Offset(x, 123f), radius = 17f) }
 }
 
 /**
@@ -62,34 +81,43 @@ internal fun DrawScope.drawLeo(eyesOpen: Float, mouthOpen: Float, wag: Float, ch
         drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
     scale(size.minDimension / LEO_SIDE, pivot = Offset.Zero) {
+        drawOval(Night, topLeft = Offset(66f, 223f), size = Size(124f, 14f), alpha = 0.12f)
         rotate(wag, pivot = Offset(152f, 216f)) {
-            drawPath(LeoShapes.tail, DarkCoat)
+            drawPath(LeoShapes.tail, LeoShapes.tailLight)
             drawPath(LeoShapes.tailTip, Cream)
         }
-        drawPath(LeoShapes.body, Coat)
-        drawOval(Cream, topLeft = Offset(95f, 169f), size = Size(50f, 54f))
+        drawPath(LeoShapes.body, LeoShapes.bodyLight)
+        drawPath(LeoShapes.chest, Cream)
         for (x in listOf(99f, 141f)) {
-            drawLine(Night, Offset(x - 7.5f, 224.5f), Offset(x + 7.5f, 224.5f), strokeWidth = 15f, cap = StrokeCap.Round)
+            drawLine(Night, Offset(x - 8f, 224.5f), Offset(x + 8f, 224.5f), strokeWidth = 16f, cap = StrokeCap.Round)
+            for (toe in listOf(-4f, 4f)) drawLine(Color.White, Offset(x + toe, 226f), Offset(x + toe, 229f), strokeWidth = 2f, cap = StrokeCap.Round, alpha = 0.35f)
         }
-        line(if (cheering) LeoShapes.armsUp else LeoShapes.armsDown, DarkCoat, 14f)
+        val arms = if (cheering) LeoShapes.armsUp else LeoShapes.armsDown
+        line(arms, DarkCoat, 14f)
+        if (cheering) for (paw in listOf(Offset(50f, 146f), Offset(190f, 146f))) drawCircle(Night, 8.5f, paw)
         drawPath(LeoShapes.ears, Coat)
         drawPath(LeoShapes.earTips, Night)
+        drawPath(LeoShapes.earInsides, EarPink)
         drawPath(LeoShapes.collar, Collar)
-        drawPath(LeoShapes.head, Coat)
-        drawPath(LeoShapes.muzzle, Cream)
-        for (x in listOf(70f, 170f)) drawCircle(Cheek, radius = 9f, center = Offset(x, 122f))
+        drawPath(LeoShapes.tuft, Coat)
+        drawPath(LeoShapes.head, LeoShapes.coatLight)
+        drawPath(LeoShapes.muzzle, LeoShapes.creamLight)
+        LeoShapes.cheekLight.forEachIndexed { i, light -> drawCircle(light, radius = 17f, center = Offset(if (i == 0) 70f else 170f, 123f)) }
+        line(LeoShapes.whiskers, Night.copy(alpha = 0.28f), 2f)
 
         if (cheering) {
-            line(LeoShapes.happyEyes, Night, 5.5f)
+            line(LeoShapes.happyEyes, Night, 6f)
         } else {
             for (x in listOf(88f, 152f)) {
                 scale(1f, eyesOpen.coerceAtLeast(0.12f), pivot = Offset(x, 99f)) {
-                    drawOval(Night, topLeft = Offset(x - 7.5f, 88.5f), size = Size(15f, 19f))
-                    drawCircle(Color.White, radius = 2.6f, center = Offset(x + 2.6f, 94f))
+                    drawOval(Night, topLeft = Offset(x - 9.5f, 86f), size = Size(19f, 24f))
+                    drawCircle(Color.White, radius = 3.9f, center = Offset(x + 3f, 93f))
+                    drawCircle(Color.White, radius = 1.9f, center = Offset(x - 3.4f, 103.5f), alpha = 0.8f)
                 }
             }
         }
         drawPath(LeoShapes.nose, Night)
+        drawOval(Color.White, topLeft = Offset(114f, 116.2f), size = Size(8f, 3f), alpha = 0.55f)
         if (mouthOpen > 0.15f) {
             scale(1f, mouthOpen, pivot = Offset(120f, 132f)) {
                 drawPath(LeoShapes.openMouth, Night)
@@ -97,6 +125,10 @@ internal fun DrawScope.drawLeo(eyesOpen: Float, mouthOpen: Float, wag: Float, ch
             }
         } else {
             line(LeoShapes.smile, Night, 4f)
+        }
+        translate(top = 1.6f) {
+            drawCircle(Key.deep(0.35f), radius = 8.5f, center = Offset(120f, 171f), style = Stroke(5f))
+            line(LeoShapes.keyShaft, Key.deep(0.35f), 5f)
         }
         drawCircle(Key, radius = 8.5f, center = Offset(120f, 171f), style = Stroke(5f))
         line(LeoShapes.keyShaft, Key, 5f)

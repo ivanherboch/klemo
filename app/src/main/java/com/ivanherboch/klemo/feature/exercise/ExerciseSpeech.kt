@@ -315,6 +315,7 @@ private fun bravoPhrase(session: ExerciseSessionState): String {
         session.mode == SessionMode.EARS -> "Bravo ! Tu as de bonnes oreilles !"
         session.mode == SessionMode.NUMBERS -> "Bravo ! Tu connais bien les nombres et les formes !"
         session.mode == SessionMode.DISCOVER -> "Bravo ! Tu connais plein de choses !"
+        session.mode == SessionMode.WRITING -> "Bravo ! Tu as bien écrit et bien dessiné !"
         else -> "Bravo ! Tu as terminé ta séance !"
     }
 }

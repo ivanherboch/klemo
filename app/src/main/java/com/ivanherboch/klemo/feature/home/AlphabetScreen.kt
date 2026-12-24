@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -19,11 +17,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.ChalkArt
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.KlemoBlue
-import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPencil
 import com.ivanherboch.klemo.ui.KlemoPillButton
@@ -31,7 +29,7 @@ import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
-import com.ivanherboch.klemo.ui.SlateArt
+import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.SlateBoard
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
@@ -61,7 +59,7 @@ class AlphabetActions(
  * Abécédaire parlant (26 lettres, zéro texte d'interface, zéro défilement), une seule chose à la fois :
  * - une lettre en très grand avec sa photo, qui se tourne comme une page de l'imagier ([LetterPage]) ;
  * - derrière la touche « abc », le choix parmi les 26 lettres et le jeu des lettres ([AlphabetGrid]) ;
- * - derrière le crayon orange, le tracé sur un modèle ([AlphabetTracingPane]), puis l'ardoise magique, sans modèle.
+ * - derrière le crayon orange, le tracé sur un modèle ([AlphabetTracingPane]), puis l'ardoise magique, où la même lettre s'écrit sans modèle.
  */
 @Composable
 fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
@@ -82,7 +80,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
             when (state.alphabetPage) {
                 AlphabetPage.LETTER -> AllLettersKey(style, actions.onShowAllLetters)
                 AlphabetPage.ALL_LETTERS -> PlayPill("Jouer avec les lettres et leurs sons", actions.onPlayLetters)
-                AlphabetPage.TRACING -> SlateKey(actions.onOpenSlate)
+                AlphabetPage.TRACING -> SlateKey(letter.letter, actions.onOpenSlate)
             }
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
         }
@@ -127,21 +125,9 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
     }
 }
 
-/** « Jouer », au milieu de la barre haute : on joue avec ce qu'on vient de regarder. */
+/** Petite ardoise : elle ouvre l'ardoise magique, où l'on écrit la même lettre sans modèle. */
 @Composable
-internal fun PlayPill(contentDescription: String, onClick: () -> Unit) = KlemoPillButton(
-    color = KlemoGreen,
-    onClick = onClick,
-    modifier = Modifier.width(adaptive(phone = 124.dp, tablet = 156.dp)),
-    height = adaptive(phone = 56.dp, tablet = 68.dp),
-    icon = Icons.Rounded.PlayArrow,
-    iconSize = adaptive(phone = 34.dp, tablet = 40.dp),
-    contentDescription = contentDescription,
-)
-
-/** Petite ardoise noire et sa craie : elle ouvre l'ardoise magique, où l'on écrit sans modèle. */
-@Composable
-private fun SlateKey(onClick: () -> Unit) = ToyKey(
+private fun SlateKey(letter: String, onClick: () -> Unit) = ToyKey(
     contentDescription = "L'ardoise magique : écrire sans modèle, et Léo lit",
     onClick = onClick,
     modifier = Modifier.size(width = adaptive(phone = 124.dp, tablet = 156.dp), height = adaptive(phone = 58.dp, tablet = 68.dp)),
@@ -149,7 +135,7 @@ private fun SlateKey(onClick: () -> Unit) = ToyKey(
     shape = PillShape,
     rippleColor = Color.White,
 ) {
-    SlateArt(Modifier.fillMaxSize())
+    ChalkArt(letter, Modifier.fillMaxSize())
 }
 
 /** Touche « a b c » : elle ouvre le choix parmi toutes les lettres. */

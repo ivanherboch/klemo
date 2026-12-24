@@ -85,7 +85,7 @@ private val SchoolLevel.familiar: Set<Skill>
         Skill.VOCABULARY, Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.GIVE, Skill.SHAPE, Skill.LENGTH, Skill.TIME, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
     ) else setOf(
         Skill.VOCABULARY, Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SOUND, Skill.LETTER, Skill.TRACE_LETTER, Skill.QUANTITY, Skill.GIVE, Skill.COMPARE,
-        Skill.SHAPE, Skill.PATTERN, Skill.LENGTH, Skill.TIME, Skill.PLACE, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
+        Skill.SHAPE, Skill.DRAW_SHAPE, Skill.PATTERN, Skill.LENGTH, Skill.TIME, Skill.PLACE, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
     ) + when (this) {
         SchoolLevel.PETITE, SchoolLevel.MOYENNE -> emptySet()
         SchoolLevel.GRANDE -> setOf(Skill.SYLLABLE, Skill.CALCULATE, Skill.NUMBER_LINE)
@@ -94,6 +94,7 @@ private val SchoolLevel.familiar: Set<Skill>
 
 private val NUMBERS = arrayOf(Domain.NUMBERS, Domain.SHAPES)
 private val WRITTEN = arrayOf(Domain.SOUNDS, Domain.READING)
+private val WRITTEN_NUMBERS = setOf(Skill.DRAW_SHAPE, Skill.WRITE_NUMBER)
 private val WORLD = arrayOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD)
 
 /** Programme des parents : au moins deux jeux par savoir-faire, sinon une seule réussite ne dirait rien. */
@@ -172,6 +173,7 @@ private class SessionComposer(
         SessionMode.EARS -> ears(count)
         SessionMode.NUMBERS -> numbers(count)
         SessionMode.DISCOVER -> world(count)
+        SessionMode.WRITING -> writing(count)
         SessionMode.GUIDED -> when (level) {
             SchoolLevel.PETITE -> guidedPetite(count)
             SchoolLevel.MOYENNE -> guidedMoyenne(count)
@@ -341,6 +343,24 @@ private class SessionComposer(
         return List(2) { turn(turns.next()) }.flatten() + discovery(pool(*WORLD)) + List(count - 3) { turn(turns.next()) }.flatten()
     }
 
+    /** Une séance d'ardoise : une lettre suivie du doigt puis écrite, une forme à dessiner, un nombre à écrire, et d'autres lettres. */
+    private fun writing(count: Int): List<Exercise> {
+        val letter = writtenLetters.next()
+        used += setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER)
+        val turns = Turns(listOf(Skill.DRAW_SHAPE, Skill.WRITE_NUMBER, Skill.WRITE_LETTER))
+        return listOf(traceLetter(letter), writeLetter(letter)) + List(count - 2) { game(turns.next()) }
+    }
+
+    /**
+     * Un jeu de nombres ou de formes : à écrire ou à dessiner si la séance n'a pas encore fait écrire ([writes]), à toucher sinon.
+     * Les séances les plus courtes, sans lettre à écrire, alternent.
+     */
+    private fun numberGame(count: Int, writes: Boolean): List<Exercise> {
+        val (written, touched) = pool(*NUMBERS).partition { it in WRITTEN_NUMBERS }
+        val due = count > 6 || written.maxOf(skills::lastPlayedAt) < touched.maxOf(skills::lastPlayedAt)
+        return lessonAndGame(next(if (due && !writes) written.filter(::isMet) else touched))
+    }
+
     private fun tapAndCount(wordId: String): List<Exercise> {
         used += Skill.COUNT_SYLLABLES
         return listOf(Exercise.SyllableDrum(id(), wordId), countSyllables(wordId))
@@ -361,14 +381,14 @@ private class SessionComposer(
         val letter = fewLetters.next()
         used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER)
         val ear = tapAndCount(oralWord(2))
-        val number = turn(*NUMBERS)
+        val trace = if (count > 6) listOf(traceOrWrite(letter)) else emptyList()
+        val number = numberGame(count, writes = trace.any { it is Exercise.WriteSign })
         val around = turn(*WORLD)
         val more = listOf(
             { turn(Domain.SHAPES) },
             { listOf(firstVowel()) },
             { turn(*WORLD) },
         ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
-        val trace = if (count > 6) listOf(traceOrWrite(letter)) else emptyList()
         return listOf(listenToLetter(letter)) + trace + ear + number + discovery(level.skills) + around + more
     }
 
@@ -378,14 +398,14 @@ private class SessionComposer(
         val syllable = syllableLesson.syllables[0]
         used += Skill.LETTER
         val ear = tapAndCount(oralWord(anyCount()))
-        val number = turn(*NUMBERS)
-        val around = turn(*WORLD)
         val heardLast = skills.lastPlayedAt(Skill.FIRST_SOUND) > maxOf(skills.lastPlayedAt(Skill.TRACE_LETTER), skills.lastPlayedAt(Skill.WRITE_LETTER))
         val letterAgain = when {
             count <= 6 -> emptyList()
             heardLast -> listOf(traceOrWrite(letter)).also { used += setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER) }
             else -> listOf(matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
         }
+        val number = numberGame(count, writes = letterAgain.any { it is Exercise.WriteSign })
+        val around = turn(*WORLD)
         if (count > 8) used += Skill.SYLLABLE
         val found = discovery(level.skills)
         val more = listOf(

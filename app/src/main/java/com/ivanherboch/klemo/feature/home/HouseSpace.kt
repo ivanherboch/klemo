@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +35,7 @@ import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.card
 
 /** L'imagier, dix familles de mots : 2 colonnes en portrait, 5 en paysage, toutes visibles sans défilement. */
 @Composable
@@ -79,8 +81,11 @@ internal fun ImagierArt(modifier: Modifier = Modifier, inOneRow: Boolean = false
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (theme in row) {
                         val paper = ROOM_COLORS.getValue(theme).tile
-                        Box(Modifier.size(76.dp).clip(RoundedCornerShape(20.dp)).background(paper).padding(6.dp)) {
-                            ROOM_RES[theme]?.let { Picture(it, Modifier.fillMaxSize(), paper = paper) }
+                        // Des vignettes bordées de blanc, posées un peu de travers comme des autocollants.
+                        Box(Modifier.rotate(if (IMAGIER_SAMPLES.indexOf(theme) % 3 == 0) -4f else 4f).size(78.dp).card(shape = RoundedCornerShape(20.dp)).padding(5.dp)) {
+                            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)).background(paper).padding(4.dp)) {
+                                ROOM_RES[theme]?.let { Picture(it, Modifier.fillMaxSize(), paper = paper) }
+                            }
                         }
                     }
                 }

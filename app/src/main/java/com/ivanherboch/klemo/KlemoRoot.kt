@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ParentQuestion
 import com.ivanherboch.klemo.content.SessionMode
@@ -171,7 +173,12 @@ private fun ChildRoot(
             onNextLesson = vm::nextLesson,
         )
         openLessons != null -> LessonRoot(openLessons, state.openStep, state.sessionNonce, onBack = vm::closeLessons, onPlay = vm::playLesson)
-        state.openSlate -> SlateRoot(onBack = vm::closeSlate)
+        state.openSlate -> SlateRoot(
+            letter = state.letterForSlate,
+            onBack = vm::closeSlate,
+            // Venu d'une lettre, on n'écrit qu'elle.
+            onPlay = if (state.openAlphabet) null else ({ vm.openDirectMode(SessionMode.WRITING) }),
+        )
         state.openAlphabet -> ChildZone {
             AlphabetScreen(
                 state = state,
@@ -218,6 +225,7 @@ private fun ChildRoot(
                 onOpenLessons = vm::openLessons,
                 onOpenRoom = vm::openRoom,
                 onOpenAlphabet = vm::openAlphabet,
+                onOpenSlate = vm::openSlate,
                 onNameTap = vm::spellName,
                 onParentLockTap = vm::sayParentsOnly,
                 onIdleReminder = onIdleReminder,
@@ -226,19 +234,25 @@ private fun ChildRoot(
     }
 }
 
-/** L'ardoise magique, neuve à chaque ouverture. */
+/** L'ardoise magique, neuve à chaque ouverture : pour écrire [letter], ou son prénom si elle est nulle. */
 @Composable
-private fun SlateRoot(onBack: () -> Unit) {
+private fun SlateRoot(letter: AlphabetLetter?, onBack: () -> Unit, onPlay: (() -> Unit)?) {
     val vm: SlateViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.open() }
+    LaunchedEffect(vm) { vm.open(letter) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.close() }
-    val actions = remember(vm, onBack) {
+    val leave by rememberUpdatedState(onBack)
+    val play by rememberUpdatedState(onPlay)
+    val actions = remember(vm, onPlay == null) {
         SlateActions(
             onBack = {
                 vm.close()
-                onBack()
+                leave()
             },
+            onPlay = if (onPlay == null) null else ({
+                vm.close()
+                play?.invoke()
+            }),
             onAsk = vm::ask,
             onWriting = vm::onWriting,
             onPause = vm::onPause,

@@ -71,7 +71,7 @@ data class ChildHomeState(
     val openAlphabet: Boolean = false,
     val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
     val alphabetLetter: AlphabetLetter = AlphabetContent.letters.first(),
-    /** L'ardoise magique, ouverte depuis le tracé d'une lettre. */
+    /** L'ardoise magique, ouverte depuis l'accueil, ou depuis le tracé d'une lettre quand l'abécédaire est ouvert aussi. */
     val openSlate: Boolean = false,
     val roomIndex: Int = 0,
     val readingSyllableIndex: Int? = null,
@@ -84,6 +84,9 @@ data class ChildHomeState(
     val unlockedStep: Int get() = settings.openStepOf(activeProfile)
     val roomWords: List<WordEntry> get() = openRoom?.let { WordCatalog.wordsByTheme(it) }.orEmpty()
     val currentWord: WordEntry? get() = roomWords.getOrNull(roomIndex)
+
+    /** Venu du tracé, l'enfant écrit sur l'ardoise la lettre qu'il vient de suivre ; venu de l'accueil, son prénom. */
+    val letterForSlate: AlphabetLetter? get() = alphabetLetter.takeIf { openAlphabet }
 
     val activeTargetStep: Int
         get() = (1..Progression.LAST_STEP).firstOrNull { step ->
@@ -270,6 +273,8 @@ class ChildHomeViewModel(
     fun closeSession(finished: Boolean = false) {
         if (nav.value.openLessons != null && !finished) return nextLesson()
         navigate { copy(openMode = null, openLessons = null) }
+        // L'ardoise parle d'elle-même en se rouvrant.
+        if (nav.value.openSlate) return
         val message = when {
             nav.value.openAlphabet -> "Te voilà à l'abécédaire !"
             nav.value.space == ChildSpace.HOUSE -> "Te voilà à l'imagier !"
@@ -345,13 +350,13 @@ class ChildHomeViewModel(
         sayLetter()
     }
 
-    /** L'ardoise magique : la même chose, mais sans modèle. Elle parle d'elle-même. */
+    /** L'ardoise magique, depuis l'accueil ou depuis le tracé d'une lettre. Elle parle d'elle-même. */
     fun openSlate() = navigate { copy(openSlate = true) }
 
-    /** On revient au tracé d'où l'on était parti. */
+    /** On revient là d'où l'on était parti. */
     fun closeSlate() {
         navigate { copy(openSlate = false) }
-        sayLetter()
+        if (nav.value.openAlphabet) sayLetter() else voice.speakInstruction(BACK_TO_MENU, "slate_close")
     }
 
     fun prevLetter() = turnLetter(-1)

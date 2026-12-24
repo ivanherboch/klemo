@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.ThemeId
+import com.ivanherboch.klemo.content.initialOfName
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.World
@@ -40,7 +41,7 @@ internal const val HOME_HINT_MS = 9_000L
  * - Aucun texte d'interface (seuls le prénom de l'enfant et le contenu d'apprentissage apparaissent).
  * - Fond uni très clair : seuls Léo, le bouton vert et les cartes attirent l'œil.
  * - Léo le renardeau et son grand bouton vert « Jouer ».
- * - 4 ou 5 énormes cartes de couleur, selon la classe, sans défilement ; chaque couleur suit l'enfant dans l'univers.
+ * - De 4 à 6 énormes cartes de couleur, selon la classe, sans défilement ; chaque couleur suit l'enfant dans l'univers.
  * - Cadenas discret des parents : appui long puis question écrite. Un appui court ne fait que répondre
  *   « C'est pour les grands ! » et affiche brièvement le mode d'emploi, à l'écrit, pour l'adulte.
  * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
@@ -59,6 +60,7 @@ fun ChildHomeScreen(
     onOpenLessons: (SessionMode) -> Unit,
     onOpenRoom: (ThemeId) -> Unit,
     onOpenAlphabet: () -> Unit,
+    onOpenSlate: () -> Unit = {},
     onNameTap: () -> Unit = {},
     onParentLockTap: () -> Unit = {},
     onIdleReminder: () -> Unit = {},
@@ -92,6 +94,7 @@ fun ChildHomeScreen(
                     onOpenLessons = onOpenLessons,
                     onOpenAlphabet = onOpenAlphabet,
                     onOpenHouse = { onSelectSpace(ChildSpace.HOUSE) },
+                    onOpenSlate = onOpenSlate,
                 )
                 ChildSpace.HOUSE -> HouseSpace(state.unlockedStep, onOpenRoom)
             }
@@ -132,9 +135,23 @@ private fun MenuSpace(
     onOpenLessons: (SessionMode) -> Unit,
     onOpenAlphabet: () -> Unit,
     onOpenHouse: () -> Unit,
+    onOpenSlate: () -> Unit,
 ) {
     val hero: @Composable (Modifier) -> Unit = { HeroStage(state.speaking, showHand, onLeoClick, onQuickPlay, it) }
-    val cards: @Composable (Modifier) -> Unit = { MenuGrid(state.letterStyle, state.level, state.activeTargetStep, onOpenAlphabet, onOpenGame, onOpenLessons, onOpenHouse, it) }
+    val cards: @Composable (Modifier) -> Unit = {
+        MenuGrid(
+            style = state.letterStyle,
+            level = state.level,
+            step = state.activeTargetStep,
+            onOpenAlphabet = onOpenAlphabet,
+            onOpenGame = onOpenGame,
+            onOpenLessons = onOpenLessons,
+            onOpenHouse = onOpenHouse,
+            onOpenSlate = onOpenSlate,
+            initial = initialOfName(state.activeProfile?.name.orEmpty()).letter,
+            modifier = it,
+        )
+    }
     if (LocalIsTwoPane.current) {
         Row(
             Modifier.fillMaxSize(),

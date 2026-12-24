@@ -43,9 +43,14 @@ val CardShape = RoundedCornerShape(KlemoRadius.Card)
 /** Taille d'une touche sous le doigt : elle s'écrase un peu, comme une gomme. */
 private const val SQUISHED = 0.94f
 
+/** Épaisseur d'une carte que l'on regarde, et d'une touche que l'on enfonce. */
+private val CARD_DEPTH = 4.dp
+internal val KEY_DEPTH = 6.dp
+
 /**
- * Papier posé sur le fond : un aplat aux coins très ronds. [ring] entoure la carte pour signaler un état
- * (juste, choisie, en cours) ; sans état, pas de bordure. [elevation] : seulement pour ce qui flotte au-dessus de l'écran.
+ * Carte posée sur le fond, aux coins très ronds, épaisse de [depth] : ce qui se touche est plus épais que ce qui se regarde.
+ * [ring] entoure la carte pour signaler un état (juste, choisie, en cours) ; sans état, pas de bordure.
+ * [elevation] : seulement pour ce qui flotte au-dessus de l'écran.
  */
 fun Modifier.card(
     background: Color = Color.White,
@@ -53,9 +58,11 @@ fun Modifier.card(
     ringWidth: Dp = 5.dp,
     elevation: Dp = 0.dp,
     shape: Shape = CardShape,
+    depth: Dp = CARD_DEPTH,
 ): Modifier = shadow(elevation, shape)
+    .then(if (elevation == 0.dp && depth > 0.dp) Modifier.thick(shape, depth, edgeOf(ring ?: background)) else Modifier)
     .clip(shape)
-    .background(background)
+    .background(faceOf(background))
     .then(if (ring != null) Modifier.border(ringWidth, ring, shape) else Modifier)
 
 /** Emplacement à remplir : un contour en pointillés, comme sur une feuille à découper. */
@@ -86,7 +93,7 @@ fun Modifier.squish(source: InteractionSource, enabled: Boolean = true): Modifie
     }
 }
 
-/** Grande touche de la zone enfant : un papier de couleur qui s'écrase sous le doigt. [ring] : voir [card]. */
+/** Grande touche de la zone enfant : une pièce épaisse qui s'écrase sous le doigt. [ring] : voir [card]. */
 @Composable
 fun ToyKey(
     contentDescription: String,
@@ -106,7 +113,7 @@ fun ToyKey(
     Box(
         modifier
             .squish(source, enabled)
-            .card(color, ring, shape = shape)
+            .card(color, ring, shape = shape, depth = KEY_DEPTH)
             .clickable(
                 interactionSource = source,
                 indication = ripple(color = rippleColor),

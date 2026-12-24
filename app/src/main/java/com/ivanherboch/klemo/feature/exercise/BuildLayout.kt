@@ -57,6 +57,7 @@ import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.CheckBadge
+import com.ivanherboch.klemo.ui.KEY_DEPTH
 import com.ivanherboch.klemo.ui.KlemoPeachBg
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoSuccessInk
@@ -270,8 +271,7 @@ private fun AssemblySlot(
     }
     Box(
         modifier
-            .clip(shape)
-            .background(background)
+            .card(background, shape = shape, depth = if (tile != null) KEY_DEPTH else 0.dp)
             .then(
                 when {
                     solved -> Modifier.border(5.dp, c.green, shape)
@@ -419,8 +419,7 @@ private fun DraggableTile(
                 .height(height)
                 .widthIn(min = minWidth)
                 .squish(source, enabled)
-                .clip(shape)
-                .background(Color.White)
+                .card(shape = shape, depth = KEY_DEPTH)
                 .pointerInput(key, tile, enabled) {
                     if (!enabled) return@pointerInput
                     detectDragGestures(

@@ -80,7 +80,6 @@ class ParcoursTest {
         tap(described("Les lettres et l'abécédaire"))
         await(described("Lettre l, un lapin"))
         ardoiseMagique()
-        tap(described("Retour au grand menu"))
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
@@ -94,9 +93,14 @@ class ParcoursTest {
         tap(described("Retour au grand menu"))
     }
 
-    /** Du tracé à l'ardoise sans modèle : un M écrit au doigt, d'un seul geste, est lu par le vrai lecteur embarqué. */
+    /** Du tracé à la même lettre sans modèle, puis depuis l'accueil : un M écrit au doigt, d'un seul geste, est lu par le vrai lecteur embarqué. */
     private fun ardoiseMagique() {
         tap(described("Tracer la lettre l"))
+        tap(described("L'ardoise magique"))
+        await(described("La lettre à écrire"))
+        tap(described("Retour"))
+        tap(described("Retour à la lettre"))
+        tap(described("Retour au grand menu"))
         tap(described("L'ardoise magique"))
         await(described("Ton prénom, lettre par lettre"))
         rule.onNode(described("Ardoise magique : écris")).performTouchInput {
@@ -108,8 +112,11 @@ class ParcoursTest {
         // Ici, l'horloge d'Android avance bien plus lentement que la vraie : on lui fait passer le temps que Léo laisse à l'enfant.
         ShadowLooper.idleMainLooper(PatientReader.SHORT_REST_MS, TimeUnit.MILLISECONDS)
         await(described("Léo lit la lettre m"))
-        tap(described("Retour au tracé des lettres"))
-        tap(described("Retour à la lettre"))
+        tap(described("Jouer à écrire"))
+        await(described("Trace la lettre"))
+        tap(described("Retour"))
+        await(described("Ton prénom, lettre par lettre"))
+        tap(described("Retour"))
     }
 
     /** La petite section se choisit dans l'Espace parents : quatre cartes sans rien à lire, et une séance qui commence par un mot. */

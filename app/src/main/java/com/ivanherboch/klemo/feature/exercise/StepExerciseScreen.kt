@@ -58,6 +58,7 @@ import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.PreloadPhotos
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.world
@@ -244,8 +245,7 @@ private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifie
                 Modifier
                     .weight(1f)
                     .height(adaptive(phone = 14.dp, tablet = 16.dp))
-                    .clip(PillShape)
-                    .background(if (filled) c.green else Color.White),
+                    .card(if (filled) c.green else Color.White, shape = PillShape, depth = 3.dp),
             )
         }
         Icon(
@@ -254,8 +254,7 @@ private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifie
             tint = if (done >= total) c.text else c.outline,
             modifier = Modifier
                 .size(adaptive(phone = 34.dp, tablet = 42.dp))
-                .clip(CircleShape)
-                .background(if (done >= total) c.gold else Color.White)
+                .card(if (done >= total) c.gold else Color.White, shape = CircleShape, depth = 3.dp)
                 .padding(adaptive(phone = 5.dp, tablet = 6.dp)),
         )
     }

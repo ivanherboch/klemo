@@ -15,6 +15,9 @@ enum class SessionMode(val spokenTitle: String) {
 
     /** Le vocabulaire, le vivant, le corps, les objets, l'espace et le temps. */
     DISCOVER("Le monde"),
+
+    /** L'ardoise : écrire des lettres et des nombres, dessiner des formes. */
+    WRITING("L'ardoise magique"),
 }
 
 /** Syllabe avec son texte affiché, sa prononciation TTS corrigée et les deux graphèmes qu'elle assemble. */

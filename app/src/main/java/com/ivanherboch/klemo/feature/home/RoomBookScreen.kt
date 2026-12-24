@@ -134,8 +134,7 @@ fun RoomBookScreen(
 private fun RoomProgress(theme: ThemeId, index: Int, count: Int, colors: RoomColors) {
     Column(
         Modifier
-            .clip(PillShape)
-            .background(LocalKlemo.current.surface)
+            .card(shape = PillShape)
             .padding(horizontal = adaptive(phone = 18.dp, tablet = 26.dp), vertical = adaptive(phone = 6.dp, tablet = 8.dp))
             .semantics(mergeDescendants = true) { contentDescription = "${theme.label}, mot ${index + 1} sur $count" },
         horizontalAlignment = Alignment.CenterHorizontally,

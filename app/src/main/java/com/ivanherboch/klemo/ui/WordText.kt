@@ -213,8 +213,7 @@ private fun SyllableKeyButton(
             .squish(source)
             .width(IntrinsicSize.Max)
             .widthIn(min = if (compact) 48.dp else if (large) 72.dp else 58.dp)
-            .clip(RoundedCornerShape(if (compact) 16.dp else 24.dp))
-            .background(colors.bg)
+            .card(colors.bg, shape = RoundedCornerShape(if (compact) 16.dp else 24.dp), depth = if (compact) 4.dp else KEY_DEPTH)
             .clickable(interactionSource = source, indication = ripple(color = colors.ink), role = Role.Button) {
                 fb?.key()
                 onClick()

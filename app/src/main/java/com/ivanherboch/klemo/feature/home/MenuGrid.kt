@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo.feature.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -13,15 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,14 +32,16 @@ import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.FitInside
+import com.ivanherboch.klemo.ui.FittedLetter
 import com.ivanherboch.klemo.ui.KlemoBlue
-import com.ivanherboch.klemo.ui.KlemoOrange
+import com.ivanherboch.klemo.ui.KlemoCoral
 import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.NumbersArt
 import com.ivanherboch.klemo.ui.Picture
+import com.ivanherboch.klemo.ui.SlateArt
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
@@ -50,9 +49,9 @@ import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 
 /**
- * Quatre ou cinq énormes cartes de couleur (zéro défilement), celles de la classe de l'enfant : en moyenne section, rien à lire ;
+ * De quatre à six énormes cartes de couleur (zéro défilement), celles de la classe de l'enfant : en moyenne section, rien à lire ;
  * les syllabes écrites arrivent en grande section et les mots au CP. Chacune montre ce qu'on y apprend, sans décor :
- * des lettres, un tambour, deux sons collés, un mot sous sa photo, un dé et des formes, des photos de l'imagier. Sa couleur est celle de tous les écrans qu'elle ouvre.
+ * des lettres, un tambour, deux sons collés, un mot sous sa photo, un dé et des formes, son initiale à la craie, des photos de l'imagier. Sa couleur est celle de tous les écrans qu'elle ouvre.
  */
 @Composable
 internal fun MenuGrid(
@@ -63,6 +62,8 @@ internal fun MenuGrid(
     onOpenGame: (SessionMode) -> Unit,
     onOpenLessons: (SessionMode) -> Unit,
     onOpenHouse: () -> Unit,
+    onOpenSlate: () -> Unit,
+    initial: String,
     modifier: Modifier = Modifier,
 ) {
     val preview = StepContent.previewForStep(step)
@@ -83,6 +84,8 @@ internal fun MenuGrid(
             }
         }
         add { WorldCard(World.NUMBERS, "Jouer avec les nombres et les formes", { onOpenGame(SessionMode.NUMBERS) }) { NumbersArt(art) } }
+        // Juste avant l'imagier : les autres cartes gardent la place que l'enfant connaît.
+        if (SessionMode.WRITING in modes) add { WorldCard(World.SLATE, "L'ardoise magique : écrire et dessiner, Léo reconnaît", onOpenSlate) { SlateArt(initial, art) } }
         // Avec un nombre impair de cartes, l'imagier prend toute la largeur : le vocabulaire est la priorité de la maternelle.
         val wide = size % 2 == 0 && LocalIsTwoPane.current
         add {
@@ -109,38 +112,31 @@ private fun RowScope.WorldCard(world: World, contentDescription: String, onClick
     content = content,
 )
 
-/** Un grand A, puis b et c plus petits, comme des gommettes. */
+/** Trois cubes de bois : un grand A, puis b et c plus petits, empilés de travers comme dans une chambre d'enfant. */
 @Composable
 private fun LettersArt(style: LetterStyle) {
-    // Corps et remontée réglés pour que les lettres aient la même présence, bien centrées, dans les trois écritures.
-    val (unit, lift) = when (style) {
-        LetterStyle.UPPERCASE -> 100.dp to 0.dp
-        LetterStyle.SCRIPT -> 116.dp to 11.dp
-        LetterStyle.CURSIVE -> 98.dp to 14.dp
+    @Composable
+    fun Cube(letter: String, side: Dp, x: Dp, y: Dp, turn: Float, color: Color, ink: Color) {
+        val shape = RoundedCornerShape(side * 0.24f)
+        FittedLetter(
+            letter,
+            style,
+            Modifier
+                .offset(x, y)
+                .rotate(turn)
+                .size(side)
+                .card(color, shape = shape, depth = side * 0.09f)
+                .padding(side * if (style == LetterStyle.CURSIVE) 0.06f else 0.17f),
+            color = ink,
+        )
     }
 
-    @Composable
-    fun Letter(letter: String, share: Float, x: Dp, y: Dp, color: Color) = LearningText(
-        letter,
-        style,
-        with(LocalDensity.current) { (unit * share).toSp() },
-        color = color,
-        maxLines = 1,
-        modifier = Modifier.wrapContentSize(unbounded = true).offset(x, y - lift),
-    )
-    FitInside(Modifier.fillMaxSize(adaptive(phone = 0.84f, compact = 0.90f, tablet = 0.80f))) {
-        if (LocalIsTwoPane.current) {
-            Box(Modifier.size(width = 164.dp, height = 104.dp), contentAlignment = Alignment.Center) {
-                Letter("a", 1f, x = (-42).dp, y = (-4).dp, color = LocalKlemo.current.text)
-                Letter("b", 0.62f, x = 26.dp, y = 22.dp, color = KlemoBlue)
-                Letter("c", 0.62f, x = 60.dp, y = (-20).dp, color = KlemoOrange)
-            }
-        } else {
-            Box(Modifier.size(width = 128.dp, height = 150.dp), contentAlignment = Alignment.Center) {
-                Letter("a", 1f, x = (-22).dp, y = (-32).dp, color = LocalKlemo.current.text)
-                Letter("b", 0.62f, x = 42.dp, y = 14.dp, color = KlemoBlue)
-                Letter("c", 0.62f, x = (-16).dp, y = 48.dp, color = KlemoOrange)
-            }
+    val twoPane = LocalIsTwoPane.current
+    FitInside(Modifier.fillMaxSize(adaptive(phone = 0.82f, compact = 0.84f, tablet = 0.78f))) {
+        Box(if (twoPane) Modifier.size(width = 178.dp, height = 104.dp) else Modifier.size(width = 126.dp, height = 146.dp)) {
+            Cube("a", 84.dp, x = if (twoPane) 2.dp else 0.dp, y = 4.dp, turn = -6f, color = Color.White, ink = LocalKlemo.current.text)
+            Cube("b", 56.dp, x = if (twoPane) 86.dp else 68.dp, y = if (twoPane) 40.dp else 52.dp, turn = 9f, color = KlemoBlue, ink = Color.White)
+            Cube("c", 50.dp, x = if (twoPane) 126.dp else 18.dp, y = if (twoPane) 2.dp else 92.dp, turn = -4f, color = KlemoCoral, ink = Color.White)
         }
     }
 }
@@ -151,8 +147,7 @@ private fun SyllableArt(left: String, right: String, style: LetterStyle) {
     @Composable
     fun Piece(text: String, background: Color, ink: Color, shape: Shape) = Box(
         Modifier
-            .clip(shape)
-            .background(background)
+            .card(background, shape = shape, depth = 5.dp)
             .padding(horizontal = 14.dp, vertical = if (style == LetterStyle.CURSIVE) 4.dp else 16.dp),
         contentAlignment = Alignment.Center,
     ) {

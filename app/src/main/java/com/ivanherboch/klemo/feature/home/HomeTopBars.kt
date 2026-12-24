@@ -69,6 +69,7 @@ import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.fontForStyle
