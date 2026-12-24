@@ -130,11 +130,10 @@ internal suspend fun SpeechSequence.sayPrompt(
         is Exercise.LineTrace -> say("Trace ${ex.line.spoken}, ${ex.line.like} !")
         // Une relance vient d'un enfant qui hésite : Léo écrit devant lui.
         is Exercise.WriteSign -> if (ex.shown || reminder) sayShowing(ex, onShow) else say(ex.question)
-        is Exercise.GiveObjects -> {
-            say("Donne-moi ${ex.thing.amount(ex.count)} !")
-            if (!reminder) say("Touche les ${ex.thing.many}.")
+        is Exercise.Arrange -> {
+            say(ex.question)
+            if (ex.board is Board.Plate && !reminder) say("Touche les ${ex.board.thing.many}.")
         }
-        is Exercise.Arrange -> say(ex.question)
         is Exercise.TouchLeo -> say("${ex.part.asked} Montre-moi !")
         is Exercise.Album -> {
             if (page == 0 && !reminder) say("Écoute mon histoire : ${ex.book.title}")
@@ -253,7 +252,7 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         is Exercise.PickCard -> say(ex.answer)
         is Exercise.TouchLeo -> say("${ex.part.shown}.")
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look, is Exercise.Arrange, is Exercise.Album,
+        is Exercise.WriteSign, is Exercise.Recite, is Exercise.Look, is Exercise.Arrange, is Exercise.Album,
         -> Unit
     }
 }
@@ -277,8 +276,8 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         say(recited(ex))
         return
     }
-    if (ex is Exercise.GiveObjects) {
-        say("${ex.thing.amount(ex.count)}, merci !")
+    if (ex is Exercise.Arrange && ex.board is Board.Plate) {
+        say(ex.answer)
         return
     }
     say(praise())
@@ -296,7 +295,7 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.WriteSign -> say(ex.answer)
         is Exercise.Arrange -> {
             // Le train siffle avant de partir.
-            if (ex.board is Board.Wagon) playNoise(Noise.TRAIN)
+            if (ex.board is Board.Wagon || ex.board is Board.Ranks) playNoise(Noise.TRAIN)
             say(ex.answer)
         }
         // Le corps s'apprend sur soi : l'écran renvoie l'enfant à lui-même.
@@ -333,7 +332,6 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.Look, is Exercise.Recite, is Exercise.Album -> Unit
         is Exercise.Arrange -> say(ex.question)
         is Exercise.TouchLeo -> say(ex.part.asked)
-        is Exercise.GiveObjects -> say(ex.thing.amount(ex.count))
     }
 }
 

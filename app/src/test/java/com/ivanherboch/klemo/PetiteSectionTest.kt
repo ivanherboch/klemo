@@ -57,8 +57,8 @@ class PetiteSectionTest {
     @Test
     fun onlyTheSkillsOfTheClassAreWorked() {
         assertEquals(petite.skills.toSet(), everything.map { it.practises }.toSet())
-        assertEquals("Rien à lire, les mêmes jeux qu'en moyenne section, et une boîte à jouets au lieu d'écrire", SchoolLevel.MOYENNE.modes - SessionMode.WRITING + SessionMode.TOYS, petite.modes)
-        assertTrue("La boîte à jouets est pour les plus petits", SchoolLevel.entries.all { (SessionMode.TOYS in it.modes) == (it == petite) })
+        assertEquals("Rien à lire, les mêmes jeux qu'en moyenne section, sans écrire", SchoolLevel.MOYENNE.modes - SessionMode.WRITING, petite.modes)
+        assertTrue("La boîte à jouets est là dans toutes les classes", SchoolLevel.entries.all { SessionMode.TOYS in it.modes })
     }
 
     /** « Scander les syllabes » et reconnaître « les sons du quotidien » suffisent. Compter les syllabes, les réunir ou entendre un son vient à partir de 4 ans. */
@@ -90,8 +90,7 @@ class PetiteSectionTest {
     fun numbersStopAtThreeThenFour() {
         fun counts(difficulty: Difficulty) = (0 until 200).flatMap { session(SessionMode.NUMBERS, it, difficulty) }.flatMap { ex ->
             when {
-                ex is Exercise.GiveObjects -> listOf(ex.count)
-                ex is Exercise.Arrange && ex.board is Board.Wagon -> listOf(ex.board.spots)
+                ex is Exercise.Arrange && (ex.board is Board.Wagon || ex.board is Board.Plate) -> listOf(ex.board.spots)
                 ex is Exercise.PickCard && ex.skill in setOf(Skill.QUANTITY, Skill.SAME_QUANTITY, Skill.DIGIT) -> listOf(ex.cards[ex.right]).map { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
                 else -> emptyList()
             }
@@ -194,7 +193,7 @@ class PetiteSectionTest {
         val books = listOf(SkillBook()) + Difficulty.entries.map(::allSkillsAt)
         for (skills in books) for (minutes in listOf(3, 5, 7, 10)) for (seed in 0 until 150) {
             val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(seed), level = petite, firstName = "Lina", skills = skills)
-            assertTrue("$minutes min, $seed : $games", games.any { it is Exercise.Arrange || it is Exercise.TouchLeo || it is Exercise.GiveObjects })
+            assertTrue("$minutes min, $seed : $games", games.any { it is Exercise.Arrange || it is Exercise.TouchLeo })
         }
     }
 

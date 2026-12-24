@@ -351,12 +351,9 @@ private fun Square.ballAt(place: Place) {
         PlaceFamily.BOX -> {
             oval(Color(0xFF232A4D), 0.5f, 0.88f, 0.78f, 0.08f, alpha = 0.10f)
             if (place == Place.BEHIND) stripedBall(0.84f, 0.47f)
-            // Le fond de la boîte se voit au-dessus de la face avant : la balle peut être posée entre les deux.
-            polygon(Cardboard.deep(0.42f), 0.24f to 0.32f, 0.76f to 0.32f, 0.815f to 0.5f, 0.185f to 0.5f)
+            openBoxBack()
             if (place == Place.IN) stripedBall(0.5f, 0.4f)
-            carton(0.185f, 0.48f, 0.63f, 0.38f)
-            // Les rabats ouverts, de chaque côté.
-            polygon(Cardboard.lit(0.16f), 0.185f to 0.49f, 0.24f to 0.32f, 0.14f to 0.36f, 0.075f to 0.53f)
+            openBoxFront()
             polygon(Cardboard.deep(0.1f), 0.815f to 0.49f, 0.76f to 0.32f, 0.86f to 0.36f, 0.925f to 0.53f, alpha = if (place == Place.BEHIND) 0f else 1f)
             if (place == Place.IN_FRONT) stripedBall(0.42f, 0.79f)
         }
@@ -367,6 +364,15 @@ private fun Square.ballAt(place: Place) {
             stripedBall(if (place == Place.LEFT) 0.15f else 0.85f, 0.68f)
         }
     }
+}
+
+/** Le fond de la boîte ouverte se voit au-dessus de sa face avant : la balle peut être posée entre les deux. */
+internal fun Square.openBoxBack() = polygon(Cardboard.deep(0.42f), 0.24f to 0.32f, 0.76f to 0.32f, 0.815f to 0.5f, 0.185f to 0.5f)
+
+/** La face avant et le rabat de gauche. */
+internal fun Square.openBoxFront() {
+    carton(0.185f, 0.48f, 0.63f, 0.38f)
+    polygon(Cardboard.lit(0.16f), 0.185f to 0.49f, 0.24f to 0.32f, 0.14f to 0.36f, 0.075f to 0.53f)
 }
 
 /** La face avant d'un carton, avec sa petite étiquette. */
@@ -383,22 +389,23 @@ internal fun Square.closedCarton(x: Float, y: Float, width: Float, height: Float
     rect(WoodLight, x + width * 0.42f, y, width * 0.16f, height * 0.56f, corner = 0.008f)
 }
 
-/** Les nombres et les formes en petit, pour la carte de l'accueil : un gros dé et deux formes, au-dessous ou à côté. */
+/** Un gros dé de bois blanc, sur le trois. */
 @Composable
-fun NumbersArt(modifier: Modifier = Modifier) = FitInside(modifier) {
-    val die: @Composable () -> Unit = {
-        Canvas(Modifier.size(104.dp)) {
-            inSquare {
-                scope.rotate(-7f, at(0.5f, 0.5f)) {
-                    block(Color.White, 0.06f, 0.04f, 0.88f, 0.86f, corner = 0.24f, thick = 0.07f, shadow = true)
-                    for ((x, y) in listOf(0.28f to 0.25f, 0.5f to 0.47f, 0.72f to 0.69f)) {
-                        circle(Token.deep(0.3f), x, y, 0.1f)
-                        circle(Token, x + 0.006f, y + 0.012f, 0.09f)
-                    }
-                }
+fun DieArt(modifier: Modifier = Modifier) = Canvas(modifier) {
+    inSquare {
+        scope.rotate(-7f, at(0.5f, 0.5f)) {
+            block(Color.White, 0.06f, 0.04f, 0.88f, 0.86f, corner = 0.24f, thick = 0.07f, shadow = true)
+            for ((x, y) in listOf(0.28f to 0.25f, 0.5f to 0.47f, 0.72f to 0.69f)) {
+                circle(Token.deep(0.3f), x, y, 0.1f)
+                circle(Token, x + 0.006f, y + 0.012f, 0.09f)
             }
         }
     }
+}
+
+/** Les nombres et les formes en petit, pour la carte de l'accueil : un gros dé et deux formes, au-dessous ou à côté. */
+@Composable
+fun NumbersArt(modifier: Modifier = Modifier) = FitInside(modifier) {
     val forms: @Composable (Modifier) -> Unit = { m ->
         Canvas(m) {
             val row = size.width > size.height
@@ -409,12 +416,12 @@ fun NumbersArt(modifier: Modifier = Modifier) = FitInside(modifier) {
     }
     if (LocalIsTwoPane.current) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            die()
+            DieArt(Modifier.size(104.dp))
             forms(Modifier.size(width = 52.dp, height = 104.dp))
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            die()
+            DieArt(Modifier.size(104.dp))
             forms(Modifier.size(width = 108.dp, height = 52.dp))
         }
     }

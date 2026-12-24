@@ -24,12 +24,14 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
     init {
         val few = ex.pieces.size == 1
         if (sideways) {
-            val side = minOf(area.height / plan.height, (area.width - gap) * if (few) 0.72f else 0.62f)
-            val shelf = minOf(area.width - gap - side, side * if (few) 0.45f else 0.8f)
+            // Dix pommes, ou des crayons debout sur une seule ligne : il faut alors une étagère plus grande que le plateau.
+            val roomy = ex.board is Board.Stairs || ex.board is Board.Plate || ex.board is Board.Share
+            val side = minOf(area.height / plan.height, (area.width - gap) * if (few) 0.72f else if (roomy) 0.48f else 0.62f)
+            val shelf = minOf(area.width - gap - side, side * if (few) 0.45f else if (roomy) 1.1f else 0.8f)
             val left = (area.width - side - gap - shelf) / 2f
             val height = side * plan.height
             board = Rect(Offset(left, (area.height - height) / 2f), Size(side, height))
-            val shelfHeight = if (few) minOf(area.height, shelf) else minOf(area.height, maxOf(height, side * 0.62f))
+            val shelfHeight = if (few) minOf(area.height, shelf) else minOf(area.height, maxOf(height, side * 0.62f, if (roomy) shelf * 0.75f else 0f))
             tray = Rect(Offset(board.right + gap, (area.height - shelfHeight) / 2f), Size(shelf, shelfHeight))
         } else {
             val side = minOf(area.width, area.height * (if (few) 0.72f else 0.6f) / plan.height)
@@ -48,7 +50,7 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
     val homes: List<Rect> = cells()
 
     /** Une pièce à prendre est à la taille de sa place : c'est en la comparant que l'enfant trouve. Une photo, elle, s'agrandit. */
-    val waiting: List<Rect> = homes.mapIndexed { piece, cell -> fit(landingOf(piece).size, cell, if (ex.board.isShared || ex.board is Board.Wagon) 1.7f else 1f) }
+    val waiting: List<Rect> = homes.mapIndexed { piece, cell -> fit(landingOf(piece).size, cell, if (ex.board.isCompared) 1f else 1.7f) }
 
     fun landing(spot: Int, before: Int): Rect = onBoard(plan.landing(spot, before))
 
@@ -69,12 +71,15 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
             ex.board.isShared -> free.firstOrNull { spots[it].contains(at) }
             // Le train et le collier se remplissent : n'importe où dessus, c'est au bon endroit.
             ex.board.goesOnItsOwn -> if (board.contains(at)) free.minByOrNull(::distance) else null
-            else -> free.filter { it in ex.pieces[piece].fits && distance(it) <= reach(it) }.minByOrNull(::distance)
+            // En plein sur une place : c'est elle, même fausse. Les pièces d'une image, elles, se recouvrent.
+            else -> free.firstOrNull { ex.board !is Board.Picture && core(it).contains(at) }
+                ?: free.filter { it in ex.pieces[piece].fits && spots[it].inflate(board.width * 0.07f).contains(at) }.minByOrNull(::distance)
                 ?: free.filter { spots[it].contains(at) }.minByOrNull(::distance)
         }
     }
 
-    private fun reach(spot: Int) = maxOf(spots[spot].width, spots[spot].height) / 2f + board.width * 0.07f
+    /** Le milieu d'une place. */
+    private fun core(spot: Int): Rect = with(spots[spot]) { Rect(left + width * 0.2f, top + height * 0.2f, right - width * 0.2f, bottom - height * 0.2f) }
 
     private fun landingOf(piece: Int): Rect = landing(ex.pieces[piece].fits.first(), 0)
 

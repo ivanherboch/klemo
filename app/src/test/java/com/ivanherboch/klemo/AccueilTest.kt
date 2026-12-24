@@ -62,13 +62,18 @@ class AccueilTest {
 
     @Test
     fun moyenneSection() =
-        assertEquals(listOf("page LETTERS", "ardoise", "NUMBERS", "page HOUSE"), opened(SchoolLevel.MOYENNE, ChildSpace.MENU, "Les lettres et les sons", "L'ardoise magique", "Jouer avec les nombres", "L'imagier"))
+        assertEquals(listOf("page LETTERS", "ardoise", "page NUMBERS", "page HOUSE"), opened(SchoolLevel.MOYENNE, ChildSpace.MENU, "Les lettres et les sons", "L'ardoise magique", "Les nombres et la boîte à jouets", "L'imagier"))
 
     @Test
     fun cpHasTheSameFourCards() {
-        assertEquals(4, opened(SchoolLevel.CP, ChildSpace.MENU, "Les lettres et les sons", "L'ardoise magique", "Jouer avec les nombres", "L'imagier").size)
+        assertEquals(4, opened(SchoolLevel.CP, ChildSpace.MENU, "Les lettres et les sons", "L'ardoise magique", "Les nombres et la boîte à jouets", "L'imagier").size)
         for (hidden in listOf("Apprendre les syllabes", "Apprendre les mots", "L'abécédaire")) rule.onNodeWithContentDescription(hidden).assertDoesNotExist()
     }
+
+    /** Une seule carte pour les deux : l'accueil garde ses quatre cartes, et la boîte à jouets s'y voit. */
+    @Test
+    fun behindTheNumbersIsTheToyBox() =
+        assertEquals(listOf("NUMBERS", "TOYS"), opened(SchoolLevel.GRANDE, ChildSpace.NUMBERS, "Jouer avec les nombres et les formes", "La boîte à jouets"))
 
     /** Les quatre mêmes places que dans les autres classes : avant d'écrire, on joue avec ses mains, et la boîte à jouets tient la place de l'ardoise. */
     @Test
@@ -89,7 +94,7 @@ class AccueilTest {
         rule.onNodeWithContentDescription("Apprendre les mots").assertDoesNotExist()
     }
 
-    /** Rien ne se perd au rangement : chaque jeu de la classe s'ouvre depuis l'accueil, l'étagère des lettres, l'abécédaire ou l'imagier. */
+    /** Rien ne se perd au rangement : chaque jeu de la classe s'ouvre depuis l'accueil, une étagère, l'abécédaire ou l'imagier. */
     @Test
     fun everyGameOfAClassKeepsItsPlace() {
         val elsewhere = setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.DISCOVER)

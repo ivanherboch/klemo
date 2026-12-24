@@ -134,6 +134,15 @@ class NurseryScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun cpLettersPhone() = home("letters_cp_phone", SchoolLevel.CP, Device.PHONE, ChildSpace.LETTERS)
 
+    @Test @Config(qualifiers = PHONE)
+    fun moyenneNumbersPhone() = home("numbers_ms_phone", SchoolLevel.MOYENNE, Device.PHONE, ChildSpace.NUMBERS)
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun moyenneNumbersLandscape() = home("numbers_ms_landscape", SchoolLevel.MOYENNE, Device.LANDSCAPE, ChildSpace.NUMBERS)
+
+    @Test @Config(qualifiers = TABLET)
+    fun grandeNumbersTablet() = home("numbers_gs_tab_s11_land", SchoolLevel.GRANDE, Device.TABLET, ChildSpace.NUMBERS)
+
     @Test @Config(qualifiers = LANDSCAPE)
     fun grandeLettersLandscape() = home("letters_gs_landscape", SchoolLevel.GRANDE, Device.LANDSCAPE, ChildSpace.LETTERS)
 

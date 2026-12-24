@@ -70,7 +70,7 @@ class ProgrammeScreenshotsTest {
 
     private fun pick(cards: List<Face>, right: Int = 0, stage: Face? = null, answer: String = "Réponse.") = Exercise.PickCard("p", Skill.QUANTITY, "Question ?", answer, cards, right, stage)
 
-    private val give = Exercise.GiveObjects("g", Countable.APPLE, 3)
+    private val give = giving(Countable.APPLE, 3)
     private val find = pick(listOf(Face.Group(3, Countable.PEAR, Spread.LOOSE, seed = 5), Face.Group(6, Countable.PEAR, Spread.DICE)))
     private val findTen = pick(listOf(Face.Group(8, Countable.FISH, Spread.ROWS), Face.Group(9, Countable.FISH, Spread.LOOSE, seed = 2), Face.Group(10, Countable.FISH, Spread.DICE)))
     private val howMany = pick(listOf(Face.Group(4), Face.Group(2)), stage = Face.Group(4, Countable.PEAR, Spread.LOOSE, seed = 3))
@@ -92,16 +92,16 @@ class ProgrammeScreenshotsTest {
     private val feathers = pick(listOf("poule", "mouton").map { Face.Photo(it) }, answer = "La poule a des plumes.")
 
     @Test @Config(qualifiers = PHONE)
-    fun givePhone() = game("num_give_phone", give, Device.PHONE) { copy(assembledTiles = listOf("une pomme", "deux pommes")) }
+    fun givePhone() = game("num_give_phone", give, Device.PHONE) { copy(placed = mapOf(1 to 0, 3 to 1)) }
 
     @Test @Config(qualifiers = SMALL)
-    fun giveSmall() = game("num_give_small", Exercise.GiveObjects("g", Countable.BANANA, 7), Device.PHONE) { copy(assembledTiles = List(4) { "" }) }
+    fun giveSmall() = game("num_give_small", giving(Countable.BANANA, 7), Device.PHONE) { copy(placed = mapOf(0 to 0, 4 to 1, 5 to 2, 8 to 3)) }
 
     @Test @Config(qualifiers = LANDSCAPE)
-    fun giveLandscape() = game("num_give_landscape", give, Device.LANDSCAPE) { copy(assembledTiles = listOf("une pomme")) }
+    fun giveLandscape() = game("num_give_landscape", give, Device.LANDSCAPE) { copy(placed = mapOf(2 to 0)) }
 
     @Test @Config(qualifiers = TABLET)
-    fun giveTablet() = game("num_give_tab_s11_land", give, Device.TABLET) { copy(assembledTiles = List(3) { "" }, feedback = FeedbackKind.CORRECT) }
+    fun giveTablet() = game("num_give_tab_s11_land", give, Device.TABLET) { copy(placed = mapOf(1 to 0, 3 to 1, 4 to 2), feedback = FeedbackKind.CORRECT) }
 
     @Test @Config(qualifiers = PHONE)
     fun findPhone() = game("num_find_phone", find, Device.PHONE)

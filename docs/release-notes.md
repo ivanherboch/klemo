@@ -1,3 +1,28 @@
+## Klémo 0.24.0 — Une boîte à jouets pour chaque classe
+
+La boîte à jouets, réservée jusqu'ici à la petite section, existe maintenant en moyenne section, en grande section et au CP, avec d'autres jeux. Et quand Léo demande deux poires, ce sont les poires touchées qui partent.
+
+- **Corrigé : « Donne-moi deux poires »**. Quelle que soit la poire touchée, c'étaient toujours les mêmes qui partaient. Maintenant, celle que l'enfant touche va dans l'assiette, et les autres ne bougent pas. Il peut aussi la faire glisser.
+  - C'est pareil pour tout ce que Léo demande : pommes, poires, bananes, poissons, papillons et billes.
+  - Même correction pour les morceaux d'un mot : quand le même est là deux fois, c'est celui qu'on touche qui part.
+- **La boîte à jouets en moyenne section** :
+  - partager 4 ou 6 fruits entre deux animaux, autant pour chacun ;
+  - continuer un collier déjà commencé ;
+  - ranger des crayons du plus court au plus long ;
+  - remettre dans l'ordre les trois images d'une histoire ;
+  - replacer les nombres tombés de la bande, jusqu'à 6 ;
+  - installer un animal sur le troisième siège du train, en comptant depuis la locomotive ;
+  - trier des formes sans regarder leur couleur, et fabriquer un robot de 5 pièces ;
+  - ranger par famille, encastrer des formes, mettre la balle sur, sous ou à côté de la table.
+- **En grande section, les mêmes jeux vont plus loin** : jusqu'à 10 fruits à partager, des nombres jusqu'à 10, des motifs de trois perles, le rectangle, trois familles à la fois, la balle dans, devant ou derrière une boîte, et une image à fabriquer dont on ne voit que l'ombre, comme un tangram.
+- **Au CP** : les jeux de la grande section, pour réviser.
+- **Dans le garage**, le troisième véhicule rangé n'est plus caché derrière le rideau, en petite section non plus.
+- **Où la trouver** : à partir de la moyenne section, sur la carte des nombres de l'accueil, qui montre maintenant un dé et la boîte à jouets et s'ouvre sur les deux. L'accueil garde quatre cartes. Les nombres sont donc un toucher plus loin.
+- **Dans les autres séances aussi** : un savoir-faire nouveau se fait d'abord avec les mains, puis tantôt avec les mains, tantôt sur des cartes à choisir.
+- **Dans le programme** : chaque jeu vient d'un attendu de 4 ou de 5 ans, cité avec sa page dans l'[audit pédagogique](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md).
+- **Vos données** : profils, progression, programme et réglages sont conservés, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **548 tests sur 548 réussis**. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.23.0 — Une petite section qu'on fait avec ses mains
 
 En petite section, on ne choisit plus seulement entre deux images : on prend, on pose, on range et on construit. Les autres classes ne changent pas.

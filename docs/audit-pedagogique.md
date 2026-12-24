@@ -166,7 +166,7 @@ La classe se choisit dans l'Espace parents. Changer de classe n'efface rien.
 | Classe | Ce que disent les textes | Dans Klémo |
 |---|---|---|
 | **Petite section** | Les objectifs « à aborder avant 4 ans » : « scander » et « frapper les syllabes d'un mot » [p. 12], des quantités « jusqu'à trois, voire quatre » [p. 37]. | Une boîte à jouets où l'on pose et range, des mots et de petits albums, son prénom, le tambour et les bruits, des traits et des ronds, les nombres jusqu'à 3 puis 4, les formes, le jour et la nuit, le monde. Deux images au choix, séances plus courtes. **Rien à lire.** |
-| **Moyenne section** | « Nommer les lettres de son prénom et quelques lettres de mots connus » ; « à l'oral et sans support écrit, dénombrer les syllabes de mots familiers ». [Programme, p. 13] | Lettres du prénom et voyelles, jeux d'oreille, nombres jusqu'à 6 et formes, le monde. **Rien à lire.** |
+| **Moyenne section** | « Nommer les lettres de son prénom et quelques lettres de mots connus » ; « à l'oral et sans support écrit, dénombrer les syllabes de mots familiers ». [Programme, p. 13] | Lettres du prénom et voyelles, jeux d'oreille, nombres jusqu'à 6 et formes, une boîte à jouets pour partager, trier et ordonner, le monde. **Rien à lire.** |
 | **Grande section** | Valeur sonore des lettres « hormis les occlusives » (`p`, `t`, `k`, `b`, `d`, `g`), intrus au début des mots, trois écritures. [Programme, p. 14] | La même chose, avec les sons qui durent, l'intrus, les premières syllabes écrites et les nombres jusqu'à 10. Pas de mots à lire. |
 | **CP** | « Il ne donne à lire que des mots […] déchiffrables. » [Programme du cycle 2, p. 4] | Syllabes, puis mots, étape par étape. Les nombres et le monde y restent ceux de la grande section : une révision, pas le programme de mathématiques du CP. |
 
@@ -247,6 +247,25 @@ La petite section demandait presque toujours de choisir entre deux images. Or le
 - **Deux savoir-faire de plus**, tous deux « à aborder avant 4 ans » : reconnaître un bruit [p. 12 et 32], et la « situation du voyageur » [p. 37].
 - **Des albums plus souvent que des phrases** : trois pages que l'enfant tourne, sur « le bain, le coucher » [p. 16], le goûter et la pluie, puis une question sur ce qu'il vient d'entendre.
 - **Les autres classes ne changent pas.**
+
+## Ce que la 0.24.0 ajoute
+
+« La manipulation s'effectue d'abord sur des objets du quotidien » [Programme, p. 36] : cela vaut aussi après 4 ans. La moyenne section, la grande section et le CP ont maintenant leur boîte à jouets. Dans les autres séances, ces savoir-faire se font avec les mains la première fois, puis une fois sur deux.
+
+| Ce que dit le programme | Le jeu |
+|---|---|
+| À 4 ans, « six gâteaux à partager équitablement entre deux poupées » ; « distribuer des objets un à un ou deux à deux ». [p. 45] | Partager des fruits entre deux animaux : 4 ou 6 en moyenne section, jusqu'à 10 ensuite. |
+| « Compléter une bande numérique lacunaire » ; « se déplacer pour occuper un rang donné dans une file ». [p. 42-43] | Replacer les nombres tombés, jusqu'à 6 puis jusqu'à 10. Mettre un animal sur le troisième siège, en comptant depuis la locomotive. |
+| « Reproduire un modèle […] comportant jusqu'à cinq éléments » [p. 47], puis « des puzzles, des pavages, des tangrams » [p. 56]. | Fabriquer un sapin, une fusée ou un robot d'après un modèle. En grande section, seule l'ombre de l'image est visible. |
+| « Trier et classer des formes géométriques », « indépendamment d'autres critères comme la couleur, la taille ». [p. 47] | Mettre chaque forme dans sa boîte, quelle que soit sa couleur. Le rectangle attend la grande section. |
+| « Prolonger l'amorce d'un motif répétitif ». [p. 50] | Continuer un collier : deux perles qui alternent, puis des motifs de trois. |
+| « Ordonner des objets rectilignes selon leur longueur (au maximum cinq) ». [p. 48] | Ranger 3 ou 4 crayons du plus court au plus long, 5 au plus en grande section. |
+| « Restituer la chronologie des actions majeures d'une histoire simple ». [p. 53] | Remettre dans l'ordre les trois images d'une petite histoire. |
+| « Ranger des jeux familiers par catégorie ». [p. 8] | Ranger deux familles, trois en grande section. |
+
+- **« Donne-moi deux poires » était mal fait** : l'enfant touchait une poire et une autre partait. Le geste et ce qu'il produit correspondent maintenant.
+- **Au CP, ces jeux sont ceux de la grande section** : une révision, pas le programme de mathématiques.
+- **La boîte à jouets n'est pas une récompense** : elle est toujours ouverte, et rien n'y est compté.
 
 ## Limites
 

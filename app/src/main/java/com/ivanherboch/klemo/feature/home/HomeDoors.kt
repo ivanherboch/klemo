@@ -28,6 +28,7 @@ import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.initialOfName
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.ui.DieArt
 import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.FitInside
 import com.ivanherboch.klemo.ui.FittedLetter
@@ -51,25 +52,26 @@ import com.ivanherboch.klemo.ui.card
 private class Door(val world: World, val description: String, val onOpen: () -> Unit, val art: @Composable () -> Unit)
 
 /**
- * Les quatre mondes de l'accueil, en carré : les lettres et les sons, l'ardoise, les nombres, l'imagier. Ils ne changent ni de nombre ni de place d'une classe
- * à l'autre ; ce qui s'ajoute avec l'âge se range derrière les lettres ([LettersShelf]).
- * En petite section, on joue avec ses mains avant d'écrire : la boîte à jouets tient la place de l'ardoise.
+ * Les quatre mondes de l'accueil, en carré : les lettres et les sons, l'ardoise, les nombres et les jouets, l'imagier. Ils ne changent ni de nombre ni de place
+ * d'une classe à l'autre ; ce qui s'ajoute avec l'âge se range derrière les lettres ([LettersShelf]).
+ * La boîte à jouets se voit toujours dès l'accueil : à la place de l'ardoise en petite section, où l'on n'écrit pas encore ; ensuite sur la carte des nombres,
+ * qui s'ouvre sur les deux ([NumbersShelf]).
  */
 @Composable
 internal fun HomeDoors(state: ChildHomeState, actions: HomeActions, modifier: Modifier = Modifier) {
-    val toys = SessionMode.TOYS in state.level.modes
+    val writes = SessionMode.WRITING in state.level.modes
     Doors(
         listOf(
             listOf(
                 Door(World.LETTERS, "Les lettres et les sons", { actions.onSelectSpace(ChildSpace.LETTERS) }) { LettersArt(state.letterStyle) },
-                if (toys) {
-                    Door(World.TOYS, "La boîte à jouets : encastrer, construire, ranger", { actions.onOpenGame(SessionMode.TOYS) }) { ToyBoxArt(artSize()) }
-                } else {
+                if (writes) {
                     Door(World.SLATE, "L'ardoise magique : écrire et dessiner, Léo reconnaît", actions.onOpenSlate) { SlateArt(initialOfName(state.activeProfile?.name.orEmpty()).letter, artSize()) }
+                } else {
+                    toyBox(actions)
                 },
             ),
             listOf(
-                Door(World.NUMBERS, "Jouer avec les nombres et les formes", { actions.onOpenGame(SessionMode.NUMBERS) }) { NumbersArt(artSize()) },
+                if (writes) Door(World.NUMBERS, "Les nombres et la boîte à jouets", { actions.onSelectSpace(ChildSpace.NUMBERS) }) { NumbersAndToysArt() } else numbers(actions),
                 Door(World.HOUSE, "L'imagier et le monde : animaux, nourriture, transports, nature…", { actions.onSelectSpace(ChildSpace.HOUSE) }) { ImagierArt(artSize()) },
             ),
         ),
@@ -97,6 +99,17 @@ internal fun LettersShelf(state: ChildHomeState, actions: HomeActions) {
     }
     Doors(if (LocalIsTwoPane.current) listOf(doors) else doors.map(::listOf), Modifier.fillMaxSize())
 }
+
+/** Derrière la carte des nombres, à partir de la moyenne section : les nombres et les formes, et la boîte à jouets. */
+@Composable
+internal fun NumbersShelf(actions: HomeActions) {
+    val doors = listOf(numbers(actions), toyBox(actions))
+    Doors(if (LocalIsTwoPane.current) listOf(doors) else doors.map(::listOf), Modifier.fillMaxSize())
+}
+
+private fun numbers(actions: HomeActions) = Door(World.NUMBERS, "Jouer avec les nombres et les formes", { actions.onOpenGame(SessionMode.NUMBERS) }) { NumbersArt(artSize()) }
+
+private fun toyBox(actions: HomeActions) = Door(World.TOYS, "La boîte à jouets : construire, ranger, partager", { actions.onOpenGame(SessionMode.TOYS) }) { ToyBoxArt(artSize()) }
 
 private fun alphabet(state: ChildHomeState, actions: HomeActions) = Door(World.LETTERS, "L'abécédaire", actions.onOpenAlphabet) { LettersArt(state.letterStyle) }
 
@@ -126,6 +139,16 @@ private fun Doors(rows: List<List<Door>>, modifier: Modifier) {
                 }
             }
         }
+    }
+}
+
+/** Le gros dé et la boîte à jouets, côte à côte ou l'un sous l'autre : les deux jeux que la carte ouvre. */
+@Composable
+private fun NumbersAndToysArt() = FitInside(artSize()) {
+    val sideBySide = LocalIsTwoPane.current
+    Box(if (sideBySide) Modifier.size(width = 184.dp, height = 112.dp) else Modifier.size(width = 136.dp, height = 178.dp)) {
+        ToyBoxArt(Modifier.size(112.dp).align(Alignment.BottomEnd))
+        DieArt(Modifier.size(80.dp).align(if (sideBySide) Alignment.CenterStart else Alignment.TopStart))
     }
 }
 

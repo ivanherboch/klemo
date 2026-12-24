@@ -43,6 +43,7 @@ import androidx.compose.ui.zIndex
 import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.ui.BoardBack
 import com.ivanherboch.klemo.ui.BoardFront
 import com.ivanherboch.klemo.ui.HandHint
@@ -68,9 +69,9 @@ private const val HELP_AFTER = 2
 private val TAP_SLOP = 12.dp
 
 /**
- * Prendre une pièce et la poser : le jeu de mains de la petite section.
+ * Prendre une pièce et la poser : tous les jeux de mains, du plateau à formes à l'assiette de Léo.
  * - La pièce suit le doigt dès qu'il la touche ; lâchée près de sa place, elle s'y met ; lâchée ailleurs, elle revient sans que ce soit une erreur.
- * - Qui ne sait pas encore glisser touche la pièce, puis sa place ; dans le train et sur le collier, un seul appui suffit.
+ * - Qui ne sait pas encore glisser touche la pièce, puis sa place ; dans le train, sur le collier et pour donner, un seul appui suffit : c'est la pièce touchée qui part, jamais une autre.
  * - Une main ou une paume posée à côté ne gêne pas : on suit le doigt qui tient la pièce.
  * - La main montre le geste si l'enfant hésite, et le chemin après deux erreurs.
  */
@@ -128,7 +129,7 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
     LaunchedEffect(placed.size) { if (placed.isNotEmpty() && !session.isSettled) fb?.key() }
 
     fun put(piece: Int, spot: Int) {
-        if (spot !in ex.pieces[piece].fits) pieces.stuck = piece
+        if (!ex.accepts(piece, spot, nowPlaced)) pieces.stuck = piece
         pieces.chosen = if (ex.pieces.size == 1) 0 else Pieces.NONE
         onPlaced(piece, spot)
     }
@@ -167,7 +168,8 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
             )
         },
     ) {
-        Box(Modifier.at(top.tray, density).card(Color.White.copy(alpha = 0.55f), depth = 0.dp))
+        // Des objets à donner attendent sur du papier blanc, où leurs photos se fondent.
+        Box(Modifier.at(top.tray, density).then(if (ex.board is Board.Plate || ex.board is Board.Share) Modifier.card() else Modifier.card(Color.White.copy(alpha = 0.55f), depth = 0.dp)))
         BoardBack(ex, top.plan, next = placed.size.takeIf { ex.board is Board.Thread && !session.isSettled }, Modifier.at(top.board, density))
         BoardFront(ex, top.plan, Modifier.at(top.board, density).zIndex(2f))
 
@@ -202,8 +204,7 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
                     when {
                         held -> 5f
                         spot == null -> 3f
-                        // Les pièces d'une image se recouvrent dans l'ordre où on la dessine.
-                        else -> 1f + layerOf(ex, piece) * 0.01f
+                        else -> levelOf(ex, spot)
                     },
                 ),
             )
@@ -211,7 +212,10 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
                 val cell = top.homes[piece]
                 Box(
                     Modifier.at(cell, density).zIndex(3.5f).then(if (pieces.chosen == piece && ex.pieces.size > 1 && !held && open) Modifier.dashedSlot(c.select, corner = 22.dp) else Modifier).semantics {
-                        contentDescription = "Pièce ${piece + 1}" + ex.pieces[piece].said.takeIf { it.isNotEmpty() }?.let { " : $it" }.orEmpty()
+                        contentDescription = when (val board = ex.board) {
+                            is Board.Plate -> "Donner ${board.thing.one}"
+                            else -> "Pièce ${piece + 1}" + ex.pieces[piece].said.takeIf { it.isNotEmpty() }?.let { " : $it" }.orEmpty()
+                        }
                         role = Role.Button
                         if (open) onClick { touchPiece(piece); true }
                     },
@@ -222,8 +226,12 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
     }
 }
 
-/** Le rang d'une pièce dans l'image qu'elle fabrique ; sans importance sur les autres plateaux. */
-private fun layerOf(ex: Exercise.Arrange, piece: Int): Int = if (ex.board is Board.Picture) ex.pieces[piece].fits.first() else 0
+/** À quelle hauteur se pose une pièce : entre le fond et le devant du plateau (2). Celles d'une image se recouvrent dans l'ordre où on la dessine. */
+private fun levelOf(ex: Exercise.Arrange, spot: Int): Float = when (val board = ex.board) {
+    is Board.Picture -> 1f + spot * 0.01f
+    is Board.Around -> if (board.places[spot] == Place.IN_FRONT) 2.2f else 1f
+    else -> 1f
+}
 
 /** Après deux erreurs : la pièce à prendre, et sa place. */
 private fun way(ex: Exercise.Arrange, session: ExerciseSessionState, stuck: Int): Pair<Int, Int>? {

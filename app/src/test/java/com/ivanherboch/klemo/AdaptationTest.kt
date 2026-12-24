@@ -1,12 +1,16 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Board
+import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.Piece
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -17,15 +21,32 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.skill
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /** Un enfant pour qui tous les jeux ont la même difficulté. */
 internal fun allSkillsAt(difficulty: Difficulty) = SkillBook(Skill.entries.associateWith { SkillState(it, difficulty) })
+
+/** « Donne-moi trois pommes », avec deux pommes de trop. */
+internal fun giving(thing: Countable, count: Int) = Exercise.Arrange(
+    "g", Skill.GIVE, Board.Plate(thing, count), List(count + 2) { Piece(Face.Photo(thing.wordId), (0 until count).toSet()) },
+    "Donne-moi ${thing.amount(count)} !", "${thing.amount(count)}, merci !",
+)
+
+/** La même séance, [count] pièces plus loin : chacune est à une place qui lui va. */
+internal fun ExerciseSessionState.placing(count: Int): ExerciseSessionState {
+    val ex = current as Exercise.Arrange
+    var state = this
+    while (state.placed.size < minOf(count, ex.goal)) {
+        val (piece, spot) = ex.pieces.indices.filter { it !in state.placed }.firstNotNullOf { piece -> ex.spotFor(piece, state.placed)?.let { piece to it } }
+        state = SessionEngine.place(state, piece, spot).state
+    }
+    return state
+}
 
 /** La difficulté qui suit l'enfant : quand elle change, et ce qu'elle change dans les jeux. */
 class AdaptationTest {
@@ -138,7 +159,7 @@ class AdaptationTest {
                     is Exercise.WordBuildSyllables -> assertEquals("Que les syllabes du mot : $ex", WordCatalog.byId.getValue(ex.wordId).syllables.size, ex.tilePool.size)
                     is Exercise.SyllableBuild -> assertEquals("$ex", 3, ex.tilePool.size)
                     is Exercise.RobotWord -> assertEquals("$ex", 2, OralWords.count(ex.wordId))
-                    is Exercise.GiveObjects -> assertTrue("$ex", ex.count <= 5)
+                    is Exercise.Arrange -> if (ex.board is Board.Plate) assertTrue("$ex", ex.goal <= 5)
                     is Exercise.PickCard -> if (ex.skill == Skill.QUANTITY) {
                         val shown = (ex.stage ?: ex.cards[ex.right]) as Face.Group
                         val most = mapOf(SchoolLevel.PETITE to 2, SchoolLevel.MOYENNE to 3)[level] ?: 5

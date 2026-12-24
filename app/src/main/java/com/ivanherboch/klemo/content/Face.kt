@@ -82,7 +82,7 @@ sealed interface Face {
     data class Plant(val part: PlantPart) : Face
     data class Mood(val emotion: Emotion) : Face
 
-    // ---- Jeux de petite section ----
+    // ---- Jeux de mains, bruits et albums ----
 
     /** La pièce numéro [index] d'un assemblage, seule. */
     data class Part(val whole: Assembly, val index: Int) : Face

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Book
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
@@ -18,7 +19,6 @@ import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.LeoPart
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.SchoolLevel
-import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
@@ -33,7 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Captures des jeux de mains, des bruits et des albums de la petite section. */
+/** Captures des jeux de mains de chaque classe, et des bruits et des albums de la petite section. */
 @RunWith(AndroidJUnit4::class)
 class JeuxDeMainsScreenshotsTest {
     @get:Rule
@@ -43,21 +43,16 @@ class JeuxDeMainsScreenshotsTest {
         ExerciseSessionState(SessionMode.TOYS, listOf(ex), totalPlanned = 6).change()
 
     /** Un jeu de chaque sorte, le plus chargé de la classe. */
-    private val toys: List<Exercise.Arrange> by lazy {
-        (0 until 60).asSequence().flatMap { seed ->
-            StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(seed), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD))
-        }.filterIsInstance<Exercise.Arrange>().distinctBy { it.practises }.toList()
-    }
+    private fun toysOf(level: SchoolLevel): List<Exercise.Arrange> = (0 until 60).flatMap { seed ->
+        StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD))
+    }.filterIsInstance<Exercise.Arrange>().sortedByDescending { it.pieces.size }.distinctBy { ex -> ex.practises to (ex.board::class to (ex.board as? Board.Picture)?.spots) }
 
-    /** Pose les [count] premières pièces, chacune à sa place. */
-    private fun ExerciseSessionState.placing(count: Int): ExerciseSessionState {
-        val ex = current as Exercise.Arrange
-        var state = this
-        while (state.placed.size < minOf(count, ex.goal)) {
-            val (piece, spot) = ex.pieces.indices.filter { it !in state.placed }.firstNotNullOf { piece -> ex.spotFor(piece, state.placed)?.let { piece to it } }
-            state = SessionEngine.place(state, piece, spot).state
-        }
-        return state
+    private val toys by lazy { toysOf(SchoolLevel.PETITE) }
+
+    /** Moyenne et grande section : chaque plateau à demi rempli, tel qu'on le voit le plus longtemps. */
+    private fun laterGames(level: SchoolLevel): List<Pair<String, ExerciseSessionState>> = toysOf(level).filter { ex -> ex.board !is Board.Picture || ex.board.spots == 5 }.flatMap { ex ->
+        val name = "toy_${level.id}_${ex.practises.id}" + if (ex.board is Board.Sorting && ex.practises == Skill.SHAPE) "_boxes" else ""
+        listOf(name to session(ex), "${name}_begun" to session(ex) { placing(ex.goal / 2) }, "${name}_done" to session(ex) { placing(ex.goal) })
     }
 
     private fun games(): List<Pair<String, ExerciseSessionState>> = toys.flatMap { ex ->
@@ -103,6 +98,24 @@ class JeuxDeMainsScreenshotsTest {
 
     @Test @Config(qualifiers = TABLET_PORT)
     fun gamesTabletPortrait() = shootAll(games().filter { "_begun" in it.first || "leo_help" in it.first }, Device.TABLET_PORT, "tab_s11_port")
+
+    @Test @Config(qualifiers = PHONE)
+    fun moyenneSectionPhone() = shootAll(laterGames(SchoolLevel.MOYENNE), Device.PHONE, "phone")
+
+    @Test @Config(qualifiers = PHONE)
+    fun grandeSectionPhone() = shootAll(laterGames(SchoolLevel.GRANDE), Device.PHONE, "phone")
+
+    @Test @Config(qualifiers = SMALL)
+    fun grandeSectionSmall() = shootAll(laterGames(SchoolLevel.GRANDE).filter { "_begun" in it.first }, Device.PHONE, "small")
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun grandeSectionLandscape() = shootAll(laterGames(SchoolLevel.GRANDE).filter { "_begun" in it.first }, Device.LANDSCAPE, "landscape")
+
+    @Test @Config(qualifiers = TABLET)
+    fun moyenneSectionTablet() = shootAll(laterGames(SchoolLevel.MOYENNE).filter { "_begun" in it.first }, Device.TABLET, "tab_s11_land")
+
+    @Test @Config(qualifiers = TABLET_PORT)
+    fun grandeSectionTabletPortrait() = shootAll(laterGames(SchoolLevel.GRANDE).filter { "_begun" in it.first }, Device.TABLET_PORT, "tab_s11_port")
 
     @Test @Config(qualifiers = PHONE)
     fun albumsPhone() = shootAll(albums(), Device.PHONE, "phone")

@@ -26,7 +26,13 @@ internal class NumberGames(private val setup: GameSetup) {
 
     // ---- Quantités ----
 
-    fun give(id: String) = Exercise.GiveObjects(id, things.next(), amounts(Skill.QUANTITY).random(rng))
+    /** « Donne-moi trois pommes » : il y en a deux de trop, et Léo s'arrête au compte. L'enfant donne celles qu'il veut, sans pouvoir se tromper. */
+    fun give(id: String): Exercise {
+        val thing = things.next()
+        val count = amounts(Skill.QUANTITY).random(rng)
+        val pieces = List(count + 2) { Piece(Face.Photo(thing.wordId), (0 until count).toSet()) }
+        return Exercise.Arrange(id, Skill.GIVE, Board.Plate(thing, count), pieces, "Donne-moi ${thing.amount(count)} !", "${thing.amount(count).capitalized()}, merci !")
+    }
 
     /** « Où vois-tu trois pommes ? » ou « Combien y a-t-il de pommes ? ». */
     fun quantity(id: String): Exercise = if (rng.nextBoolean()) find(id) else howMany(id)

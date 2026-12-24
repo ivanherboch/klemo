@@ -277,15 +277,21 @@ sealed interface Exercise {
             else -> spot !in placed.values
         }
 
-        /** Ce que Léo dit de la pièce qui vient d'être posée, la [count]e ; il compte les voyageurs, et nomme le reste. */
-        fun said(piece: Int, count: Int): String = when {
-            board !is Board.Wagon -> pieces[piece].said
-            count == 1 -> "un voyageur"
-            else -> "${numberWord(count)} voyageurs"
+        /** Cette place va à cette pièce ; dans un partage, une assiette n'en prend pas plus que sa part. */
+        fun accepts(piece: Int, spot: Int, placed: Map<Int, Int>): Boolean =
+            spot in pieces[piece].fits && (board !is Board.Share || placed.values.count { it == spot } < board.each)
+
+        /** Ce que Léo dit de la pièce qui vient d'être posée ; il compte ce qui se compte, et nomme le reste. */
+        fun said(piece: Int, placed: Map<Int, Int>): String = when (board) {
+            is Board.Wagon -> if (placed.size == 1) "un voyageur" else "${numberWord(placed.size)} voyageurs"
+            // Au dernier, son « merci » redit déjà le compte.
+            is Board.Plate -> if (placed.size == goal) "" else board.thing.amount(placed.size)
+            is Board.Share -> placed.getValue(piece).let { spot -> "${board.thing.amount(placed.values.count { it == spot })} pour ${entry(board.guests[spot]).spokenWithThe}" }
+            else -> pieces[piece].said
         }
 
         /** Une place libre qui va à cette pièce, s'il en reste une. */
-        fun spotFor(piece: Int, placed: Map<Int, Int>): Int? = pieces[piece].fits.sorted().firstOrNull { isFree(it, placed) }
+        fun spotFor(piece: Int, placed: Map<Int, Int>): Int? = pieces[piece].fits.sorted().firstOrNull { isFree(it, placed) && accepts(piece, it, placed) }
     }
 
     /** « Où sont mes oreilles ? » : l'enfant montre une partie du corps sur Léo lui-même. */
@@ -301,16 +307,6 @@ sealed interface Exercise {
     data class Album(
         override val id: String,
         val book: Book,
-    ) : Exercise {
-        override val targetGraphemeIds: List<String> = emptyList()
-        override val targetWordId: String? = null
-    }
-
-    /** « Donne-moi trois pommes » : chaque appui en donne une, et Léo s'arrête au compte. Impossible de se tromper. */
-    data class GiveObjects(
-        override val id: String,
-        val thing: Countable,
-        val count: Int,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String? = null
@@ -340,7 +336,6 @@ val Exercise.practises: Skill
         is Exercise.Recite -> recited
         is Exercise.DigitTrace -> Skill.TRACE_DIGIT
         is Exercise.WriteSign -> written
-        is Exercise.GiveObjects -> Skill.GIVE
         is Exercise.Arrange -> arranged
         is Exercise.TouchLeo -> Skill.BODY
         is Exercise.Album -> Skill.STORY
@@ -350,7 +345,7 @@ val Exercise.practises: Skill
 val Exercise.skill: Skill?
     get() = when (this) {
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look, is Exercise.Album,
+        is Exercise.WriteSign, is Exercise.Recite, is Exercise.Look, is Exercise.Album,
         -> null
         is Exercise.Arrange -> arranged.takeUnless { it.isGesture }
         else -> practises
@@ -369,9 +364,8 @@ val Exercise.photoWordIds: List<String>
         is Exercise.RobotWord -> choiceWordIds
         is Exercise.PickCard -> (cards + listOfNotNull(stage)).flatMap { it.photoWordIds }
         is Exercise.Look -> cards.flatMap { it.photoWordIds }
-        is Exercise.GiveObjects -> listOf(thing.wordId)
         is Exercise.WriteSign -> stage?.photoWordIds.orEmpty()
-        is Exercise.Arrange -> pieces.flatMap { it.face.photoWordIds }
+        is Exercise.Arrange -> pieces.flatMap { it.face.photoWordIds } + (board as? Board.Share)?.guests.orEmpty()
         is Exercise.LetterListenChoose, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
         is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace, is Exercise.TouchLeo, is Exercise.Album,
         -> emptyList()
@@ -412,7 +406,7 @@ internal fun Exercise.keeping(ids: Set<String>): Exercise = when (this) {
         copy(cards = kept.map(cards::get), right = kept.indexOf(right), names = kept.mapNotNull(names::getOrNull))
     }
     is Exercise.WordOddOneOut, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-    is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look, is Exercise.Arrange, is Exercise.TouchLeo, is Exercise.Album,
+    is Exercise.WriteSign, is Exercise.Recite, is Exercise.Look, is Exercise.Arrange, is Exercise.TouchLeo, is Exercise.Album,
     -> this
 }
 
@@ -437,7 +431,6 @@ fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.Recite -> copy(id = newId)
     is Exercise.DigitTrace -> copy(id = newId)
     is Exercise.WriteSign -> copy(id = newId)
-    is Exercise.GiveObjects -> copy(id = newId)
     is Exercise.Arrange -> copy(id = newId)
     is Exercise.TouchLeo -> copy(id = newId)
     is Exercise.Album -> copy(id = newId)

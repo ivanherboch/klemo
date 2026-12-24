@@ -76,13 +76,12 @@ object SessionEngine {
     fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null): ExerciseSessionState =
         ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson)
 
-    /** Tuiles attendues pour les exercices de construction, syllabes à frapper, objets à donner ou suite à réciter. */
+    /** Tuiles attendues pour les exercices de construction, syllabes à frapper ou suite à réciter. */
     fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
         is Exercise.SyllableBuild ->
             listOf(ex.target.consonantId, ex.target.vowelId).map { Progression.displayToken(it).lowercase() }
         is Exercise.WordBuildSyllables -> WordCatalog.byId.getValue(ex.wordId).syllables.map { it.lowercase() }
         is Exercise.SyllableDrum -> OralWords.syllables(ex.wordId)
-        is Exercise.GiveObjects -> (1..ex.count).map(ex.thing::amount)
         is Exercise.Recite -> ex.items
         else -> null
     }
@@ -131,9 +130,9 @@ object SessionEngine {
         }
     }
 
-    /** Un coup de tambour, un objet donné ou un wagon de plus : la suite vient toujours, quel que soit l'endroit touché. */
+    /** Un coup de tambour ou un wagon de plus : la suite vient toujours, quel que soit l'endroit touché. */
     fun tapNext(state: ExerciseSessionState): AttemptResult {
-        val ex = state.current?.takeIf { it is Exercise.SyllableDrum || it is Exercise.GiveObjects || it is Exercise.Recite } ?: return AttemptResult(state)
+        val ex = state.current?.takeIf { it is Exercise.SyllableDrum || it is Exercise.Recite } ?: return AttemptResult(state)
         val next = expectedTiles(ex)?.getOrNull(state.assembledTiles.size)
         return if (next == null) AttemptResult(state) else tapBuildTile(state, next)
     }
@@ -145,7 +144,7 @@ object SessionEngine {
     fun place(state: ExerciseSessionState, piece: Int, spot: Int): AttemptResult {
         val ex = state.current as? Exercise.Arrange ?: return AttemptResult(state)
         if (state.isSettled || piece !in ex.pieces.indices || piece in state.placed || !ex.isFree(spot, state.placed)) return AttemptResult(state)
-        if (spot !in ex.pieces[piece].fits) return AttemptResult(state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1, feedback = FeedbackKind.TRY_AGAIN))
+        if (!ex.accepts(piece, spot, state.placed)) return AttemptResult(state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1, feedback = FeedbackKind.TRY_AGAIN))
         val next = state.copy(placed = state.placed + (piece to spot), feedback = FeedbackKind.NONE)
         return if (next.placed.size == ex.goal) success(next, ex) else AttemptResult(next)
     }
