@@ -8,9 +8,11 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.capitalized
 import com.ivanherboch.klemo.content.numberWord
+import com.ivanherboch.klemo.content.spoken
 import com.ivanherboch.klemo.content.syllableAmount
 import com.ivanherboch.klemo.voice.SpeechSequence
 
@@ -32,6 +34,7 @@ internal suspend fun SpeechSequence.sayPrompt(
     reminder: Boolean,
     onHighlight: (String?) -> Unit,
     onSyllable: (Int?) -> Unit,
+    onShow: () -> Unit = {},
 ) {
     when (ex) {
         is Exercise.LetterListenChoose -> {
@@ -120,12 +123,35 @@ internal suspend fun SpeechSequence.sayPrompt(
         is Exercise.Recite -> say("${reciting(ex)} Touche le train !")
         is Exercise.DigitTrace -> say("Trace le chiffre ${numberWord(ex.digit)} !")
         is Exercise.LineTrace -> say("Trace ${ex.line.spoken}, ${ex.line.like} !")
+        // Une relance vient d'un enfant qui hésite : Léo écrit devant lui.
+        is Exercise.WriteSign -> if (ex.shown || reminder) sayShowing(ex, onShow) else say(ex.question)
         is Exercise.GiveObjects -> {
             say("Donne-moi ${ex.thing.amount(ex.count)} !")
             if (!reminder) say("Touche les ${ex.thing.many}.")
         }
     }
 }
+
+/** Léo écrit sous les yeux de l'enfant, puis lui passe la craie. [follow] : son tracé reste, il suffit de repasser dessus. */
+private suspend fun SpeechSequence.sayShowing(ex: Exercise.WriteSign, onShow: () -> Unit, follow: Boolean = false) {
+    say(ex.showing)
+    onShow()
+    say(if (follow) "Repasse dessus avec ton doigt !" else "À toi !")
+}
+
+/** Léo n'a pas lu ce qu'il attendait : il dit ce qu'il a vu, sans jamais dire « faux », et remontre. [onShow] : l'ardoise s'efface et Léo écrit. */
+internal suspend fun SpeechSequence.sayMissed(ex: Exercise.WriteSign, reading: SlateReading, follow: Boolean, onShow: () -> Unit) {
+    val seen = reading as? SlateReading.Sign
+    when {
+        seen == null -> say("Je n'arrive pas à bien voir.")
+        seen.mirrored && seen.sign == ex.sign -> say("C'est bien ${ex.sign.spoken}, mais de l'autre côté !")
+        else -> say("Je vois ${seen.sign.spoken}.")
+    }
+    sayShowing(ex, onShow, follow)
+}
+
+/** Après plusieurs essais, on passe à la suite : l'essai compte, et rien n'est jugé. */
+internal suspend fun SpeechSequence.sayGoodTry() = say("Merci, tu as bien essayé ! On recommencera un autre jour.")
 
 private val Exercise.Recite.isCountdown: Boolean get() = marks.lastOrNull() == "1"
 
@@ -193,7 +219,7 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-        is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
         -> Unit
     }
 }
@@ -233,6 +259,7 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.PickCard -> say(ex.answer)
         is Exercise.DigitTrace -> say("C'est le chiffre ${numberWord(ex.digit)}.")
         is Exercise.LineTrace -> say("Tu as tracé ${ex.line.spoken}.")
+        is Exercise.WriteSign -> say(ex.answer)
         else -> Unit
     }
 }
@@ -258,6 +285,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.PickCard -> say(ex.question)
         is Exercise.DigitTrace -> say(numberWord(ex.digit))
         is Exercise.LineTrace -> say(ex.line.spoken)
+        is Exercise.WriteSign -> say(ex.question)
         is Exercise.Look, is Exercise.Recite -> Unit
         is Exercise.GiveObjects -> say(ex.thing.amount(ex.count))
     }

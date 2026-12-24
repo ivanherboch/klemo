@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,35 +33,33 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.inset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Ink
+import com.ivanherboch.klemo.content.InkSign
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.NameLetter
 import com.ivanherboch.klemo.content.SlateReading
-import com.ivanherboch.klemo.content.StrokeTrack
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
+import com.ivanherboch.klemo.content.spoken
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.ConfettiBurst
 import com.ivanherboch.klemo.ui.EraserArt
+import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.FittedLetter
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.InkDrawing
@@ -82,15 +79,10 @@ import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
-import com.ivanherboch.klemo.ui.drawInk
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
-import com.ivanherboch.klemo.ui.rememberIdle
-import com.ivanherboch.klemo.ui.writeFreely
-import kotlinx.coroutines.delay
 
 /** Hésitation devant l'ardoise vide avant que Léo ne montre la lettre à écrire. */
 private const val HESITATION_MS = 7_000L
-private const val MODEL_STAYS_MS = 1_600L
 
 /** Tout ce que l'enfant peut faire sur l'ardoise magique. Ce qui est écrit accompagne l'appui sur Léo. */
 @Immutable
@@ -117,7 +109,7 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
     val fb = LocalFeedback.current
     val places = remember { Places() }
     val flight = rememberFlight(state, ink)
-    LaunchedEffect(state.read) { if (state.read is SlateReading.Letter || state.read is SlateReading.Digit) fb?.success() }
+    LaunchedEffect(state.read) { if (state.read is SlateReading.Sign) fb?.success() }
     LaunchedEffect(state.nameDone) { if (state.nameDone) fb?.party() }
 
     val leo: @Composable () -> Unit = {
@@ -131,7 +123,18 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
     val writing: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, compact = 8.dp, tablet = 18.dp))) {
             if (state.name.isNotEmpty()) NameBoxes(state, flying = flight?.box, places)
-            Board(state, ink, actions, Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { places.board = it })
+            SlatePad(
+                ink = ink,
+                description = "Ardoise magique : écris une lettre avec ton doigt",
+                model = state.next?.model,
+                shows = state.shows,
+                read = state.read is SlateReading.Sign,
+                onWriting = actions.onWriting,
+                onPause = actions.onPause,
+                modifier = Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { places.board = it },
+                hesitationMs = HESITATION_MS.takeIf { !state.speaking },
+                hesitationKey = state.page,
+            )
         }
     }
 
@@ -259,10 +262,11 @@ private fun NameBox(state: SlateUiState, i: Int, flying: Int?, places: Places, m
 @Composable
 private fun BesideLeo(state: SlateUiState, ink: SlateInk, actions: SlateActions, modifier: Modifier) = Box(modifier, contentAlignment = Alignment.Center) {
     val button = adaptive(phone = 72.dp, compact = 64.dp, tablet = 88.dp)
-    when (val read = state.read) {
-        is SlateReading.Letter -> ReadCard(read.letter.letter, WordCatalog.byId[read.letter.exampleWordId]?.photo, "Léo lit la lettre ${read.letter.letter}")
-        is SlateReading.Digit -> ReadCard(read.digit.toString(), picture = null, "Léo lit le chiffre ${read.digit}")
-        else -> if (!ink.isEmpty) {
+    val read = state.read
+    if (read is SlateReading.Sign) {
+        ReadCard(read)
+    } else {
+        if (!ink.isEmpty) {
             ToyKey(
                 contentDescription = "Effacer l'ardoise",
                 onClick = {
@@ -290,20 +294,40 @@ private fun BesideLeo(state: SlateUiState, ink: SlateInk, actions: SlateActions,
     }
 }
 
-/** La lettre lue, telle qu'on l'imprime, à côté de la photo de son mot. */
+/** Ce que Léo a lu, tel qu'on l'imprime : une lettre en capitale et en script, avec la photo de son mot ; ou les deux signes qui se ressemblent. */
 @Composable
-private fun BoxScope.ReadCard(sign: String, picture: Int?, description: String) = Row(
-    Modifier
-        .align(Alignment.Center)
-        .fillMaxHeight()
-        .aspectRatio(if (picture == null) 1f else 1.9f, matchHeightConstraintsFirst = true)
-        .card(shape = RoundedCornerShape(adaptive(phone = 24.dp, tablet = 32.dp)))
-        .padding(adaptive(phone = 8.dp, tablet = 14.dp))
-        .semantics(mergeDescendants = true) { contentDescription = description },
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    FittedLetter(sign, LetterStyle.UPPERCASE, Modifier.weight(1f).fillMaxHeight())
-    if (picture != null) Picture(picture, Modifier.weight(1f).fillMaxHeight())
+private fun BoxScope.ReadCard(read: SlateReading.Sign) {
+    val sign = read.sign
+    val twin = read.twin
+    val picture = (sign as? InkSign.Letter)?.takeIf { twin == null }?.let { WordCatalog.byId[it.letter.exampleWordId]?.photo }
+    val part = Modifier.fillMaxHeight()
+    Row(
+        Modifier
+            .align(Alignment.Center)
+            .fillMaxHeight()
+            .aspectRatio(if (twin == null && picture == null) 1f else 1.9f, matchHeightConstraintsFirst = true)
+            .card(shape = RoundedCornerShape(adaptive(phone = 24.dp, tablet = 32.dp)))
+            .padding(adaptive(phone = 8.dp, tablet = 14.dp))
+            .semantics(mergeDescendants = true) { contentDescription = "Léo lit ${sign.described}" + twin?.let { ", ou ${it.described}" }.orEmpty() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SignArt(sign, part.weight(1f))
+        if (twin != null) SignArt(twin, part.weight(1f))
+        if (picture != null) Picture(picture, part.weight(1f))
+    }
+}
+
+/** Pour un lecteur d'écran, qui sait lui-même nommer une lettre. */
+private val InkSign.described: String get() = if (this is InkSign.Letter) "la lettre ${letter.letter}" else spoken
+
+/** Une lettre dans ses deux premiers habits, capitale et script : l'enfant y retrouve celui qu'il a écrit. */
+@Composable
+private fun SignArt(sign: InkSign, modifier: Modifier) = when (sign) {
+    is InkSign.Letter -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        for (style in listOf(LetterStyle.UPPERCASE, LetterStyle.SCRIPT)) FittedLetter(sign.letter.letter, style, Modifier.weight(1f).fillMaxHeight())
+    }
+    is InkSign.Digit -> FittedLetter(sign.digit.toString(), LetterStyle.UPPERCASE, modifier)
+    is InkSign.Shape -> FaceArt(Face.Figure(sign.form, Hue.BLUE), modifier.padding(4.dp))
 }
 
 /** Au-delà, des cases trop étroites pour y lire une lettre. */
@@ -317,68 +341,5 @@ internal fun nameRows(name: List<NameLetter>): List<List<Int>> {
     return listOf((0 until cut).toList(), (cut until name.size).toList())
 }
 
-/** L'ardoise où l'on écrit. Si l'enfant hésite, Léo y dessine la prochaine lettre du prénom, qui s'efface dès qu'un doigt se pose. */
-@Composable
-private fun Board(state: SlateUiState, ink: SlateInk, actions: SlateActions, modifier: Modifier) {
-    var touching by remember { mutableStateOf(false) }
-    val hesitating = rememberIdle(Triple(state.next, state.page, touching), HESITATION_MS, enabled = !state.speaking && !touching && ink.isEmpty)
-    val read = state.read is SlateReading.Letter || state.read is SlateReading.Digit
-    val now by rememberUpdatedState(actions)
-    Box(
-        modifier
-            .card(SlateBoard, shape = RoundedCornerShape(adaptive(phone = 32.dp, compact = 24.dp, tablet = 44.dp)))
-            .semantics { contentDescription = "Ardoise magique : écris une lettre avec ton doigt" },
-    ) {
-        if (!touching && ink.isEmpty) state.next?.let { Model(it, key = state.shows to hesitating, visible = state.shows > 0 || hesitating) }
-        Spacer(
-            Modifier
-                .fillMaxSize()
-                .clipToBounds()
-                .pointerInput(ink) {
-                    writeFreely(
-                        ink,
-                        onDown = {
-                            touching = true
-                            now.onWriting()
-                        },
-                        onLift = {
-                            touching = false
-                            now.onPause(ink.strokes)
-                        },
-                    )
-                }
-                .graphicsLayer {}
-                .drawBehind { ink.draw(this, if (read) SlateGold else Color.White) },
-        )
-    }
-}
-
-/** Léo écrit la lettre trait après trait, à la craie pâle, puis elle s'efface : l'enfant l'écrit de mémoire. */
-@Composable
-private fun Model(letter: NameLetter, key: Any, visible: Boolean) {
-    val animate = rememberAnimationsEnabled()
-    val tracks = remember(letter) { LetterStrokes.strokesFor(if (LetterStrokes.isTraceable(letter.shown)) letter.shown else letter.letter.letter).map(::StrokeTrack) }
-    val length = remember(tracks) { tracks.sumOf { it.length.toDouble() }.toFloat() }
-    val drawn = remember(tracks, key) { Animatable(0f) }
-    val chalk = remember(tracks, key) { Animatable(if (visible) 1f else 0f) }
-    LaunchedEffect(tracks, key) {
-        if (!visible) return@LaunchedEffect
-        if (animate) drawn.animateTo(length, tween((length * 900).toInt())) else drawn.snapTo(length)
-        delay(MODEL_STAYS_MS)
-        if (animate) chalk.animateTo(0f, tween(600)) else chalk.snapTo(0f)
-    }
-    val path = remember { Path() }
-    // Un seul calque pâle : les traits qui se croisent n'y paraissent pas plus clairs.
-    Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 0.34f * chalk.value }) {
-        if (drawn.value == 0f) return@Canvas
-        val side = size.minDimension
-        inset((size.width - side) / 2f, (size.height - side) / 2f) {
-            var left = drawn.value
-            for (track in tracks) {
-                if (left <= 0f) break
-                drawInk(path, track, left.coerceAtMost(track.length), Color.White)
-                left -= track.length
-            }
-        }
-    }
-}
+/** Ce que Léo montre de la prochaine lettre : avec son accent s'il sait le tracer. */
+private val NameLetter.model: String get() = if (LetterStrokes.isTraceable(shown)) shown else letter.letter

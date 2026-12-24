@@ -2,9 +2,11 @@ package com.ivanherboch.klemo.content
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /** Ce que l'enfant a écrit : ses traits, dans l'ordre. L'unité est la même en largeur et en hauteur. */
 typealias Ink = List<List<StrokePoint>>
@@ -20,7 +22,25 @@ fun Ink.extent(): Float {
 fun Ink.mirrored(): Ink = map { stroke -> stroke.map { it.copy(x = -it.x) } }
 
 /**
- * Le lecteur de l'ardoise magique : un petit réseau de neurones qui reconnaît une lettre capitale ou un chiffre écrits au doigt, ou voit que ce n'en est pas.
+ * De 1 pour une forme aussi large que haute à presque 0 pour un trait, quelle que soit son orientation :
+ * c'est le rapport des côtés de la plus petite boîte, droite ou penchée, qui contient tout le tracé.
+ */
+fun Ink.squareness(): Float {
+    val points = flatten()
+    return (0 until 90 step BOX_TURN).map { degrees ->
+        val angle = Math.toRadians(degrees.toDouble())
+        val (c, s) = cos(angle).toFloat() to sin(angle).toFloat()
+        val across = points.map { it.x * c + it.y * s }
+        val down = points.map { it.y * c - it.x * s }
+        (across.max() - across.min()) to (down.max() - down.min())
+    }.minBy { (width, height) -> width * height }.let { (width, height) -> minOf(width, height) / maxOf(width, height, 1e-6f) }
+}
+
+private const val BOX_TURN = 3
+
+/**
+ * Le lecteur de l'ardoise magique : un petit réseau de neurones qui reconnaît une lettre, un chiffre ou une forme tracés au doigt, ou voit que ce n'en est pas.
+ * Une lettre est la même en capitale, en script ou en cursive.
  * Il lit l'image du tracé, pas l'ordre des traits : chacun écrit comme il peut. Tout se passe sur l'appareil.
  * [model] : les poids appris, produits par `scripts/lecteur` (voir `docs/ardoise-magique.md`).
  *
@@ -48,7 +68,7 @@ class InkReader(model: ByteArray) {
         }
     }
 
-    /** La confiance du lecteur, de 0 à 1, pour chaque signe de [SIGNS] ; la dernière case est « ni lettre ni chiffre ». */
+    /** La confiance du lecteur, de 0 à 1, pour chaque signe de [SIGNS] ; la dernière case est « rien de tout cela ». */
     fun scores(ink: Ink): FloatArray {
         var maps = picture(ink)
         var side = SIDE
@@ -100,11 +120,14 @@ class InkReader(model: ByteArray) {
     }
 
     companion object {
-        /** Les signes que Léo sait lire, dans l'ordre du modèle. Le zéro se lit « O » et le un sans son trait « I » : ils s'écrivent pareil. */
-        const val SIGNS = "abcdefghijklmnopqrstuvwxyz123456789"
+        const val SQUARE = '□'
+        const val TRIANGLE = '△'
+
+        /** Les signes que Léo sait lire, dans l'ordre du modèle. Le zéro et le disque se lisent « O » : ils se tracent pareil. Tout ce qui a quatre côtés se lit [SQUARE]. */
+        const val SIGNS = "abcdefghijklmnopqrstuvwxyz123456789$SQUARE$TRIANGLE"
 
         private const val KERNEL = 3
-        private val CHANNELS = listOf(1, 14, 14, 28, 28, 40)
+        private val CHANNELS = listOf(1, 16, 16, 32, 32, 48)
         private val SHRINK_AFTER = setOf(1, 3, 4)
 
         internal const val SIDE = 28

@@ -4,19 +4,16 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.Ink
-import com.ivanherboch.klemo.content.InkReader
+import com.ivanherboch.klemo.content.InkSign
 import com.ivanherboch.klemo.content.NameLetter
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SlateReading
-import com.ivanherboch.klemo.content.extent
-import com.ivanherboch.klemo.content.guess
 import com.ivanherboch.klemo.content.nameToWrite
+import com.ivanherboch.klemo.content.spoken
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.voice.Voice
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +24,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Immutable
 data class SlateUiState(
@@ -46,21 +42,20 @@ data class SlateUiState(
 ) {
     /** La prochaine lettre du prénom. */
     val next: NameLetter? get() = name.getOrNull(written.size)
+    val nextSign: InkSign? get() = next?.let { InkSign.Letter(it.letter) }
     val nameDone: Boolean get() = name.isNotEmpty() && next == null
 }
 
 /**
- * L'ardoise magique : l'enfant écrit une lettre, sans modèle dessous ni bouton à toucher, et Léo la lit dès qu'il s'arrête.
+ * L'ardoise magique : l'enfant écrit une lettre ou un chiffre, ou dessine une forme, sans modèle dessous ni bouton à toucher, et Léo lit dès qu'il s'arrête.
  * Les lettres de son prénom vont se ranger dans leurs cases, de gauche à droite. Rien n'est jamais « faux », et rien n'est enregistré.
  */
 class SlateViewModel(
     profileRepo: ProfileRepository,
     settingsRepo: SettingsRepository,
     private val voice: Voice,
-    private val background: CoroutineContext = Dispatchers.Default,
-    loadReader: () -> InkReader,
+    private val reader: PatientReader,
 ) : ViewModel() {
-    private val reader by lazy(loadReader)
     private val slate = MutableStateFlow(SlateUiState())
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
     private var firstName = ""
@@ -81,9 +76,9 @@ class SlateViewModel(
         val name = if (profile.level == SchoolLevel.PETITE) emptyList() else nameToWrite(firstName)
         slate.update { SlateUiState(name = name, page = it.page) }
         val first = slate.value.next
-        say("L'ardoise magique ! Écris une lettre, et je la lis." + first?.let { " Pour ton prénom, commence par la lettre ${it.letter.spokenName} !" }.orEmpty())
+        say("L'ardoise magique ! Écris une lettre, ou dessine une forme : je la reconnais !" + first?.let { " Pour ton prénom, commence par la lettre ${it.letter.spokenName} !" }.orEmpty())
         // Le lecteur se prépare pendant que Léo parle.
-        withContext(background) { reader }
+        reader.prepare()
     }
 
     /** L'application passe à l'arrière-plan : Léo se tait. */
@@ -105,30 +100,17 @@ class SlateViewModel(
 
     /** Le doigt se lève : si l'enfant ne reprend pas, Léo lit. */
     fun onPause(ink: Ink) {
-        if (ink.extent() < TOO_SMALL) return
-        replaceJob {
-            delay(SHORT_REST_MS)
-            val hoped = slate.value.next?.letter
-            val guess = withContext(background) { reader.guess(ink, hoped) }
-            val rest = when {
-                guess.settled -> SHORT_REST_MS
-                // On attendait un L et on voit un I : la suite arrive sans doute.
-                hoped != null && (guess.reading as? SlateReading.Letter)?.letter != hoped -> LONGEST_REST_MS
-                else -> LONG_REST_MS
-            }
-            delay(rest - SHORT_REST_MS)
-            read(guess.reading, ink)
-        }
+        if (ink.isWritten) replaceJob { read(reader.read(ink, slate.value.nextSign), ink) }
     }
 
     /** L'enfant touche Léo ou le haut-parleur : Léo lit ce qui est écrit, ou montre la prochaine lettre du prénom. */
     fun ask(ink: Ink) {
         if (voice.engineInfo.value.mediaVolumeZero) voice.unmute()
         replaceJob {
-            if (ink.extent() >= TOO_SMALL) return@replaceJob read(withContext(background) { reader.guess(ink, slate.value.next?.letter) }.reading, ink)
+            if (ink.isWritten) return@replaceJob read(reader.readNow(ink, slate.value.nextSign), ink)
             val next = slate.value.next
             slate.update { it.copy(read = null, shows = it.shows + 1) }
-            say(if (next == null) "Écris une lettre, et je la lis !" else "Pour ton prénom, écris la lettre ${next.letter.spokenName}. Ou une autre lettre, et je la lis !")
+            say(if (next == null) "Écris une lettre, ou dessine une forme : je la reconnais !" else "Pour ton prénom, écris la lettre ${next.letter.spokenName}. Ou une autre lettre, et je la lis !")
         }
     }
 
@@ -149,9 +131,8 @@ class SlateViewModel(
     private suspend fun read(reading: SlateReading, ink: Ink) {
         slate.update { it.copy(read = reading) }
         when (reading) {
-            is SlateReading.Letter -> readLetter(reading, ink)
-            is SlateReading.Digit -> {
-                tell("C'est le chiffre ${reading.digit} !")
+            is SlateReading.Sign -> if (reading.sign == slate.value.nextSign) writeName(reading, ink) else {
+                tell(naming(reading))
                 clean()
             }
             // Un dessin ne s'efface pas tout seul.
@@ -164,27 +145,32 @@ class SlateViewModel(
         }
     }
 
-    private suspend fun readLetter(reading: SlateReading.Letter, ink: Ink) {
-        val spoken = "C'est la lettre ${reading.letter.spokenName}"
-        val box = slate.value.written.size
-        when {
-            reading.letter != slate.value.next?.letter -> {
-                tell("$spoken, ${reading.letter.spokenExample} !" + if (reading.mirrored) " $OTHER_WAY" else "")
-                clean()
-            }
-            reading.mirrored && turnedAt != box -> {
-                turnedAt = box
-                tell("$spoken ! $OTHER_WAY Regarde la mienne !")
-                clean(show = true)
-            }
-            else -> {
-                tell("$spoken !")
-                slate.update { it.copy(written = it.written + listOf(ink), read = null, page = it.page + 1) }
-                delay(FLIGHT_MS)
-                val next = slate.value.next
-                say(if (next == null) "Bravo ! Tu as écrit ton prénom : $firstName !" else "Maintenant, la lettre ${next.letter.spokenName} !")
-            }
+    private fun naming(reading: SlateReading.Sign): String {
+        val sign = reading.sign
+        val twin = reading.twin
+        return when {
+            twin != null -> "C'est ${sign.spoken}, ou bien ${twin.spoken} : ils se ressemblent !"
+            sign is InkSign.Letter -> "C'est ${sign.spoken}, ${sign.letter.spokenExample} !" + if (reading.mirrored) " $OTHER_WAY" else ""
+            sign is InkSign.Shape -> sign.form.explained
+            else -> "C'est ${sign.spoken} !"
         }
+    }
+
+    /** La lettre attendue rejoint sa case. */
+    private suspend fun writeName(reading: SlateReading.Sign, ink: Ink) {
+        val spoken = "C'est ${reading.sign.spoken}"
+        val box = slate.value.written.size
+        if (reading.mirrored && turnedAt != box) {
+            turnedAt = box
+            tell("$spoken ! $OTHER_WAY Regarde la mienne !")
+            clean(show = true)
+            return
+        }
+        tell("$spoken !")
+        slate.update { it.copy(written = it.written + listOf(ink), read = null, page = it.page + 1) }
+        delay(FLIGHT_MS)
+        val next = slate.value.next
+        say(if (next == null) "Bravo ! Tu as écrit ton prénom : $firstName !" else "Maintenant, la lettre ${next.letter.spokenName} !")
     }
 
     private fun clean(show: Boolean = false) = slate.update { it.copy(page = it.page + 1, shows = if (show) it.shows + 1 else it.shows) }
@@ -204,17 +190,9 @@ class SlateViewModel(
     }
 
     companion object {
-        /** Un petit enfant s'arrête souvent entre deux traits : Léo n'attend peu que devant une lettre bien finie. */
-        const val SHORT_REST_MS = 900L
-        const val LONG_REST_MS = 2_400L
-        const val LONGEST_REST_MS = 4_000L
-
         /** Le temps que la lettre rejoigne sa case. */
         const val FLIGHT_MS = 700L
         private const val AFTER_SPEECH_MS = 250L
-
-        /** En parts de la largeur de l'ardoise : un point posé n'est pas une lettre. */
-        private const val TOO_SMALL = 0.08f
 
         private const val OTHER_WAY = "Mais elle regarde de l'autre côté."
     }

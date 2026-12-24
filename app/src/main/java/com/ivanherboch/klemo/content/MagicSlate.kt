@@ -16,13 +16,52 @@ fun nameToWrite(name: String): List<NameLetter> =
         }
     }
 
+/** Ce qui s'écrit ou se dessine d'un geste sur l'ardoise, et que Léo sait reconnaître. */
+sealed interface InkSign {
+    data class Letter(val letter: AlphabetLetter) : InkSign
+    data class Digit(val digit: Int) : InkSign
+    data class Shape(val form: Form) : InkSign
+}
+
+/** « la lettre bé », « le chiffre trois », « un carré ». */
+val InkSign.spoken: String
+    get() = when (this) {
+        is InkSign.Letter -> "la lettre ${letter.spokenName}"
+        is InkSign.Digit -> "le chiffre ${numberWord(digit)}"
+        is InkSign.Shape -> "un ${form.spoken}"
+    }
+
+/** Le modèle que Léo trace à la craie, dans [LetterStrokes]. */
+val InkSign.model: String
+    get() = when (this) {
+        is InkSign.Letter -> letter.letter
+        is InkSign.Digit -> digit.toString()
+        is InkSign.Shape -> form.sign
+    }
+
+/** Sa place dans [InkReader.SIGNS] : un disque se trace comme un O, un rectangle a quatre côtés comme un carré. */
+private val InkSign.rank: Int
+    get() = InkReader.SIGNS.indexOf(
+        when (this) {
+            is InkSign.Letter -> letter.letter.single()
+            is InkSign.Digit -> digit.digitToChar()
+            is InkSign.Shape -> when (form) {
+                Form.SQUARE, Form.RECTANGLE -> InkReader.SQUARE
+                Form.TRIANGLE -> InkReader.TRIANGLE
+                Form.DISC -> 'o'
+            }
+        },
+    )
+
 /** Ce que Léo lit sur l'ardoise magique. */
 sealed interface SlateReading {
-    /** [mirrored] : elle regarde de l'autre côté, comme souvent à cet âge. */
-    data class Letter(val letter: AlphabetLetter, val mirrored: Boolean = false) : SlateReading
-    data class Digit(val digit: Int) : SlateReading
+    /**
+     * [mirrored] : le signe regarde de l'autre côté, comme souvent à cet âge.
+     * [twin] : un autre signe qui s'écrit presque pareil. Léo nomme alors les deux, plutôt que de choisir au hasard.
+     */
+    data class Sign(val sign: InkSign, val mirrored: Boolean = false, val twin: InkSign? = null) : SlateReading
 
-    /** Ni lettre ni chiffre : un dessin, plusieurs lettres à la fois. */
+    /** Ni lettre, ni chiffre, ni forme : un dessin, plusieurs lettres à la fois. */
     data object Drawing : SlateReading
 
     /** Sans doute une lettre, mais laquelle ? Léo ne devine pas. */
@@ -36,43 +75,73 @@ data class SlateGuess(val reading: SlateReading, val settled: Boolean)
 
 /**
  * Ce que Léo dit d'un tracé. Il se tait plutôt que de se tromper : dire « S » devant un Z apprendrait une erreur.
- * [expected] : la prochaine lettre du prénom ; sachant laquelle on essaie d'écrire, Léo la reconnaît même maladroite.
+ * [expected] : ce que l'enfant essaie d'écrire, s'il suit une consigne ; Léo le reconnaît alors même maladroit.
  */
-fun InkReader.guess(ink: Ink, expected: AlphabetLetter? = null): SlateGuess {
+fun InkReader.guess(ink: Ink, expected: InkSign? = null): SlateGuess {
     val straight = scores(ink)
-    val best = straight.indices.maxBy { straight[it] }
-    val hoped = expected?.let { InkReader.SIGNS.indexOf(it.letter) } ?: -1
-    if (hoped >= 0 && straight[hoped] >= HOPED) {
-        return SlateGuess(SlateReading.Letter(expected!!), settled = straight[hoped] >= CERTAIN)
+    val ranked = straight.indices.sortedByDescending { straight[it] }
+    val (best, second) = ranked
+    val hoped = expected?.rank ?: -1
+    if (hoped >= 0 && (straight[hoped] >= HOPED || (best to hoped) in SAME_DRAWING && straight[best] >= CLEAR)) {
+        return SlateGuess(SlateReading.Sign(expected!!.fitting(ink)), settled = straight[hoped] >= CERTAIN)
     }
     val turned = scores(ink.mirrored())
-    val isDigit = best in FIRST_DIGIT until InkReader.SIGNS.length
-    // Un S à l'envers ressemble à un 2 : si on attend un S, c'en est un.
-    if (hoped >= 0 && turned[hoped] >= CLEAR && (isDigit || straight[best] < CLEAR)) {
-        return SlateGuess(SlateReading.Letter(expected!!, mirrored = true), settled = false)
+    // Un S à l'envers ressemble à un 2, un P à un 9 : si on attend un S, c'en est un.
+    if (hoped >= 0 && turned[hoped] >= CLEAR && (straight[best] < CLEAR || (best to hoped) in TURNED)) {
+        return SlateGuess(SlateReading.Sign(expected!!, mirrored = true), settled = false)
     }
-    if (best < InkReader.SIGNS.length && straight[best] >= CLEAR) {
-        val sign = InkReader.SIGNS[best].toString()
-        val reading = if (isDigit) SlateReading.Digit(sign.toInt()) else SlateReading.Letter(AlphabetContent.byLetter.getValue(sign))
-        return SlateGuess(reading, settled = straight[best] >= CERTAIN && sign !in UNFINISHED)
+    val none = InkReader.SIGNS.length
+    if (best < none && second < none && straight[second] >= TWIN && straight[best] + straight[second] >= CLEAR) {
+        return SlateGuess(SlateReading.Sign(signAt(best, ink), twin = signAt(second, ink)), settled = false)
+    }
+    if (best < none && straight[best] >= CLEAR) {
+        val sign = InkReader.SIGNS[best]
+        return SlateGuess(SlateReading.Sign(signAt(best, ink), twin = InkSign.Shape(Form.DISC).takeIf { sign == 'o' }), settled = straight[best] >= CERTAIN && sign !in UNFINISHED)
     }
     val back = turned.indices.maxBy { turned[it] }
-    val nothingElse = best == InkReader.SIGNS.length || straight[best] < 0.5f
-    if (nothingElse && turned[back] >= CERTAIN && InkReader.SIGNS.getOrNull(back)?.toString() in ONE_WAY) {
-        return SlateGuess(SlateReading.Letter(AlphabetContent.byLetter.getValue(InkReader.SIGNS[back].toString()), mirrored = true), settled = false)
+    if ((best == none || straight[best] < 0.5f) && turned[back] >= CERTAIN && InkReader.SIGNS.getOrElse(back) { ' ' } in ONE_WAY) {
+        return SlateGuess(SlateReading.Sign(signAt(back, ink), mirrored = true), settled = false)
     }
-    return SlateGuess(if (best == InkReader.SIGNS.length) SlateReading.Drawing else SlateReading.Unsure, settled = false)
+    return SlateGuess(if (best == none) SlateReading.Drawing else SlateReading.Unsure, settled = false)
 }
 
-private const val FIRST_DIGIT = 26
+private fun signAt(rank: Int, ink: Ink): InkSign = when (val sign = InkReader.SIGNS[rank]) {
+    InkReader.SQUARE -> InkSign.Shape(if (ink.squareness() >= SQUARE_ENOUGH) Form.SQUARE else Form.RECTANGLE)
+    InkReader.TRIANGLE -> InkSign.Shape(Form.TRIANGLE)
+    in '1'..'9' -> InkSign.Digit(sign.digitToInt())
+    else -> InkSign.Letter(AlphabetContent.byLetter.getValue(sign.toString()))
+}
 
-/** Confiance qu'il faut à Léo : pour la lettre attendue, pour une autre, et pour lire sans attendre. Réglées avec `scripts/lecteur/evaluate.py`. */
-private const val HOPED = 0.15f
-private const val CLEAR = 0.6f
+/** Un carré tout en longueur est un rectangle, un rectangle aux côtés pareils un carré : entre les deux, c'est ce que l'enfant a voulu faire. */
+private fun InkSign.fitting(ink: Ink): InkSign = when (this) {
+    InkSign.Shape(Form.SQUARE) -> if (ink.squareness() >= ALMOST_SQUARE) this else InkSign.Shape(Form.RECTANGLE)
+    InkSign.Shape(Form.RECTANGLE) -> if (ink.squareness() <= TOO_SQUARE) this else InkSign.Shape(Form.SQUARE)
+    else -> this
+}
+
+/** Confiance qu'il faut à Léo : pour le signe attendu, pour un autre, et pour lire sans attendre. Réglées avec `scripts/lecteur/evaluate.py`. */
+private const val HOPED = 0.05f
+private const val CLEAR = 0.5f
 private const val CERTAIN = 0.85f
 
+/** Un deuxième signe presque aussi plausible : Léo nomme les deux, comme le S et le cinq, ou le I et le l minuscule. */
+private const val TWIN = 0.15f
+
+/** Rapport des côtés : pour nommer un carré, pour l'accepter quand on l'a demandé, et au-delà duquel un rectangle n'en est plus un. */
+private const val SQUARE_ENOUGH = 0.78f
+private const val ALMOST_SQUARE = 0.6f
+private const val TOO_SQUARE = 0.9f
+
+private fun pairs(vararg signs: String): Set<Pair<Int, Int>> = signs.map { InkReader.SIGNS.indexOf(it[0]) to InkReader.SIGNS.indexOf(it[1]) }.toSet()
+
+/** Ce que Léo voit, puis ce qu'on attend : le même tracé dans une des écritures de l'école. */
+private val SAME_DRAWING = pairs("il", "li", "i1", "l1", "1i", "1l", "s5", "5s", "z2", "2z", "g9", "q9", "9g", "9q", "gq", "qg", "b6", "6b")
+
+/** Ce que Léo voit, puis ce qu'on attend, vu dans un miroir. */
+private val TURNED = pairs("bd", "db", "pq", "qp", "9p", "2s", "s2", "sz", "zs", "5s", "s5")
+
 /** Avec un trait de plus, ces signes en deviennent un autre. */
-private val UNFINISHED = setOf("c", "d", "f", "i", "l", "n", "o", "p", "t", "u", "v", "1", "3")
+private const val UNFINISHED = "cdfhijlnoptuvxy137"
 
 /** Les lettres qui ont un sens : retournées, elles ne s'écrivent plus pareil et n'en deviennent pas une autre. */
-private val ONE_WAY = setOf("b", "c", "d", "e", "f", "g", "k", "n", "q", "r", "s")
+private const val ONE_WAY = "cefgknrs"

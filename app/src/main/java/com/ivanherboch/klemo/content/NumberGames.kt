@@ -20,6 +20,10 @@ internal class NumberGames(private val setup: GameSetup) {
     private val weights = setup.deck(WEIGHTS)
     private val animals = setup.deck(QUEUE_ANIMALS)
 
+    /** Le rectangle attend la grande section. */
+    private val known = if (young) Form.entries - Form.RECTANGLE else Form.entries
+    private val shapes = setup.deck(known)
+
     // ---- Quantités ----
 
     fun give(id: String) = Exercise.GiveObjects(id, things.next(), amounts(Skill.QUANTITY).random(rng))
@@ -124,6 +128,16 @@ internal class NumberGames(private val setup: GameSetup) {
     }
 
     fun traceDigit(id: String) = Exercise.DigitTrace(id, (1..minOf(most, 9)).random(rng))
+
+    /** Compter, puis écrire le nombre : le chiffre garde ainsi son sens. Dix s'écrit avec deux chiffres : Léo n'en lit qu'un. */
+    fun writeNumber(id: String): Exercise {
+        val thing = things.next()
+        val count = amounts(Skill.WRITE_NUMBER).random(rng).coerceAtMost(9)
+        return setup.write(
+            id, Skill.WRITE_NUMBER, InkSign.Digit(count), "Combien y a-t-il de ${thing.many} ? Écris le nombre !",
+            "Il y a ${thing.amount(count)}. Regarde, j'écris le nombre ${numberWord(count)}.", "Il y a ${thing.amount(count)}.", stage = group(count, thing),
+        )
+    }
 
     /** La comptine jusqu'à six en petite section, jusqu'à douze en moyenne section ; ensuite jusqu'à trente, par morceaux, et à rebours. */
     fun counting(id: String): Exercise {
@@ -246,7 +260,6 @@ internal class NumberGames(private val setup: GameSetup) {
      * En petite section, on cherche la même forme qu'un modèle, sans avoir à connaître son nom.
      */
     fun shape(id: String): Exercise {
-        val known = if (young) Form.entries - Form.RECTANGLE else Form.entries
         val right = known.random(rng)
         // Un carré est aussi un rectangle : on ne le propose pas comme un piège.
         val wrong = known.filter { it != right && !(right == Form.RECTANGLE && it == Form.SQUARE) }.shuffled(rng)
@@ -258,6 +271,11 @@ internal class NumberGames(private val setup: GameSetup) {
         return setup.pick(id, Skill.SHAPE, question, answer, right, wrong, stage) {
             Face.Figure(it, paints.next(), turn = turns.random(rng), variant = rng.nextInt(3))
         }
+    }
+
+    /** Le carré, le triangle et le disque en moyenne section ; le rectangle ensuite. */
+    fun drawShape(id: String): Exercise = shapes.next().let { form ->
+        setup.write(id, Skill.DRAW_SHAPE, InkSign.Shape(form), "Dessine un ${form.spoken} !", "Regarde, je dessine un ${form.spoken}.", form.explained)
     }
 
     /** Simplifié : un autre assemblage saute aux yeux. À l'aise : les mêmes formes, où seules deux couleurs ont changé de place. */

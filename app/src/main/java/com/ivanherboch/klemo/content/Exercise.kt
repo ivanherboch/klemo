@@ -27,7 +27,7 @@ data class SyllableOption(
     val id: String get() = written
 }
 
-/** Les 18 types d'exercices de Klémo (sans dépendance Android). */
+/** Les types d'exercices de Klémo (sans dépendance Android). */
 sealed interface Exercise {
     val id: String
     val targetGraphemeIds: List<String>
@@ -223,6 +223,25 @@ sealed interface Exercise {
         override val targetWordId: String? = null
     }
 
+    /**
+     * Écrire ou dessiner sur l'ardoise, sans tracé à suivre : Léo lit dès que l'enfant s'arrête. Il peut mal lire : rien n'est donc jugé.
+     * [question] : ce qu'il faut écrire, ou compter puis écrire. [showing] : ce que dit Léo quand il l'écrit sous les yeux de l'enfant,
+     * d'emblée si [shown], sinon seulement s'il hésite ou s'il n'y arrive pas. [answer] : ce qu'on retient, à la réussite.
+     */
+    data class WriteSign(
+        override val id: String,
+        val sign: InkSign,
+        val written: Skill,
+        val question: String,
+        val showing: String,
+        val answer: String,
+        val shown: Boolean,
+        val stage: Face? = null,
+    ) : Exercise {
+        override val targetGraphemeIds: List<String> = emptyList()
+        override val targetWordId: String? = null
+    }
+
     /** « Donne-moi trois pommes » : chaque appui en donne une, et Léo s'arrête au compte. Impossible de se tromper. */
     data class GiveObjects(
         override val id: String,
@@ -256,14 +275,15 @@ val Exercise.practises: Skill
         is Exercise.Look -> taught
         is Exercise.Recite -> recited
         is Exercise.DigitTrace -> Skill.TRACE_DIGIT
+        is Exercise.WriteSign -> written
         is Exercise.GiveObjects -> Skill.GIVE
     }
 
-/** Savoir-faire que l'exercice met à l'épreuve ; nul pour une leçon ou un geste où l'on ne peut pas se tromper. */
+/** Savoir-faire que l'exercice met à l'épreuve ; nul pour une leçon ou un geste, que Klémo ne juge pas. */
 val Exercise.skill: Skill?
     get() = when (this) {
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-        is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+        is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
         -> null
         else -> practises
     }
@@ -282,6 +302,7 @@ val Exercise.photoWordIds: List<String>
         is Exercise.PickCard -> (cards + listOfNotNull(stage)).flatMap { it.photoWordIds }
         is Exercise.Look -> cards.flatMap { it.photoWordIds }
         is Exercise.GiveObjects -> listOf(thing.wordId)
+        is Exercise.WriteSign -> stage?.photoWordIds.orEmpty()
         is Exercise.LetterListenChoose, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
         is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace,
         -> emptyList()
@@ -322,7 +343,7 @@ internal fun Exercise.keeping(ids: Set<String>): Exercise = when (this) {
         copy(cards = kept.map(cards::get), right = kept.indexOf(right), names = kept.mapNotNull(names::getOrNull))
     }
     is Exercise.WordOddOneOut, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-    is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
+    is Exercise.WriteSign, is Exercise.GiveObjects, is Exercise.Recite, is Exercise.Look,
     -> this
 }
 
@@ -346,5 +367,6 @@ fun Exercise.withId(newId: String): Exercise = when (this) {
     is Exercise.Look -> copy(id = newId)
     is Exercise.Recite -> copy(id = newId)
     is Exercise.DigitTrace -> copy(id = newId)
+    is Exercise.WriteSign -> copy(id = newId)
     is Exercise.GiveObjects -> copy(id = newId)
 }

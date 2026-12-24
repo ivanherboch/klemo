@@ -127,7 +127,7 @@ class LessonViewModelTest {
 
     @Test
     fun playingALessonToTheEndRecordsIt() = runTest {
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice)
+        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.WORDS, step = 1, lessonNumber = 0)
         advanceUntilIdle()
@@ -153,7 +153,7 @@ class LessonViewModelTest {
     fun theSessionIsMadeForTheChildWhoPlaysNow() = runTest {
         val profiles = S1FakeProfiles().apply { list.value += ChildProfile(2L, "Tom", "avatar_ours", 2000L) }
         settings.setSchoolLevel(2L, SchoolLevel.MOYENNE)
-        val vm = StepSessionViewModel(profiles, S1FakeProgress(), settings, voice)
+        val vm = StepSessionViewModel(profiles, S1FakeProgress(), settings, voice, SLATE)
         val screen = backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.LETTERS, step = 1)
         advanceUntilIdle()
@@ -177,7 +177,7 @@ class LessonViewModelTest {
     @Test
     fun theFirstSessionWaitsForTheChildsProgress() = runTest {
         settings.setSessionMinutes(10)
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice)
+        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.GUIDED, step = 1)
         advanceUntilIdle()

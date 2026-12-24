@@ -118,7 +118,8 @@ class SavoirFaireTest {
         )
         val cp = setOf(Skill.WORD, Skill.WRITE_WORD)
         val moyenne = setOf(
-            Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE, Skill.FIRST_SOUND, Skill.LETTER_TWINS, Skill.TRACE_LETTER, Skill.TRACE_DIGIT, Skill.SHARE,
+            Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE, Skill.FIRST_SOUND, Skill.LETTER_TWINS, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.TRACE_DIGIT, Skill.WRITE_NUMBER,
+            Skill.DRAW_SHAPE, Skill.SHARE,
             Skill.NUMBER_LINE, Skill.RANK, Skill.MOVE, Skill.SORT_SIZE, Skill.WEIGHT, Skill.WEEK, Skill.SENSES, Skill.SAFETY,
         )
         // Remplacés ensuite par « Compter les syllabes » et « Tracer les lettres ».

@@ -76,7 +76,8 @@ class AdaptationTest {
             "category close_words emotions story first_syllable change_syllables rhyme hear_sound first_name letter_twins trace_letter write_syllable write_word " +
             "give same_quantity digit trace_digit counting one_more decompose share rank move assembly sort_size weight sequence week months left_right path landscape " +
             "plants senses health matter safety colors " +
-            "beat_syllables trace_lines"
+            "beat_syllables trace_lines " +
+            "write_letter write_number draw_shape"
         assertEquals(saved.split(" ").toSet(), Skill.entries.map { it.id }.toSet())
         assertEquals(listOf("EASY", "NORMAL", "HARD"), Difficulty.entries.map { it.name })
         assertEquals("Des noms différents pour les parents", Skill.entries.size, Skill.entries.map { it.label }.distinct().size)

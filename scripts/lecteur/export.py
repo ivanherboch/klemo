@@ -11,7 +11,7 @@ def export(params, path):
     for i, (w, b) in enumerate(params):
         w = np.asarray(w)
         if w.ndim == 4: o = w.transpose(3, 2, 0, 1)                                 # sortie, entrée, ligne, colonne
-        else: o = w.reshape(3, 3, 40, -1).transpose(3, 2, 0, 1)
+        else: o = w.reshape(3, 3, 48, -1).transpose(3, 2, 0, 1)
         q, s = quantize(o.reshape(o.shape[0], -1), 1)
         out += np.asarray(b, '<f4').tobytes() + s.astype('<f4').tobytes() + q.tobytes()
         r = (q*s).reshape(o.shape); back.append(((r.transpose(2, 3, 1, 0) if w.ndim == 4 else r.transpose(2, 3, 1, 0).reshape(w.shape)).astype(np.float32), np.asarray(b)))

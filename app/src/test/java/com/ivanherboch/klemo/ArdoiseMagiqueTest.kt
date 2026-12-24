@@ -1,20 +1,27 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.AlphabetContent
+import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.InkReader
+import com.ivanherboch.klemo.content.InkSign
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.content.guess
 import com.ivanherboch.klemo.content.mirrored
+import com.ivanherboch.klemo.content.model
 import com.ivanherboch.klemo.content.nameToWrite
 import com.ivanherboch.klemo.content.spelledLetters
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.slate.nameRows
 import java.io.File
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -34,10 +41,28 @@ import org.junit.Test
 
 internal val SLATE_READER by lazy { InkReader(File("src/main/res/raw/ink_reader.bin").readBytes()) }
 
-/** Un tracé d'essai : [sign] ce que son auteur a voulu écrire (« - » : ni lettre ni chiffre), [scores] ce qu'en dit le modèle d'origine. */
-internal class InkSample(val sign: String, val scores: Map<Int, Float>, val ink: Ink)
+/** Le même lecteur, sur l'horloge du test. */
+internal val SLATE = PatientReader(EmptyCoroutineContext) { SLATE_READER }
 
-/** Vraies écritures d'adultes que le modèle n'a jamais vues (UJI Pen Characters, CC BY 4.0), et dessins de Quick, Draw! (CC BY 4.0). */
+/** « a », « 4 » ou « □ » : ce que l'on écrit sur l'ardoise. */
+internal fun inkSign(text: String): InkSign = Form.entries.firstOrNull { it.sign == text }?.let(InkSign::Shape)
+    ?: text.toIntOrNull()?.let(InkSign::Digit)
+    ?: InkSign.Letter(AlphabetContent.byLetter.getValue(text.lowercase()))
+
+internal fun seen(text: String, mirrored: Boolean = false, twin: String? = null) = SlateReading.Sign(inkSign(text), mirrored, twin?.let(::inkSign))
+
+/**
+ * Un tracé d'essai : [sign] ce que son auteur a voulu écrire (« A » en capitale, « a » en minuscule, « - » : ni lettre, ni chiffre, ni forme),
+ * [scores] ce qu'en dit le modèle d'origine.
+ */
+internal class InkSample(val sign: String, val scores: Map<Int, Float>, val ink: Ink) {
+    /** Léo a nommé le bon signe, seul ou avec celui qui lui ressemble ; un carré ou un rectangle se valent ici. */
+    fun isReadBy(reading: SlateReading): Boolean = reading is SlateReading.Sign && !reading.mirrored && listOfNotNull(reading.sign, reading.twin).any {
+        it == inkSign(sign) || (sign == Form.SQUARE.sign && it == InkSign.Shape(Form.RECTANGLE))
+    }
+}
+
+/** Vraies écritures d'adultes que le modèle n'a jamais vues (UJI Pen Characters et Pen-Based Digits, CC BY 4.0), et dessins de Quick, Draw! (CC BY 4.0). */
 internal val INK_SAMPLES by lazy {
     File("src/test/resources/ink_samples.txt").readLines().map { line ->
         val (sign, scores, strokes) = line.split('|')
@@ -48,6 +73,9 @@ internal val INK_SAMPLES by lazy {
         )
     }
 }
+
+/** Des signes que l'on trace pareil dans au moins une des écritures de l'école. */
+private val SAME_IN_SOME_WRITING = listOf("il1", "s5", "z2", "g9q", "b6", "o○", "□▭", "uv", "17", "nh", "aq", "ft", "vy", "gy", "vr", "nm", "ec", "nu")
 
 /** Les tracés du modèle, un peu de travers : [tilt] penche les traits, comme une petite main. */
 internal fun handwritten(sign: String, tilt: Float = 0.06f): Ink = LetterStrokes.strokesFor(sign).mapIndexed { i, stroke ->
@@ -64,8 +92,6 @@ class ArdoiseMagiqueTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun letter(sign: String) = AlphabetContent.byLetter.getValue(sign)
-
     // ---- Le lecteur ----
 
     @Test
@@ -77,55 +103,105 @@ class ArdoiseMagiqueTest {
         }
     }
 
-    /** Des écritures d'adultes : les capitales à boucles, que l'école n'enseigne pas en maternelle, ont le droit de ne pas être lues. Se tromper est bien pire que se taire. */
+    private fun List<InkSample>.check(what: String, read: Double, wrong: Double, helped: Boolean = false) {
+        val readings = associateWith { SLATE_READER.guess(it.ink, if (helped) inkSign(it.sign) else null).reading }
+        val right = readings.count { (sample, reading) -> sample.isReadBy(reading) }
+        val silent = readings.values.count { it !is SlateReading.Sign }
+        assertTrue("$what, lus : $right sur $size", right >= size * read)
+        assertTrue("$what, mal lus : ${size - right - silent} sur $size", size - right - silent <= size * wrong)
+    }
+
+    /** Se tromper est bien pire que se taire. */
     @Test
-    fun realHandwritingIsReadAndRarelyMisread() {
+    fun realHandwritingIsReadInAnyWritingAndRarelyMisread() {
         val written = INK_SAMPLES.filter { it.sign != "-" }
-        val read = written.map { it.sign to SLATE_READER.guess(it.ink).reading }
-        val right = read.count { (sign, reading) -> (reading as? SlateReading.Letter)?.letter?.letter == sign || (reading as? SlateReading.Digit)?.digit?.toString() == sign }
-        val silent = read.count { (_, reading) -> reading is SlateReading.Unsure || reading is SlateReading.Drawing }
-        assertTrue("Lus : $right sur ${written.size}", right >= written.size * 0.8)
-        assertTrue("Mal lus : ${written.size - right - silent} sur ${written.size}", written.size - right - silent <= written.size * 0.04)
+        written.filter { it.sign[0].isUpperCase() }.check("Capitales", read = 0.85, wrong = 0.08)
+        written.filter { it.sign[0].isLowerCase() }.check("Minuscules", read = 0.80, wrong = 0.10)
+        written.filter { it.sign[0].isDigit() }.check("Chiffres", read = 0.85, wrong = 0.12)
+        written.filter { sample -> Form.entries.any { it.sign == sample.sign } }.check("Formes", read = 0.85, wrong = 0.05)
+    }
+
+    /** Dans un exercice, Léo sait ce qu'il cherche : il est bien plus indulgent, sans accepter n'importe quoi. */
+    @Test
+    fun whatIsAskedIsRecognizedEvenWhenClumsy() {
+        val written = INK_SAMPLES.filter { it.sign != "-" }
+        written.check("Attendus", read = 0.95, wrong = 0.02, helped = true)
+        val asked = (AlphabetContent.letters.map { it.letter } + (1..9).map { "$it" } + Form.entries.map { it.sign }).map(::inkSign)
+        // Chaque tracé est présenté à la place de deux autres signes, à tour de rôle.
+        val wrong = written.flatMapIndexed { i, sample ->
+            val twins = SAME_IN_SOME_WRITING.filter { sample.sign.lowercase() in it }.joinToString("") + sample.sign.lowercase()
+            List(2) { asked[(i * 2 + it) % asked.size] }.filter { it.model !in twins }.map { it to sample.ink }
+        }
+        val fooled = wrong.count { (ask, ink) -> (SLATE_READER.guess(ink, ask).reading as? SlateReading.Sign)?.let { it.sign == ask && !it.mirrored } == true }
+        assertTrue("$fooled signes acceptés pour un autre, sur ${wrong.size}", fooled <= wrong.size * 0.03)
     }
 
     @Test
     fun aDrawingIsNotReadAsALetter() {
         val drawings = INK_SAMPLES.filter { it.sign == "-" }
-        val fooled = drawings.count { SLATE_READER.guess(it.ink).reading.let { reading -> reading is SlateReading.Letter || reading is SlateReading.Digit } }
+        val fooled = drawings.count { SLATE_READER.guess(it.ink).reading is SlateReading.Sign }
         assertTrue("$fooled dessins sur ${drawings.size}", fooled <= drawings.size * 0.1)
     }
 
     @Test
-    fun everyLetterAndDigitLearntOnTheTracingSlateIsRead() {
-        for (letter in AlphabetContent.letters) {
-            val reading = SLATE_READER.guess(LetterStrokes.strokesFor(letter.letter)).reading
-            assertEquals(letter.letter, SlateReading.Letter(letter), reading)
+    fun everythingLeoShowsIsRead() {
+        for (letter in AlphabetContent.letters.map { it.letter }) {
+            val reading = SLATE_READER.guess(LetterStrokes.strokesFor(letter)).reading as SlateReading.Sign
+            assertEquals(letter, inkSign(letter), reading.sign)
+            val twin = mapOf("o" to "○", "i" to "l")[letter] // Un disque se trace comme un O, un l minuscule comme un I.
+            assertEquals(letter, twin?.let(::inkSign), reading.twin)
         }
         for (accented in listOf("é" to "e", "è" to "e", "ê" to "e", "ç" to "c")) {
-            assertEquals(accented.first, SlateReading.Letter(letter(accented.second)), SLATE_READER.guess(LetterStrokes.strokesFor(accented.first), letter(accented.second)).reading)
+            assertEquals(accented.first, seen(accented.second), SLATE_READER.guess(LetterStrokes.strokesFor(accented.first), inkSign(accented.second)).reading)
         }
-        for (digit in 1..9) assertEquals(SlateReading.Digit(digit), SLATE_READER.guess(LetterStrokes.strokesFor("$digit")).reading)
+        for (digit in 1..9) assertEquals(seen("$digit"), SLATE_READER.guess(LetterStrokes.strokesFor("$digit")).reading)
+        for (form in Form.entries) assertEquals(seen(form.sign), SLATE_READER.guess(LetterStrokes.strokesFor(form.sign), InkSign.Shape(form)).reading)
+        for (form in Form.entries - Form.DISC) assertEquals(seen(form.sign), SLATE_READER.guess(LetterStrokes.strokesFor(form.sign)).reading)
+    }
+
+    private fun Ink.turned(degrees: Int): Ink = Math.toRadians(degrees.toDouble()).let { angle ->
+        val (c, s) = cos(angle).toFloat() to sin(angle).toFloat()
+        map { stroke -> stroke.map { StrokePoint(it.x * c - it.y * s, it.x * s + it.y * c) } }
+    }
+
+    /** « Dans toutes les orientations » : un carré sur la pointe reste un carré. */
+    @Test
+    fun aShapeKeepsItsNameWhenItTurns() {
+        for (form in listOf(Form.SQUARE, Form.RECTANGLE, Form.TRIANGLE)) for (degrees in 0..90 step 15) {
+            val ink = LetterStrokes.strokesFor(form.sign).turned(degrees)
+            assertEquals("$form, $degrees", seen(form.sign), SLATE_READER.guess(ink, InkSign.Shape(form)).reading)
+        }
+    }
+
+    @Test
+    fun aSquareAndARectangleAreToldApartGently() {
+        fun box(height: Float): Ink = listOf(listOf(0f to 0f, 1f to 0f, 1f to height, 0f to height, 0f to 0f).map { (x, y) -> StrokePoint(x, y) })
+        fun asked(form: Form, height: Float) = (SLATE_READER.guess(box(height), InkSign.Shape(form)).reading as SlateReading.Sign).sign
+        assertEquals("Un carré un peu aplati", inkSign("□"), asked(Form.SQUARE, 0.7f))
+        assertEquals("Le même suffit pour un rectangle", inkSign("▭"), asked(Form.RECTANGLE, 0.7f))
+        assertEquals("Deux fois plus large que haut", inkSign("▭"), asked(Form.SQUARE, 0.5f))
+        assertEquals("Quatre côtés pareils", inkSign("□"), asked(Form.RECTANGLE, 1f))
     }
 
     @Test
     fun writingSmallOrInACornerChangesNothing() {
         for (sign in listOf("a", "r", "s", "k")) {
             val small = handwritten(sign).map { stroke -> stroke.map { StrokePoint(0.7f + it.x * 0.2f, 0.9f + it.y * 0.2f) } }
-            assertEquals(SlateReading.Letter(letter(sign)), SLATE_READER.guess(small).reading)
+            assertEquals(seen(sign), SLATE_READER.guess(small).reading)
         }
     }
 
     @Test
     fun aFingerRestingBesideTheLetterIsIgnored() {
         val crumb = listOf(StrokePoint(0.95f, 0.95f), StrokePoint(0.96f, 0.96f))
-        assertEquals(SlateReading.Letter(letter("a")), SLATE_READER.guess(handwritten("a") + listOf(crumb)).reading)
+        assertEquals(seen("a"), SLATE_READER.guess(handwritten("a") + listOf(crumb)).reading)
     }
 
     @Test
     fun aLetterTurnedAroundIsRecognizedAsSuch() {
         for (sign in listOf("n", "s", "k", "f", "e")) {
-            val reading = SLATE_READER.guess(LetterStrokes.strokesFor(sign).mirrored(), expected = letter(sign)).reading
-            assertEquals(sign, SlateReading.Letter(letter(sign), mirrored = true), reading)
+            val reading = SLATE_READER.guess(LetterStrokes.strokesFor(sign).mirrored(), expected = inkSign(sign)).reading
+            assertEquals(sign, seen(sign, mirrored = true), reading)
         }
     }
 
@@ -133,7 +209,7 @@ class ArdoiseMagiqueTest {
     fun aLetterThatMayStillGrowIsNotReadAtOnce() {
         for (sign in listOf("i", "l", "f", "p", "c", "o", "v")) assertTrue(sign, !SLATE_READER.guess(LetterStrokes.strokesFor(sign)).settled)
         for (sign in listOf("a", "e", "m", "r")) assertTrue(sign, SLATE_READER.guess(LetterStrokes.strokesFor(sign)).settled)
-        assertTrue("La lettre attendue est lue tout de suite", SLATE_READER.guess(LetterStrokes.strokesFor("l"), letter("l")).settled)
+        assertTrue("La lettre attendue est lue tout de suite", SLATE_READER.guess(LetterStrokes.strokesFor("l"), inkSign("l")).settled)
     }
 
     // ---- Le prénom ----
@@ -155,7 +231,7 @@ class ArdoiseMagiqueTest {
 
     private fun TestScope.slate(name: String = "Lina"): SlateViewModel {
         profiles.list.value = listOf(ChildProfile(1L, name, "avatar_renard", 1000L, unlockedUpToStep = 1))
-        val vm = SlateViewModel(profiles, S1FakeSettings(), voice, background = dispatcher) { SLATE_READER }
+        val vm = SlateViewModel(profiles, S1FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect {} }
         vm.open()
         advanceUntilIdle()
@@ -171,23 +247,23 @@ class ArdoiseMagiqueTest {
 
     @Test
     fun openingInvitesToWriteAndNamesTheFirstLetter() = runTest {
-        val vm = SlateViewModel(profiles, S1FakeSettings(), voice, background = dispatcher) { SLATE_READER }
+        val vm = SlateViewModel(profiles, S1FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect {} }
         vm.open()
         advanceUntilIdle()
-        assertEquals("L'ardoise magique ! Écris une lettre, et je la lis. Pour ton prénom, commence par la lettre aile !", spoken().single())
+        assertEquals("L'ardoise magique ! Écris une lettre, ou dessine une forme : je la reconnais ! Pour ton prénom, commence par la lettre aile !", spoken().single())
         assertEquals("l", vm.state.value.next?.shown)
     }
 
     @Test
     fun aThreeYearOldWritesFreelyWithoutHavingToCopyAName() = runTest {
         val settings = S1FakeSettings().apply { setSchoolLevel(1L, SchoolLevel.PETITE) }
-        val vm = SlateViewModel(profiles, settings, voice, background = dispatcher) { SLATE_READER }
+        val vm = SlateViewModel(profiles, settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect {} }
         vm.open()
         advanceUntilIdle()
         assertTrue(vm.state.value.name.isEmpty())
-        assertEquals("L'ardoise magique ! Écris une lettre, et je la lis.", spoken().single())
+        assertEquals("L'ardoise magique ! Écris une lettre, ou dessine une forme : je la reconnais !", spoken().single())
     }
 
     @Test
@@ -218,7 +294,29 @@ class ArdoiseMagiqueTest {
         write(vm, LetterStrokes.strokesFor("h"))
         assertEquals("C'est la lettre hache, comme dans l'herbe !", spoken().last())
         write(vm, LetterStrokes.strokesFor("4"))
-        assertEquals("C'est le chiffre 4 !", spoken().last())
+        assertEquals("C'est le chiffre quatre !", spoken().last())
+    }
+
+    @Test
+    fun aShapeIsNamedAndTwoSignsThatLookAlikeAreBothNamed() = runTest {
+        val vm = slate()
+        write(vm, LetterStrokes.strokesFor("△"))
+        assertEquals("C'est un triangle : il a trois côtés.", spoken().last())
+        write(vm, LetterStrokes.strokesFor("□"))
+        assertEquals("C'est un carré : ses quatre côtés sont pareils.", spoken().last())
+        write(vm, LetterStrokes.strokesFor("○"))
+        assertEquals("C'est la lettre eau, ou bien un disque : ils se ressemblent !", spoken().last())
+    }
+
+    /** Un « i » sans son point se lit comme un « l » minuscule : attendu, il va dans sa case. */
+    @Test
+    fun theNameCanBeWrittenInSmallLetters() = runTest {
+        val vm = slate("Ali")
+        for (small in listOf("a", "l", "i")) {
+            val ink = INK_SAMPLES.first { it.sign == small && it.isReadBy(SLATE_READER.guess(it.ink, inkSign(small)).reading) }.ink
+            write(vm, ink)
+        }
+        assertTrue("${spoken()}", vm.state.value.nameDone)
     }
 
     @Test
@@ -288,9 +386,9 @@ class ArdoiseMagiqueTest {
         advanceUntilIdle()
         assertEquals("Pour ton prénom, écris la lettre aile. Ou une autre lettre, et je la lis !", spoken().last())
         assertEquals(1, vm.state.value.shows)
-        vm.ask(LetterStrokes.strokesFor("i"))
+        vm.ask(LetterStrokes.strokesFor("r"))
         advanceUntilIdle()
-        assertEquals("C'est la lettre i, comme dans île !", spoken().last())
+        assertEquals("C'est la lettre r, comme dans robe !", spoken().last())
     }
 
     @Test
