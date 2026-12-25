@@ -4,7 +4,7 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.34.0 — La flèche verte
+## État actuel : v0.35.0 — Léo en peluche
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
@@ -17,6 +17,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Une boîte à jouets dans chaque classe** : encastrer, ranger, construire, enfiler des perles, puis partager, ordonner une histoire ou compléter la suite des nombres.
 - **Écrire et dessiner au doigt** : une lettre, un nombre ou une forme dans les séances, son prénom sur l'ardoise magique. Léo reconnaît les capitales, les minuscules et la cursive ([comment ça marche](docs/ardoise-magique.md)). Rien ne quitte l'appareil.
 - **Une seule chose à toucher sur l'accueil** : une grande flèche verte, qui choisit pour l'enfant. Les activités (cinq à sept cartes selon la classe) sont à un glissement du doigt, dans un sens ou dans l'autre, sans menu intermédiaire ni défilement.
+- **Un accueil modelé en 3D** : Léo en peluche dans un paysage qui suit la saison, le jour et la nuit ([comment il est fait](scripts/dessins/README.md)).
 - **On écoute avant de répondre** : les réponses s'ouvrent quand Léo a fini de parler.
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
 - **Une voix choisie pour Léo** : Clara, une voix de synthèse enregistrée d'avance, dit toutes les phrases sans Internet ni installation. Un banc d'écoute permet de juger chaque lettre, syllabe et mot.
@@ -42,7 +43,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 736 tests, 1 137 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 739 tests, 1 137 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

@@ -52,13 +52,13 @@ internal class Spot(val x: Float, val y: Float, val radius: Float) {
 
 /** Où se touche chaque partie de Léo. Deux parties ne se recouvrent jamais. */
 internal val LEO_SPOTS: Map<LeoPart, List<Spot>> = mapOf(
-    LeoPart.EARS to listOf(Spot(79f, 40f, 26f), Spot(161f, 40f, 26f)),
-    LeoPart.EYES to listOf(Spot(88f, 98f, 16f), Spot(152f, 98f, 16f)),
-    LeoPart.NOSE to listOf(Spot(120f, 119f, 12f)),
-    LeoPart.MOUTH to listOf(Spot(120f, 141f, 10f)),
+    LeoPart.EARS to listOf(Spot(74f, 42f, 26f), Spot(166f, 42f, 26f)),
+    LeoPart.EYES to listOf(Spot(87f, 98f, 16f), Spot(153f, 98f, 16f)),
+    LeoPart.NOSE to listOf(Spot(120f, 117f, 12f)),
+    LeoPart.MOUTH to listOf(Spot(120f, 139f, 10f)),
     LeoPart.BELLY to listOf(Spot(120f, 192f, 25f)),
     LeoPart.CHEEKS to listOf(Spot(68f, 124f, 15f), Spot(172f, 124f, 15f)),
-    LeoPart.PAWS to listOf(Spot(99f, 226f, 13f), Spot(141f, 226f, 13f), Spot(78f, 187f, 12f), Spot(162f, 187f, 12f)),
+    LeoPart.PAWS to listOf(Spot(99f, 224f, 13f), Spot(141f, 224f, 13f), Spot(78f, 187f, 12f), Spot(162f, 187f, 12f)),
 )
 
 private const val LEO_SIDE = 240f

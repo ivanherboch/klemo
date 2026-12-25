@@ -29,7 +29,9 @@ import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.Feedback
+import com.ivanherboch.klemo.ui.Renders
 import com.ivanherboch.klemo.ui.prepareLeo
+import com.ivanherboch.klemo.ui.prepareOutside
 import com.ivanherboch.klemo.voice.AndroidVoice
 import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
 import com.ivanherboch.klemo.voice.Voice
@@ -68,7 +70,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val feedback: Feedback by feedbackLazy
 
     /**
-     * Pendant que l'écran s'installe : ouvre la base et les réglages, que l'accueil attend, et prépare Léo. Puis compose une séance pour rien : la première
+     * Pendant que l'écran s'installe : ouvre la base et les réglages, que l'accueil attend, et prépare Léo et son paysage. Puis compose une séance pour rien : la première
      * charge tout le contenu, et le premier appui sur « Jouer » n'a pas à l'attendre.
      */
     fun warmUp() {
@@ -76,6 +78,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
             profiles.profiles.first()
             settings.settings.first()
         }
+        scope.launch { prepareOutside() }
         scope.launch {
             prepareLeo()
             StepGenerator.buildSession(step = 1, mode = SessionMode.GUIDED, sessionMinutes = 7, graphemeStates = emptyMap(), nowMs = System.currentTimeMillis())
@@ -89,6 +92,11 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
 }
 
 class KlemoApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Renders.open(resources)
+    }
+
     val container by lazy { AppContainer(this, CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
 }
 

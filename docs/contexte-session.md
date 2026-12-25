@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.34.0` (`versionCode = 44`), publiée en release GitHub `v0.34.0`.
+- **Version actuelle du code** : `0.35.0` (`versionCode = 45`), publiée en release GitHub `v0.35.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -99,10 +99,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     la lettre se trace sur sa propre page et son jeu est en haut ; plus d'ardoise au bout de l'abécédaire. Repère : des touches de 2 cm au moins pour de jeunes enfants ([NN/g](https://www.nngroup.com/articles/children-ux-physical-development/)).
 45. **[LIVRÉ v0.34.0]** **La flèche verte seule sur l'accueil** (demande de l'auteur : l'accueil de la 0.33.0 était « trop complexe », son fils ne touche presque que la flèche) : les cartes passent sur une deuxième page, à un glissement dans un sens ou dans l'autre ;
     fausses liaisons réenregistrées (« comme dans avion ») ; un mot-repère qui commence toujours par la lettre, avec cinq photos nouvelles.
+46. **[LIVRÉ v0.35.0]** **L'accueil en 3D** (demande de l'auteur : les dessins vectoriels de l'accueil sont « un peu grossiers ») : Léo en peluche, un paysage par saison, de jour et de nuit, les objets des cartes et l'icône, modelés en 3D ;
+    `scripts/dessins/`, `Renders.kt`, `CardArt.kt`, `PaysageTest`. Les autres dessins de l'application (jeux, livres, lit de Léo) restent vectoriels.
 
 ---
 
-## 3. Architecture actuelle (`v0.34.0`)
+## 3. Architecture actuelle (`v0.35.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -195,13 +197,14 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Une couleur par univers** (`World` dans `Theme.kt`) : `tile` pour la carte de l'accueil, `page` pour le fond des écrans qu'elle ouvre. `ChildScreen(background = …)`.
 - **Des jouets en bois peint** (`Relief.kt`, demande de l'auteur : « les formes sont trop basiques ») : une épaisseur (`Modifier.thick`, `DrawScope.piece`), une lumière venue d'en haut à gauche, des coins ronds.
   Tout dessin passe par ces outils et par la feuille `Square` : jamais de forme plate isolée, ni de dégradé inventé sur place. Derrière les exercices, deux collines ton sur ton et rien d'autre.
-- **Le paysage de l'accueil** (`HomeScenery.kt`) est à l'échelle de Léo et suit `Outside` (saison, jour ou nuit) ; un test ou une capture lui donne toujours un `Outside` fixe.
+- **Léo, l'accueil et l'icône sont modelés en 3D** (`scripts/dessins/`, qui explique comment les refaire), puis affichés en images par `Renders.kt` : lues une seule fois, dès le démarrage, hors du fil de l'écran. Les lettres s'écrivent toujours par-dessus, dans l'écriture de l'enfant.
+- **Le paysage de l'accueil** (`HomeScenery.kt`) est à l'échelle de Léo, garde l'herbe sous ses pieds (`landscapeIn`) et suit `Outside` (saison, jour ou nuit) ; un test ou une capture lui donne toujours un `Outside` fixe.
 - **Un contour signale un état**, jamais une décoration : vert = juste, orange = choisi ou à faire, pointillés = à remplir. `Modifier.card(ring = …)`, `Modifier.dashedSlot`.
 - Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
 - Une photo posée sur une couleur reçoit `Picture(paper = couleur)` : les photos ont toutes un fond blanc pur, elles s'y fondent.
   Celles de l'escargot, de la quille, de l'usine, du xylophone et du yaourt sont des images de synthèse (SDXL-Lightning, licence OpenRAIL++), faites hors ligne ; les quatre dernières partent d'un croquis dessiné pour Klémo. 320 × 320, WebP.
 - Une carte de l'accueil montre ce qu'on trouve derrière, avec de vrais éléments de l'application ; `FitInside` l'ajuste d'un bloc à la place disponible, `FitEither` choisit d'abord entre une disposition couchée et une debout.
-- Léo se dessine dans `LeoDrawing.kt` (repère 240 × 240) ; l'icône `ic_launcher_foreground.xml` et `ic_launcher_monochrome.xml` reprennent les mêmes tracés, ainsi que les trois `ic_launcher_asleep_*.xml` de l'icône endormie.
+- Léo est assemblé dans `LeoDrawing.kt` (repère 240 × 240) à partir de douze calques ; les deux `ic_launcher_*foreground.webp` montrent la même peluche (`scripts/dessins/icone.py`). Les icônes monochromes d'Android 13 restent des tracés.
 
 ### Règles d'ergonomie 4–5 ans (à respecter pour tout nouvel écran enfant)
 - Chaque écran enfant est placé dans `ChildZone` (`ui/ChildZone.kt`) : tolérance de glissement ×2,5 et taille de police plafonnée à 1,15.
@@ -263,7 +266,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
-  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours) et `LeoDrawing.kt` (dessin), `HomeScenery.kt`, `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
+  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours) et `LeoDrawing.kt` (assemblage des calques), `Renders.kt` (images 3D en mémoire), `HomeScenery.kt`, `CardArt.kt` (objets des cartes), `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
   - Ardoise magique : `SlateInk.kt` (encre libre, doigt et stylet), `SlateArt.kt` (couleurs, touche, gomme).
   - Dessin : `Relief.kt` (épaisseur, lumière, feuille `Square`), `SceneArt.kt` (arbres, maisons, saisons, paysages), `NightArt.kt` (lampe, lit, chemin de la lune).
@@ -342,9 +345,9 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 721 tests, 1 129 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 129 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 172 WebP)
+./gradlew --no-daemon :app:testDebugUnitTest   # 739 tests, 1 137 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 137 captures
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 208 WebP)
 ```
 
 ---
@@ -352,6 +355,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Dessins v0.35.0** : reconnaît-il toujours Léo, et l'aime-t-il en peluche ? Sur un appareil modeste, l'accueil s'ouvre-t-il et glisse-t-il sans à-coups ? La flèche verte ressort-elle bien sur l'herbe, surtout en été ?
    - **Accueil v0.34.0** : trouve-t-il les activités en glissant ? Glisse-t-il sans le vouloir en visant la flèche verte ? Sur la page d'une lettre, comprend-il qu'il peut tracer la lettre sur sa page, ou passe-t-il à la suivante sans la tracer ?
    - **Gaucher ou droitier v0.31.0** : pour un enfant gaucher, le bras laisse-t-il bien voir Léo et le modèle ? Retrouve-t-il la flèche de retour, passée à droite ?
    - **Porte des parents v0.31.0** : assez rapide pour vous ? L'enfant y va-t-il par jeu ? Au CP, un enfant qui lit « quarante-deux » peut entrer.

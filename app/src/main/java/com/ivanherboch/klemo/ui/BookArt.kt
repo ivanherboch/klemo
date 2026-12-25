@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.inset
-import androidx.compose.ui.graphics.drawscope.rotate
 import com.ivanherboch.klemo.content.Book
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Hue
@@ -37,10 +36,10 @@ internal fun Square.page(book: Book, number: Int) = when (book) {
 }
 
 /** Léo, dont le carré de dessin a pour coin ([x], [y]) et pour côté [size]. Son repère va de 0 à 240, voir `drawLeo`. */
-private fun Square.leo(x: Float, y: Float, size: Float, eyesOpen: Float = 1f, mouthOpen: Float = 0f, cheering: Boolean = false, suit: Color? = null, boots: Color? = null) {
+private fun Square.leo(x: Float, y: Float, size: Float, eyesOpen: Float = 1f, mouthOpen: Float = 0f, cheering: Boolean = false, pyjamas: Boolean = false, boots: Boolean = false) {
     val corner = at(x, y)
     val span = size * side
-    scope.inset(corner.x, corner.y, scope.size.width - corner.x - span, scope.size.height - corner.y - span) { drawLeo(eyesOpen, mouthOpen, 0f, cheering, suit, boots) }
+    scope.inset(corner.x, corner.y, scope.size.width - corner.x - span, scope.size.height - corner.y - span) { drawLeo(eyesOpen, mouthOpen, 0f, cheering, pyjamas, boots) }
 }
 
 /** Un dessin plus petit, posé dans la page. */
@@ -173,13 +172,13 @@ private fun Square.pyjama() {
     room(Bedroom, Parquet)
     window(0.63f, 0.09f, 0.28f) { moonlight() }
     oval(Color(0xFF8CC6F7), 0.46f, 0.9f, 0.7f, 0.13f)
-    leo(0.09f, 0.17f, 0.74f, suit = Hue.BLUE.color)
+    leo(0.09f, 0.17f, 0.74f, pyjamas = true)
     softToy(0.85f, 0.72f, 1.05f)
 }
 
 private fun Square.teeth() {
     bathroom()
-    leo(0.1f, 0.14f, 0.76f, mouthOpen = 1f, suit = Hue.BLUE.color)
+    leo(0.1f, 0.14f, 0.76f, mouthOpen = 1f, pyjamas = true)
     // La brosse va de la patte à la bouche ; un peu de mousse.
     line(Hue.RED.color, 0.8f to 0.66f, 0.53f to 0.585f, 0.034f)
     line(Color.White, 0.8f to 0.655f, 0.62f to 0.605f, 0.008f, alpha = 0.7f)
@@ -204,7 +203,7 @@ internal fun Square.leoInBed(eyesOpen: Float = 0f, mouthOpen: Float = 0f) {
     block(Wood, 0.08f, 0.26f, 0.84f, 0.5f, corner = 0.12f, thick = 0.02f)
     oval(Color(0xFFDDE4F5), 0.47f, 0.52f, 0.72f, 0.3f)
     oval(Color.White, 0.47f, 0.505f, 0.7f, 0.28f)
-    leo(0.17f, 0.2f, 0.6f, eyesOpen, mouthOpen, suit = Hue.BLUE.color)
+    leo(0.17f, 0.2f, 0.6f, eyesOpen, mouthOpen, pyjamas = true)
     softToy(0.79f, 0.6f, 1.05f)
     block(Hue.GREEN.color, 0.05f, 0.62f, 0.9f, 0.31f, corner = 0.06f, thick = 0.02f)
     block(Hue.GREEN.color.lit(0.45f), 0.05f, 0.6f, 0.9f, 0.085f, corner = 0.04f, thick = 0.012f)
@@ -289,7 +288,7 @@ private fun Square.wetGarden() {
 private fun Square.umbrella() {
     wetGarden()
     puddle(Rainy, 0.22f, 0.92f, 0.32f)
-    leo(0.18f, 0.3f, 0.64f, boots = Hue.YELLOW.color)
+    leo(0.18f, 0.3f, 0.64f, boots = true)
     // Le manche passe devant l'épaule ; la toile couvre toute la tête.
     line(Wood.deep(0.2f), 0.76f to 0.2f, 0.72f to 0.79f, 0.022f)
     ball(Color(0xFFE06F1F), 0.727f, 0.72f, 0.038f)
@@ -314,7 +313,7 @@ private fun Square.umbrella() {
 private fun Square.puddle() {
     wetGarden()
     puddle(Rainy, 0.5f, 0.88f, 0.84f)
-    leo(0.17f, 0.08f, 0.68f, mouthOpen = 1f, cheering = true, boots = Hue.YELLOW.color)
+    leo(0.17f, 0.08f, 0.68f, mouthOpen = 1f, cheering = true, boots = true)
     // L'eau gicle de chaque côté.
     for ((x, y, radius) in listOf(Triple(0.21f, 0.72f, 0.02f), Triple(0.13f, 0.64f, 0.026f), Triple(0.27f, 0.62f, 0.014f), Triple(0.79f, 0.72f, 0.02f), Triple(0.87f, 0.64f, 0.026f), Triple(0.72f, 0.65f, 0.014f))) {
         circle(Drops, x, y, radius)

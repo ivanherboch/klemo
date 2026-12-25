@@ -2,9 +2,7 @@ package com.ivanherboch.klemo.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -89,25 +86,4 @@ fun SyllableDots(count: Int, size: Dp, gap: Dp, modifier: Modifier = Modifier) =
     verticalAlignment = Alignment.CenterVertically,
 ) {
     repeat(count) { Canvas(Modifier.size(size)) { marble(SyllableDot, center, this.size.minDimension / 2f) } }
-}
-
-/** Le jeu en petit, pour la carte de l'accueil : le tambour et ses deux baguettes. */
-@Composable
-fun DrumArt(modifier: Modifier = Modifier) = FitInside(modifier) {
-    Box(Modifier.size(width = 148.dp, height = 144.dp)) {
-        DrumPicture(Modifier.align(Alignment.BottomCenter).size(width = 136.dp, height = 113.dp))
-        Canvas(Modifier.fillMaxSize()) {
-            stick(from = Offset(size.width * 0.02f, size.height * 0.10f), to = Offset(size.width * 0.46f, size.height * 0.40f))
-            stick(from = Offset(size.width * 0.98f, size.height * 0.02f), to = Offset(size.width * 0.60f, size.height * 0.36f))
-        }
-    }
-}
-
-/** Une baguette, de sa poignée [from] à sa boule [to]. */
-private fun DrawScope.stick(from: Offset, to: Offset) {
-    val width = size.width * 0.055f
-    drawLine(Color(0xFF232A4D), from + Offset(0f, width * 0.9f), to + Offset(0f, width * 0.9f), width, StrokeCap.Round, alpha = 0.12f)
-    drawLine(Wood.deep(0.16f), from, to, width, StrokeCap.Round)
-    drawLine(WoodLight, from - Offset(0f, width * 0.2f), to - Offset(0f, width * 0.2f), width * 0.34f, StrokeCap.Round)
-    marble(WoodLight, to, width * 1.15f, shadow = false)
 }

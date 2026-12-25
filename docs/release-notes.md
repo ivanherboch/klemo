@@ -1,3 +1,20 @@
+## Klémo 0.35.0 — Léo en peluche
+
+À votre demande, les dessins de l'accueil sont entièrement refaits. Ils étaient tracés à plat ; ils sont maintenant modelés et éclairés en 3D.
+
+- **Léo est une vraie peluche** : un pelage, de grands yeux brillants, son collier bleu et sa clé. Il cligne des yeux, parle, remue la queue et lève les bras comme avant, partout dans l'application.
+- **Un vrai paysage derrière lui**, qui suit toujours la saison et l'heure :
+  - cerisier en fleurs au printemps, pommier en été, feuilles dorées et champignons en automne, sapin et bonhomme de neige en hiver ;
+  - la nuit, la lune, les étoiles et la maison de Léo éclairée.
+- **Les cartes des activités** ont de nouveaux objets : cubes de bois, tambour, ardoise, dé, puzzle des syllabes, coffre à jouets avec son ourson. Les lettres suivent toujours l'écriture choisie pour l'enfant.
+- **L'icône de l'application** montre la même peluche. Quand Léo dort, elle le montre au lit, de nuit, avec « Zz » : on ne peut pas les confondre.
+- **Rien d'autre ne change** : la flèche verte, les cartes, les jeux et les leçons sont à la même place et fonctionnent pareil.
+- **À savoir** :
+  - les autres dessins (jeux, livres, lit de Léo) gardent leur style ; Léo y apparaît en peluche ;
+  - l'application pèse environ 2,4 Mo de plus, soit près de 38 Mo.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **739 tests sur 739 réussis**, 1 137 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.34.0 — La flèche verte
 
 Trois corrections demandées : l'accueil, les liaisons et l'alphabet.

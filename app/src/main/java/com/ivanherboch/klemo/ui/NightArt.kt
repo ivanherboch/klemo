@@ -109,7 +109,7 @@ internal fun SleepyLeo(size: Dp, contentDescription: String, onClick: () -> Unit
     ) {
         LivelyCanvas(Modifier.fillMaxSize()) {
             val open = time?.value?.let(::yawnAt) ?: 1f
-            drawLeo(eyesOpen = 0.55f * (1f - open), mouthOpen = open, wag = 0f, cheering = false, suit = Hue.BLUE.color)
+            drawLeo(eyesOpen = 0.55f * (1f - open), mouthOpen = open, wag = 0f, cheering = false, pyjamas = true)
         }
     }
 }

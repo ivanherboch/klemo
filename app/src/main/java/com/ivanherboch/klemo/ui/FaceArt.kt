@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,7 +31,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -424,47 +422,4 @@ internal fun Square.closedCarton(x: Float, y: Float, width: Float, height: Float
     carton(x + width * 0.04f, y + lid * 0.8f, width * 0.92f, height - lid * 0.8f)
     block(Cardboard.lit(0.1f), x, y, width, lid, corner = 0.02f, thick = 0.018f)
     rect(WoodLight, x + width * 0.42f, y, width * 0.16f, height * 0.56f, corner = 0.008f)
-}
-
-/** Un gros dé de bois blanc, sur le trois. */
-@Composable
-private fun DieArt(modifier: Modifier = Modifier) = Canvas(modifier) {
-    inSquare {
-        scope.rotate(-7f, at(0.5f, 0.5f)) {
-            block(Color.White, 0.06f, 0.04f, 0.88f, 0.86f, corner = 0.24f, thick = 0.07f, shadow = true)
-            for ((x, y) in listOf(0.28f to 0.25f, 0.5f to 0.47f, 0.72f to 0.69f)) {
-                circle(Token.deep(0.3f), x, y, 0.1f)
-                circle(Token, x + 0.006f, y + 0.012f, 0.09f)
-            }
-        }
-    }
-}
-
-/** Les nombres et les formes en petit, pour la carte de l'accueil : un gros dé et deux formes, au-dessous ou à côté. */
-@Composable
-fun NumbersArt(modifier: Modifier = Modifier) = FitEither(modifier) { wide ->
-    val forms: @Composable (Modifier) -> Unit = { m ->
-        Canvas(m) {
-            val row = size.width > size.height
-            val half = if (row) Size(size.width / 2f, size.height) else Size(size.width, size.height / 2f)
-            drawFigure(Face.Figure(Form.TRIANGLE, Hue.YELLOW, turn = -8), half)
-            translate(if (row) half.width else 0f, if (row) 0f else half.height) { drawFigure(Face.Figure(Form.SQUARE, Hue.GREEN, turn = 9), half) }
-        }
-    }
-    if (wide) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            DieArt(Modifier.size(104.dp))
-            forms(Modifier.size(width = 52.dp, height = 104.dp))
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            DieArt(Modifier.size(104.dp))
-            forms(Modifier.size(width = 108.dp, height = 52.dp))
-        }
-    }
-}
-
-private fun DrawScope.drawFigure(face: Face.Figure, area: Size) {
-    val side = area.minDimension * 1.2f
-    Square(this, side, Offset((area.width - side) / 2f, (area.height - side) / 2f)).figure(face)
 }
