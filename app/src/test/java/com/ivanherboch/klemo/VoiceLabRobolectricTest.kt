@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
@@ -171,7 +173,7 @@ class VoiceLabRobolectricTest {
             ),
             fontScale = 1.6f,
         )
-        rule.onNodeWithText("Mauvais").performScrollTo()
+        rule.onAllNodesWithText("Mauvais").onFirst().performScrollTo()
         rule.waitForIdle()
         rule.capture("phone_large_font_card")
     }

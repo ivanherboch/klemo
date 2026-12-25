@@ -287,7 +287,7 @@ class PetitsGestesViewModelTest {
     // ---- Leçons, comptines et programme choisi ----
 
     private val petOrNot = Exercise.PickCard("q", Skill.ANIMALS, "Quel animal a des plumes ?", "La poule a des plumes.", listOf(Face.Photo("chien"), Face.Photo("poule")), right = 1)
-    private val animals = Exercise.Look("r", Skill.ANIMALS, listOf(Face.Photo("poule"), Face.Photo("vache")), listOf("La poule a des plumes.", "La vache a des poils."), "Chaque animal est différent.")
+    private val animals = Exercise.Look("r", Skill.ANIMALS, listOf(Face.Photo("poule"), Face.Photo("vache")), listOf("La poule a des plumes.", "La vache a des poils."), "Chaque animal a sa façon de vivre.")
 
     /** Regarder n'est pas réussir : ni « Bravo », ni progrès noté. L'enfant écoute tout, puis passe au jeu quand il veut. */
     @Test

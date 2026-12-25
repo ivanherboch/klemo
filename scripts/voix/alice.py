@@ -123,7 +123,8 @@ def alice():
     """Une fonction qui lit un texte : (texte, graine, vitesse) → son à HZ."""
     from scipy.signal import resample_poly
     from supertonic import TTS
-    moteur = TTS()
+    modele = os.environ.get("KLEMO_SUPERTONIC")
+    moteur = TTS(model_dir=modele, auto_download=False) if modele else TTS()
     style = moteur.get_voice_style("F1")
 
     def lire(texte, graine, vitesse):
@@ -199,7 +200,10 @@ def main():
     contexte = [resample_poly(w, 1, 3).astype(np.float32) for w in contexte]
     contexte = [w / np.sqrt((w ** 2).mean()) * 0.1 for w in contexte]
     for ligne in a_faire:
-        paquet[ligne[0]] = meilleure(ligne, lire, contexte)
+        son = meilleure(ligne, lire, contexte)
+        if paquet.get(ligne[0], b"") is None:
+            del paquet[ligne[0]]  # il partageait le son d'un autre texte : il a maintenant le sien, rangé à la fin
+        paquet[ligne[0]] = son
         if not ligne[2]:
             paquet.setdefault(sans_accent(ligne[0]), None)
         ecrire_paquet(paquet)

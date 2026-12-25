@@ -2,7 +2,7 @@
 
 Vous avez choisi Alice : elle dit maintenant tout ce que Léo dit, dans les jeux, les leçons, les histoires et l'accueil.
 
-- **Partout la même voix** : @TEXTES@ phrases, lettres, syllabes et mots sont enregistrés dans l'application. Plus besoin d'installer une voix française, ni d'Internet.
+- **Partout la même voix** : plus de 8 500 sons sont enregistrés dans l'application : phrases, lettres, syllabes, mots et prénoms. Plus besoin d'installer une voix française, ni d'Internet.
 - **Les lettres seules sont corrigées** : « e » se dit bien « e », et non plus « ère ». Alice lisait aussi mal d'autres lettres dans une phrase, comme M (« monsieur ») ou W.
 - **Les mots qu'elle disait mal sont corrigés aussi** : fille, bille et feuille (elle disait « fil », « bil »), dix, six et huit, loup, os, clown, maman, et les nombres comme vingt-six ou soixante-dix-huit.
 - **Le banc d'écoute** (Espace parents, Réglages) contient chaque lettre, son, syllabe et mot, exactement comme votre enfant les entend. Pour chacun : « Écouter », puis « Bon » ou « Mauvais », et le crayon pour écrire ce qui ne va pas. « Exporter » envoie votre avis.
@@ -12,10 +12,10 @@ Vous avez choisi Alice : elle dit maintenant tout ce que Léo dit, dans les jeux
   - Alice est une voix de synthèse, pas une personne ;
   - deux outils ont contrôlé les sons, mais personne ne les a encore écoutés : votre oreille a le dernier mot ;
   - les phrases avec des nombres qui changent sont assemblées à partir de morceaux, ce qui peut s'entendre un peu ;
-  - l'application pèse plus lourd : environ @POIDS@ Mo, au lieu de 6,5 ;
+  - l'application pèse plus lourd : environ 39 Mo, au lieu de 6,5 ;
   - le banc d'écoute repart de zéro : vos avis sur l'ancienne voix ne s'affichent plus.
 - **Vos données** : tout le reste est conservé, et l'application ne demande aucune autorisation de plus.
-- **Vérifications** : **@TESTS@ tests sur @TESTS@ réussis**, @ECRANS@ écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel.
+- **Vérifications** : **705 tests sur 705 réussis**, 1 124 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel.
 
 ## Klémo 0.29.0 — Trois voix à comparer
 

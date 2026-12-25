@@ -8,7 +8,7 @@ import numpy as np, torch
 from huggingface_hub import snapshot_download
 from transformers import AutoModelForCTC
 
-AUDITEURS = ["Cnam-LMSSC/wav2vec2-french-phonemizer", "facebook/wav2vec2-lv-60-espeak-cv-ft"]
+AUDITEURS = os.environ.get("KLEMO_OREILLES", "Cnam-LMSSC/wav2vec2-french-phonemizer,facebook/wav2vec2-lv-60-espeak-cv-ft").split(",")
 # Ce que les deux modèles écrivent autrement mais qui s'entend pareil.
 PAREIL = {"ɑ": "a", "ɐ": "a", "ə": "ø", "œ": "ø", "ɔ": "o", "ɹ": "r", "ɾ": "r", "ʁ": "r", "ɡ": "g", "ʊ": "u", "ɪ": "i", "ʀ": "r", "x": "r", "χ": "r"}
 NASALES = {"a\u0303": "ɑ̃", "ɑ\u0303": "ɑ̃", "œ\u0303": "ɛ̃", "ɛ\u0303": "ɛ̃", "ɔ\u0303": "ɔ̃", "o\u0303": "ɔ̃"}
@@ -32,7 +32,7 @@ def sons(texte):
 
 class Oreille:
     def __init__(self, nom):
-        dossier = snapshot_download(nom, allow_patterns=["*.json", "*.safetensors", "pytorch_model.bin"])
+        dossier = nom if os.path.isdir(nom) else snapshot_download(nom, allow_patterns=["*.json", "*.safetensors", "pytorch_model.bin"])
         modele = AutoModelForCTC.from_pretrained(dossier).eval()
         self.modele = torch.ao.quantization.quantize_dynamic(modele, {torch.nn.Linear}, dtype=torch.qint8)
         vocab = json.load(open(os.path.join(dossier, "vocab.json")))

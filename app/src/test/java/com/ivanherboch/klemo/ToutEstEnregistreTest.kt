@@ -61,6 +61,13 @@ class ToutEstEnregistreTest {
         ex.targetWordId?.let { WordCatalog.byId[it] }?.let { w -> w.syllables.forEach { voice.speakWordTile(w, it, "x") } }
     }
 
+    /** Le même jeu selon les progrès de l'enfant : mot lu par Léo ou non, modèle montré ou non. */
+    private fun variants(ex: Exercise): List<Exercise> = when (ex) {
+        is Exercise.WordMatchPicture -> listOf(ex.copy(readAloud = true), ex.copy(readAloud = false))
+        is Exercise.WriteSign -> listOf(ex.copy(shown = true), ex.copy(shown = false))
+        else -> listOf(ex)
+    }
+
     @Test
     fun everyGameOfEveryClass() {
         val jobs = SchoolLevel.entries.flatMap { level -> level.skills.map { level to it } }
@@ -70,7 +77,7 @@ class ToutEstEnregistreTest {
                 for (difficulty in Difficulty.entries) for (step in 1..level.maxStep) {
                     val name = NAMES[(step + skill.ordinal) % NAMES.size]
                     StepGenerator.buildSession(step, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(step + 100 * skill.ordinal), level = level, firstName = name, skills = allSkillsAt(difficulty), programme = setOf(skill))
-                        .forEach { sayAll(it, voice, level) }
+                        .flatMap(::variants).forEach { sayAll(it, voice, level) }
                 }
             }
         }

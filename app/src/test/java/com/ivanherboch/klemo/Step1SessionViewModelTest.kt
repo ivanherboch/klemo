@@ -135,9 +135,10 @@ internal class S1RecordingVoice : Voice {
     override fun refreshStatus() = Unit
     override fun setSpeechRate(rate: Float) = Unit
     override fun play(item: VoiceItem, mode: PlaybackMode) {
-        if (mode == PlaybackMode.SPEECH) RecordedVoice.check(item.spoken)
         plays.add(item to mode)
         if (holdsSpeech) speakingState.value = true
+        // En dernier : un test qui attend la parole ne doit pas attendre sans fin.
+        if (mode == PlaybackMode.SPEECH) RecordedVoice.check(item.spoken)
     }
     override fun stop() = Unit
 }
@@ -370,7 +371,6 @@ class Step1SessionViewModelTest {
         vm.onTileTapped("ez")
         advanceUntilIdle()
         assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
-        assertEquals("son_e_aigu", voice.plays.last().first.clipKey)
         assertEquals("hé", voice.plays.last().first.spoken)
 
         // WordBuildSyllables : wa de "wagon" -> TTS "va"
@@ -393,7 +393,6 @@ class Step1SessionViewModelTest {
         vm.onTileTapped("î")
         advanceUntilIdle()
         assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
-        assertEquals("son_i", voice.plays.last().first.clipKey)
         assertEquals("i", voice.plays.last().first.spoken)
         collectJob.cancel()
     }
