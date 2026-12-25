@@ -64,8 +64,9 @@ data class ParentAreaState(
     val advice: Advice? = null,
     /** L'écran d'accueil du téléphone retire un raccourci dont l'icône change. */
     val homeDropsIcons: Boolean = false,
-    val offlineFrenchAvailable: Boolean? = null,
-    val voiceName: String? = null,
+    /** Alice ne connaît pas le prénom de l'enfant : la voix de l'appareil le dit, si elle existe (nul tant qu'on ne sait pas). */
+    val rareName: Boolean = false,
+    val deviceSpeaksFrench: Boolean? = null,
     val mediaVolumeZero: Boolean = false,
     val checkingUpdate: Boolean = false,
     val updateStatus: String? = null,
@@ -140,8 +141,8 @@ class ParentViewModel(
             wordsReadCount = words.count { it.readCount > 0 },
             advice = adviceFor(profile.level, met, profile.programme),
             homeDropsIcons = dropsIcons,
-            offlineFrenchAvailable = info.offlineFrenchAvailable,
-            voiceName = info.voiceName,
+            rareName = profile.active?.let { !voice.knows(it.name) } == true,
+            deviceSpeaksFrench = info.offlineFrenchAvailable,
             mediaVolumeZero = info.mediaVolumeZero,
             checkingUpdate = ex.checkingUpdate,
             updateStatus = ex.updateStatus,
@@ -277,7 +278,11 @@ class ParentViewModel(
         voice.speakInstruction("Bonjour ! Je m'appelle Clémo. Bienvenue avec Léo le renardeau.", "parent_test")
     }
 
-    fun refreshVoiceStatus() = voice.refreshStatus()
+    fun sayName() {
+        val name = state.value.activeProfile?.name ?: return
+        restoreSpeechRate()
+        voice.speakInstruction("$name !", "parent_name")
+    }
 
     fun setBackupMessage(message: String?) {
         extra.update { it.copy(backupMessage = message) }

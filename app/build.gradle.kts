@@ -59,7 +59,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     // Klémo ne parle que français : les traductions des bibliothèques dans les autres langues ne servent à personne.
-    androidResources { localeFilters += "fr" }
+    androidResources {
+        localeFilters += "fr"
+        // La voix de Léo se lit par morceaux, directement dans l'APK : elle y reste telle quelle.
+        noCompress += "bin"
+    }
     buildFeatures {
         compose = true
         buildConfig = true

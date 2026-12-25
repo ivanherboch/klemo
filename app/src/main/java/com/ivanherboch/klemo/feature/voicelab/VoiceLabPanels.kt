@@ -43,7 +43,6 @@ import com.ivanherboch.klemo.ui.KlemoIconButton
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalKlemo
-import com.ivanherboch.klemo.ui.MissingVoiceCard
 import com.ivanherboch.klemo.ui.SpeechRateChips
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.card
@@ -57,13 +56,12 @@ import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 
-/** En-tête : avancée des avis et voix détectée sur l'appareil. */
+/** En-tête : avancée des avis. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HeaderCard(state: VoiceLabState, compact: Boolean, actions: VoiceLabActions) {
     val c = LocalKlemo.current
     val counts = state.globalCounts
-    val info = state.engineInfo
     Column(
         Modifier
             .fillMaxWidth()
@@ -93,24 +91,12 @@ internal fun HeaderCard(state: VoiceLabState, compact: Boolean, actions: VoiceLa
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.semantics { heading() },
                 )
-                Caption(
-                    if (state.page == LabPage.VOICES) "Quelle voix pour Léo ?"
-                    else "Voix v${BuildConfig.VERSION_NAME} · ${counts.rated}/${counts.total} évalués",
-                )
+                Caption("Alice, la voix de Léo · v${BuildConfig.VERSION_NAME} · ${counts.rated}/${counts.total} évalués")
             }
             if (state.reviews.isNotEmpty()) {
                 KlemoIconButton(Icons.Rounded.DeleteOutline, "Réinitialiser les avis", actions.onAskClear, accent = c.red)
             }
         }
-
-        ChipRow(
-            options = LabPage.entries,
-            isSelected = { it == state.page },
-            label = { it.label },
-            onSelect = actions.onSelectPage,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (state.page == LabPage.VOICES) return@Column
 
         // Résumé chiffré (toujours avec libellé + icône, jamais la couleur seule).
         FlowRow(
@@ -120,42 +106,13 @@ internal fun HeaderCard(state: VoiceLabState, compact: Boolean, actions: VoiceLa
             InfoPill("Bons : ${counts.good}", icon = Icons.Rounded.ThumbUp, accent = c.green)
             InfoPill("Mauvais : ${counts.bad}", icon = Icons.Rounded.ThumbDown, accent = c.red)
             InfoPill("À écouter : ${counts.unrated}", icon = Icons.Rounded.Hearing)
-            if (info.talkBackActive) {
-                InfoPill("TalkBack actif", icon = Icons.Rounded.RecordVoiceOver, accent = c.gold)
-            }
-        }
-
-        Caption(
-            when (info.offlineFrenchAvailable) {
-                null -> "Détection de la voix française hors-ligne…"
-                false -> "Aucune voix française hors-ligne détectée"
-                true -> "Voix : ${info.voiceName ?: "française"} (${info.offlineFrenchVoicesCount} hors-ligne)"
-            },
-            color = c.text,
-        )
-        info.enginePackage?.let { Text("Moteur : $it", color = c.muted, style = MaterialTheme.typography.labelSmall) }
-    }
-}
-
-/** Ce qui empêche d'entendre : volume coupé, voix française absente. */
-@Composable
-internal fun AlertsBlock(info: VoiceEngineInfo, actions: VoiceLabActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (info.mediaVolumeZero) MutedCard()
-        if (info.offlineFrenchAvailable == false) {
-            MissingVoiceCard(
-                title = "Aucune voix française hors-ligne",
-                text = "Les 10 clips audio embarqués restent lisibles. Installez une voix française locale pour tester les syllabes et les mots.",
-                installLabel = "Installer une voix",
-                onInstall = actions.onInstallVoice,
-                onRefresh = actions.onRefreshStatus,
-            )
         }
     }
 }
 
+/** Ce qui empêche d'entendre : le volume coupé. */
 @Composable
-private fun MutedCard() {
+internal fun MutedCard() {
     val c = LocalKlemo.current
     val shape = RoundedCornerShape(KlemoRadius.L)
     Row(
@@ -191,7 +148,7 @@ internal fun ControlsCard(state: VoiceLabState, actions: VoiceLabActions) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Vitesse de la synthèse vocale", color = c.muted, style = MaterialTheme.typography.labelLarge)
+        Text("Vitesse de lecture", color = c.muted, style = MaterialTheme.typography.labelLarge)
         SpeechRateChips(state.speechRate, actions.onSetSpeechRate)
         EqualRow {
             KlemoPillButton(

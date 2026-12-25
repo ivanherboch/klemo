@@ -96,7 +96,6 @@ class KlemoScreenshotsTest {
         settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.UPPERCASE),
         masteredGraphemes = setOf("a", "i", "l", "o", "r", "u", "m", "é", "s", "e", "f", "ou"),
         space = ChildSpace.MENU,
-        offlineFrenchAvailable = true,
     )
 
     private fun alphabetAt(letter: String, page: AlphabetPage = AlphabetPage.LETTER) =
@@ -118,8 +117,6 @@ class KlemoScreenshotsTest {
         settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.UPPERCASE),
         sounds = SoundKeys(known = listOf("A", "I", "L", "M", "O", "S"), learning = listOf("CH", "R"), due = listOf("L", "R")),
         wordsReadCount = 18,
-        offlineFrenchAvailable = true,
-        voiceName = "fr-fr-x-frc-local",
     )
 
     private val sampleReport = reportOf(
@@ -260,10 +257,10 @@ class KlemoScreenshotsTest {
         rule.capture(name)
     }
 
-    /** Une version à installer et une voix à installer : dites en tête de la première page, et nulle part ailleurs. */
+    /** Une version à installer : dite en tête de la première page, et nulle part ailleurs. */
     @Test
     @Config(qualifiers = PHONE)
-    fun parentAreaNoticesPhone() = parentArea("parent_area_notices_phone", ParentTab.CHILD, sampleParent.copy(offlineFrenchAvailable = false, updateRelease = sampleRelease))
+    fun parentAreaNoticesPhone() = parentArea("parent_area_notices_phone", ParentTab.CHILD, sampleParent.copy(updateRelease = sampleRelease))
 
     @Test
     @Config(qualifiers = PHONE)
@@ -272,6 +269,10 @@ class KlemoScreenshotsTest {
     @Test
     @Config(qualifiers = PHONE)
     fun parentAreaSettingsPhone() = parentArea("parent_area_settings_phone", ParentTab.SETTINGS)
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun parentAreaRareNamePhone() = parentArea("parent_area_rare_name_phone", ParentTab.SETTINGS, sampleParent.copy(rareName = true, deviceSpeaksFrench = false))
 
     @Test
     @Config(qualifiers = "w411dp-h1500dp-xhdpi")
@@ -735,13 +736,6 @@ class KlemoScreenshotsTest {
         phoneHome()
         rule.onNodeWithContentDescription("Espace parents").performClick()
         rule.capture("child_home_parent_help_phone")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun childHomeVoiceMissingPhone() {
-        phoneHome(sampleChild.copy(offlineFrenchAvailable = false))
-        rule.capture("child_home_voice_missing_phone")
     }
 
     @Test

@@ -9,16 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.ivanherboch.klemo.feature.voicelab.LabPage
-import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabActions
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
@@ -26,8 +21,6 @@ import com.ivanherboch.klemo.feature.voicelab.VoiceLabState
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.voice.ItemReview
-import com.ivanherboch.klemo.voice.PlaybackMode
-import com.ivanherboch.klemo.voice.SampleVoice
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
@@ -41,7 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** Captures Roborazzi du banc d'écoute voix (téléphone portrait/paysage, grande police, alertes, tablette). */
+/** Captures Roborazzi du banc d'écoute voix (téléphone portrait/paysage, grande police, son coupé, tablette). */
 @RunWith(AndroidJUnit4::class)
 class VoiceLabRobolectricTest {
     @get:Rule
@@ -67,19 +60,12 @@ class VoiceLabRobolectricTest {
     }
 
     private val sampleReviews = mapOf(
-        "son_a" to ItemReview(Verdict.GOOD, lastMode = PlaybackMode.CLIP_ONLY),
-        "son_e_aigu" to ItemReview(Verdict.BAD, comment = "TTS dit é accent aigu", lastMode = PlaybackMode.TTS_PLAIN),
-        "mot_klemo" to ItemReview(Verdict.GOOD, customSpoken = "Clémo", comment = "à valider à l'oreille"),
+        "lettre_a" to ItemReview(Verdict.GOOD),
+        "lettre_e" to ItemReview(Verdict.BAD, comment = "On entend « è »"),
+        "mot_klemo" to ItemReview(Verdict.GOOD, comment = "à valider à l'oreille"),
     )
 
-    private val readyEngine = VoiceEngineInfo(
-        offlineFrenchAvailable = true,
-        voiceName = "fr-fr-x-frb-local",
-        enginePackage = "com.google.android.tts",
-        offlineFrenchVoicesCount = 2,
-        mediaVolumeZero = false,
-        talkBackActive = false,
-    )
+    private val readyEngine = VoiceEngineInfo()
 
     /** « Tout écouter » ne continue pas une fois l'écran quitté : la liste parlerait par-dessus les jeux de l'enfant. */
     @Test
@@ -108,8 +94,8 @@ class VoiceLabRobolectricTest {
                 reviews = sampleReviews,
                 engineInfo = readyEngine,
                 speaking = true,
-                activeItemId = "son_a",
-                lastSource = VoiceSource.CLIP,
+                activeItemId = "lettre_a",
+                lastSource = VoiceSource.ALICE,
             ),
         )
         rule.capture("phone_portrait_sounds")
@@ -122,12 +108,7 @@ class VoiceLabRobolectricTest {
             VoiceLabState(
                 selectedCategory = VoiceCategory.SOUND,
                 reviews = sampleReviews,
-                engineInfo = VoiceEngineInfo(
-                    offlineFrenchAvailable = false,
-                    enginePackage = "com.google.android.tts",
-                    mediaVolumeZero = true,
-                    talkBackActive = true,
-                ),
+                engineInfo = VoiceEngineInfo(mediaVolumeZero = true),
             ),
         )
         rule.capture("phone_portrait_alerts")
@@ -144,25 +125,9 @@ class VoiceLabRobolectricTest {
                 editingItemId = "mot_klemo",
             ),
         )
-        rule.onNodeWithText("Corriger la prononciation").performScrollTo()
+        rule.onNodeWithText("Ce qui ne va pas").performScrollTo()
         rule.waitForIdle()
         rule.capture("phone_portrait_editor")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun phonePortraitCompare() {
-        render(
-            VoiceLabState(
-                selectedFilter = ReviewFilter.COMPARE,
-                reviews = mapOf("mot_chaise" to ItemReview(customSpoken = "chaize,")),
-                engineInfo = readyEngine,
-            ),
-        )
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("chaise"))
-        rule.onNodeWithText("chaizeu").performScrollTo()
-        rule.waitForIdle()
-        rule.capture("phone_portrait_variants")
     }
 
     @Test
@@ -187,10 +152,7 @@ class VoiceLabRobolectricTest {
             VoiceLabState(
                 selectedCategory = VoiceCategory.SOUND,
                 reviews = sampleReviews,
-                engineInfo = VoiceEngineInfo(
-                    offlineFrenchAvailable = false,
-                    mediaVolumeZero = true,
-                ),
+                engineInfo = VoiceEngineInfo(mediaVolumeZero = true),
             ),
             fontScale = 1.6f,
         )
@@ -228,46 +190,5 @@ class VoiceLabRobolectricTest {
             compactHeight = false,
         )
         rule.capture("tablet_landscape")
-    }
-
-    private val choosing = VoiceLabState(
-        page = LabPage.VOICES,
-        reviews = mapOf(SampleVoice.ESTELLE.id to ItemReview(Verdict.GOOD)),
-        engineInfo = readyEngine,
-        speaking = true,
-        activeItemId = "voix_clara_mot_chaise",
-        listening = null,
-    )
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun voicesPhone() {
-        render(choosing.copy(listening = SampleVoice.CLARA))
-        rule.capture("voices_phone")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun voicesSamplesPhone() {
-        render(choosing)
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("la chemise"))
-        rule.waitForIdle()
-        rule.capture("voices_samples_phone")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
-    fun voicesLargeFont() {
-        render(choosing, fontScale = 1.3f)
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Touche l'image", substring = true))
-        rule.waitForIdle()
-        rule.capture("voices_large_font")
-    }
-
-    @Test
-    @Config(qualifiers = LANDSCAPE)
-    fun voicesLandscape() {
-        render(choosing, isTwoPane = true, compactHeight = true)
-        rule.capture("voices_landscape")
     }
 }

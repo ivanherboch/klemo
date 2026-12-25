@@ -37,7 +37,6 @@ import com.ivanherboch.klemo.ui.KlemoTextField
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalKlemo
-import com.ivanherboch.klemo.ui.MissingVoiceCard
 import com.ivanherboch.klemo.ui.card
 import kotlinx.coroutines.flow.first
 
@@ -45,13 +44,10 @@ import kotlinx.coroutines.flow.first
 internal const val MAX_NAME_LENGTH = 20
 
 /**
- * Premier lancement (parent) : vérifie la voix française hors-ligne et crée le premier profil enfant.
+ * Premier lancement (parent) : crée le premier profil enfant.
  */
 @Composable
 fun FirstLaunchScreen(
-    offlineFrenchAvailable: Boolean?,
-    onInstallVoice: () -> Unit,
-    onRefreshVoice: () -> Unit,
     onCreateProfile: (name: String, avatarId: String, level: SchoolLevel) -> Unit,
 ) {
     val c = LocalKlemo.current
@@ -91,15 +87,6 @@ fun FirstLaunchScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
-            if (offlineFrenchAvailable == false) {
-                MissingVoiceCard(
-                    title = "Voix française hors-ligne absente",
-                    text = "Les sons en clips fonctionneront déjà, mais les mots et consignes demandent une voix française locale.",
-                    installLabel = "Installer",
-                    onInstall = onInstallVoice,
-                    onRefresh = onRefreshVoice,
-                )
-            }
             KlemoTextField(
                 value = name,
                 onValueChange = { name = it.take(MAX_NAME_LENGTH) },

@@ -222,8 +222,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
 - `data/` — `KlemoDatabase.kt` (Room v4 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
-- `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
-  `VoiceCatalog.kt` (206 éléments du banc d'écoute), `VoiceSamples.kt` (voix à comparer, enregistrées dans `assets/voix`), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
+- `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qu'Alice a enregistré), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
+  `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute), `NoiseResources.kt` (8 bruits), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
@@ -244,7 +244,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - Ardoise magique : `SlateInk.kt` (encre libre, doigt et stylet), `SlateArt.kt` (couleurs, touche, gomme).
   - Dessin : `Relief.kt` (épaisseur, lumière, feuille `Square`), `SceneArt.kt` (arbres, maisons, saisons, paysages), `NightArt.kt` (lampe, lit, chemin de la lune).
   - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `BoardArt.kt` (plateaux et pièces), `BookArt.kt` (pages des albums), `NoiseArt.kt` (instruments, boîte à bruits), `LineScenery.kt` (décor des tracés), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
-  - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (voix absente).
+  - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (installer une voix sur l'appareil).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
 ### Conventions de code (à garder)
@@ -274,13 +274,14 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Un calcul sur tout le journal (séance, bilan) se fait dans `work`, donné par `KlemoViewModels` ; dans les tests, il reste sur place.
 - Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
 - Un `state` de ViewModel garde sa dernière valeur quand plus personne ne le regarde : pour composer une séance, relire l'enfant à la source (`activeProfile.first()`).
-- `AndroidVoice` : `offlineFrenchAvailable` vaut `null` tant que le moteur n'a pas répondu. Tout s'y passe sur le fil principal.
+- `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qu'Alice n'a pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
+- Changer un mot d'une phrase de Léo la rend muette pour Alice : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
 - `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.
 
 ### Ressources et scripts
 - `scripts/slice_montessori_sheet.py` — découpe 3×3 des photos studio Montessori (`320×320` WebP) + `--check-all`.
 - `scripts/gen_color_tablets.py` — 12 tablettes de couleur en bois Montessori (`320×320` WebP).
-- `scripts/gen_sound_clips.py` — 35 clips WAV (`fr_FR-siwis-medium`, CC BY 4.0) via `voice.phonemize`. Voir `art/audio/CREDITS.txt`.
+- `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Alice, contrôle des sons, fabrication de `assets/voix`. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
 - `scripts/gen_noises.py` — 8 bruits et instruments synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
@@ -319,7 +320,7 @@ Commandes :
 ```bash
 ./gradlew --no-daemon :app:testDebugUnitTest   # 707 tests, 1 129 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 129 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 
 ---
@@ -351,23 +352,14 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
-   - **v0.29.0, choix attendu** : quelle voix pour Léo, Estelle, Clara, Alice ou l'actuelle ? Fabrication, licences et voix écartées : `art/audio/CREDITS.txt`. Selon l'outil de contrôle, Clara et Alice disent « pan » presque comme « pain ».
-     Une voix choisie devra dire toutes les phrases des jeux : les enregistrer d'avance permet de garder la meilleure prise de chaque syllabe.
+   - **v0.30.0** : bilan du banc d'écoute sur la voix Alice, surtout les lettres seules (« e », « o », « c », « q ») et les syllabes courtes. Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
    - **v0.20.0** : « C'est la lettre … ! », « Maintenant, la lettre … ! », « Mais elle regarde de l'autre côté. »
    - **v0.19.0** : « Trace un rond, comme le soleil ! », « Où est la main ? », les quatre histoires du quotidien.
    - **v0.18.0** : syllabes dites seules (« commence pareil », syllabe enlevée), rimes, jours, mois et nombres récités, petites histoires.
    - **v0.16.0** : prénom épelé, « une pomme, deux pommes », questions sur le monde (liaisons, intonation).
    - **v0.15.0** : `stylo`, `montagne`, `taxi`, les syllabes du tambour et du robot (surtout « pa, pi, yon »).
-   - **Contrôler une syllabe sans téléphone** : `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=fr&q=…` donne une voix Google proche de celle du téléphone
-     (n'envoyer que des syllabes, une par seconde). Une syllabe seule qui dure plus de 0,6 s est presque toujours épelée lettre par lettre.
    - **v0.14.0** : enchaînement « a », « ma », « comme dans maman » ; « Touche l'image qui commence comme lapin » ; lettres doubles (« deux aile »).
    - **v0.13.0** : lecture d'un mot syllabe par syllabe (rythme, pauses).
-   - **v0.12.0, à confirmer** (la voix Google ne peut pas être écoutée dans une session) : `chaize`, `fraize`, `chemize`, `roze`, `tante.`.
-     Tels quels, ces mots avaient leur consonne finale avalée ; avec « eu » (`chaizeu`), le « e » était trop marqué. Le filtre « À comparer » du banc
-     d'écoute propose 6 écritures par mot (`wordVariants` dans `VoiceCatalog.kt`) : reprendre dans `WordCatalog.kt` celles que l'auteur choisit,
-     puis retirer les variantes. `r` et `s` sont validés par l'auteur : ne plus y toucher.
-   - Les **syllabes TTS** des portes 2 à 6 (`c/g` durs étape 3, `c:s/g:j` étape 5, voyelles nasales et digrammes étapes 4–6) et la phrase du `h` muet.
-   - Les **35 clips Piper** (indiquer lesquels réenregistrer à la voix humaine).
 3. **Terminer les 46 derniers visuels Montessori (6 planches après réinitialisation du quota `generate_image`)** :
    - **Transports (17)** : `rue`, `rame`, `roue`, `velo`, `moto`, `bus`, `bateau`, `voiture`,
      `avion`, `camion`, `fusee`, `casque`, `luge`, `train`, `taxi`, `wagon`, `kayak`.

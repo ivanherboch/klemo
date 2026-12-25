@@ -32,7 +32,8 @@ class DataStoreVoiceReviewStore(
     private val context: Context,
     scope: CoroutineScope,
 ) : VoiceReviewStore {
-    private val reviewsKey = stringPreferencesKey("reviews_json")
+    /** Les avis donnés sur l'ancienne voix, sous un autre nom, ne disent rien d'Alice. */
+    private val reviewsKey = stringPreferencesKey("reviews_alice")
     private val speechRateKey = floatPreferencesKey("speech_rate")
 
     override val reviews: StateFlow<Map<String, ItemReview>> =
@@ -49,7 +50,7 @@ class DataStoreVoiceReviewStore(
         context.voiceLabStore.edit { prefs ->
             val map = decodeReviews(prefs[reviewsKey].orEmpty()).toMutableMap()
             val review = change(map[id] ?: ItemReview())
-            if (review.verdict == Verdict.UNRATED && review.customSpoken == null && review.comment.isBlank() && review.lastMode == null) {
+            if (review.verdict == Verdict.UNRATED && review.comment.isBlank()) {
                 map.remove(id)
             } else {
                 map[id] = review
@@ -76,9 +77,7 @@ class DataStoreVoiceReviewStore(
             for ((id, r) in map) {
                 val o = JSONObject()
                 o.put("verdict", r.verdict.name)
-                if (r.customSpoken != null) o.put("customSpoken", r.customSpoken)
                 if (r.comment.isNotEmpty()) o.put("comment", r.comment)
-                if (r.lastMode != null) o.put("lastMode", r.lastMode.name)
                 root.put(id, o)
             }
             return root.toString()
@@ -94,12 +93,8 @@ class DataStoreVoiceReviewStore(
                     val id = keys.next()
                     val o = root.getJSONObject(id)
                     val verdict = runCatching { Verdict.valueOf(o.optString("verdict")) }.getOrDefault(Verdict.UNRATED)
-                    val customSpoken = if (o.has("customSpoken") && !o.isNull("customSpoken")) o.getString("customSpoken") else null
                     val comment = o.optString("comment", "")
-                    val lastMode = o.optString("lastMode", "").takeIf { it.isNotEmpty() }?.let {
-                        runCatching { PlaybackMode.valueOf(it) }.getOrNull()
-                    }
-                    out[id] = ItemReview(verdict, customSpoken, comment, lastMode)
+                    out[id] = ItemReview(verdict, comment)
                 }
                 out
             }.getOrDefault(emptyMap())

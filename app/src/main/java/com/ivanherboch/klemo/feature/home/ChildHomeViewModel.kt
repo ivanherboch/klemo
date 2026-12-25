@@ -86,7 +86,6 @@ data class ChildHomeState(
     val pointsNext: Boolean = false,
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
-    val offlineFrenchAvailable: Boolean? = null,
 ) {
     val letterStyle: LetterStyle get() = settings.letterStyle
     val level: SchoolLevel get() = settings.levelOf(activeProfile)
@@ -155,7 +154,6 @@ class ChildHomeViewModel(
             pointsNext = pointsNext,
             speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
-            offlineFrenchAvailable = info.offlineFrenchAvailable,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChildHomeState())
 
@@ -188,9 +186,12 @@ class ChildHomeViewModel(
     fun greet() {
         if (greeted) return
         greeted = true
-        val firstName = state.value.activeProfile?.name?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
-        voice.speakInstruction("Bonjour$firstName ! $PLAY_INVITATION", "greet")
+        val name = state.value.activeProfile?.name?.trim().orEmpty()
+        voice.speakInstruction(if (sayable(name)) "Bonjour $name ! $PLAY_INVITATION" else "Bonjour ! $PLAY_INVITATION", "greet")
     }
+
+    /** Un prénom qu'Alice ne connaît pas reste hors de ses phrases : l'accueil garde sa voix. */
+    private fun sayable(name: String): Boolean = name.isNotEmpty() && voice.knows(name)
 
     /** L'enfant touche son prénom : Léo nomme ses lettres, dans l'ordre, puis le dit en entier. */
     fun spellName() {
@@ -553,7 +554,7 @@ class ChildHomeViewModel(
             val id = profileRepo.create(clean, avatarId)
             settingsRepo.setSchoolLevel(id, level)
             settingsRepo.setActiveProfileId(id)
-            voice.speakInstruction("Bienvenue dans Clémo, $clean ! $PLAY_INVITATION", "welcome")
+            voice.speakInstruction(if (sayable(clean)) "Bienvenue dans Clémo, $clean ! $PLAY_INVITATION" else "Bienvenue dans Clémo ! $PLAY_INVITATION", "welcome")
         }
     }
 

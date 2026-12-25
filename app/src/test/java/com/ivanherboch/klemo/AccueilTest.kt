@@ -44,7 +44,7 @@ class AccueilTest {
     private fun opened(level: SchoolLevel, space: ChildSpace, vararg doors: String): List<String> {
         rule.prepare(Device.PHONE) {
             ChildHomeScreen(
-                state = ChildHomeState(loaded = true, activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)), space = space, offlineFrenchAvailable = true),
+                state = ChildHomeState(loaded = true, activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)), space = space),
                 actions = HomeActions(
                     onOpenGame = { log += it.name },
                     onOpenLessons = { log += "leçon ${it.name}" },
@@ -113,7 +113,7 @@ class AccueilTest {
     /** Une mise à jour connue se dit sur la première page ; un seul bouton mène aux réglages et la cherche. */
     @Test
     fun anUpdateIsAnnouncedOnceAndLeadsToTheSettings() {
-        val state = ParentAreaState(profiles = listOf(lina), activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L, updateAvailable = "99.0.0"), offlineFrenchAvailable = true)
+        val state = ParentAreaState(profiles = listOf(lina), activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L, updateAvailable = "99.0.0"))
         rule.prepare(Device.PHONE) {
             ParentAreaContent(state, ParentAreaActions(updates = UpdateActions(onCheck = { log += "recherche" })), ParentTab.CHILD, onTab = { log += it.name })
         }

@@ -69,7 +69,6 @@ import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.onAnyTouch
-import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
 import com.ivanherboch.klemo.ui.world
 
 private enum class RootScreen { CHILD, PARENT, VOICE_LAB }
@@ -117,15 +116,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                 Box(Modifier.fillMaxSize().background(World.HOME.page))
                 LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
             }
-            childState.profiles.isEmpty() -> {
-                val context = LocalContext.current
-                FirstLaunchScreen(
-                    offlineFrenchAvailable = childState.offlineFrenchAvailable,
-                    onInstallVoice = { openFrenchVoiceInstaller(context) },
-                    onRefreshVoice = childVm::refreshVoiceStatus,
-                    onCreateProfile = childVm::createFirstProfile,
-                )
-            }
+            childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile)
             screen == RootScreen.VOICE_LAB -> VoiceLabScreen(
                 vm = viewModel(factory = KlemoViewModels.Factory),
                 onBack = {

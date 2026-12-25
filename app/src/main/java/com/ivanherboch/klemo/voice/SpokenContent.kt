@@ -14,15 +14,15 @@ import com.ivanherboch.klemo.content.WordTileAudio
 const val SILENT_H_SPOKEN = "hache, la lettre muette"
 
 /** Fait dire [item] à Léo avec le texte vérifié du contenu pédagogique. */
-fun Voice.speak(item: VoiceItem) = play(item, PlaybackMode.TTS_PLAIN, item.spoken)
+fun Voice.speak(item: VoiceItem) = play(item)
 
-/** Fait entendre un bruit enregistré ; jamais remplacé par la voix, qui donnerait la réponse. */
+/** Fait entendre un bruit enregistré. */
 fun Voice.play(noise: Noise) =
-    play(VoiceItem(id = "s_${noise.clipKey}", category = VoiceCategory.SOUND, written = noise.spoken, spoken = noise.spoken, clipKey = noise.clipKey), PlaybackMode.CLIP_ONLY)
+    play(VoiceItem(id = "s_${noise.clipKey}", category = VoiceCategory.SOUND, written = noise.spoken, spoken = noise.spoken, clipKey = noise.clipKey), PlaybackMode.NOISE)
 
 /** [written] : ce que l'enfant voit quand il entend ce son, par défaut le graphème lui-même. */
 fun GraphemeDef.toVoiceItem(id: String, written: String = display): VoiceItem =
-    VoiceItem(id = id, category = VoiceCategory.SOUND, written = written, spoken = spoken, clipKey = soundId)
+    VoiceItem(id = id, category = VoiceCategory.SOUND, written = written, spoken = spoken)
 
 /**
  * Nom de ce qui est écrit : « aime » pour M, « deux aile » pour LL. Un groupe de lettres sans nom, comme « ch » ou « ou »,
@@ -34,7 +34,7 @@ fun GraphemeDef.toNameItem(id: String): VoiceItem {
 }
 
 fun AlphabetLetter.toVoiceItem(id: String): VoiceItem =
-    VoiceItem(id = id, category = VoiceCategory.SOUND, written = letter, spoken = spokenName, clipKey = soundId)
+    VoiceItem(id = id, category = VoiceCategory.SOUND, written = letter, spoken = spokenName)
 
 fun SyllableOption.toVoiceItem(id: String): VoiceItem =
     VoiceItem(id = id, category = VoiceCategory.SYLLABLE, written = written, spoken = spoken)

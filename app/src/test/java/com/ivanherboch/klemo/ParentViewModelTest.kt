@@ -114,7 +114,7 @@ private class FakeSettingsRepo : SettingsRepository {
 }
 
 private class DummyVoice : Voice {
-    override val engineInfo: StateFlow<VoiceEngineInfo> = MutableStateFlow(VoiceEngineInfo(offlineFrenchAvailable = true, voiceName = "fr-test")).asStateFlow()
+    override val engineInfo: StateFlow<VoiceEngineInfo> = MutableStateFlow(VoiceEngineInfo()).asStateFlow()
     override val speaking: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
     override val activeItemId: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
     override val lastSource: StateFlow<VoiceSource> = MutableStateFlow(VoiceSource.NONE).asStateFlow()
@@ -124,8 +124,8 @@ private class DummyVoice : Voice {
     override fun refreshStatus() = Unit
     var rate = 0f
     override fun setSpeechRate(rate: Float) { this.rate = rate }
-    override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
-        spoken.add(spokenOverride ?: item.spoken)
+    override fun play(item: VoiceItem, mode: PlaybackMode) {
+        spoken.add(item.spoken)
     }
     override fun stop() = Unit
 }

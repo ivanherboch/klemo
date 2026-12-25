@@ -228,18 +228,14 @@ internal fun LetterStyleCard(style: LetterStyle, onSelect: (LetterStyle) -> Unit
 internal fun VoiceCard(state: ParentAreaState, actions: ParentAreaActions) {
     val c = LocalKlemo.current
     ParentCard("Voix") {
-        Caption(
-            when (state.offlineFrenchAvailable) {
-                true -> "Voix française hors-ligne : ${state.voiceName ?: "disponible"}"
-                false -> "Aucune voix française hors-ligne installée."
-                null -> "Vérification de la voix française…"
-            },
-            color = c.text,
-        )
-        if (state.offlineFrenchAvailable == false) {
+        Caption("Alice, enregistrée dans l'application : rien à installer.", color = c.text)
+        if (state.rareName) {
+            Caption("Alice ne connaît pas encore le prénom « ${state.activeProfile?.name} » : la voix de l'appareil le dit.")
             EqualRow {
-                KlemoButton("Installer une voix", actions.onInstallVoice, Modifier.weight(1f), accent = c.blue, variant = ButtonVariant.PRIMARY, icon = Icons.Rounded.Download)
-                KlemoButton("Revérifier", actions.onRefreshVoice, Modifier.weight(1f), variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Refresh)
+                KlemoButton("Écouter son prénom", actions.onSayName, Modifier.weight(1f), variant = ButtonVariant.OUTLINED, icon = Icons.AutoMirrored.Rounded.VolumeUp)
+                if (state.deviceSpeaksFrench == false) {
+                    KlemoButton("Installer une voix", actions.onInstallVoice, Modifier.weight(1f), accent = c.blue, variant = ButtonVariant.PRIMARY, icon = Icons.Rounded.Download)
+                }
             }
         }
         SectionTitle("Vitesse de lecture")
@@ -343,8 +339,8 @@ internal fun AboutCard() {
             Caption(
                 "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +
                     "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
-                    "• Clips du banc d'écoute : Piper SIWIS (CC BY 4.0)\n" +
-                    "• Voix de synthèse à comparer : Estelle, par Pocket TTS de Kyutai (CC BY 4.0, voix CC0) ; Clara et Alice, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
+                    "• Voix de Léo : « Alice », voix de synthèse, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
+                    "• Prénoms : fichier des prénoms de l'Insee (Licence Ouverte)\n" +
                     "• Icônes Material (Apache 2.0)",
             )
         }

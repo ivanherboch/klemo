@@ -56,7 +56,6 @@ class NurseryScreenshotsTest {
                     loaded = true,
                     activeProfile = lina,
                     settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)),
-                    offlineFrenchAvailable = true,
                     space = space,
                 ),
                 actions = HomeActions(),
@@ -114,13 +113,12 @@ class NurseryScreenshotsTest {
             profiles = listOf(lina),
             activeProfile = lina,
             settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)),
-            offlineFrenchAvailable = true,
         )
         ParentAreaContent(state, ParentAreaActions(), ParentTab.LESSONS)
     }
 
     private fun firstLaunch(name: String, device: Device = Device.PHONE) = shoot(name, device) {
-        Box(Modifier.fillMaxWidth()) { FirstLaunchScreen(offlineFrenchAvailable = true, {}, {}, { _, _, _ -> }) }
+        Box(Modifier.fillMaxWidth()) { FirstLaunchScreen { _, _, _ -> } }
     }
 
     @Test @Config(qualifiers = PHONE)
