@@ -351,7 +351,17 @@ val Exercise.skill: Skill?
         else -> practises
     }
 
-/** Mots dont l'exercice montre la photo : elles se préparent pendant l'exercice d'avant. */
+/** Les cartes que l'exercice montre : leurs images se préparent pendant l'exercice d'avant. */
+val Exercise.faces: List<Face>
+    get() = when (this) {
+        is Exercise.PickCard -> cards + listOfNotNull(stage)
+        is Exercise.Look -> cards
+        is Exercise.WriteSign -> listOfNotNull(stage)
+        is Exercise.Arrange -> pieces.map { it.face }
+        else -> emptyList()
+    }
+
+/** Mots dont l'exercice montre la photo : elles se préparent de même. */
 val Exercise.photoWordIds: List<String>
     get() = when (this) {
         is Exercise.LetterPictureMatch -> choiceWordIds
@@ -362,10 +372,8 @@ val Exercise.photoWordIds: List<String>
         is Exercise.SyllableDrum -> listOf(wordId)
         is Exercise.SyllableCount -> listOf(wordId)
         is Exercise.RobotWord -> choiceWordIds
-        is Exercise.PickCard -> (cards + listOfNotNull(stage)).flatMap { it.photoWordIds }
-        is Exercise.Look -> cards.flatMap { it.photoWordIds }
-        is Exercise.WriteSign -> stage?.photoWordIds.orEmpty()
-        is Exercise.Arrange -> pieces.flatMap { it.face.photoWordIds } + (board as? Board.Share)?.guests.orEmpty() + listOfNotNull((board as? Board.Line)?.wordId)
+        is Exercise.PickCard, is Exercise.Look, is Exercise.WriteSign -> faces.flatMap { it.photoWordIds }
+        is Exercise.Arrange -> faces.flatMap { it.photoWordIds } + (board as? Board.Share)?.guests.orEmpty() + listOfNotNull((board as? Board.Line)?.wordId)
         is Exercise.LetterListenChoose, is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.SyllableSlideBlend,
         is Exercise.SyllableListenChoose, is Exercise.SyllableBuild, is Exercise.Recite, is Exercise.DigitTrace, is Exercise.TouchLeo, is Exercise.Album,
         -> emptyList()

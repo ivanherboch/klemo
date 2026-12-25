@@ -1,9 +1,11 @@
 package com.ivanherboch.klemo.ui
 
 import android.content.res.Resources
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
@@ -11,15 +13,23 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.imageResource
+import com.ivanherboch.klemo.content.Face
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Dessins des exercices gardés en mémoire, à 850 Ko chacun avec leurs copies réduites : de quoi couvrir deux ou trois exercices. */
+private const val KEPT_DRAWINGS = 24
 
 /**
- * Les dessins modelés en 3D : Léo, le ciel, les objets des cartes et les paysages de l'accueil (`scripts/dessins`). Chacun est lu une seule fois, puis gardé ;
- * des paysages, bien plus grands, on ne garde que le dernier. Lisible de n'importe quel fil : l'application les prépare au démarrage, hors du fil de l'écran.
+ * Les dessins modelés en 3D (`scripts/dessins`). Léo, le ciel et les objets des cartes de l'accueil sont lus une seule fois, puis gardés. Des paysages, bien plus
+ * grands, on ne garde que le dernier ; des deux cents dessins des exercices, les derniers vus. Lisible de n'importe quel fil : l'application les prépare hors du
+ * fil de l'écran.
  */
 internal object Renders {
     private lateinit var resources: Resources
     private val kept = ConcurrentHashMap<Int, ImageBitmap>()
+    private val recent = LruCache<Int, ImageBitmap>(KEPT_DRAWINGS)
     private var landscape: Pair<Int, ImageBitmap>? = null
 
     fun open(resources: Resources) {
@@ -27,6 +37,9 @@ internal object Renders {
     }
 
     operator fun get(@DrawableRes res: Int): ImageBitmap = kept.getOrPut(res) { read(res) }
+
+    /** Un dessin d'exercice : un objet, une scène, une étape d'histoire. Voir [image]. */
+    fun drawing(@DrawableRes res: Int): ImageBitmap = recent.get(res) ?: read(res).also { recent.put(res, it) }
 
     @Synchronized
     fun landscape(@DrawableRes res: Int): ImageBitmap = landscape?.takeIf { it.first == res }?.second ?: read(res).also { landscape = res to it }
@@ -41,7 +54,23 @@ internal fun DrawScope.render(image: ImageBitmap, x: Float, y: Float, width: Flo
     scale(width / image.width, height / image.height, Offset.Zero)
 }) { drawImage(image, alpha = alpha) }
 
-/** Un de ces dessins, en entier et sans le déformer, au milieu de la place donnée par [modifier]. */
+/** Un dessin d'exercice, sur le carré de côté [size] et de coin ([x], [y]). */
+internal fun Square.picture(@DrawableRes res: Int, x: Float = 0f, y: Float = 0f, size: Float = 1f) {
+    val corner = at(x, y)
+    scope.render(Renders.drawing(res), corner.x, corner.y, size * side, size * side)
+}
+
+/** Un dessin d'exercice, au milieu de la place donnée par [modifier]. */
+@Composable
+internal fun Drawing(@DrawableRes res: Int, modifier: Modifier = Modifier) = Canvas(modifier) { inSquare { picture(res) } }
+
+/** Lit d'avance, hors du fil principal, les dessins de [faces], qu'on verra juste après. */
+@Composable
+internal fun PreloadDrawings(faces: List<Face>) = LaunchedEffect(faces) {
+    withContext(Dispatchers.Default) { for (face in faces) face.image?.let(Renders::drawing) }
+}
+
+/** Un objet de l'accueil, en entier et sans le déformer, au milieu de la place donnée par [modifier]. */
 @Composable
 internal fun Render(@DrawableRes res: Int, modifier: Modifier = Modifier) = Canvas(modifier) {
     val image = Renders[res]

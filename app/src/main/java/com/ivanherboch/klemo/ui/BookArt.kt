@@ -9,10 +9,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.inset
+import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Book
-import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Hue
-import com.ivanherboch.klemo.content.Tale
 
 // Les albums de Léo : trois pages par histoire. Le héros est toujours le même, au milieu et bien visible ; le décor dit où il est.
 
@@ -27,6 +26,7 @@ private val Kitchen = Color(0xFFBFE3D6)
 private val Night = Color(0xFF27316B)
 private val Moon = Color(0xFFFFF0BF)
 private val Drops = Color(0xFF4B8FD6)
+private val Foam = Color(0xFFCFE2FA)
 
 internal fun Square.page(book: Book, number: Int) = when (book) {
     Book.BATH -> listOf<Square.() -> Unit>({ dirty() }, { inTheBath() }, { dryAgain() })[number]()
@@ -132,7 +132,7 @@ private fun Square.dirty() {
     puddle(Mud, 0.2f, 0.9f, 0.34f)
     leo(0.17f, 0.17f, 0.72f)
     mudSpots(Triple(0.36f, 0.42f, 0.032f), Triple(0.7f, 0.53f, 0.028f), Triple(0.47f, 0.76f, 0.03f), Triple(0.6f, 0.8f, 0.022f), Triple(0.57f, 0.33f, 0.02f))
-    stripedBall(0.87f, 0.85f, radius = 0.085f)
+    picture(R.drawable.dessin_ball, 0.77f, 0.75f, 0.2f)
     for ((x, y) in listOf(0.09f to 0.83f, 0.3f to 0.83f)) circle(Mud, x, y, 0.014f)
 }
 
@@ -143,7 +143,7 @@ private fun Square.inTheBath() {
         circle(Foam, x, y, radius)
         circle(Color.White, x - radius * 0.25f, y - radius * 0.3f, radius * 0.5f, alpha = 0.9f)
     }
-    within(0.6f, 0.29f, 0.7f) { duck(0.32f, 0.45f) }
+    picture(R.drawable.dessin_duck, 0.7f, 0.46f, 0.22f)
     for (x in listOf(0.24f, 0.76f)) ball(Color(0xFFA9B6CC), x, 0.93f, 0.04f)
     block(Color(0xFFEDF2FA), 0.09f, 0.66f, 0.82f, 0.26f, corner = 0.13f, thick = 0.02f)
     block(Color(0xFF8FC1F2), 0.04f, 0.63f, 0.92f, 0.065f, corner = 0.032f, thick = 0.018f)
@@ -229,21 +229,19 @@ private fun Square.counterTop() {
     for (x in listOf(0.24f, 0.5f, 0.76f)) line(WoodDark.deep(0.2f), x to 0.85f, x to 1f, 0.01f, alpha = 0.6f)
 }
 
-private fun Square.apple(x: Float, y: Float, size: Float, eaten: Int) = within(x, y, size) { step(Face.Step(Tale.APPLE, eaten)) }
-
 private fun Square.hungry() {
     kitchen()
     leo(0.1f, 0.12f, 0.74f)
     counterTop()
     oval(Color.White, 0.72f, 0.745f, 0.3f, 0.065f)
     oval(Color(0xFFD7E3F6), 0.72f, 0.742f, 0.2f, 0.036f)
-    apple(0.61f, 0.53f, 0.22f, eaten = 0)
+    picture(R.drawable.dessin_apple_0, 0.61f, 0.53f, 0.22f)
 }
 
 private fun Square.bite() {
     kitchen()
     leo(0.1f, 0.12f, 0.74f, mouthOpen = 1f, cheering = true)
-    apple(0.52f, 0.44f, 0.24f, eaten = 1)
+    picture(R.drawable.dessin_apple_1, 0.52f, 0.44f, 0.24f)
     counterTop()
     oval(Color.White, 0.74f, 0.745f, 0.28f, 0.06f)
     oval(Color(0xFFD7E3F6), 0.74f, 0.742f, 0.18f, 0.034f)
@@ -252,7 +250,7 @@ private fun Square.bite() {
 private fun Square.core() {
     kitchen()
     leo(0.03f, 0.18f, 0.68f)
-    apple(0.71f, 0.4f, 0.2f, eaten = 2)
+    picture(R.drawable.dessin_apple_2, 0.71f, 0.4f, 0.2f)
     // Une flèche de mouvement, et la poubelle ouverte.
     line(Ink, 0.81f to 0.61f, 0.81f to 0.655f, 0.012f, alpha = 0.35f)
     oval(Ink.lit(0.2f), 0.81f, 0.715f, 0.23f, 0.05f)

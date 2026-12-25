@@ -29,7 +29,6 @@ import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
-import com.ivanherboch.klemo.ui.ThingsArt
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.TrainArt
 import com.ivanherboch.klemo.ui.adaptive

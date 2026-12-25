@@ -48,14 +48,12 @@ import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.icons.DeleteOutline
 import com.ivanherboch.klemo.ui.icons.Hearing
-import com.ivanherboch.klemo.ui.icons.RecordVoiceOver
 import com.ivanherboch.klemo.ui.icons.Stop
 import com.ivanherboch.klemo.ui.icons.ThumbDown
 import com.ivanherboch.klemo.ui.icons.ThumbUp
 import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.voice.Recordings
 import com.ivanherboch.klemo.voice.VoiceCategory
-import com.ivanherboch.klemo.voice.VoiceEngineInfo
 
 /** En-tête : avancée des avis. */
 @OptIn(ExperimentalLayoutApi::class)

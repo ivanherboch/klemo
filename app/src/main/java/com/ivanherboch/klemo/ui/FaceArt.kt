@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,8 +37,6 @@ import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Hue
-import com.ivanherboch.klemo.content.Place
-import com.ivanherboch.klemo.content.PlaceFamily
 import com.ivanherboch.klemo.content.Spread
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.Writing
@@ -63,7 +60,7 @@ internal val WoodLight = Color(0xFFF3D3A8)
 /** Jeton à compter : bleu, pour ne pas le confondre avec le rond rouge d'une syllabe. */
 private val Token = Color(0xFF2F6BE0)
 
-/** Dessine une carte, en jouets de bois peint (voir [piece]) ; [paper] teinte le fond blanc des photos. */
+/** Dessine une carte : une photo, un objet modelé en 3D (voir [image]) ou du bois peint (voir [piece]) ; [paper] teinte le fond blanc des photos. */
 @Composable
 fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Unit = when (face) {
     is Face.Photo -> WordCatalog.byId[face.wordId]?.photo?.let { Picture(it, modifier, paper = paper) } ?: Unit
@@ -73,8 +70,9 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Un
     is Face.Figure -> Canvas(modifier) { inSquare { figure(face) } }
     is Face.Pencil -> Canvas(modifier) { pencil(face) }
     is Face.Necklace -> NecklaceArt(face, modifier)
-    is Face.BallAt -> Canvas(modifier) { inSquare { ballAt(face.place) } }
-    is Face.Scene -> Postcard(modifier) { scene(face.moment) }
+    is Face.BallAt, is Face.Scene, is Face.Land, is Face.Plant, is Face.Mood, is Face.Instrument, Face.Ball, Face.NoiseBox -> Drawing(checkNotNull(face.image), modifier)
+    is Face.Drawing -> face.image?.let { Drawing(it, modifier) } ?: Canvas(modifier) { inSquare { sign(face.sketch) } }
+    is Face.Step -> face.image?.let { Drawing(it, modifier) } ?: FaceArt(face.tale.pictures[face.rank], modifier, paper)
     // Les grandes boucles de la cursive prennent beaucoup de place : sans cela, un « a » y serait minuscule.
     is Face.Letter -> FittedLetter(face.letter, face.writing.style, if (face.writing == Writing.CURSIVE) modifier.scale(1.2f) else modifier)
     is Face.Label -> FittedLetter(face.text, LetterStyle.UPPERCASE, modifier)
@@ -86,18 +84,10 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Un
     is Face.Assembly -> Canvas(modifier) { inSquare { assembly(face) } }
     is Face.PencilRow -> Canvas(modifier) { pencilRow(face.pencils) }
     is Face.Balance -> BalanceArt(face, modifier)
-    is Face.Step -> face.tale.pictures.getOrNull(face.rank)?.let { FaceArt(it, modifier, paper) } ?: Canvas(modifier) { inSquare { step(face) } }
     is Face.Board -> Canvas(modifier) { inSquare { board(face) } }
     is Face.Arrows -> Canvas(modifier) { arrows(face.moves) }
-    is Face.Land -> Postcard(modifier) { inSquare { landscape(face.landscape) } }
-    is Face.Plant -> Canvas(modifier) { inSquare { plant(face.part) } }
-    is Face.Mood -> Canvas(modifier) { inSquare { mood(face.emotion) } }
     is Face.Part -> Canvas(modifier) { loosePart(face) }
-    Face.Ball -> Canvas(modifier) { inSquare { stripedBall(0.5f, 0.48f, radius = 0.44f) } }
-    is Face.Instrument -> InstrumentArt(face.kind, modifier)
-    Face.NoiseBox -> Canvas(modifier) { inSquare { noiseBox() } }
     is Face.Page -> Postcard(modifier) { inSquare { page(face.book, face.number) } }
-    is Face.Drawing -> Canvas(modifier) { inSquare { sketch(face.sketch) } }
     is Face.Crowd -> CrowdArt(face, modifier, paper)
     is Face.Written -> WrittenArt(face.text, modifier)
     is Face.SoundPlace -> SoundPlaceArt(face, modifier)
@@ -116,7 +106,7 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Un
     is Face.OnMap -> Canvas(modifier) { worldWith(face.spot) }
     is Face.Flag -> Canvas(modifier) { flag(face.country) }
     is Face.Thermometer -> Canvas(modifier) { inSquare { thermometer(face.heat) } }
-    is Face.JointAt -> Canvas(modifier) { inSquare { puppet(face.joint) } }
+    is Face.JointAt -> Canvas(modifier) { inSquare { jointOf(face.joint) } }
     is Face.Framed -> FramedArt(face, modifier)
 }
 
@@ -325,101 +315,4 @@ internal fun DrawScope.pencil(face: Face.Pencil) {
     drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFFFFC3D0), Color(0xFFF58CA5)), x(0f), x(1f)), Offset(left, foot - eraser * 1.5f), Size(width, eraser * 1.5f), CornerRadius(width * 0.24f))
     drawRect(Brush.horizontalGradient(listOf(Color(0xFFF1F4FA), Color(0xFFB9C2D6), Color(0xFF97A2BB)), x(0f), x(1f)), Offset(left, wood), Size(width, ring))
     drawLine(Color(0xFF8D98B2), Offset(left, wood + ring / 2f), Offset(left + width, wood + ring / 2f), strokeWidth = ring * 0.12f)
-}
-
-// ---- Espace et temps ----
-
-/** Une balle rouge à bande blanche. */
-internal fun Square.stripedBall(x: Float, y: Float, radius: Float = 0.13f) {
-    ball(Hue.RED.color, x, y, radius, shadow = true)
-    val band = Path().apply {
-        val (left, right) = at(x - radius * 0.97f, y - radius * 0.24f) to at(x + radius * 0.97f, y - radius * 0.24f)
-        val sag = radius * side * 0.42f
-        moveTo(left.x, left.y)
-        quadraticTo(at(x, y).x, left.y + sag, right.x, right.y)
-        lineTo(right.x, right.y + radius * side * 0.42f)
-        quadraticTo(at(x, y).x, left.y + sag * 2.1f, left.x, left.y + radius * side * 0.42f)
-        close()
-    }
-    val round = Path().apply { addOval(Rect(at(x, y), radius * side)) }
-    scope.clipPath(round) { drawPath(band, Color.White, alpha = 0.94f) }
-    scope.glint(at(x - radius * 0.38f, y - radius * 0.5f), radius * side)
-}
-
-private val Cardboard = Color(0xFFDDA468)
-
-/** Une table de bois, un peu à gauche : il reste de la place à côté. [under] : ce qui est dessous, derrière ses pieds. */
-internal inline fun Square.table(under: Square.() -> Unit = {}) {
-    oval(Color(0xFF232A4D), 0.42f, 0.905f, 0.72f, 0.07f, alpha = 0.10f)
-    under()
-    for (x in listOf(0.14f, 0.6f)) block(WoodDark, x, 0.46f, 0.075f, 0.43f, thick = 0.012f)
-    block(Wood, 0.05f, 0.38f, 0.7f, 0.075f, corner = 0.035f, thick = 0.035f)
-    line(WoodLight, 0.14f to 0.41f, 0.42f to 0.41f, 0.012f, alpha = 0.8f)
-}
-
-private fun Square.ballAt(place: Place) {
-    when (place.family) {
-        PlaceFamily.TABLE -> {
-            table { if (place == Place.UNDER) stripedBall(0.4f, 0.765f) }
-            when (place) {
-                Place.ON -> stripedBall(0.4f, 0.25f)
-                Place.UNDER -> Unit
-                else -> stripedBall(0.87f, 0.765f, radius = 0.12f)
-            }
-        }
-        PlaceFamily.BOX -> {
-            oval(Color(0xFF232A4D), 0.5f, 0.88f, 0.78f, 0.08f, alpha = 0.10f)
-            if (place == Place.BEHIND) stripedBall(0.84f, 0.47f)
-            openBoxBack()
-            if (place == Place.IN) stripedBall(0.5f, 0.4f)
-            openBoxFront()
-            polygon(Cardboard.deep(0.1f), 0.815f to 0.49f, 0.76f to 0.32f, 0.86f to 0.36f, 0.925f to 0.53f, alpha = if (place == Place.BEHIND) 0f else 1f)
-            if (place == Place.IN_FRONT) stripedBall(0.42f, 0.79f)
-        }
-        // Une boîte étroite, bien au milieu : seul le côté change.
-        PlaceFamily.SIDES -> {
-            oval(Color(0xFF232A4D), 0.5f, 0.83f, 0.42f, 0.06f, alpha = 0.10f)
-            closedCarton(0.33f, 0.38f, 0.34f, 0.43f)
-            stripedBall(if (place == Place.LEFT) 0.15f else 0.85f, 0.68f)
-        }
-        PlaceFamily.HEIGHT -> {
-            oval(Grass, 0.5f, 0.91f, 0.94f, 0.13f)
-            tree(0.46f, 0.92f, 1.16f, Color(0xFF3FA65E))
-            if (place == Place.HIGH) stripedBall(0.46f, 0.23f, radius = 0.12f) else stripedBall(0.68f, 0.83f, radius = 0.12f)
-        }
-        // La maison ne bouge pas : seule la balle s'éloigne.
-        PlaceFamily.DISTANCE -> {
-            oval(Grass, 0.5f, 0.83f, 0.99f, 0.17f)
-            cottage(0.22f, 0.84f, 0.78f)
-            stripedBall(if (place == Place.NEAR) 0.52f else 0.9f, 0.77f, radius = 0.085f)
-        }
-        PlaceFamily.ROW -> {
-            oval(Grass, 0.5f, 0.83f, 0.99f, 0.17f)
-            for (x in listOf(0.18f, 0.61f)) tree(x, 0.84f, 0.56f, Color(0xFF3FA65E))
-            stripedBall(if (place == Place.BETWEEN) 0.395f else 0.885f, 0.77f, radius = 0.09f)
-        }
-    }
-}
-
-/** Le fond de la boîte ouverte se voit au-dessus de sa face avant : la balle peut être posée entre les deux. */
-internal fun Square.openBoxBack() = polygon(Cardboard.deep(0.42f), 0.24f to 0.32f, 0.76f to 0.32f, 0.815f to 0.5f, 0.185f to 0.5f)
-
-/** La face avant et le rabat de gauche. */
-internal fun Square.openBoxFront() {
-    carton(0.185f, 0.48f, 0.63f, 0.38f)
-    polygon(Cardboard.lit(0.16f), 0.185f to 0.49f, 0.24f to 0.32f, 0.14f to 0.36f, 0.075f to 0.53f)
-}
-
-/** La face avant d'un carton, avec sa petite étiquette. */
-private fun Square.carton(x: Float, y: Float, width: Float, height: Float) {
-    block(Cardboard, x, y, width, height, corner = 0.02f, thick = 0.02f)
-    rect(Color.White, x + width * 0.62f, y + height * 0.58f, width * 0.24f, height * 0.22f, corner = 0.012f, alpha = 0.75f)
-}
-
-/** Un carton fermé par son ruban. */
-internal fun Square.closedCarton(x: Float, y: Float, width: Float, height: Float) {
-    val lid = height * 0.24f
-    carton(x + width * 0.04f, y + lid * 0.8f, width * 0.92f, height - lid * 0.8f)
-    block(Cardboard.lit(0.1f), x, y, width, lid, corner = 0.02f, thick = 0.018f)
-    rect(WoodLight, x + width * 0.42f, y, width * 0.16f, height * 0.56f, corner = 0.008f)
 }

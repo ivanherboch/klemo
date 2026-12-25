@@ -175,7 +175,7 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
         // Des objets à donner attendent sur du papier blanc, où leurs photos se fondent.
         Box(Modifier.at(top.tray, density).then(if (ex.board is Board.Plate || ex.board is Board.Share) Modifier.card() else Modifier.card(Color.White.copy(alpha = 0.55f), depth = 0.dp)))
         BoardBack(ex, top.plan, next = placed.size.takeIf { ex.board is Board.Thread && !session.isSettled }, Modifier.at(top.board, density))
-        BoardFront(ex, top.plan, Modifier.at(top.board, density).zIndex(2f))
+        BoardFront(ex, top.plan, placed.values, Modifier.at(top.board, density).zIndex(2f))
 
         if (open && guide != null) {
             val spot = top.spots[guide.second]
