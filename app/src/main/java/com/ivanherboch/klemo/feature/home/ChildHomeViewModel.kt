@@ -42,21 +42,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Pages du menu : l'accueil, puis ses étagères : les lettres (et ce qui en découle), les nombres et la boîte à jouets, l'imagier. */
-enum class ChildSpace {
-    MENU,
-    LETTERS,
-    NUMBERS,
-    HOUSE,
-}
-
-/** Pages de l'abécédaire : une lettre en grand, le choix parmi les 26, ou l'ardoise. */
-enum class AlphabetPage {
-    LETTER,
-    ALL_LETTERS,
-    TRACING,
-}
-
 @Immutable
 data class ChildHomeState(
     val loaded: Boolean = false,
@@ -64,7 +49,8 @@ data class ChildHomeState(
     val activeProfile: ChildProfile? = null,
     val settings: KlemoSettings = KlemoSettings(),
     val masteredGraphemes: Set<String> = emptySet(),
-    val space: ChildSpace = ChildSpace.MENU,
+    /** L'imagier et ses dix familles de mots ; [openRoom] : celle qu'on regarde. */
+    val openImagier: Boolean = false,
     val openRoom: ThemeId? = null,
     val openMode: SessionMode? = null,
     val openStep: Int = 1,
@@ -74,9 +60,9 @@ data class ChildHomeState(
     /** Change à chaque ouverture d'une séance ou d'une leçon, pour repartir d'un écran neuf. */
     val sessionNonce: Int = 0,
     val openAlphabet: Boolean = false,
-    val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
+    /** Le choix parmi les 26 lettres, au lieu de la page d'une seule. */
+    val allLetters: Boolean = false,
     val alphabetLetter: AlphabetLetter = AlphabetContent.letters.first(),
-    /** L'ardoise magique, ouverte depuis l'accueil, ou depuis le tracé d'une lettre quand l'abécédaire est ouvert aussi. */
     val openSlate: Boolean = false,
     val roomIndex: Int = 0,
     val readingSyllableIndex: Int? = null,
@@ -93,8 +79,8 @@ data class ChildHomeState(
     val roomWords: List<WordEntry> get() = openRoom?.let { WordCatalog.wordsByTheme(it) }.orEmpty()
     val currentWord: WordEntry? get() = roomWords.getOrNull(roomIndex)
 
-    /** Venu du tracé, l'enfant écrit sur l'ardoise la lettre qu'il vient de suivre ; venu de l'accueil, son prénom. */
-    val letterForSlate: AlphabetLetter? get() = alphabetLetter.takeIf { openAlphabet }
+    /** L'écriture commence en moyenne section : avant 4 ans, on ne trace pas encore de lettres. */
+    val writes: Boolean get() = SessionMode.WRITING in level.modes
 
     val activeTargetStep: Int
         get() = (1..Progression.LAST_STEP).firstOrNull { step ->
@@ -104,7 +90,7 @@ data class ChildHomeState(
 }
 
 /**
- * ViewModel de la zone enfant : l'accueil et ses étagères (les lettres, l'imagier et ses 10 pièces), abécédaire, imagier parlant et voix.
+ * ViewModel de la zone enfant : ce qui est ouvert depuis l'accueil, l'abécédaire, l'imagier parlant et ses dix familles, et la voix.
  */
 class ChildHomeViewModel(
     private val profileRepo: ProfileRepository,
@@ -137,7 +123,7 @@ class ChildHomeViewModel(
             activeProfile = profile.active,
             settings = profile.settings,
             masteredGraphemes = mastered,
-            space = n.space,
+            openImagier = n.openImagier,
             openRoom = n.openRoom,
             openMode = n.openMode,
             openStep = n.openStep,
@@ -145,7 +131,7 @@ class ChildHomeViewModel(
             lessonNumber = n.lessonNumber,
             sessionNonce = n.sessionNonce,
             openAlphabet = n.openAlphabet,
-            alphabetPage = n.alphabetPage,
+            allLetters = n.allLetters,
             alphabetLetter = n.alphabetLetter ?: initialOfName(profile.active?.name.orEmpty()),
             openSlate = n.openSlate,
             roomIndex = n.roomIndex,
@@ -241,8 +227,8 @@ class ChildHomeViewModel(
         when {
             s.openAlphabet -> repeatAlphabet()
             s.openRoom != null && word != null -> speakWordBySyllables(word)
-            s.space == ChildSpace.MENU -> again("space_MENU") { voice.speakInstruction("$PLAY_INVITATION Ou choisis une image !", "repeat_menu") }
-            else -> again("space_${s.space.name}") { voice.speakInstruction(invitationTo(s.space), "repeat_space") }
+            s.openImagier -> again(IMAGIER_INVITATION) { voice.speakInstruction(IMAGIER_INVITATION, "repeat_imagier") }
+            else -> again("menu") { voice.speakInstruction("$PLAY_INVITATION Ou choisis une image !", "repeat_menu") }
         }
     }
 
@@ -255,7 +241,7 @@ class ChildHomeViewModel(
             Again.SAY -> say()
             Again.MOVE_ON -> if (moveOn != null) {
                 hush()
-                pointsNext.value = nav.value.alphabetPage != AlphabetPage.TRACING || !nav.value.openAlphabet
+                pointsNext.value = true
                 voice.speakInstruction(moveOn, "move_on")
             }
             Again.HUSH -> Unit
@@ -272,17 +258,16 @@ class ChildHomeViewModel(
 
     // ---- Navigation ----
 
-    fun selectSpace(space: ChildSpace) {
-        navigate { copy(space = space, openRoom = null, openAlphabet = false, roomIndex = 0) }
-        echo.said("space_${space.name}")
-        voice.speakInstruction(invitationTo(space), "space_${space.name}")
+    /** L'imagier s'ouvre sur ses dix familles de mots. */
+    fun openImagier() {
+        navigate { copy(openImagier = true) }
+        echo.said(IMAGIER_INVITATION)
+        voice.speakInstruction(IMAGIER_INVITATION, "imagier")
     }
 
-    private fun invitationTo(space: ChildSpace) = when (space) {
-        ChildSpace.MENU -> PLAY_INVITATION
-        ChildSpace.LETTERS -> LETTERS_INVITATION
-        ChildSpace.NUMBERS -> NUMBERS_INVITATION
-        ChildSpace.HOUSE -> HOUSE_INVITATION
+    fun closeImagier() {
+        navigate { copy(openImagier = false) }
+        sayWhere()
     }
 
     /** Un écran se ferme : Léo dit où l'enfant se retrouve. */
@@ -290,17 +275,10 @@ class ChildHomeViewModel(
         val where = nav.value
         val message = when {
             where.openAlphabet -> "Te voilà à l'abécédaire !"
-            where.space == ChildSpace.LETTERS -> "Te voilà aux lettres !"
-            where.space == ChildSpace.NUMBERS -> "Te voilà aux nombres et aux jouets !"
-            where.space == ChildSpace.HOUSE -> "Te voilà à l'imagier !"
+            where.openImagier -> "Te voilà à l'imagier !"
             else -> "Te voilà au grand menu !"
         }
         voice.speakInstruction(message, "where")
-    }
-
-    fun backToMenu() {
-        navigate { copy(space = ChildSpace.MENU, openRoom = null, openAlphabet = false, roomIndex = 0) }
-        sayWhere()
     }
 
     /** Ouvre les leçons de syllabes ou de mots de l'étape active : on apprend d'abord, on joue ensuite. */
@@ -342,7 +320,7 @@ class ChildHomeViewModel(
     }
 
     fun openRoom(theme: ThemeId) {
-        navigate { copy(space = ChildSpace.HOUSE, openRoom = theme, openAlphabet = false, roomIndex = 0) }
+        navigate { copy(openImagier = true, openRoom = theme, roomIndex = 0) }
         WordCatalog.wordsByTheme(theme).firstOrNull()?.let { nameWord(it, before = "${theme.spokenRoom} ! ") }
     }
 
@@ -350,7 +328,7 @@ class ChildHomeViewModel(
     fun putAway() = navigate { NavState(alphabetLetter = alphabetLetter, sessionNonce = sessionNonce) }
 
     fun closeRoom() {
-        navigate { copy(space = ChildSpace.HOUSE, openRoom = null, roomIndex = 0) }
+        navigate { copy(openRoom = null, roomIndex = 0) }
         voice.speakInstruction("Touche une autre image !", "room_close")
     }
 
@@ -379,14 +357,14 @@ class ChildHomeViewModel(
     /** Ouvre l'abécédaire à la dernière lettre regardée, d'abord l'initiale du prénom, que Léo dit aussitôt. */
     fun openAlphabet() {
         val letter = state.value.alphabetLetter
-        navigate { copy(openAlphabet = true, alphabetLetter = letter, alphabetPage = AlphabetPage.LETTER, openRoom = null, openMode = null) }
+        navigate { copy(openAlphabet = true, alphabetLetter = letter, allLetters = false) }
         nameLetter(before = "Les lettres !")
     }
 
-    /** Depuis l'ardoise ou le choix des lettres, on revient à la lettre ; depuis la lettre, à la page d'où l'on venait. */
+    /** Depuis le choix des lettres, on revient à la lettre ; depuis la lettre, à l'accueil. */
     fun backInAlphabet() {
-        if (nav.value.alphabetPage != AlphabetPage.LETTER) {
-            navigate { copy(alphabetPage = AlphabetPage.LETTER) }
+        if (nav.value.allLetters) {
+            navigate { copy(allLetters = false) }
             return
         }
         navigate { copy(openAlphabet = false) }
@@ -396,35 +374,29 @@ class ChildHomeViewModel(
     fun speakLetter() = againLetter { sayLetter() }
 
     fun showLetter(letter: AlphabetLetter) {
-        navigate { copy(alphabetLetter = letter, alphabetPage = AlphabetPage.LETTER) }
+        navigate { copy(alphabetLetter = letter, allLetters = false) }
         nameLetter()
     }
 
     fun showAllLetters() {
-        navigate { copy(alphabetPage = AlphabetPage.ALL_LETTERS) }
+        navigate { copy(allLetters = true) }
         echo.said(CHOOSE_LETTER)
         voice.speakInstruction(CHOOSE_LETTER, "alphabet_all")
     }
 
-    fun traceLetter() {
-        navigate { copy(alphabetPage = AlphabetPage.TRACING) }
-        nameLetter()
-    }
-
-    /** L'ardoise magique, depuis l'accueil ou depuis le tracé d'une lettre. Elle parle d'elle-même. */
+    /** L'ardoise magique. Elle parle d'elle-même. */
     fun openSlate() = navigate { copy(openSlate = true) }
 
-    /** On revient là d'où l'on était parti. */
     fun closeSlate() {
         navigate { copy(openSlate = false) }
-        if (nav.value.openAlphabet) nameLetter() else sayWhere()
+        sayWhere()
     }
 
     fun prevLetter() = turnLetter(-1)
 
     fun nextLetter() = turnLetter(+1)
 
-    /** L'abécédaire tourne en rond, comme l'imagier ; sur l'ardoise, on trace alors la lettre suivante. Une lettre se quitte quand Léo l'a nommée. */
+    /** L'abécédaire tourne en rond, comme l'imagier. Une lettre se quitte quand Léo l'a nommée. */
     private fun turnLetter(delta: Int) {
         if (naming.value) return
         val letters = AlphabetContent.letters
@@ -442,14 +414,12 @@ class ChildHomeViewModel(
 
     private fun shownLetter(): AlphabetLetter = nav.value.alphabetLetter ?: state.value.alphabetLetter
 
-    private fun repeatAlphabet() = when (nav.value.alphabetPage) {
-        AlphabetPage.LETTER -> againLetter { sayLetter(after = "$NEXT_LETTER Pour dessiner, touche le crayon orange !") }
-        AlphabetPage.ALL_LETTERS -> again(CHOOSE_LETTER) { voice.speakInstruction(CHOOSE_LETTER, "alphabet_all") }
-        AlphabetPage.TRACING -> speakLetter()
+    private fun repeatAlphabet() {
+        if (nav.value.allLetters) return again(CHOOSE_LETTER) { voice.speakInstruction(CHOOSE_LETTER, "alphabet_all") }
+        againLetter { sayLetter(after = if (state.value.writes) "$TRACE_LETTER $NEXT_LETTER" else NEXT_LETTER) }
     }
 
-    private inline fun againLetter(say: () -> Unit) =
-        again(shownLetter(), moveOn = if (nav.value.alphabetPage == AlphabetPage.TRACING) "À toi de tracer, avec ton doigt !" else NEXT_LETTER, say)
+    private inline fun againLetter(say: () -> Unit) = again(shownLetter(), moveOn = NEXT_LETTER, say)
 
     /** La page s'ouvre : on n'en change pas avant que Léo ait dit le nom de la lettre. */
     private fun nameLetter(before: String? = null) {
@@ -562,7 +532,7 @@ class ChildHomeViewModel(
     private data class PageView(val nav: NavState, val readingSyllableIndex: Int?, val naming: Boolean, val pointsNext: Boolean)
 
     private data class NavState(
-        val space: ChildSpace = ChildSpace.MENU,
+        val openImagier: Boolean = false,
         val openRoom: ThemeId? = null,
         val openMode: SessionMode? = null,
         val openStep: Int = 1,
@@ -570,7 +540,7 @@ class ChildHomeViewModel(
         val lessonNumber: Int = 0,
         val sessionNonce: Int = 0,
         val openAlphabet: Boolean = false,
-        val alphabetPage: AlphabetPage = AlphabetPage.LETTER,
+        val allLetters: Boolean = false,
         /** Dernière lettre regardée ; nulle au début, où l'abécédaire s'ouvre sur l'initiale de l'enfant. */
         val alphabetLetter: AlphabetLetter? = null,
         val openSlate: Boolean = false,
@@ -583,10 +553,9 @@ class ChildHomeViewModel(
 
         /** Une seule action à retenir, désignée par sa couleur et sa taille. */
         private const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
-        private const val LETTERS_INVITATION = "Les lettres et les sons ! Touche une image."
-        private const val NUMBERS_INVITATION = "Les nombres et la boîte à jouets ! Touche une image."
-        private const val HOUSE_INVITATION = "Touche une image pour la regarder, ou le bouton vert pour jouer !"
+        private const val IMAGIER_INVITATION = "Touche une image pour la regarder, ou le bouton vert pour jouer !"
         private const val CHOOSE_LETTER = "Choisis une lettre !"
+        private const val TRACE_LETTER = "À toi de tracer, avec ton doigt !"
         private const val NEXT_LETTER = "Pour une autre lettre, touche la flèche verte !"
         private const val NEXT_PICTURE = "Pour une autre image, touche la flèche verte !"
 

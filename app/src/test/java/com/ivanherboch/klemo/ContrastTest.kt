@@ -12,7 +12,6 @@ import com.ivanherboch.klemo.ui.KlemoKeyInk
 import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPaperColors
 import com.ivanherboch.klemo.ui.KlemoPeachBg
-import com.ivanherboch.klemo.ui.KlemoPencil
 import com.ivanherboch.klemo.ui.KlemoPillDisabledFace
 import com.ivanherboch.klemo.ui.KlemoPillDisabledInk
 import com.ivanherboch.klemo.ui.KlemoSpeakBg
@@ -88,13 +87,12 @@ class ContrastTest {
         for ((name, color) in mapOf("bleu" to KlemoBlue, "orange" to KlemoOrange, "corail" to KlemoCoral, "vert" to KlemoGreen)) {
             check("Bouton $name", Color.White, color)
         }
-        check("Crayon, icône", Color.White, KlemoPencil, 3f)
         check("Bouton désactivé", KlemoPillDisabledInk, KlemoPillDisabledFace)
 
         for (world in World.entries) {
             check("Univers $world, encre/page", ink, world.page)
             // Les touches de la barre haute et du bas de page se détachent de chaque fond.
-            for ((name, color) in mapOf("bleu" to KlemoBlue, "vert" to KlemoGreen, "crayon" to KlemoPencil)) {
+            for ((name, color) in mapOf("bleu" to KlemoBlue, "vert" to KlemoGreen)) {
                 check("Univers $world, touche $name/page", color, world.page, 2.8f)
             }
         }

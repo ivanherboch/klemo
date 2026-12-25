@@ -82,7 +82,7 @@ private const val RESTING_MS = 450L
  * - [display] nul : une page sans ligne d'écriture ni modèle, pour les premiers traits et les ronds ; [scenery] y peint le paysage du trait.
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
  * - L'encre suit le doigt en continu ([Tracing]) ; seul son calque est redessiné.
- * - Toujours en capitales, comme en maternelle ; le petit modèle du coin montre la lettre dans l'écriture [letterStyle].
+ * - Toujours en capitales, comme en maternelle ; le petit modèle du coin ([showModel]) montre la lettre dans l'écriture [letterStyle].
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
  * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
  * - Un geste ou un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
@@ -102,6 +102,7 @@ fun LetterTracingCanvas(
     name: String = "la lettre $display",
     enabled: Boolean = true,
     scenery: Line? = null,
+    showModel: Boolean = display != null,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
@@ -236,7 +237,7 @@ fun LetterTracingCanvas(
         }
 
         // Petit modèle de la lettre ou du digramme, en haut à gauche même pour un gaucher : à droite, il l'inciterait à commencer de ce côté.
-        if (display != null) Box(
+        if (display != null && showModel) Box(
             Modifier
                 .align(Alignment.TopStart)
                 .padding(10.dp)

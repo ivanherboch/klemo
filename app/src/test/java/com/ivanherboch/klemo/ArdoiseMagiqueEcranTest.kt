@@ -17,9 +17,6 @@ import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.guess
 import com.ivanherboch.klemo.content.nameToWrite
-import com.ivanherboch.klemo.feature.home.AlphabetActions
-import com.ivanherboch.klemo.feature.home.AlphabetPage
-import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.slate.SlateActions
 import com.ivanherboch.klemo.feature.slate.SlateScreen
@@ -75,14 +72,6 @@ class ArdoiseMagiqueEcranTest {
     // ---- Les gestes ----
 
     @Test
-    fun theSlateOpensFromTheTracingPage() {
-        val home = ChildHomeState(loaded = true, openAlphabet = true, alphabetPage = AlphabetPage.TRACING, alphabetLetter = AlphabetContent.byLetter.getValue("b"))
-        rule.prepare(Device.PHONE) { AlphabetScreen(home, AlphabetActions(onOpenSlate = { log += "ardoise" })) }
-        rule.onNodeWithContentDescription("L'ardoise magique : écrire sans modèle, et Léo lit").performClick()
-        rule.runOnIdle { assertEquals(listOf("ardoise"), log) }
-    }
-
-    @Test
     fun whatTheFingerWritesIsWhatLeoReads() {
         open()
         val letter = handwritten("a")
@@ -127,7 +116,7 @@ class ArdoiseMagiqueEcranTest {
     @Test
     fun theEraserComesWithTheInkAndCleansEverything() {
         open()
-        rule.onAllNodes(hasClickAction()).assertCountEquals(3)
+        rule.onAllNodes(hasClickAction()).assertCountEquals(4)
         write(handwritten("t"))
         rule.waitForIdle()
         rule.onNodeWithContentDescription(ERASER).performClick()
@@ -135,7 +124,7 @@ class ArdoiseMagiqueEcranTest {
             assertTrue(ink.isEmpty)
             assertEquals("gomme", log.last())
         }
-        rule.onAllNodes(hasClickAction()).assertCountEquals(3)
+        rule.onAllNodes(hasClickAction()).assertCountEquals(4)
     }
 
     @Test

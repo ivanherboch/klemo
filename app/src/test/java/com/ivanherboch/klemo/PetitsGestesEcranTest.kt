@@ -42,7 +42,9 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepContent
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
@@ -463,15 +465,23 @@ class PetitsGestesEcranTest {
         rule.runOnIdle { assertEquals(listOf("lettre"), log) }
     }
 
-    private fun showLetterB() = show {
+    private fun showLetterB(canTurn: Boolean = true, level: SchoolLevel = SchoolLevel.MOYENNE) = show {
         AlphabetScreen(
-            state = ChildHomeState(loaded = true, openAlphabet = true, alphabetLetter = AlphabetContent.byLetter.getValue("b")),
+            state = ChildHomeState(
+                loaded = true,
+                openAlphabet = true,
+                activeProfile = ChildProfile(1L, "Lina", "avatar_renard", 1000L),
+                settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)),
+                alphabetLetter = AlphabetContent.byLetter.getValue("b"),
+                canTurn = canTurn,
+            ),
             actions = AlphabetActions(
                 onSpeakLetter = { log += "écoute" },
                 onPrevLetter = { log += "précédente" },
                 onNextLetter = { log += "suivante" },
                 onShowAllLetters = { log += "toutes" },
-                onTrace = { log += "crayon" },
+                onPlayLetters = { log += "jeu" },
+                onTraceCompleted = { log += "tracée" },
             ),
         )
     }
@@ -494,6 +504,45 @@ class PetitsGestesEcranTest {
         card.performTouchInput { swipeRight() }
         node("Lettre suivante").performClick()
         rule.runOnIdle { assertEquals(listOf("suivante", "précédente", "suivante"), log) }
+    }
+
+    private val toTrace = "Trace la lettre b avec ton doigt, ou touche le point orange"
+
+    private fun traceB() = node(toTrace).performTouchInput {
+        for (stroke in LetterStrokes.strokesFor("b")) {
+            down(Offset(stroke.first().x * width, stroke.first().y * height))
+            stroke.forEach { moveTo(Offset(it.x * width, it.y * height)) }
+            up()
+        }
+    }
+
+    /** La lettre se trace sur sa propre page, sans rien ouvrir ; finie, elle peut s'effacer pour recommencer. */
+    @Test
+    fun aLetterIsTracedOnItsOwnPage() {
+        showLetterB()
+        traceB()
+        node("Tracé fini : la lettre b").assertIsDisplayed()
+        node("Tracer encore").performClick()
+        node(toTrace).assertIsDisplayed()
+        node("Jouer avec les lettres et leurs sons").performClick()
+        rule.runOnIdle { assertEquals(listOf("tracée", "écoute", "jeu"), log) }
+    }
+
+    /** On écoute d'abord : le doigt trace quand Léo a nommé la lettre. */
+    @Test
+    fun tracingWaitsForTheNameOfTheLetter() {
+        showLetterB(canTurn = false)
+        traceB()
+        node(toTrace).assertIsDisplayed()
+        rule.runOnIdle { assertEquals(emptyList<String>(), log) }
+    }
+
+    /** Avant 4 ans, on regarde et on écoute les lettres : on ne les trace pas encore. */
+    @Test
+    fun petiteSectionDoesNotTraceLetters() {
+        showLetterB(level = SchoolLevel.PETITE)
+        node("Lettre b, une banane. Touche pour écouter.").assertIsDisplayed()
+        rule.onNodeWithContentDescription(toTrace).assertDoesNotExist()
     }
 
     /** L'abécédaire avait plus de trente touches : une lettre, sa photo et cinq boutons suffisent. */

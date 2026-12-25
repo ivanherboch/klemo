@@ -14,9 +14,7 @@ import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
-import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
-import com.ivanherboch.klemo.feature.home.ChildSpace
 import com.ivanherboch.klemo.ui.LeoTrick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -493,27 +491,41 @@ class PetitsGestesViewModelTest {
     @Test
     fun theWorldGameComesBackToTheImagier() = runTest {
         val vm = home()
-        said { vm.selectSpace(ChildSpace.HOUSE) }
+        val invitation = listOf("Touche une image pour la regarder, ou le bouton vert pour jouer !")
+        assertEquals(invitation, said(vm::openImagier))
+        assertEquals(invitation, said(vm::repeatInstruction))
         said { vm.openDirectMode(SessionMode.DISCOVER) }
         assertEquals(listOf("Te voilà à l'imagier !"), said { vm.closeSession() })
-        assertEquals(ChildSpace.HOUSE, vm.state.value.space)
+        assertTrue(vm.state.value.openImagier)
+        assertEquals(listOf("Te voilà au grand menu !"), said(vm::closeImagier))
+        assertFalse(vm.state.value.openImagier)
     }
 
-    /** Tout ce qui s'ouvre depuis les lettres y ramène ; une fois un jeu fini aussi. */
+    /** Tout s'ouvre depuis l'accueil, et tout y ramène en un seul retour. */
     @Test
-    fun everythingOpenedFromTheLettersComesBackToThem() = runTest {
+    fun everythingComesStraightBackToTheMenu() = runTest {
         val vm = home()
-        assertEquals(listOf("Les lettres et les sons ! Touche une image."), said { vm.selectSpace(ChildSpace.LETTERS) })
-        assertEquals(listOf("Les lettres et les sons ! Touche une image."), said(vm::repeatInstruction))
-        val back = listOf("Te voilà aux lettres !")
+        val menu = listOf("Te voilà au grand menu !")
         said(vm::openAlphabet)
-        assertEquals(back, said(vm::backInAlphabet))
+        assertEquals(menu, said(vm::backInAlphabet))
         said { vm.openLessons(SessionMode.SYLLABLES) }
-        assertEquals(back, said(vm::closeLessons))
-        said { vm.openDirectMode(SessionMode.EARS) }
-        assertEquals(back, said { vm.closeSession(finished = true) })
-        assertEquals(ChildSpace.LETTERS, vm.state.value.space)
-        assertEquals(listOf("Te voilà au grand menu !"), said(vm::backToMenu))
+        assertEquals(menu, said(vm::closeLessons))
+        said(vm::openSlate)
+        assertEquals(menu, said(vm::closeSlate))
+        for (game in listOf(SessionMode.EARS, SessionMode.NUMBERS, SessionMode.TOYS, SessionMode.GUIDED)) {
+            said { vm.openDirectMode(game) }
+            assertEquals(menu, said { vm.closeSession(finished = true) })
+        }
+    }
+
+    /** Le jeu des lettres part de leur page et y ramène. */
+    @Test
+    fun theLetterGameComesBackToTheLetter() = runTest {
+        val vm = home()
+        said(vm::openAlphabet)
+        said { vm.openDirectMode(SessionMode.LETTERS) }
+        assertEquals(listOf("Te voilà à l'abécédaire !"), said { vm.closeSession() })
+        assertTrue(vm.state.value.openAlphabet)
     }
 
     @Test
@@ -586,7 +598,6 @@ class PetitsGestesViewModelTest {
         vm.closeSession(finished = true)
         runCurrent()
         assertEquals("Fini : retour au grand menu", null to null, vm.state.value.openLessons to vm.state.value.openMode)
-        assertEquals(ChildSpace.MENU, vm.state.value.space)
     }
 
     @Test
@@ -594,18 +605,16 @@ class PetitsGestesViewModelTest {
         val vm = home()
         said(vm::openAlphabet)
         assertEquals(listOf("Choisis une lettre !"), said(vm::showAllLetters))
-        assertEquals(AlphabetPage.ALL_LETTERS, vm.state.value.alphabetPage)
+        assertTrue(vm.state.value.allLetters)
         assertEquals(listOf("Choisis une lettre !"), said(vm::repeatInstruction))
         assertEquals(listOf("aime", "comme dans maison"), said { vm.showLetter(AlphabetContent.byLetter.getValue("m")) })
-        assertEquals(AlphabetPage.LETTER, vm.state.value.alphabetPage)
+        assertFalse(vm.state.value.allLetters)
 
-        said(vm::traceLetter)
         assertEquals(listOf("Bravo ! Tu as tracé la lettre aime !"), said(vm::praiseTrace))
         said(vm::nextLetter)
-        assertEquals("Sur l'ardoise, la flèche reste sur l'ardoise", AlphabetPage.TRACING, vm.state.value.alphabetPage)
+        said(vm::showAllLetters)
         said(vm::backInAlphabet)
-        assertEquals(AlphabetPage.LETTER, vm.state.value.alphabetPage)
-        assertTrue(vm.state.value.openAlphabet)
+        assertTrue("Du choix, on revient à la lettre", vm.state.value.openAlphabet && !vm.state.value.allLetters)
         said(vm::backInAlphabet)
         assertFalse(vm.state.value.openAlphabet)
 
@@ -619,7 +628,7 @@ class PetitsGestesViewModelTest {
         said(vm::openAlphabet)
         val repeated = said(vm::repeatInstruction)
         assertEquals(listOf("aile", "comme dans lapin"), repeated.take(2))
-        assertTrue(repeated.last().let { "flèche verte" in it && "crayon orange" in it })
+        assertEquals("À toi de tracer, avec ton doigt ! Pour une autre lettre, touche la flèche verte !", repeated.last())
         assertEquals(3, repeated.size)
     }
 

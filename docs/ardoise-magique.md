@@ -5,7 +5,6 @@ L'enfant écrit ou dessine sur une ardoise vide. Léo reconnaît la lettre, le c
 ## Où elle sert
 
 - **L'ardoise magique**, depuis l'accueil à partir de la moyenne section : l'enfant écrit ou dessine ce qu'il veut, ou son prénom. Son bouton vert lance une séance d'écriture (`SessionMode.WRITING`).
-- **Après le tracé d'une lettre** dans l'abécédaire : l'enfant écrit la même, sans modèle.
 - **Dans les séances**, à partir de la moyenne section : une lettre, un nombre qu'on vient de compter ou une forme (`Exercise.WriteSign`).
 
 ## Le lecteur

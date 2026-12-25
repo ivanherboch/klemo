@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 
 /** Où en est l'enfant quand le temps s'achève : on ne l'arrête jamais dans un jeu ni dans une leçon. */
 enum class PlayPlace {
-    /** L'accueil et ses étagères : rien n'est commencé. */
+    /** L'accueil et le choix d'une famille de l'imagier : rien n'est commencé. */
     MENU,
 
     /** L'abécédaire, l'imagier, l'ardoise ou la fête après un jeu : on s'arrête en tournant la page, ou quand le doigt se repose. */

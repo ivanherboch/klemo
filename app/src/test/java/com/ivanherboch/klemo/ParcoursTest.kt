@@ -89,17 +89,17 @@ class ParcoursTest {
 
     /** Classe proposée d'office : rien à lire. Léo ouvre l'abécédaire sur la première lettre du prénom. */
     private fun moyenneSection() {
-        tap(described("Les lettres et les sons"))
         await(described("Jouer avec les syllabes à l'oreille"))
         rule.onNode(described("Apprendre les syllabes")).assertDoesNotExist()
         rule.onNode(described("Apprendre les mots")).assertDoesNotExist()
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
-        tap(described("L'abécédaire"))
+        tap(described("Les lettres : "))
         await(described("Lettre l, un lapin"))
+        await(described("Trace la lettre l"))
+        tap(described("Retour au grand menu"))
         ardoiseMagique()
-        tap(described("Les nombres et la boîte à jouets"))
         tap(described("Jouer avec les nombres et les formes"))
         await(described("Donner "))
         rule.onAllNodes(described("Donner "))[0].performClick()
@@ -107,7 +107,6 @@ class ParcoursTest {
         tap(described("La boîte à jouets : "))
         await(described("Pièce 1") or described("Exercice suivant"))
         tap(described("Retour"))
-        tap(described("Retour au grand menu"))
         tap(described("L'imagier"))
         tap(described("Jouer avec les images du monde"))
         await(described("Carte à choisir"))
@@ -115,15 +114,8 @@ class ParcoursTest {
         tap(described("Retour au grand menu"))
     }
 
-    /** Du tracé à la même lettre sans modèle, puis depuis l'accueil : un M écrit au doigt, d'un seul geste, est lu par le vrai lecteur embarqué. */
+    /** Un M écrit au doigt, d'un seul geste, est lu par le vrai lecteur embarqué. */
     private fun ardoiseMagique() {
-        tap(described("Tracer la lettre l"))
-        tap(described("L'ardoise magique"))
-        await(described("La lettre à écrire"))
-        tap(described("Retour"))
-        tap(described("Retour à la lettre"))
-        tap(described("Retour"))
-        tap(described("Retour au grand menu"))
         tap(described("L'ardoise magique"))
         await(described("Ton prénom, lettre par lettre"))
         rule.onNode(described("Ardoise magique : écris")).performTouchInput {
@@ -142,7 +134,7 @@ class ParcoursTest {
         tap(described("Retour"))
     }
 
-    /** La petite section se choisit dans l'Espace parents : la boîte à jouets, le tambour derrière les lettres, et une séance qui commence par un mot. */
+    /** La petite section se choisit dans l'Espace parents : la boîte à jouets, le tambour, et une séance qui commence par un mot. */
     private fun petiteSection() {
         tab("Leçons")
         tapInPage("Petite section")
@@ -151,11 +143,9 @@ class ParcoursTest {
         tap(described("La boîte à jouets"))
         await(described("Pièce 1") or described("Léo : mon nez") or described("Exercice suivant"))
         tap(described("Retour"))
-        tap(described("Les lettres et les sons"))
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
-        tap(described("Retour au grand menu"))
         tap(described("Jouer tout de suite"))
         await(described("Image à choisir") or described("Carte à choisir"))
         tap(described("Retour"))
@@ -164,8 +154,7 @@ class ParcoursTest {
 
     /** Au CP : abécédaire, leçons, imagier, séance. */
     private fun cp() {
-        tap(described("Les lettres et les sons"))
-        tap(described("L'abécédaire"))
+        tap(described("Les lettres : "))
         suivre("Lettre suivante")
         await(described("Lettre m, une maison"))
         suivre("Lettre suivante")
@@ -173,12 +162,10 @@ class ParcoursTest {
         tap(described("Toutes les lettres"))
         tap(described("Lettre m"))
         await(described("Lettre m, une maison"))
-        tap(described("Tracer la lettre m"))
-        tap(described("Retour à la lettre"))
-        tap(described("Retour"))
+        await(described("Trace la lettre m"))
+        tap(described("Retour au grand menu"))
         apprendreDesSyllabes()
         apprendreDesMots()
-        tap(described("Retour au grand menu"))
         tap(described("L'imagier"))
         for (theme in ThemeId.entries) await(hasText(theme.label))
         tap(described("Le jardin des animaux"))
@@ -238,7 +225,7 @@ class ParcoursTest {
         await(described("exercices réussis sur"))
         tap(described("Retour"))
         tap(described("Retour"))
-        await(described("L'abécédaire"))
+        await(described("Les lettres : "))
     }
 
     private fun apprendreDesMots() {
@@ -251,7 +238,7 @@ class ParcoursTest {
         await(described("exercices réussis sur"))
         tap(described("Retour"))
         tap(described("Retour"))
-        await(described("L'abécédaire"))
+        await(described("Les lettres : "))
     }
 
     private companion object {

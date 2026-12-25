@@ -26,7 +26,6 @@ import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
-import com.ivanherboch.klemo.feature.home.ChildSpace
 import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Outside
@@ -51,7 +50,7 @@ class ProgrammeScreenshotsTest {
             }
         }
 
-    private fun home(name: String, childName: String, device: Device, style: LetterStyle = LetterStyle.UPPERCASE, space: ChildSpace = ChildSpace.MENU) =
+    private fun home(name: String, childName: String, device: Device, style: LetterStyle = LetterStyle.UPPERCASE) =
         rule.shoot(name, device) {
             ChildZone {
                 ChildHomeScreen(
@@ -59,7 +58,6 @@ class ProgrammeScreenshotsTest {
                         loaded = true,
                         activeProfile = ChildProfile(1L, childName, "avatar_renard", 1000L),
                         settings = KlemoSettings(activeProfileId = 1L, letterStyle = style, schoolLevels = mapOf(1L to SchoolLevel.MOYENNE)),
-                        space = space,
                     ),
                     actions = HomeActions(),
                     outside = Outside(Moment.SPRING),
@@ -168,12 +166,6 @@ class ProgrammeScreenshotsTest {
             }
         }
     }
-
-    @Test @Config(qualifiers = PHONE)
-    fun housePhone() = home("world_house_phone", "Lina", Device.PHONE, space = ChildSpace.HOUSE)
-
-    @Test @Config(qualifiers = LANDSCAPE)
-    fun houseLandscape() = home("world_house_landscape", "Lina", Device.LANDSCAPE, space = ChildSpace.HOUSE)
 
     @Test @Config(qualifiers = SMALL)
     fun longNameSmall() = home("name_long_small", "Marie-Alexandrine", Device.PHONE)

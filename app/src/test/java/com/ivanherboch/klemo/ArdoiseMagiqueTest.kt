@@ -266,25 +266,6 @@ class ArdoiseMagiqueTest {
         assertEquals("L'ardoise magique ! Écris une lettre, ou dessine une forme : je la reconnais !", spoken().single())
     }
 
-    /** Venu du tracé d'une lettre, on écrit la même sans modèle, et elle seule. */
-    @Test
-    fun aTracedLetterIsWrittenAgainWithoutAModel() = runTest {
-        val vm = slate()
-        vm.open(AlphabetContent.byLetter.getValue("b"))
-        advanceUntilIdle()
-        assertEquals("L'ardoise magique ! À toi d'écrire la lettre bé !", spoken().single())
-        write(vm, handwritten("b"))
-        assertTrue(vm.state.value.single && vm.state.value.nameDone)
-        vm.restartName()
-        advanceUntilIdle()
-        vm.ask(emptyList())
-        advanceUntilIdle()
-        assertEquals(
-            listOf("C'est la lettre bé !", "Bravo ! Tu l'as écrite sans modèle !", "On recommence ! Écris la lettre bé.", "Écris la lettre bé. Ou une autre lettre, et je la lis !"),
-            spoken().drop(1),
-        )
-    }
-
     @Test
     fun theNameIsWrittenLetterByLetterThenCelebrated() = runTest {
         val vm = slate()

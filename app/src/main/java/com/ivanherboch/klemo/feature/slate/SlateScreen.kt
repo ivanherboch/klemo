@@ -90,8 +90,8 @@ private const val HESITATION_MS = 7_000L
 @Immutable
 class SlateActions(
     val onBack: () -> Unit = {},
-    /** Une séance d'écriture ; nul quand l'enfant vient écrire une seule lettre. */
-    val onPlay: (() -> Unit)? = null,
+    /** Une séance d'écriture. */
+    val onPlay: () -> Unit = {},
     val onAsk: (Ink) -> Unit = {},
     val onWriting: () -> Unit = {},
     val onPause: (Ink) -> Unit = {},
@@ -153,7 +153,7 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = forHand(Arrangement.SpaceBetween), verticalAlignment = Alignment.CenterVertically) {
             ChildBackButton(onClick = actions.onBack, contentDescription = "Retour")
-            actions.onPlay?.let { PlayPill("Jouer à écrire et à dessiner", it) }
+            PlayPill("Jouer à écrire et à dessiner", actions.onPlay)
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = { actions.onAsk(ink.strokes) })
         }
         if (LocalIsTwoPane.current) {
@@ -227,7 +227,7 @@ private fun NameBoxes(state: SlateUiState, flying: Int?, places: Places) {
     val rows = remember(state.name) { nameRows(state.name) }
     val widest = if (rows.size == 1) adaptive(phone = 56.dp, compact = 44.dp, tablet = 84.dp) else adaptive(phone = 42.dp, compact = 26.dp, tablet = 64.dp)
     Column(
-        Modifier.fillMaxWidth().semantics { contentDescription = if (state.single) "La lettre à écrire" else "Ton prénom, lettre par lettre" },
+        Modifier.fillMaxWidth().semantics { contentDescription = "Ton prénom, lettre par lettre" },
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         for (row in rows) {

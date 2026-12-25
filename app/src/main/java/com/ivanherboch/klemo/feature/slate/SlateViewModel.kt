@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.feature.slate
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.InkSign
 import com.ivanherboch.klemo.content.NameLetter
@@ -30,9 +29,8 @@ import kotlinx.coroutines.launch
 
 @Immutable
 data class SlateUiState(
-    /** Les lettres du prénom, une par case ; ou la seule lettre venue de l'abécédaire ([single]). */
+    /** Les lettres du prénom, une par case. */
     val name: List<NameLetter> = emptyList(),
-    val single: Boolean = false,
     /** L'écriture de l'enfant, dans les premières cases. */
     val written: List<Ink> = emptyList(),
     /** Ce que Léo vient de lire ; nul dès que l'enfant réécrit. */
@@ -74,27 +72,15 @@ class SlateViewModel(
         slate.copy(speaking = speaking, mediaVolumeZero = info.mediaVolumeZero)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SlateUiState())
 
-    /** [letter] : celle que l'enfant vient de suivre du doigt, à écrire sans modèle. Sinon, il écrit son prénom. */
-    fun open(letter: AlphabetLetter? = null) = replaceJob {
+    fun open() = replaceJob {
         val profile = activeProfile.first()
         firstName = profile.active?.name?.trim().orEmpty()
         turnedAt = -1
         // Le programme demande de copier son prénom à partir de 4 ans : avant, on écrit ce qu'on veut.
-        val name = when {
-            profile.level == SchoolLevel.PETITE -> emptyList()
-            letter != null -> listOf(NameLetter(letter, letter.letter))
-            else -> nameToWrite(firstName)
-        }
-        val single = letter != null && name.isNotEmpty()
-        slate.update { SlateUiState(name = name, single = single, page = it.page) }
+        val name = if (profile.level == SchoolLevel.PETITE) emptyList() else nameToWrite(firstName)
+        slate.update { SlateUiState(name = name, page = it.page) }
         val first = slate.value.next?.letter?.spokenName
-        say(
-            "L'ardoise magique ! " + when {
-                single -> "À toi d'écrire la lettre $first !"
-                first == null -> INVITATION
-                else -> "$INVITATION Pour ton prénom, commence par la lettre $first !"
-            },
-        )
+        say("L'ardoise magique ! $INVITATION" + if (first == null) "" else " Pour ton prénom, commence par la lettre $first !")
         // Le lecteur se prépare pendant que Léo parle.
         reader.prepare()
     }
@@ -139,7 +125,7 @@ class SlateViewModel(
             if (ink.isWritten) return@replaceJob read(reader.readNow(ink, slate.value.nextSign), ink)
             val next = slate.value.next
             slate.update { it.copy(read = null, shows = it.shows + 1) }
-            say(if (next == null) INVITATION else (if (slate.value.single) "Écris" else "Pour ton prénom, écris") + " la lettre ${next.letter.spokenName}. Ou une autre lettre, et je la lis !")
+            say(if (next == null) INVITATION else "Pour ton prénom, écris la lettre ${next.letter.spokenName}. Ou une autre lettre, et je la lis !")
         }
     }
 
@@ -148,11 +134,11 @@ class SlateViewModel(
         voice.stop()
     }
 
-    /** Le prénom est fini, ou la lettre : l'enfant veut l'écrire encore. */
+    /** Le prénom est fini : l'enfant veut l'écrire encore. */
     fun restartName() {
         slate.update { it.copy(written = emptyList(), read = null) }
         turnedAt = -1
-        replaceJob { slate.value.next?.let { say("On recommence ! " + (if (slate.value.single) "Écris" else "D'abord,") + " la lettre ${it.letter.spokenName}.") } }
+        replaceJob { slate.value.next?.let { say("On recommence ! D'abord, la lettre ${it.letter.spokenName}.") } }
     }
 
     // ---- Léo lit ----
@@ -199,13 +185,7 @@ class SlateViewModel(
         slate.update { it.copy(written = it.written + listOf(ink), read = null, page = it.page + 1) }
         delay(FLIGHT_MS)
         val next = slate.value.next
-        say(
-            when {
-                next != null -> "Maintenant, la lettre ${next.letter.spokenName} !"
-                slate.value.single -> "Bravo ! Tu l'as écrite sans modèle !"
-                else -> "Bravo ! Tu as écrit ton prénom : $firstName !"
-            },
-        )
+        say(if (next != null) "Maintenant, la lettre ${next.letter.spokenName} !" else "Bravo ! Tu as écrit ton prénom : $firstName !")
     }
 
     private fun clean(show: Boolean = false) = slate.update { it.copy(page = it.page + 1, shows = if (show) it.shows + 1 else it.shows) }

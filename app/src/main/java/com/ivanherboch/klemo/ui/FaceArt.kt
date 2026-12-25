@@ -428,7 +428,7 @@ internal fun Square.closedCarton(x: Float, y: Float, width: Float, height: Float
 
 /** Un gros dé de bois blanc, sur le trois. */
 @Composable
-fun DieArt(modifier: Modifier = Modifier) = Canvas(modifier) {
+private fun DieArt(modifier: Modifier = Modifier) = Canvas(modifier) {
     inSquare {
         scope.rotate(-7f, at(0.5f, 0.5f)) {
             block(Color.White, 0.06f, 0.04f, 0.88f, 0.86f, corner = 0.24f, thick = 0.07f, shadow = true)
@@ -442,7 +442,7 @@ fun DieArt(modifier: Modifier = Modifier) = Canvas(modifier) {
 
 /** Les nombres et les formes en petit, pour la carte de l'accueil : un gros dé et deux formes, au-dessous ou à côté. */
 @Composable
-fun NumbersArt(modifier: Modifier = Modifier) = FitInside(modifier) {
+fun NumbersArt(modifier: Modifier = Modifier) = FitEither(modifier) { wide ->
     val forms: @Composable (Modifier) -> Unit = { m ->
         Canvas(m) {
             val row = size.width > size.height
@@ -451,7 +451,7 @@ fun NumbersArt(modifier: Modifier = Modifier) = FitInside(modifier) {
             translate(if (row) half.width else 0f, if (row) 0f else half.height) { drawFigure(Face.Figure(Form.SQUARE, Hue.GREEN, turn = 9), half) }
         }
     }
-    if (LocalIsTwoPane.current) {
+    if (wide) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             DieArt(Modifier.size(104.dp))
             forms(Modifier.size(width = 52.dp, height = 104.dp))

@@ -119,12 +119,12 @@ enum class World(val tile: Color, val page: Color) {
     PLAY(Color(0xFF1E8449), Color(0xFFD9F1E3)),
     LETTERS(Color(0xFFFFC940), Color(0xFFFFEFC4)),
     SYLLABLES(Color(0xFFFF9C86), Color(0xFFFFE1D9)),
-    WORDS(Color(0xFF8CC6F7), Color(0xFFD8ECFD)),
+    /** La couleur du tambour, qui laisse sa place aux mots au CP : l'accueil ne montre jamais deux cartes de la même couleur. */
+    WORDS(Color(0xFF74D0C8), Color(0xFFD5F2EF)),
     HOUSE(Color(0xFFB9A6F3), Color(0xFFE8E2FD)),
     EARS(Color(0xFF74D0C8), Color(0xFFD5F2EF)),
     NUMBERS(Color(0xFFF8A5CB), Color(0xFFFDE3EF)),
     SLATE(Color(0xFFB4DC74), Color(0xFFE8F5D2)),
-    /** Le même bleu que les mots du CP : ils ne se rangent pas sur la même étagère, et ne se voient jamais ensemble. */
     TOYS(Color(0xFF8CC6F7), Color(0xFFD8ECFD)),
 }
 
@@ -159,9 +159,6 @@ val ROOM_COLORS: Map<ThemeId, RoomColors> = mapOf(
 // Boutons : une couleur franche, une icône blanche (≥ 3:1) ou un libellé blanc (≥ 4,5:1). Le vert continue, le bleu est secondaire.
 val KlemoBlue = Color(0xFF2F62D9)
 val KlemoOrange = Color(0xFFC2480F)
-
-/** Crayon de l'abécédaire : un orange franc, que l'enfant appelle bien « orange » (icône blanche ≥ 3:1). */
-val KlemoPencil = Color(0xFFEA580C)
 val KlemoCoral = Color(0xFFD6362B)
 val KlemoGreen = Color(0xFF1E8449)
 

@@ -168,16 +168,16 @@ private fun ParentLockButton(news: String?, onClick: () -> Unit) {
     }
 }
 
-/** Barre d'une page du menu : retour, [play] pour jouer avec ce qu'on y voit s'il y a lieu, et Réécouter. */
+/** Barre de l'abécédaire et de l'imagier : retour, [play] pour jouer avec ce qu'on y voit, et Réécouter. */
 @Composable
-internal fun SpaceTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: () -> Unit, play: (@Composable () -> Unit)? = null) {
+internal fun SpaceTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: () -> Unit, backTo: String = "Retour au grand menu", play: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = forHand(Arrangement.SpaceBetween),
     ) {
-        ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
-        play?.invoke()
+        ChildBackButton(onClick = onBack, contentDescription = backTo)
+        play()
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = onRepeat)
     }
 }
