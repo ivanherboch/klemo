@@ -31,6 +31,8 @@ import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
+import com.ivanherboch.klemo.feature.home.AlphabetActions
+import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HomeActions
@@ -152,6 +154,19 @@ class MainGaucheTest {
 
     @Test @Config(qualifiers = TABLET)
     fun homeTablet() = shootHome("left_home_tab_s11_land", Device.TABLET)
+
+    /** La lettre à tracer passe sous la main, sa photo reste visible de l'autre côté. */
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun theLetterToTraceChangesSides() {
+        val trace = "Trace la lettre a avec ton doigt, ou touche le point orange"
+        val card = "Voyelle a, un avion. Touche pour écouter."
+        show(Device.LANDSCAPE) { AlphabetScreen(home.copy(openAlphabet = true), AlphabetActions()) }
+        assertTrue(centre(card) < centre(trace))
+        left = true
+        rule.waitForIdle()
+        assertTrue(centre(trace) < centre(card))
+        rule.capture("left_alphabet_landscape")
+    }
 
     @Test @Config(qualifiers = LANDSCAPE)
     fun slateLandscape() {

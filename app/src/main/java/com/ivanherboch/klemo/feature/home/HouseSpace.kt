@@ -1,8 +1,10 @@
 package com.ivanherboch.klemo.feature.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,22 +29,34 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.ROOM_RES
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.FitInside
-import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
+import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.ToyKey
+import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 
-/** L'imagier, dix familles de mots : 2 colonnes en portrait, 5 en paysage, toutes visibles sans défilement. */
+/** L'imagier s'ouvre sur ses dix familles de mots ; le bouton vert joue avec elles. */
 @Composable
-internal fun HouseSpace(unlockedStep: Int, onOpenRoom: (ThemeId) -> Unit) {
+fun ImagierScreen(state: ChildHomeState, onBack: () -> Unit, onRepeat: () -> Unit, onPlay: () -> Unit, onOpenRoom: (ThemeId) -> Unit) {
+    BackHandler(onBack = onBack)
+    ChildScreen(background = World.HOUSE.page, gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp)) {
+        SpaceTopBar(state, onBack, onRepeat) { PlayPill("Jouer avec les images du monde", onPlay) }
+        Rooms(state.unlockedStep, onOpenRoom, Modifier.weight(1f).fillMaxWidth())
+    }
+}
+
+/** Dix familles de mots : 2 colonnes en portrait, 5 en paysage, toutes visibles sans défilement. */
+@Composable
+private fun Rooms(unlockedStep: Int, onOpenRoom: (ThemeId) -> Unit, modifier: Modifier) {
     val twoPane = LocalIsTwoPane.current
     val gap = adaptive(phone = if (twoPane) 10.dp else 8.dp, tablet = 16.dp)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         for (row in ThemeId.entries.chunked(if (twoPane) 5 else 2)) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for (theme in row) {
@@ -63,16 +77,13 @@ internal fun HouseSpace(unlockedStep: Int, onOpenRoom: (ThemeId) -> Unit) {
 /** Les familles les plus parlantes pour un enfant qui ne lit pas encore. */
 private val IMAGIER_SAMPLES = listOf(ThemeId.ANIMAUX, ThemeId.NOURRITURE, ThemeId.TRANSPORTS, ThemeId.NATURE)
 
-/**
- * L'imagier en petit : quatre de ses cartes, telles qu'on les retrouve sur l'écran qui s'ouvre.
- * Sur l'accueil d'un téléphone couché, trois cartes en ligne restent plus grandes que quatre en carré.
- */
+/** L'imagier en petit : quatre de ses cartes, telles qu'on les retrouve sur l'écran qui s'ouvre, en ligne si la place est large. */
 @Composable
-internal fun ImagierArt(modifier: Modifier = Modifier) {
-    val rows = if (LocalCompactHeight.current) listOf(IMAGIER_SAMPLES.take(3)) else IMAGIER_SAMPLES.chunked(2)
-    FitInside(modifier) {
+internal fun ImagierArt(modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+    val inLine = maxWidth > maxHeight * 1.8f
+    FitInside {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (row in rows) {
+            for (row in IMAGIER_SAMPLES.chunked(if (inLine) 4 else 2)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (theme in row) {
                         val paper = ROOM_COLORS.getValue(theme).tile

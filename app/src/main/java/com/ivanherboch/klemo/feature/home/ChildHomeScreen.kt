@@ -1,15 +1,9 @@
 package com.ivanherboch.klemo.feature.home
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -28,16 +22,13 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.SessionMode
-import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.LeoTrick
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.Outside
-import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.forHand
-import com.ivanherboch.klemo.ui.hills
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.outside
 import com.ivanherboch.klemo.ui.rememberIdle
@@ -54,9 +45,7 @@ class HomeActions(
     val onOpenLessons: (SessionMode) -> Unit = {},
     val onOpenAlphabet: () -> Unit = {},
     val onOpenSlate: () -> Unit = {},
-    val onSelectSpace: (ChildSpace) -> Unit = {},
-    val onBackToMenu: () -> Unit = {},
-    val onOpenRoom: (ThemeId) -> Unit = {},
+    val onOpenImagier: () -> Unit = {},
     val onRepeat: () -> Unit = {},
     val onLeoTrick: (LeoTrick) -> Unit = {},
     val onNameTap: () -> Unit = {},
@@ -65,10 +54,10 @@ class HomeActions(
 )
 
 /**
- * Accueil de la zone enfant et ses étagères, les lettres, les nombres avec les jouets, et l'imagier :
+ * Accueil de la zone enfant :
  * - Aucun texte d'interface (seuls le prénom de l'enfant et le contenu d'apprentissage apparaissent).
  * - Léo se tient sur sa colline, dans la saison et l'heure du moment ([outside]) ; il fait un tour chaque fois qu'on le touche.
- * - Une action évidente, le grand bouton vert « Jouer », et quatre cartes, jamais plus, les mêmes de la moyenne section au CP.
+ * - Une action évidente, le grand bouton vert « Jouer », puis une carte par activité ([HomeDoors]) : tout s'ouvre en une touche, sans page intermédiaire.
  * - Cadenas discret des parents : un appui, puis un nombre écrit en lettres à taper en chiffres.
  * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
  *   [parentNews] : ce qui les attend, une mise à jour ou un conseil.
@@ -84,40 +73,15 @@ fun ChildHomeScreen(
     var touches by remember { mutableIntStateOf(0) }
     var leo by remember { mutableStateOf(Rect.Zero) }
     val showHand = rememberPlayHint(touches, state, actions.onIdleReminder)
-    if (state.space != ChildSpace.MENU) BackHandler(onBack = actions.onBackToMenu)
-    val world = when (state.space) {
-        ChildSpace.MENU -> World.HOME
-        ChildSpace.LETTERS -> World.LETTERS
-        ChildSpace.NUMBERS -> World.NUMBERS
-        ChildSpace.HOUSE -> World.HOUSE
-    }
 
     ChildScreen(
-        background = world.page,
+        background = World.HOME.page,
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
         modifier = Modifier.onAnyTouch { touches++ },
-        backdrop = if (state.space == ChildSpace.MENU) Modifier.outside(outside) { leo } else Modifier.hills(world.page),
+        backdrop = Modifier.outside(outside) { leo },
     ) {
-        when (state.space) {
-            ChildSpace.MENU -> MenuTopBar(state, parentNews, actions)
-            ChildSpace.LETTERS, ChildSpace.NUMBERS -> SpaceTopBar(state, actions.onBackToMenu, actions.onRepeat)
-            ChildSpace.HOUSE -> SpaceTopBar(state, actions.onBackToMenu, actions.onRepeat) {
-                PlayPill("Jouer avec les images du monde") { actions.onOpenGame(SessionMode.DISCOVER) }
-            }
-        }
-        AnimatedContent(
-            targetState = state.space,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "childSpace",
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { space ->
-            when (space) {
-                ChildSpace.MENU -> MenuSpace(state, actions, showHand, onLeoPlaced = { leo = it.boundsInRoot() })
-                ChildSpace.LETTERS -> LettersShelf(state, actions)
-                ChildSpace.NUMBERS -> NumbersShelf(actions)
-                ChildSpace.HOUSE -> HouseSpace(state.unlockedStep, actions.onOpenRoom)
-            }
-        }
+        MenuTopBar(state, parentNews, actions)
+        HeroAndDoors(state, actions, showHand, onLeoPlaced = { leo = it.boundsInRoot() }, Modifier.weight(1f).fillMaxWidth())
     }
 }
 
@@ -127,8 +91,7 @@ fun ChildHomeScreen(
  */
 @Composable
 private fun rememberPlayHint(touches: Int, state: ChildHomeState, onIdleReminder: () -> Unit): Boolean {
-    val waiting = state.space == ChildSpace.MENU && !state.speaking
-    val hesitating = rememberIdle(touches to state.speaking, HOME_HINT_MS, enabled = waiting)
+    val hesitating = rememberIdle(touches to state.speaking, HOME_HINT_MS, enabled = !state.speaking)
     var reminded by remember { mutableStateOf(false) }
     var handShown by remember { mutableStateOf(false) }
     LaunchedEffect(hesitating) {
@@ -143,13 +106,13 @@ private fun rememberPlayHint(touches: Int, state: ChildHomeState, onIdleReminder
     return handShown
 }
 
-/** Léo et son bouton vert, puis les quatre cartes : côte à côte en paysage, l'un sous l'autre en portrait. */
+/** Léo et son bouton vert, puis les cartes : côte à côte en paysage, l'un sous l'autre en portrait. */
 @Composable
-private fun MenuSpace(state: ChildHomeState, actions: HomeActions, showHand: Boolean, onLeoPlaced: (LayoutCoordinates) -> Unit) {
+private fun HeroAndDoors(state: ChildHomeState, actions: HomeActions, showHand: Boolean, onLeoPlaced: (LayoutCoordinates) -> Unit, modifier: Modifier) {
     val hero: @Composable (Modifier) -> Unit = { HeroStage(state.speaking, showHand, actions.onLeoTrick, actions.onQuickPlay, onLeoPlaced, it) }
     if (LocalIsTwoPane.current) {
         Row(
-            Modifier.fillMaxSize(),
+            modifier,
             horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, compact = 14.dp, tablet = 20.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -157,7 +120,7 @@ private fun MenuSpace(state: ChildHomeState, actions: HomeActions, showHand: Boo
             HomeDoors(state, actions, Modifier.weight(1f).fillMaxHeight())
         }
     } else {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 18.dp))) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 18.dp))) {
             hero(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp))
             HomeDoors(state, actions, Modifier.weight(1f).fillMaxWidth())
         }

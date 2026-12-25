@@ -29,7 +29,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.SessionMode
@@ -44,6 +43,7 @@ import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.home.HomeActions
+import com.ivanherboch.klemo.feature.home.ImagierScreen
 import com.ivanherboch.klemo.feature.home.RoomBookScreen
 import com.ivanherboch.klemo.feature.lesson.LessonActions
 import com.ivanherboch.klemo.feature.lesson.LessonScreen
@@ -231,7 +231,7 @@ private fun PutEverythingAway(childVm: ChildHomeViewModel) {
 }
 
 /**
- * Zone enfant : une séance, une leçon, l'abécédaire, une pièce de l'imagier, ou à défaut le grand menu.
+ * Zone enfant : une séance, une leçon, l'ardoise, l'abécédaire, l'imagier ou une de ses familles, ou à défaut le grand menu.
  * [playVm] décide si le temps de jeu permet de commencer un jeu ou de tourner une page ; un jeu commencé, lui, va toujours au bout.
  */
 @Composable
@@ -268,10 +268,8 @@ private fun ChildRoot(
             onPlay = vm::playLesson,
         )
         state.openSlate -> SlateRoot(
-            letter = state.letterForSlate,
             onBack = { playVm.turnPage(vm::closeSlate) },
-            // Venu d'une lettre, on n'écrit qu'elle.
-            onPlay = if (state.openAlphabet) null else ({ playVm.startGame { vm.openDirectMode(SessionMode.WRITING) } }),
+            onPlay = { playVm.startGame { vm.openDirectMode(SessionMode.WRITING) } },
         )
         state.openAlphabet -> ChildZone {
             AlphabetScreen(
@@ -286,9 +284,7 @@ private fun ChildRoot(
                         onShowAllLetters = vm::showAllLetters,
                         onSelectLetter = vm::showLetter,
                         onPlayLetters = { playVm.startGame { vm.openDirectMode(SessionMode.LETTERS) } },
-                        onTrace = vm::traceLetter,
                         onTraceCompleted = vm::praiseTrace,
-                        onOpenSlate = vm::openSlate,
                     )
                 },
             )
@@ -305,6 +301,15 @@ private fun ChildRoot(
                 onSpeakSyllable = vm::speakWordSyllable,
             )
         }
+        state.openImagier -> ChildZone {
+            ImagierScreen(
+                state = state,
+                onBack = vm::closeImagier,
+                onRepeat = vm::repeatInstruction,
+                onPlay = { playVm.startGame { vm.openDirectMode(SessionMode.DISCOVER) } },
+                onOpenRoom = vm::openRoom,
+            )
+        }
         else -> ChildZone {
             ChildHomeScreen(
                 state = state,
@@ -315,9 +320,7 @@ private fun ChildRoot(
                     onOpenLessons = { mode -> playVm.startGame { vm.openLessons(mode) } },
                     onOpenAlphabet = vm::openAlphabet,
                     onOpenSlate = vm::openSlate,
-                    onSelectSpace = vm::selectSpace,
-                    onBackToMenu = vm::backToMenu,
-                    onOpenRoom = vm::openRoom,
+                    onOpenImagier = vm::openImagier,
                     onRepeat = vm::repeatInstruction,
                     onLeoTrick = vm::playWithLeo,
                     onNameTap = vm::spellName,
@@ -329,25 +332,25 @@ private fun ChildRoot(
     }
 }
 
-/** L'ardoise magique, neuve à chaque ouverture : pour écrire [letter], ou son prénom si elle est nulle. */
+/** L'ardoise magique, neuve à chaque ouverture. */
 @Composable
-private fun SlateRoot(letter: AlphabetLetter?, onBack: () -> Unit, onPlay: (() -> Unit)?) {
+private fun SlateRoot(onBack: () -> Unit, onPlay: () -> Unit) {
     val vm: SlateViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.open(letter) }
+    LaunchedEffect(vm) { vm.open() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.close() }
     val leave by rememberUpdatedState(onBack)
     val play by rememberUpdatedState(onPlay)
-    val actions = remember(vm, onPlay == null) {
+    val actions = remember(vm) {
         SlateActions(
             onBack = {
                 vm.close()
                 leave()
             },
-            onPlay = if (onPlay == null) null else ({
+            onPlay = {
                 vm.close()
-                play?.invoke()
-            }),
+                play()
+            },
             onAsk = vm::ask,
             onWriting = vm::onWriting,
             onPause = vm::onPause,

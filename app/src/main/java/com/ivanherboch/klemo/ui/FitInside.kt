@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -25,4 +26,11 @@ fun FitInside(modifier: Modifier = Modifier, content: @Composable () -> Unit) = 
             scaleY = fit
         }
     }
+}
+
+/** Comme [FitInside], pour un dessin qui se range de deux façons : [content] reçoit vrai si la place est plus large que haute. */
+@Composable
+fun FitEither(modifier: Modifier = Modifier, content: @Composable (wide: Boolean) -> Unit) = BoxWithConstraints(modifier) {
+    val wide = maxWidth > maxHeight
+    FitInside { content(wide) }
 }

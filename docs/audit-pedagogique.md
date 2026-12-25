@@ -302,6 +302,12 @@ Le programme a été relu en entier pour les quatre classes, objectif par object
 - **Le tableau point par point est vérifié par un test** : une leçon citée dans la mauvaise classe, ou oubliée, fait échouer la compilation.
 - **« Couvrir » veut dire « rencontrer »** : chaque point a au moins une leçon et quelques jeux. L'école, elle, y revient toute l'année, avec des objets, des livres et des échanges.
 
+## Ce que la 0.33.0 change
+
+- **Les mêmes savoir-faire, sans étagères** : chaque activité de la classe a sa carte à l'accueil. L'ordre reste celui du programme : le langage (lettres, syllabes à l'oreille ou écrites, mots), l'écriture, les nombres, les objets à manipuler, le monde.
+- **Le nom, l'image et le geste ensemble** : dans l'abécédaire, l'enfant entend la lettre, la voit dans ses trois écritures et la trace sur la même page, sans rien ouvrir. Il écoute d'abord : le tracé attend que Léo ait nommé la lettre.
+- **Pas de tracé de lettres en petite section** : l'écriture commence à 4 ans, comme dans les séances. L'abécédaire y montre et fait entendre les lettres.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer. Glisser une image du doigt n'est pas tenir un objet : une vraie boîte à formes, de vraies perles et un vrai tambour restent préférables.

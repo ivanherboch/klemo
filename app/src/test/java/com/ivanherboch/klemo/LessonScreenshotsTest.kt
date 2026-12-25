@@ -23,7 +23,7 @@ import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
-import com.ivanherboch.klemo.feature.home.ChildSpace
+import com.ivanherboch.klemo.feature.home.ImagierScreen
 import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.lesson.LessonActions
 import com.ivanherboch.klemo.feature.lesson.LessonScreen
@@ -74,11 +74,7 @@ class LessonScreenshotsTest {
     }
 
     private fun house(name: String, device: Device) = shoot(name, device) {
-        ChildHomeScreen(
-            state = ChildHomeState(loaded = true, space = ChildSpace.HOUSE),
-            actions = HomeActions(),
-            outside = Outside(Moment.SPRING),
-        )
+        ImagierScreen(ChildHomeState(loaded = true, openImagier = true), onBack = {}, onRepeat = {}, onPlay = {}, onOpenRoom = {})
     }
 
     private val findLama = Exercise.WordListenChoose("wl", "lama", listOf("velo", "lama"))

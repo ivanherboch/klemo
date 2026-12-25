@@ -53,7 +53,7 @@ fun Modifier.woodenSlate(frame: Dp, corner: Dp): Modifier = drawWithCache {
 
 /** La lettre [sign] à la craie et l'étincelle de Léo : on écrit, il lit. */
 @Composable
-fun ChalkArt(sign: String, modifier: Modifier = Modifier) {
+private fun ChalkArt(sign: String, modifier: Modifier = Modifier) {
     val strokes = remember(sign) { LetterStrokes.strokesFor(sign) }
     Canvas(modifier) {
         val unit = minOf(size.height, size.width / CHALK_WIDTH)

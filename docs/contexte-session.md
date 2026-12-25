@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.32.0` (`versionCode = 42`), publiée en release GitHub `v0.32.0`.
+- **Version actuelle du code** : `0.33.0` (`versionCode = 43`), publiée en release GitHub `v0.33.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -95,10 +95,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     `ChildProfile.leftHanded` (base v5), `ui/Handed.kt`, `MainGaucheTest` ; un appui sur le cadenas, puis un nombre écrit en lettres à taper (`ParentGate`), à la place des deux secondes d'appui et du questionnaire.
 43. **[LIVRÉ v0.32.0]** **Clara est la voix de Léo** (demande de l'auteur, qui a changé d'avis après Alice) : tout est réenregistré et contrôlé avec Clara (Supertonic 3, voix `F2`), `assets/voix/leo.*` ;
     le nom de la voix n'est écrit qu'à un endroit (`Recordings.VOICE_NAME`), et le banc d'écoute repart de zéro avec lui.
+44. **[LIVRÉ v0.33.0]** **Tout à une touche de l'accueil** (demande de l'auteur : une interface plus simple, sans fonctionnalité à plusieurs niveaux de clic) : une carte par activité, plus d'étagères des lettres ni des nombres ;
+    la lettre se trace sur sa propre page et son jeu est en haut ; plus d'ardoise au bout de l'abécédaire. Repère : des touches de 2 cm au moins pour de jeunes enfants ([NN/g](https://www.nngroup.com/articles/children-ux-physical-development/)).
 
 ---
 
-## 3. Architecture actuelle (`v0.32.0`)
+## 3. Architecture actuelle (`v0.33.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -160,8 +162,11 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   (`LeconsDuProgrammeTest`). Les calculs, la monnaie, l'heure et les mesures sont fabriqués par `SchoolNumbers.kt` et `TimeGames.kt`, les phrases du CP par `ReadingGames.kt`.
 - **Dessins** (`Sketch.kt`, `ui/Sketch*.kt`, `ui/SchoolArt.kt`, `ui/WorldArt.kt`) : ce qui n'a pas de photo se dessine avec la feuille `Square`. `DessinsTest` les dessine tous sur cinq planches et vérifie qu'aucun croquis n'est vide ni pareil à un autre.
 - Les activités physiques et artistiques, les solides à prendre en main, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
-- **Quatre cartes à l'accueil, jamais plus** (`HomeDoors`, `AccueilTest`) : lettres, ardoise, nombres et jouets, imagier, à la même place de la moyenne section au CP. Un nouveau contenu entre dans la séance guidée,
-  derrière la carte des lettres (`LettersShelf`), celle des nombres (`NumbersShelf`) ou dans l'imagier. En petite section, la boîte à jouets tient la place de l'ardoise ; ensuite, elle partage la carte des nombres.
+- **Chaque activité est à une touche de l'accueil** (`HomeDoors`, `AccueilTest`) : cinq cartes en petite section, six en moyenne, sept en grande section et au CP, toujours dans le même ordre, l'imagier en dernier. Jamais de page
+  où il n'y a qu'à choisir une autre page (les étagères des lettres et des nombres ont été retirées pour cela), jamais deux cartes de la même couleur dans une classe, jamais de défilement. Un nouveau contenu entre dans la séance guidée ou dans une
+  activité qui existe déjà ; sept cartes sont un maximum.
+- **Deux touches au plus** pour ce qui se trouve dans une activité : une famille de l'imagier, le jeu des lettres ou du monde (bouton vert en haut), le choix parmi les 26 lettres. Un seul retour ramène de l'activité à l'accueil.
+- **Une lettre, une page** (`LetterPage`) : on l'écoute, on la regarde et on la suit du doigt au même endroit, dès que Léo l'a nommée. En petite section, elle ne se trace pas encore (`ChildHomeState.writes`).
 - **Ce que l'enfant touche est ce qui bouge**, jamais un autre objet pareil (`JeuxDeMainsEcranTest`, `usedTileIndices`). « Donne-moi » est un plateau comme les autres (`Board.Plate`), où un appui suffit.
 - **La boîte à jouets** (`HandGames.skillsOf`) : huit savoir-faire en petite section, dix ensuite, tous vérifiés par `JeuxDeMainsTest` contre les limites de la classe. Dans les autres séances, un savoir-faire de cette liste se joue
   avec les mains la première fois, puis une fois sur deux (trois sur quatre en petite section) ; les cartes à choisir prennent le reste.
@@ -173,7 +178,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   car Léo peut mal lire. Il écrit d'abord devant l'enfant (`shown`), puis : premier essai manqué, il remontre ; deuxième, son tracé reste sous le doigt ; troisième, il remercie et passe à la suite.
   Une lettre alterne avec son tracé en moyenne section ; ensuite, on ne suit le tracé que la première fois (`traceOrWrite`). `EcritureTest` vérifie qu'on écrit presque à chaque séance de sept minutes, et au moins une fois sur trois dans les plus courtes.
   Le nombre dix (deux chiffres), « ou », « é » et les autres sons à plusieurs signes ne s'écrivent pas là : le lecteur ne lit qu'un signe à la fois, et sans son accent.
-- **L'ardoise magique** (`feature/slate/`, `InkReader`, `MagicSlate.kt`) : elle s'ouvre depuis l'accueil (son prénom, et une séance `SessionMode.WRITING`) ou après le tracé d'une lettre (cette lettre seulement). Léo se tait plutôt que de se tromper et ne dit jamais « faux » ;
+- **L'ardoise magique** (`feature/slate/`, `InkReader`, `MagicSlate.kt`) : elle s'ouvre depuis l'accueil (son prénom, et une séance `SessionMode.WRITING`). Léo se tait plutôt que de se tromper et ne dit jamais « faux » ;
   il attend plus longtemps quand ce qu'il voit peut être le début de la lettre du prénom. En petite section, pas de prénom à copier. Rien de ce que l'enfant écrit n'est enregistré.
   Changer `LetterStrokes.kt` ou les seuils demande de repasser `ArdoiseMagiqueTest` et `scripts/lecteur/evaluate.py`.
 - **Des signes qui s'écrivent pareil** (I, l et 1 ; S et 5 ; O et le disque ; carré et rectangle) : dans un exercice, le signe demandé l'emporte ; sur l'ardoise libre, Léo nomme les deux (`SlateReading.Sign.twin`).
@@ -188,7 +193,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Un contour signale un état**, jamais une décoration : vert = juste, orange = choisi ou à faire, pointillés = à remplir. `Modifier.card(ring = …)`, `Modifier.dashedSlot`.
 - Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
 - Une photo posée sur une couleur reçoit `Picture(paper = couleur)` : les photos ont toutes un fond blanc pur, elles s'y fondent.
-- Une carte de l'accueil montre ce qu'on trouve derrière, avec de vrais éléments de l'application ; `FitInside` l'ajuste d'un bloc à la place disponible.
+- Une carte de l'accueil montre ce qu'on trouve derrière, avec de vrais éléments de l'application ; `FitInside` l'ajuste d'un bloc à la place disponible, `FitEither` choisit d'abord entre une disposition couchée et une debout.
 - Léo se dessine dans `LeoDrawing.kt` (repère 240 × 240) ; l'icône `ic_launcher_foreground.xml` et `ic_launcher_monochrome.xml` reprennent les mêmes tracés, ainsi que les trois `ic_launcher_asleep_*.xml` de l'icône endormie.
 
 ### Règles d'ergonomie 4–5 ans (à respecter pour tout nouvel écran enfant)
@@ -239,8 +244,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
-  - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt`, `HeroStage.kt`, `HomeDoors.kt` : les quatre cartes, l'étagère des lettres et celle des nombres, `HouseSpace.kt`) ;
-    abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`, `AlphabetTracingPane.kt`) ; imagier (`RoomBookScreen.kt`) ;
+  - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt`, `HeroStage.kt`, `HomeDoors.kt` : une carte par activité) ;
+    abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`) ; imagier (`HouseSpace.kt` : `ImagierScreen` et ses dix familles, `RoomBookScreen.kt`) ;
     `PageTurning.kt` (glisser et flèche verte, communs à l'abécédaire, à l'imagier et aux leçons).
   - `slate/` : `SlateViewModel.kt`, `SlateScreen.kt` (`SlateActions`) — l'ardoise magique ; `SlatePad.kt` (l'ardoise et le modèle de Léo) et `PatientReader.kt` (attendre que l'enfant ait fini, puis lire),
     partagés avec les exercices.
@@ -293,7 +298,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 ### Ressources et scripts
 - `scripts/slice_montessori_sheet.py` — découpe 3×3 des photos studio Montessori (`320×320` WebP) + `--check-all`.
 - `scripts/gen_color_tablets.py` — 12 tablettes de couleur en bois Montessori (`320×320` WebP).
-- `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Alice, contrôle des sons, fabrication de `assets/voix`. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
+- `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Clara, contrôle des sons, fabrication de `assets/voix`. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
 - `scripts/gen_noises.py` — 8 bruits et instruments synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
@@ -340,6 +345,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Accueil v0.33.0** : six ou sept cartes, est-ce facile ou trop ? Trouve-t-il seul ce qu'il cherche ? Comprend-il qu'il peut tracer la lettre sur sa page, ou passe-t-il à la suivante sans la tracer ?
    - **Gaucher ou droitier v0.31.0** : pour un enfant gaucher, le bras laisse-t-il bien voir Léo et le modèle ? Retrouve-t-il la flèche de retour, passée à droite ?
    - **Porte des parents v0.31.0** : assez rapide pour vous ? L'enfant y va-t-il par jeu ? Au CP, un enfant qui lit « quarante-deux » peut entrer.
    - **Icône endormie v0.26.0** : sur Samsung (téléphone et tablette), le raccourci reste-t-il à sa place quand l'icône s'endort, puis se réveille ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`. L'enfant comprend-il l'icône de nuit ?
@@ -347,7 +353,6 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
    - **Répétitions v0.25.0** : accepte-t-il que la flèche verte attende Léo, ou s'impatiente-t-il ? Sait-il revenir en arrière en glissant le doigt ?
    - **Tableau de bord v0.27.0** : après une dizaine de séances, les états, les hésitations et le conseil correspondent-ils à ce que vous voyez ? Trois jours pour « acquis », est-ce trop sévère ? Le répit après deux jeux difficiles se remarque-t-il ?
    - **Boîte à jouets v0.24.0** : le partage, l'escalier de crayons et la bande des nombres sont-ils compris sans aide ? Sur un petit téléphone, les cinq sièges du train et les perles d'un long collier sont-ils assez gros ?
-     Trouve-t-il la boîte à jouets derrière la carte des nombres ?
    - **Boîte à jouets v0.23.0** : l'enfant glisse-t-il les pièces, ou touche-t-il la pièce puis sa place ? Les huit bruits, fabriqués par calcul et jamais écoutés par une personne, sont-ils reconnaissables sur le téléphone ?
      Tourne-t-il seul les pages d'un album ?
    - **Ardoise magique v0.20.0** : Léo lit-il l'écriture de l'enfant, combien de fois se tait-il ou se trompe-t-il, et sur quelles lettres ? Attend-il assez entre deux traits, ou trop ? La gomme est-elle comprise ?

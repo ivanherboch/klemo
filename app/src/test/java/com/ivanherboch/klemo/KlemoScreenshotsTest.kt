@@ -55,13 +55,12 @@ import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.AlphabetActions
-import com.ivanherboch.klemo.feature.home.AlphabetPage
 import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
-import com.ivanherboch.klemo.feature.home.ChildSpace
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
 import com.ivanherboch.klemo.feature.home.HomeActions
+import com.ivanherboch.klemo.feature.home.ImagierScreen
 import com.ivanherboch.klemo.feature.home.RoomBookScreen
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
@@ -97,11 +96,10 @@ class KlemoScreenshotsTest {
         activeProfile = lina,
         settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.UPPERCASE),
         masteredGraphemes = setOf("a", "i", "l", "o", "r", "u", "m", "é", "s", "e", "f", "ou"),
-        space = ChildSpace.MENU,
     )
 
-    private fun alphabetAt(letter: String, page: AlphabetPage = AlphabetPage.LETTER) =
-        sampleChild.copy(openAlphabet = true, alphabetPage = page, alphabetLetter = AlphabetContent.byLetter.getValue(letter))
+    private fun alphabetAt(letter: String, all: Boolean = false) =
+        sampleChild.copy(openAlphabet = true, allLetters = all, alphabetLetter = AlphabetContent.byLetter.getValue(letter))
 
     private val sampleRelease = AppRelease(
         version = "0.9.0",
@@ -132,6 +130,9 @@ class KlemoScreenshotsTest {
         actions = HomeActions(),
         outside = Outside(Moment.SPRING),
     )
+
+    @Composable
+    private fun Imagier() = ImagierScreen(sampleChild.copy(openImagier = true), onBack = {}, onRepeat = {}, onPlay = {}, onOpenRoom = {})
 
     /** L'imagier ouvert sur le morse, qui finit par un « e » muet. */
     @Composable
@@ -231,7 +232,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun childHomeMenuPhone() {
         render {
-            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
+            Home(sampleChild, parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_menu_phone")
     }
@@ -240,7 +241,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun childHomeMenuMutedPhone() {
         render {
-            Home(sampleChild.copy(space = ChildSpace.MENU, mediaVolumeZero = true))
+            Home(sampleChild.copy(mediaVolumeZero = true))
         }
         rule.capture("child_home_menu_muted_phone")
     }
@@ -249,7 +250,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun childHomeHousePhone() {
         render {
-            Home(sampleChild.copy(space = ChildSpace.HOUSE))
+            Imagier()
         }
         rule.capture("child_home_house_phone")
     }
@@ -294,7 +295,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = LANDSCAPE)
     fun childHomeLandscapePhone() {
         render(isTwoPane = true, compactHeight = true) {
-            Home(sampleChild.copy(space = ChildSpace.MENU))
+            Home(sampleChild)
         }
         rule.capture("child_home_landscape_phone")
     }
@@ -303,7 +304,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun childHomeTablet() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
+            Home(sampleChild, parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_tablet")
     }
@@ -314,7 +315,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = TABLET)
     fun childHomeTabS11Land() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
+            Home(sampleChild, parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_tab_s11_land")
     }
@@ -323,7 +324,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = TABLET_PORT)
     fun childHomeTabS11Port() {
         render(isTwoPane = false, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.MENU), parentNews = "mise à jour disponible")
+            Home(sampleChild, parentNews = "mise à jour disponible")
         }
         rule.capture("child_home_tab_s11_port")
     }
@@ -332,7 +333,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = TABLET)
     fun childHomeHouseTabS11Land() {
         render(isTwoPane = true, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.HOUSE))
+            Imagier()
         }
         rule.capture("child_home_house_tab_s11_land")
     }
@@ -341,7 +342,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = TABLET_PORT)
     fun childHomeHouseTabS11Port() {
         render(isTwoPane = false, compactHeight = false, isTablet = true) {
-            Home(sampleChild.copy(space = ChildSpace.HOUSE))
+            Imagier()
         }
         rule.capture("child_home_house_tab_s11_port")
     }
@@ -475,7 +476,7 @@ class KlemoScreenshotsTest {
     @Config(qualifiers = PHONE)
     fun parentGatePhone() {
         render {
-            Home(sampleChild.copy(space = ChildSpace.MENU))
+            Home(sampleChild)
             ParentGateDialog(ParentCode(42), {}, {})
         }
         rule.capture("parent_gate_phone")
@@ -822,23 +823,47 @@ class KlemoScreenshotsTest {
         rule.capture("alphabet_landscape")
     }
 
+    /** La lettre la plus large, sur le plus petit téléphone : les trois écritures tiennent, et la touche « recommencer » laisse lire la lettre. */
+    @Test
+    @Config(qualifiers = SMALL)
+    fun alphabetTraceDoneSmall() {
+        render { AlphabetScreen(alphabetAt("m"), AlphabetActions()) }
+        rule.onNodeWithContentDescription("Trace la lettre m avec ton doigt, ou touche le point orange").performTouchInput {
+            for (stroke in LetterStrokes.strokesFor("m")) {
+                down(Offset(stroke.first().x * width, stroke.first().y * height))
+                stroke.forEach { moveTo(Offset(it.x * width, it.y * height)) }
+                up()
+            }
+        }
+        rule.capture("alphabet_trace_done_small")
+    }
+
+    /** Avant la moyenne section, la lettre se regarde et s'écoute, sans se tracer. */
+    @Test
+    @Config(qualifiers = PHONE)
+    fun alphabetPetitePhone() {
+        val petite = alphabetAt("b").let { it.copy(settings = it.settings.copy(schoolLevels = mapOf(1L to SchoolLevel.PETITE))) }
+        render { AlphabetScreen(petite, AlphabetActions()) }
+        rule.capture("alphabet_ps_phone")
+    }
+
     @Test
     @Config(qualifiers = PHONE)
     fun alphabetAllLettersPhone() {
-        render { AlphabetScreen(alphabetAt("b", AlphabetPage.ALL_LETTERS), AlphabetActions()) }
+        render { AlphabetScreen(alphabetAt("b", all = true), AlphabetActions()) }
         rule.capture("alphabet_all_letters_phone")
     }
 
     @Test
     @Config(qualifiers = TABLET)
     fun alphabetAllLettersTabS11Land() {
-        render(isTwoPane = true, isTablet = true) { AlphabetScreen(alphabetAt("b", AlphabetPage.ALL_LETTERS), AlphabetActions()) }
+        render(isTwoPane = true, isTablet = true) { AlphabetScreen(alphabetAt("b", all = true), AlphabetActions()) }
         rule.capture("alphabet_all_letters_tab_s11_land")
     }
 
     private fun traceB(twoPane: Boolean, tablet: Boolean) {
         render(isTwoPane = twoPane, isTablet = tablet) {
-            AlphabetScreen(alphabetAt("b", AlphabetPage.TRACING), AlphabetActions())
+            AlphabetScreen(alphabetAt("b"), AlphabetActions())
         }
         rule.onNodeWithContentDescription("Trace la lettre b avec ton doigt, ou touche le point orange").performTouchInput {
             for (stroke in LetterStrokes.strokesFor("b")) {
@@ -852,7 +877,7 @@ class KlemoScreenshotsTest {
 
     /** Le doigt est encore posé, au milieu du ventre du B : l'encre s'arrête juste sous lui. */
     private fun traceBHalfway(twoPane: Boolean, tablet: Boolean) {
-        render(isTwoPane = twoPane, isTablet = tablet) { AlphabetScreen(alphabetAt("b", AlphabetPage.TRACING), AlphabetActions()) }
+        render(isTwoPane = twoPane, isTablet = tablet) { AlphabetScreen(alphabetAt("b"), AlphabetActions()) }
         rule.onNodeWithContentDescription("Trace la lettre b avec ton doigt, ou touche le point orange").performTouchInput {
             val (upright, belly) = LetterStrokes.strokesFor("b")
             down(Offset(upright.first().x * width, upright.first().y * height))
