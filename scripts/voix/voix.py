@@ -96,15 +96,23 @@ def energie(w, pas):
 
 
 def morceaux(w, hz):
-    """Ce qui est dit, coupé aux silences d'au moins 0,13 seconde."""
+    """Ce qui est dit, coupé aux silences d'au moins 0,13 seconde. Un « f » ou un « s » commence tout doucement : on le garde en entier."""
     pas = hz // 100
-    fort = np.where(energie(w, pas) > 0.06 * energie(w, pas).max())[0]
+    e = energie(w, pas)
+    fort = np.where(e > 0.06 * e.max())[0]
     out = []
     for i in fort:
         if out and i - out[-1][1] <= 13:
             out[-1][1] = i
         else:
             out.append([i, i])
+    bords = [-5] + [x for m in out for x in m] + [len(e) + 4]
+    for k, m in enumerate(out):
+        debut, fin = max(m[0] - 15, bords[2 * k] + 5), min(m[1] + 15, bords[2 * k + 3] - 5)
+        while m[0] > debut and e[m[0] - 1] > 0.02 * e.max():
+            m[0] -= 1
+        while m[1] < fin and e[m[1] + 1] > 0.02 * e.max():
+            m[1] += 1
     return [w[max(0, (a - 4) * pas):(b + 7) * pas] for a, b in out if b - a >= 6]
 
 

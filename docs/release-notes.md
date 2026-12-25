@@ -9,9 +9,10 @@
 - **À savoir** :
   - Clara est une voix de synthèse, pas une personne ;
   - deux outils ont contrôlé les sons, mais personne ne les a encore écoutés : votre oreille a le dernier mot ;
+  - sur quelques sons très courts, comme « clé », « coin » ou « nain », les deux outils ne sont pas d'accord : écoutez-les en premier ;
   - les phrases avec des nombres qui changent sont toujours assemblées à partir de morceaux, ce qui peut s'entendre un peu.
 - **Vos données** : tout le reste est conservé, et l'application ne demande aucune autorisation de plus.
-- **Vérifications** : en cours. Pas encore essayé sur un appareil réel.
+- **Vérifications** : **721 tests sur 721 réussis**, 1 129 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel.
 
 ## Klémo 0.31.0 — À la main de l'enfant
 
