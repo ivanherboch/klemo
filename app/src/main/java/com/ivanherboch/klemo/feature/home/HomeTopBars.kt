@@ -108,7 +108,6 @@ internal fun MenuTopBar(
             val profile = state.activeProfile
             when {
                 help.shown -> ParentMessage("Parents : gardez le doigt sur le cadenas")
-                state.offlineFrenchAvailable == false -> ParentMessage("Parents : voix française à installer")
                 profile != null -> NameTag(profile, state.letterStyle, actions.onNameTap)
             }
         }

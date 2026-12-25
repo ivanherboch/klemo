@@ -59,7 +59,7 @@ class FluiditeTest {
     @get:Rule val rule = createComposeRule()
 
     private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 3)
-    private val home = ChildHomeState(loaded = true, profiles = listOf(lina), activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L), offlineFrenchAvailable = true)
+    private val home = ChildHomeState(loaded = true, profiles = listOf(lina), activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L))
     private val slide = Exercise.SyllableSlideBlend("s", Step1Content.syllables.first())
 
     private var backgrounds = 0

@@ -33,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -44,53 +43,39 @@ import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.icons.Hearing
-import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
 import com.ivanherboch.klemo.voice.ItemReview
-import com.ivanherboch.klemo.voice.PlaybackMode
-import com.ivanherboch.klemo.voice.SampleVoice
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceItem
-import com.ivanherboch.klemo.voice.VoiceSample
 
 /** Tout ce qu'on peut faire au banc d'écoute ; sans [onBack], l'en-tête montre le logo à la place de la flèche. */
 @Immutable
 class VoiceLabActions(
-    val onPlay: (item: VoiceItem, mode: PlaybackMode, spoken: String?) -> Unit = { _, _, _ -> },
-    val onSelectPage: (LabPage) -> Unit = {},
-    val onListenTo: (SampleVoice) -> Unit = {},
-    val onPrefer: (SampleVoice) -> Unit = {},
-    val onCompare: (VoiceSample, SampleVoice) -> Unit = { _, _ -> },
+    val onPlay: (VoiceItem) -> Unit = {},
     val onTogglePlayAll: () -> Unit = {},
     val onStop: () -> Unit = {},
     val onSelectCategory: (VoiceCategory?) -> Unit = {},
     val onSelectFilter: (ReviewFilter) -> Unit = {},
     val onSetVerdict: (itemId: String, verdict: Verdict) -> Unit = { _, _ -> },
     val onToggleEdit: (itemId: String) -> Unit = {},
-    val onUpdateSpoken: (itemId: String, spoken: String) -> Unit = { _, _ -> },
     val onUpdateComment: (itemId: String, comment: String) -> Unit = { _, _ -> },
     val onSetSpeechRate: (Float) -> Unit = {},
-    val onRefreshStatus: () -> Unit = {},
-    val onInstallVoice: () -> Unit = {},
     val onOpenExport: () -> Unit = {},
     val onAskClear: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
 )
 
 /**
- * Banc d'écoute, réservé aux adultes. Première page : comparer les voix proposées pour Léo. Seconde page : écouter chaque son, syllabe et mot,
- * de comparer les sources (clip embarqué, TTS texte, SSML/IPA), d'ajuster `spoken`, de noter
- * Bon / Mauvais et d'exporter le bilan complet.
+ * Banc d'écoute, réservé aux adultes : écouter chaque lettre, syllabe et mot comme l'enfant l'entend, noter Bon ou Mauvais, et exporter le bilan.
  */
 @Composable
 fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     var showExport by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
 
-    // Revérifie volume multimédia, TalkBack et voix FR au retour des réglages Android.
+    // Revérifie le volume multimédia au retour des réglages Android.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshVoiceStatus() }
     // « Tout écouter » s'arrête avec l'écran : sinon la liste continuerait par-dessus les jeux de l'enfant.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stop() }
@@ -100,24 +85,17 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
         state = state,
         isTwoPane = LocalIsTwoPane.current,
         compactHeight = LocalCompactHeight.current,
-        actions = remember(vm, context, onBack) {
+        actions = remember(vm, onBack) {
             VoiceLabActions(
                 onPlay = vm::play,
-                onSelectPage = vm::setPage,
-                onListenTo = vm::listenTo,
-                onPrefer = vm::prefer,
-                onCompare = vm::compare,
                 onTogglePlayAll = vm::startPlayAll,
                 onStop = vm::stop,
                 onSelectCategory = vm::setCategory,
                 onSelectFilter = vm::setFilter,
                 onSetVerdict = vm::setVerdict,
                 onToggleEdit = vm::toggleEdit,
-                onUpdateSpoken = vm::updateSpoken,
                 onUpdateComment = vm::updateComment,
                 onSetSpeechRate = vm::setSpeechRate,
-                onRefreshStatus = vm::refreshVoiceStatus,
-                onInstallVoice = { openFrenchVoiceInstaller(context) },
                 onOpenExport = { showExport = true },
                 onAskClear = { confirmClear = true },
                 onBack = onBack,
@@ -134,7 +112,7 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
     if (confirmClear) {
         ConfirmDialog(
             title = "Réinitialiser les avis ?",
-            text = "Tous les verdicts (Bon / Mauvais), textes prononcés modifiés et remarques seront effacés.",
+            text = "Tous les verdicts (Bon / Mauvais) et les remarques seront effacés.",
             confirmLabel = "Tout effacer",
             onConfirm = {
                 confirmClear = false
@@ -176,16 +154,10 @@ private fun TwoPaneLab(state: VoiceLabState, compactHeight: Boolean, actions: Vo
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             HeaderCard(state, compact = compactHeight, actions)
-            AlertsBlock(state.engineInfo, actions)
-            if (state.page == LabPage.VOICES) VoicesCard(state, actions) else ControlsCard(state, actions)
+            if (state.engineInfo.mediaVolumeZero) MutedCard()
+            ControlsCard(state, actions)
         }
-        if (state.page == LabPage.VOICES) {
-            LazyColumn(
-                Modifier.weight(1f).fillMaxHeight(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) { voiceSamples(state, actions) }
-        } else Column(Modifier.weight(1f).fillMaxHeight()) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
             FiltersBlock(state, actions)
             Spacer(Modifier.height(8.dp))
             val visible = state.visibleItems
@@ -219,12 +191,7 @@ private fun SinglePaneLab(state: VoiceLabState, actions: VoiceLabActions) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "header") { HeaderCard(state, compact = false, actions) }
-        item(key = "alerts") { AlertsBlock(state.engineInfo, actions) }
-        if (state.page == LabPage.VOICES) {
-            item(key = "voices") { VoicesCard(state, actions) }
-            voiceSamples(state, actions)
-            return@LazyColumn
-        }
+        if (state.engineInfo.mediaVolumeZero) item(key = "alerts") { MutedCard() }
         item(key = "controls") { ControlsCard(state, actions) }
         item(key = "filters") { FiltersBlock(state, actions) }
         val visible = state.visibleItems
@@ -233,7 +200,7 @@ private fun SinglePaneLab(state: VoiceLabState, actions: VoiceLabActions) {
                 EmptyState(
                     icon = Icons.Rounded.Hearing,
                     title = EMPTY_TITLE,
-                    message = "Changez de catégorie ou de filtre d'avis pour afficher les sons, syllabes ou mots.",
+                    message = "Changez de catégorie ou de filtre d'avis pour afficher les lettres, syllabes ou mots.",
                     actionLabel = "Tout afficher",
                     onAction = {
                         actions.onSelectCategory(null)

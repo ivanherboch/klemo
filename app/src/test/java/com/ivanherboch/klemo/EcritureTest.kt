@@ -50,7 +50,7 @@ private fun writing(sign: String, shown: Boolean = false, id: String = "w") = in
         is InkSign.Digit -> Skill.WRITE_NUMBER
         is InkSign.Shape -> Skill.DRAW_SHAPE
     }
-    Exercise.WriteSign(id, asked, skill, "Écris !", "Regarde, j'écris.", "C'est écrit.", shown)
+    Exercise.WriteSign(id, asked, skill, "Écris la lettre aile !", "Regarde, j'écris la lettre aile.", "C'est la lettre aile.", shown)
 }
 
 /** « Écris la lettre bé », « Dessine un carré » : Léo lit ce que l'enfant fait, sans jamais le juger. */
@@ -204,7 +204,7 @@ class EcritureTest {
             assertEquals(sign, FeedbackKind.CORRECT, vm.sessionNow().feedback)
             assertTrue("L'encre devient dorée", vm.state.value.slate.read)
             while (vm.sessionNow().index == 0) advanceTimeBy(STEP_MS)
-            assertTrue("C'est écrit." in spoken())
+            assertTrue("C'est la lettre aile." in spoken())
             assertEquals("next", vm.sessionNow().current?.id)
             assertEquals("Ardoise neuve", SlateState(), vm.state.value.slate)
         }
@@ -226,7 +226,7 @@ class EcritureTest {
         val vm = session(writing("a"), next)
         write(vm, drawn("m"))
         listen()
-        assertEquals(listOf("Je vois la lettre aime.", "Regarde, j'écris.", "À toi !"), spoken().takeLast(3))
+        assertEquals(listOf("Je vois la lettre aime.", "Regarde, j'écris la lettre aile.", "À toi !"), spoken().takeLast(3))
         assertEquals(SlateState(page = 1, shows = 1, misses = 1), vm.state.value.slate)
         assertFalse("De mémoire d'abord", vm.state.value.slate.stays)
         assertFalse(vm.sessionNow().isSettled)

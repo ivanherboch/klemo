@@ -4,7 +4,7 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.29.0 — Trois voix à comparer
+## État actuel : v0.30.0 — Alice, la voix de Léo
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
@@ -19,6 +19,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Un accueil de quatre cartes** : les lettres et les sons, l'ardoise, les nombres et la boîte à jouets, l'imagier, et un grand bouton vert qui choisit pour l'enfant.
 - **On écoute avant de répondre** : les réponses s'ouvrent quand Léo a fini de parler.
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
+- **Une voix choisie pour Léo** : Alice, une voix de synthèse enregistrée d'avance, dit toutes les phrases sans Internet ni installation. Un banc d'écoute permet de juger chaque lettre, syllabe et mot.
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
 - **Les gestes maladroits sont acceptés** : paume posée, doigt qui glisse, appuis répétés (Léo ne redit pas dix fois la même lettre).
 - **Les réglages sont pour les parents** : cadenas à garder appuyé 2 s, une question écrite, puis trois pages courtes (« Suivi », « Leçons », « Réglages »). Elles se referment dès que l'écran s'éteint.
@@ -40,7 +41,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 707 tests, 1 129 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 705 tests, 1 124 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

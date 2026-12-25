@@ -98,7 +98,7 @@ class ParentAreaActions(
     val onTestVoice: () -> Unit = {},
     val onOpenVoiceLab: () -> Unit = {},
     val onInstallVoice: () -> Unit = {},
-    val onRefreshVoice: () -> Unit = {},
+    val onSayName: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
     val updates: UpdateActions = UpdateActions(),
@@ -165,7 +165,7 @@ fun ParentAreaScreen(
             onTestVoice = vm::testVoice,
             onOpenVoiceLab = onOpenVoiceLab,
             onInstallVoice = { openFrenchVoiceInstaller(context) },
-            onRefreshVoice = vm::refreshVoiceStatus,
+            onSayName = vm::sayName,
             onExportBackup = backupFiles.export,
             onImportBackup = backupFiles.import,
             updates = updates,
@@ -298,16 +298,10 @@ private fun Cockpit(state: ParentAreaState, report: ChildReport?, onFollow: (Adv
 
 private val TWO_COLUMNS = 900.dp
 
-/** Ce qui demande une action, et seulement alors : une voix qui manque, une version plus récente. */
+/** Ce qui demande une action, et seulement alors : une version plus récente. */
 @Composable
 private fun Notices(state: ParentAreaState, actions: ParentAreaActions, openSettings: () -> Unit) {
     val c = LocalKlemo.current
-    if (state.offlineFrenchAvailable == false) {
-        ParentCard("Voix française absente") {
-            Text("Votre enfant n'entend pas les consignes.", color = c.redText, style = MaterialTheme.typography.bodyMedium)
-            KlemoButton("Installer une voix", actions.onInstallVoice, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY)
-        }
-    }
     if (state.hasUpdate) {
         ParentCard("Nouvelle version de Klémo") {
             KlemoButton(

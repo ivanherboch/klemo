@@ -119,7 +119,7 @@ internal class S1FakeSettings : SettingsRepository {
 
 internal class S1RecordingVoice : Voice {
     override val engineInfo: StateFlow<VoiceEngineInfo> =
-        MutableStateFlow(VoiceEngineInfo(offlineFrenchAvailable = true, voiceName = "fr-test")).asStateFlow()
+        MutableStateFlow(VoiceEngineInfo()).asStateFlow()
     val speakingState = MutableStateFlow(false)
     override val speaking: StateFlow<Boolean> = speakingState.asStateFlow()
     override val activeItemId: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
@@ -129,12 +129,16 @@ internal class S1RecordingVoice : Voice {
 
     /** Vrai : chaque phrase dure jusqu'à ce que le test remette [speakingState] à faux. */
     var holdsSpeech = false
+    var unknownNames = emptySet<String>()
+    override fun knows(name: String): Boolean = name !in unknownNames
     override fun prepare() = Unit
     override fun refreshStatus() = Unit
     override fun setSpeechRate(rate: Float) = Unit
-    override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
+    override fun play(item: VoiceItem, mode: PlaybackMode) {
         plays.add(item to mode)
         if (holdsSpeech) speakingState.value = true
+        // En dernier : un test qui attend la parole ne doit pas attendre sans fin.
+        if (mode == PlaybackMode.SPEECH) RecordedVoice.check(item.spoken)
     }
     override fun stop() = Unit
 }
@@ -330,7 +334,7 @@ class Step1SessionViewModelTest {
         advanceUntilIdle()
         assertTrue("La voix doit expliquer le h muet", voice.plays.isNotEmpty())
         val (item, mode) = voice.plays.last()
-        assertEquals(PlaybackMode.TTS_PLAIN, mode)
+        assertEquals(PlaybackMode.SPEECH, mode)
         assertTrue("Le texte doit mentionner hache et la lettre muette : ${item.spoken}", item.spoken.contains("hache") && item.spoken.contains("muette"))
         collectJob.cancel()
     }
@@ -357,7 +361,7 @@ class Step1SessionViewModelTest {
         runCurrent()
         assertTrue("${voice.plays}", voice.plays.isEmpty())
 
-        // SyllableBuild : ez de "nez" -> TTS_PLAIN "hé" (clipKey son_e_aigu)
+        // SyllableBuild : ez de "nez" -> « hé »
         val sylNez = StepContent.syllableByWritten.getValue("nez")
         vm.startSessionForTest(
             SessionMode.SYLLABLES,
@@ -366,8 +370,7 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("ez")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
-        assertEquals("son_e_aigu", voice.plays.last().first.clipKey)
+        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
         assertEquals("hé", voice.plays.last().first.spoken)
 
         // WordBuildSyllables : wa de "wagon" -> TTS "va"
@@ -378,10 +381,10 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("wa")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
+        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
         assertEquals("va", voice.plays.last().first.spoken)
 
-        // WordBuildSyllables : î de "ile" -> TTS_PLAIN "i" (clipKey son_i)
+        // WordBuildSyllables : î de "ile" -> « i »
         vm.startSessionForTest(
             SessionMode.WORDS,
             listOf(Exercise.WordBuildSyllables("wb_ile", "ile", listOf("î", "le", "ma", "la"))),
@@ -389,8 +392,7 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("î")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
-        assertEquals("son_i", voice.plays.last().first.clipKey)
+        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
         assertEquals("i", voice.plays.last().first.spoken)
         collectJob.cancel()
     }
@@ -480,7 +482,7 @@ class Step1SessionViewModelTest {
 
         vm.playWordSyllable("maison", "son")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.TTS_PLAIN, voice.plays.last().second)
+        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
         assertEquals("zon", voice.plays.last().first.spoken)
         collectJob.cancel()
     }

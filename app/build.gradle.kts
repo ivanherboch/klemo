@@ -22,8 +22,8 @@ android {
         applicationId = "com.ivanherboch.klemo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 39
-        versionName = "0.29.0"
+        versionCode = 40
+        versionName = "0.30.0"
     }
 
     val storePath = secret("KLEMO_STORE_FILE")
@@ -59,7 +59,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     // Klémo ne parle que français : les traductions des bibliothèques dans les autres langues ne servent à personne.
-    androidResources { localeFilters += "fr" }
+    androidResources {
+        localeFilters += "fr"
+        // La voix de Léo se lit par morceaux, directement dans l'APK : elle y reste telle quelle.
+        noCompress += "bin"
+    }
     buildFeatures {
         compose = true
         buildConfig = true

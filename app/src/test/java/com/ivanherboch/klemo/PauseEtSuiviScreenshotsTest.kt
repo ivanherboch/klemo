@@ -184,7 +184,7 @@ class PauseEtSuiviScreenshotsTest {
     ).sortedBy { it.skill }
 
     private fun parent(advice: Advice?, level: SchoolLevel = SchoolLevel.MOYENNE) =
-        ParentAreaState(profiles = listOf(lina), activeProfile = lina, settings = settings(level), advice = advice, offlineFrenchAvailable = true)
+        ParentAreaState(profiles = listOf(lina), activeProfile = lina, settings = settings(level), advice = advice)
 
     private fun report(state: ParentAreaState) = reportOf(state.settings.levelOf(lina), met.associateBy { it.skill }, emptyList(), emptySet(), untilMs, ZoneId.of("Europe/Paris"))
 

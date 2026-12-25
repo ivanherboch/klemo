@@ -95,7 +95,7 @@ class PetitsGestesEcranTest {
 
     @Composable
     private fun Home() = ChildHomeScreen(
-        state = ChildHomeState(loaded = true, activeProfile = ChildProfile(1L, "Lina", "avatar_renard", 1000L), offlineFrenchAvailable = true),
+        state = ChildHomeState(loaded = true, activeProfile = ChildProfile(1L, "Lina", "avatar_renard", 1000L)),
         actions = HomeActions(
             onQuickPlay = { log += "jouer" },
             onOpenGame = { log += it.name },

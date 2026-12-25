@@ -10,7 +10,6 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.ROOM_RES
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.content.WordCatalog
-import com.ivanherboch.klemo.voice.CLIP_RES
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -76,17 +75,12 @@ class ContentIntegrityTest {
     }
 
     @Test
-    fun everyPictureRoomAvatarAndSoundClipExistsBijectively() {
+    fun everyPictureRoomAndAvatarExistsBijectively() {
         val picKeys = WordCatalog.all.map { it.pictureKey }.toSet()
         assertEquals("PICTURE_RES doit correspondre exactement au catalogue", picKeys, PICTURE_RES.keys)
         assertEquals("ROOM_RES doit couvrir les 10 pièces", ThemeId.entries.toSet(), ROOM_RES.keys)
         assertEquals("AVATAR_RES doit couvrir tous les avatars", AVATAR_IDS.toSet(), AVATAR_RES.keys)
         assertEquals(6, AVATAR_IDS.size)
-
-        val soundKeys = Progression.soundIds.toSet()
-        assertEquals("CLIP_RES doit couvrir exactement tous les sons purs", soundKeys, CLIP_RES.keys)
-        assertEquals(35, CLIP_RES.size)
-        assertTrue(CLIP_RES.values.all { it != 0 })
     }
 
     @Test
@@ -103,7 +97,7 @@ class ContentIntegrityTest {
                 assertNull("La lettre muette h ne doit pas avoir de soundId", item.soundId)
             } else {
                 assertNotNull("soundId manquant pour ${item.letter}", item.soundId)
-                assertTrue("soundId ${item.soundId} absent de CLIP_RES", item.soundId in CLIP_RES)
+                assertTrue("soundId ${item.soundId} inconnu", item.soundId in Progression.soundIds)
             }
         }
         assertEquals("r", AlphabetContent.byLetter.getValue("r").spokenName)

@@ -465,7 +465,7 @@ class JeuxDeMainsTest {
         vm.onPiecePlaced(1, 1)
         testScheduler.advanceTimeBy(3_000L)
         assertEquals(listOf("un voyageur", "deux voyageurs"), spoken().filter { it.endsWith("voyageur") || it == "deux voyageurs" })
-        assertTrue(voice.plays.any { (item, mode) -> item.clipKey == Noise.TRAIN.clipKey && mode == PlaybackMode.CLIP_ONLY })
+        assertTrue(voice.plays.any { (item, mode) -> item.clipKey == Noise.TRAIN.clipKey && mode == PlaybackMode.NOISE })
         assertEquals("Deux sièges, deux voyageurs : le train peut partir !", spoken().last { "sièges" in it })
     }
 

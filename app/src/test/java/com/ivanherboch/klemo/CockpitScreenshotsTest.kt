@@ -83,7 +83,7 @@ class CockpitScreenshotsTest {
     private fun settings(chosen: Set<Skill>) = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level), programmes = if (chosen.isEmpty()) emptyMap() else mapOf(1L to CustomProgramme(chosen, active = true)))
 
     private fun state(states: List<SkillState>, chosen: Set<Skill> = emptySet(), profiles: List<ChildProfile> = listOf(lina)) = ParentAreaState(
-        profiles = profiles, activeProfile = lina, settings = settings(chosen), offlineFrenchAvailable = true, advice = adviceFor(level, states, chosen),
+        profiles = profiles, activeProfile = lina, settings = settings(chosen), advice = adviceFor(level, states, chosen),
         sounds = if (states.isEmpty()) SoundKeys() else SoundKeys(known = listOf("A", "I", "L"), learning = listOf("N"), due = listOf("L")), wordsReadCount = if (states.isEmpty()) 0 else 14,
     )
 

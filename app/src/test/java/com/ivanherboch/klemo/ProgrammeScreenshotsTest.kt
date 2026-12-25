@@ -59,7 +59,6 @@ class ProgrammeScreenshotsTest {
                         loaded = true,
                         activeProfile = ChildProfile(1L, childName, "avatar_renard", 1000L),
                         settings = KlemoSettings(activeProfileId = 1L, letterStyle = style, schoolLevels = mapOf(1L to SchoolLevel.MOYENNE)),
-                        offlineFrenchAvailable = true,
                         space = space,
                     ),
                     actions = HomeActions(),

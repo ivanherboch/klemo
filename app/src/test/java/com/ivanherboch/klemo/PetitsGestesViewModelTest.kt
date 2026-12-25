@@ -287,7 +287,7 @@ class PetitsGestesViewModelTest {
     // ---- Leçons, comptines et programme choisi ----
 
     private val petOrNot = Exercise.PickCard("q", Skill.ANIMALS, "Quel animal a des plumes ?", "La poule a des plumes.", listOf(Face.Photo("chien"), Face.Photo("poule")), right = 1)
-    private val animals = Exercise.Look("r", Skill.ANIMALS, listOf(Face.Photo("poule"), Face.Photo("vache")), listOf("La poule a des plumes.", "La vache a des poils."), "Chaque animal est différent.")
+    private val animals = Exercise.Look("r", Skill.ANIMALS, listOf(Face.Photo("poule"), Face.Photo("vache")), listOf("La poule a des plumes.", "La vache a des poils."), "Chaque animal a sa façon de vivre.")
 
     /** Regarder n'est pas réussir : ni « Bravo », ni progrès noté. L'enfant écoute tout, puis passe au jeu quand il veut. */
     @Test
@@ -405,6 +405,17 @@ class PetitsGestesViewModelTest {
         advanceUntilIdle()
         assertEquals("Un seul bonjour par ouverture", 1, spoken().count { "Bonjour" in it })
         assertTrue(spoken().single().let { "Lina" in it && "bouton vert" in it })
+    }
+
+    /** Un prénom qu'Alice ne connaît pas : elle garde sa phrase et sa voix, sans le prénom. */
+    @Test
+    fun aRareNameIsLeftOutOfTheGreeting() = runTest {
+        voice.unknownNames = setOf("Zorglub")
+        val vm = home(S1FakeProfiles().apply { list.value = listOf(ChildProfile(1L, "Zorglub", "avatar_ours", 1000L)) })
+        assertTrue(said(vm::greet).single().startsWith("Bonjour ! "))
+        vm.createFirstProfile("Zorglub", "avatar_ours", SchoolLevel.MOYENNE)
+        advanceUntilIdle()
+        assertTrue(spoken().last().startsWith("Bienvenue dans Clémo ! "))
     }
 
     /** Le profil à peine créé, l'accueil s'affiche et veut dire bonjour : la bienvenue suffit. */

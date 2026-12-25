@@ -9,13 +9,8 @@ enum class Verdict(val label: String) {
     BAD("Mauvais"),
 }
 
-/** Avis et éventuelle correction de prononciation d'un élément vocal. */
-data class ItemReview(
-    val verdict: Verdict = Verdict.UNRATED,
-    val customSpoken: String? = null,
-    val comment: String = "",
-    val lastMode: PlaybackMode? = null,
-)
+/** Avis des parents sur un élément vocal. */
+data class ItemReview(val verdict: Verdict = Verdict.UNRATED, val comment: String = "")
 
 /** Statistiques d'évaluation pour un ensemble d'éléments. */
 data class ReviewCounts(
@@ -54,13 +49,11 @@ object VoiceReport {
         appendLine("# Klémo — Bilan d'écoute voix (v$appVersion)")
         appendLine()
         appendLine("- **Appareil** : $deviceInfo")
-        appendLine("- **Moteur TTS** : ${engineInfo.enginePackage ?: "inconnu"}")
-        appendLine("- **Voix FR hors-ligne** : ${engineInfo.voiceName ?: "aucune"} (${engineInfo.offlineFrenchVoicesCount})")
-        appendLine("- **Vitesse TTS** : ${String.format(Locale.FRANCE, "%.2f", speechRate)}×")
+        appendLine("- **Voix** : Alice, vitesse ${String.format(Locale.FRANCE, "%.2f", speechRate)}×")
+        engineInfo.voiceName?.let { appendLine("- **Voix de l'appareil, pour les prénoms rares** : $it") }
         appendLine("- **TalkBack actif** : ${if (engineInfo.talkBackActive) "oui" else "non"}")
         appendLine("- **Volume média à zéro** : ${if (engineInfo.mediaVolumeZero) "oui" else "non"}")
         appendLine("- **Progression** : ${global.rated}/${global.total} évalués (Bons : ${global.good}, Mauvais : ${global.bad}, À écouter : ${global.unrated})")
-        reviews.preferredVoice()?.let { appendLine("- **Voix préférée** : ${it.label}") }
         appendLine()
         appendLine("## Résumé par catégorie")
         appendLine("| Catégorie | Total | Bons | Mauvais | À écouter |")
@@ -70,23 +63,11 @@ object VoiceReport {
             appendLine("| ${cat.label} | ${c.total} | ${c.good} | ${c.bad} | ${c.unrated} |")
         }
 
-        val flagged = items.filter { item ->
-            val r = reviews[item.id]
-            r != null && (r.verdict == Verdict.BAD || r.customSpoken != null || r.comment.isNotBlank())
-        }
+        val flagged = items.filter { item -> reviews[item.id].let { it != null && (it.verdict == Verdict.BAD || it.comment.isNotBlank()) } }
         if (flagged.isNotEmpty()) {
             appendLine()
             appendLine("## Points à corriger (${flagged.size})")
-            for (item in flagged) {
-                val r = reviews[item.id] ?: ItemReview()
-                val spokenText = r.customSpoken ?: item.spoken
-                val changed = if (r.customSpoken != null && r.customSpoken != item.spoken) {
-                    " (modifié depuis « ${item.spoken} »)"
-                } else ""
-                val mode = r.lastMode?.let { " · mode : ${it.label}" } ?: ""
-                val comment = r.comment.trim().takeIf { it.isNotEmpty() }?.let { " · note : $it" } ?: ""
-                appendLine("- [${r.verdict.label}] **${item.written}** (`${item.id}`, ${item.category.label}) → spoken : « $spokenText »$changed$mode$comment")
-            }
+            for (item in flagged) appendLine(line(item, reviews, detailed = true))
         }
 
         appendLine()
@@ -94,14 +75,13 @@ object VoiceReport {
         for (cat in VoiceCategory.entries) {
             appendLine()
             appendLine("### ${cat.label}")
-            for (item in items.filter { it.category == cat }) {
-                val r = reviews[item.id] ?: ItemReview()
-                val spokenText = r.customSpoken ?: item.spoken
-                val modifiedTag = if (r.customSpoken != null && r.customSpoken != item.spoken) " [modifié]" else ""
-                val modeTag = r.lastMode?.let { " (${it.label})" } ?: ""
-                val commentTag = r.comment.trim().takeIf { it.isNotEmpty() }?.let { " — $it" } ?: ""
-                appendLine("- [${r.verdict.label}] ${item.written} → « $spokenText »$modifiedTag$modeTag$commentTag")
-            }
+            for (item in items.filter { it.category == cat }) appendLine(line(item, reviews, detailed = false))
         }
+    }
+
+    private fun line(item: VoiceItem, reviews: Map<String, ItemReview>, detailed: Boolean): String {
+        val review = reviews[item.id] ?: ItemReview()
+        val name = if (detailed) "**${item.written}** (`${item.id}`, ${item.category.label})" else item.written
+        return "- [${review.verdict.label}] $name → « ${item.spoken} »" + review.comment.trim().let { if (it.isEmpty()) "" else " — $it" }
     }
 }

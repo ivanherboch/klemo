@@ -4,11 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.AssetFileDescriptor
+import android.content.res.AssetManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaDataSource
 import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -16,6 +18,10 @@ import android.speech.tts.UtteranceProgressListener
 import android.view.accessibility.AccessibilityManager
 import androidx.core.content.ContextCompat
 import java.io.Closeable
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.util.concurrent.FutureTask
+import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,8 +29,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Implémentation Android de [Voice] :
- * - Clips embarqués (`res/raw`, et `assets/voix` pour les voix à comparer) joués par [MediaPlayer].
- * - Synthèse vocale Android strictement hors-ligne (voix française locale uniquement).
+ * - Tout ce que Léo dit est enregistré d'avance avec la voix Alice ([Recordings]) et joué par [MediaPlayer], comme les bruits de `res/raw`.
+ * - La synthèse vocale de l'appareil, strictement hors-ligne, ne démarre que pour ce qu'Alice n'a pas enregistré : un prénom rare.
  * - Quand TalkBack est actif, la voix pédagogique reste active mais démarre après un court délai
  *   (250 ms) avec focus audio transitoire (`MAY_DUCK`) pour ne pas parler par-dessus le lecteur d'écran.
  * - Détecte en continu le volume multimédia à zéro et l'état de TalkBack.
@@ -36,6 +42,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val a11y = appContext.getSystemService(AccessibilityManager::class.java)
     private val audioManager = appContext.getSystemService(AudioManager::class.java)
+
+    /** Se lit en arrière-plan dès l'ouverture : le bonjour de Léo n'a pas à l'attendre. */
+    private val recordings = FutureTask { appContext.assets.openRecordings() }.also { thread(name = "enregistrements", block = it::run) }
 
     private val _engineInfo = MutableStateFlow(readEnvironment())
     override val engineInfo: StateFlow<VoiceEngineInfo> = _engineInfo.asStateFlow()
@@ -66,8 +75,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private var current = 0
     private var tts: TextToSpeech? = null
     private var mediaPlayer: MediaPlayer? = null
-    private var pendingTts: Triple<Int, VoiceItem, String>? = null
-    private var pendingTtsMode: PlaybackMode = PlaybackMode.TTS_PLAIN
+    private var pendingTts: Pair<Int, String>? = null
     private var delayedStart: Runnable? = null
 
     /** La dernière phrase redonnée à un moteur neuf : une seule fois, pour ne pas tourner en rond. */
@@ -121,6 +129,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     override fun prepare() {
         registerVolumeReceiver()
         refreshEnvironmentOnly()
+    }
+
+    private fun startEngine() {
         if (_engineInfo.value.offlineFrenchAvailable == false) shutdownEngine()
         if (tts == null) {
             tts = runCatching {
@@ -136,19 +147,21 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private fun shutdownEngine() {
         runCatching { tts?.shutdown() }
         tts = null
-        _engineInfo.update { it.copy(offlineFrenchAvailable = null, voiceName = null, offlineFrenchVoicesCount = 0) }
+        _engineInfo.update { it.copy(offlineFrenchAvailable = null, voiceName = null) }
     }
 
     private fun restartEngine() {
         shutdownEngine()
-        prepare()
+        startEngine()
     }
 
     override fun refreshStatus() {
         refreshEnvironmentOnly()
         val engine = tts
         when {
-            engine == null || _engineInfo.value.offlineFrenchAvailable == false -> prepare()
+            // Personne n'en a eu besoin jusqu'ici.
+            engine == null && _engineInfo.value.offlineFrenchAvailable == null -> Unit
+            engine == null || _engineInfo.value.offlineFrenchAvailable == false -> startEngine()
             // Le moteur démarre encore : lui demander ses voix maintenant ferait croire qu'il n'en a pas.
             _engineInfo.value.offlineFrenchAvailable == null -> Unit
             // Il ne répond plus : Android l'a arrêté ou mis à jour. Ses voix sont toujours là, c'est lui qu'il faut relancer.
@@ -161,15 +174,15 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private fun onInit(status: Int) {
         val engine = tts?.takeIf { status == TextToSpeech.SUCCESS }
         if (engine == null) {
-            _engineInfo.update { it.copy(offlineFrenchAvailable = false, enginePackage = runCatching { tts?.defaultEngine }.getOrNull()) }
+            _engineInfo.update { it.copy(offlineFrenchAvailable = false) }
         } else {
             inspectVoices(engine)
         }
-        val (token, item, spoken) = pendingTts ?: return
+        val (token, spoken) = pendingTts ?: return
         pendingTts = null
         when {
             token != current -> Unit
-            engine != null && _engineInfo.value.offlineFrenchAvailable == true -> speakWithEngine(engine, token, item, spoken, pendingTtsMode)
+            engine != null && _engineInfo.value.offlineFrenchAvailable == true -> speakWithEngine(engine, token, spoken)
             else -> finishPlayback()
         }
     }
@@ -183,18 +196,10 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         if (selected != null) {
             runCatching { engine.voice = selected }
         }
-        val enginePkg = runCatching { engine.defaultEngine }.getOrNull()
-        _engineInfo.update {
-            readEnvironment(
-                it.copy(
-                    offlineFrenchAvailable = selected != null,
-                    voiceName = selected?.name,
-                    enginePackage = enginePkg,
-                    offlineFrenchVoicesCount = offlineFr.size,
-                ),
-            )
-        }
+        _engineInfo.update { readEnvironment(it.copy(offlineFrenchAvailable = selected != null, voiceName = selected?.name)) }
     }
+
+    override fun knows(name: String): Boolean = recordings.get().has("$name !")
 
     override fun unmute() {
         val am = audioManager ?: return
@@ -211,85 +216,75 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         _speechRate.value = rate.coerceIn(0.5f, 1.5f)
     }
 
-    override fun play(item: VoiceItem, mode: PlaybackMode, spokenOverride: String?) {
+    override fun play(item: VoiceItem, mode: PlaybackMode) {
         stopInternal()
         refreshEnvironmentOnly()
         val token = current
-        val effectiveSpoken = spokenOverride?.takeIf { it.isNotBlank() } ?: item.spoken
-        val clip = item.clipKey?.let(::clipNamed)
-
-        val targetSource = when (mode) {
-            PlaybackMode.AUTO -> if (clip != null) VoiceSource.CLIP else VoiceSource.TTS_PLAIN
-            PlaybackMode.CLIP_ONLY -> if (clip != null) VoiceSource.CLIP else VoiceSource.NONE
-            PlaybackMode.TTS_PLAIN -> VoiceSource.TTS_PLAIN
-            PlaybackMode.TTS_SSML -> if (!item.ipa.isNullOrBlank()) VoiceSource.TTS_SSML else VoiceSource.TTS_PLAIN
-        }
-
-        if (targetSource == VoiceSource.NONE) {
-            _lastSource.value = VoiceSource.NONE
-            return
-        }
-
-        _activeItemId.value = item.id
-        _lastSource.value = targetSource
-        _speaking.value = true
-
-        val startAction = Runnable {
-            if (token != current) return@Runnable
-            when (targetSource) {
-                VoiceSource.CLIP -> playClip(token, clip!!)
-                VoiceSource.TTS_PLAIN -> startTts(token, item, effectiveSpoken, PlaybackMode.TTS_PLAIN)
-                VoiceSource.TTS_SSML -> startTts(token, item, effectiveSpoken, PlaybackMode.TTS_SSML)
-                VoiceSource.NONE -> finishPlayback()
+        val start: () -> Unit
+        when (mode) {
+            PlaybackMode.NOISE -> {
+                val noise = NOISE_RES[item.clipKey]
+                _lastSource.value = if (noise != null) VoiceSource.NOISE else VoiceSource.NONE
+                if (noise == null) return
+                start = { playNoise(token, noise) }
+            }
+            PlaybackMode.SPEECH -> {
+                val sound = recordings.get().sound(item.spoken)
+                _lastSource.value = if (sound != null) VoiceSource.ALICE else VoiceSource.DEVICE
+                start = { if (sound != null) playSpeech(token, sound, item.spoken) else startTts(token, item.spoken) }
             }
         }
+        _activeItemId.value = item.id
+        _speaking.value = true
 
         if (_engineInfo.value.talkBackActive) {
             // Laisse TalkBack finir l'amorce de son annonce sans couper la voix pédagogique.
-            delayedStart = startAction
-            mainHandler.postDelayed(startAction, TALKBACK_DELAY_MS)
+            val delayed = Runnable { if (token == current) start() }
+            delayedStart = delayed
+            mainHandler.postDelayed(delayed, TALKBACK_DELAY_MS)
         } else {
-            startAction.run()
+            start()
         }
     }
 
-    /** De quoi ouvrir le clip [key], ou null s'il n'existe pas. */
-    private fun clipNamed(key: String): (() -> AssetFileDescriptor?)? {
-        val resId = CLIP_RES[key] ?: NOISE_RES[key]
-        return when {
-            resId != null -> { -> appContext.resources.openRawResourceFd(resId) }
-            key.startsWith(SAMPLE_FOLDER) -> { -> appContext.assets.openFd("$key.ogg") }
-            else -> null
-        }
+    private fun playNoise(token: Int, noise: Int) = playWith(token, onFailure = ::finishPlayback) { player ->
+        appContext.resources.openRawResourceFd(noise).use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
     }
 
-    private fun playClip(token: Int, open: () -> AssetFileDescriptor?) {
+    /** Si l'appareil ne sait pas lire l'enregistrement, sa propre voix prend le relais : l'enfant entend toujours la consigne. */
+    private fun playSpeech(token: Int, sound: ByteArray, spoken: String) =
+        playWith(token, speed = _speechRate.value / Voice.DEFAULT_SPEECH_RATE, onFailure = { startTts(token, spoken) }) { it.setDataSource(SoundInMemory(sound)) }
+
+    private fun playWith(token: Int, speed: Float = 1f, onFailure: () -> Unit, open: (MediaPlayer) -> Unit) {
+        val failed = {
+            if (token == current) {
+                releasePlayer()
+                onFailure()
+            }
+        }
         requestFocus()
         try {
-            val afd = open() ?: run {
-                finishPlayback()
-                return
-            }
             val player = MediaPlayer()
             mediaPlayer = player
             player.setAudioAttributes(audioAttrs)
-            player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            afd.close()
+            open(player)
             player.setOnCompletionListener {
                 if (token == current) finishPlayback()
             }
             player.setOnErrorListener { _, _, _ ->
-                if (token == current) finishPlayback()
+                failed()
                 true
             }
             player.prepare()
+            // Plus lent ou plus vite, la voix garde sa hauteur ; un appareil qui ne sait pas le faire parle à la vitesse normale.
+            if (speed != 1f) runCatching { player.playbackParams = PlaybackParams().setSpeed(speed) }
             player.start()
         } catch (_: Exception) {
-            if (token == current) finishPlayback()
+            failed()
         }
     }
 
-    private fun startTts(token: Int, item: VoiceItem, spoken: String, mode: PlaybackMode) {
+    private fun startTts(token: Int, spoken: String) {
         val engine = tts
         val ready = _engineInfo.value.offlineFrenchAvailable
         if (ready == false) {
@@ -297,39 +292,26 @@ class AndroidVoice(context: Context) : Voice, Closeable {
             return
         }
         if (engine == null || ready == null) {
-            pendingTts = Triple(token, item, spoken)
-            pendingTtsMode = mode
-            prepare()
+            pendingTts = token to spoken
+            if (engine == null) startEngine()
         } else {
-            speakWithEngine(engine, token, item, spoken, mode)
+            speakWithEngine(engine, token, spoken)
         }
     }
 
-    private fun speakWithEngine(
-        engine: TextToSpeech,
-        token: Int,
-        item: VoiceItem,
-        spoken: String,
-        mode: PlaybackMode,
-    ) {
+    private fun speakWithEngine(engine: TextToSpeech, token: Int, spoken: String) {
         requestFocus()
         runCatching { engine.setSpeechRate(_speechRate.value) }
-        val payload = if (mode == PlaybackMode.TTS_SSML && !item.ipa.isNullOrBlank()) {
-            Voice.buildSsml(item.ipa, spoken)
-        } else {
-            spoken
-        }
         val result = runCatching {
-            engine.speak(payload, TextToSpeech.QUEUE_FLUSH, null, token.toString())
+            engine.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, token.toString())
         }.getOrDefault(TextToSpeech.ERROR)
         when {
             result != TextToSpeech.ERROR -> Unit
             retried == token -> finishPlayback()
             else -> {
-                // Android arrête parfois le moteur vocal sans prévenir : un neuf dira la phrase, sinon Léo resterait muet jusqu'à la fin de la séance.
+                // Android arrête parfois le moteur vocal sans prévenir : un neuf dira la phrase.
                 retried = token
-                pendingTts = Triple(token, item, spoken)
-                pendingTtsMode = mode
+                pendingTts = token to spoken
                 restartEngine()
             }
         }
@@ -398,4 +380,30 @@ class AndroidVoice(context: Context) : Voice, Closeable {
             return runCatching { context.startActivity(settings) }.isSuccess
         }
     }
+}
+
+/** Les enregistrements d'Alice : la liste des textes se lit une fois, les sons à la demande, dans le fichier resté dans l'APK. */
+private fun AssetManager.openRecordings(): Recordings {
+    val index = open(Recordings.INDEX_FILE).bufferedReader().useLines(Recordings::parseIndex)
+    val sounds = openFd(Recordings.SOUNDS_FILE)
+    val channel = FileInputStream(sounds.fileDescriptor).channel
+    return Recordings(index) { recording ->
+        val bytes = ByteBuffer.allocate(recording.size)
+        while (bytes.hasRemaining()) if (channel.read(bytes, sounds.startOffset + recording.start + bytes.position()) < 0) break
+        bytes.array()
+    }
+}
+
+/** Un son déjà en mémoire, que le lecteur d'Android lit comme un fichier. */
+private class SoundInMemory(private val bytes: ByteArray) : MediaDataSource() {
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position >= bytes.size) return -1
+        val count = minOf(size.toLong(), bytes.size - position).toInt()
+        bytes.copyInto(buffer, offset, position.toInt(), position.toInt() + count)
+        return count
+    }
+
+    override fun getSize(): Long = bytes.size.toLong()
+
+    override fun close() = Unit
 }
