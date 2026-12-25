@@ -10,11 +10,14 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalLeftHanded
+import com.ivanherboch.klemo.ui.LocalOutside
+import com.ivanherboch.klemo.ui.Outside
 import java.io.File
 import org.junit.Assert.assertTrue
 
@@ -41,6 +44,8 @@ internal fun ComposeContentTestRule.prepare(device: Device, leftHanded: Boolean 
         LocalCompactHeight provides device.compact,
         LocalIsTablet provides device.tablet,
         LocalLeftHanded provides leftHanded,
+        // Toute l'année, les jeux de la flèche verte se photographient au printemps.
+        LocalOutside provides Outside(Moment.SPRING),
     ) { KlemoTheme(content = content) }
 }
 

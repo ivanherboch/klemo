@@ -68,9 +68,12 @@ import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Feedback
+import com.ivanherboch.klemo.ui.KlemoPage
+import com.ivanherboch.klemo.ui.LandBackdrop
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LocalLeftHanded
-import com.ivanherboch.klemo.ui.World
+import com.ivanherboch.klemo.ui.Stage
+import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.world
 
@@ -118,7 +121,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
         Box(Modifier.fillMaxSize()) {
             when {
                 !loaded -> {
-                    Box(Modifier.fillMaxSize().background(World.HOME.page))
+                    Box(Modifier.fillMaxSize().background(KlemoPage))
                     LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
                 }
                 childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile)
@@ -372,7 +375,7 @@ private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> U
 
     val open = state
     if (open == null) {
-        Box(Modifier.fillMaxSize().background(mode.world.page))
+        LandBackdrop(mode.world.land(), remember { Stage() }, distant = true)
         return
     }
     val lessonNumber = open.lesson.number
@@ -428,7 +431,7 @@ private fun SessionRoot(
     val session = state.session
     KeepScreenOn(session != null && !session.finished && !state.resting)
     if (session == null) {
-        Box(Modifier.fillMaxSize().background(mode.world.page))
+        LandBackdrop(mode.world.land(), remember { Stage() })
         return
     }
     LaunchedEffect(session.finished) { onFinished(session.finished) }

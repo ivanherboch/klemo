@@ -65,6 +65,9 @@ import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalOutside
+import com.ivanherboch.klemo.ui.Outside
+import com.ivanherboch.klemo.content.Moment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -85,6 +88,7 @@ class PetitsGestesEcranTest {
                 LocalIsTwoPane provides false,
                 LocalCompactHeight provides false,
                 LocalIsTablet provides false,
+                LocalOutside provides Outside(Moment.SPRING),
             ) {
                 KlemoTheme { ChildZone { Box(Modifier.fillMaxSize()) { content() } } }
             }

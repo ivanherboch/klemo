@@ -41,6 +41,8 @@ data class ExerciseSessionState(
     val attemptsOnCurrent: Int = 0,
     val eliminatedIds: Set<String> = emptySet(),
     val triedWrongIds: Set<String> = emptySet(),
+    /** Le dernier choix touché à tort : c'est lui qui fait « non ». */
+    val lastWrongId: String? = null,
     val feedback: FeedbackKind = FeedbackKind.NONE,
     val revealCorrect: Boolean = false,
     val assembledTiles: List<String> = emptyList(),
@@ -106,7 +108,7 @@ object SessionEngine {
             state.feedback == FeedbackKind.CORRECT -> AttemptResult(state, solved = true)
             choiceId == correctId -> success(state, ex)
             else -> {
-                val marked = state.copy(triedWrongIds = state.triedWrongIds + choiceId)
+                val marked = state.copy(triedWrongIds = state.triedWrongIds + choiceId, lastWrongId = choiceId)
                 mistake(state, ex, retry = marked, revealed = marked) {
                     // Ramène à 2 choix (la bonne réponse + 1 seul distracteur), en retirant d'abord celui qui vient d'être touché.
                     val wrong = allChoices.filter { it != correctId && it !in state.eliminatedIds }
@@ -222,6 +224,7 @@ object SessionEngine {
         attemptsOnCurrent = 0,
         eliminatedIds = emptySet(),
         triedWrongIds = emptySet(),
+        lastWrongId = null,
         feedback = FeedbackKind.NONE,
         revealCorrect = false,
         assembledTiles = emptyList(),

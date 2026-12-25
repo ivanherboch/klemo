@@ -36,7 +36,7 @@ private val CONFETTI_COLORS = listOf(
 )
 
 /**
- * Pluie de confettis brève et silencieuse, relancée quand [burstKey] change (null = aucune).
+ * Pluie de confettis brève et silencieuse, relancée quand [burstKey] change (null = aucune). [from] : d'où elle part, la bonne carte par exemple.
  * Ne reçoit aucun appui et n'apparaît pas si Android supprime les animations.
  */
 @Composable
@@ -44,7 +44,7 @@ fun ConfettiBurst(
     burstKey: Any?,
     modifier: Modifier = Modifier,
     pieces: Int = 28,
-    originY: Float = 0.42f,
+    from: () -> Offset? = { null },
 ) {
     val animate = rememberAnimationsEnabled()
     if (!animate || burstKey == null) return
@@ -69,11 +69,12 @@ fun ConfettiBurst(
         val t = progress.value
         if (t <= 0f || t >= 1f) return@LivelyCanvas
         val reach = size.minDimension * 0.75f
+        val source = from() ?: Offset(size.width / 2f, size.height * 0.42f)
         val fade = ((1f - t) / 0.35f).coerceIn(0f, 1f)
         for (p in confetti) {
             // Lancer vers le haut puis chute : trajectoire en cloche.
-            val x = size.width / 2f + cos(p.angle) * p.speed * reach * t
-            val y = size.height * originY + sin(p.angle) * p.speed * reach * t + 1.15f * reach * t * t
+            val x = source.x + cos(p.angle) * p.speed * reach * t
+            val y = source.y + sin(p.angle) * p.speed * reach * t + 1.15f * reach * t * t
             val side = p.size.dp.toPx()
             val center = Offset(x, y)
             if (p.round) {

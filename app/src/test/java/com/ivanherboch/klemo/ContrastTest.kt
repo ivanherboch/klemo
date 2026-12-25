@@ -28,6 +28,9 @@ import com.ivanherboch.klemo.ui.SyllableKeyOddBg
 import com.ivanherboch.klemo.ui.SyllableKeyOddInk
 import com.ivanherboch.klemo.ui.SyllableKeySilent
 import com.ivanherboch.klemo.ui.World
+import com.ivanherboch.klemo.ui.Outside
+import com.ivanherboch.klemo.ui.landOf
+import com.ivanherboch.klemo.content.Moment
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -89,12 +92,12 @@ class ContrastTest {
         }
         check("Bouton désactivé", KlemoPillDisabledInk, KlemoPillDisabledFace)
 
-        for (world in World.entries) {
-            check("Univers $world, encre/page", ink, world.page)
-            // Les touches de la barre haute et du bas de page se détachent de chaque fond.
-            for ((name, color) in mapOf("bleu" to KlemoBlue, "vert" to KlemoGreen)) {
-                check("Univers $world, touche $name/page", color, world.page, 2.8f)
-            }
+        for (world in World.entries) for (season in listOf(Moment.SPRING, Moment.SUMMER, Moment.AUTUMN, Moment.WINTER)) {
+            val land = landOf(world, Outside(season))
+            check("Pays $world ($season), encre/sol", ink, land.ground)
+            // Les touches de la barre haute se détachent du ciel, la flèche verte du sol.
+            check("Pays $world ($season), touche bleue/ciel", KlemoBlue, land.sky.first(), 2.8f)
+            check("Pays $world ($season), flèche verte/sol", KlemoGreen, land.ground, 2.8f)
         }
         for (world in listOf(World.LETTERS, World.EARS, World.SYLLABLES, World.WORDS, World.HOUSE, World.NUMBERS, World.TOYS)) check("Carte $world, encre", ink, world.tile)
         for ((name, color) in mapOf("bleu" to KlemoBlue, "orange" to KlemoOrange)) {

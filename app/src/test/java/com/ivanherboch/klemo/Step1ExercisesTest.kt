@@ -19,6 +19,7 @@ import com.ivanherboch.klemo.content.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -229,6 +230,9 @@ class Step1ExercisesTest {
         // Passer à l'exercice suivant remet triedWrongIds à vide
         val advanced = SessionEngine.advance(rReveal.state)
         assertTrue(advanced.triedWrongIds.isEmpty())
+        // La carte touchée par erreur a dit non ; dans le jeu d'après, plus rien ne s'en souvient.
+        assertEquals("s", rReveal.state.lastWrongId)
+        assertNull(advanced.lastWrongId)
         assertTrue(advanced.lastWrongTiles.isEmpty())
     }
 

@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -9,6 +10,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
@@ -21,9 +23,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 
 // Le relief de Klémo : des jouets en bois peint, épais et aux coins ronds. La lumière vient toujours d'en haut à gauche.
 // Ce qui se touche a une épaisseur ; le décor et les détails restent plats.
@@ -40,14 +46,39 @@ internal fun Color.deep(amount: Float): Color {
     return Color(shaded(red), shaded(green), shaded(blue), alpha)
 }
 
-/** Épaisseur d'une touche ou d'une carte, vue par-dessous. Elle déborde un peu : la mise en page ne change pas. */
+/** L'ombre d'une carte au sol : quelques voiles, chacun plus large que le précédent. */
+private const val SOFT_LAYERS = 7
+private const val SOFT_VEIL = 0.019f
+
+/** Épaisseur d'une touche ou d'une carte, vue par-dessous, et son ombre douce au sol. Elles débordent un peu : la mise en page ne change pas. */
 internal fun Modifier.thick(shape: Shape, depth: Dp, edge: Color): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
-    onDrawBehind { translate(top = depth.toPx()) { drawOutline(outline, edge) } }
+    val thick = depth.toPx()
+    val veils = if (edge.alpha < 1f) emptyList() else List(SOFT_LAYERS) { layer ->
+        val spread = thick * (0.05f + 0.21f * layer)
+        spread to shape.createOutline(Size(size.width + 2f * spread, size.height + 2f * spread), layoutDirection, this)
+    }
+    onDrawBehind {
+        for ((spread, veil) in veils) translate(-spread, thick * 1.75f - spread) { drawOutline(veil, Shade, alpha = SOFT_VEIL) }
+        translate(top = thick) { drawOutline(outline, edge) }
+    }
 }
 
-/** Le bord d'une surface [face] : la même couleur à l'ombre, ou un voile pour le papier blanc. */
-internal fun edgeOf(face: Color): Color = if (face == Color.White) Shade.copy(alpha = 0.13f) else face.deep(0.3f)
+/** De quoi laisser voir l'épaisseur et l'ombre d'une carte autour d'elle. */
+private val HALO = 18.dp
+
+/** Un calque [layer] plus grand que ce qu'il contient, sans rien déplacer : pâlie, une carte garde son épaisseur et son ombre au lieu d'être coupée à ses bords. */
+internal fun Modifier.wideLayer(layer: GraphicsLayerScope.() -> Unit): Modifier = layout { measurable, constraints ->
+    val room = HALO.roundToPx()
+    val card = measurable.measure(constraints.offset(2 * room, 2 * room))
+    layout(card.width - 2 * room, card.height - 2 * room) { card.place(-room, -room) }
+}.graphicsLayer(layer).padding(HALO)
+
+/** Le bord du papier blanc : un bleu très pâle, franc sur l'herbe comme sur le sable. */
+private val PaperEdge = Color(0xFFD9E1F1)
+
+/** Le bord d'une surface [face] : la même couleur à l'ombre. */
+internal fun edgeOf(face: Color): Color = if (face == Color.White) PaperEdge else face.deep(0.3f)
 
 /** Au-delà de cette clarté, une surface est du papier. */
 private const val PAPER_LUMINANCE = 0.66f
@@ -55,6 +86,21 @@ private const val PAPER_LUMINANCE = 0.66f
 /** Une touche de couleur est un peu plus claire en haut ; le papier, blanc ou pâle, reste uni : les photos s'y fondent. */
 internal fun faceOf(color: Color): Brush =
     if (color.luminance() > PAPER_LUMINANCE) SolidColor(color) else Brush.verticalGradient(listOf(color.lit(0.14f), color))
+
+/** La même couleur, plus vive : ce qui domine monte le plus, sans blanchir. */
+private fun Color.vivid(amount: Float) = Color((red * (1f + amount)).coerceAtMost(1f), (green * (1f + amount)).coerceAtMost(1f), (blue * (1f + amount)).coerceAtMost(1f), alpha)
+
+/** Un bouton qui agit : bombé, plus vif là où la lumière tombe, avec un filet brillant en haut, comme la flèche verte de l'accueil. [bright] : assez sombre pour y lire du texte s'il est faux. */
+internal fun Modifier.glossy(color: Color, shape: Shape, bright: Boolean): Modifier = drawWithCache {
+    val face = if (bright) Brush.verticalGradient(0f to color.vivid(0.30f).lit(0.08f), 0.6f to color.vivid(0.12f), 1f to color) else faceOf(color)
+    val line = 2.dp.toPx()
+    val rim = shape.createOutline(Size(size.width - 2 * line, size.height - 2 * line), layoutDirection, this)
+    val light = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.55f), 0.45f to Color.White.copy(alpha = 0f))
+    onDrawBehind {
+        drawOutline(shape.createOutline(size, layoutDirection, this), face)
+        translate(line, line) { drawOutline(rim, light, style = Stroke(line)) }
+    }
+}
 
 // ---- Contours ----
 

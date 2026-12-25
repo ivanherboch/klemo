@@ -32,6 +32,7 @@ import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.TrainArt
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberIdle
@@ -68,7 +69,7 @@ internal fun PickCardLayout(
         }
     }
     // Sur un téléphone couché, la grande image prend la place de Léo ; le haut-parleur reste en haut à droite.
-    if (ex.stage != null && LocalCompactHeight.current) game(modifier) else PictureStage(mood, onListen, modifier, game)
+    if (ex.stage != null && LocalCompactHeight.current) game(modifier.arrives()) else PictureStage(mood, onListen, modifier, game)
 }
 
 /** Une carte plus large que haute : mise au carré, elle deviendrait minuscule. */
@@ -122,7 +123,7 @@ internal fun LookLayout(
             // Un instrument sonne ; le reste redit son nom.
             onClick = { ex.noises.getOrNull(index)?.let(onNoise) ?: onPlayName(ex.names[index]) },
             modifier = cardModifier.answer(LocalAnswersOpen.current || named),
-        ) { FaceArt(ex.cards[index], Modifier.fillMaxSize().padding(adaptive(phone = 14.dp, tablet = 22.dp))) }
+        ) { FaceArt(ex.cards[index], Modifier.fillMaxSize().padding(adaptive(phone = 10.dp, tablet = 16.dp))) }
     }
     when {
         ex.cards.first() is Face.Pencil -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 380.dp, tablet = 560.dp)).then(m), card)
@@ -141,7 +142,7 @@ internal fun LookLayout(
 @Composable
 private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: (() -> Unit)?, stacked: Boolean = false, card: @Composable (Int, Modifier) -> Unit) {
     val picture: @Composable (Modifier) -> Unit = { m ->
-        val art: @Composable () -> Unit = { FaceArt(stage, Modifier.fillMaxSize().padding(adaptive(phone = 18.dp, compact = 16.dp, tablet = 36.dp))) }
+        val art: @Composable () -> Unit = { FaceArt(stage, Modifier.fillMaxSize().padding(adaptive(phone = 14.dp, compact = 12.dp, tablet = 28.dp))) }
         if (onStage == null) {
             Box(m.card()) { art() }
         } else {
@@ -194,7 +195,7 @@ private fun FaceCard(face: Face, status: ChoiceStatus, named: Boolean, onClick: 
         modifier = modifier.answer(status, named),
     ) {
         // Une page de calendrier a déjà ses marges : son nom doit rester lisible.
-        FaceArt(face, Modifier.fillMaxSize().padding(if (face is Face.DatePage) adaptive(phone = 8.dp, tablet = 14.dp) else adaptive(phone = 14.dp, tablet = 22.dp)), paper = paper)
+        FaceArt(face, Modifier.fillMaxSize().padding(if (face is Face.DatePage) adaptive(phone = 8.dp, tablet = 14.dp) else adaptive(phone = 10.dp, tablet = 16.dp)), paper = paper)
         if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(4.dp))
     }
 }

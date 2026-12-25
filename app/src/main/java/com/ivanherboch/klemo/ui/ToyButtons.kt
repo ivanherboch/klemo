@@ -57,7 +57,7 @@ fun KlemoPillButton(
             .squish(source, enabled)
             .then(if (enabled) Modifier.thick(PillShape, if (height < 60.dp) 4.dp else KEY_DEPTH, edgeOf(color)) else Modifier)
             .clip(PillShape)
-            .background(faceOf(if (enabled) color else KlemoPillDisabledFace))
+            .then(if (enabled) Modifier.glossy(color, PillShape, bright = label.isEmpty()) else Modifier.background(KlemoPillDisabledFace))
             .clickable(
                 interactionSource = source,
                 indication = ripple(color = Color.White),

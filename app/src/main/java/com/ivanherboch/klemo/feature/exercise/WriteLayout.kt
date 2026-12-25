@@ -25,6 +25,7 @@ import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.SlateInk
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
 
@@ -63,7 +64,7 @@ internal fun WriteLayout(
     val stage = ex.stage
     // Sur un téléphone couché, les objets à compter prennent la place de Léo ; le haut-parleur reste en haut à droite.
     if (stage != null && LocalCompactHeight.current) {
-        Row(modifier, horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp)))) {
+        Row(modifier.arrives(), horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp)))) {
             Things(stage, Modifier.weight(1f).fillMaxHeight())
             pad(Modifier.weight(1f).fillMaxHeight())
         }
@@ -72,8 +73,6 @@ internal fun WriteLayout(
     LeoStage(
         mood = mood,
         onLeoClick = onLeoClick,
-        sideLeo = adaptive(phone = 128.dp, tablet = 172.dp),
-        topLeo = adaptive(phone = 96.dp, tablet = 152.dp),
         modifier = modifier,
     ) { m ->
         val gap = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 24.dp))

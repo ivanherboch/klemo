@@ -109,23 +109,26 @@ val KlemoPaperColors = KlemoColors(
     redRole = AccentRole(Color(0xFF9F261D), Color(0xFFD6362B), Color.White),
 )
 
+/** Le fond uni de l'application pendant qu'elle s'ouvre. */
+internal val KlemoPage = Color(0xFFF1F4FB)
+
 /**
  * Un univers de jeu garde sa couleur de l'accueil jusqu'au dernier écran : l'enfant sait où il est sans lire.
- * [tile] : sa carte sur l'accueil ; [page] : le fond de ses écrans.
+ * [tile] : sa carte sur l'accueil. Ses écrans se jouent dans son pays, de la même couleur : voir [land].
  */
-enum class World(val tile: Color, val page: Color) {
-    HOME(Color(0xFFFFFFFF), Color(0xFFF1F4FB)),
+enum class World(val tile: Color) {
+    HOME(Color(0xFFFFFFFF)),
     /** La séance du bouton vert « Jouer ». */
-    PLAY(Color(0xFF1E8449), Color(0xFFD9F1E3)),
-    LETTERS(Color(0xFFFFC940), Color(0xFFFFEFC4)),
-    SYLLABLES(Color(0xFFFF9C86), Color(0xFFFFE1D9)),
+    PLAY(Color(0xFF1E8449)),
+    LETTERS(Color(0xFFFFC940)),
+    SYLLABLES(Color(0xFFFF9C86)),
     /** La couleur du tambour, qui laisse sa place aux mots au CP : l'accueil ne montre jamais deux cartes de la même couleur. */
-    WORDS(Color(0xFF74D0C8), Color(0xFFD5F2EF)),
-    HOUSE(Color(0xFFB9A6F3), Color(0xFFE8E2FD)),
-    EARS(Color(0xFF74D0C8), Color(0xFFD5F2EF)),
-    NUMBERS(Color(0xFFF8A5CB), Color(0xFFFDE3EF)),
-    SLATE(Color(0xFFB4DC74), Color(0xFFE8F5D2)),
-    TOYS(Color(0xFF8CC6F7), Color(0xFFD8ECFD)),
+    WORDS(Color(0xFF74D0C8)),
+    HOUSE(Color(0xFFB9A6F3)),
+    EARS(Color(0xFF74D0C8)),
+    NUMBERS(Color(0xFFF8A5CB)),
+    SLATE(Color(0xFFB4DC74)),
+    TOYS(Color(0xFF8CC6F7)),
 }
 
 val SessionMode.world: World

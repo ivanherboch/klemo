@@ -1,3 +1,24 @@
+## Klémo 0.37.0 — Léo se promène
+
+À votre demande, les écrans de jeu sont refaits pour aller avec les nouveaux dessins. Avant, Léo et les images en 3D étaient posés sur un fond presque uni.
+
+- **Chaque activité a son pays**, modelé en 3D comme l'accueil, à sa couleur :
+  - la plage pour les lettres, les champignons pour les syllabes, la jungle pour les mots et les jeux d'oreille ;
+  - les cerisiers pour les nombres, les ballons pour la boîte à jouets, les tournesols pour l'ardoise, la lavande pour l'imagier ;
+  - la flèche verte emmène Léo dans le paysage de l'accueil, à la saison du jour.
+- **Léo fait le chemin** : il se tient toujours au même endroit, les pieds sur la colline. D'un jeu au suivant, il avance de trois petits bonds, le paysage défile et les nouvelles cartes arrivent avec lui. Puis plus rien ne bouge : l'enfant peut réfléchir.
+- **Des cartes et des boutons plus beaux** : une vraie épaisseur, une ombre douce, des images plus grandes, des boutons brillants comme la flèche verte. Sur tablette, les lettres et les tuiles sont plus grandes.
+- **Des réponses plus claires** :
+  - la bonne carte fait un petit bond et les confettis partent d'elle ;
+  - seule la carte touchée par erreur fait « non » ; avant, tout l'écran tremblait.
+- **Un seul chemin pour la séance** : les points du haut deviennent une barre qui se remplit jusqu'à l'étoile.
+- **Rien de plus à comprendre** : sous les cartes, le sol est uni. Aucun nouveau bouton, aucune récompense à gagner, et les leçons, les questions, la voix de Léo et les progrès sont les mêmes.
+- **À savoir** :
+  - si les animations sont coupées sur l'appareil, Léo ne marche pas : le jeu suivant s'affiche directement ;
+  - l'application pèse environ 1 Mo de plus, soit un peu plus de 41 Mo.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **742 tests sur 742 réussis**, 1 138 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.36.0 — Des dessins qui se comprennent
 
 À votre demande, les dessins des exercices sont refaits : plus de 200 objets, animaux, lieux, écrits et scènes, modelés en 3D comme Léo et l'accueil.

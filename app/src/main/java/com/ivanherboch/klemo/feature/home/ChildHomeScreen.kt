@@ -124,7 +124,6 @@ fun ChildHomeScreen(
     BackHandler(enabled = atGames, onBack = turn)
 
     ChildScreen(
-        background = World.HOME.page,
         gap = adaptive(phone = 10.dp, compact = 4.dp, tablet = 14.dp),
         modifier = Modifier.onAnyTouch { touches++ },
         backdrop = { Scenery(outside) { leo } },

@@ -36,8 +36,6 @@ internal fun TraceLayout(
     LeoStage(
         mood = mood,
         onLeoClick = onLeoClick,
-        sideLeo = adaptive(phone = 128.dp, tablet = 172.dp),
-        topLeo = adaptive(phone = 96.dp, tablet = 152.dp),
         modifier = modifier,
     ) { m ->
         Box(m, contentAlignment = Alignment.Center) {

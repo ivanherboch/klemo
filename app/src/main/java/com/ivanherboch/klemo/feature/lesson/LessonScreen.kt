@@ -22,6 +22,7 @@ import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.icons.Play
+import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.world
 
 /** Tout ce que l'enfant peut faire dans une leçon. */
@@ -50,7 +51,8 @@ fun LessonScreen(state: LessonUiState, actions: LessonActions) {
     BackHandler(onBack = actions.onBack)
     val syllables = state.lesson.mode == SessionMode.SYLLABLES
     ChildScreen(
-        background = state.lesson.mode.world.page,
+        land = state.lesson.mode.world.land(),
+        distant = true,
         gap = adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

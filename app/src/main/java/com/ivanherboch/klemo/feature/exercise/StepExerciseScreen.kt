@@ -2,9 +2,9 @@ package com.ivanherboch.klemo.feature.exercise
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,8 +31,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.coerceAtLeast
@@ -53,18 +57,23 @@ import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.ConfettiBurst
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
+import com.ivanherboch.klemo.ui.Land
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
-import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.PreloadDrawings
 import com.ivanherboch.klemo.ui.PreloadPhotos
+import com.ivanherboch.klemo.ui.Stage
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.land
+import com.ivanherboch.klemo.ui.lit
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.rememberWalk
 import com.ivanherboch.klemo.ui.world
 import kotlinx.coroutines.flow.map
 
@@ -103,7 +112,7 @@ class ExerciseActions(
 
 /**
  * Écran d'exercice unifié pour les 6 étapes (zéro texte d'interface, zéro défilement).
- * Fond uni à la couleur du jeu choisi, cartes blanches, mise en page tablette/paysage dédiée.
+ * Léo se promène dans le pays du jeu choisi ([Land]), les cartes blanches sont posées devant lui ; mise en page tablette/paysage dédiée.
  * Un appui sur « retour » en pleine séance demande d'abord confirmation, en images et à voix haute.
  */
 @Composable
@@ -128,15 +137,18 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
     val upcoming = session.queue.getOrNull(session.index + 1)
     PreloadPhotos(upcoming?.photoWordIds.orEmpty())
     PreloadDrawings(upcoming?.faces.orEmpty())
-    val shakeX = rememberMistakeShake(session)
-    val entrance = rememberEntrance(session.index)
-    val content = Modifier.widthIn(max = 1120.dp).fillMaxWidth()
+    val stage = remember { Stage() }
+    LaunchedEffect(session.index) { stage.found = null }
+    val walk = rememberWalk(session.index, rememberMistakeShake(session))
+    val content = Modifier.widthIn(max = 1320.dp).fillMaxWidth()
 
     ChildScreen(
-        background = session.mode.world.page,
+        land = session.mode.world.land(),
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.onAnyTouch(moving = true, onTouch = actions.onChildActivity),
+        stage = stage,
+        walk = walk,
         overlay = {
             ConfettiBurst(
                 burstKey = when {
@@ -145,7 +157,8 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                     else -> null
                 },
                 modifier = Modifier.fillMaxSize(),
-                pieces = if (session.finished) 60 else 26,
+                pieces = if (session.finished) 60 else 22,
+                from = { stage.found },
             )
             if (askingLeave) {
                 LeaveSessionOverlay(state.speaking, onStay = stay, onLeave = actions.onExit, onRepeat = actions.onAskLeave)
@@ -159,7 +172,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
             horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 18.dp))),
         ) {
             ChildBackButton(onClick = requestExit, contentDescription = "Retour")
-            ProgressSegments(
+            ProgressPath(
                 done = if (session.finished) session.totalPlanned else session.progressCount,
                 total = session.totalPlanned.coerceAtLeast(1),
                 modifier = Modifier.weight(1f),
@@ -171,16 +184,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
         if (session.finished) {
             CelebrationContent(state, session, actions, Modifier.weight(1f).then(content))
         } else if (exercise != null) {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .then(content)
-                    .graphicsLayer {
-                        translationX = shakeX.value + (1f - entrance.value) * 48.dp.toPx()
-                        alpha = entrance.value
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(Modifier.weight(1f).then(content), contentAlignment = Alignment.Center) {
                 CompositionLocalProvider(LocalAnswersOpen provides !state.listening) {
                     ExerciseBody(exercise, state, session, actions, Modifier.fillMaxSize())
                 }
@@ -214,58 +218,50 @@ private fun FeedbackVibration(session: ExerciseSessionState) {
     }
 }
 
-/** Secousse horizontale discrète après une erreur (respecte « Supprimer les animations »). */
+/** Une pièce, un tracé ou un mot raté : ce que l'enfant a en main, et cela seul, fait doucement « non ». Une carte touchée à tort le fait elle-même. */
 @Composable
-private fun rememberMistakeShake(session: ExerciseSessionState): Animatable<Float, AnimationVector1D> {
+private fun rememberMistakeShake(session: ExerciseSessionState): State<Float> {
     val animations = rememberAnimationsEnabled()
     val shake = remember { Animatable(0f) }
     LaunchedEffect(session.index, session.attemptsOnCurrent) {
-        if (animations && session.isMistake) {
-            for (target in listOf(-12f, 12f, -8f, 8f, 0f)) shake.animateTo(target, tween(45))
+        if (animations && session.isMistake && session.lastWrongId == null) {
+            for (target in listOf(-10f, 10f, -6f, 6f, 0f)) shake.animateTo(target, tween(60))
         } else {
             shake.snapTo(0f)
         }
     }
-    return shake
+    return shake.asState()
 }
 
-/** Chaque nouvel exercice arrive par la droite : l'enfant voit que la question a changé. */
+/** Chemin de la séance : il se remplit de vert jusqu'à l'étoile, qui devient dorée à la fin. Un point par jeu qui reste. */
 @Composable
-private fun rememberEntrance(exerciseIndex: Int): Animatable<Float, AnimationVector1D> {
-    val animations = rememberAnimationsEnabled()
-    val entrance = remember(exerciseIndex) { Animatable(if (animations) 0f else 1f) }
-    LaunchedEffect(exerciseIndex) { entrance.animateTo(1f, tween(280)) }
-    return entrance
-}
-
-/** Chemin de la séance : les étapes se remplissent en vert jusqu'à l'étoile, qui devient dorée à la fin. */
-@Composable
-private fun ProgressSegments(done: Int, total: Int, modifier: Modifier = Modifier) {
+private fun ProgressPath(done: Int, total: Int, modifier: Modifier = Modifier) {
     val c = LocalKlemo.current
-    Row(
+    val reached = animateFloatAsState(done / total.toFloat(), tween(if (rememberAnimationsEnabled()) 600 else 0), label = "progress")
+    val thick = adaptive(phone = 22.dp, tablet = 28.dp)
+    val star = adaptive(phone = 40.dp, tablet = 50.dp)
+    Box(
         modifier
             .padding(horizontal = 4.dp)
+            .height(star)
             .semantics { contentDescription = "$done exercices réussis sur $total" },
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.CenterEnd,
     ) {
-        repeat(total) { index ->
-            val filled = index < done
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(adaptive(phone = 14.dp, tablet = 16.dp))
-                    .card(if (filled) c.green else Color.White, shape = PillShape, depth = 3.dp),
-            )
+        Canvas(Modifier.padding(end = star * 0.4f).fillMaxWidth().height(thick).card(shape = PillShape)) {
+            val inset = size.height * 0.2f
+            val tall = size.height - 2 * inset
+            val path = size.width - star.toPx() * 0.6f - inset
+            for (index in done until total) drawCircle(c.outline, tall * 0.2f, Offset(inset + path * (index + 0.5f) / total, size.height / 2f))
+            if (reached.value > 0f) {
+                val filled = Size(maxOf(tall, path * reached.value), tall)
+                drawRoundRect(Brush.verticalGradient(listOf(c.green.lit(0.3f), c.green)), Offset(inset, inset), filled, CornerRadius(tall / 2f))
+            }
         }
         Icon(
             Icons.Rounded.Star,
             contentDescription = null,
-            tint = if (done >= total) c.text else c.outline,
-            modifier = Modifier
-                .size(adaptive(phone = 34.dp, tablet = 42.dp))
-                .card(if (done >= total) c.gold else Color.White, shape = CircleShape, depth = 3.dp)
-                .padding(adaptive(phone = 5.dp, tablet = 6.dp)),
+            tint = if (done >= total) c.text else c.gold.lit(0.3f),
+            modifier = Modifier.size(star).card(if (done >= total) c.gold else Color.White, shape = CircleShape).padding(star * 0.14f),
         )
     }
 }
@@ -286,7 +282,6 @@ private fun ExerciseBody(
     }
     val solved = session.feedback == FeedbackKind.CORRECT
     val style = state.letterStyle
-    val twoPane = LocalIsTwoPane.current
 
     @Composable
     fun PictureChoices(choiceWordIds: List<String>, correctId: String) = PictureChoiceLayout(
@@ -307,7 +302,7 @@ private fun ExerciseBody(
             correctId = ex.graphemeId,
             session = session,
             style = style,
-            cardHeight = adaptive(phone = if (twoPane) 150.dp else 136.dp, tablet = 200.dp),
+            cardHeight = adaptive(phone = 164.dp, tablet = 240.dp),
             onLeoClick = actions.onRepeat,
             onChoice = actions.onChoiceSelected,
             modifier = modifier,
@@ -318,7 +313,7 @@ private fun ExerciseBody(
             correctId = ex.target.id,
             session = session,
             style = style,
-            cardHeight = adaptive(phone = if (twoPane) 144.dp else 128.dp, tablet = 200.dp),
+            cardHeight = adaptive(phone = 164.dp, tablet = 240.dp),
             onLeoClick = actions.onRepeat,
             onChoice = actions.onChoiceSelected,
             modifier = modifier,
@@ -410,7 +405,7 @@ private fun ExerciseBody(
             style = style,
             onListen = { actions.onPlayWordHint(ex.wordId) },
             onChoice = actions.onChoiceSelected,
-            modifier = modifier,
+            modifier = modifier.arrives(),
         )
         is Exercise.SyllableDrum -> DrumLayout(
             ex = ex,
@@ -419,14 +414,14 @@ private fun ExerciseBody(
             speaking = state.speaking,
             onListen = { actions.onPlayWordHint(ex.wordId) },
             onBeat = actions.onNextTap,
-            modifier = modifier,
+            modifier = modifier.arrives(),
         )
         is Exercise.SyllableCount -> SyllableCountLayout(
             ex = ex,
             session = session,
             onListen = { actions.onPlayWordHint(ex.wordId) },
             onChoice = actions.onChoiceSelected,
-            modifier = modifier,
+            modifier = modifier.arrives(),
         )
         is Exercise.RobotWord -> PictureChoices(ex.choiceWordIds, ex.wordId)
         is Exercise.PickCard -> PickCardLayout(ex, mood, session, state.highlightedWordId, actions.onRepeat, actions.onChoiceSelected, modifier, actions.onPlayNoise)

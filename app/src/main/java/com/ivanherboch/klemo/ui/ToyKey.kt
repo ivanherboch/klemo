@@ -45,7 +45,7 @@ private const val SQUISHED = 0.94f
 
 /** Épaisseur d'une carte que l'on regarde, et d'une touche que l'on enfonce. */
 private val CARD_DEPTH = 4.dp
-internal val KEY_DEPTH = 6.dp
+internal val KEY_DEPTH = 7.dp
 
 /**
  * Carte posée sur le fond, aux coins très ronds, épaisse de [depth] : ce qui se touche est plus épais que ce qui se regarde.
