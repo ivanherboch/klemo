@@ -101,7 +101,7 @@ fun RestScreen(state: PlayTimeState, actions: RestActions) {
             if (state.lampOn) LampKey(actions.onLampOff) else MoonWindow(state, actions.onAsk)
         }
     }
-    ChildScreen(background = wall, gap = adaptive(phone = 12.dp, compact = 4.dp, tablet = 20.dp), backdrop = { Box(Modifier.fillMaxSize().background(wall)) }) {
+    ChildScreen(gap = adaptive(phone = 12.dp, compact = 4.dp, tablet = 20.dp), backdrop = { Box(Modifier.fillMaxSize().background(wall)) }) {
         ParentCorner(onOpen = actions.onOpenParents)
         if (LocalIsTwoPane.current) {
             Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 40.dp)))) {

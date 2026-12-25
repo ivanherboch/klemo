@@ -146,18 +146,15 @@ internal fun SlideBlendLayout(
     LeoStage(
         mood = mood,
         onLeoClick = onLeoClick,
-        sideLeo = adaptive(phone = 128.dp, tablet = 172.dp),
-        topLeo = adaptive(phone = 128.dp, tablet = 172.dp),
-        topArrangement = Arrangement.spacedBy(adaptive(phone = 24.dp, tablet = 32.dp), Alignment.CenterVertically),
         fill = false,
         modifier = modifier,
     ) { m ->
         Box(m, contentAlignment = Alignment.Center) {
             Box(
                 Modifier
-                    .widthIn(max = adaptive(phone = 640.dp, tablet = 780.dp))
+                    .widthIn(max = adaptive(phone = 640.dp, tablet = 900.dp))
                     .fillMaxWidth()
-                    .height(adaptive(phone = 210.dp, tablet = 250.dp))
+                    .height(adaptive(phone = 210.dp, tablet = 320.dp))
                     .answer(LocalAnswersOpen.current || blended)
                     .card(if (blended) KlemoSuccessBg else Color.White, ring = c.green.takeIf { blended })
                     .then(if (blended) Modifier.clickable(role = Role.Button) { onLeoClick() } else Modifier)

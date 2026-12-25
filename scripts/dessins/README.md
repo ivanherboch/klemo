@@ -1,6 +1,6 @@
 # Les dessins en 3D
 
-Léo, le paysage de l'accueil, son ciel, les objets des cartes et ceux des exercices sont modelés en 3D par ces scripts, puis rendus en images.
+Léo, le paysage de l'accueil, son ciel, les pays des jeux, les objets des cartes et ceux des exercices sont modelés en 3D par ces scripts, puis rendus en images.
 L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : ni moteur 3D, ni autorisation de plus. Tout est fait hors ligne ; les seules images reprises sont celles de l'application (photos de l'imagier dans les écrits, tête de Léo dans le miroir).
 
 | Script | Ce qu'il fait |
@@ -9,6 +9,8 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `leo.py` | Léo en peluche, en douze calques : queue, corps, tête, yeux, bouche, pyjama, bottes… |
 | `decor.py` | Le paysage, pour les quatre saisons, le jour et la nuit. Le ciel reste transparent. |
 | `ciel.py` | Soleil, lune, étoile, nuages. |
+| `pays.py` | Les pays des jeux, un par activité : une longue bande qui boucle, en deux plans, le lointain (`loin`) et la colline de Léo (`pres`). |
+| `exporter_pays.py` | Les range dans l'application (`pays_*.webp`) et donne la couleur du sol de chacun, à recopier dans `Land.kt`. |
 | `cartes.py` | Les objets des cartes d'activités, sans les lettres : l'application les écrit dans l'écriture de l'enfant. |
 | `icone.py` | L'icône de l'application, éveillée et endormie. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
@@ -48,12 +50,22 @@ $P planche_objets.py out/objets planche.png 200 12           # côté d'une vign
 $P exporter_objets.py out/objets
 ```
 
+Les pays des jeux :
+
+```bash
+for p in printemps ete automne hiver plage champignons jungle lavande cerisiers tournesols ballons doux; do
+  $P pays.py out/pays $p loin 60 40; $P pays.py out/pays $p pres 110 40   # pixels par mètre de Léo, échantillons
+done
+$P exporter_pays.py out/pays                                 # imprime les couleurs de sol à recopier dans Land.kt
+```
+
 Pour un essai rapide, baisser la taille et les échantillons (par exemple `leo.py essai 400 12`).
 
 ## À savoir avant de modifier
 
 - **Léo garde son repère de 240 × 240** : les parties du corps à toucher (`LeoGames.kt`) et les livres s'y fient. `PaysageTest` vérifie que chaque calque garde ses proportions.
 - **Le paysage est fait autour de Léo** : il se tient en (0, 0, 0) et mesure 2,4. Changer le cadrage de `decor.py` oblige à changer `FEET_ACROSS`, `FEET_DOWN` et `LEO_IN_LANDSCAPE` dans `HomeScenery.kt`.
+- **Un pays boucle** : sa bande fait 26 mètres de Léo et tout ce qui dépasse d'un bord doit réapparaître à l'autre (`loop`). Léo s'arrête tous les 3,25 mètres : rien ne pousse à ces endroits-là (`slot`). Changer ces nombres oblige à changer `LONG` et `STRIDE` dans `Land.kt`. `PaysTest` vérifie qu'il n'y a pas de couture et que le sol a la bonne couleur.
 - **Les paupières ne sont pas une image** : l'application recouvre les yeux avec la tête sans yeux. Bombées, elles donnent l'air endormi ; creusées, l'air fâché.
 - Une face plate qui tombe pile sur la grille du modeleur se couvre de petites marches : la décaler d'un rien (voir `shape` dans `cartes.py`).
 - **Un objet d'exercice se comprend seul** : une seule chose, entière, vue comme on la voit en vrai, de sa vraie couleur, sans trait ni symbole ajouté. Le juger sur `planche_objets.py` à 90 pixels, la taille d'une petite carte.

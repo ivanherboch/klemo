@@ -79,6 +79,7 @@ import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.Outside
 import java.time.ZoneId
+import com.ivanherboch.klemo.ui.LocalOutside
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -164,6 +165,7 @@ class KlemoScreenshotsTest {
                 LocalIsTwoPane provides isTwoPane,
                 LocalCompactHeight provides compactHeight,
                 LocalIsTablet provides isTablet,
+                LocalOutside provides Outside(Moment.SPRING),
             ) {
                 KlemoTheme {
                     Box(Modifier.fillMaxSize()) { content() }

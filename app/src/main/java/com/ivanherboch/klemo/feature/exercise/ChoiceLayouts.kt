@@ -1,8 +1,11 @@
 package com.ivanherboch.klemo.feature.exercise
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -14,13 +17,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -36,10 +43,15 @@ import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.LocalStage
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.wideLayer
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 /** Un choix écrit : une lettre, un son ou une syllabe. */
 internal data class TextChoice(val id: String, val text: String, val description: String, val fontSize: Int)
@@ -48,7 +60,7 @@ internal data class TextChoice(val id: String, val text: String, val description
 internal val LocalAnswersOpen = compositionLocalOf { true }
 
 /** Une réponse qui attend : un peu pâle et plus petite, mais bien lisible, car Léo est en train d'en parler. */
-private const val WAITING_ALPHA = 0.6f
+private const val WAITING_ALPHA = 0.7f
 private const val WAITING_SCALE = 0.94f
 
 /** Ce que l'on touche pour répondre. En retrait tant que [ready] est faux, puis tout se redresse d'un coup : c'est au tour de l'enfant. */
@@ -61,7 +73,7 @@ internal fun Modifier.answer(ready: Boolean = LocalAnswersOpen.current, targetAl
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "answerScale",
     )
-    return graphicsLayer {
+    return wideLayer {
         alpha = shownAlpha.value
         scaleX = scale.value
         scaleY = scale.value
@@ -78,10 +90,15 @@ internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId
     val eliminated = id in session.eliminatedIds
     val enabled = open && !eliminated
 
+    /** Augmente à chaque fois que l'enfant touche ce choix à tort. */
+    val refusals = if (session.lastWrongId == id) session.attemptsOnCurrent else 0
+
     /** La réponse montrée reste bien visible pendant que Léo l'explique. */
     val ready = open || highlighted
     val targetAlpha = when {
         eliminated -> 0f
+        // Une fois la réponse trouvée, les autres s'effacent un peu devant elle.
+        session.isSettled && id != correctId -> 0.45f
         id in session.triedWrongIds && id != correctId -> 0.45f
         else -> 1f
     }
@@ -89,7 +106,31 @@ internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId
 
 /** [named] : Léo est en train de nommer ce choix, qui se redresse le temps qu'il le dise. */
 @Composable
-internal fun Modifier.answer(status: ChoiceStatus, named: Boolean = false): Modifier = answer(status.ready || named, status.targetAlpha)
+internal fun Modifier.answer(status: ChoiceStatus, named: Boolean = false): Modifier = answer(status.ready || named, status.targetAlpha).reacts(status)
+
+/** Sauts de la carte trouvée, puis « non » de celle qui n'était pas la bonne. */
+private const val JOY_MS = 760
+private val NO = listOf(-9f, 9f, -6f, 6f, 0f)
+
+/** C'est la carte touchée qui répond, et elle seule : la bonne saute de joie et la fête part d'elle ; une autre fait doucement « non ». */
+@Composable
+private fun Modifier.reacts(status: ChoiceStatus): Modifier {
+    val stage = LocalStage.current
+    val placed = if (status.highlighted && stage != null) onGloballyPositioned { stage.found = it.boundsInRoot().center } else this
+    if (!rememberAnimationsEnabled()) return placed
+    val no = remember { Animatable(0f) }
+    val joy = remember { Animatable(if (status.highlighted) 1f else 0f) }
+    LaunchedEffect(status.refusals) { if (status.refusals > 0) for (side in NO) no.animateTo(side, tween(65)) }
+    LaunchedEffect(status.highlighted) { if (status.highlighted) joy.animateTo(1f, tween(JOY_MS, easing = LinearEasing)) else joy.snapTo(0f) }
+    return placed.graphicsLayer {
+        val hop = abs(sin(joy.value * 2f * PI.toFloat())) * (1f - 0.55f * joy.value)
+        translationX = no.value.dp.toPx()
+        translationY = -hop * 16.dp.toPx()
+        rotationZ = no.value * 0.3f
+        scaleX = 1f + 0.05f * hop
+        scaleY = 1f + 0.05f * hop
+    }
+}
 
 /** « Touche la lettre… » ou « Touche la syllabe… » : une rangée de grandes cartes écrites. */
 @Composable
@@ -105,13 +146,10 @@ internal fun TextChoiceLayout(
     modifier: Modifier = Modifier,
 ) {
     // Deux choix seulement : la place gagnée profite aux lettres.
-    val extraSize = adaptive(phone = 0, tablet = 14) + if (choices.size == 2) 14 else 0
+    val extraSize = adaptive(phone = 4, tablet = 22) + if (choices.size == 2) 18 else 0
     LeoStage(
         mood = mood,
         onLeoClick = onLeoClick,
-        sideLeo = adaptive(phone = 132.dp, tablet = 172.dp),
-        topLeo = adaptive(phone = 128.dp, tablet = 172.dp),
-        topArrangement = Arrangement.SpaceEvenly,
         fill = false,
         modifier = modifier,
     ) { m ->
@@ -179,8 +217,6 @@ internal fun PictureChoiceLayout(
 internal fun PictureStage(mood: LeoMood, onLeoClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) = LeoStage(
     mood = mood,
     onLeoClick = onLeoClick,
-    sideLeo = adaptive(phone = 120.dp, tablet = 160.dp),
-    topLeo = adaptive(phone = 104.dp, tablet = 152.dp),
     sideGap = adaptive(phone = 16.dp, tablet = 24.dp),
     modifier = modifier,
     content = content,
@@ -263,14 +299,14 @@ private fun PhotoChoiceCard(
         contentDescription = if (revealLabel && word != null) word.spokenWithArticle else "Image à choisir",
         ring = if (status.highlighted) c.green else c.select.takeIf { named },
         enabled = status.enabled,
-        contentPadding = 10.dp,
+        contentPadding = adaptive(phone = 7.dp, tablet = 12.dp),
         onClick = onClick,
         modifier = modifier.answer(status, named).graphicsLayer {
             scaleX = scale
             scaleY = scale
         },
     ) {
-        word?.photo?.let { Picture(it, Modifier.fillMaxSize(0.92f)) }
+        word?.photo?.let { Picture(it, Modifier.fillMaxSize(0.96f)) }
         if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd))
     }
 }

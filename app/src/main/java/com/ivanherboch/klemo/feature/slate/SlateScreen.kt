@@ -81,6 +81,7 @@ import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 
 /** Hésitation devant l'ardoise vide avant que Léo ne montre la lettre à écrire. */
@@ -144,7 +145,7 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
     }
 
     ChildScreen(
-        background = World.SLATE.page,
+        land = World.SLATE.land(),
         gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 16.dp),
         overlay = {
             Box(Modifier.fillMaxSize().onGloballyPositioned { places.screen = it }.drawBehind { flight?.draw(this, places) })

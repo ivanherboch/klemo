@@ -25,6 +25,7 @@ import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.land
 
 private val VOWELS = setOf("a", "e", "i", "o", "u", "y")
 
@@ -55,7 +56,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
     BackHandler(onBack = actions.onBack)
     val style = state.letterStyle
 
-    ChildScreen(background = World.LETTERS.page, gap = adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp)) {
+    ChildScreen(land = World.LETTERS.land(), distant = true, gap = adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp)) {
         SpaceTopBar(state, actions.onBack, actions.onRepeat, backTo = if (state.allLetters) "Retour à la lettre" else "Retour au grand menu") {
             if (!state.allLetters) PlayPill("Jouer avec les lettres et leurs sons", actions.onPlayLetters)
         }

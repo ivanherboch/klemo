@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -21,6 +22,9 @@ import kotlinx.coroutines.withContext
 /** Dessins des exercices gardés en mémoire, à 850 Ko chacun avec leurs copies réduites : de quoi couvrir deux ou trois exercices. */
 private const val KEPT_DRAWINGS = 24
 
+/** Le pays de la flèche verte et un autre, de deux bandes chacun. */
+private const val KEPT_STRIPS = 4
+
 /**
  * Les dessins modelés en 3D (`scripts/dessins`). Léo, le ciel et les objets des cartes de l'accueil sont lus une seule fois, puis gardés. Des paysages, bien plus
  * grands, on ne garde que le dernier ; des deux cents dessins des exercices, les derniers vus. Lisible de n'importe quel fil : l'application les prépare hors du
@@ -31,6 +35,7 @@ internal object Renders {
     private val kept = ConcurrentHashMap<Int, ImageBitmap>()
     private val recent = LruCache<Int, ImageBitmap>(KEPT_DRAWINGS)
     private var landscape: Pair<Int, ImageBitmap>? = null
+    private val lands = LruCache<Int, ImageBitmap>(KEPT_STRIPS)
 
     fun open(resources: Resources) {
         this.resources = resources
@@ -44,15 +49,18 @@ internal object Renders {
     @Synchronized
     fun landscape(@DrawableRes res: Int): ImageBitmap = landscape?.takeIf { it.first == res }?.second ?: read(res).also { landscape = res to it }
 
+    /** Une des deux bandes d'un pays des jeux. Voir [Land]. */
+    fun land(@DrawableRes res: Int): ImageBitmap = lands.get(res) ?: read(res).also { lands.put(res, it) }
+
     // Avec ses copies réduites, une image reste nette même dessinée toute petite.
     private fun read(res: Int) = ImageBitmap.imageResource(resources, res).also { it.asAndroidBitmap().setHasMipMap(true) }
 }
 
 /** Dessine [image] dans le rectangle de coin ([x], [y]), au demi-pixel près. */
-internal fun DrawScope.render(image: ImageBitmap, x: Float, y: Float, width: Float, height: Float, alpha: Float = 1f) = withTransform({
+internal fun DrawScope.render(image: ImageBitmap, x: Float, y: Float, width: Float, height: Float, alpha: Float = 1f, filter: ColorFilter? = null) = withTransform({
     translate(x, y)
     scale(width / image.width, height / image.height, Offset.Zero)
-}) { drawImage(image, alpha = alpha) }
+}) { drawImage(image, alpha = alpha, colorFilter = filter) }
 
 /** Un dessin d'exercice, sur le carré de côté [size] et de coin ([x], [y]). */
 internal fun Square.picture(@DrawableRes res: Int, x: Float = 0f, y: Float = 0f, size: Float = 1f) {

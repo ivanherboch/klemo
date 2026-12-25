@@ -67,9 +67,11 @@ import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.SpeakerBadge
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.dashedSlot
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.leoSize
 import com.ivanherboch.klemo.ui.rememberCalmTime
 import com.ivanherboch.klemo.ui.rememberFlash
 import com.ivanherboch.klemo.ui.squish
@@ -113,9 +115,9 @@ internal fun BuildLayout(
     val media: @Composable () -> Unit = {
         val picture = word?.photo
         if (picture != null) {
-            WordPictureCard(picture, onListen)
+            WordPictureCard(picture, onListen, Modifier.arrives())
         } else {
-            LeoMascot(mood = mood, size = adaptive(phone = 124.dp, compact = 112.dp, tablet = 168.dp), onClick = onListen)
+            LeoMascot(mood = mood, size = leoSize(), onClick = onListen)
         }
     }
     val assembly: @Composable () -> Unit = {
@@ -143,7 +145,7 @@ internal fun BuildLayout(
         ) {
             Box(Modifier.weight(0.75f), contentAlignment = Alignment.Center) { media() }
             Column(
-                Modifier.weight(1.25f).fillMaxHeight(),
+                Modifier.weight(1.25f).fillMaxHeight().arrives(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(adaptive(phone = 26.dp, compact = 16.dp, tablet = 32.dp), Alignment.CenterVertically),
             ) {
@@ -151,9 +153,9 @@ internal fun BuildLayout(
             }
         }
     } else {
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             media()
-            assembly()
+            Column(Modifier.weight(1f).fillMaxWidth().arrives(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) { assembly() }
         }
     }
 }
@@ -174,11 +176,11 @@ private fun rememberWrongTiles(session: ExerciseSessionState): List<String>? {
 
 /** Image du mot à construire ou à retrouver : la toucher fait réécouter le mot. */
 @Composable
-internal fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit) {
+internal fun WordPictureCard(@DrawableRes picture: Int, onListen: () -> Unit, modifier: Modifier = Modifier) {
     val fb = LocalFeedback.current
     Box(
-        Modifier
-            .size(adaptive(phone = if (LocalIsTwoPane.current) 208.dp else 184.dp, compact = 156.dp, tablet = 256.dp))
+        modifier
+            .size(adaptive(phone = if (LocalIsTwoPane.current) 208.dp else 184.dp, compact = 156.dp, tablet = if (LocalIsTwoPane.current) 330.dp else 280.dp))
             .card()
             .clickable(enabled = LocalAnswersOpen.current, role = Role.Button) {
                 fb?.key()
@@ -209,12 +211,12 @@ private fun AssemblySlots(
     onRemove: (Int) -> Unit,
 ) {
     val fontSize = when {
-        !wholeWord -> adaptive(phone = 42.sp, tablet = 46.sp)
-        count >= 4 -> adaptive(phone = 22.sp, tablet = 30.sp)
-        count == 3 -> adaptive(phone = 28.sp, tablet = 36.sp)
-        else -> adaptive(phone = 34.sp, tablet = 42.sp)
+        !wholeWord -> adaptive(phone = 42.sp, tablet = 56.sp)
+        count >= 4 -> adaptive(phone = 22.sp, tablet = 34.sp)
+        count == 3 -> adaptive(phone = 28.sp, tablet = 42.sp)
+        else -> adaptive(phone = 34.sp, tablet = 50.sp)
     }
-    val height = adaptive(phone = 82.dp, compact = 68.dp, tablet = 104.dp)
+    val height = adaptive(phone = 82.dp, compact = 68.dp, tablet = 128.dp)
     // Trois cases ou plus se partagent toute la largeur : un mot long ne déborde jamais.
     val shareWidth = count >= 3
     Row(
@@ -236,9 +238,9 @@ private fun AssemblySlots(
                 fontSize = fontSize,
                 onRemove = { onRemove(index) },
                 modifier = if (shareWidth) {
-                    Modifier.weight(1f).widthIn(max = adaptive(phone = 108.dp, tablet = 148.dp)).height(height)
+                    Modifier.weight(1f).widthIn(max = adaptive(phone = 108.dp, tablet = 172.dp)).height(height)
                 } else {
-                    val minWidth = if (wholeWord) adaptive(phone = 104.dp, tablet = 136.dp) else adaptive(phone = 86.dp, tablet = 112.dp)
+                    val minWidth = if (wholeWord) adaptive(phone = 104.dp, tablet = 168.dp) else adaptive(phone = 86.dp, tablet = 136.dp)
                     Modifier.widthIn(min = minWidth).height(height)
                 },
             )
@@ -264,7 +266,7 @@ private fun AssemblySlot(
         solved -> KlemoSuccessBg
         tile != null && showingWrong -> KlemoPeachBg
         tile != null -> Color.White
-        else -> Color.White.copy(alpha = 0.4f)
+        else -> Color.White.copy(alpha = 0.78f)
     }
     Box(
         modifier
@@ -352,6 +354,8 @@ private fun TileTray(
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 16.dp), Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 14.dp)),
+        // Debout, quatre tuiles se rangent deux par deux plutôt que d'en laisser une seule.
+        maxItemsInEachRow = if (pool.size == 4 && !LocalIsTwoPane.current) 2 else Int.MAX_VALUE,
         modifier = Modifier.fillMaxWidth(),
     ) {
         pool.forEachIndexed { index, tile ->
@@ -393,8 +397,8 @@ private fun DraggableTile(
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val shape = tileShape()
-    val height = adaptive(phone = 74.dp, compact = 64.dp, tablet = 88.dp)
-    val minWidth = if (wholeWord) adaptive(phone = 88.dp, tablet = 112.dp) else adaptive(phone = 76.dp, tablet = 94.dp)
+    val height = adaptive(phone = 74.dp, compact = 64.dp, tablet = 112.dp)
+    val minWidth = if (wholeWord) adaptive(phone = 88.dp, tablet = 140.dp) else adaptive(phone = 76.dp, tablet = 124.dp)
     val source = remember { MutableInteractionSource() }
     // Une tuile qui n'est plus à prendre revient à sa place, même si le doigt la tenait.
     var drag by remember(key, tile, enabled) { mutableStateOf(Offset.Zero) }
@@ -448,10 +452,10 @@ private fun tileShape(): Shape = RoundedCornerShape(tileCorner())
 /** Taille d'écriture d'une tuile : une syllabe de mot longue est plus petite, pour tenir sur une ligne. */
 @Composable
 private fun tileFontSize(length: Int, wholeWord: Boolean): TextUnit = when {
-    wholeWord && length >= 5 -> adaptive(phone = 24.sp, tablet = 30.sp)
-    wholeWord && length == 4 -> adaptive(phone = 28.sp, tablet = 34.sp)
-    wholeWord -> adaptive(phone = 32.sp, compact = 28.sp, tablet = 40.sp)
-    length >= 3 -> adaptive(phone = 32.sp, tablet = 42.sp)
-    length == 2 -> adaptive(phone = 36.sp, tablet = 42.sp)
-    else -> adaptive(phone = 42.sp, compact = 36.sp, tablet = 42.sp)
+    wholeWord && length >= 5 -> adaptive(phone = 24.sp, tablet = 36.sp)
+    wholeWord && length == 4 -> adaptive(phone = 28.sp, tablet = 42.sp)
+    wholeWord -> adaptive(phone = 32.sp, compact = 28.sp, tablet = 50.sp)
+    length >= 3 -> adaptive(phone = 32.sp, tablet = 48.sp)
+    length == 2 -> adaptive(phone = 36.sp, tablet = 52.sp)
+    else -> adaptive(phone = 42.sp, compact = 36.sp, tablet = 56.sp)
 }

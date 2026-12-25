@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Exercise
@@ -33,8 +32,10 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.leoSize
 import com.ivanherboch.klemo.ui.rememberFlash
 import kotlinx.coroutines.delay
 
@@ -56,11 +57,10 @@ internal fun WordMatchLayout(
     modifier: Modifier = Modifier,
 ) {
     val word = WordCatalog.byId[ex.wordId] ?: return
-    val leo: @Composable (Dp) -> Unit = { size ->
-        LeoMascot(mood = mood, size = size, showsSuccess = false, onClick = actions.onRepeat)
-    }
+    val leo: @Composable () -> Unit = { LeoMascot(mood = mood, size = leoSize(), showsSuccess = false, onClick = actions.onRepeat) }
     val wordCard: @Composable () -> Unit = {
         WordToReadCard(
+            modifier = Modifier.arrives(),
             word = word,
             key = ex.id,
             solved = session.isSettled,
@@ -88,10 +88,10 @@ internal fun WordMatchLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 20.dp), Alignment.CenterVertically),
             ) {
-                leo(adaptive(phone = 118.dp, compact = 84.dp, tablet = 150.dp))
+                leo()
                 wordCard()
             }
-            photos(Modifier.weight(1.25f).fillMaxHeight())
+            photos(Modifier.weight(1.25f).fillMaxHeight().arrives())
         }
     } else {
         Column(
@@ -99,9 +99,9 @@ internal fun WordMatchLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 20.dp), Alignment.CenterVertically),
         ) {
-            leo(adaptive(phone = 90.dp, tablet = 150.dp))
+            leo()
             wordCard()
-            photos(Modifier.weight(1f).fillMaxWidth())
+            photos(Modifier.weight(1f).fillMaxWidth().arrives())
         }
     }
 }
@@ -121,6 +121,7 @@ private fun WordToReadCard(
     onPlayWord: () -> Unit,
     onPlaySyllable: (String) -> Unit,
     onEncourageReading: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val c = LocalKlemo.current
     val open = LocalAnswersOpen.current
@@ -136,7 +137,7 @@ private fun WordToReadCard(
         }
     }
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .card(if (solved) KlemoSuccessBg else Color.White, ring = c.green.takeIf { solved })
             .clickable(enabled = open && (!syllablesSpeak || solved), role = Role.Button) {

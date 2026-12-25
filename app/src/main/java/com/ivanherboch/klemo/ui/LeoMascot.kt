@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +56,7 @@ fun LeoMascot(
     onClick: (() -> Unit)? = null,
 ) {
     val time = rememberCalmTime()
+    val stage = LocalStage.current
 
     val clickMod = if (onClick != null) {
         Modifier.clickable(
@@ -66,13 +69,14 @@ fun LeoMascot(
         Modifier
     }
     Box(
-        modifier = modifier
+        modifier = (if (stage != null) Modifier.onGloballyPositioned { stage.leo = it.boundsInRoot() } else Modifier)
+            .then(modifier)
             .size(size)
             .then(clickMod)
             .semantics { if (onClick != null) this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.fillMaxSize().leoPose(mood)) {
+        Canvas(Modifier.fillMaxSize().walks().leoPose(mood)) {
             val now = time?.value
             val cheering = mood == LeoMood.CELEBRATING
             drawLeo(

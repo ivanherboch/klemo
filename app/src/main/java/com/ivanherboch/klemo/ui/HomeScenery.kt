@@ -45,7 +45,7 @@ private const val FEET_DOWN = 0.4719f
 private const val LEO_IN_LANDSCAPE = 2.4f / 8.6f
 
 /** Où Léo pose les pieds, en part de sa hauteur. */
-private const val LEO_FEET = 0.965f
+internal const val LEO_FEET = 0.965f
 
 /** Un nuage met ce temps à traverser son bout de ciel, puis il revient. */
 private const val DRIFT_MS = 24_000
@@ -69,6 +69,7 @@ private fun skyOf(outside: Outside): List<Color> = when {
 /** Lit d'avance, hors du fil de l'écran, le paysage que l'accueil va montrer. */
 internal fun prepareOutside(outside: Outside = Outside.at(LocalDateTime.now())) {
     Renders.landscape(landscapeOf(outside))
+    prepareLand(outside)
     for (res in if (outside.night) listOf(R.drawable.ciel_lune, R.drawable.ciel_etoile) else listOf(R.drawable.ciel_soleil, R.drawable.ciel_nuage1, R.drawable.ciel_nuage2)) Renders[res]
 }
 

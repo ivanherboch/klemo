@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.feature.exercise
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -172,8 +173,9 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
             )
         },
     ) {
-        // Des objets à donner attendent sur du papier blanc, où leurs photos se fondent.
-        Box(Modifier.at(top.tray, density).then(if (ex.board is Board.Plate || ex.board is Board.Share) Modifier.card() else Modifier.card(Color.White.copy(alpha = 0.55f), depth = 0.dp)))
+        // Des objets à donner attendent sur du papier blanc, où leurs photos se fondent. Une fois tout posé, l'étagère vide s'en va.
+        val shelf by animateFloatAsState(if (placed.size == ex.pieces.size) 0f else 1f, label = "shelf")
+        Box(Modifier.at(top.tray, density).graphicsLayer { alpha = shelf }.then(if (ex.board is Board.Plate || ex.board is Board.Share) Modifier.card() else Modifier.card(Color.White.copy(alpha = 0.8f), depth = 0.dp)))
         BoardBack(ex, top.plan, next = placed.size.takeIf { ex.board is Board.Thread && !session.isSettled }, Modifier.at(top.board, density))
         BoardFront(ex, top.plan, placed.values, Modifier.at(top.board, density).zIndex(2f))
 

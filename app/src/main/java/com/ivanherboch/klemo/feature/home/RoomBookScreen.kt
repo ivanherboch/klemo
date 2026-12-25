@@ -60,6 +60,7 @@ import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.icons.VpnKey
+import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberSyllableSpotlight
 import com.ivanherboch.klemo.voice.speak
@@ -92,9 +93,9 @@ fun RoomBookScreen(
     PreloadPhotos(words.neighbours(state.roomIndex).map { it.id })
 
     ChildScreen(
-        background = roomColors.page,
+        land = roomColors.land(),
+        distant = true,
         gap = adaptive(phone = 12.dp, tablet = 16.dp),
-        verticalPadding = adaptive(phone = 10.dp, tablet = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Barre haute : retour discret · avancée dans la pièce · Réécouter

@@ -40,12 +40,13 @@ import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.land
 
 /** L'imagier s'ouvre sur ses dix familles de mots ; le bouton vert joue avec elles. */
 @Composable
 fun ImagierScreen(state: ChildHomeState, onBack: () -> Unit, onRepeat: () -> Unit, onPlay: () -> Unit, onOpenRoom: (ThemeId) -> Unit) {
     BackHandler(onBack = onBack)
-    ChildScreen(background = World.HOUSE.page, gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp)) {
+    ChildScreen(land = World.HOUSE.land(), distant = true, gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp)) {
         SpaceTopBar(state, onBack, onRepeat) { PlayPill("Jouer avec les images du monde", onPlay) }
         Rooms(state.unlockedStep, onOpenRoom, Modifier.weight(1f).fillMaxWidth())
     }
