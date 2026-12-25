@@ -129,6 +129,8 @@ internal class S1RecordingVoice : Voice {
 
     /** Vrai : chaque phrase dure jusqu'à ce que le test remette [speakingState] à faux. */
     var holdsSpeech = false
+    var unknownNames = emptySet<String>()
+    override fun knows(name: String): Boolean = name !in unknownNames
     override fun prepare() = Unit
     override fun refreshStatus() = Unit
     override fun setSpeechRate(rate: Float) = Unit

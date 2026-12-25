@@ -1,3 +1,22 @@
+## Klémo 0.30.0 — Alice, la voix de Léo
+
+Vous avez choisi Alice : elle dit maintenant tout ce que Léo dit, dans les jeux, les leçons, les histoires et l'accueil.
+
+- **Partout la même voix** : @TEXTES@ phrases, lettres, syllabes et mots sont enregistrés dans l'application. Plus besoin d'installer une voix française, ni d'Internet.
+- **Les lettres seules sont corrigées** : « e » se dit bien « e », et non plus « ère ». Alice lisait aussi mal d'autres lettres dans une phrase, comme M (« monsieur ») ou W.
+- **Les mots qu'elle disait mal sont corrigés aussi** : fille, bille et feuille (elle disait « fil », « bil »), dix, six et huit, loup, os, clown, maman, et les nombres comme vingt-six ou soixante-dix-huit.
+- **Le banc d'écoute** (Espace parents, Réglages) contient chaque lettre, son, syllabe et mot, exactement comme votre enfant les entend. Pour chacun : « Écouter », puis « Bon » ou « Mauvais », et le crayon pour écrire ce qui ne va pas. « Exporter » envoie votre avis.
+- **Le prénom** : Alice sait dire environ 1 500 prénoms, les plus donnés en France. Pour un prénom plus rare, elle salue votre enfant sans le nommer, et la voix de l'appareil prend le relais là où le prénom doit s'entendre. « Écouter son prénom », dans les réglages, permet de vérifier.
+- **La vitesse** se règle toujours dans l'Espace parents.
+- **À savoir** :
+  - Alice est une voix de synthèse, pas une personne ;
+  - deux outils ont contrôlé les sons, mais personne ne les a encore écoutés : votre oreille a le dernier mot ;
+  - les phrases avec des nombres qui changent sont assemblées à partir de morceaux, ce qui peut s'entendre un peu ;
+  - l'application pèse plus lourd : environ @POIDS@ Mo, au lieu de 6,5 ;
+  - le banc d'écoute repart de zéro : vos avis sur l'ancienne voix ne s'affichent plus.
+- **Vos données** : tout le reste est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **@TESTS@ tests sur @TESTS@ réussis**, @ECRANS@ écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.29.0 — Trois voix à comparer
 
 Trois nouvelles voix françaises sont à écouter, pour choisir celle de Léo. **Les jeux ne changent pas encore** : ils gardent la voix de l'appareil jusqu'à votre choix.

@@ -7,7 +7,7 @@ internal data class Recording(val start: Int, val size: Int)
 internal data class SpokenPiece(val recording: Recording, val pauseMs: Int)
 
 /**
- * Tout ce que Léo dit, enregistré d'avance avec la voix Alice (`voix/README.md` explique comment).
+ * Tout ce que Léo dit, enregistré d'avance avec la voix Alice (`scripts/voix/README.md` explique comment).
  *
  * Presque toutes les phrases sont enregistrées d'un bloc. Seules celles où des nombres varient sont assemblées, comme une annonce de gare :
  * « Quel signe va entre », « trente-huit », « et cinquante-deux ? ». [index] associe à chaque texte son enregistrement ; [read] le lit.

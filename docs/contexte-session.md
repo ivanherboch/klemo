@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.29.0` (`versionCode = 39`), publiée en release GitHub `v0.29.0`.
+- **Version actuelle du code** : `0.30.0` (`versionCode = 40`), publiée en release GitHub `v0.30.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -88,11 +88,13 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 39. **[LIVRÉ v0.28.0]** **Le programme, point par point** (demande de l'auteur : couvrir de manière exhaustive les points du programme pour la PS, la MS, la GS et le CP) : 49 savoir-faire de plus (113), `docs/programme-officiel.md`
     relit chaque objectif et `ProgrammeOfficielTest` le vérifie ; le CP suit les programmes d'histoire-géographie et de sciences de la rentrée 2026.
 40. **[LIVRÉ v0.29.0]** **Trois voix à comparer** (demande de l'auteur : une voix plus adaptée que la synthèse actuelle, trois propositions à tester dans le banc d'écoute) : page « Nouvelles voix », Estelle, Clara et Alice
-    disent 25 échantillons enregistrés d'avance (`VoiceSamples.kt`, `assets/voix`, `VoiceSamplesTest`). **Les jeux gardent la voix de l'appareil** : l'auteur doit d'abord choisir.
+    disent 25 échantillons enregistrés d'avance (`VoiceSamples.kt`, `assets/voix`, `VoiceSamplesTest`). L'auteur a choisi Alice.
+41. **[LIVRÉ v0.30.0]** **Alice est la voix de Léo** (demandes de l'auteur : Alice partout ; pouvoir juger lettres, syllabes et mots dans le banc d'écoute et envoyer son avis ; corriger ce qu'elle prononce mal, comme « e ») :
+    toutes les phrases sont enregistrées d'avance (`Recordings.kt`, `assets/voix`, `ToutEstEnregistreTest`), chaque son contrôlé par deux auditeurs automatiques, avec une orthographe qui se lit juste (`scripts/voix/`). Un prénom rare reste dit par l'appareil.
 
 ---
 
-## 3. Architecture actuelle (`v0.29.0`)
+## 3. Architecture actuelle (`v0.30.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.

@@ -1,38 +1,18 @@
-Clips audio provisoires des sons de Klémo (35 sons)
+La voix de Léo
 =========================================================
 
-Les 35 fichiers `app/src/main/res/raw/clip_son_*.wav` sont générés localement par
-`scripts/gen_sound_clips.py` à partir du modèle vocal français open source :
+Les fichiers `app/src/main/assets/voix/alice.txt` et `alice.bin` (paquets Opus, mono) contiennent tout ce que Léo dit,
+enregistré d'avance et joué sans Internet. C'est une voix de synthèse, pas une personne :
 
-- Modèle : Piper `fr_FR-siwis-medium` (22 050 Hz, mono, 16 bits PCM)
-  https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium
-- Jeu de données d'origine : SIWIS French Speech Synthesis Database
-  https://datashare.is.ed.ac.uk/handle/10283/2353
-- Licence : Creative Commons Attribution 4.0 International (CC BY 4.0)
-  https://creativecommons.org/licenses/by/4.0/
-
-Ces clips ne servent que dans le banc d'écoute. Attention : pour la plupart des consonnes,
-ils disent le nom de la lettre (« ème », « bé »), pas son son pur.
-Ils pourront être conservés, affinés ou remplacés par des enregistrements humains
-après écoute sur téléphone (Espace parents > Banc d'écoute).
-
-
-Voix à comparer pour Léo (75 échantillons)
-=========================================================
-
-Les fichiers `app/src/main/assets/voix/<voix>/*.ogg` (Opus, mono) ne servent que dans le banc d'écoute,
-page « Nouvelles voix ». Ce sont des voix de synthèse, fabriquées d'avance et jouées sans Internet :
-
-- Estelle : Pocket TTS de Kyutai, modèle `french`, voix `estelle`
-  https://huggingface.co/kyutai/pocket-tts-without-voice-cloning
-  Licence du modèle : CC BY 4.0. Voix de référence : enregistrement de Kyutai, CC0
-  (https://huggingface.co/kyutai/tts-voices, dossier `unmute-prod-website`).
-- Clara : Supertonic 3 de Supertone, voix `F2`. Alice : Supertonic 3, voix `F1`
+- Alice : Supertonic 3 de Supertone, voix `F1`. « Alice » est un surnom donné par Klémo.
   https://huggingface.co/Supertone/supertonic-3
-  Licence du modèle : OpenRAIL-M (préciser qu'il s'agit d'une voix de synthèse). « Clara » et « Alice » sont des surnoms donnés par Klémo.
+  Licence du modèle : OpenRAIL-M (préciser qu'il s'agit d'une voix de synthèse).
+- Prénoms à dire : liste tirée du Fichier des prénoms de l’Insee (édition 2022), Licence Ouverte
+  https://www.insee.fr/fr/statistiques/7633685
 
-Fabrication : plusieurs prises de chaque texte ; la plus juste est gardée d'après un outil qui écrit les sons entendus
-(`Cnam-LMSSC/wav2vec2-french-phonemizer`, licence MIT, utilisé hors de l'application). Certaines syllabes et certains mots sont découpés
-dans une courte phrase. Volume égalisé ; les phrases d'Estelle sont ralenties à 0,88 fois leur vitesse.
+Fabrication et contrôle : `scripts/voix/README.md`. Deux outils écrivent les sons entendus, hors de l'application :
+`Cnam-LMSSC/wav2vec2-french-phonemizer` (MIT) et `facebook/wav2vec2-lv-60-espeak-cv-ft` (Apache 2.0).
 
-Voix essayée puis écartée : Siwis, par Kokoro (Apache 2.0), claire dans les phrases mais fausse sur cinq syllabes sur six.
+Voix essayées puis écartées : Estelle (Pocket TTS de Kyutai) et Clara (Supertonic 3, voix `F2`), présentes dans la version 0.29.0 ;
+Siwis, par Kokoro (Apache 2.0), claire dans les phrases mais fausse sur cinq syllabes sur six ;
+Siwis, par Piper (CC BY 4.0), pour les 35 sons du banc d'écoute jusqu'à la version 0.29.0.

@@ -407,6 +407,17 @@ class PetitsGestesViewModelTest {
         assertTrue(spoken().single().let { "Lina" in it && "bouton vert" in it })
     }
 
+    /** Un prénom qu'Alice ne connaît pas : elle garde sa phrase et sa voix, sans le prénom. */
+    @Test
+    fun aRareNameIsLeftOutOfTheGreeting() = runTest {
+        voice.unknownNames = setOf("Zorglub")
+        val vm = home(S1FakeProfiles().apply { list.value = listOf(ChildProfile(1L, "Zorglub", "avatar_ours", 1000L)) })
+        assertTrue(said(vm::greet).single().startsWith("Bonjour ! "))
+        vm.createFirstProfile("Zorglub", "avatar_ours", SchoolLevel.MOYENNE)
+        advanceUntilIdle()
+        assertTrue(spoken().last().startsWith("Bienvenue dans Clémo ! "))
+    }
+
     /** Le profil à peine créé, l'accueil s'affiche et veut dire bonjour : la bienvenue suffit. */
     @Test
     fun aNewChildIsWelcomedOnlyOnce() = runTest {
