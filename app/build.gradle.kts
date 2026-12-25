@@ -87,7 +87,8 @@ android {
             it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             // Un cœur reste libre pour la compilation. Chaque processus vit peu : inutile d'y optimiser le code à fond.
             it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
-            it.jvmArgs("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC")
+            // Ce réglage ne réserve que 48 Mo au code compilé : trop peu pour tous nos écrans, un test échouait parfois (« Out of space in CodeCache »).
+            it.jvmArgs("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:ReservedCodeCacheSize=256m")
             // Avec robolectric.properties : un seul Android simulé pour tous les tests, car chaque variante met plusieurs secondes à démarrer.
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             // SHOT_DIR=dossier enregistre les captures (voir Captures.kt) ; Gradle ne doit alors pas resservir un ancien résultat.
