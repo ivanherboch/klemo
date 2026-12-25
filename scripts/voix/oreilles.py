@@ -1,7 +1,7 @@
 """Deux auditeurs indépendants écrivent les sons qu'ils entendent dans une prise.
 
 `ecouter(son, attendu)` rend, pour chacun, (regret, sons entendus). Un regret de 0 : ils entendent exactement ce qui est attendu.
-Un son seul est difficile à juger : il est glissé entre deux vraies phrases d'Alice (« Écoute bien. », « Voilà. »).
+Un son seul est difficile à juger : il est glissé entre deux vraies phrases de la même voix (« Écoute bien. », « Voilà. »).
 """
 import json, os, unicodedata as U
 import numpy as np, torch

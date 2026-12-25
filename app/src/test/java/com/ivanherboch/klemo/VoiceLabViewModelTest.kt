@@ -57,7 +57,7 @@ private class FakeVoice : Voice {
     override fun play(item: VoiceItem, mode: PlaybackMode) {
         played.add(item)
         _activeItemId.value = item.id
-        _lastSource.value = VoiceSource.ALICE
+        _lastSource.value = VoiceSource.RECORDED
         _speaking.value = false
     }
 

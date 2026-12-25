@@ -29,7 +29,7 @@ import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.ShadowTextToSpeech
 
-/** La vraie voix : Alice, enregistrée, et pour un prénom qu'elle ne connaît pas, un moteur Android qui démarre lentement, manque, ou répond en retard. */
+/** La vraie voix : ses enregistrements, et pour un prénom qu'elle ne connaît pas, un moteur Android qui démarre lentement, manque, ou répond en retard. */
 @RunWith(AndroidJUnit4::class)
 class AndroidVoiceTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -57,14 +57,14 @@ class AndroidVoiceTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-    /** Ce qu'Alice a enregistré se joue sans réveiller la voix de l'appareil. */
+    /** Ce qui est enregistré se joue sans réveiller la voix de l'appareil. */
     @Test
-    fun aliceSpeaksWithoutTheEngine() {
+    fun recordingsPlayWithoutTheEngine() {
         val before = ShadowTextToSpeech.getLastTextToSpeechInstance()
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(800, 0) }
         voice.speakInstruction("Bravo !")
         assertTrue(voice.speaking.value)
-        assertEquals(VoiceSource.ALICE, voice.lastSource.value)
+        assertEquals(VoiceSource.RECORDED, voice.lastSource.value)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         assertFalse("L'enregistrement est fini", voice.speaking.value)
         assertSame("Le moteur n'a pas démarré", before, ShadowTextToSpeech.getLastTextToSpeechInstance())

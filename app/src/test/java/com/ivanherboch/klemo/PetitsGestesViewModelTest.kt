@@ -407,7 +407,7 @@ class PetitsGestesViewModelTest {
         assertTrue(spoken().single().let { "Lina" in it && "bouton vert" in it })
     }
 
-    /** Un prénom qu'Alice ne connaît pas : elle garde sa phrase et sa voix, sans le prénom. */
+    /** Un prénom que la voix ne connaît pas : elle garde sa phrase et sa voix, sans le prénom. */
     @Test
     fun aRareNameIsLeftOutOfTheGreeting() = runTest {
         voice.unknownNames = setOf("Zorglub")

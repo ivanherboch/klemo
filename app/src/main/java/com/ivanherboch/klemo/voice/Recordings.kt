@@ -7,13 +7,13 @@ internal data class Recording(val start: Int, val size: Int)
 internal data class SpokenPiece(val recording: Recording, val pauseMs: Int)
 
 /**
- * Tout ce que Léo dit, enregistré d'avance avec la voix Alice (`scripts/voix/README.md` explique comment).
+ * Tout ce que Léo dit, enregistré d'avance avec la voix [VOICE_NAME] (`scripts/voix/README.md` explique comment).
  *
  * Presque toutes les phrases sont enregistrées d'un bloc. Seules celles où des nombres varient sont assemblées, comme une annonce de gare :
  * « Quel signe va entre », « trente-huit », « et cinquante-deux ? ». [index] associe à chaque texte son enregistrement ; [read] le lit.
  */
 internal class Recordings(private val index: Map<String, Recording>, private val read: (Recording) -> ByteArray) {
-    /** Vrai si Alice a de quoi dire [text] en entier. */
+    /** Vrai si [text] peut se dire en entier. */
     fun has(text: String): Boolean = cut(text) != null
 
     /** Le son de [text], prêt à jouer, ou null s'il en manque un morceau. */
@@ -73,9 +73,12 @@ internal class Recordings(private val index: Map<String, Recording>, private val
     }
 
     companion object {
+        /** Le nom de la voix qui a tout enregistré, montré aux parents. En changer remet le banc d'écoute à zéro. */
+        const val VOICE_NAME = "Clara"
+
         /** Les textes, puis les sons bout à bout, dans `assets`. */
-        const val INDEX_FILE = "voix/alice.txt"
-        const val SOUNDS_FILE = "voix/alice.bin"
+        const val INDEX_FILE = "voix/leo.txt"
+        const val SOUNDS_FILE = "voix/leo.bin"
 
         private const val TONES = ".!,?"
         private const val OTHER_TONE = 0.3f

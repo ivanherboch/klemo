@@ -1,10 +1,10 @@
 La voix de Léo
 =========================================================
 
-Les fichiers `app/src/main/assets/voix/alice.txt` et `alice.bin` (paquets Opus, mono) contiennent tout ce que Léo dit,
+Les fichiers `app/src/main/assets/voix/leo.txt` et `leo.bin` (paquets Opus, mono) contiennent tout ce que Léo dit,
 enregistré d'avance et joué sans Internet. C'est une voix de synthèse, pas une personne :
 
-- Alice : Supertonic 3 de Supertone, voix `F1`. « Alice » est un surnom donné par Klémo.
+- Clara : Supertonic 3 de Supertone, voix `F2`. « Clara » est un surnom donné par Klémo.
   https://huggingface.co/Supertone/supertonic-3
   Licence du modèle : OpenRAIL-M (préciser qu'il s'agit d'une voix de synthèse).
 - Prénoms à dire : liste tirée du Fichier des prénoms de l’Insee (édition 2022), Licence Ouverte
@@ -13,6 +13,7 @@ enregistré d'avance et joué sans Internet. C'est une voix de synthèse, pas un
 Fabrication et contrôle : `scripts/voix/README.md`. Deux outils écrivent les sons entendus, hors de l'application :
 `Cnam-LMSSC/wav2vec2-french-phonemizer` (MIT) et `facebook/wav2vec2-lv-60-espeak-cv-ft` (Apache 2.0).
 
-Voix essayées puis écartées : Estelle (Pocket TTS de Kyutai) et Clara (Supertonic 3, voix `F2`), présentes dans la version 0.29.0 ;
+Voix essayées puis écartées : Alice (Supertonic 3, voix `F1`), la voix de Léo des versions 0.30.0 et 0.31.0 ;
+Estelle (Pocket TTS de Kyutai), présente dans la version 0.29.0 ;
 Siwis, par Kokoro (Apache 2.0), claire dans les phrases mais fausse sur cinq syllabes sur six ;
 Siwis, par Piper (CC BY 4.0), pour les 35 sons du banc d'écoute jusqu'à la version 0.29.0.

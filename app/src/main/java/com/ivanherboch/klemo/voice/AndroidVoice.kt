@@ -29,8 +29,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Implémentation Android de [Voice] :
- * - Tout ce que Léo dit est enregistré d'avance avec la voix Alice ([Recordings]) et joué par [MediaPlayer], comme les bruits de `res/raw`.
- * - La synthèse vocale de l'appareil, strictement hors-ligne, ne démarre que pour ce qu'Alice n'a pas enregistré : un prénom rare.
+ * - Tout ce que Léo dit est enregistré d'avance ([Recordings]) et joué par [MediaPlayer], comme les bruits de `res/raw`.
+ * - La synthèse vocale de l'appareil, strictement hors-ligne, ne démarre que pour ce qui n'est pas enregistré : un prénom rare.
  * - Quand TalkBack est actif, la voix pédagogique reste active mais démarre après un court délai
  *   (250 ms) avec focus audio transitoire (`MAY_DUCK`) pour ne pas parler par-dessus le lecteur d'écran.
  * - Détecte en continu le volume multimédia à zéro et l'état de TalkBack.
@@ -230,7 +230,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
             }
             PlaybackMode.SPEECH -> {
                 val sound = recordings.get().sound(item.spoken)
-                _lastSource.value = if (sound != null) VoiceSource.ALICE else VoiceSource.DEVICE
+                _lastSource.value = if (sound != null) VoiceSource.RECORDED else VoiceSource.DEVICE
                 start = { if (sound != null) playSpeech(token, sound, item.spoken) else startTts(token, item.spoken) }
             }
         }
@@ -382,7 +382,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     }
 }
 
-/** Les enregistrements d'Alice : la liste des textes se lit une fois, les sons à la demande, dans le fichier resté dans l'APK. */
+/** Les enregistrements : la liste des textes se lit une fois, les sons à la demande, dans le fichier resté dans l'APK. */
 private fun AssetManager.openRecordings(): Recordings {
     val index = open(Recordings.INDEX_FILE).bufferedReader().useLines(Recordings::parseIndex)
     val sounds = openFd(Recordings.SOUNDS_FILE)

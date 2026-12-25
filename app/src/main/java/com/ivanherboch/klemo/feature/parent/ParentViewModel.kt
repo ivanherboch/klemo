@@ -64,7 +64,7 @@ data class ParentAreaState(
     val advice: Advice? = null,
     /** L'écran d'accueil du téléphone retire un raccourci dont l'icône change. */
     val homeDropsIcons: Boolean = false,
-    /** Alice ne connaît pas le prénom de l'enfant : la voix de l'appareil le dit, si elle existe (nul tant qu'on ne sait pas). */
+    /** Le prénom de l'enfant n'est pas enregistré : la voix de l'appareil le dit, si elle existe (nul tant qu'on ne sait pas). */
     val rareName: Boolean = false,
     val deviceSpeaksFrench: Boolean? = null,
     val mediaVolumeZero: Boolean = false,

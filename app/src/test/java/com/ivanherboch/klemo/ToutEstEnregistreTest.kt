@@ -10,11 +10,11 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Alice a de quoi dire chaque phrase que l'application peut composer : une seule qui manque, et l'enfant entendrait une autre voix, ou rien. */
+/** La voix de Léo a de quoi dire chaque phrase que l'application peut composer : une seule qui manque, et l'enfant entendrait une autre voix, ou rien. */
 class ToutEstEnregistreTest {
     private val missing = ConcurrentHashMap<String, String>()
 
-    /** Une voix qui ne parle pas, mais retient ce qu'Alice ne saurait pas dire. */
+    /** Une voix qui ne parle pas, mais retient ce qui n'est pas enregistré. */
     private inner class Listener(val where: String) : Voice {
         override val engineInfo = MutableStateFlow(VoiceEngineInfo())
         override val speaking = MutableStateFlow(false)
@@ -30,7 +30,7 @@ class ToutEstEnregistreTest {
         }
     }
 
-    private fun assertNothingIsMissing() = assertEquals("Alice n'a pas enregistré ceci", emptyMap<String, String>(), missing.toMap())
+    private fun assertNothingIsMissing() = assertEquals("Il manque ces enregistrements", emptyMap<String, String>(), missing.toMap())
 
     /** Tout ce que Léo peut dire dans ce jeu : consigne, rappel, encouragements, corrections. */
     private suspend fun sayAll(ex: Exercise, voice: Voice, level: SchoolLevel) {

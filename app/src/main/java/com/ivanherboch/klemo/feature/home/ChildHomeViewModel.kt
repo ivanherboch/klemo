@@ -190,7 +190,7 @@ class ChildHomeViewModel(
         voice.speakInstruction(if (sayable(name)) "Bonjour $name ! $PLAY_INVITATION" else "Bonjour ! $PLAY_INVITATION", "greet")
     }
 
-    /** Un prénom qu'Alice ne connaît pas reste hors de ses phrases : l'accueil garde sa voix. */
+    /** Un prénom jamais enregistré reste hors des phrases : l'accueil garde sa voix. */
     private fun sayable(name: String): Boolean = name.isNotEmpty() && voice.knows(name)
 
     /** L'enfant touche son prénom : Léo nomme ses lettres, dans l'ordre, puis le dit en entier. */

@@ -32,8 +32,8 @@ class DataStoreVoiceReviewStore(
     private val context: Context,
     scope: CoroutineScope,
 ) : VoiceReviewStore {
-    /** Les avis donnés sur l'ancienne voix, sous un autre nom, ne disent rien d'Alice. */
-    private val reviewsKey = stringPreferencesKey("reviews_alice")
+    /** Les avis donnés sur une autre voix, rangés sous son nom, ne disent rien de celle-ci. */
+    private val reviewsKey = stringPreferencesKey("reviews_${Recordings.VOICE_NAME.lowercase()}")
     private val speechRateKey = floatPreferencesKey("speech_rate")
 
     override val reviews: StateFlow<Map<String, ItemReview>> =

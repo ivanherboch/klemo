@@ -22,7 +22,7 @@ enum class PlaybackMode {
 
 /** D'où vient ce qu'on entend. */
 enum class VoiceSource(val label: String) {
-    ALICE("Alice"),
+    RECORDED(Recordings.VOICE_NAME),
     DEVICE("Voix de l'appareil"),
     NOISE("Bruit enregistré"),
     NONE("Aucun"),
@@ -41,7 +41,7 @@ data class VoiceItem(
     val note: String = "",
 )
 
-/** Le son de l'appareil, et sa propre voix, qui ne sert plus qu'aux prénoms qu'Alice ne connaît pas. */
+/** Le son de l'appareil, et sa propre voix, qui ne sert plus qu'aux prénoms jamais enregistrés. */
 data class VoiceEngineInfo(
     /** Voix française hors-ligne disponible : null tant qu'on n'en a pas eu besoin, ou que le moteur n'a pas répondu. */
     val offlineFrenchAvailable: Boolean? = null,
@@ -50,7 +50,7 @@ data class VoiceEngineInfo(
     val talkBackActive: Boolean = false,
 )
 
-/** La voix de Léo (sans dépendance Android) : Alice, enregistrée d'avance ([Recordings]), et les bruits à reconnaître. */
+/** La voix de Léo (sans dépendance Android) : ses phrases, enregistrées d'avance ([Recordings]), et les bruits à reconnaître. */
 interface Voice {
     val engineInfo: StateFlow<VoiceEngineInfo>
     val speaking: StateFlow<Boolean>
@@ -64,10 +64,10 @@ interface Voice {
     /** Revérifie le volume multimédia, TalkBack et, si elle sert, la voix de l'appareil. */
     fun refreshStatus()
 
-    /** Vrai si Alice sait dire le prénom [name] ; sinon, c'est la voix de l'appareil qui le dit. */
+    /** Vrai si le prénom [name] est enregistré ; sinon, c'est la voix de l'appareil qui le dit. */
     fun knows(name: String): Boolean = true
 
-    /** Règle la vitesse de parole ; à [DEFAULT_SPEECH_RATE], Alice parle comme elle a été enregistrée. */
+    /** Règle la vitesse de parole ; à [DEFAULT_SPEECH_RATE], elle parle comme elle a été enregistrée. */
     fun setSpeechRate(rate: Float)
 
     fun play(item: VoiceItem, mode: PlaybackMode = PlaybackMode.SPEECH)

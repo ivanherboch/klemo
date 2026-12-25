@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.31.0` (`versionCode = 41`), publiée en release GitHub `v0.31.0`.
+- **Version actuelle du code** : `0.32.0` (`versionCode = 42`), publiée en release GitHub `v0.32.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -93,10 +93,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     toutes les phrases sont enregistrées d'avance (`Recordings.kt`, `assets/voix`, `ToutEstEnregistreTest`), chaque son contrôlé par deux auditeurs automatiques, avec une orthographe qui se lit juste (`scripts/voix/`). Un prénom rare reste dit par l'appareil.
 42. **[LIVRÉ v0.31.0]** **À la main de l'enfant** (demandes de l'auteur : choisir gaucher ou droitier pour chaque enfant et adapter l'ergonomie ; rendre moins pénible l'entrée de l'Espace parents) :
     `ChildProfile.leftHanded` (base v5), `ui/Handed.kt`, `MainGaucheTest` ; un appui sur le cadenas, puis un nombre écrit en lettres à taper (`ParentGate`), à la place des deux secondes d'appui et du questionnaire.
+43. **[LIVRÉ v0.32.0]** **Clara est la voix de Léo** (demande de l'auteur, qui a changé d'avis après Alice) : tout est réenregistré et contrôlé avec Clara (Supertonic 3, voix `F2`), `assets/voix/leo.*` ;
+    le nom de la voix n'est écrit qu'à un endroit (`Recordings.VOICE_NAME`), et le banc d'écoute repart de zéro avec lui.
 
 ---
 
-## 3. Architecture actuelle (`v0.31.0`)
+## 3. Architecture actuelle (`v0.32.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -232,7 +234,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
 - `data/` — `KlemoDatabase.kt` (Room v4 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
-- `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qu'Alice a enregistré), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
+- `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
   `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute), `NoiseResources.kt` (8 bruits), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
@@ -284,8 +286,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Un calcul sur tout le journal (séance, bilan) se fait dans `work`, donné par `KlemoViewModels` ; dans les tests, il reste sur place.
 - Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
 - Un `state` de ViewModel garde sa dernière valeur quand plus personne ne le regarde : pour composer une séance, relire l'enfant à la source (`activeProfile.first()`).
-- `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qu'Alice n'a pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
-- Changer un mot d'une phrase de Léo la rend muette pour Alice : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
+- `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qui n'est pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
+- Changer un mot d'une phrase de Léo la rend introuvable parmi les enregistrements : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
 - `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.
 
 ### Ressources et scripts
@@ -364,7 +366,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
-   - **v0.30.0** : bilan du banc d'écoute sur la voix Alice, surtout les lettres seules (« e », « o », « c », « q ») et les syllabes courtes. Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
+   - **v0.32.0** : bilan du banc d'écoute sur la voix Clara, surtout les lettres seules (« e », « o », « c », « q ») et les syllabes courtes. Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
    - **v0.20.0** : « C'est la lettre … ! », « Maintenant, la lettre … ! », « Mais elle regarde de l'autre côté. »
    - **v0.19.0** : « Trace un rond, comme le soleil ! », « Où est la main ? », les quatre histoires du quotidien.
    - **v0.18.0** : syllabes dites seules (« commence pareil », syllabe enlevée), rimes, jours, mois et nombres récités, petites histoires.
