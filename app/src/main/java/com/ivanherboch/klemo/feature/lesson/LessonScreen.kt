@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -22,6 +21,7 @@ import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.icons.Play
 import com.ivanherboch.klemo.ui.world
 
 /** Tout ce que l'enfant peut faire dans une leçon. */
@@ -85,7 +85,7 @@ fun LessonScreen(state: LessonUiState, actions: LessonActions) {
             onNext = forward,
             enabled = state.canTurn,
             showHand = state.pointsNext,
-            icon = if (state.isLastPage) Icons.Rounded.PlayArrow else Icons.AutoMirrored.Rounded.ArrowForward,
+            icon = if (state.isLastPage) Icons.Rounded.Play else Icons.AutoMirrored.Rounded.ArrowForward,
         )
     }
 }

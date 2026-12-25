@@ -1,71 +1,56 @@
 package com.ivanherboch.klemo.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import com.ivanherboch.klemo.ui.HeroPlayButton
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LeoTrick
-import com.ivanherboch.klemo.ui.LocalIsTablet
-import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.PlayfulLeo
-import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.forHand
 
-/**
- * Léo le renardeau et son grand bouton vert « Jouer ».
- * [onLeoPlaced] : où il se tient, pour que la colline passe sous ses pieds. [showHand] : une main montre où appuyer quand l'enfant hésite.
- */
+/** La taille de Léo et de sa flèche verte dans la place disponible : côte à côte quand elle est plus large que haute, l'un sous l'autre sinon. */
+internal class HeroLayout(private val width: Dp, private val height: Dp) {
+    val sideBySide = width > height
+    val button = if (sideBySide) min(min(height * 0.7f, width * 0.32f), 340.dp) else min(min(width * 0.6f, height * 0.36f), 340.dp)
+    val leo = if (sideBySide) min(min(height * 0.9f, width * 0.36f), 440.dp) else min(min(width * 0.74f, height * 0.44f), 440.dp)
+    val gap = button * 0.2f
+
+    /** Le haut de Léo : la colline passe sous ses pieds, même quand il n'est pas à l'écran. */
+    val leoTop = if (sideBySide) (height - leo) / 2 else (height - leo - gap - button) / 2
+}
+
+/** Léo le renardeau et la grande flèche verte, seule chose à toucher pour jouer. [showHand] : une main la montre quand l'enfant hésite. */
 @Composable
 internal fun HeroStage(
     speaking: Boolean,
     showHand: Boolean,
     onLeoTrick: (LeoTrick) -> Unit,
     onQuickPlay: () -> Unit,
-    onLeoPlaced: (LayoutCoordinates) -> Unit,
     modifier: Modifier = Modifier,
-) {
-    val tablet = LocalIsTablet.current
-    val playButton: @Composable (Dp, Modifier) -> Unit = { height, m ->
-        HeroPlayButton(
-            height = height,
-            onClick = onQuickPlay,
-            contentDescription = "Jouer tout de suite avec Léo",
-            modifier = m,
-            inviting = true,
-            showHand = showHand,
-        )
+) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    val layout = HeroLayout(maxWidth, maxHeight)
+    val leo: @Composable () -> Unit = { PlayfulLeo(if (speaking) LeoMood.SPEAKING else LeoMood.IDLE, layout.leo, onTrick = onLeoTrick) }
+    val play: @Composable () -> Unit = {
+        HeroPlayButton(layout.button, onQuickPlay, Modifier.size(layout.button), "Jouer tout de suite avec Léo", inviting = true, showHand = showHand)
     }
-    val leo: @Composable (Dp) -> Unit = { size ->
-        PlayfulLeo(if (speaking) LeoMood.SPEAKING else LeoMood.IDLE, size, Modifier.onPlaced(onLeoPlaced), onTrick = onLeoTrick)
-    }
-    if (LocalIsTwoPane.current) {
-        Column(
-            modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(adaptive(phone = 18.dp, compact = 10.dp, tablet = 18.dp), Alignment.CenterVertically),
-        ) {
-            leo(adaptive(phone = 184.dp, compact = 112.dp, tablet = 240.dp))
-            playButton(adaptive(phone = 92.dp, compact = 72.dp, tablet = 108.dp), Modifier.fillMaxWidth(0.96f))
+    if (layout.sideBySide) {
+        Row(horizontalArrangement = forHand(Arrangement.spacedBy(layout.gap)), verticalAlignment = Alignment.CenterVertically) {
+            leo()
+            play()
         }
     } else {
-        Row(
-            modifier,
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 28.dp), Alignment.CenterHorizontally)),
-        ) {
-            leo(adaptive(phone = 136.dp, tablet = 176.dp))
-            playButton(adaptive(phone = 96.dp, tablet = 104.dp), if (tablet) Modifier.width(400.dp) else Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(layout.gap)) {
+            leo()
+            play()
         }
     }
 }

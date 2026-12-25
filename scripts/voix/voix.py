@@ -18,6 +18,8 @@ HZ = 48000
 VITESSE = 0.84  # Clara parle vite : à 0,92, elle dit une phrase 15 % plus vite qu'Alice, à qui l'enfant était habitué
 STYLE = "F2"  # Clara, parmi les voix de Supertonic 3 ; Recordings.VOICE_NAME montre son nom aux parents
 PRISES = 6
+PAUSE = 0.26  # en secondes : la pause qui empêche une liaison (« comme dans… avion ») ne doit pas casser la phrase
+BONNE = 1.5  # les deux auditeurs entendent ce qui est attendu, ou presque : inutile de chercher mieux pour une phrase
 
 
 # --- Le paquet de sons -------------------------------------------------------------------------------------------------------------------
@@ -128,6 +130,22 @@ def finir(w, ton):
     return w
 
 
+def resserrer(w):
+    """Ramène chaque silence du milieu à PAUSE au plus, en retirant son centre."""
+    muet = energie(w, 480) < energie(w, 480).max() * 0.02
+    garder, a = np.ones(len(w), bool), 0
+    while a < len(muet):
+        b = a
+        while b < len(muet) and muet[b] == muet[a]:
+            b += 1
+        trop = (b - a) * 480 - int(PAUSE * HZ)
+        if muet[a] and 0 < a and b < len(muet) and trop > 0:
+            milieu = (a + b) * 240
+            garder[milieu - trop // 2:milieu + trop - trop // 2] = False
+        a = b
+    return w[garder]
+
+
 def lecteur():
     """Une fonction qui lit un texte : (texte, graine, vitesse) → son à HZ."""
     from scipy.signal import resample_poly
@@ -144,6 +162,11 @@ def lecteur():
     return lire
 
 
+def defaut(entendus, voulus):
+    """Ce qu'on reproche à une prise : les regrets des deux auditeurs, et surtout chaque « z » entendu en trop, une liaison fautive (« dans z-avion »)."""
+    return sum(regret + 3 * max(0, "".join(mots).count("z") - voulus.count("z")) for regret, mots in entendus)
+
+
 def meilleure(ligne, lire, contexte):
     from scipy.signal import resample_poly
     from oreilles import ecouter, sons
@@ -151,9 +174,9 @@ def meilleure(ligne, lire, contexte):
     ton, voulus = texte[-1], sons(attendus)
     seul = " " not in texte and 0 < len(voulus) <= 4
     essais = []
-    for o in orthographes.split("|"):
-        phrase = o + (" " if ton in "!?" else "") + ton
-        for g in range(PRISES):
+    for g in range(PRISES):
+        for o in orthographes.split("|"):
+            phrase = o + (" " if ton in "!?" else "") + ton
             essais.append((phrase, g, [0.87, 0.93, 0.82][g % 3] if seul else VITESSE, False))
             if seul:
                 essais.append((f"Écoute bien le mot que je dis : {o}. Très bien !", g, 0.87, True))
@@ -167,15 +190,20 @@ def meilleure(ligne, lire, contexte):
             w = m[1]
         court = resample_poly(w, 1, 3).astype(np.float32)
         prises.append((phrase, w, ecouter(court, voulus, *contexte), len(court) / 16000))
+        if voulus and not seul and defaut(prises[-1][2], voulus) <= BONNE:
+            break
     if not voulus:
         # Prénom : la prise la plus proche de ce que les auditeurs entendent le plus souvent.
         tous = [h for p in prises for _, h in p[2]]
         note = lambda p: -sum(difflib.SequenceMatcher(None, h, k).ratio() for _, h in p[2] for k in tous)
     else:
-        note = lambda p: sum(r for r, _ in p[2])
+        note = lambda p: defaut(p[2], voulus)
     p = min(prises, key=note)
     print(f"{texte}\t« {p[0]} »\t{p[2]}\t{p[3]:.2f} s", flush=True)
-    return ranger(en_opus(finir(p[1].copy(), ton), 56 if seul else 24))
+    son = finir(p[1].copy(), ton)
+    if "…" in p[0] or " : " in p[0]:
+        son = resserrer(son)
+    return ranger(en_opus(son, 56 if seul else 24))
 
 
 # --- Les commandes ---------------------------------------------------------------------------------------------------------------------------

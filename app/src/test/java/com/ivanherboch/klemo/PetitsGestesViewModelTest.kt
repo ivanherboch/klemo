@@ -501,6 +501,24 @@ class PetitsGestesViewModelTest {
         assertFalse(vm.state.value.openImagier)
     }
 
+    /** L'enfant a glissé vers les activités : il y revient en les quittant. Klémo rouvert, ou rendu par un parent, c'est la flèche verte. */
+    @Test
+    fun theHomeRemembersItsPageOnlyWhileTheChildPlays() = runTest {
+        val vm = home()
+        assertFalse(vm.state.value.atGames)
+        assertEquals(listOf("Appuie sur le gros bouton vert pour jouer !"), said(vm::repeatInstruction))
+        assertEquals(listOf("Choisis une image !"), said { vm.turnHomeTo(true) })
+        said(vm::openImagier)
+        assertEquals(listOf("Te voilà au grand menu !"), said(vm::closeImagier))
+        assertTrue(vm.state.value.atGames)
+        assertEquals("Revenir à la flèche ne dit rien", emptyList<String>(), said { vm.turnHomeTo(false) })
+        for (back in listOf(vm::onAppPaused, vm::greet)) {
+            said { vm.turnHomeTo(true) }
+            said(back)
+            assertFalse(vm.state.value.atGames)
+        }
+    }
+
     /** Tout s'ouvre depuis l'accueil, et tout y ramène en un seul retour. */
     @Test
     fun everythingComesStraightBackToTheMenu() = runTest {

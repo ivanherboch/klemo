@@ -49,6 +49,8 @@ data class ChildHomeState(
     val activeProfile: ChildProfile? = null,
     val settings: KlemoSettings = KlemoSettings(),
     val masteredGraphemes: Set<String> = emptySet(),
+    /** Sur l'accueil, l'enfant a glissé vers les activités : il y revient en les quittant. Faux : la flèche verte. */
+    val atGames: Boolean = false,
     /** L'imagier et ses dix familles de mots ; [openRoom] : celle qu'on regarde. */
     val openImagier: Boolean = false,
     val openRoom: ThemeId? = null,
@@ -123,6 +125,7 @@ class ChildHomeViewModel(
             activeProfile = profile.active,
             settings = profile.settings,
             masteredGraphemes = mastered,
+            atGames = n.atGames,
             openImagier = n.openImagier,
             openRoom = n.openRoom,
             openMode = n.openMode,
@@ -156,7 +159,7 @@ class ChildHomeViewModel(
         var previous: Long? = null
         activeProfile.map { it.active?.id }.distinctUntilChanged().collect { id ->
             if (previous != null) {
-                nav.update { it.copy(alphabetLetter = null) }
+                nav.update { it.copy(alphabetLetter = null, atGames = false) }
                 // Sans plus aucun enfant, c'est le mot de bienvenue du prochain qui tiendra lieu de bonjour.
                 greeted = id == null
             }
@@ -168,8 +171,9 @@ class ChildHomeViewModel(
 
     fun refreshVoiceStatus() = voice.refreshStatus()
 
-    /** Accueille chaque enfant à voix haute dès l'ouverture : sans cela, un non-lecteur ne sait pas quoi faire. */
+    /** L'enfant arrive, ou un parent lui rend l'écran : la flèche verte l'attend. Chacun est accueilli une fois à voix haute, sans quoi un non-lecteur ne sait pas quoi faire. */
     fun greet() {
+        backToTheArrow()
         if (greeted) return
         greeted = true
         val name = state.value.activeProfile?.name?.trim().orEmpty()
@@ -194,7 +198,7 @@ class ChildHomeViewModel(
         }
     }
 
-    /** L'enfant hésite sur l'accueil : Léo lui montre une fois le bouton vert. */
+    /** L'enfant hésite sur l'accueil : Léo lui montre une fois la flèche verte. */
     fun remindPlay() {
         voice.speakInstruction(PLAY_INVITATION, "remind_play")
     }
@@ -211,8 +215,11 @@ class ChildHomeViewModel(
         voice.speakInstruction(trick.words, "leo_${trick.name}")
     }
 
-    /** L'application passe à l'arrière-plan : la voix s'arrête, et la page qu'elle nommait peut se tourner. */
+    private fun backToTheArrow() = nav.update { it.copy(atGames = false) }
+
+    /** L'application passe à l'arrière-plan : la voix s'arrête, la page qu'elle nommait peut se tourner, et l'accueil se rouvrira sur la flèche verte. */
     fun onAppPaused() {
+        backToTheArrow()
         hush()
         voice.stop()
     }
@@ -228,7 +235,8 @@ class ChildHomeViewModel(
             s.openAlphabet -> repeatAlphabet()
             s.openRoom != null && word != null -> speakWordBySyllables(word)
             s.openImagier -> again(IMAGIER_INVITATION) { voice.speakInstruction(IMAGIER_INVITATION, "repeat_imagier") }
-            else -> again("menu") { voice.speakInstruction("$PLAY_INVITATION Ou choisis une image !", "repeat_menu") }
+            s.atGames -> inviteToGames()
+            else -> again("menu") { voice.speakInstruction(PLAY_INVITATION, "repeat_menu") }
         }
     }
 
@@ -257,6 +265,14 @@ class ChildHomeViewModel(
     }
 
     // ---- Navigation ----
+
+    /** L'accueil a tourné sa page : vers les activités ([games]), ou vers la flèche verte. */
+    fun turnHomeTo(games: Boolean) {
+        nav.update { it.copy(atGames = games) }
+        if (games) inviteToGames()
+    }
+
+    private fun inviteToGames() = again("games") { voice.speakInstruction("Choisis une image !", "games") }
 
     /** L'imagier s'ouvre sur ses dix familles de mots. */
     fun openImagier() {
@@ -532,6 +548,7 @@ class ChildHomeViewModel(
     private data class PageView(val nav: NavState, val readingSyllableIndex: Int?, val naming: Boolean, val pointsNext: Boolean)
 
     private data class NavState(
+        val atGames: Boolean = false,
         val openImagier: Boolean = false,
         val openRoom: ThemeId? = null,
         val openMode: SessionMode? = null,

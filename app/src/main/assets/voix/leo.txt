@@ -646,7 +646,7 @@ c'est la jambe.	2485
 c'est la joue.	2026
 c'est la jupe,	1998
 c'est la lettre a!	2721
-c'est la lettre a, comme dans avion!	5971
+c'est la lettre a, comme dans avion!	6570
 c'est la lettre a, ou bien.	3682
 c'est la lettre a.	2173
 c'est la lettre aile!	2439
@@ -666,7 +666,6 @@ c'est la lettre cas, comme dans koala!	6218
 c'est la lettre cas, ou bien.	4240
 c'est la lettre cas.	2391
 c'est la lettre cul!	2579
-c'est la lettre cul, comme dans casque!	5615
 c'est la lettre cul, ou bien.	3516
 c'est la lettre cul.	2776
 c'est la lettre cé!	2792
@@ -674,7 +673,6 @@ c'est la lettre cé, comme dans canapé!	6183
 c'est la lettre cé, ou bien.	3697
 c'est la lettre cé.	2771
 c'est la lettre double vé!	3661
-c'est la lettre double vé, comme dans kiwi!	7476
 c'est la lettre double vé, ou bien.	5256
 c'est la lettre double vé.	3693
 c'est la lettre dé!	2518
@@ -683,7 +681,7 @@ c'est la lettre dé, comme dans dent!	5347
 c'est la lettre dé, ou bien.	3560
 c'est la lettre dé.	2272
 c'est la lettre eau!	2358
-c'est la lettre eau, comme dans olive!	6210
+c'est la lettre eau, comme dans olive!	6382
 c'est la lettre eau, ou bien.	3963
 c'est la lettre eau.	2316
 c'est la lettre effe!	2588
@@ -691,7 +689,6 @@ c'est la lettre effe, comme dans fraize!	6585
 c'est la lettre effe, ou bien.	4292
 c'est la lettre effe.	2647
 c'est la lettre euh!	2666
-c'est la lettre euh, comme dans cheval!	6368
 c'est la lettre euh, ou bien.	3986
 c'est la lettre euh.	2307
 c'est la lettre gé!	2531
@@ -703,15 +700,13 @@ c'est la lettre hache, comme dans l'herbe!	5795
 c'est la lettre hache, ou bien.	4202
 c'est la lettre hache.	2547
 c'est la lettre i grec!	3299
-c'est la lettre i grec, comme dans stylo!	6177
 c'est la lettre i grec, ou bien.	4987
 c'est la lettre i grec.	3668
 c'est la lettre i!	2089
-c'est la lettre i, comme dans île!	5358
+c'est la lettre i, comme dans île!	4636
 c'est la lettre i, ou bien.	3983
 c'est la lettre i.	2041
 c'est la lettre ixe!	3068
-c'est la lettre ixe, comme dans taxi!	6021
 c'est la lettre ixe, ou bien.	4282
 c'est la lettre ixe.	3009
 c'est la lettre j'y!	2718
@@ -737,7 +732,6 @@ c'est la lettre thé, comme dans table!	5895
 c'est la lettre thé, ou bien.	4472
 c'est la lettre thé.	2477
 c'est la lettre u!	2730
-c'est la lettre u, comme dans jupe!	5225
 c'est la lettre u, ou bien.	4037
 c'est la lettre u.	2297
 c'est la lettre vé!	2363
@@ -1408,7 +1402,7 @@ combien de pommes est-ce que tom a en plus?	6188
 combien de sommets a ce carré?	4766
 combien de sommets a ce rectangle?	5849
 combien de sommets a ce triangle?	5799
-combien de syllabes dans avion?	4701
+combien de syllabes dans avion?	4858
 combien de syllabes dans bateau?	4990
 combien de syllabes dans bol?	4357
 combien de syllabes dans bus?	4384
@@ -1429,7 +1423,7 @@ combien de syllabes dans maman?	5225
 combien de syllabes dans moto?	4243
 combien de syllabes dans mouton?	4595
 combien de syllabes dans nez?	4566
-combien de syllabes dans ours?	4508
+combien de syllabes dans ours?	4639
 combien de syllabes dans pain?	4589
 combien de syllabes dans pantalon?	5086
 combien de syllabes dans papa?	4288
@@ -1482,8 +1476,8 @@ comme banane.	2415
 comme canapé.	2072
 comme cheval.	1881
 comme citron.	1999
-comme dans ami.	2296
-comme dans avion.	2410
+comme dans ami.	2994
+comme dans avion.	2353
 comme dans banane.	2563
 comme dans banc.	2322
 comme dans bateau.	2123
@@ -1538,8 +1532,8 @@ comme dans girafe.	2697
 comme dans gomme.	2041
 comme dans gris.	2018
 comme dans gâteau.	2472
-comme dans herbe.	2394
-comme dans iris.	2667
+comme dans herbe.	3708
+comme dans iris.	2911
 comme dans jambe.	2125
 comme dans jaune.	2223
 comme dans joue.	1736
@@ -1573,13 +1567,13 @@ comme dans nappe.	1826
 comme dans neige.	2157
 comme dans nez.	1755
 comme dans noir.	2141
-comme dans olive.	2397
-comme dans oncle.	2157
-comme dans or.	1748
-comme dans orange.	2670
-comme dans oreille.	2543
-comme dans os.	2153
-comme dans ours.	2350
+comme dans olive.	2456
+comme dans oncle.	3612
+comme dans or.	1685
+comme dans orange.	2458
+comme dans oreille.	3221
+comme dans os.	2144
+comme dans ours.	3085
 comme dans pain.	1828
 comme dans pantalon.	2583
 comme dans papa.	2037
@@ -1631,9 +1625,9 @@ comme dans vélo.	1919
 comme dans wagon.	2143
 comme dans zèbre.	2177
 comme dans zéro.	2128
-comme dans équerre.	2947
-comme dans étoile.	2499
-comme dans île.	1918
+comme dans équerre.	2362
+comme dans étoile.	2514
+comme dans île.	1795
 comme dent.	1608
 comme fraize.	2093
 comme gâteau.	1723
@@ -1779,7 +1773,7 @@ dan!	1522
 dana!	1457
 dania!	1633
 daniel!	2074
-dans animalerie, on entend animal,	6102
+dans animalerie, on entend animal,	6573
 dans bananier, on entend banane.	5859
 dans bateau, je change bas en gâ.	6543
 dans camionneur, on entend camion,	5976
@@ -1794,8 +1788,8 @@ dans chaque colonne, c'est la même couleur.	6240
 dans chevauchée, on entend presque cheval,	7501
 dans citronnier, on entend citron.	5675
 dans dentiste, on entend dent,	4802
-dans enneigé, on entend neige,	5542
-dans ensoleillée, on entend soleil.	6074
+dans enneigé, on entend neige,	5201
+dans ensoleillée, on entend soleil.	6663
 dans fromagerie, on entend fromage.	6104
 dans gâteau, je change gâ en bas.	5646
 dans l'armoire!	2404
@@ -1856,7 +1850,7 @@ dans quel morceau est-ce que tu entends o?	5755
 dans quel morceau est-ce que tu entends on?	6538
 dans quel morceau est-ce que tu entends ou?	6725
 dans quel morceau est-ce que tu entends é?	6442
-dans quel pays est-ce que nous vivons?	5524
+dans quel pays est-ce que nous vivons?	5472
 dans quelle image est-ce que tu entends le même son?	6400
 dans quelle ville est la tour eiffel?	4304
 dans quoi est-ce qu'on ne met jamais les doigts?	7218
@@ -2026,11 +2020,11 @@ deux enfants ont choisi la banane.	6182
 deux enfants ont choisi la poire.	6268
 deux enfants ont choisi la pomme.	5729
 deux enfants se partagent,	4691
-deux et deux font quatre,	3955
-deux et deux,	1827
-deux et deux, cela fait quatre,	5348
-deux et deux, cela fait quatre.	5185
-deux et deux, combien cela fait-il?	5821
+deux et deux font quatre,	4686
+deux et deux,	3004
+deux et deux, cela fait quatre,	6373
+deux et deux, cela fait quatre.	6149
+deux et deux, combien cela fait-il?	6744
 deux euros.	1697
 deux heures.	2009
 deux mots commencent pareil.	4785
@@ -2083,9 +2077,9 @@ dix billes!	1858
 dix billes,	1584
 dix billes.	1853
 dix cubes.	2827
-dix et dix font vingt,	4096
-dix et dix, cela fait vingt,	5286
-dix et dix, combien cela fait-il?	6415
+dix et dix font vingt,	6072
+dix et dix, cela fait vingt,	6612
+dix et dix, combien cela fait-il?	6481
 dix euros,	1852
 dix euros.	2013
 dix heures.	1987
@@ -2345,11 +2339,11 @@ en haut, à gauche,	4199
 en haut, à gauche, en haut,	4899
 en haut, à gauche, à gauche,	4667
 en mètres.	1680
-en quel mois est-ce qu'on fait la rentrée des classes?	7370
-en quel mois est-ce qu'on fête noël?	4743
-en quel mois est-ce qu'on voit le feu d'artifice de la fête nationale?	11854
-en quel mois est-ce que commence la nouvelle année?	8214
-en quel mois est-ce que l'été commence?	5648
+en quel mois est-ce qu'on fait la rentrée des classes?	7727
+en quel mois est-ce qu'on fête noël?	5008
+en quel mois est-ce qu'on voit le feu d'artifice de la fête nationale?	11059
+en quel mois est-ce que commence la nouvelle année?	7516
+en quel mois est-ce que l'été commence?	4900
 en script.	1967
 en tout.	1261
 enes!	1726
@@ -3186,7 +3180,7 @@ il pleut,	1378
 il pleut.	1296
 il plie la jambe.	2956
 il plie le bras.	2286
-il plisse le nez et tire la langue.	5900
+il plisse le nez et tire la langue.	5576
 il recommence toujours pareil.	5057
 il recule d'une case.	3171
 il recule de deux cases.	4310
@@ -4334,7 +4328,7 @@ le gâteau coûte,	2183
 le gâteau.	1951
 le hublot.	1629
 le jardin des animaux!	3709
-le jardin est enneigé.	3728
+le jardin est enneigé.	3433
 le jaune.	1732
 le jour, le soleil brille dans le ciel.	6865
 le jour.	1795
@@ -6330,7 +6324,6 @@ pour chacun,	1838
 pour comparer, on pose les crayons sur la même ligne.	9746
 pour continuer, touche la flèche verte!	6733
 pour continuer, touche le bouton vert!	6276
-pour dessiner, touche le crayon orange!	6887
 pour l'ours,	1955
 pour l'ours.	1905
 pour la poule,	1769
@@ -6885,18 +6878,18 @@ quel petit mot met-on devant train?	5496
 quel petit mot met-on devant vache?	5034
 quel petit mot met-on devant voiture?	5250
 quel petit mot met-on devant zèbre?	5151
-quel signe va entre deux et un?	4566
-quel signe va entre dix et onze?	5180
-quel signe va entre dix et un?	4466
+quel signe va entre deux et un?	4441
+quel signe va entre dix et onze?	6937
+quel signe va entre dix et un?	5918
 quel signe va entre douze et onze?	5774
 quel signe va entre neuf et onze?	4653
 quel signe va entre onze et onze?	5317
 quel signe va entre onze et un?	4601
 quel signe va entre treize et onze?	5246
-quel signe va entre trois et un?	4919
-quel signe va entre un et onze?	4245
-quel signe va entre un et un?	4333
-quel signe va entre vingt et un et onze?	5928
+quel signe va entre trois et un?	6342
+quel signe va entre un et onze?	4857
+quel signe va entre un et un?	4059
+quel signe va entre vingt et un et onze?	7907
 quel signe va entre,	2931
 quel tableau est un paysage?	4296
 quel tableau est un portrait?	3876
@@ -7403,9 +7396,9 @@ six dizaines,	2383
 six enfants ont choisi la banane.	6020
 six enfants ont choisi la poire.	5917
 six enfants ont choisi la pomme.	6070
-six et six font douze,	4942
-six et six, cela fait douze,	6452
-six et six, combien cela fait-il?	7178
+six et six font douze,	4647
+six et six, cela fait douze,	6294
+six et six, combien cela fait-il?	9019
 six euros.	2117
 six heures.	2077
 six papillons!	2401
@@ -7958,11 +7951,11 @@ trois enfants ont choisi la banane.	5846
 trois enfants ont choisi la poire.	5856
 trois enfants ont choisi la pomme.	5509
 trois enfants se partagent,	4736
-trois et trois font six,	4254
-trois et trois, cela fait six,	5624
-trois et trois, cela fait six.	5836
-trois et trois, combien cela fait-il?	5944
-trois et un,	2006
+trois et trois font six,	4655
+trois et trois, cela fait six,	7029
+trois et trois, cela fait six.	6305
+trois et trois, combien cela fait-il?	7255
+trois et un,	2164
 trois euros.	1741
 trois heures.	1977
 trois moins un égale deux.	4251
@@ -8124,10 +8117,10 @@ un enfant a choisi la banane.	5148
 un enfant a choisi la poire.	4437
 un enfant a choisi la pomme.	4492
 un enfant n'a pas le droit d'aller à l'école.	6046
-un et un font deux,	3087
-un et un, cela fait deux,	4534
-un et un, cela fait deux.	3674
-un et un, combien cela fait-il?	5254
+un et un font deux,	4190
+un et un, cela fait deux,	5567
+un et un, cela fait deux.	5249
+un et un, combien cela fait-il?	6599
 un euro.	1944
 un feutre.	1974
 un four.	1801
@@ -8915,3 +8908,20 @@ regarde bien les lettres.	3527
 j'enlève une image.	3023
 touche chaque syllabe pour t'aider!	5278
 lis doucement chaque syllabe.	4555
+c'est la lettre cul, comme dans quille!	4955
+c'est la lettre double vé, comme dans wagon!	6948
+comme dans xylophone.	2930
+comme dans yaourt.	2395
+c'est la lettre i grec, comme dans yaourt!	5917
+c'est la lettre ixe, comme dans xylophone!	6590
+c'est la lettre u, comme dans usine!	5613
+c'est la lettre euh, comme dans escargot!	6798
+choisis une image!	2922
+comme dans usine.	2451
+quille.	5301
+comme dans quille.	2162
+escargot.	1739
+xylophone.	2210
+comme dans escargot.	3116
+usine.	5709
+yaourt.	1727

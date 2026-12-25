@@ -1,3 +1,21 @@
+## Klémo 0.34.0 — La flèche verte
+
+Trois corrections demandées : l'accueil, les liaisons et l'alphabet.
+
+- **L'accueil n'a plus que la flèche verte.** La version 0.33.0 montrait jusqu'à sept cartes en même temps : c'était trop.
+  - Votre enfant voit Léo et une grande flèche verte, redessinée. Il la touche, et il joue.
+  - Les autres activités sont à un glissement du doigt, vers la gauche ou vers la droite : il ne peut pas se tromper de sens. Le même geste ramène à la flèche.
+  - En bas, un rond vert et quatre petites cartes montrent où l'on est. Les toucher tourne aussi la page.
+  - Klémo s'ouvre toujours sur la flèche verte. En quittant une activité choisie parmi les cartes, l'enfant retrouve les cartes.
+- **Les fausses liaisons sont corrigées.** Léo ne dit plus « comme dans z-avion » ni « comme dans z-olive » : il marque une petite pause avant le mot. 56 phrases ont été réenregistrées, y compris des calculs (« trois et trois ») et des questions (« en quel mois est-ce… »). Les liaisons normales restent : « un avion », « les oiseaux ».
+- **Chaque lettre a un exemple qui commence par elle** : E comme escargot, Q comme quille, U comme usine, W comme wagon, X comme xylophone, Y comme yaourt. Avant, c'était cheval, casque, jupe, kiwi, taxi et stylo.
+- **À savoir** :
+  - les cinq nouvelles photos sont des images de synthèse, choisies une par une ;
+  - ces cinq mots ne servent qu'à l'alphabet et à l'ardoise : les leçons et l'imagier ne changent pas ;
+  - deux outils ont contrôlé les nouveaux sons, mais personne ne les a encore écoutés. Les cinq nouveaux mots sont dans le banc d'écoute ; « comme dans avion » s'entend en ouvrant l'alphabet.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **736 tests sur 736 réussis**, 1 137 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.33.0 — Tout à une touche
 
 À votre demande, l'accueil est plus simple : votre enfant touche une carte, et l'activité s'ouvre.

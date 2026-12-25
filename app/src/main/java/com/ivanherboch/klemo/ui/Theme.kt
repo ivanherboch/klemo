@@ -162,6 +162,9 @@ val KlemoOrange = Color(0xFFC2480F)
 val KlemoCoral = Color(0xFFD6362B)
 val KlemoGreen = Color(0xFF1E8449)
 
+/** La tranche du grand bouton vert : le tour blanc, à l'ombre. */
+internal val KlemoPlayEdge = Color(0xFFBFD3CB)
+
 val KlemoPillDisabledFace = Color(0xFFDDE3F1)
 val KlemoPillDisabledInk = Color(0xFF555E85)
 

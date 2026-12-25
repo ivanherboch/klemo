@@ -321,6 +321,7 @@ private fun ChildRoot(
                     onOpenAlphabet = vm::openAlphabet,
                     onOpenSlate = vm::openSlate,
                     onOpenImagier = vm::openImagier,
+                    onTurnTo = vm::turnHomeTo,
                     onRepeat = vm::repeatInstruction,
                     onLeoTrick = vm::playWithLeo,
                     onNameTap = vm::spellName,

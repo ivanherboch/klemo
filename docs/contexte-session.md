@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.33.0` (`versionCode = 43`), publiée en release GitHub `v0.33.0`.
+- **Version actuelle du code** : `0.34.0` (`versionCode = 44`), publiée en release GitHub `v0.34.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -97,16 +97,20 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     le nom de la voix n'est écrit qu'à un endroit (`Recordings.VOICE_NAME`), et le banc d'écoute repart de zéro avec lui.
 44. **[LIVRÉ v0.33.0]** **Tout à une touche de l'accueil** (demande de l'auteur : une interface plus simple, sans fonctionnalité à plusieurs niveaux de clic) : une carte par activité, plus d'étagères des lettres ni des nombres ;
     la lettre se trace sur sa propre page et son jeu est en haut ; plus d'ardoise au bout de l'abécédaire. Repère : des touches de 2 cm au moins pour de jeunes enfants ([NN/g](https://www.nngroup.com/articles/children-ux-physical-development/)).
+45. **[LIVRÉ v0.34.0]** **La flèche verte seule sur l'accueil** (demande de l'auteur : l'accueil de la 0.33.0 était « trop complexe », son fils ne touche presque que la flèche) : les cartes passent sur une deuxième page, à un glissement dans un sens ou dans l'autre ;
+    fausses liaisons réenregistrées (« comme dans avion ») ; un mot-repère qui commence toujours par la lettre, avec cinq photos nouvelles.
 
 ---
 
-## 3. Architecture actuelle (`v0.33.0`)
+## 3. Architecture actuelle (`v0.34.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
 - **Nommer n'est pas lire** : le nom d'une consonne (`SpeechSequence.sayName`) ne sert qu'à la présenter ou à la tracer. Jamais avant une syllabe, ni après « commence par ».
 - Une voyelle se dit seule (`saySound`) ; une consonne s'entend dans une syllabe, ou dans un mot-repère (« commence comme lapin »).
 - Dans un jeu d'écoute, une image est nommée sans article, à cause de la liaison (« un avion »).
+- **Un mot cité ne se lie jamais à celui d'avant** : « comme dans… avion », pas « dans z-avion ». Dans `scripts/voix/liste.tsv`, une pause le sépare et les sons attendus n'ont pas de liaison, sinon le contrôle choisit la prise fautive.
+- **Un mot-repère commence par sa lettre** (`ContentIntegrityTest`). Quand aucun mot du lexique ne convient, il va dans `WordCatalog.alphabetWords` : ni leçons, ni imagier.
 - **La classe décide du contenu** (`SchoolLevel.modes`, `maxStep`) : aucun mot à lire en maternelle, aucune syllabe écrite avant la grande section. La classe est rangée dans les
   réglages (`school_levels`) ; `KlemoSettings.openStepOf` limite l'étape ouverte sans toucher à la progression enregistrée.
 - **Jeux d'oreille** (`OralWords`) : rien d'écrit, le mot sans article, jamais de mot qui finit par un « e » muet (son nombre de syllabes dépend de l'accent), images connues.
@@ -162,7 +166,9 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   (`LeconsDuProgrammeTest`). Les calculs, la monnaie, l'heure et les mesures sont fabriqués par `SchoolNumbers.kt` et `TimeGames.kt`, les phrases du CP par `ReadingGames.kt`.
 - **Dessins** (`Sketch.kt`, `ui/Sketch*.kt`, `ui/SchoolArt.kt`, `ui/WorldArt.kt`) : ce qui n'a pas de photo se dessine avec la feuille `Square`. `DessinsTest` les dessine tous sur cinq planches et vérifie qu'aucun croquis n'est vide ni pareil à un autre.
 - Les activités physiques et artistiques, les solides à prendre en main, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
-- **Chaque activité est à une touche de l'accueil** (`HomeDoors`, `AccueilTest`) : cinq cartes en petite section, six en moyenne, sept en grande section et au CP, toujours dans le même ordre, l'imagier en dernier. Jamais de page
+- **L'accueil n'a qu'une chose à toucher : la flèche verte** (`HeroStage`, `HeroPlayButton`, demande de l'auteur). Ne rien ajouter à cette page. Les activités sont sur l'autre page (`ChildHomeScreen` : un `HorizontalPager` qui tourne en rond, si bien que
+  les deux sens marchent) ; `ChildHomeState.atGames` s'en souvient tant que l'enfant joue, puis Klémo se rouvre toujours sur la flèche. Un petit doigt qui glisse en appuyant reste un appui (`ChildZone`, `AccueilTest`).
+- **Chaque activité a sa carte, une seule touche l'ouvre** (`HomeDoors`, `AccueilTest`) : cinq cartes en petite section, six en moyenne, sept en grande section et au CP, toujours dans le même ordre, l'imagier en dernier. Jamais de page
   où il n'y a qu'à choisir une autre page (les étagères des lettres et des nombres ont été retirées pour cela), jamais deux cartes de la même couleur dans une classe, jamais de défilement. Un nouveau contenu entre dans la séance guidée ou dans une
   activité qui existe déjà ; sept cartes sont un maximum.
 - **Deux touches au plus** pour ce qui se trouve dans une activité : une famille de l'imagier, le jeu des lettres ou du monde (bouton vert en haut), le choix parmi les 26 lettres. Un seul retour ramène de l'activité à l'accueil.
@@ -193,6 +199,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Un contour signale un état**, jamais une décoration : vert = juste, orange = choisi ou à faire, pointillés = à remplir. `Modifier.card(ring = …)`, `Modifier.dashedSlot`.
 - Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
 - Une photo posée sur une couleur reçoit `Picture(paper = couleur)` : les photos ont toutes un fond blanc pur, elles s'y fondent.
+  Celles de l'escargot, de la quille, de l'usine, du xylophone et du yaourt sont des images de synthèse (SDXL-Lightning, licence OpenRAIL++), faites hors ligne ; les quatre dernières partent d'un croquis dessiné pour Klémo. 320 × 320, WebP.
 - Une carte de l'accueil montre ce qu'on trouve derrière, avec de vrais éléments de l'application ; `FitInside` l'ajuste d'un bloc à la place disponible, `FitEither` choisit d'abord entre une disposition couchée et une debout.
 - Léo se dessine dans `LeoDrawing.kt` (repère 240 × 240) ; l'icône `ic_launcher_foreground.xml` et `ic_launcher_monochrome.xml` reprennent les mêmes tracés, ainsi que les trois `ic_launcher_asleep_*.xml` de l'icône endormie.
 
@@ -225,7 +232,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `KlemoRoot.kt` — aiguillage : premier lancement, zone enfant (accueil, abécédaire, leçons, ardoise, imagier, séance), espaces des parents
   derrière la question parentale ; barres Android, écran allumé, réglages des sons et vibrations.
 - `content/` (pur Kotlin, aucune dépendance Android) :
-  - `Progression.kt` (6 étapes, thèmes), `WordCatalog.kt` (151 mots), `PictureResources.kt` (167 photos), `AlphabetContent.kt` (A–Z), `ParentGate.kt`.
+  - `Progression.kt` (6 étapes, thèmes), `WordCatalog.kt` (151 mots, et 5 pour l'alphabet seulement), `PictureResources.kt` (photos), `AlphabetContent.kt` (A–Z), `ParentGate.kt`.
   - `Step1Content.kt`, `SyllableTables.kt`, `StepContent.kt` — syllabes vérifiées à la main et aperçus des cartes du menu ; `WordTileAudio.kt` — son de chaque tuile de mot.
   - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
     de leçons de l'étape désigne le tour suivant, plus difficile.
@@ -244,7 +251,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
-  - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt`, `HeroStage.kt`, `HomeDoors.kt` : une carte par activité) ;
+  - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt` ; `HeroStage.kt` : Léo et la flèche verte ; `HomeDoors.kt` : une carte par activité) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`) ; imagier (`HouseSpace.kt` : `ImagierScreen` et ses dix familles, `RoomBookScreen.kt`) ;
     `PageTurning.kt` (glisser et flèche verte, communs à l'abécédaire, à l'imagier et aux leçons).
   - `slate/` : `SlateViewModel.kt`, `SlateScreen.kt` (`SlateActions`) — l'ardoise magique ; `SlatePad.kt` (l'ardoise et le modèle de Léo) et `PatientReader.kt` (attendre que l'enfant ait fini, puis lire),
@@ -337,7 +344,7 @@ Commandes :
 ```bash
 ./gradlew --no-daemon :app:testDebugUnitTest   # 721 tests, 1 129 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 129 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 167 WebP)
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 172 WebP)
 ```
 
 ---
@@ -345,7 +352,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
-   - **Accueil v0.33.0** : six ou sept cartes, est-ce facile ou trop ? Trouve-t-il seul ce qu'il cherche ? Comprend-il qu'il peut tracer la lettre sur sa page, ou passe-t-il à la suivante sans la tracer ?
+   - **Accueil v0.34.0** : trouve-t-il les activités en glissant ? Glisse-t-il sans le vouloir en visant la flèche verte ? Sur la page d'une lettre, comprend-il qu'il peut tracer la lettre sur sa page, ou passe-t-il à la suivante sans la tracer ?
    - **Gaucher ou droitier v0.31.0** : pour un enfant gaucher, le bras laisse-t-il bien voir Léo et le modèle ? Retrouve-t-il la flèche de retour, passée à droite ?
    - **Porte des parents v0.31.0** : assez rapide pour vous ? L'enfant y va-t-il par jeu ? Au CP, un enfant qui lit « quarante-deux » peut entrer.
    - **Icône endormie v0.26.0** : sur Samsung (téléphone et tablette), le raccourci reste-t-il à sa place quand l'icône s'endort, puis se réveille ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`. L'enfant comprend-il l'icône de nuit ?

@@ -36,10 +36,18 @@ python voix.py manque   # ce qui reste à enregistrer
 python voix.py faire
 ```
 
+## Les liaisons
+
+Un mot que Léo cite ne se lie pas à celui d'avant : « comme dans… avion », jamais « dans z-avion ». Un nom au singulier non plus : « en quel mois est-ce que ».
+
+- Dans la deuxième colonne, « … » ou « : » pose une pause, que `voix.py` ramène à un quart de seconde ; un mot de même son mais sans liaison marche aussi (« dent » pour « dans », « moi » pour « mois »).
+- Dans la troisième, les sons attendus n'ont pas de « z » : écrits avec, ils feraient choisir la prise fautive. Le contrôle écarte de lui-même un « z » en trop.
+- Les liaisons normales restent : « un avion », « les oiseaux », « deux heures ».
+
 ## Le contrôle
 
 Deux outils indépendants écrivent les sons qu'ils entendent (`oreilles.py`) : `Cnam-LMSSC/wav2vec2-french-phonemizer` (MIT) et
 `facebook/wav2vec2-lv-60-espeak-cv-ft` (Apache 2.0). Ils se trompent aussi : le premier entend toujours « kwatorze » et « y a-t-eil ».
-Une prise n'est suspecte que si aucun des deux n'entend ce qui est attendu.
+Une prise n'est suspecte que si aucun des deux n'entend ce qui est attendu. Le premier invente parfois une liaison là où il n'y a qu'un silence.
 
 **À savoir** : ils repèrent un son faux, pas une intonation peu naturelle. L'oreille de l'auteur a le dernier mot.

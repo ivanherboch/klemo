@@ -4,18 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -24,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivanherboch.klemo.ui.icons.Play
 import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 
@@ -124,7 +120,7 @@ fun PlayPill(contentDescription: String, onClick: () -> Unit) = KlemoPillButton(
     onClick = onClick,
     modifier = Modifier.width(adaptive(phone = 124.dp, tablet = 156.dp)),
     height = adaptive(phone = 56.dp, tablet = 68.dp),
-    icon = Icons.Rounded.PlayArrow,
+    icon = Icons.Rounded.Play,
     iconSize = adaptive(phone = 34.dp, tablet = 40.dp),
     contentDescription = contentDescription,
 )
@@ -150,49 +146,4 @@ fun ChildRepeatButton(
             "Réécouter"
         },
     )
-}
-
-/**
- * Le grand bouton vert « Jouer » : la plus grosse touche de l'écran, un triangle blanc et rien d'autre.
- * [inviting] : il « respire » doucement, c'est l'action à faire. [showHand] : la main le montre.
- */
-@Composable
-fun HeroPlayButton(
-    height: Dp,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    contentDescription: String = "Jouer tout de suite avec Léo",
-    inviting: Boolean = false,
-    showHand: Boolean = false,
-) {
-    val time = if (inviting) rememberCalmTime() else null
-    Box(modifier.height(height)) {
-        ToyKey(
-            contentDescription = contentDescription,
-            onClick = onClick,
-            color = KlemoGreen,
-            shape = PillShape,
-            rippleColor = Color.White,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                val breath = 1f + 0.03f * (time?.value?.sway(1_100) ?: 0f)
-                scaleX = breath
-                scaleY = breath
-            },
-        ) {
-            Icon(
-                Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(height * 0.72f),
-            )
-        }
-        if (showHand) {
-            HandHint(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(x = if (LocalLeftHanded.current) (-26).dp else 26.dp, y = 30.dp),
-                size = 64.dp,
-            )
-        }
-    }
 }

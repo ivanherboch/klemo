@@ -42,12 +42,13 @@ class ContentIntegrityTest {
         assertEquals(151, WordCatalog.all.size)
         assertEquals(13, WordCatalog.all.count { it.step == 1 })
 
-        val ids = WordCatalog.all.map { it.id }
+        val everyWord = WordCatalog.all + WordCatalog.alphabetWords
+        val ids = everyWord.map { it.id }
         assertEquals("Identifiants de mots dupliqués", ids.size, ids.toSet().size)
-        val writtens = WordCatalog.all.map { it.written.lowercase() }
+        val writtens = everyWord.map { it.written.lowercase() }
         assertEquals("Mots écrits dupliqués", writtens.size, writtens.toSet().size)
 
-        for (w in WordCatalog.all) {
+        for (w in everyWord) {
             assertEquals("Syllabes != written pour ${w.written}", w.written.lowercase(), w.syllables.joinToString("").lowercase())
             val gJoin = w.graphemes.joinToString("") { Progression.displayToken(it) }.lowercase()
             assertEquals("Graphèmes != written pour ${w.written}", w.written.lowercase(), gJoin)
@@ -76,7 +77,7 @@ class ContentIntegrityTest {
 
     @Test
     fun everyPictureRoomAndAvatarExistsBijectively() {
-        val picKeys = WordCatalog.all.map { it.pictureKey }.toSet()
+        val picKeys = (WordCatalog.all + WordCatalog.alphabetWords).map { it.pictureKey }.toSet()
         assertEquals("PICTURE_RES doit correspondre exactement au catalogue", picKeys, PICTURE_RES.keys)
         assertEquals("ROOM_RES doit couvrir les 10 pièces", ThemeId.entries.toSet(), ROOM_RES.keys)
         assertEquals("AVATAR_RES doit couvrir tous les avatars", AVATAR_IDS.toSet(), AVATAR_RES.keys)
@@ -91,7 +92,9 @@ class ContentIntegrityTest {
         assertEquals(26, letters.map { it.letter }.toSet().size)
 
         for (item in letters) {
-            assertNotNull("Mot-repère absent pour ${item.letter} : ${item.exampleWordId}", WordCatalog.byId[item.exampleWordId])
+            val example = WordCatalog.byId[item.exampleWordId]
+            assertNotNull("Mot-repère absent pour ${item.letter} : ${item.exampleWordId}", example)
+            assertEquals("« ${item.letter} comme ${example!!.written} » : le mot doit commencer par la lettre", item.letter, "${example.initial}")
             assertTrue("spokenName vide pour ${item.letter}", item.spokenName.isNotBlank())
             if (item.letter == "h") {
                 assertNull("La lettre muette h ne doit pas avoir de soundId", item.soundId)
@@ -100,6 +103,8 @@ class ContentIntegrityTest {
                 assertTrue("soundId ${item.soundId} inconnu", item.soundId in Progression.soundIds)
             }
         }
+        assertEquals("Un mot-repère ne sert qu'une fois", letters.size, letters.map { it.exampleWordId }.toSet().size)
+        assertTrue("Un mot du lexique suffit quand il y en a un", WordCatalog.alphabetWords.none { extra -> WordCatalog.themedWords.any { it.initial == extra.initial && it.initial != 'e' } })
         assertEquals("r", AlphabetContent.byLetter.getValue("r").spokenName)
         assertEquals("s", AlphabetContent.byLetter.getValue("s").spokenName)
         assertEquals("cé", AlphabetContent.byLetter.getValue("c").spokenName)
