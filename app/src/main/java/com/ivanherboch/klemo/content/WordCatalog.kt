@@ -263,7 +263,16 @@ object WordCatalog {
 
     val all: List<WordEntry> = specialWords + themedWords
 
-    val byId: Map<String, WordEntry> = all.associateBy { it.id }
+    /** Mots-repères de l'abécédaire et de l'ardoise seulement, pour les lettres par lesquelles aucun mot du lexique ne commence : ni leçons, ni imagier. */
+    val alphabetWords: List<WordEntry> = listOf(
+        word("escargot", "escargot", "un", ThemeId.ANIMAUX, 6, listOf("es", "car", "got"), listOf("e:è", "s", "c", "a", "r", "g", "o", "~t")),
+        word("quille", "quille", "une", ThemeId.MAISON, 6, listOf("quil", "le"), listOf("qu", "ill", "~e")),
+        word("usine", "usine", "une", ThemeId.MAISON, 6, listOf("u", "si", "ne"), listOf("u", "s:z", "i", "n", "~e")),
+        word("xylophone", "xylophone", "un", ThemeId.ECOLE, 6, listOf("xy", "lo", "pho", "ne"), listOf("x", "y", "l", "o", "ph", "o", "n", "~e")),
+        word("yaourt", "yaourt", "un", ThemeId.NOURRITURE, 6, listOf("ya", "ourt"), listOf("y:j", "a", "ou", "r", "~t")),
+    )
+
+    val byId: Map<String, WordEntry> = (all + alphabetWords).associateBy { it.id }
 
     private val byTheme: Map<ThemeId, List<WordEntry>> =
         all.sortedWith(compareBy({ it.step }, { it.written })).groupBy { it.theme }

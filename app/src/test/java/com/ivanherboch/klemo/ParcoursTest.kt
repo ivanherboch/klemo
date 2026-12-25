@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.ParentGate
@@ -49,6 +51,16 @@ class ParcoursTest {
         await(matcher)
         rule.onNode(matcher).performClick()
     }
+
+    /** Un glissement du doigt, dans un sens ou dans l'autre. */
+    private fun versLesActivites() {
+        await(described("Jouer tout de suite"))
+        rule.onNode(described("Jouer tout de suite")).performTouchInput { if (gauche) swipeLeft() else swipeRight() }
+        gauche = !gauche
+        await(described("L'imagier"))
+    }
+
+    private var gauche = true
 
     /** La flèche verte attend que Léo ait lu la page. */
     private fun suivre(text: String) {
@@ -87,8 +99,11 @@ class ParcoursTest {
         cp()
     }
 
-    /** Classe proposée d'office : rien à lire. Léo ouvre l'abécédaire sur la première lettre du prénom. */
+    /** Classe proposée d'office : rien à lire. La flèche verte est seule ; un glissement plus loin, Léo ouvre l'abécédaire sur la première lettre du prénom. */
     private fun moyenneSection() {
+        await(described("Jouer tout de suite"))
+        rule.onNode(described("L'imagier")).assertDoesNotExist()
+        versLesActivites()
         await(described("Jouer avec les syllabes à l'oreille"))
         rule.onNode(described("Apprendre les syllabes")).assertDoesNotExist()
         rule.onNode(described("Apprendre les mots")).assertDoesNotExist()
@@ -140,12 +155,14 @@ class ParcoursTest {
         tapInPage("Petite section")
         await(hasText("des traits et des ronds", substring = true))
         tap(described("Retour"))
+        versLesActivites()
         tap(described("La boîte à jouets"))
         await(described("Pièce 1") or described("Léo : mon nez") or described("Exercice suivant"))
         tap(described("Retour"))
         tap(described("Jouer avec les syllabes à l'oreille"))
         tap(described("Tambour"))
         tap(described("Retour"))
+        tap(described("Revenir à la flèche verte"))
         tap(described("Jouer tout de suite"))
         await(described("Image à choisir") or described("Carte à choisir"))
         tap(described("Retour"))
@@ -154,6 +171,7 @@ class ParcoursTest {
 
     /** Au CP : abécédaire, leçons, imagier, séance. */
     private fun cp() {
+        versLesActivites()
         tap(described("Les lettres : "))
         suivre("Lettre suivante")
         await(described("Lettre m, une maison"))
@@ -171,6 +189,7 @@ class ParcoursTest {
         tap(described("Le jardin des animaux"))
         tap(described("Retour"))
         tap(described("Retour au grand menu"))
+        tap(described("Revenir à la flèche verte"))
         tap(described("Jouer tout de suite"))
         await(described("exercices réussis sur"))
         tap(described("Retour"))

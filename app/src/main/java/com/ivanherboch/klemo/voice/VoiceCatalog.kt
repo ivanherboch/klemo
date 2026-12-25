@@ -15,7 +15,7 @@ object VoiceCatalog {
 
     val syllables: List<VoiceItem> = StepContent.syllableByWritten.values.map { it.toVoiceItem("syl_${it.written}") }
 
-    val words: List<VoiceItem> = WordCatalog.all.map { word ->
+    val words: List<VoiceItem> = (WordCatalog.all + WordCatalog.alphabetWords).map { word ->
         VoiceItem(id = "mot_${word.id}", category = VoiceCategory.WORD, written = word.written, spoken = word.spoken, note = "étape ${word.step} · ${word.theme.label}")
     }
 

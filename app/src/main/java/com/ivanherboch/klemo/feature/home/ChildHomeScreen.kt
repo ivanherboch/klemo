@@ -1,12 +1,20 @@
 package com.ivanherboch.klemo.feature.home
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,28 +22,56 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.ui.ChildScreen
+import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.LeoTrick
-import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.Outside
+import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.SlideTolerance
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
-import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.outside
 import com.ivanherboch.klemo.ui.rememberIdle
 import java.time.LocalDateTime
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
-/** Hésitation sur l'accueil avant que la main et Léo ne montrent le bouton vert. */
+/** Hésitation sur l'accueil avant que la main et Léo ne montrent la flèche verte. */
 internal const val HOME_HINT_MS = 9_000L
+
+/** L'accueil tourne en rond : la flèche verte, les activités, la flèche verte… Personne n'arrivera au bout. */
+private const val ROUND = 2_000
+
+/** Il faut un vrai glissement pour tourner la page : plus court, c'est un appui maladroit sur la flèche verte, et il compte. */
+private val PAGE_SLIDE = 44.dp
+
+private val Int.isGames: Boolean get() = this % 2 == 1
 
 /** Ce que l'enfant peut faire depuis l'accueil, et le parent. */
 @Immutable
@@ -46,6 +82,8 @@ class HomeActions(
     val onOpenAlphabet: () -> Unit = {},
     val onOpenSlate: () -> Unit = {},
     val onOpenImagier: () -> Unit = {},
+    /** L'enfant a glissé vers les activités (vrai), ou il est revenu à la flèche verte. */
+    val onTurnTo: (Boolean) -> Unit = {},
     val onRepeat: () -> Unit = {},
     val onLeoTrick: (LeoTrick) -> Unit = {},
     val onNameTap: () -> Unit = {},
@@ -54,14 +92,14 @@ class HomeActions(
 )
 
 /**
- * Accueil de la zone enfant :
- * - Aucun texte d'interface (seuls le prénom de l'enfant et le contenu d'apprentissage apparaissent).
- * - Léo se tient sur sa colline, dans la saison et l'heure du moment ([outside]) ; il fait un tour chaque fois qu'on le touche.
- * - Une action évidente, le grand bouton vert « Jouer », puis une carte par activité ([HomeDoors]) : tout s'ouvre en une touche, sans page intermédiaire.
- * - Cadenas discret des parents : un appui, puis un nombre écrit en lettres à taper en chiffres.
- * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
- *   [parentNews] : ce qui les attend, une mise à jour ou un conseil.
- * - Gros bouton « Réécouter » (≥ 64 dp, 72 dp sur tablette) toujours en haut, du côté de la main de l'enfant ([forHand]).
+ * Accueil de la zone enfant, en deux pages et sans aucun texte d'interface (seuls le prénom de l'enfant et ce qu'il apprend apparaissent) :
+ * - Léo et la grande flèche verte ([HeroStage]). Il n'y a rien d'autre à choisir : elle compose la séance, et c'est là qu'on arrive toujours ;
+ * - une carte par activité ([HomeDoors]), à un glissement du doigt, vers la gauche comme vers la droite : l'enfant ne peut pas se tromper de sens.
+ *   Le même geste ramène à la flèche verte ; les deux petits signes du bas ([PageSigns]) disent où l'on est, et se touchent.
+ *
+ * Le cadenas des parents, le prénom et « Réécouter » restent en haut. Derrière, un seul paysage, dans la saison et l'heure du moment ([outside]).
+ * Si l'enfant hésite devant la flèche verte, une main la montre et Léo redit quoi faire, une seule fois.
+ * [parentNews] : ce qui attend les parents, une mise à jour ou un conseil.
  */
 @Composable
 fun ChildHomeScreen(
@@ -72,26 +110,112 @@ fun ChildHomeScreen(
 ) {
     var touches by remember { mutableIntStateOf(0) }
     var leo by remember { mutableStateOf(Rect.Zero) }
-    val showHand = rememberPlayHint(touches, state, actions.onIdleReminder)
+    val pages = rememberPagerState(initialPage = ROUND / 2 + if (state.atGames) 1 else 0) { ROUND }
+    val atGames = pages.currentPage.isGames
+    val showHand = rememberPlayHint(touches, state, enabled = !atGames, actions.onIdleReminder)
+    val scope = rememberCoroutineScope()
+    val turn: () -> Unit = { scope.launch { pages.animateScrollToPage(pages.currentPage + if (atGames) -1 else 1) } }
+
+    val turnTo by rememberUpdatedState(actions.onTurnTo)
+    LaunchedEffect(pages) { snapshotFlow { pages.settledPage }.map { it.isGames }.distinctUntilChanged().drop(1).collect { turnTo(it) } }
+    // Un autre enfant, ou Léo qui se réveille : on repart de la flèche verte.
+    LaunchedEffect(state.atGames) { if (state.atGames != pages.settledPage.isGames) pages.scrollToPage(ROUND / 2 + if (state.atGames) 1 else 0) }
+    BackHandler(enabled = atGames, onBack = turn)
 
     ChildScreen(
         background = World.HOME.page,
-        gap = adaptive(phone = 10.dp, compact = 6.dp, tablet = 14.dp),
+        gap = adaptive(phone = 10.dp, compact = 4.dp, tablet = 14.dp),
         modifier = Modifier.onAnyTouch { touches++ },
         backdrop = Modifier.outside(outside) { leo },
     ) {
         MenuTopBar(state, parentNews, actions)
-        HeroAndDoors(state, actions, showHand, onLeoPlaced = { leo = it.boundsInRoot() }, Modifier.weight(1f).fillMaxWidth())
+        HomePages(pages, state, actions, showHand, onLeoPlaced = { leo = it }, Modifier.weight(1f))
+        PageSigns(atGames, onTurn = turn, Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+/** Les deux pages, qui glissent d'un bord à l'autre de l'écran devant un paysage immobile. */
+@Composable
+private fun HomePages(
+    pages: PagerState,
+    state: ChildHomeState,
+    actions: HomeActions,
+    showHand: Boolean,
+    onLeoPlaced: (Rect) -> Unit,
+    modifier: Modifier,
+) = SlideTolerance(with(LocalDensity.current) { PAGE_SLIDE.toPx() }) {
+    val margin = adaptive(phone = 14.dp, tablet = 24.dp)
+    val density = LocalDensity.current
+    HorizontalPager(
+        state = pages,
+        modifier = modifier
+            .overflow(margin)
+            .onPlaced { at ->
+                with(density) {
+                    val layout = HeroLayout((at.size.width.toDp() - margin * 2), at.size.height.toDp())
+                    val side = layout.leo.toPx()
+                    onLeoPlaced(Rect(at.positionInRoot() + Offset(margin.toPx(), layout.leoTop.toPx()), Size(side, side)))
+                }
+            },
+    ) { page ->
+        val full = Modifier.fillMaxSize().padding(horizontal = margin)
+        if (page.isGames) {
+            HomeDoors(state, actions, full)
+        } else {
+            HeroStage(state.speaking, showHand, actions.onLeoTrick, actions.onQuickPlay, full)
+        }
+    }
+}
+
+/** Déborde de [margin] de chaque côté : ce qui glisse sort de l'écran, pas d'un cadre. */
+private fun Modifier.overflow(margin: Dp): Modifier = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val width = constraints.maxWidth + extra * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
+/** Où l'on est, et ce qu'il y a à côté : un rond vert pour la flèche, quatre petites cartes pour les activités. Les toucher tourne la page. */
+@Composable
+private fun PageSigns(atGames: Boolean, onTurn: () -> Unit, modifier: Modifier = Modifier) {
+    val fb = LocalFeedback.current
+    Row(
+        modifier
+            .height(48.dp)
+            .clip(PillShape)
+            .clickable(role = Role.Button) {
+                fb?.key()
+                onTurn()
+            }
+            .semantics { contentDescription = if (atGames) "Revenir à la flèche verte" else "Toutes les activités" }
+            .padding(vertical = 6.dp, horizontal = 8.dp)
+            .background(Color.White.copy(alpha = 0.72f), PillShape)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.signOf(here = !atGames).background(KlemoGreen, CircleShape))
+        FourCards(Modifier.signOf(here = atGames))
+    }
+}
+
+private fun Modifier.signOf(here: Boolean): Modifier = alpha(if (here) 1f else 0.4f).size(if (here) 22.dp else 16.dp)
+
+@Composable
+private fun FourCards(modifier: Modifier) = Box(modifier) {
+    val spots = listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
+    for ((world, spot) in listOf(World.LETTERS, World.SLATE, World.NUMBERS, World.TOYS).zip(spots)) {
+        Box(Modifier.align(spot).fillMaxSize(0.44f).background(world.tile, RoundedCornerShape(30)))
     }
 }
 
 /**
- * Vrai quand l'enfant hésite sur l'accueil. Une fois montrée, la main reste jusqu'au prochain appui, même pendant
+ * Vrai quand l'enfant hésite devant la flèche verte. Une fois montrée, la main reste jusqu'au prochain appui, même pendant
  * que Léo parle ; [onIdleReminder] n'est appelé qu'une fois par passage sur l'écran.
  */
 @Composable
-private fun rememberPlayHint(touches: Int, state: ChildHomeState, onIdleReminder: () -> Unit): Boolean {
-    val hesitating = rememberIdle(touches to state.speaking, HOME_HINT_MS, enabled = !state.speaking)
+private fun rememberPlayHint(touches: Int, state: ChildHomeState, enabled: Boolean, onIdleReminder: () -> Unit): Boolean {
+    val hesitating = rememberIdle(touches to state.speaking, HOME_HINT_MS, enabled = enabled && !state.speaking)
     var reminded by remember { mutableStateOf(false) }
     var handShown by remember { mutableStateOf(false) }
     LaunchedEffect(hesitating) {
@@ -104,25 +228,4 @@ private fun rememberPlayHint(touches: Int, state: ChildHomeState, onIdleReminder
     }
     LaunchedEffect(touches) { handShown = false }
     return handShown
-}
-
-/** Léo et son bouton vert, puis les cartes : côte à côte en paysage, l'un sous l'autre en portrait. */
-@Composable
-private fun HeroAndDoors(state: ChildHomeState, actions: HomeActions, showHand: Boolean, onLeoPlaced: (LayoutCoordinates) -> Unit, modifier: Modifier) {
-    val hero: @Composable (Modifier) -> Unit = { HeroStage(state.speaking, showHand, actions.onLeoTrick, actions.onQuickPlay, onLeoPlaced, it) }
-    if (LocalIsTwoPane.current) {
-        Row(
-            modifier,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, compact = 14.dp, tablet = 20.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            hero(Modifier.width(adaptive(phone = 248.dp, compact = 180.dp, tablet = 320.dp)).fillMaxHeight())
-            HomeDoors(state, actions, Modifier.weight(1f).fillMaxHeight())
-        }
-    } else {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 18.dp))) {
-            hero(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp))
-            HomeDoors(state, actions, Modifier.weight(1f).fillMaxWidth())
-        }
-    }
 }

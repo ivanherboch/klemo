@@ -1,7 +1,7 @@
 package com.ivanherboch.klemo.content
 
 /**
- * Lettre de l'abécédaire parlant (A à Z), associée à son son principal et à un mot-repère en photo.
+ * Lettre de l'abécédaire parlant (A à Z), associée à son son principal et à un mot-repère en photo, qui commence toujours par elle.
  * [spokenName] est le nom de la lettre, jamais son son.
  *
  * `soundId == null` uniquement pour le `h` muet.
@@ -25,7 +25,7 @@ object AlphabetContent {
         AlphabetLetter("b", "son_b", "bé", "banane"),
         AlphabetLetter("c", "son_k", "cé", "canape"),
         AlphabetLetter("d", "son_d", "dé", "dent"),
-        AlphabetLetter("e", "son_e", "euh", "cheval"),
+        AlphabetLetter("e", "son_e", "euh", "escargot"),
         AlphabetLetter("f", "son_f", "effe", "fraise"),
         AlphabetLetter("g", "son_g", "gé", "gateau"),
         AlphabetLetter("h", null, "hache", "herbe"),
@@ -37,15 +37,15 @@ object AlphabetContent {
         AlphabetLetter("n", "son_n", "ène", "nappe"),
         AlphabetLetter("o", "son_o", "eau", "olive"),
         AlphabetLetter("p", "son_p", "pé", "pomme"),
-        AlphabetLetter("q", "son_k", "cul", "casque"),
+        AlphabetLetter("q", "son_k", "cul", "quille"),
         AlphabetLetter("r", "son_r", "r", "robe"),
         AlphabetLetter("s", "son_s", "s", "sac"),
         AlphabetLetter("t", "son_t", "thé", "table"),
-        AlphabetLetter("u", "son_u", "u", "jupe"),
+        AlphabetLetter("u", "son_u", "u", "usine"),
         AlphabetLetter("v", "son_v", "vé", "vache"),
-        AlphabetLetter("w", "son_w", "double vé", "kiwi"),
-        AlphabetLetter("x", "son_x", "ixe", "taxi"),
-        AlphabetLetter("y", "son_i", "i grec", "stylo"),
+        AlphabetLetter("w", "son_w", "double vé", "wagon"),
+        AlphabetLetter("x", "son_x", "ixe", "xylophone"),
+        AlphabetLetter("y", "son_i", "i grec", "yaourt"),
         AlphabetLetter("z", "son_z", "zède", "zebre"),
     )
 

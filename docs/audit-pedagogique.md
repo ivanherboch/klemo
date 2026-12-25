@@ -308,6 +308,13 @@ Le programme a été relu en entier pour les quatre classes, objectif par object
 - **Le nom, l'image et le geste ensemble** : dans l'abécédaire, l'enfant entend la lettre, la voit dans ses trois écritures et la trace sur la même page, sans rien ouvrir. Il écoute d'abord : le tracé attend que Léo ait nommé la lettre.
 - **Pas de tracé de lettres en petite section** : l'écriture commence à 4 ans, comme dans les séances. L'abécédaire y montre et fait entendre les lettres.
 
+## Ce que la 0.34.0 change
+
+- **Une seule chose à faire à l'ouverture** : toucher la flèche verte. La séance qu'elle compose suit la classe et ce que l'enfant sait déjà ; choisir une activité reste possible, à un glissement du doigt.
+- **Le mot-repère commence par la lettre**, comme sur les affiches des classes : E comme escargot, Q comme quille, U comme usine, W comme wagon, X comme xylophone, Y comme yaourt. L'enfant voit la lettre au début du mot, là où il la cherche.
+  À savoir : c'est le nom de la lettre qui est présenté, pas son son. Le E d'escargot se dit « è », et le W de wagon se dit « v ».
+- **Un mot cité s'entend tel quel** : « comme dans… avion », sans liaison. L'enfant qui écoute le début du mot n'entend plus un « z » qui n'y est pas.
+
 ## Limites
 
 - **La petite section est l'âge où l'écran apporte le moins.** Le ministère le proscrit avant 3 ans et le déconseille de 3 à 6 ans, sauf usage exceptionnel avec un adulte. À 3 ans, manipuler, parler et bouger comptent bien plus que tout ce que Klémo peut proposer. Glisser une image du doigt n'est pas tenir un objet : une vraie boîte à formes, de vraies perles et un vrai tambour restent préférables.

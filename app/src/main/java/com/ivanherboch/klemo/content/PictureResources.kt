@@ -8,7 +8,7 @@ import com.ivanherboch.klemo.R
 val WordEntry.photo: Int? get() = PICTURE_RES[pictureKey]
 
 /**
- * Liaisons explicites vers les images WebP : 167 visuels originaux Klémo, photographies studio type
+ * Liaisons explicites vers les images WebP : 172 visuels originaux Klémo, photographies studio type
  * Montessori et tablettes de couleur en bois.
  * Garantit que R8 (`isShrinkResources = true`) conserve l'ensemble de la banque visuelle.
  */
@@ -51,6 +51,7 @@ val PICTURE_RES: Map<String, Int> = mapOf(
     "pic_dent" to R.drawable.pic_dent,
     "pic_dos" to R.drawable.pic_dos,
     "pic_equerre" to R.drawable.pic_equerre,
+    "pic_escargot" to R.drawable.pic_escargot,
     "pic_etoile" to R.drawable.pic_etoile,
     "pic_famille" to R.drawable.pic_famille,
     "pic_farine" to R.drawable.pic_farine,
@@ -128,6 +129,7 @@ val PICTURE_RES: Map<String, Int> = mapOf(
     "pic_poule" to R.drawable.pic_poule,
     "pic_pull" to R.drawable.pic_pull,
     "pic_pyjama" to R.drawable.pic_pyjama,
+    "pic_quille" to R.drawable.pic_quille,
     "pic_rame" to R.drawable.pic_rame,
     "pic_regle" to R.drawable.pic_regle,
     "pic_robe" to R.drawable.pic_robe,
@@ -154,6 +156,7 @@ val PICTURE_RES: Map<String, Int> = mapOf(
     "pic_timbre" to R.drawable.pic_timbre,
     "pic_train" to R.drawable.pic_train,
     "pic_trousse" to R.drawable.pic_trousse,
+    "pic_usine" to R.drawable.pic_usine,
     "pic_vache" to R.drawable.pic_vache,
     "pic_vague" to R.drawable.pic_vague,
     "pic_velo" to R.drawable.pic_velo,
@@ -162,6 +165,8 @@ val PICTURE_RES: Map<String, Int> = mapOf(
     "pic_violet" to R.drawable.pic_violet,
     "pic_voiture" to R.drawable.pic_voiture,
     "pic_wagon" to R.drawable.pic_wagon,
+    "pic_xylophone" to R.drawable.pic_xylophone,
+    "pic_yaourt" to R.drawable.pic_yaourt,
     "pic_zebre" to R.drawable.pic_zebre,
     "pic_zero" to R.drawable.pic_zero,
 )

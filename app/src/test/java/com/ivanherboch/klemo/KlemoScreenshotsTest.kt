@@ -12,6 +12,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -525,6 +528,19 @@ class KlemoScreenshotsTest {
             AlphabetScreen(alphabetAt("b"), AlphabetActions())
         }
         rule.capture("alphabet_phone")
+    }
+
+    /** Les mots-repères propres à l'alphabet : leur photo est nouvelle, et le mot commence bien par la lettre. */
+    @Test
+    @Config(qualifiers = PHONE)
+    fun alphabetExamplesPhone() {
+        var letter by mutableStateOf("e")
+        render { AlphabetScreen(alphabetAt(letter), AlphabetActions()) }
+        for (next in listOf("e", "q", "u", "w", "x", "y")) {
+            letter = next
+            rule.waitForIdle()
+            rule.capture("alphabet_${next}_phone")
+        }
     }
 
     @Test

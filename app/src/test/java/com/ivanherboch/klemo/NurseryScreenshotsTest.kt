@@ -48,19 +48,23 @@ class NurseryScreenshotsTest {
 
     private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
 
-    private fun home(name: String, level: SchoolLevel, device: Device, outside: Outside = Outside(Moment.SPRING)) = shoot(name, device) {
+    private fun home(name: String, level: SchoolLevel, device: Device, outside: Outside = Outside(Moment.SPRING), atGames: Boolean = false) = shoot(name, device) {
         ChildZone {
             ChildHomeScreen(
                 state = ChildHomeState(
                     loaded = true,
                     activeProfile = lina,
                     settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)),
+                    atGames = atGames,
                 ),
                 actions = HomeActions(),
                 outside = outside,
             )
         }
     }
+
+    /** Un glissement plus loin : les activités de la classe. */
+    private fun games(name: String, level: SchoolLevel, device: Device) = home(name, level, device, atGames = true)
 
     private fun game(
         name: String,
@@ -120,31 +124,31 @@ class NurseryScreenshotsTest {
     }
 
     @Test @Config(qualifiers = PHONE)
-    fun petiteHomePhone() = home("home_ps_phone", SchoolLevel.PETITE, Device.PHONE)
+    fun petiteHomePhone() = games("home_ps_phone", SchoolLevel.PETITE, Device.PHONE)
 
     @Test @Config(qualifiers = PHONE)
-    fun moyenneHomePhone() = home("home_ms_phone", SchoolLevel.MOYENNE, Device.PHONE)
+    fun moyenneHomePhone() = games("home_ms_phone", SchoolLevel.MOYENNE, Device.PHONE)
 
     @Test @Config(qualifiers = PHONE)
-    fun cpHomePhone() = home("home_cp_phone", SchoolLevel.CP, Device.PHONE)
+    fun cpHomePhone() = games("home_cp_phone", SchoolLevel.CP, Device.PHONE)
 
     @Test @Config(qualifiers = SMALL)
-    fun cpHomeSmall() = home("home_cp_small", SchoolLevel.CP, Device.PHONE)
+    fun cpHomeSmall() = games("home_cp_small", SchoolLevel.CP, Device.PHONE)
 
     @Test @Config(qualifiers = LANDSCAPE)
-    fun cpHomeLandscape() = home("home_cp_landscape", SchoolLevel.CP, Device.LANDSCAPE)
+    fun cpHomeLandscape() = games("home_cp_landscape", SchoolLevel.CP, Device.LANDSCAPE)
 
     @Test @Config(qualifiers = LANDSCAPE)
-    fun grandeHomeLandscape() = home("home_gs_landscape", SchoolLevel.GRANDE, Device.LANDSCAPE)
+    fun grandeHomeLandscape() = games("home_gs_landscape", SchoolLevel.GRANDE, Device.LANDSCAPE)
 
     @Test @Config(qualifiers = LANDSCAPE)
-    fun petiteHomeLandscape() = home("home_ps_landscape", SchoolLevel.PETITE, Device.LANDSCAPE)
+    fun petiteHomeLandscape() = games("home_ps_landscape", SchoolLevel.PETITE, Device.LANDSCAPE)
 
     @Test @Config(qualifiers = TABLET)
-    fun petiteHomeTablet() = home("home_ps_tab_s11_land", SchoolLevel.PETITE, Device.TABLET)
+    fun petiteHomeTablet() = games("home_ps_tab_s11_land", SchoolLevel.PETITE, Device.TABLET)
 
     @Test @Config(qualifiers = TABLET_PORT)
-    fun cpHomeTabletPortrait() = home("home_cp_tab_s11_port", SchoolLevel.CP, Device.TABLET_PORT)
+    fun cpHomeTabletPortrait() = games("home_cp_tab_s11_port", SchoolLevel.CP, Device.TABLET_PORT)
 
     @Test @Config(qualifiers = PHONE)
     fun summerHome() = home("home_summer_phone", SchoolLevel.MOYENNE, Device.PHONE, outside = Outside(Moment.SUMMER))
@@ -162,22 +166,22 @@ class NurseryScreenshotsTest {
     fun winterNightHomeTablet() = home("home_winter_night_tab_s11_land", SchoolLevel.GRANDE, Device.TABLET, outside = Outside(Moment.WINTER, night = true))
 
     @Test @Config(qualifiers = SMALL)
-    fun moyenneHomeSmallPhone() = home("home_ms_small", SchoolLevel.MOYENNE, Device.PHONE)
+    fun moyenneHomeSmallPhone() = games("home_ms_small", SchoolLevel.MOYENNE, Device.PHONE)
 
     @Test @Config(qualifiers = LANDSCAPE)
-    fun moyenneHomeLandscape() = home("home_ms_landscape", SchoolLevel.MOYENNE, Device.LANDSCAPE)
+    fun moyenneHomeLandscape() = games("home_ms_landscape", SchoolLevel.MOYENNE, Device.LANDSCAPE)
 
     @Test @Config(qualifiers = TABLET)
-    fun moyenneHomeTablet() = home("home_ms_tab_s11_land", SchoolLevel.MOYENNE, Device.TABLET)
+    fun moyenneHomeTablet() = games("home_ms_tab_s11_land", SchoolLevel.MOYENNE, Device.TABLET)
 
     @Test @Config(qualifiers = TABLET_PORT)
-    fun moyenneHomeTabletPortrait() = home("home_ms_tab_s11_port", SchoolLevel.MOYENNE, Device.TABLET_PORT)
+    fun moyenneHomeTabletPortrait() = games("home_ms_tab_s11_port", SchoolLevel.MOYENNE, Device.TABLET_PORT)
 
     @Test @Config(qualifiers = PHONE)
-    fun grandeHomePhone() = home("home_gs_phone", SchoolLevel.GRANDE, Device.PHONE)
+    fun grandeHomePhone() = games("home_gs_phone", SchoolLevel.GRANDE, Device.PHONE)
 
     @Test @Config(qualifiers = TABLET)
-    fun grandeHomeTablet() = home("home_gs_tab_s11_land", SchoolLevel.GRANDE, Device.TABLET)
+    fun grandeHomeTablet() = games("home_gs_tab_s11_land", SchoolLevel.GRANDE, Device.TABLET)
 
     @Test @Config(qualifiers = PHONE)
     fun drumPhone() = game("ear_drum_phone", drum, Device.PHONE)

@@ -31,21 +31,25 @@ private const val MAX_CHILD_FONT_SCALE = 1.15f
  */
 @Composable
 fun ChildZone(content: @Composable () -> Unit) {
-    val base = LocalViewConfiguration.current
-    val tolerant = remember(base) {
-        object : ViewConfiguration by base {
-            override val touchSlop: Float get() = base.touchSlop * TOUCH_SLOP_FACTOR
-        }
-    }
     val density = LocalDensity.current
     val capped = remember(density) {
         Density(density.density, density.fontScale.coerceAtMost(MAX_CHILD_FONT_SCALE))
     }
-    CompositionLocalProvider(
-        LocalViewConfiguration provides tolerant,
-        LocalDensity provides capped,
-        content = content,
-    )
+    CompositionLocalProvider(LocalDensity provides capped) {
+        SlideTolerance(LocalViewConfiguration.current.touchSlop * TOUCH_SLOP_FACTOR, content)
+    }
+}
+
+/** Dans [content], un doigt posé peut glisser de [slop] pixels : tant qu'il n'est pas allé plus loin, c'est un appui. */
+@Composable
+internal fun SlideTolerance(slop: Float, content: @Composable () -> Unit) {
+    val base = LocalViewConfiguration.current
+    val tolerant = remember(base, slop) {
+        object : ViewConfiguration by base {
+            override val touchSlop: Float get() = slop
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides tolerant, content = content)
 }
 
 /** Signale chaque doigt posé ou levé, et de temps en temps celui qui glisse si [moving], sans jamais prendre l'appui aux boutons. */

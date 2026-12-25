@@ -91,7 +91,7 @@ private fun DrawScope.heaven(outside: Outside, line: Float, unit: Float) {
     val width = size.width / unit
     val top = line / unit
     if (outside.night) {
-        val moon = Offset(width * 0.47f, top - 1.05f)
+        val moon = Offset(width * 0.86f, top - 0.95f)
         sheet.circle(Color(0xFFFFF0BF), moon.x, moon.y, 0.3f, alpha = 0.12f)
         val crescent = Path.combine(
             PathOperation.Difference,
@@ -103,8 +103,8 @@ private fun DrawScope.heaven(outside: Outside, line: Float, unit: Float) {
         return
     }
     val pale = if (outside.season == Moment.WINTER) 0.75f else 1f
-    sheet.sun(width * 0.47f, top - 1.02f, 0.17f * pale)
-    sheet.cloud(width * 0.7f, top - 1.24f, 1.7f)
+    sheet.sun(width * 0.86f, top - 0.92f, 0.17f * pale)
+    sheet.cloud(width * 0.72f, top - 1.3f, 1.7f)
     sheet.cloud(width * 0.3f, top - 1.5f, 1.2f)
 }
 

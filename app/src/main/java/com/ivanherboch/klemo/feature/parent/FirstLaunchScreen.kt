@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.icons.Play
 import kotlinx.coroutines.flow.first
 
 /** Longueur maximale d'un prénom : il doit tenir dans la barre haute de l'enfant. */
@@ -116,7 +116,7 @@ fun FirstLaunchScreen(
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 height = 60.dp,
-                icon = Icons.Rounded.PlayArrow,
+                icon = Icons.Rounded.Play,
             )
         }
     }

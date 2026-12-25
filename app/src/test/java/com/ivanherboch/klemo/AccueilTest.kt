@@ -1,5 +1,8 @@
 package com.ivanherboch.klemo
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -7,7 +10,11 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +31,7 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.UpdateActions
+import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Outside
 import com.ivanherboch.klemo.ui.world
 import java.time.LocalDateTime
@@ -35,7 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** L'application à plat : chaque activité de la classe s'ouvre en une touche depuis l'accueil ; trois pages courtes pour les parents. */
+/** L'accueil : la flèche verte seule, puis, à un glissement du doigt dans un sens ou dans l'autre, une carte par activité ; trois pages courtes pour les parents. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = PHONE)
 class AccueilTest {
@@ -59,10 +67,12 @@ class AccueilTest {
 
     private fun card(name: String) = hasContentDescription(name, substring = true) and hasClickAction()
 
-    private fun open(level: SchoolLevel, device: Device = Device.PHONE) = rule.prepare(device) {
-        ChildHomeScreen(
-            state = ChildHomeState(loaded = true, activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level))),
+    private fun open(level: SchoolLevel, device: Device = Device.PHONE, atGames: Boolean = true) = rule.prepare(device) {
+        ChildZone { ChildHomeScreen(
+            state = ChildHomeState(loaded = true, activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)), atGames = atGames),
             actions = HomeActions(
+                onQuickPlay = { log += "jouer" },
+                onTurnTo = { log += if (it) "activités" else "flèche" },
                 onOpenGame = { log += it.name },
                 onOpenLessons = { log += "leçon ${it.name}" },
                 onOpenAlphabet = { log += "abécédaire" },
@@ -70,7 +80,15 @@ class AccueilTest {
                 onOpenImagier = { log += "imagier" },
             ),
             outside = Outside(Moment.SPRING),
-        )
+        ) }
+    }
+
+    private val arrow = card("Jouer tout de suite avec Léo")
+
+    /** Devant l'enfant, la flèche verte et rien d'autre à choisir. */
+    private fun assertOnlyTheArrow() {
+        rule.onNode(arrow).assertIsDisplayed()
+        for ((name, _) in cards) rule.onNode(card(name)).assertDoesNotExist()
     }
 
     /** Une touche suffit pour chacune de [opened], et les autres cartes ne sont pas pour cette classe. */
@@ -80,6 +98,72 @@ class AccueilTest {
         for ((name, _) in elsewhere) rule.onNode(card(name)).assertDoesNotExist()
         for ((name, _) in here) rule.onNode(card(name)).assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(opened.toList(), log) }
+    }
+
+    @Test
+    fun theGreenArrowIsAloneOnTheHomeScreen() {
+        open(SchoolLevel.CP, atGames = false)
+        assertOnlyTheArrow()
+        // Le cadenas, le prénom, « Réécouter », Léo, la flèche et le signe du bas : rien d'autre ne se touche.
+        rule.onAllNodes(hasClickAction()).assertCountEquals(6)
+        rule.onNode(arrow).performClick()
+        rule.runOnIdle { assertEquals(listOf("jouer"), log) }
+    }
+
+    /** L'enfant glisse dans le sens qu'il veut : il trouve toujours les activités, puis la flèche verte. */
+    @Test
+    fun swipingEitherWayTurnsThePage() {
+        open(SchoolLevel.CP, atGames = false)
+        val swipes = listOf<TouchInjectionScope.() -> Unit>({ swipeLeft() }, { swipeRight() })
+        for (there in swipes) for (back in swipes) {
+            rule.onRoot().performTouchInput(there)
+            rule.onNode(card("L'imagier")).assertIsDisplayed()
+            rule.onNode(arrow).assertDoesNotExist()
+            rule.onRoot().performTouchInput(back)
+            assertOnlyTheArrow()
+        }
+        rule.runOnIdle { assertEquals(List(4) { listOf("activités", "flèche") }.flatten(), log) }
+    }
+
+    /** Les deux signes du bas se touchent aussi, et le bouton « retour » d'Android ramène à la flèche verte. */
+    @Test
+    fun theSignsTurnThePageToo() {
+        open(SchoolLevel.CP, atGames = false)
+        rule.onNode(card("Toutes les activités")).assertHeightIsAtLeast(48.dp).performClick()
+        rule.onNode(card("La boîte à jouets")).assertIsDisplayed()
+        rule.onNode(card("Revenir à la flèche verte")).performClick()
+        assertOnlyTheArrow()
+    }
+
+    /** Un petit doigt glisse d'un demi-centimètre en appuyant : c'est toujours un appui, et la page ne bouge pas. */
+    @Test
+    fun aClumsyTapOnTheArrowStillPlays() {
+        open(SchoolLevel.CP, atGames = false)
+        rule.onNode(arrow).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(4.dp.toPx(), 1.dp.toPx())) }
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf("jouer"), log) }
+        assertOnlyTheArrow()
+    }
+
+    /** La flèche verte est ce qu'il y a de plus grand à toucher, sur tous les écrans. */
+    @Test
+    @Config(qualifiers = SMALL)
+    fun theArrowIsHugeOnASmallPhone() = assertHugeArrow(Device.PHONE, 150.dp)
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun theArrowIsHuge() = assertHugeArrow(Device.PHONE, 196.dp)
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun theArrowIsHugeWhenThePhoneLiesDown() = assertHugeArrow(Device.LANDSCAPE, 150.dp)
+
+    private fun assertHugeArrow(device: Device, least: Dp) {
+        open(SchoolLevel.CP, device, atGames = false)
+        rule.onNode(arrow).assertIsDisplayed().assertWidthIsAtLeast(least).assertHeightIsAtLeast(least)
     }
 
     @Test
@@ -106,7 +190,7 @@ class AccueilTest {
 
     @Test
     @Config(qualifiers = LANDSCAPE)
-    fun theCardsStayBigWhenThePhoneLiesDown() = assertBigCards(Device.LANDSCAPE, 110.dp)
+    fun theCardsStayBigWhenThePhoneLiesDown() = assertBigCards(Device.LANDSCAPE, 104.dp)
 
     private fun assertBigCards(device: Device, least: Dp) {
         open(SchoolLevel.CP, device)

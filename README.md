@@ -4,7 +4,7 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.33.0 — Tout à une touche
+## État actuel : v0.34.0 — La flèche verte
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
@@ -16,7 +16,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Un temps de jeu limité, sans coupure** : Léo prévient, laisse finir le jeu commencé, puis dort jusqu'à ce que la lune rejoigne le soleil, et l'icône de l'application dort avec lui. Les durées se règlent.
 - **Une boîte à jouets dans chaque classe** : encastrer, ranger, construire, enfiler des perles, puis partager, ordonner une histoire ou compléter la suite des nombres.
 - **Écrire et dessiner au doigt** : une lettre, un nombre ou une forme dans les séances, son prénom sur l'ardoise magique. Léo reconnaît les capitales, les minuscules et la cursive ([comment ça marche](docs/ardoise-magique.md)). Rien ne quitte l'appareil.
-- **Tout à une touche de l'accueil** : une grande carte par activité (cinq à sept selon la classe), sans menu intermédiaire ni défilement, et un grand bouton vert qui choisit pour l'enfant.
+- **Une seule chose à toucher sur l'accueil** : une grande flèche verte, qui choisit pour l'enfant. Les activités (cinq à sept cartes selon la classe) sont à un glissement du doigt, dans un sens ou dans l'autre, sans menu intermédiaire ni défilement.
 - **On écoute avant de répondre** : les réponses s'ouvrent quand Léo a fini de parler.
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
 - **Une voix choisie pour Léo** : Clara, une voix de synthèse enregistrée d'avance, dit toutes les phrases sans Internet ni installation. Un banc d'écoute permet de juger chaque lettre, syllabe et mot.
@@ -42,7 +42,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 726 tests, 1 130 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 736 tests, 1 137 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

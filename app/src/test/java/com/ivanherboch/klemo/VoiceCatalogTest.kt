@@ -20,7 +20,7 @@ class VoiceCatalogTest {
         AlphabetContent.letters.forEach { assertTrue("lettre ${it.letter}", it.spokenName in offered) }
         Progression.graphemes.forEach { assertTrue("son ${it.id}", it.toNameItem("x").spoken in offered) }
         StepContent.syllableByWritten.values.forEach { assertTrue("syllabe ${it.written}", it.spoken in offered) }
-        assertEquals(WordCatalog.all.map { it.spoken }, VoiceCatalog.words.map { it.spoken })
+        assertEquals((WordCatalog.all + WordCatalog.alphabetWords).map { it.spoken }, VoiceCatalog.words.map { it.spoken })
         assertEquals("Le même son deux fois", VoiceCatalog.sounds.size, VoiceCatalog.sounds.map { it.spoken }.toSet().size)
         VoiceCatalog.all.forEach { RecordedVoice.check(it.spoken) }
 

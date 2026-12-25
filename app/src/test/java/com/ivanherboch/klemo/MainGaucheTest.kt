@@ -143,14 +143,17 @@ class MainGaucheTest {
         rule.capture("left_slate_phone")
     }
 
-    private fun shootHome(name: String, device: Device) {
+    private fun shootHome(name: String, device: Device, atGames: Boolean = false) {
         left = true
-        show(device) { ChildHomeScreen(home, HomeActions(), outside = Outside(Moment.SPRING)) }
+        show(device) { ChildHomeScreen(home.copy(atGames = atGames), HomeActions(), outside = Outside(Moment.SPRING)) }
         rule.capture(name)
     }
 
     @Test @Config(qualifiers = PHONE)
     fun homePhone() = shootHome("left_home_phone", Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun gamesPhone() = shootHome("left_games_phone", Device.PHONE, atGames = true)
 
     @Test @Config(qualifiers = TABLET)
     fun homeTablet() = shootHome("left_home_tab_s11_land", Device.TABLET)

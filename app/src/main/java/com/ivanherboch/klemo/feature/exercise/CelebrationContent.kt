@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +69,7 @@ import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.icons.Play
 import com.ivanherboch.klemo.ui.icons.VpnKey
 
 /** Fin de séance : Léo fait la fête, des bulles s'envolent, les sons travaillés s'écoutent encore, puis on rentre ou on rejoue. */
@@ -352,7 +352,7 @@ private fun EndButtons(canReplay: Boolean, nextLesson: Boolean, onHome: () -> Un
             onClick = onReplay,
             modifier = Modifier.weight(1f),
             height = height,
-            icon = if (nextLesson) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.PlayArrow,
+            icon = if (nextLesson) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.Play,
             iconSize = adaptive(phone = 48.dp, compact = 38.dp, tablet = 48.dp),
             contentDescription = if (nextLesson) "Leçon suivante" else "Rejouer une séance",
         )
