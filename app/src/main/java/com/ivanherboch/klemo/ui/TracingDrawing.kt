@@ -97,16 +97,16 @@ internal fun DrawScope.drawTarget(track: StrokeTrack, distance: Float, pulse: Fl
     }
 }
 
-/** Main qui montre le geste, à [distance] du départ. */
-internal fun DrawScope.drawGuidingHand(hand: VectorPainter, track: StrokeTrack, distance: Float) {
+/** Main qui montre le geste, à [distance] du départ : la gauche pour un gaucher. */
+internal fun DrawScope.drawGuidingHand(hand: VectorPainter, track: StrokeTrack, distance: Float, leftHanded: Boolean) {
     val tip = at(track.at(distance))
     val side = 72.dp.toPx()
-    translate(tip.x - side * HAND_TIP_X, tip.y - side * HAND_TIP_Y) {
+    val mirror = if (leftHanded) -1f else 1f
+    val middle = Offset(side / 2f, side / 2f)
+    translate(tip.x - side * handTipX(leftHanded), tip.y - side * HAND_TIP_Y) {
         with(hand) {
-            scale(1.14f, 1.10f, pivot = Offset(side / 2f, side / 2f)) {
-                draw(Size(side, side), colorFilter = ColorFilter.tint(HandHalo))
-            }
-            draw(Size(side, side), colorFilter = ColorFilter.tint(HandInk))
+            scale(1.14f * mirror, 1.10f, middle) { draw(Size(side, side), colorFilter = ColorFilter.tint(HandHalo)) }
+            scale(mirror, 1f, middle) { draw(Size(side, side), colorFilter = ColorFilter.tint(HandInk)) }
         }
     }
 }

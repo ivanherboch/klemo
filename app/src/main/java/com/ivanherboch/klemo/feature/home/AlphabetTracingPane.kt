@@ -31,6 +31,7 @@ import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 
 /** Tracé de l'abécédaire : Léo dit la lettre, l'enfant la trace ; la flèche verte mène à la suivante, et la touche bleue, une fois la lettre finie, la refait. */
 @Composable
@@ -101,7 +102,7 @@ internal fun AlphabetTracingPane(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 28.dp)),
+            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 28.dp))),
         ) {
             Column(
                 Modifier.width(adaptive(phone = 192.dp, tablet = 240.dp)),

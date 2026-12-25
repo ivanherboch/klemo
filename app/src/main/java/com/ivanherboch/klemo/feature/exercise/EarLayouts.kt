@@ -31,6 +31,7 @@ import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SyllableDots
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberIdle
 
 /** Silence devant le tambour avant que la main ne montre où taper. */
@@ -46,7 +47,7 @@ private fun EarStage(wordId: String, onListen: () -> Unit, modifier: Modifier, g
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 32.dp)),
+            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 32.dp))),
         ) {
             Box(Modifier.weight(0.75f), contentAlignment = Alignment.Center) { picture() }
             game(Modifier.weight(1.25f).fillMaxHeight())

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -36,7 +37,7 @@ import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Moment
-import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -67,6 +68,7 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentTab
+import com.ivanherboch.klemo.feature.parent.ProfileEditorSheet
 import com.ivanherboch.klemo.feature.parent.SoundKeys
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
@@ -448,12 +450,33 @@ class KlemoScreenshotsTest {
         rule.capture("parent_area_tab_s11_land")
     }
 
+    /** Téléphone couché : le nombre d'un côté, les touches de l'autre, sans rien faire défiler. */
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun parentGateLandscape() {
+        render(isTwoPane = true, compactHeight = true) { ParentGateDialog(ParentCode(42), {}, {}, note = "Pause jusqu'à 18 h 05") }
+        for (digit in 1..9) rule.onNodeWithContentDescription("$digit").assertIsDisplayed()
+        rule.onNodeWithText("Retour").assertIsDisplayed()
+        rule.capture("parent_gate_landscape")
+    }
+
+    /** Le crayon d'un profil : la main de l'enfant se choisit sous sa classe. */
+    @Test
+    @Config(qualifiers = PHONE)
+    fun leftHandedProfilePhone() {
+        render {
+            Home(sampleChild)
+            ProfileEditorSheet(lina.copy(leftHanded = true), SchoolLevel.MOYENNE, onSave = { _, _, _, _ -> }, onClose = {})
+        }
+        rule.capture("profile_left_handed_phone")
+    }
+
     @Test
     @Config(qualifiers = PHONE)
     fun parentGatePhone() {
         render {
             Home(sampleChild.copy(space = ChildSpace.MENU))
-            ParentGateDialog(ParentGate.questions.first(), {}, {})
+            ParentGateDialog(ParentCode(42), {}, {})
         }
         rule.capture("parent_gate_phone")
     }
@@ -732,14 +755,6 @@ class KlemoScreenshotsTest {
 
     @Test
     @Config(qualifiers = PHONE)
-    fun childHomeParentHelpPhone() {
-        phoneHome()
-        rule.onNodeWithContentDescription("Espace parents").performClick()
-        rule.capture("child_home_parent_help_phone")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE)
     fun leaveSessionPhone() {
         exercise(1, startedWordSession())
         rule.onNodeWithContentDescription("Retour").performClick()
@@ -879,8 +894,8 @@ class KlemoScreenshotsTest {
     @Test
     @Config(qualifiers = PHONE)
     fun parentGateWrongPhone() {
-        render { ParentGateDialog(ParentGate.questions.first(), {}, {}) }
-        rule.onNodeWithText("Lundi").performClick()
+        render { ParentGateDialog(ParentCode(42), {}, {}) }
+        for (digit in listOf("4", "3")) rule.onNodeWithContentDescription(digit).performClick()
         rule.capture("parent_gate_wrong_phone")
     }
 }

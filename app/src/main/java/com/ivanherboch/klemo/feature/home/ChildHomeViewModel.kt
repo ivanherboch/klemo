@@ -213,7 +213,7 @@ class ChildHomeViewModel(
         voice.speakInstruction(PLAY_INVITATION, "remind_play")
     }
 
-    /** Appui court sur le cadenas : réponse claire pour l'enfant, sans rien ouvrir. */
+    /** L'enfant a tapé au hasard à la porte des parents : réponse claire, sans rien ouvrir. */
     fun sayParentsOnly() = again("parents") { voice.speakInstruction("Ça, c'est pour les grands !", "parents_only") }
 
     /** L'enfant touche Léo sur l'accueil : il fait un tour, et le dit. */
@@ -545,13 +545,13 @@ class ChildHomeViewModel(
         voice.speakWordTile(word, syllable, clipId = "syl_clip_${word.id}_$lower", ttsId = "syl_${word.id}_$lower")
     }
 
-    fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel) {
+    fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) {
         val clean = name.trim()
         if (clean.isEmpty()) return
         // Dès le profil créé, l'accueil s'affiche : la bienvenue ne doit pas y être coupée par un second bonjour.
         greeted = true
         viewModelScope.launch {
-            val id = profileRepo.create(clean, avatarId)
+            val id = profileRepo.create(clean, avatarId, leftHanded)
             settingsRepo.setSchoolLevel(id, level)
             settingsRepo.setActiveProfileId(id)
             voice.speakInstruction(if (sayable(clean)) "Bienvenue dans Clémo, $clean ! $PLAY_INVITATION" else "Bienvenue dans Clémo ! $PLAY_INVITATION", "welcome")

@@ -10,10 +10,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -24,7 +22,6 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
-import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.ParentDoor
 import com.ivanherboch.klemo.feature.rest.PlayPlace
@@ -60,7 +57,7 @@ class RetourDansKlemoTest {
 
     @Before
     fun aChildInCp() = runBlocking {
-        val id = app.container.profiles.create("Lina", "avatar_renard")
+        val id = app.container.profiles.create("Lina", "avatar_renard", leftHanded = false)
         app.container.settings.setSchoolLevel(id, SchoolLevel.CP)
         app.container.settings.setActiveProfileId(id)
         await(described("Jouer tout de suite"))
@@ -71,8 +68,9 @@ class RetourDansKlemoTest {
 
     private fun described(text: String) = hasContentDescription(text, substring = true)
 
+    /** Le tout premier écran attend le chargement de l'application entière : sept secondes sur une machine libre, davantage quand quatre séries de tests tournent. */
     private fun await(matcher: SemanticsMatcher) =
-        rule.waitUntil("à l'écran : ${matcher.description}", 10_000L) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil("à l'écran : ${matcher.description}", 60_000L) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
     private inline fun <reified T : ViewModel> vm(): T {
         lateinit var found: T
@@ -143,10 +141,10 @@ class RetourDansKlemoTest {
 
     private fun openParents() {
         await(described("Espace parents"))
-        rule.onNode(described("Espace parents")).performTouchInput { longClick(durationMillis = PARENT_HOLD_MS + 200L) }
-        await(hasText("Espace parents", substring = true))
-        val question = ParentGate.questions.first { rule.onAllNodesWithText(it.prompt).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNode(hasText(question.choices[question.correctIndex])).performClick()
+        rule.onNode(described("Espace parents")).performClick()
+        await(hasText("Tapez ", substring = true))
+        val code = ParentGate.codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }
+        for (digit in code.digits) rule.onNode(described("$digit")).performClick()
         await(hasText("Où en est Lina"))
     }
 

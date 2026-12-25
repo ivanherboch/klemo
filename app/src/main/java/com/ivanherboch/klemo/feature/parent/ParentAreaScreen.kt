@@ -180,8 +180,8 @@ fun ParentAreaScreen(
         ProfileEditorSheet(
             profile = profile,
             currentLevel = if (profile == null) SchoolLevel.MOYENNE else state.settings.levelOf(profile),
-            onSave = { name, avatarId, level ->
-                if (profile == null) vm.addProfile(name, avatarId, level) else vm.editProfile(profile.id, name, avatarId, level)
+            onSave = { name, avatarId, level, leftHanded ->
+                if (profile == null) vm.addProfile(name, avatarId, level, leftHanded) else vm.editProfile(profile.id, name, avatarId, level, leftHanded)
                 edit = null
             },
             onClose = { edit = null },

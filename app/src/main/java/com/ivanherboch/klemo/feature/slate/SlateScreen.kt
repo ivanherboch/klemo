@@ -80,6 +80,7 @@ import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 
 /** Hésitation devant l'ardoise vide avant que Léo ne montre la lettre à écrire. */
@@ -150,13 +151,13 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
             ConfettiBurst(burstKey = Unit.takeIf { state.nameDone }, modifier = Modifier.fillMaxSize(), pieces = 36)
         },
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = forHand(Arrangement.SpaceBetween), verticalAlignment = Alignment.CenterVertically) {
             ChildBackButton(onClick = actions.onBack, contentDescription = "Retour")
             actions.onPlay?.let { PlayPill("Jouer à écrire et à dessiner", it) }
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = { actions.onAsk(ink.strokes) })
         }
         if (LocalIsTwoPane.current) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 16.dp, tablet = 28.dp))) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 16.dp, tablet = 28.dp)))) {
                 Column(
                     Modifier.width(adaptive(phone = 168.dp, tablet = 240.dp)).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -168,7 +169,7 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
                 writing(Modifier.weight(1f).fillMaxHeight())
             }
         } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = forHand(Arrangement.spacedBy(12.dp)), verticalAlignment = Alignment.CenterVertically) {
                 leo()
                 beside(Modifier.weight(1f).height(adaptive(phone = 96.dp, tablet = 140.dp)))
             }

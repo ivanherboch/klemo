@@ -3,7 +3,7 @@ package com.ivanherboch.klemo.feature.parent
 import android.os.SystemClock
 
 /**
- * Referme l'Espace parents derrière l'adulte qui quitte Klémo : sinon, l'enfant qui rallume la tablette y entrerait sans la question.
+ * Referme l'Espace parents derrière l'adulte qui quitte Klémo : sinon, l'enfant qui rallume la tablette y entrerait sans rien taper.
  * Écran éteint, c'est immédiat ; un saut dans une autre application laisse [SHORT_LEAVE_MS] ; choisir un fichier ou installer une voix, à la demande
  * de Klémo ([onDetour]), laisse [DETOUR_MS].
  */
@@ -24,7 +24,7 @@ class ParentDoor(private val clockMs: () -> Long = SystemClock::elapsedRealtime)
         }
     }
 
-    /** Vrai si la question doit être reposée : l'absence a trop duré. */
+    /** Vrai s'il faut de nouveau taper un nombre : l'absence a trop duré. */
     fun closedMeanwhile(): Boolean = clockMs() >= closesAt
 
     /** L'adulte est de nouveau devant l'écran. */

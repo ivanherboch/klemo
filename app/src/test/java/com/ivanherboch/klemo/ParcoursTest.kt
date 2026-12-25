@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,7 +20,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ThemeId
-import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import java.util.concurrent.TimeUnit
 import org.junit.Rule
@@ -217,10 +215,10 @@ class ParcoursTest {
 
     private fun ouvrirEspaceParents() {
         await(described("Espace parents"))
-        rule.onNode(described("Espace parents")).performTouchInput { longClick(durationMillis = PARENT_HOLD_MS + 200L) }
-        await(hasText("Espace parents", substring = true))
-        val question = ParentGate.questions.first { rule.onAllNodesWithText(it.prompt).fetchSemanticsNodes().isNotEmpty() }
-        tap(hasText(question.choices[question.correctIndex]))
+        rule.onNode(described("Espace parents")).performClick()
+        await(hasText("Tapez ", substring = true))
+        val code = ParentGate.codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }
+        for (digit in code.digits) tap(described("$digit"))
         await(hasText("Où en est Lina"))
     }
 

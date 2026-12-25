@@ -285,7 +285,7 @@ class JeuxDeMainsTest {
     private fun tabletops(test: (Exercise.Arrange, Tabletop, Size) -> Unit) {
         val boards = everyClass.distinctBy { ex -> listOf(ex.board::class, ex.board.spots, ex.pieces.size, (ex.board as? Board.Picture)?.model?.model, (ex.board as? Board.Around)?.places, (ex.board as? Board.Thread)?.begun) }
         assertTrue(boards.size > 40)
-        for (ex in boards) for ((area, sideways, gap) in screens) test(ex, Tabletop(ex, area, sideways, gap), area)
+        for (ex in boards) for ((area, sideways, gap) in screens) for (left in listOf(false, true)) test(ex, Tabletop(ex, area, sideways, gap, left), area)
     }
 
     /** Tout tient à l'écran, rien ne se recouvre, et chaque pièce se prend par une case d'au moins 48 dp. */
@@ -300,6 +300,22 @@ class JeuxDeMainsTest {
         for (piece in ex.pieces.indices) assertTrue("$where : la pièce $piece déborde de sa case", top.waiting[piece].inside(top.homes[piece]))
         for (spot in top.spots) assertTrue("$where : la place $spot sort du plateau", spot.inside(top.board))
         for (spot in top.spots.indices) for (before in 0..2) assertTrue("$where : une pièce rangée dépasse", top.landing(spot, before).inside(top.board))
+    }
+
+    /** Les pièces attendent du côté de la main : à droite, ou à gauche pour un gaucher. En portrait, elles restent dessous. */
+    @Test
+    fun thePiecesWaitOnTheSideOfTheHand() {
+        for (ex in everyClass) for ((area, sideways, gap) in screens) {
+            val right = Tabletop(ex, area, sideways, gap)
+            val left = Tabletop(ex, area, sideways, gap, leftHanded = true)
+            if (!sideways) {
+                assertEquals(right.board, left.board)
+                assertEquals(right.tray, left.tray)
+                continue
+            }
+            assertTrue("${ex.practises}, $area", right.tray.left > right.board.right && left.tray.right < left.board.left)
+            assertEquals("Même taille des deux côtés", right.board.width, left.board.width, 0.5f)
+        }
     }
 
     /** Lâchée sur sa place, ou un peu à côté, une pièce y tombe ; lâchée sur l'étagère, elle y revient sans que ce soit une erreur. */

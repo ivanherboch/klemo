@@ -4,7 +4,7 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.30.0 — Alice, la voix de Léo
+## État actuel : v0.31.0 — À la main de l'enfant
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
@@ -21,8 +21,9 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
 - **Une voix choisie pour Léo** : Alice, une voix de synthèse enregistrée d'avance, dit toutes les phrases sans Internet ni installation. Un banc d'écoute permet de juger chaque lettre, syllabe et mot.
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
+- **Gaucher ou droitier** : chaque enfant a son réglage. Ce qu'il touche passe du côté de sa main, ce qu'il regarde reste visible ; on lit et on écrit toujours de gauche à droite.
 - **Les gestes maladroits sont acceptés** : paume posée, doigt qui glisse, appuis répétés (Léo ne redit pas dix fois la même lettre).
-- **Les réglages sont pour les parents** : cadenas à garder appuyé 2 s, une question écrite, puis trois pages courtes (« Suivi », « Leçons », « Réglages »). Elles se referment dès que l'écran s'éteint.
+- **Les réglages sont pour les parents** : un appui sur le cadenas, un nombre écrit en lettres à taper en chiffres, puis trois pages courtes (« Suivi », « Leçons », « Réglages »). Elles se referment dès que l'écran s'éteint.
 
 Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-notes.md).
 
@@ -41,7 +42,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 705 tests, 1 124 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 721 tests, 1 129 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

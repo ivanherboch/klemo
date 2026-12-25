@@ -20,6 +20,7 @@ import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.PlayfulLeo
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 
 /**
  * Léo le renardeau et son grand bouton vert « Jouer ».
@@ -61,7 +62,7 @@ internal fun HeroStage(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 28.dp), Alignment.CenterHorizontally),
+            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 12.dp, tablet = 28.dp), Alignment.CenterHorizontally)),
         ) {
             leo(adaptive(phone = 136.dp, tablet = 176.dp))
             playButton(adaptive(phone = 96.dp, tablet = 104.dp), if (tablet) Modifier.width(400.dp) else Modifier.weight(1f))

@@ -127,7 +127,7 @@ private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolea
         Avatar(profile.avatarId, size = 40.dp)
         Column(Modifier.weight(1f)) {
             Text(profile.name, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Caption(if (active) "Profil actif · ${level.label}" else level.label)
+            Caption(listOfNotNull("Profil actif".takeIf { active }, level.label, handLabel(profile.leftHanded).lowercase()).joinToString(" · "))
         }
         KlemoIconButton(Icons.Rounded.Edit, "Modifier ${profile.name}", onEdit)
         if (onDelete != null) KlemoIconButton(Icons.Rounded.DeleteOutline, "Supprimer ${profile.name}", onDelete, accent = c.red)
@@ -152,6 +152,18 @@ private val SchoolLevel.summary: String
 internal fun SchoolLevelChoice(level: SchoolLevel, onSelect: (SchoolLevel) -> Unit) {
     ChipRow(SchoolLevel.entries, isSelected = { it == level }, label = { it.label }, onSelect = onSelect)
     Caption(level.summary)
+}
+
+private fun handLabel(left: Boolean) = if (left) "Main gauche" else "Main droite"
+
+/** Gaucher ou droitier : de quel côté se range ce que l'enfant touche. Chaque main est à sa place dans la ligne. */
+@Composable
+internal fun HandChoice(leftHanded: Boolean, onSelect: (Boolean) -> Unit) {
+    ChipRow(listOf(true, false), isSelected = { it == leftHanded }, label = ::handLabel, onSelect = onSelect)
+    Caption(
+        if (leftHanded) "Pour un enfant gaucher : ce qu'il touche passe à gauche, et son bras ne cache plus ce qu'il regarde. On lit et on écrit toujours de gauche à droite."
+        else "Jusqu'à 6 ans, beaucoup d'enfants hésitent encore : laissez le vôtre choisir sa main. Vous pourrez changer ce réglage.",
+    )
 }
 
 /** Une ligne qui se déplie au toucher : le détail n'est là que pour qui le demande. [under] : ce qui se lit sous le titre sans déplier. */
@@ -305,7 +317,7 @@ internal fun PlayTogetherCard(level: SchoolLevel) {
         Fold("Empêcher de quitter Klémo") {
             Caption(
                 "Activez l'épinglage d'application dans les réglages de sécurité d'Android, puis, dans les applications récentes, touchez " +
-                    "l'icône de Klémo et choisissez « Épingler ». Pour revenir ici, gardez le doigt deux secondes sur le cadenas de l'accueil.",
+                    "l'icône de Klémo et choisissez « Épingler ». Pour revenir ici, touchez le cadenas de l'accueil.",
                 color = LocalKlemo.current.text,
             )
         }

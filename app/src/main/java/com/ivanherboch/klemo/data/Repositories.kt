@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.Flow
 /** Dépôt des profils enfants (testable avec un faux). */
 interface ProfileRepository {
     val profiles: Flow<List<ChildProfile>>
-    suspend fun create(name: String, avatarId: String, nowMs: Long = System.currentTimeMillis()): Long
-    suspend fun rename(id: Long, name: String, avatarId: String)
+    suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long = System.currentTimeMillis()): Long
+    suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean)
     suspend fun setUnlockedStep(id: Long, step: Int)
     suspend fun delete(id: Long)
 }
@@ -30,11 +30,11 @@ interface ProgressRepository {
 class RoomProfileRepository(private val db: KlemoDatabase) : ProfileRepository {
     override val profiles: Flow<List<ChildProfile>> = db.profiles().observeAll()
 
-    override suspend fun create(name: String, avatarId: String, nowMs: Long): Long =
-        db.profiles().insert(ChildProfile(name = name.trim(), avatarId = avatarId, createdAt = nowMs, unlockedUpToStep = 1))
+    override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long =
+        db.profiles().insert(ChildProfile(name = name.trim(), avatarId = avatarId, createdAt = nowMs, leftHanded = leftHanded))
 
-    override suspend fun rename(id: Long, name: String, avatarId: String) =
-        db.profiles().rename(id, name.trim(), avatarId)
+    override suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean) =
+        db.profiles().edit(id, name.trim(), avatarId, leftHanded)
 
     override suspend fun setUnlockedStep(id: Long, step: Int) =
         db.profiles().setUnlockedStep(id, Progression.safeStep(step))

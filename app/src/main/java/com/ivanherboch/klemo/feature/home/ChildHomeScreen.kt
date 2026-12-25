@@ -36,6 +36,7 @@ import com.ivanherboch.klemo.ui.Outside
 import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.hills
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.outside
@@ -60,7 +61,6 @@ class HomeActions(
     val onLeoTrick: (LeoTrick) -> Unit = {},
     val onNameTap: () -> Unit = {},
     val onIdleReminder: () -> Unit = {},
-    val onParentLockTap: () -> Unit = {},
     val onOpenParents: () -> Unit = {},
 )
 
@@ -69,11 +69,10 @@ class HomeActions(
  * - Aucun texte d'interface (seuls le prénom de l'enfant et le contenu d'apprentissage apparaissent).
  * - Léo se tient sur sa colline, dans la saison et l'heure du moment ([outside]) ; il fait un tour chaque fois qu'on le touche.
  * - Une action évidente, le grand bouton vert « Jouer », et quatre cartes, jamais plus, les mêmes de la moyenne section au CP.
- * - Cadenas discret des parents : appui long puis question écrite. Un appui court ne fait que répondre
- *   « C'est pour les grands ! » et affiche brièvement le mode d'emploi, à l'écrit, pour l'adulte.
+ * - Cadenas discret des parents : un appui, puis un nombre écrit en lettres à taper en chiffres.
  * - Si l'enfant hésite, une main montre le bouton « Jouer » et Léo redit quoi faire, une seule fois.
  *   [parentNews] : ce qui les attend, une mise à jour ou un conseil.
- * - Gros bouton « Réécouter » (≥ 64 dp, 72 dp sur tablette) toujours en haut à droite.
+ * - Gros bouton « Réécouter » (≥ 64 dp, 72 dp sur tablette) toujours en haut, du côté de la main de l'enfant ([forHand]).
  */
 @Composable
 fun ChildHomeScreen(

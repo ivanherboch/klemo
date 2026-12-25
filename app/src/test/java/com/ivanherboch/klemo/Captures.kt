@@ -14,6 +14,7 @@ import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalLeftHanded
 import java.io.File
 import org.junit.Assert.assertTrue
 
@@ -29,16 +30,17 @@ internal const val TABLET = "w1400dp-h876dp-land-xhdpi"
 internal const val TABLET_PORT = "w876dp-h1400dp-port-xhdpi"
 
 /** Affiche [content], puis [capture]. */
-internal fun ComposeContentTestRule.shoot(name: String, device: Device, content: @Composable () -> Unit) {
-    prepare(device, content)
+internal fun ComposeContentTestRule.shoot(name: String, device: Device, leftHanded: Boolean = false, content: @Composable () -> Unit) {
+    prepare(device, leftHanded, content)
     capture(name)
 }
 
-internal fun ComposeContentTestRule.prepare(device: Device, content: @Composable () -> Unit) = setContent {
+internal fun ComposeContentTestRule.prepare(device: Device, leftHanded: Boolean = false, content: @Composable () -> Unit) = setContent {
     CompositionLocalProvider(
         LocalIsTwoPane provides device.twoPane,
         LocalCompactHeight provides device.compact,
         LocalIsTablet provides device.tablet,
+        LocalLeftHanded provides leftHanded,
     ) { KlemoTheme(content = content) }
 }
 

@@ -34,6 +34,7 @@ import com.ivanherboch.klemo.ui.SlateBoard
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 
 private val VOWELS = setOf("a", "e", "i", "o", "u", "y")
 
@@ -71,7 +72,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = forHand(Arrangement.SpaceBetween),
         ) {
             ChildBackButton(
                 onClick = actions.onBack,

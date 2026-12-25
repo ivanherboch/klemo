@@ -1,47 +1,28 @@
 package com.ivanherboch.klemo.feature.home
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -66,22 +47,14 @@ import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoOrange
-import com.ivanherboch.klemo.ui.LivelyCanvas
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.fontForStyle
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.formatForStyle
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
-
-/** Durée d'appui sur le cadenas : naturelle pour un adulte, trop longue pour un appui d'enfant. */
-internal const val PARENT_HOLD_MS = 2_000L
-
-/** Temps d'affichage du mode d'emploi du cadenas après un appui court. */
-private const val PARENT_HELP_MS = 4_000L
 
 /** Barre de l'accueil : cadenas des parents · prénom de l'enfant · Réécouter. */
 @Composable
@@ -90,87 +63,22 @@ internal fun MenuTopBar(
     parentNews: String?,
     actions: HomeActions,
 ) {
-    val help = rememberParentHelp()
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = forHand(Arrangement.spacedBy(8.dp)),
     ) {
-        ParentLockButton(
-            news = parentNews,
-            onShortTap = {
-                help.show()
-                actions.onParentLockTap()
-            },
-            onOpen = actions.onOpenParents,
-        )
+        ParentLockButton(news = parentNews, onClick = actions.onOpenParents)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            val profile = state.activeProfile
-            when {
-                help.shown -> ParentMessage("Parents : gardez le doigt sur le cadenas")
-                profile != null -> NameTag(profile, state.letterStyle, actions.onNameTap)
-            }
+            state.activeProfile?.let { NameTag(it, state.letterStyle, actions.onNameTap) }
         }
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
     }
 }
 
-/** Mode d'emploi du cadenas, à l'écrit, affiché un moment après un appui court. */
-@Stable
-private class ParentHelp {
-    var taps by mutableIntStateOf(0)
-        private set
-    var shown by mutableStateOf(false)
-
-    fun show() {
-        taps++
-    }
-}
-
+/** Le cadenas seul, quand il n'y a plus rien d'autre à toucher. */
 @Composable
-private fun rememberParentHelp(): ParentHelp {
-    val help = remember { ParentHelp() }
-    LaunchedEffect(help.taps) {
-        if (help.taps > 0) {
-            help.shown = true
-            delay(PARENT_HELP_MS)
-            help.shown = false
-        }
-    }
-    return help
-}
-
-/** Le cadenas seul, quand il n'y a plus rien d'autre à toucher ; [message] s'affiche après un appui court. */
-@Composable
-internal fun ParentCorner(message: String, onShortTap: () -> Unit, onOpen: () -> Unit) {
-    val help = rememberParentHelp()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ParentLockButton(
-            news = null,
-            onShortTap = {
-                help.show()
-                onShortTap()
-            },
-            onOpen = onOpen,
-        )
-        if (help.shown) ParentMessage(message)
-    }
-}
-
-/** Quelques mots écrits pour l'adulte, à la place du prénom. */
-@Composable
-private fun ParentMessage(text: String) = Text(
-    text,
-    color = LocalKlemo.current.text,
-    fontSize = adaptive(phone = 14.sp, tablet = 18.sp),
-    fontWeight = FontWeight.SemiBold,
-    textAlign = TextAlign.Center,
-    maxLines = 2,
-    modifier = Modifier
-        .clip(PillShape)
-        .background(LocalKlemo.current.surface)
-        .padding(horizontal = adaptive(phone = 12.dp, tablet = 16.dp), vertical = adaptive(phone = 6.dp, tablet = 8.dp)),
-)
+internal fun ParentCorner(onOpen: () -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = forHand(Arrangement.Start)) { ParentLockButton(news = null, onClick = onOpen) }
 
 /** Au-delà, le prénom prend la place du compagnon. */
 private const val LONG_NAME = 10
@@ -228,67 +136,25 @@ private fun NameTag(profile: ChildProfile, style: LetterStyle, onClick: () -> Un
 }
 
 /**
- * Cadenas de l'Espace parents : il faut le garder appuyé
- * [PARENT_HOLD_MS] ; un anneau se remplit pendant l'appui. TalkBack l'ouvre par un double appui, sans maintien
- * (la question écrite protège toujours l'entrée). [news] : ce qui attend les parents ; une pastille verte le signale.
+ * Cadenas de l'Espace parents : un appui ouvre sa porte, qui demande un nombre qu'un enfant ne sait pas lire.
+ * [news] : ce qui attend les parents ; une pastille verte le signale.
  */
 @Composable
-private fun ParentLockButton(news: String?, onShortTap: () -> Unit, onOpen: () -> Unit) {
+private fun ParentLockButton(news: String?, onClick: () -> Unit) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
-    val currentShortTap by rememberUpdatedState(onShortTap)
-    val currentOpen by rememberUpdatedState(onOpen)
-    var holding by remember { mutableStateOf(false) }
-    val ring = remember { Animatable(0f) }
-    LaunchedEffect(holding) {
-        if (holding) ring.animateTo(1f, tween(PARENT_HOLD_MS.toInt(), easing = LinearEasing)) else ring.snapTo(0f)
-    }
     Box(
         Modifier
             .size(adaptive(phone = 52.dp, tablet = 58.dp))
             .clip(CircleShape)
             .background(c.surface)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    holding = true
-                    var ended = false
-                    var tapped = false
-                    // Le délai fait foi, pas l'anneau : couper les animations n'ouvre pas le cadenas.
-                    withTimeoutOrNull(PARENT_HOLD_MS) {
-                        tapped = waitForUpOrCancellation() != null
-                        ended = true
-                    }
-                    holding = false
-                    if (!ended) {
-                        fb?.key()
-                        currentOpen()
-                    } else if (tapped) {
-                        currentShortTap()
-                    }
-                }
+            .clickable(role = Role.Button, onClickLabel = "Ouvrir") {
+                fb?.key()
+                onClick()
             }
-            .semantics {
-                role = Role.Button
-                contentDescription = if (news != null) "Espace parents, $news" else "Espace parents"
-                onClick(label = "Ouvrir") {
-                    currentOpen()
-                    true
-                }
-            },
+            .semantics { contentDescription = if (news != null) "Espace parents, $news" else "Espace parents" },
         contentAlignment = Alignment.Center,
     ) {
-        LivelyCanvas(Modifier.fillMaxSize().padding(3.dp)) {
-            if (ring.value > 0f) {
-                drawArc(
-                    color = c.blue,
-                    startAngle = -90f,
-                    sweepAngle = 360f * ring.value,
-                    useCenter = false,
-                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-        }
         Icon(Icons.Rounded.Lock, contentDescription = null, tint = c.muted, modifier = Modifier.size(adaptive(phone = 24.dp, tablet = 28.dp)))
         if (news != null) {
             Box(
@@ -308,7 +174,7 @@ internal fun SpaceTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: ()
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = forHand(Arrangement.SpaceBetween),
     ) {
         ChildBackButton(onClick = onBack, contentDescription = "Retour au grand menu")
         play?.invoke()

@@ -14,9 +14,10 @@ import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 
 /**
- * Léo et l'activité : côte à côte en paysage, l'un sous l'autre en portrait.
+ * Léo et l'activité : côte à côte en paysage, l'activité du côté de la main ; l'un sous l'autre en portrait.
  * [fill] : l'activité prend toute la hauteur restante ; sinon elle garde sa taille naturelle.
  * Le `Modifier` reçu par [content] porte la place qui lui revient.
  */
@@ -33,7 +34,7 @@ internal fun LeoStage(
     content: @Composable (Modifier) -> Unit,
 ) {
     if (LocalIsTwoPane.current) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sideGap)) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = forHand(Arrangement.spacedBy(sideGap))) {
             LeoMascot(mood = mood, size = sideLeo, onClick = onLeoClick)
             content(Modifier.weight(1f).then(if (fill) Modifier.fillMaxHeight() else Modifier))
         }

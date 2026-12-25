@@ -54,8 +54,8 @@ import org.junit.Test
 internal class S1FakeProfiles : ProfileRepository {
     val list = MutableStateFlow(listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 1)))
     override val profiles: Flow<List<ChildProfile>> = list
-    override suspend fun create(name: String, avatarId: String, nowMs: Long): Long = 2L
-    override suspend fun rename(id: Long, name: String, avatarId: String) = Unit
+    override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long = 2L
+    override suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean) = Unit
     override suspend fun setUnlockedStep(id: Long, step: Int) {
         list.value = list.value.map { if (it.id == id) it.copy(unlockedUpToStep = step) else it }
     }

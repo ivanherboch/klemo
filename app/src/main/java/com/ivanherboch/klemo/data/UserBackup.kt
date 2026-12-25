@@ -79,6 +79,7 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: SettingsBacku
                             .put("avatarId", it.avatarId)
                             .put("createdAt", it.createdAt)
                             .put("unlockedUpToStep", it.unlockedUpToStep)
+                            .put("leftHanded", it.leftHanded)
                     },
                 ),
             )
@@ -166,6 +167,8 @@ class UserBackup(private val db: KlemoDatabase, private val prefs: SettingsBacku
                         avatarId = it.getString("avatarId"),
                         createdAt = it.getLong("createdAt"),
                         unlockedUpToStep = Progression.safeStep(it.getInt("unlockedUpToStep")),
+                        // Absent des sauvegardes d'avant la 0.31.0.
+                        leftHanded = it.optBoolean("leftHanded", false),
                     )
                 },
                 graphemes = objects(o, "graphemes").map {

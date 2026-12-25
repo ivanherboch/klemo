@@ -103,18 +103,17 @@ class PauseEtSuiviScreenshotsTest {
     @Test @Config(qualifiers = TABLET_PORT)
     fun nightTabletPort() = rest("pause_night_tab_s11_port", night(0.6f), Device.TABLET_PORT)
 
-    /** L'enfant éteint lui-même ; pour les parents, le cadenas dit jusqu'à quand. Rien d'autre ne se touche. */
+    /** L'enfant éteint lui-même ; le cadenas mène à la porte des parents, qui dit jusqu'à quand. Rien d'autre ne se touche. */
     @Test @Config(qualifiers = PHONE)
     fun theLampAndThePadlockWork() {
         val log = mutableListOf<String>()
         rule.prepare(Device.PHONE) {
-            ChildZone { RestScreen(evening, RestActions(onLampOff = { log += "lampe" }, onAsk = { log += "Léo" }, onParentLockTap = { log += "cadenas" })) }
+            ChildZone { RestScreen(evening, RestActions(onLampOff = { log += "lampe" }, onAsk = { log += "Léo" }, onOpenParents = { log += "cadenas" })) }
         }
         rule.onNodeWithContentDescription("Éteindre la lampe").performClick()
         rule.onNodeWithContentDescription("Léo est au lit, il a sommeil").performClick()
         rule.onNodeWithContentDescription("Espace parents").performClick()
         rule.runOnIdle { assertEquals(listOf("lampe", "Léo", "cadenas"), log) }
-        rule.capture("pause_parent_help_phone")
     }
 
     // ---- Léo prévient ----

@@ -34,6 +34,7 @@ import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.TrainArt
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberIdle
 
 /** Silence devant les objets à donner avant que la main ne montre où toucher. */
@@ -161,7 +162,7 @@ private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: 
     val sideways = LocalIsTwoPane.current
     val band = stage.isWide
     if (sideways && !(band && LocalIsTablet.current)) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp))) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp)))) {
             picture(Modifier.weight(1f).heightIn(max = adaptive(phone = 260.dp, tablet = 420.dp)).fillMaxHeight())
             answers(Modifier.weight(1.1f))
         }

@@ -28,6 +28,7 @@ import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.forHand
 
 /**
  * « Tu veux arrêter ? » sans un mot écrit : Léo le demande à voix haute, grand bouton vert pour continuer,
@@ -65,7 +66,7 @@ internal fun LeaveSessionOverlay(
             )
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalArrangement = forHand(Arrangement.spacedBy(18.dp)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 KlemoPillButton(

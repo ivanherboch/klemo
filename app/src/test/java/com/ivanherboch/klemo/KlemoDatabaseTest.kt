@@ -101,6 +101,22 @@ class KlemoDatabaseTest {
         }
     }
 
+    /** Depuis la 0.30.0 : chaque enfant reste droitier jusqu'à ce que ses parents disent autre chose. */
+    @Test
+    fun updatingFromTheFourthDatabaseAsksNothing() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        createDatabase(context, version = 4)
+        val updated = KlemoDatabase.create(context)
+        try {
+            val tom = ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 4)
+            assertEquals(listOf(tom), updated.profiles().all())
+            updated.profiles().edit(7L, "Tom", "avatar_ours", leftHanded = true)
+            assertEquals(listOf(tom.copy(leftHanded = true)), updated.profiles().all())
+        } finally {
+            updated.close()
+        }
+    }
+
     /** Une tablette qui passe de la 0.16.1 à la suite : rien de ce que l'enfant a fait ne disparaît. */
     @Test
     fun updatingFromTheFirstDatabaseKeepsEverything() = runBlocking {

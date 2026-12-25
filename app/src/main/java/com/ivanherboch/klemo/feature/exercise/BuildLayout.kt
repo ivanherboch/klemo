@@ -69,6 +69,7 @@ import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.dashedSlot
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberCalmTime
 import com.ivanherboch.klemo.ui.rememberFlash
 import com.ivanherboch.klemo.ui.squish
@@ -138,7 +139,7 @@ internal fun BuildLayout(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp)),
+            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp))),
         ) {
             Box(Modifier.weight(0.75f), contentAlignment = Alignment.Center) { media() }
             Column(

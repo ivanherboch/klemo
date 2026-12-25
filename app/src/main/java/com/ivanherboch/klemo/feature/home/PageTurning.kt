@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
+import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.adaptive
 
 /** Les pages juste après et juste avant celle de rang [index], en tournant en rond : un seul geste peut les montrer. */
@@ -98,7 +99,7 @@ internal fun NextButton(
                 iconSize = adaptive(phone = 48.dp, tablet = 56.dp),
                 contentDescription = description,
             )
-            if (showHand) HandHint(Modifier.align(Alignment.BottomCenter).offset(x = 30.dp, y = 18.dp), size = 60.dp)
+            if (showHand) HandHint(Modifier.align(Alignment.BottomCenter).offset(x = if (LocalLeftHanded.current) (-30).dp else 30.dp, y = 18.dp), size = 60.dp)
         }
     }
 }
