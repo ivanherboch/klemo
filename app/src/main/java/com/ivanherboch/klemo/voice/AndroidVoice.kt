@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.AssetFileDescriptor
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Implémentation Android de [Voice] :
- * - Clips embarqués (`res/raw`) joués par [MediaPlayer].
+ * - Clips embarqués (`res/raw`, et `assets/voix` pour les voix à comparer) joués par [MediaPlayer].
  * - Synthèse vocale Android strictement hors-ligne (voix française locale uniquement).
  * - Quand TalkBack est actif, la voix pédagogique reste active mais démarre après un court délai
  *   (250 ms) avec focus audio transitoire (`MAY_DUCK`) pour ne pas parler par-dessus le lecteur d'écran.
@@ -215,11 +216,11 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         refreshEnvironmentOnly()
         val token = current
         val effectiveSpoken = spokenOverride?.takeIf { it.isNotBlank() } ?: item.spoken
-        val clipResId = item.clipKey?.let { CLIP_RES[it] ?: NOISE_RES[it] }
+        val clip = item.clipKey?.let(::clipNamed)
 
         val targetSource = when (mode) {
-            PlaybackMode.AUTO -> if (clipResId != null) VoiceSource.CLIP else VoiceSource.TTS_PLAIN
-            PlaybackMode.CLIP_ONLY -> if (clipResId != null) VoiceSource.CLIP else VoiceSource.NONE
+            PlaybackMode.AUTO -> if (clip != null) VoiceSource.CLIP else VoiceSource.TTS_PLAIN
+            PlaybackMode.CLIP_ONLY -> if (clip != null) VoiceSource.CLIP else VoiceSource.NONE
             PlaybackMode.TTS_PLAIN -> VoiceSource.TTS_PLAIN
             PlaybackMode.TTS_SSML -> if (!item.ipa.isNullOrBlank()) VoiceSource.TTS_SSML else VoiceSource.TTS_PLAIN
         }
@@ -236,7 +237,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         val startAction = Runnable {
             if (token != current) return@Runnable
             when (targetSource) {
-                VoiceSource.CLIP -> playClip(token, clipResId!!)
+                VoiceSource.CLIP -> playClip(token, clip!!)
                 VoiceSource.TTS_PLAIN -> startTts(token, item, effectiveSpoken, PlaybackMode.TTS_PLAIN)
                 VoiceSource.TTS_SSML -> startTts(token, item, effectiveSpoken, PlaybackMode.TTS_SSML)
                 VoiceSource.NONE -> finishPlayback()
@@ -252,10 +253,20 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         }
     }
 
-    private fun playClip(token: Int, resId: Int) {
+    /** De quoi ouvrir le clip [key], ou null s'il n'existe pas. */
+    private fun clipNamed(key: String): (() -> AssetFileDescriptor?)? {
+        val resId = CLIP_RES[key] ?: NOISE_RES[key]
+        return when {
+            resId != null -> { -> appContext.resources.openRawResourceFd(resId) }
+            key.startsWith(SAMPLE_FOLDER) -> { -> appContext.assets.openFd("$key.ogg") }
+            else -> null
+        }
+    }
+
+    private fun playClip(token: Int, open: () -> AssetFileDescriptor?) {
         requestFocus()
         try {
-            val afd = appContext.resources.openRawResourceFd(resId) ?: run {
+            val afd = open() ?: run {
                 finishPlayback()
                 return
             }

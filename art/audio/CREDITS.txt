@@ -15,3 +15,24 @@ Ces clips ne servent que dans le banc d'écoute. Attention : pour la plupart des
 ils disent le nom de la lettre (« ème », « bé »), pas son son pur.
 Ils pourront être conservés, affinés ou remplacés par des enregistrements humains
 après écoute sur téléphone (Espace parents > Banc d'écoute).
+
+
+Voix à comparer pour Léo (75 échantillons)
+=========================================================
+
+Les fichiers `app/src/main/assets/voix/<voix>/*.ogg` (Opus, mono) ne servent que dans le banc d'écoute,
+page « Nouvelles voix ». Ce sont des voix de synthèse, fabriquées d'avance et jouées sans Internet :
+
+- Estelle : Pocket TTS de Kyutai, modèle `french`, voix `estelle`
+  https://huggingface.co/kyutai/pocket-tts-without-voice-cloning
+  Licence du modèle : CC BY 4.0. Voix de référence : enregistrement de Kyutai, CC0
+  (https://huggingface.co/kyutai/tts-voices, dossier `unmute-prod-website`).
+- Clara : Supertonic 3 de Supertone, voix `F2`. Alice : Supertonic 3, voix `F1`
+  https://huggingface.co/Supertone/supertonic-3
+  Licence du modèle : OpenRAIL-M (préciser qu'il s'agit d'une voix de synthèse). « Clara » et « Alice » sont des surnoms donnés par Klémo.
+
+Fabrication : plusieurs prises de chaque texte ; la plus juste est gardée d'après un outil qui écrit les sons entendus
+(`Cnam-LMSSC/wav2vec2-french-phonemizer`, licence MIT, utilisé hors de l'application). Certaines syllabes et certains mots sont découpés
+dans une courte phrase. Volume égalisé ; les phrases d'Estelle sont ralenties à 0,88 fois leur vitesse.
+
+Voix essayée puis écartée : Siwis, par Kokoro (Apache 2.0), claire dans les phrases mais fausse sur cinq syllabes sur six.

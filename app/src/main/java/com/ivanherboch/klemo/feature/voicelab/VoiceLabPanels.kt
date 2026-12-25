@@ -93,12 +93,24 @@ internal fun HeaderCard(state: VoiceLabState, compact: Boolean, actions: VoiceLa
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.semantics { heading() },
                 )
-                Caption("Prototype voix v${BuildConfig.VERSION_NAME} · ${counts.rated}/${counts.total} évalués")
+                Caption(
+                    if (state.page == LabPage.VOICES) "Quelle voix pour Léo ?"
+                    else "Voix v${BuildConfig.VERSION_NAME} · ${counts.rated}/${counts.total} évalués",
+                )
             }
             if (state.reviews.isNotEmpty()) {
                 KlemoIconButton(Icons.Rounded.DeleteOutline, "Réinitialiser les avis", actions.onAskClear, accent = c.red)
             }
         }
+
+        ChipRow(
+            options = LabPage.entries,
+            isSelected = { it == state.page },
+            label = { it.label },
+            onSelect = actions.onSelectPage,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (state.page == LabPage.VOICES) return@Column
 
         // Résumé chiffré (toujours avec libellé + icône, jamais la couleur seule).
         FlowRow(

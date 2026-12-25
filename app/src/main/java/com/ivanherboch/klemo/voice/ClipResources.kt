@@ -44,6 +44,9 @@ val CLIP_RES: Map<String, Int> = mapOf(
     "son_z" to R.raw.clip_son_z,
 )
 
+/** Dossier, dans `assets`, des voix à comparer ([SampleVoice]) : leurs enregistrements s'y lisent sans passer par `res/raw`. */
+internal const val SAMPLE_FOLDER = "voix/"
+
 /** De même pour les bruits à reconnaître en petite section, fabriqués par `scripts/gen_noises.py`. */
 val NOISE_RES: Map<String, Int> = mapOf(
     "noise_drum" to R.raw.noise_drum,

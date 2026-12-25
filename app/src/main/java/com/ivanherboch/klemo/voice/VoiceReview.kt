@@ -60,6 +60,7 @@ object VoiceReport {
         appendLine("- **TalkBack actif** : ${if (engineInfo.talkBackActive) "oui" else "non"}")
         appendLine("- **Volume média à zéro** : ${if (engineInfo.mediaVolumeZero) "oui" else "non"}")
         appendLine("- **Progression** : ${global.rated}/${global.total} évalués (Bons : ${global.good}, Mauvais : ${global.bad}, À écouter : ${global.unrated})")
+        reviews.preferredVoice()?.let { appendLine("- **Voix préférée** : ${it.label}") }
         appendLine()
         appendLine("## Résumé par catégorie")
         appendLine("| Catégorie | Total | Bons | Mauvais | À écouter |")
