@@ -1,3 +1,22 @@
+## Klémo 0.29.0 — Trois voix à comparer
+
+Trois nouvelles voix françaises sont à écouter, pour choisir celle de Léo. **Les jeux ne changent pas encore** : ils gardent la voix de l'appareil jusqu'à votre choix.
+
+- **Où les écouter** : Espace parents, Réglages, « Banc d'écoute ». La page « Nouvelles voix » s'ouvre en premier.
+- **Estelle**, naturelle, comme une voix de tous les jours.
+- **Clara**, gaie et vive.
+- **Alice**, calme et posée.
+- **Comparer** : 25 phrases, lettres, syllabes et mots de Klémo, avec un bouton par voix, celle d'aujourd'hui comprise. « Écouter » enchaîne les phrases d'une même voix.
+- **Choisir** : l'étoile « Ma préférée » note votre choix, et « Envoyer mon avis » le partage.
+- **Sans Internet** : ces voix sont enregistrées dans l'application. La vitesse réglée pour la synthèse vocale ne les change pas.
+- **Le reste du banc d'écoute** n'a pas bougé : il est derrière « Voix actuelle ».
+- **À savoir** :
+  - ce sont des voix de synthèse, pas des personnes ;
+  - un outil a contrôlé chaque son, mais personne ne les a encore écoutées : fiez-vous à votre oreille ;
+  - d'après cet outil, Clara et Alice disent « pan » presque comme « pain ».
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **707 tests sur 707 réussis**, 1 129 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.28.0 — Le programme, point par point
 
 Le programme officiel a été relu objectif par objectif, de la petite section au CP. Klémo passe de 64 à **113 savoir-faire**, chacun avec sa petite leçon et ses jeux. L'accueil ne change pas : tout arrive par le bouton vert et par les cartes que votre enfant connaît déjà.

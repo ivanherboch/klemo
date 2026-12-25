@@ -47,14 +47,20 @@ import com.ivanherboch.klemo.ui.icons.Hearing
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.SampleVoice
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceItem
+import com.ivanherboch.klemo.voice.VoiceSample
 
 /** Tout ce qu'on peut faire au banc d'écoute ; sans [onBack], l'en-tête montre le logo à la place de la flèche. */
 @Immutable
 class VoiceLabActions(
     val onPlay: (item: VoiceItem, mode: PlaybackMode, spoken: String?) -> Unit = { _, _, _ -> },
+    val onSelectPage: (LabPage) -> Unit = {},
+    val onListenTo: (SampleVoice) -> Unit = {},
+    val onPrefer: (SampleVoice) -> Unit = {},
+    val onCompare: (VoiceSample, SampleVoice) -> Unit = { _, _ -> },
     val onTogglePlayAll: () -> Unit = {},
     val onStop: () -> Unit = {},
     val onSelectCategory: (VoiceCategory?) -> Unit = {},
@@ -72,7 +78,7 @@ class VoiceLabActions(
 )
 
 /**
- * Écran développeur du prototype voix (étape 1) : permet d'écouter chaque son, syllabe et mot,
+ * Banc d'écoute, réservé aux adultes. Première page : comparer les voix proposées pour Léo. Seconde page : écouter chaque son, syllabe et mot,
  * de comparer les sources (clip embarqué, TTS texte, SSML/IPA), d'ajuster `spoken`, de noter
  * Bon / Mauvais et d'exporter le bilan complet.
  */
@@ -97,6 +103,10 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
         actions = remember(vm, context, onBack) {
             VoiceLabActions(
                 onPlay = vm::play,
+                onSelectPage = vm::setPage,
+                onListenTo = vm::listenTo,
+                onPrefer = vm::prefer,
+                onCompare = vm::compare,
                 onTogglePlayAll = vm::startPlayAll,
                 onStop = vm::stop,
                 onSelectCategory = vm::setCategory,
@@ -167,9 +177,15 @@ private fun TwoPaneLab(state: VoiceLabState, compactHeight: Boolean, actions: Vo
         ) {
             HeaderCard(state, compact = compactHeight, actions)
             AlertsBlock(state.engineInfo, actions)
-            ControlsCard(state, actions)
+            if (state.page == LabPage.VOICES) VoicesCard(state, actions) else ControlsCard(state, actions)
         }
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        if (state.page == LabPage.VOICES) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxHeight(),
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) { voiceSamples(state, actions) }
+        } else Column(Modifier.weight(1f).fillMaxHeight()) {
             FiltersBlock(state, actions)
             Spacer(Modifier.height(8.dp))
             val visible = state.visibleItems
@@ -204,6 +220,11 @@ private fun SinglePaneLab(state: VoiceLabState, actions: VoiceLabActions) {
     ) {
         item(key = "header") { HeaderCard(state, compact = false, actions) }
         item(key = "alerts") { AlertsBlock(state.engineInfo, actions) }
+        if (state.page == LabPage.VOICES) {
+            item(key = "voices") { VoicesCard(state, actions) }
+            voiceSamples(state, actions)
+            return@LazyColumn
+        }
         item(key = "controls") { ControlsCard(state, actions) }
         item(key = "filters") { FiltersBlock(state, actions) }
         val visible = state.visibleItems

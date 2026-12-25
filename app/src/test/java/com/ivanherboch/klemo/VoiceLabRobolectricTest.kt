@@ -1,8 +1,8 @@
 package com.ivanherboch.klemo
 
+import android.os.Looper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.feature.voicelab.LabPage
 import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabActions
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
@@ -26,6 +27,7 @@ import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.SampleVoice
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
@@ -226,5 +228,46 @@ class VoiceLabRobolectricTest {
             compactHeight = false,
         )
         rule.capture("tablet_landscape")
+    }
+
+    private val choosing = VoiceLabState(
+        page = LabPage.VOICES,
+        reviews = mapOf(SampleVoice.ESTELLE.id to ItemReview(Verdict.GOOD)),
+        engineInfo = readyEngine,
+        speaking = true,
+        activeItemId = "voix_clara_mot_chaise",
+        listening = null,
+    )
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun voicesPhone() {
+        render(choosing.copy(listening = SampleVoice.CLARA))
+        rule.capture("voices_phone")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun voicesSamplesPhone() {
+        render(choosing)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("la chemise"))
+        rule.waitForIdle()
+        rule.capture("voices_samples_phone")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun voicesLargeFont() {
+        render(choosing, fontScale = 1.3f)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Touche l'image", substring = true))
+        rule.waitForIdle()
+        rule.capture("voices_large_font")
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun voicesLandscape() {
+        render(choosing, isTwoPane = true, compactHeight = true)
+        rule.capture("voices_landscape")
     }
 }

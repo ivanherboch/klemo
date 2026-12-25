@@ -4,7 +4,7 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.28.0 — Le programme, point par point
+## État actuel : v0.29.0 — Trois voix à comparer
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
@@ -40,7 +40,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 698 tests, 1 125 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 707 tests, 1 129 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

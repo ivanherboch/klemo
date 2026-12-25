@@ -343,7 +343,8 @@ internal fun AboutCard() {
             Caption(
                 "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +
                     "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
-                    "• Voix provisoires : Piper SIWIS (CC BY 4.0)\n" +
+                    "• Clips du banc d'écoute : Piper SIWIS (CC BY 4.0)\n" +
+                    "• Voix de synthèse à comparer : Estelle, par Pocket TTS de Kyutai (CC BY 4.0, voix CC0) ; Clara et Alice, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
                     "• Icônes Material (Apache 2.0)",
             )
         }

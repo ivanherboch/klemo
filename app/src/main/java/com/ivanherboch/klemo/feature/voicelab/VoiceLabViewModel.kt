@@ -7,6 +7,7 @@ import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
 import com.ivanherboch.klemo.voice.ReviewCounts
+import com.ivanherboch.klemo.voice.SampleVoice
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceCatalog
@@ -15,7 +16,10 @@ import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
 import com.ivanherboch.klemo.voice.VoiceReport
 import com.ivanherboch.klemo.voice.VoiceReviewStore
+import com.ivanherboch.klemo.voice.VoiceSample
+import com.ivanherboch.klemo.voice.VoiceSamples
 import com.ivanherboch.klemo.voice.VoiceSource
+import com.ivanherboch.klemo.voice.preferredVoice
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,9 +41,16 @@ enum class ReviewFilter(val label: String) {
     COMPARE("À comparer"),
 }
 
+/** Les deux pages du banc d'écoute : choisir une voix, ou corriger celle des jeux. */
+enum class LabPage(val label: String) {
+    VOICES("Nouvelles voix"),
+    CATALOG("Voix actuelle"),
+}
+
 /** État immuable exposé à l'écran développeur d'écoute voix. */
 @Immutable
 data class VoiceLabState(
+    val page: LabPage = LabPage.CATALOG,
     val selectedCategory: VoiceCategory? = null,
     val selectedFilter: ReviewFilter = ReviewFilter.ALL,
     val allItems: List<VoiceItem> = VoiceCatalog.all,
@@ -51,7 +62,11 @@ data class VoiceLabState(
     val speechRate: Float = Voice.DEFAULT_SPEECH_RATE,
     val autoPlayRunning: Boolean = false,
     val editingItemId: String? = null,
+    /** Voix dont les phrases s'enchaînent en ce moment. */
+    val listening: SampleVoice? = null,
 ) {
+    val preferred: SampleVoice? get() = reviews.preferredVoice()
+
     val visibleItems: List<VoiceItem>
         get() = allItems.filter { item ->
             val catOk = selectedCategory == null || item.category == selectedCategory
@@ -71,10 +86,12 @@ data class VoiceLabState(
 }
 
 private data class LocalUiState(
+    val page: LabPage = LabPage.VOICES,
     val selectedCategory: VoiceCategory? = null,
     val selectedFilter: ReviewFilter = ReviewFilter.ALL,
     val autoPlayRunning: Boolean = false,
     val editingItemId: String? = null,
+    val listening: SampleVoice? = null,
 )
 
 /**
@@ -98,6 +115,7 @@ class VoiceLabViewModel(
         },
     ) { local, reviews, info, pb ->
         VoiceLabState(
+            page = local.page,
             selectedCategory = local.selectedCategory,
             selectedFilter = local.selectedFilter,
             allItems = items,
@@ -109,8 +127,9 @@ class VoiceLabViewModel(
             speechRate = pb.speechRate,
             autoPlayRunning = local.autoPlayRunning,
             editingItemId = local.editingItemId,
+            listening = local.listening,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceLabState(allItems = items))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceLabState(page = LabPage.VOICES, allItems = items))
 
     init {
         voice.prepare()
@@ -123,6 +142,11 @@ class VoiceLabViewModel(
 
     fun refreshVoiceStatus() {
         voice.refreshStatus()
+    }
+
+    fun setPage(page: LabPage) {
+        stop()
+        ui.update { it.copy(page = page) }
     }
 
     fun setCategory(category: VoiceCategory?) {
@@ -159,18 +183,47 @@ class VoiceLabViewModel(
         }
         val queue = state.value.visibleItems
         if (queue.isEmpty()) return
+        playInTurn(queue, { it.copy(autoPlayRunning = true) }) { playNow(it, PlaybackMode.TTS_PLAIN) }
+    }
+
+    /** Lit [queue] sans s'arrêter ; [mark] dit à l'écran ce qui s'enchaîne. */
+    private fun <T> playInTurn(queue: List<T>, mark: (LocalUiState) -> LocalUiState, playOne: (T) -> Unit) {
         cancelAutoPlay()
-        ui.update { it.copy(autoPlayRunning = true) }
+        ui.update(mark)
         playAllJob = viewModelScope.launch {
-            try {
-                for (item in queue) {
-                    playNow(item, PlaybackMode.TTS_PLAIN)
-                    voice.awaitIdle()
-                    delay(450)
-                }
-            } finally {
-                ui.update { it.copy(autoPlayRunning = false) }
+            for (item in queue) {
+                playOne(item)
+                voice.awaitIdle()
+                delay(450)
             }
+            ui.update { it.copy(autoPlayRunning = false, listening = null) }
+        }
+    }
+
+    /** Fait dire [sample] par [by], pour comparer deux voix sur les mêmes mots. */
+    fun compare(sample: VoiceSample, by: SampleVoice) {
+        cancelAutoPlay()
+        say(sample, by)
+    }
+
+    private fun say(sample: VoiceSample, by: SampleVoice) {
+        val item = sample.saidBy(by)
+        voice.setSpeechRate(store.speechRate.value)
+        voice.play(item, if (item.clipKey == null) PlaybackMode.TTS_PLAIN else PlaybackMode.CLIP_ONLY)
+    }
+
+    /** Enchaîne les phrases de Léo dites par [by] ; un second appui l'arrête. */
+    fun listenTo(by: SampleVoice) {
+        if (ui.value.listening == by) stop() else playInTurn(VoiceSamples.phrases, { it.copy(listening = by) }) { say(it, by) }
+    }
+
+    /** Une seule voix préférée à la fois ; un second appui la retire. */
+    fun prefer(chosen: SampleVoice) {
+        viewModelScope.launch {
+            for (other in SampleVoice.entries - chosen) {
+                if (other.id in store.reviews.value) store.updateReview(other.id) { it.copy(verdict = Verdict.UNRATED) }
+            }
+            store.updateReview(chosen.id) { it.copy(verdict = if (it.verdict == Verdict.GOOD) Verdict.UNRATED else Verdict.GOOD) }
         }
     }
 
@@ -182,7 +235,7 @@ class VoiceLabViewModel(
     private fun cancelAutoPlay() {
         playAllJob?.cancel()
         playAllJob = null
-        ui.update { it.copy(autoPlayRunning = false) }
+        ui.update { it.copy(autoPlayRunning = false, listening = null) }
     }
 
     fun setVerdict(itemId: String, verdict: Verdict) {

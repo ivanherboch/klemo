@@ -1,9 +1,12 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.feature.voicelab.LabPage
 import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
+import com.ivanherboch.klemo.feature.voicelab.VoiceLabState
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.SampleVoice
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceCatalog
@@ -11,6 +14,7 @@ import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
 import com.ivanherboch.klemo.voice.VoiceReviewStore
+import com.ivanherboch.klemo.voice.VoiceSamples
 import com.ivanherboch.klemo.voice.VoiceSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -211,5 +215,70 @@ class VoiceLabViewModelTest {
         assertEquals(Triple(chaise.id, PlaybackMode.TTS_PLAIN, variant), voice.played.last())
         assertEquals(variant, store.reviews.value[chaise.id]?.customSpoken)
         assertTrue(vm.buildReport("test").contains(variant))
+    }
+
+    @Test
+    fun theProposedVoicesAreComparedOnTheSameWords() = runTest {
+        val voice = FakeVoice()
+        val vm = VoiceLabViewModel(voice, FakeReviewStore())
+        backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+        assertEquals("On arrive sur les nouvelles voix", LabPage.VOICES, vm.state.value.page)
+
+        val chaise = VoiceSamples.all.single { it.id == "mot_chaise" }
+        vm.compare(chaise, SampleVoice.ESTELLE)
+        vm.compare(chaise, SampleVoice.CURRENT)
+        advanceUntilIdle()
+        assertEquals(
+            listOf(
+                Triple("voix_estelle_mot_chaise", PlaybackMode.CLIP_ONLY, "la chaize"),
+                Triple("voix_current_mot_chaise", PlaybackMode.TTS_PLAIN, "la chaize"),
+            ),
+            voice.played,
+        )
+
+        voice.played.clear()
+        vm.listenTo(SampleVoice.CLARA)
+        assertEquals(SampleVoice.CLARA, vm.awaitState().listening)
+        advanceUntilIdle()
+        assertEquals(VoiceSamples.phrases.map { "voix_clara_${it.id}" }, voice.played.map { it.first })
+        assertNull("La présentation est finie", vm.state.value.listening)
+
+        voice.played.clear()
+        vm.listenTo(SampleVoice.ALICE)
+        vm.awaitState()
+        vm.listenTo(SampleVoice.ALICE)
+        advanceUntilIdle()
+        assertTrue("Un second appui arrête la voix", voice.played.size <= 1)
+        assertNull(vm.state.value.listening)
+    }
+
+    /** Laisse l'écran se mettre à jour sans avancer jusqu'à la phrase suivante. */
+    private fun VoiceLabViewModel.awaitState(): VoiceLabState {
+        dispatcher.scheduler.runCurrent()
+        return state.value
+    }
+
+    @Test
+    fun onlyOneVoiceIsPreferredAndTheReportSaysWhich() = runTest {
+        val store = FakeReviewStore()
+        val vm = VoiceLabViewModel(FakeVoice(), store)
+        backgroundScope.launch { vm.state.collect() }
+        advanceUntilIdle()
+        assertNull(vm.state.value.preferred)
+        assertFalse(vm.buildReport("test").contains("Voix préférée"))
+
+        vm.prefer(SampleVoice.CLARA)
+        advanceUntilIdle()
+        vm.prefer(SampleVoice.ESTELLE)
+        advanceUntilIdle()
+        assertEquals(SampleVoice.ESTELLE, vm.state.value.preferred)
+        assertEquals(1, store.reviews.value.values.count { it.verdict == Verdict.GOOD })
+        assertTrue(vm.buildReport("test").contains("**Voix préférée** : Estelle"))
+        assertEquals("Une voix préférée n'est pas un mot jugé", 0, vm.state.value.globalCounts.rated)
+
+        vm.prefer(SampleVoice.ESTELLE)
+        advanceUntilIdle()
+        assertNull("Un second appui retire le choix", vm.state.value.preferred)
     }
 }

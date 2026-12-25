@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.28.0` (`versionCode = 38`), publiée en release GitHub `v0.28.0`.
+- **Version actuelle du code** : `0.29.0` (`versionCode = 39`), publiée en release GitHub `v0.29.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -87,10 +87,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     lettre collée au doigt dans « glisser pour fusionner », démarrage préparé en arrière-plan sous l'écran de lancement, séances et tableau de bord calculés hors du fil de l'écran (`FluiditeTest`).
 39. **[LIVRÉ v0.28.0]** **Le programme, point par point** (demande de l'auteur : couvrir de manière exhaustive les points du programme pour la PS, la MS, la GS et le CP) : 49 savoir-faire de plus (113), `docs/programme-officiel.md`
     relit chaque objectif et `ProgrammeOfficielTest` le vérifie ; le CP suit les programmes d'histoire-géographie et de sciences de la rentrée 2026.
+40. **[LIVRÉ v0.29.0]** **Trois voix à comparer** (demande de l'auteur : une voix plus adaptée que la synthèse actuelle, trois propositions à tester dans le banc d'écoute) : page « Nouvelles voix », Estelle, Clara et Alice
+    disent 25 échantillons enregistrés d'avance (`VoiceSamples.kt`, `assets/voix`, `VoiceSamplesTest`). **Les jeux gardent la voix de l'appareil** : l'auteur doit d'abord choisir.
 
 ---
 
-## 3. Architecture actuelle (`v0.28.0`)
+## 3. Architecture actuelle (`v0.29.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -221,7 +223,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `data/` — `KlemoDatabase.kt` (Room v4 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `AndroidVoice.kt` (clips + synthèse hors-ligne), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
-  `VoiceCatalog.kt` (206 éléments du banc d'écoute), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
+  `VoiceCatalog.kt` (206 éléments du banc d'écoute), `VoiceSamples.kt` (voix à comparer, enregistrées dans `assets/voix`), `ClipResources.kt` (35 WAV), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
@@ -315,8 +317,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 698 tests, 1 125 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 125 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 707 tests, 1 129 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 129 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (35 clips, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 
@@ -349,6 +351,8 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
    - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
    - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
 2. **Écoute sur téléphone** :
+   - **v0.29.0, choix attendu** : quelle voix pour Léo, Estelle, Clara, Alice ou l'actuelle ? Fabrication, licences et voix écartées : `art/audio/CREDITS.txt`. Selon l'outil de contrôle, Clara et Alice disent « pan » presque comme « pain ».
+     Une voix choisie devra dire toutes les phrases des jeux : les enregistrer d'avance permet de garder la meilleure prise de chaque syllabe.
    - **v0.20.0** : « C'est la lettre … ! », « Maintenant, la lettre … ! », « Mais elle regarde de l'autre côté. »
    - **v0.19.0** : « Trace un rond, comme le soleil ! », « Où est la main ? », les quatre histoires du quotidien.
    - **v0.18.0** : syllabes dites seules (« commence pareil », syllabe enlevée), rimes, jours, mois et nombres récités, petites histoires.
