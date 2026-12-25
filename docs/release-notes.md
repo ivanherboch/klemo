@@ -1,3 +1,18 @@
+## Klémo 0.32.0 — Clara, la voix de Léo
+
+À votre demande, **Clara remplace Alice partout**, dans les jeux, les leçons, les histoires et l'accueil.
+
+- **Une seule voix** : tous les sons ont été réenregistrés avec Clara, plus de 8 500 : phrases, lettres, syllabes, mots et prénoms. Il ne reste rien d'Alice.
+- **Le même rythme qu'avant** : Clara parle naturellement plus vite. Elle a été ralentie pour garder le rythme auquel votre enfant est habitué ; elle est donc un peu plus posée que dans les extraits de la version 0.29.0. La vitesse se règle toujours dans l'Espace parents.
+- **Les lettres et les mots difficiles** ont été contrôlés un par un, comme pour Alice : les lettres seules, « fille », « bille », « dix », « stylo », et le « e » de fin dans « chaise » ou « rose ».
+- **Le banc d'écoute** (Espace parents, Réglages) fait entendre Clara, exactement comme dans les jeux. Il repart de zéro : vos avis sur Alice ne s'affichent plus. « Exporter » envoie votre avis.
+- **À savoir** :
+  - Clara est une voix de synthèse, pas une personne ;
+  - deux outils ont contrôlé les sons, mais personne ne les a encore écoutés : votre oreille a le dernier mot ;
+  - les phrases avec des nombres qui changent sont toujours assemblées à partir de morceaux, ce qui peut s'entendre un peu.
+- **Vos données** : tout le reste est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : en cours. Pas encore essayé sur un appareil réel.
+
 ## Klémo 0.31.0 — À la main de l'enfant
 
 Chaque enfant a maintenant son réglage gaucher ou droitier, et l'Espace parents s'ouvre en trois touches.

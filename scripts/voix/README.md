@@ -11,6 +11,8 @@ L'application n'a donc besoin ni d'Internet, ni d'une voix installée. Seul un p
 Clara lit mal certains mots : « bille » devient « bil », « M » devient « monsieur ». `liste.tsv` lui donne une orthographe qui se lit juste (« biye », « aime »),
 **sans rien changer au texte de l'application**.
 
+Clara parle vite : `VITESSE = 0.84` dans `voix.py` lui donne le rythme que les enfants connaissaient déjà (0.92 pour l'ancienne voix, à durée égale).
+
 ## Installer
 
 ```bash
