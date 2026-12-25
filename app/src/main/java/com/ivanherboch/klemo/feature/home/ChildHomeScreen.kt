@@ -48,13 +48,14 @@ import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.LeoTrick
 import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.Outside
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.Scenery
 import com.ivanherboch.klemo.ui.SlideTolerance
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.onAnyTouch
-import com.ivanherboch.klemo.ui.outside
 import com.ivanherboch.klemo.ui.rememberIdle
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -97,7 +98,7 @@ class HomeActions(
  * - une carte par activité ([HomeDoors]), à un glissement du doigt, vers la gauche comme vers la droite : l'enfant ne peut pas se tromper de sens.
  *   Le même geste ramène à la flèche verte ; les deux petits signes du bas ([PageSigns]) disent où l'on est, et se touchent.
  *
- * Le cadenas des parents, le prénom et « Réécouter » restent en haut. Derrière, un seul paysage, dans la saison et l'heure du moment ([outside]).
+ * Le cadenas des parents, le prénom et « Réécouter » restent en haut. Derrière, un seul paysage, dans la saison et l'heure du moment ([Scenery]).
  * Si l'enfant hésite devant la flèche verte, une main la montre et Léo redit quoi faire, une seule fois.
  * [parentNews] : ce qui attend les parents, une mise à jour ou un conseil.
  */
@@ -126,7 +127,7 @@ fun ChildHomeScreen(
         background = World.HOME.page,
         gap = adaptive(phone = 10.dp, compact = 4.dp, tablet = 14.dp),
         modifier = Modifier.onAnyTouch { touches++ },
-        backdrop = Modifier.outside(outside) { leo },
+        backdrop = { Scenery(outside) { leo } },
     ) {
         MenuTopBar(state, parentNews, actions)
         HomePages(pages, state, actions, showHand, onLeoPlaced = { leo = it }, Modifier.weight(1f))
@@ -146,6 +147,7 @@ private fun HomePages(
 ) = SlideTolerance(with(LocalDensity.current) { PAGE_SLIDE.toPx() }) {
     val margin = adaptive(phone = 14.dp, tablet = 24.dp)
     val density = LocalDensity.current
+    val leftHanded = LocalLeftHanded.current
     HorizontalPager(
         state = pages,
         modifier = modifier
@@ -154,7 +156,7 @@ private fun HomePages(
                 with(density) {
                     val layout = HeroLayout((at.size.width.toDp() - margin * 2), at.size.height.toDp())
                     val side = layout.leo.toPx()
-                    onLeoPlaced(Rect(at.positionInRoot() + Offset(margin.toPx(), layout.leoTop.toPx()), Size(side, side)))
+                    onLeoPlaced(Rect(at.positionInRoot() + Offset((margin + layout.leoLeft(leftHanded)).toPx(), layout.leoTop.toPx()), Size(side, side)))
                 }
             },
     ) { page ->

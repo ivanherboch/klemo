@@ -26,6 +26,9 @@ internal class HeroLayout(private val width: Dp, private val height: Dp) {
 
     /** Le haut de Léo : la colline passe sous ses pieds, même quand il n'est pas à l'écran. */
     val leoTop = if (sideBySide) (height - leo) / 2 else (height - leo - gap - button) / 2
+
+    /** Son bord gauche. À côté de la flèche, il lui laisse la place du côté de la main qui joue. */
+    fun leoLeft(leftHanded: Boolean): Dp = if (sideBySide) (width - leo - gap - button) / 2 + (if (leftHanded) gap + button else 0.dp) else (width - leo) / 2
 }
 
 /** Léo le renardeau et la grande flèche verte, seule chose à toucher pour jouer. [showHand] : une main la montre quand l'enfant hésite. */

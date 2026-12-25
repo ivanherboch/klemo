@@ -1,12 +1,9 @@
 package com.ivanherboch.klemo.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
@@ -22,9 +19,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.content.Face
-import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.LetterStrokes
 
 /** L'ardoise, et la craie quand Léo a lu la lettre. */
@@ -53,7 +47,7 @@ fun Modifier.woodenSlate(frame: Dp, corner: Dp): Modifier = drawWithCache {
 
 /** La lettre [sign] à la craie et l'étincelle de Léo : on écrit, il lit. */
 @Composable
-private fun ChalkArt(sign: String, modifier: Modifier = Modifier) {
+internal fun ChalkArt(sign: String, modifier: Modifier = Modifier) {
     val strokes = remember(sign) { LetterStrokes.strokesFor(sign) }
     Canvas(modifier) {
         val unit = minOf(size.height, size.width / CHALK_WIDTH)
@@ -74,15 +68,6 @@ private fun ChalkArt(sign: String, modifier: Modifier = Modifier) {
 
 /** Largeur du dessin, pour une hauteur de un. */
 private const val CHALK_WIDTH = 1.2f
-
-/** L'ardoise magique en petit, pour la carte de l'accueil : son cadre de bois, une lettre à la craie, et le crayon qui vient de l'écrire. */
-@Composable
-fun SlateArt(sign: String, modifier: Modifier = Modifier) = FitInside(modifier) {
-    Box(Modifier.size(width = 150.dp, height = 128.dp)) {
-        ChalkArt(sign, Modifier.size(width = 142.dp, height = 118.dp).woodenSlate(frame = 9.dp, corner = 20.dp).padding(17.dp))
-        Canvas(Modifier.align(Alignment.BottomEnd).size(width = 34.dp, height = 74.dp).rotate(-32f)) { rotate(180f) { pencil(Face.Pencil(1f, Hue.RED)) } }
-    }
-}
 
 /** Étincelle à quatre branches. */
 private fun DrawScope.drawSparkle(center: Offset, radius: Float) {

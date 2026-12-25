@@ -119,28 +119,3 @@ private fun Square.note(color: Color, x: Float, y: Float, scale: Float) {
     curve(color, stem to y - 0.16f * scale, stem + 0.075f * scale to y - 0.13f * scale, stem + 0.06f * scale to y - 0.05f * scale, 0.02f * scale)
     scope.rotate(-22f, at(x, y)) { oval(color, x, y, 0.09f * scale, 0.064f * scale) }
 }
-
-/** La boîte à jouets en petit, pour la carte de l'accueil : un coffre de bois d'où dépassent des pièces à prendre. */
-@Composable
-fun ToyBoxArt(modifier: Modifier = Modifier) = Canvas(modifier) {
-    inSquare {
-        oval(Ink, 0.5f, 0.93f, 0.86f, 0.07f, alpha = 0.12f)
-        block(WoodDark, 0.12f, 0.4f, 0.76f, 0.2f, corner = 0.03f, thick = 0f)
-        // Un triangle, une balle, un cube et des perles, posés en vrac.
-        scope.rotate(-10f, at(0.27f, 0.35f)) { wedge(Hue.YELLOW.color, 0.27f to 0.12f, 0.44f to 0.5f, 0.1f to 0.5f, thick = 0.03f) }
-        scope.rotate(12f, at(0.72f, 0.38f)) { block(Hue.GREEN.color, 0.6f, 0.2f, 0.27f, 0.32f, corner = 0.05f, thick = 0.03f) }
-        stripedBall(0.5f, 0.32f, radius = 0.165f)
-        block(Wood, 0.07f, 0.5f, 0.86f, 0.38f, corner = 0.06f, thick = 0.035f)
-        line(WoodLight, 0.14f to 0.55f, 0.6f to 0.55f, 0.016f, alpha = 0.9f)
-        for (y in listOf(0.665f, 0.775f)) line(Wood.deep(0.16f), 0.1f to y, 0.9f to y, 0.01f, alpha = 0.7f)
-        // Une étoile peinte sur le devant.
-        polygon(
-            Color.White,
-            *Array(10) { i ->
-                val angle = PI * i / 5
-                val radius = if (i % 2 == 0) 0.125f else 0.058f
-                0.5f + radius * sin(angle).toFloat() to 0.715f - radius * cos(angle).toFloat()
-            },
-        )
-    }
-}
