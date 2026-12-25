@@ -1,11 +1,11 @@
-"""Fait lire à Alice ce que dit Léo, garde la meilleure prise de chaque texte et la range dans l'application.
+"""Fait lire à la voix choisie (STYLE : Clara) ce que dit Léo, garde la meilleure prise de chaque texte et la range dans l'application.
 
-    python alice.py manque                     les lignes de liste.tsv qui n'ont pas encore de son
-    python alice.py faire                      les enregistre
-    python alice.py refaire "bille." "huit,"   recommence ces sons-là, après avoir changé leur ligne dans liste.tsv
-    python alice.py ecouter "bille." sortie.ogg   sort un son du paquet, pour l'écouter
+    python voix.py manque                     les lignes de liste.tsv qui n'ont pas encore de son
+    python voix.py faire                      les enregistre
+    python voix.py refaire "bille." "huit,"   recommence ces sons-là, après avoir changé leur ligne dans liste.tsv
+    python voix.py ecouter "bille." sortie.ogg   sort un son du paquet, pour l'écouter
 
-Une ligne de liste.tsv : le texte de l'application (dernier signe : le ton), ce qu'Alice lit, les sons attendus.
+Une ligne de liste.tsv : le texte de l'application (dernier signe : le ton), ce que la voix lit, les sons attendus.
 Plusieurs orthographes se séparent par « | » : la plus juste gagne. Sans sons attendus, les deux auditeurs doivent s'accorder entre eux.
 """
 import collections, difflib, json, os, re, struct, subprocess, sys
@@ -16,6 +16,7 @@ VOIX = os.path.join(ICI, "../../app/src/main/assets/voix")
 LISTE = os.path.join(ICI, "liste.tsv")
 HZ = 48000
 VITESSE = 0.92
+STYLE = "F2"  # Clara, parmi les voix de Supertonic 3 ; Recordings.VOICE_NAME montre son nom aux parents
 PRISES = 6
 
 
@@ -23,9 +24,9 @@ PRISES = 6
 
 def lire_paquet():
     """{texte: octets}, dans l'ordre ; un texte sans taille partage le son du précédent."""
-    octets = open(os.path.join(VOIX, "alice.bin"), "rb").read()
+    octets = open(os.path.join(VOIX, "leo.bin"), "rb").read()
     out, a, dernier = collections.OrderedDict(), 0, b""
-    for ligne in open(os.path.join(VOIX, "alice.txt"), encoding="utf-8").read().splitlines():
+    for ligne in open(os.path.join(VOIX, "leo.txt"), encoding="utf-8").read().splitlines():
         texte, _, taille = ligne.partition("\t")
         if taille:
             dernier = octets[a:a + int(taille)]
@@ -37,7 +38,7 @@ def lire_paquet():
 
 
 def ecrire_paquet(sons_):
-    with open(os.path.join(VOIX, "alice.txt"), "w", encoding="utf-8") as t, open(os.path.join(VOIX, "alice.bin"), "wb") as b:
+    with open(os.path.join(VOIX, "leo.txt"), "w", encoding="utf-8") as t, open(os.path.join(VOIX, "leo.bin"), "wb") as b:
         for texte, son in sons_.items():
             t.write(texte + ("" if son is None else f"\t{len(son)}") + "\n")
             b.write(son or b"")
@@ -119,13 +120,13 @@ def finir(w, ton):
     return w
 
 
-def alice():
+def lecteur():
     """Une fonction qui lit un texte : (texte, graine, vitesse) → son à HZ."""
     from scipy.signal import resample_poly
     from supertonic import TTS
     modele = os.environ.get("KLEMO_SUPERTONIC")
     moteur = TTS(model_dir=modele, auto_download=False) if modele else TTS()
-    style = moteur.get_voice_style("F1")
+    style = moteur.get_voice_style(STYLE)
 
     def lire(texte, graine, vitesse):
         np.random.seed(graine)
@@ -195,7 +196,7 @@ def main():
     if commande == "manque":
         return print("\n".join(l[0] for l in a_faire) or "Tout est enregistré.")
     from scipy.signal import resample_poly
-    lire = alice()
+    lire = lecteur()
     contexte = [finir(lire(t, 1, VITESSE), ".")[::1] for t in ("Écoute bien.", "Voilà.")]
     contexte = [resample_poly(w, 1, 3).astype(np.float32) for w in contexte]
     contexte = [w / np.sqrt((w ** 2).mean()) * 0.1 for w in contexte]

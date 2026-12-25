@@ -61,6 +61,7 @@ import com.ivanherboch.klemo.ui.icons.Download
 import com.ivanherboch.klemo.ui.icons.Hearing
 import com.ivanherboch.klemo.ui.icons.Upload
 import com.ivanherboch.klemo.ui.icons.VolumeUp
+import com.ivanherboch.klemo.voice.Recordings
 
 /** Rubrique de l'Espace parents. */
 @Composable
@@ -240,9 +241,9 @@ internal fun LetterStyleCard(style: LetterStyle, onSelect: (LetterStyle) -> Unit
 internal fun VoiceCard(state: ParentAreaState, actions: ParentAreaActions) {
     val c = LocalKlemo.current
     ParentCard("Voix") {
-        Caption("Alice, enregistrée dans l'application : rien à installer.", color = c.text)
+        Caption("${Recordings.VOICE_NAME}, enregistrée dans l'application : rien à installer.", color = c.text)
         if (state.rareName) {
-            Caption("Alice ne connaît pas encore le prénom « ${state.activeProfile?.name} » : la voix de l'appareil le dit.")
+            Caption("${Recordings.VOICE_NAME} ne connaît pas encore le prénom « ${state.activeProfile?.name} » : la voix de l'appareil le dit.")
             EqualRow {
                 KlemoButton("Écouter son prénom", actions.onSayName, Modifier.weight(1f), variant = ButtonVariant.OUTLINED, icon = Icons.AutoMirrored.Rounded.VolumeUp)
                 if (state.deviceSpeaksFrench == false) {
@@ -351,7 +352,7 @@ internal fun AboutCard() {
             Caption(
                 "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +
                     "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
-                    "• Voix de Léo : « Alice », voix de synthèse, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
+                    "• Voix de Léo : « ${Recordings.VOICE_NAME} », voix de synthèse, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
                     "• Prénoms : fichier des prénoms de l'Insee (Licence Ouverte)\n" +
                     "• Icônes Material (Apache 2.0)",
             )

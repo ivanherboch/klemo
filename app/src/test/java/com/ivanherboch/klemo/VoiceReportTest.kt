@@ -33,7 +33,7 @@ class VoiceReportTest {
             appVersion = "9.8.7",
         )
         assertTrue("Le bilan doit nommer la version écoutée", md.startsWith("# Klémo — Bilan d'écoute voix (v9.8.7)"))
-        assertTrue("Le bilan doit nommer la voix", md.contains("Alice, vitesse 0,85×"))
+        assertTrue("Le bilan doit nommer la voix", md.contains("Clara, vitesse 0,85×"))
         assertTrue(md.contains("## Points à corriger (2)"))
         assertTrue(md.contains("- [Mauvais] **e** (`lettre_e`, Lettres et sons) → « euh » — on entend è"))
         assertTrue(md.contains("- [Bon] **Klémo** (`mot_klemo`, Mots) → « Clémo » — un peu court"))

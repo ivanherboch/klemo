@@ -49,7 +49,7 @@ object VoiceReport {
         appendLine("# Klémo — Bilan d'écoute voix (v$appVersion)")
         appendLine()
         appendLine("- **Appareil** : $deviceInfo")
-        appendLine("- **Voix** : Alice, vitesse ${String.format(Locale.FRANCE, "%.2f", speechRate)}×")
+        appendLine("- **Voix** : ${Recordings.VOICE_NAME}, vitesse ${String.format(Locale.FRANCE, "%.2f", speechRate)}×")
         engineInfo.voiceName?.let { appendLine("- **Voix de l'appareil, pour les prénoms rares** : $it") }
         appendLine("- **TalkBack actif** : ${if (engineInfo.talkBackActive) "oui" else "non"}")
         appendLine("- **Volume média à zéro** : ${if (engineInfo.mediaVolumeZero) "oui" else "non"}")

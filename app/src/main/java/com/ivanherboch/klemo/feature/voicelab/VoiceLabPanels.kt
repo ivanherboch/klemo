@@ -53,6 +53,7 @@ import com.ivanherboch.klemo.ui.icons.Stop
 import com.ivanherboch.klemo.ui.icons.ThumbDown
 import com.ivanherboch.klemo.ui.icons.ThumbUp
 import com.ivanherboch.klemo.ui.icons.VolumeOff
+import com.ivanherboch.klemo.voice.Recordings
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 
@@ -91,7 +92,7 @@ internal fun HeaderCard(state: VoiceLabState, compact: Boolean, actions: VoiceLa
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.semantics { heading() },
                 )
-                Caption("Alice, la voix de Léo · v${BuildConfig.VERSION_NAME} · ${counts.rated}/${counts.total} évalués")
+                Caption("${Recordings.VOICE_NAME}, la voix de Léo · v${BuildConfig.VERSION_NAME} · ${counts.rated}/${counts.total} évalués")
             }
             if (state.reviews.isNotEmpty()) {
                 KlemoIconButton(Icons.Rounded.DeleteOutline, "Réinitialiser les avis", actions.onAskClear, accent = c.red)

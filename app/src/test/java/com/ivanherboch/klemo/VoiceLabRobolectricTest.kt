@@ -97,7 +97,7 @@ class VoiceLabRobolectricTest {
                 engineInfo = readyEngine,
                 speaking = true,
                 activeItemId = "lettre_a",
-                lastSource = VoiceSource.ALICE,
+                lastSource = VoiceSource.RECORDED,
             ),
         )
         rule.capture("phone_portrait_sounds")
