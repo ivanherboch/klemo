@@ -1,3 +1,23 @@
+## Klémo 0.36.0 — Des dessins qui se comprennent
+
+À votre demande, les dessins des exercices sont refaits : plus de 200 objets, animaux, lieux, écrits et scènes, modelés en 3D comme Léo et l'accueil.
+
+- **Le pinceau d'abord** : un manche rouge, une bague en métal, des poils chargés de peinture bleue. Il n'y a plus de trait bleu à côté.
+- **Chaque dessin doit se reconnaître tout seul**, même en petit :
+  - les outils, les objets d'aujourd'hui et d'autrefois, les magasins, les personnages des contes ;
+  - les écrits (recette, menu, liste de courses, affiche, lettre…) sont de vraies pages, avec leurs images et leurs lignes ;
+  - le verre vide et le verre plein, la glace et l'eau, la lampe éteinte et la lampe allumée se distinguent au premier regard.
+- **Les suites d'images** : la graine qui devient fleur, la chenille et le papillon, la pomme qu'on mange, les saisons, les moments du jour.
+- **Les jeux avec les mains** : un vrai panier, une armoire, un garage, des bacs de tri. Ce que l'enfant range y entre vraiment, et une balle posée derrière la boîte passe derrière.
+- **Les six émotions** ont des visages plus francs : la colère, la peur et le dégoût ne se confondent plus.
+- **Rien d'autre ne change** : les leçons, les questions, la voix de Léo et les progrès sont les mêmes.
+- **À savoir** :
+  - les photos de l'imagier ne changent pas ;
+  - ce qui sert à compter, mesurer ou lire reste dessiné simplement : jetons, règles, horloges, cartes du monde, drapeaux, billets et pièces ;
+  - l'application pèse environ 2,6 Mo de plus, soit un peu plus de 40 Mo.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **740 tests sur 740 réussis**, 1 138 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.35.0 — Léo en peluche
 
 À votre demande, les dessins de l'accueil sont entièrement refaits. Ils étaient tracés à plat ; ils sont maintenant modelés et éclairés en 3D.

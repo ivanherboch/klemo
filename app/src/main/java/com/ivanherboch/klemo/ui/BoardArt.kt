@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Bin
 import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Exercise
@@ -36,7 +38,6 @@ import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Home
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Place
-import com.ivanherboch.klemo.content.Sketch
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
@@ -84,14 +85,15 @@ internal class BoardPlan(private val board: Board) {
         is Board.Sorting -> (HOME_WIDTH * homeScale(board.spots)).let { width -> List(board.spots) { Rect(it * (width + 0.02f), 0f, it * (width + 0.02f) + width, height) } }
         is Board.Wagon, is Board.Ranks -> seat().let { size -> List(board.spots) { square(0.05f + size * (it + 0.5f) + (0.68f - size * board.spots) / 2f, 0.43f - size / 2f, size) } }
         is Board.Thread -> beads(board).drop(board.begun)
+        // Là où est la balle sur les cartes toutes faites : même table, même boîte.
         is Board.Around -> board.places.map { place ->
             when (place) {
-                Place.ON -> square(0.4f, 0.25f, 0.27f)
-                Place.UNDER -> square(0.4f, 0.75f, 0.27f)
-                Place.IN -> square(0.5f, 0.4f, 0.27f)
-                Place.IN_FRONT -> square(0.42f, 0.79f, 0.27f)
-                Place.BEHIND -> square(0.84f, 0.47f, 0.27f)
-                else -> square(0.86f, 0.75f, 0.25f)
+                Place.ON -> square(0.391f, 0.3f, 0.25f)
+                Place.UNDER -> square(0.391f, 0.65f, 0.25f)
+                Place.IN -> square(0.476f, 0.425f, 0.25f)
+                Place.IN_FRONT -> square(0.381f, 0.745f, 0.25f)
+                Place.BEHIND -> square(0.808f, 0.365f, 0.25f)
+                else -> square(0.871f, 0.637f, 0.25f)
             }
         }
         is Board.Plate -> helpings(board.count)
@@ -196,15 +198,17 @@ private fun DrawnBack(board: Board, plan: BoardPlan, next: Int?, modifier: Modif
 /** La feuille d'un des endroits où l'on range, à son échelle. */
 private fun Square.home(plan: BoardPlan, index: Int) = Square(scope, side * homeScale(plan.spots.size), at(plan.spots[index].left, 0f))
 
-/** Ce qui passe devant les pièces posées : le bord d'un panier, une barrière, le flanc du wagon. */
+/** Ce qui passe devant les pièces posées : le bord d'un panier, une barrière, le flanc du wagon. [filled] : les places déjà prises. */
 @Composable
-internal fun BoardFront(ex: Exercise.Arrange, plan: BoardPlan, modifier: Modifier) = Canvas(modifier) {
+internal fun BoardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: Collection<Int>, modifier: Modifier) = Canvas(modifier) {
     val sheet = Square(this, size.width, Offset.Zero)
     when (val board = ex.board) {
         is Board.Sorting -> board.homes.forEachIndexed { index, home -> sheet.home(plan, index).homeFront(home) }
         is Board.Wagon, is Board.Ranks -> sheet.train()
         is Board.Around -> if (Place.IN in board.places) {
-            sheet.openBoxFront()
+            // Une balle posée derrière la boîte est cachée par elle tout entière.
+            val behind = board.places.indexOf(Place.BEHIND) in filled
+            sheet.picture(if (behind) R.drawable.dessin_carton_open else R.drawable.dessin_carton_front)
             plan.spots[board.places.indexOf(Place.IN_FRONT)].let { sheet.ghost(Waiting, it.center, it.width * 0.44f, 0.01f) }
         }
         else -> Unit
@@ -263,11 +267,13 @@ private fun Square.pattern(board: Board.Picture) {
 private const val HOME_WIDTH = 0.49f
 private const val HOME_HEIGHT = 0.76f
 
+/** Le côté des images d'un rangement : elles dépassent sa tuile à gauche et à droite. */
+private const val HOME_PICTURE = 0.73f
+
+private fun Square.homePicture(@DrawableRes res: Int) = picture(res, (HOME_WIDTH - HOME_PICTURE) / 2f, 0f, HOME_PICTURE)
+
 private fun Square.homeBack(home: Home) {
-    val x = 0f
-    val height = HOME_HEIGHT
-    val tile = RoundRect(Rect(at(x, 0f), Size(HOME_WIDTH * side, (height - 0.03f) * side)), CornerRadius(0.06f * side))
-    val path = Path().apply { addRoundRect(tile) }
+    val path = Path().apply { addRoundRect(RoundRect(Rect(at(0f, 0f), Size(HOME_WIDTH * side, (HOME_HEIGHT - 0.03f) * side)), CornerRadius(0.06f * side))) }
     val paper = when (home) {
         FamilyHome.MEADOW -> SkyDay
         FamilyHome.GARAGE -> Color(0xFFDCE3EE)
@@ -279,84 +285,55 @@ private fun Square.homeBack(home: Home) {
     scope.clipPath(path) {
         when (home) {
             FamilyHome.MEADOW -> {
-                sun(x + 0.41f, 0.09f, 0.04f)
-                cloud(x + 0.13f, 0.1f, 0.5f)
-                oval(Grass.lit(0.2f), x + 0.36f, 0.62f, 0.8f, 0.7f)
-                oval(Grass, x + 0.12f, 0.7f, 0.9f, 0.72f)
+                sun(0.41f, 0.09f, 0.04f)
+                cloud(0.13f, 0.1f, 0.5f)
+                oval(Grass.lit(0.2f), 0.36f, 0.62f, 0.8f, 0.7f)
+                oval(Grass, 0.12f, 0.7f, 0.9f, 0.72f)
             }
-            FamilyHome.GARAGE -> {
-                rect(Color(0xFF9AA7BF), x, 0.6f, HOME_WIDTH, 0.2f, corner = 0f)
-                block(Color(0xFFFFF5E3), x + 0.02f, 0.13f, 0.45f, 0.53f, corner = 0.02f, thick = 0f)
-                rect(Color(0xFF55617F), x + 0.045f, 0.2f, 0.4f, 0.45f, corner = 0.02f)
-                // Le rideau relevé, derrière ce qu'on range.
-                for (i in 0..1) rect(Color(0xFFB9C4D8), x + 0.045f, 0.195f + i * 0.035f, 0.4f, 0.028f, corner = 0.008f)
-            }
-            FamilyHome.WARDROBE -> {
-                block(Wood, x + 0.03f, 0.05f, 0.43f, 0.61f, corner = 0.03f, thick = 0.02f)
-                rect(WoodDark.deep(0.25f), x + 0.055f, 0.08f, 0.38f, 0.5f, corner = 0.02f)
-                line(Color(0xFFD5DEEC), x + 0.06f to 0.13f, x + 0.43f to 0.13f, 0.014f)
-            }
-            FamilyHome.BASKET -> {
-                // L'anse, puis l'intérieur sombre.
-                val handle = Rect(at(x + 0.07f, 0.08f), at(x + 0.42f, 0.72f))
-                scope.drawArc(WoodDark, 180f, 180f, useCenter = false, topLeft = handle.topLeft, size = handle.size, style = Stroke(0.026f * side, cap = StrokeCap.Round))
-                oval(WoodDark.deep(0.3f), x + 0.245f, 0.46f, 0.43f, 0.12f)
-            }
+            FamilyHome.GARAGE -> homePicture(R.drawable.dessin_garage)
+            FamilyHome.WARDROBE -> homePicture(R.drawable.dessin_wardrobe_back)
+            FamilyHome.BASKET -> homePicture(R.drawable.dessin_basket_back)
             is Home.PaintedBox -> boxInside(home.hue.color)
             is Home.FormBox -> boxInside(Wood)
-            is Bin -> boxInside(home.color)
+            Bin.YELLOW -> homePicture(R.drawable.dessin_bin_yellow_back)
+            Bin.GREEN -> homePicture(R.drawable.dessin_bin_green_back)
+            Bin.BROWN -> homePicture(R.drawable.dessin_bin_brown_back)
         }
     }
 }
 
 private fun Square.homeFront(home: Home) {
-    val x = 0f
     when (home) {
-        FamilyHome.MEADOW -> {
-            for (y in listOf(0.57f, 0.65f)) line(Color.White, x + 0.025f to y, x + 0.465f to y, 0.02f)
-            for (i in 0..3) block(Color.White, x + 0.04f + i * 0.12f, 0.53f, 0.032f, 0.17f, corner = 0.014f, thick = 0.008f)
-        }
-        FamilyHome.GARAGE -> wedge(Hue.RED.color, x + 0.01f to 0.15f, x + 0.245f to 0.02f, x + 0.48f to 0.15f, corner = 0.02f, thick = 0.014f)
-        FamilyHome.WARDROBE -> {
-            for (dx in listOf(0.045f, 0.255f)) {
-                block(Wood.lit(0.12f), x + dx, 0.575f, 0.19f, 0.075f, corner = 0.015f, thick = 0.012f)
-                circle(SunYellow, x + dx + 0.095f, 0.612f, 0.012f)
-            }
-        }
-        FamilyHome.BASKET -> {
-            wedge(Wood, x + 0.025f to 0.47f, x + 0.465f to 0.47f, x + 0.405f to 0.69f, x + 0.085f to 0.69f, corner = 0.03f, thick = 0.018f)
-            for ((y, inset) in listOf(0.53f to 0.05f, 0.585f to 0.065f, 0.64f to 0.08f)) line(WoodDark, x + inset to y, x + 0.49f - inset to y, 0.012f, alpha = 0.75f)
-            for (i in 0..4) line(WoodLight, x + 0.09f + i * 0.0775f to 0.49f, x + 0.115f + i * 0.065f to 0.67f, 0.01f, alpha = 0.8f)
-            line(WoodDark, x + 0.03f to 0.475f, x + 0.46f to 0.475f, 0.026f)
-        }
-        is Home.PaintedBox -> block(home.hue.color, x + 0.02f, 0.48f, 0.45f, 0.22f, corner = 0.03f, thick = 0.02f)
+        FamilyHome.MEADOW -> homePicture(R.drawable.dessin_fence)
+        FamilyHome.GARAGE -> Unit
+        FamilyHome.WARDROBE -> homePicture(R.drawable.dessin_wardrobe_front)
+        FamilyHome.BASKET -> homePicture(R.drawable.dessin_basket_front)
+        is Home.PaintedBox -> block(home.hue.color, 0.02f, 0.48f, 0.45f, 0.22f, corner = 0.03f, thick = 0.02f)
         is Home.FormBox -> {
-            block(Wood, x + 0.02f, 0.48f, 0.45f, 0.22f, corner = 0.03f, thick = 0.02f)
+            block(Wood, 0.02f, 0.48f, 0.45f, 0.22f, corner = 0.03f, thick = 0.02f)
             // La forme est peinte en blanc : sa couleur ne compte pas.
-            scope.drawPath(Square(scope, 0.2f * side, at(x + 0.145f, 0.488f)).formOutline(home.form), Color.White)
+            scope.drawPath(Square(scope, 0.2f * side, at(0.145f, 0.488f)).formOutline(home.form), Color.White)
         }
         is Bin -> {
-            wedge(home.color, 0.02f to 0.48f, 0.47f to 0.48f, 0.435f to 0.7f, 0.055f to 0.7f, corner = 0.025f, thick = 0.02f)
-            circle(Color.White, 0.245f, 0.592f, 0.095f)
-            Square(scope, 0.15f * side, at(0.17f, 0.515f)).sketch(home.emblem)
+            homePicture(
+                when (home) {
+                    Bin.YELLOW -> R.drawable.dessin_bin_yellow_front
+                    Bin.GREEN -> R.drawable.dessin_bin_green_front
+                    Bin.BROWN -> R.drawable.dessin_bin_brown_front
+                },
+            )
+            picture(home.emblem, 0.17f, 0.505f, 0.15f)
         }
     }
 }
 
-/** La couleur des bacs de tri. */
-private val Bin.color: Color
-    get() = when (this) {
-        Bin.YELLOW -> Hue.YELLOW.color
-        Bin.GREEN -> Hue.GREEN.color
-        Bin.BROWN -> Color(0xFF9A6A3C)
-    }
-
 /** Ce qu'on y jette, dessiné sur le bac : la couleur seule ne suffit pas. */
-private val Bin.emblem: Sketch
+@get:DrawableRes
+private val Bin.emblem: Int
     get() = when (this) {
-        Bin.YELLOW -> Sketch.PLASTIC_BOTTLE
-        Bin.GREEN -> Sketch.JAR
-        Bin.BROWN -> Sketch.PEEL
+        Bin.YELLOW -> R.drawable.dessin_plastic_bottle
+        Bin.GREEN -> R.drawable.dessin_jar
+        Bin.BROWN -> R.drawable.dessin_peel
     }
 
 private fun Square.boxInside(color: Color) = polygon(color.deep(0.45f), 0.05f to 0.3f, 0.44f to 0.3f, 0.47f to 0.5f, 0.02f to 0.5f)
@@ -417,13 +394,10 @@ private fun Square.ghost(color: Color, center: Offset, radius: Float, width: Flo
 
 private fun Square.around(board: Board.Around, plan: BoardPlan) {
     block(Color.White, 0f, 0f, 1f, 0.95f, corner = 0.07f, thick = 0.025f, shadow = true)
-    if (Place.IN in board.places) {
-        oval(Ink, 0.5f, 0.88f, 0.78f, 0.07f, alpha = 0.10f)
-        openBoxBack()
-    } else {
-        table()
-    }
-    for (spot in plan.spots) ghost(Waiting, spot.center, spot.width * 0.44f, 0.01f)
+    fun ghosts(behind: Boolean) = plan.spots.forEachIndexed { index, spot -> if ((board.places[index] == Place.BEHIND) == behind) ghost(Waiting, spot.center, spot.width * 0.44f, 0.01f) }
+    ghosts(behind = true)
+    picture(if (Place.IN in board.places) R.drawable.dessin_carton_open else R.drawable.dessin_table_alone)
+    ghosts(behind = false)
 }
 
 // ---- Assiettes ----

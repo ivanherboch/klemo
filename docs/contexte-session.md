@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.35.0` (`versionCode = 45`), publiée en release GitHub `v0.35.0`.
+- **Version actuelle du code** : `0.36.0` (`versionCode = 46`), publiée en release GitHub `v0.36.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -100,11 +100,13 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 45. **[LIVRÉ v0.34.0]** **La flèche verte seule sur l'accueil** (demande de l'auteur : l'accueil de la 0.33.0 était « trop complexe », son fils ne touche presque que la flèche) : les cartes passent sur une deuxième page, à un glissement dans un sens ou dans l'autre ;
     fausses liaisons réenregistrées (« comme dans avion ») ; un mot-repère qui commence toujours par la lettre, avec cinq photos nouvelles.
 46. **[LIVRÉ v0.35.0]** **L'accueil en 3D** (demande de l'auteur : les dessins vectoriels de l'accueil sont « un peu grossiers ») : Léo en peluche, un paysage par saison, de jour et de nuit, les objets des cartes et l'icône, modelés en 3D ;
-    `scripts/dessins/`, `Renders.kt`, `CardArt.kt`, `PaysageTest`. Les autres dessins de l'application (jeux, livres, lit de Léo) restent vectoriels.
+    `scripts/dessins/`, `Renders.kt`, `CardArt.kt`, `PaysageTest`.
+47. **[LIVRÉ v0.36.0]** **Les dessins des exercices en 3D** (demande de l'auteur : les rendre « plus clairs », le pinceau et son trait bleu étant « très difficile à comprendre ») : plus de 200 images `dessin_*.webp` (objets, scènes, humeurs, positions de la balle, rangements, fêtes, instruments) ;
+    `ui/Drawings.kt` dit quelle image va à quel `Face`, `scripts/dessins/objets*.py` les fabriquent. Restent vectoriels : ce qui se compte, se mesure ou se lit (tableaux, dizaines, monnaie, règles, horloge, thermomètre, cartes, drapeaux), les panneaux de danger, les oui / non, le train et les boîtes peintes, les pages des albums.
 
 ---
 
-## 3. Architecture actuelle (`v0.35.0`)
+## 3. Architecture actuelle (`v0.36.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -166,7 +168,8 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   et, vide, laisse le programme de la classe. Il est compris dans la sauvegarde.
 - **Questions à images** (`Quiz.kt`, `LanguageQuizzes.kt`, `SpaceTimeQuizzes.kt`, `WorldQuizzes.kt`) : une question, une bonne réponse, une phrase qui l'explique, un ou deux pièges, et la première classe où elle se pose (`from`). Trois questions au moins par savoir-faire et par classe
   (`LeconsDuProgrammeTest`). Les calculs, la monnaie, l'heure et les mesures sont fabriqués par `SchoolNumbers.kt` et `TimeGames.kt`, les phrases du CP par `ReadingGames.kt`.
-- **Dessins** (`Sketch.kt`, `ui/Sketch*.kt`, `ui/SchoolArt.kt`, `ui/WorldArt.kt`) : ce qui n'a pas de photo se dessine avec la feuille `Square`. `DessinsTest` les dessine tous sur cinq planches et vérifie qu'aucun croquis n'est vide ni pareil à un autre.
+- **Dessins** (`Sketch.kt`, `ui/Drawings.kt`, `ui/SignArt.kt`, `ui/SchoolArt.kt`, `ui/WorldArt.kt`) : ce qui n'a pas de photo a une image modelée en 3D (`Face.image`) ou, s'il se compte, se mesure ou se lit, se dessine avec la feuille `Square`.
+  Un dessin montre une seule chose, entière, de la couleur qu'elle a en vrai, et se reconnaît à la taille d'une carte sur un petit téléphone. `DessinsTest` les dessine tous sur six planches et vérifie qu'aucun n'est vide ni pareil à un autre.
 - Les activités physiques et artistiques, les solides à prendre en main, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
 - **L'accueil n'a qu'une chose à toucher : la flèche verte** (`HeroStage`, `HeroPlayButton`, demande de l'auteur). Ne rien ajouter à cette page. Les activités sont sur l'autre page (`ChildHomeScreen` : un `HorizontalPager` qui tourne en rond, si bien que
   les deux sens marchent) ; `ChildHomeState.atGames` s'en souvient tant que l'enfant joue, puis Klémo se rouvre toujours sur la flèche. Un petit doigt qui glisse en appuyant reste un appui (`ChildZone`, `AccueilTest`).
@@ -196,8 +199,8 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 ### Règles graphiques (demande de l'auteur : joli, moderne, pas kitsch, enfantin)
 - **Une couleur par univers** (`World` dans `Theme.kt`) : `tile` pour la carte de l'accueil, `page` pour le fond des écrans qu'elle ouvre. `ChildScreen(background = …)`.
 - **Des jouets en bois peint** (`Relief.kt`, demande de l'auteur : « les formes sont trop basiques ») : une épaisseur (`Modifier.thick`, `DrawScope.piece`), une lumière venue d'en haut à gauche, des coins ronds.
-  Tout dessin passe par ces outils et par la feuille `Square` : jamais de forme plate isolée, ni de dégradé inventé sur place. Derrière les exercices, deux collines ton sur ton et rien d'autre.
-- **Léo, l'accueil et l'icône sont modelés en 3D** (`scripts/dessins/`, qui explique comment les refaire), puis affichés en images par `Renders.kt` : lues une seule fois, dès le démarrage, hors du fil de l'écran. Les lettres s'écrivent toujours par-dessus, dans l'écriture de l'enfant.
+  Tout ce que l'application dessine elle-même passe par ces outils et par la feuille `Square` : jamais de forme plate isolée, ni de dégradé inventé sur place. Derrière les exercices, deux collines ton sur ton et rien d'autre.
+- **Léo, l'accueil, l'icône et les objets des exercices sont modelés en 3D** (`scripts/dessins/`, qui explique comment les refaire), puis affichés en images par `Renders.kt` : Léo et l'accueil sont lus une seule fois, dès le démarrage, hors du fil de l'écran ; les 24 derniers dessins d'exercice restent en mémoire, et ceux de l'exercice suivant sont lus d'avance (`PreloadDrawings`). Les lettres s'écrivent toujours par-dessus, dans l'écriture de l'enfant.
 - **Le paysage de l'accueil** (`HomeScenery.kt`) est à l'échelle de Léo, garde l'herbe sous ses pieds (`landscapeIn`) et suit `Outside` (saison, jour ou nuit) ; un test ou une capture lui donne toujours un `Outside` fixe.
 - **Un contour signale un état**, jamais une décoration : vert = juste, orange = choisi ou à faire, pointillés = à remplir. `Modifier.card(ring = …)`, `Modifier.dashedSlot`.
 - Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
@@ -266,11 +269,11 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
-  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours) et `LeoDrawing.kt` (assemblage des calques), `Renders.kt` (images 3D en mémoire), `HomeScenery.kt`, `CardArt.kt` (objets des cartes), `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
+  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours) et `LeoDrawing.kt` (assemblage des calques), `Renders.kt` (images 3D en mémoire, `Drawing`), `Drawings.kt` (l'image de chaque `Face`), `HomeScenery.kt`, `CardArt.kt` (objets des cartes), `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
   - Ardoise magique : `SlateInk.kt` (encre libre, doigt et stylet), `SlateArt.kt` (couleurs, touche, gomme).
-  - Dessin : `Relief.kt` (épaisseur, lumière, feuille `Square`), `SceneArt.kt` (arbres, maisons, saisons, paysages), `NightArt.kt` (lampe, lit, chemin de la lune).
-  - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `Drum.kt` (tambour et ronds), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `BoardArt.kt` (plateaux et pièces), `BookArt.kt` (pages des albums), `NoiseArt.kt` (instruments, boîte à bruits), `LineScenery.kt` (décor des tracés), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
+  - Dessin : `Relief.kt` (épaisseur, lumière, feuille `Square`), `SceneArt.kt` (soleil, nuage, collines des plateaux), `SignArt.kt` (panneaux de danger, oui / non), `SchoolTools.kt` (couleurs et gestes communs), `NightArt.kt` (lampe, lit, chemin de la lune).
+  - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `SyllableDots.kt` (ronds des syllabes), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `BoardArt.kt` (plateaux et pièces), `BookArt.kt` (pages des albums), `LineScenery.kt` (décor des tracés), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
   - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (installer une voix sur l'appareil).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
@@ -345,9 +348,9 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 739 tests, 1 137 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 137 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 208 WebP)
+./gradlew --no-daemon :app:testDebugUnitTest   # 740 tests, 1 138 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 138 captures
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 433 WebP)
 ```
 
 ---
@@ -355,6 +358,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Dessins v0.36.0** : nomme-t-il chaque objet sans aide, surtout le pinceau, l'éponge, la lampe à huile et le bouchon de liège ? Reconnaît-il la peur et le dégoût ? Les images des exercices s'affichent-elles tout de suite sur un appareil modeste ?
    - **Dessins v0.35.0** : reconnaît-il toujours Léo, et l'aime-t-il en peluche ? Sur un appareil modeste, l'accueil s'ouvre-t-il et glisse-t-il sans à-coups ? La flèche verte ressort-elle bien sur l'herbe, surtout en été ?
    - **Accueil v0.34.0** : trouve-t-il les activités en glissant ? Glisse-t-il sans le vouloir en visant la flèche verte ? Sur la page d'une lettre, comprend-il qu'il peut tracer la lettre sur sa page, ou passe-t-il à la suivante sans la tracer ?
    - **Gaucher ou droitier v0.31.0** : pour un enfant gaucher, le bras laisse-t-il bien voir Léo et le modèle ? Retrouve-t-il la flèche de retour, passée à droite ?

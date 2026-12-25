@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Continent
 import com.ivanherboch.klemo.content.Country
 import com.ivanherboch.klemo.content.Face
@@ -349,18 +350,15 @@ internal fun Square.roomPlan(near: Furniture) {
     line(Pane, 0.4f to 0.03f, 0.62f to 0.03f, 0.035f)
     line(WoodLight.lit(0.35f), 0.2f to 0.95f, 0.36f to 0.95f, 0.035f)
     line(WoodDark, 0.2f to 0.94f, 0.2f to 0.79f, 0.02f)
-    Square(scope, 0.44f * side, at(0.02f, 0.07f)).bedFromAbove()
-    Square(scope, 0.4f * side, at(0.54f, 0.05f)).tableFromAbove()
-    // Le canapé, contre le mur du bas.
-    block(Leafy.deep(0.12f), 0.5f, 0.68f, 0.42f, 0.22f, corner = 0.05f, thick = 0.012f)
-    for (x in listOf(0.56f, 0.715f)) block(Leafy.lit(0.2f), x, 0.695f, 0.145f, 0.14f, corner = 0.03f, thick = 0.008f)
+    picture(R.drawable.dessin_bed_from_above, 0f, 0.05f, 0.52f)
+    picture(R.drawable.dessin_table_from_above, 0.47f, 0f, 0.48f)
+    picture(R.drawable.dessin_sofa_from_above, 0.46f, 0.53f, 0.5f)
     val (x, y) = when (near) {
-        Furniture.BED -> 0.38f to 0.4f
-        Furniture.TABLE -> 0.74f to 0.42f
-        Furniture.SOFA -> 0.44f to 0.76f
+        Furniture.BED -> 0.49f to 0.5f
+        Furniture.TABLE -> 0.78f to 0.43f
+        Furniture.SOFA -> 0.42f to 0.78f
     }
-    circle(Cherry, x, y, 0.075f, alpha = 0.22f)
-    ball(Cherry, x, y, 0.045f)
+    picture(R.drawable.dessin_ball, x - 0.075f, y - 0.075f, 0.15f)
 }
 
 /** Les contours des continents, en degrés : longitude, puis latitude. Simplifiés, mais à leur vraie place. */
@@ -484,35 +482,17 @@ internal fun Square.thermometer(heat: Heat) {
     for (mark in 0..8) line(Ink, 0.585f to 0.1f + mark * 0.068f, (if (mark == 8) 0.68f else if (mark % 2 == 0) 0.645f else 0.62f) to 0.1f + mark * 0.068f, if (mark == 8) 0.02f else 0.011f)
 }
 
+/** Les articulations du garçon, sur son image. */
 private val JOINTS = mapOf(
-    Joint.SHOULDER to (0.375f to 0.33f), Joint.ELBOW to (0.2f to 0.46f), Joint.WRIST to (0.13f to 0.25f), Joint.HIP to (0.435f to 0.62f), Joint.KNEE to (0.4f to 0.77f), Joint.ANKLE to (0.4f to 0.915f),
+    Joint.SHOULDER to (0.4485f to 0.3810f), Joint.ELBOW to (0.3118f to 0.4117f), Joint.WRIST to (0.2769f to 0.2869f),
+    Joint.HIP to (0.4863f to 0.6356f), Joint.KNEE to (0.4281f to 0.7720f), Joint.ANKLE to (0.4456f to 0.9035f),
 )
 
-/** Un pantin de bois, un bras levé ; un anneau rouge entoure une seule de ses articulations. */
-internal fun Square.puppet(joint: Joint) {
-    fun place(of: Joint) = JOINTS.getValue(of)
-    fun mirror(point: Pair<Float, Float>) = 1f - point.first to point.second
-    val shirt = Ocean
-    val trousers = Color(0xFF55617F)
-    fun limb(color: Color, vararg points: Pair<Float, Float>) = trail(color, 0.085f, *points)
-    // Le côté droit, bras et jambe tendus, puis le gauche, plié : c'est lui que l'on montre.
-    limb(shirt.deep(0.12f), mirror(place(Joint.SHOULDER)), 0.74f to 0.5f, 0.78f to 0.64f)
-    circle(SkinTone, 0.79f, 0.69f, 0.045f)
-    limb(trousers.deep(0.12f), mirror(place(Joint.HIP)), 0.59f to 0.77f, 0.6f to 0.9f)
-    line(Cherry, 0.6f to 0.945f, 0.68f to 0.945f, 0.06f)
-    limb(trousers, place(Joint.HIP), place(Joint.KNEE), place(Joint.ANKLE))
-    line(Cherry, 0.4f to 0.945f, 0.32f to 0.945f, 0.06f)
-    block(shirt, 0.36f, 0.27f, 0.28f, 0.35f, corner = 0.07f, thick = 0.012f)
-    rect(trousers, 0.37f, 0.57f, 0.26f, 0.09f, corner = 0.03f)
-    limb(shirt, place(Joint.SHOULDER), place(Joint.ELBOW), place(Joint.WRIST))
-    circle(SkinTone, 0.115f, 0.19f, 0.048f)
-    disc(SkinTone, 0.5f, 0.135f, 0.115f, thick = 0.01f)
-    blob(Color(0xFF7A4B2A), 0.385f to 0.12f, 0.42f to 0.035f, 0.5f to 0.01f, 0.58f to 0.035f, 0.615f to 0.12f, 0.5f to 0.075f)
-    for (x in listOf(0.46f, 0.54f)) eye(x, 0.135f, 0.014f)
-    curve(Ink, 0.46f to 0.18f, 0.5f to 0.205f, 0.54f to 0.18f, 0.012f)
-    val (x, y) = place(joint)
-    circle(Color.White, x, y, 0.098f, alpha = 0.35f)
-    scope.drawCircle(Color.White, 0.1f * side, at(x, y), style = Stroke(0.045f * side))
+/** Un garçon, un bras levé et une jambe pliée ; un anneau rouge entoure une seule de ses articulations. */
+internal fun Square.jointOf(joint: Joint) {
+    picture(R.drawable.dessin_boy)
+    val (x, y) = JOINTS.getValue(joint)
+    scope.drawCircle(Color.White, 0.1f * side, at(x, y), style = Stroke(0.04f * side))
     scope.drawCircle(Cherry, 0.1f * side, at(x, y), style = Stroke(0.026f * side))
 }
 

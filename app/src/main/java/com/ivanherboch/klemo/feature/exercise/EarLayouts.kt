@@ -23,7 +23,7 @@ import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.ui.CheckBadge
-import com.ivanherboch.klemo.ui.DrumPicture
+import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
@@ -95,7 +95,7 @@ internal fun DrumLayout(
                         .widthIn(max = adaptive(phone = 340.dp, tablet = 520.dp))
                         .aspectRatio(1.2f, matchHeightConstraintsFirst = LocalIsTwoPane.current),
                 ) {
-                    DrumPicture(Modifier.fillMaxSize())
+                    DrumArt(Modifier.fillMaxSize())
                     if (showHand) HandHint(size = adaptive(phone = 78.dp, tablet = 110.dp))
                 }
             }

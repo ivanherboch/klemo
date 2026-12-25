@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -32,11 +33,16 @@ import com.ivanherboch.klemo.content.Landscape
 import com.ivanherboch.klemo.content.MapSpot
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Place
+import com.ivanherboch.klemo.content.PlantPart
 import com.ivanherboch.klemo.content.Sketch
+import com.ivanherboch.klemo.content.Sounding
 import com.ivanherboch.klemo.content.Spread
+import com.ivanherboch.klemo.content.Tale
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.inSquare
-import com.ivanherboch.klemo.ui.sketch
+import com.ivanherboch.klemo.ui.image
+import com.ivanherboch.klemo.ui.picture
+import com.ivanherboch.klemo.ui.sign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,32 +51,37 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Les dessins qui remplacent une photo : chacun existe, se voit et ne ressemble à aucun autre. Les planches servent à les regarder tous d'un coup. */
+/** Les dessins des cartes : chacun existe, se voit et ne ressemble à aucun autre. Les planches servent à les regarder tous d'un coup. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = TABLET)
 class DessinsTest {
     @get:Rule
     val rule = createComposeRule()
 
+    /** Toutes les cartes qui montrent un objet, une scène ou un signe. */
+    private val pictured: List<Face> = Sketch.entries.map { Face.Drawing(it) } + Place.entries.map { Face.BallAt(it) } + Moment.entries.map { Face.Scene(it) } + Landscape.entries.map { Face.Land(it) } +
+        Emotion.entries.map { Face.Mood(it) } + PlantPart.entries.map { Face.Plant(it) } + Sounding.entries.map { Face.Instrument(it) } + Face.Ball + Face.NoiseBox +
+        Tale.entries.filter { it.pictures.isEmpty() }.flatMap { tale -> tale.steps.indices.map { Face.Step(tale, it) } }
+
     /** Le dessin en petit, sur du blanc. */
-    private fun painted(sketch: Sketch): List<Int> {
+    private fun painted(face: Face): List<Int> {
         val side = 48
         val image = ImageBitmap(side, side)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(side.toFloat(), side.toFloat())) {
             drawRect(Color.White)
-            inSquare { sketch(sketch) }
+            inSquare { face.image?.let { picture(it) } ?: sign((face as Face.Drawing).sketch) }
         }
-        return image.toPixelMap().let { map -> List(side * side) { map[it % side, it / side].value.toInt() + map[it % side, it / side].hashCode() } }
+        return image.toPixelMap().let { map -> List(side * side) { map[it % side, it / side].toArgb() } }
     }
 
     @Test
-    fun everySketchIsDrawnAndUnique() {
-        val drawings = Sketch.entries.associateWith(::painted)
-        for ((sketch, pixels) in drawings) {
-            val inked = pixels.count { it != pixels[0] }
-            assertTrue("$sketch : presque rien n'est dessiné ($inked points)", inked > pixels.size / 20)
+    fun everyDrawingIsSeenAndUnique() {
+        val drawings = pictured.associateWith(::painted)
+        for ((face, pixels) in drawings) {
+            val inked = pixels.count { it != Color.White.toArgb() }
+            assertTrue("$face : presque rien n'est dessiné ($inked points)", inked > pixels.size / 20)
         }
-        assertEquals("Deux dessins identiques", Sketch.entries.size, drawings.values.toSet().size)
+        assertEquals("Deux dessins identiques", pictured.size, drawings.values.toSet().size)
     }
 
     private fun sheet(name: String, faces: List<Face>, columns: Int, width: Int = 126, height: Int = 126) = rule.shoot(name, Device.TABLET) {
@@ -81,21 +92,24 @@ class DessinsTest {
         }
     }
 
-    private fun sketches(part: Int) = sheet("dessins_${part + 1}", Sketch.entries.map { Face.Drawing(it) }.chunked(60)[part], columns = 10)
+    private fun pictures(part: Int) = sheet("dessins_${part + 1}", pictured.chunked(60)[part], columns = 10)
 
     @Test
-    fun sketches1() = sketches(0)
+    fun pictures1() = pictures(0)
 
     @Test
-    fun sketches2() = sketches(1)
+    fun pictures2() = pictures(1)
 
     @Test
-    fun sketches3() = sketches(2)
+    fun pictures3() = pictures(2)
+
+    @Test
+    fun pictures4() = pictures(3)
 
     @Test
     fun placesAndPeople() = sheet(
         "dessins_monde",
-        Place.entries.map { Face.BallAt(it) } + Moment.entries.map { Face.Scene(it) } + Emotion.entries.map { Face.Mood(it) } + Joint.entries.map { Face.JointAt(it) } + Heat.entries.map { Face.Thermometer(it) } +
+        Joint.entries.map { Face.JointAt(it) } + Heat.entries.map { Face.Thermometer(it) } +
             Country.entries.map { Face.Flag(it) } + Furniture.entries.map { Face.RoomPlan(it) } + listOf(1, 6, 10).map { Face.Clock(it) } + listOf(Face.Dots(true, 30), Face.Dots(false, 0)) +
             listOf(Face.Framed(Face.Photo("mamie")), Face.Framed(Face.Land(Landscape.SEA)), Face.Framed(Face.Photo("pomme"))),
         columns = 10,
