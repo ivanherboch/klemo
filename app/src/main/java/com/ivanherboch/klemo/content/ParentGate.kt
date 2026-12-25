@@ -3,30 +3,18 @@ package com.ivanherboch.klemo.content
 import kotlin.random.Random
 
 /**
- * Question écrite pour l'accès à l'Espace parents (après un appui long sur le cadenas de l'accueil).
- * Ne doit JAMAIS être lue à voix haute afin qu'un enfant non-lecteur ne puisse pas y répondre.
+ * Entrée de l'Espace parents : « Tapez quarante-deux », et l'adulte touche 4 puis 2.
+ * Le nombre est écrit en lettres et ne doit JAMAIS être lu à voix haute : un enfant qui connaît ses chiffres ne sait pas encore lequel toucher.
  */
-data class ParentQuestion(
-    val prompt: String,
-    val choices: List<String>,
-    val correctIndex: Int,
-)
+data class ParentCode(val number: Int) {
+    val words: String get() = numberWord(number)
+    val digits: String get() = number.toString()
+}
 
 object ParentGate {
-    val questions: List<ParentQuestion> = listOf(
-        ParentQuestion("Quel jour vient après mardi ?", listOf("Lundi", "Mercredi", "Jeudi", "Vendredi"), 1),
-        ParentQuestion("Combien font trois plus quatre ?", listOf("Cinq", "Six", "Sept", "Huit"), 2),
-        ParentQuestion("Quel mois vient après janvier ?", listOf("Février", "Mars", "Décembre", "Avril"), 0),
-        ParentQuestion("Touchez le mot : nuage", listOf("Nuage", "Garage", "Orage", "Plage"), 0),
-        ParentQuestion("Combien font deux fois quatre ?", listOf("Six", "Sept", "Huit", "Neuf"), 2),
-        ParentQuestion("Quelle saison vient après l'été ?", listOf("Printemps", "Hiver", "Automne", "Janvier"), 2),
-        ParentQuestion("Touchez le nombre écrit en lettres : neuf", listOf("Sept", "Huit", "Neuf", "Dix"), 2),
-        ParentQuestion("Quel animal aboie ?", listOf("Le chat", "Le chien", "La poule", "Le poisson"), 1),
-        ParentQuestion("Combien de doigts sur une main ?", listOf("Quatre", "Cinq", "Six", "Dix"), 1),
-        ParentQuestion("Quel jour précède dimanche ?", listOf("Vendredi", "Lundi", "Samedi", "Mardi"), 2),
-        ParentQuestion("Combien font dix moins trois ?", listOf("Cinq", "Six", "Sept", "Huit"), 2),
-        ParentQuestion("Touchez le contraire de « grand »", listOf("Haut", "Petit", "Large", "Fort"), 1),
-    )
+    /** Deux chiffres différents, sans zéro ni « soixante-douze » : l'adulte les tape comme il les lit. */
+    val codes: List<ParentCode> = (22..69).filter { it % 10 > 1 && it / 10 != it % 10 }.map(::ParentCode)
 
-    fun pick(random: Random = Random.Default): ParentQuestion = questions[random.nextInt(questions.size)]
+    /** Au hasard, mais jamais deux fois de suite le même. */
+    fun pick(after: ParentCode? = null, random: Random = Random.Default): ParentCode = (codes - setOfNotNull(after)).random(random)
 }

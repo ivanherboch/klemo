@@ -34,6 +34,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -63,7 +64,7 @@ class UserBackupTest {
 
     @Test
     fun roundTripAndCorruptRejectionKeepDataSafe() = runBlocking {
-        val pid = db.profiles().insert(ChildProfile(id = 42L, name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L, unlockedUpToStep = 3))
+        val pid = db.profiles().insert(ChildProfile(id = 42L, name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L, unlockedUpToStep = 3, leftHanded = true))
         db.progress().upsertGrapheme(GraphemeProgress(pid, "m", successDays = 3, lastSuccessDay = 5, masteredAt = 9_000L))
         db.progress().upsertWord(WordProgress(pid, "klemo", readCount = 1, lastReadAt = 9_500L))
         val skill = SkillProgress(pid, "ms", "compare", difficulty = 0, streak = 2, stumbles = 1, lastPlayedAt = 9_800L, recent = "ahs", successDays = 2, lastSuccessDay = 4, acquiredAt = 9_700L, reviewStage = 1)
@@ -92,6 +93,7 @@ class UserBackupTest {
         assertEquals(1, restored.profiles.size)
         assertEquals("Sacha", db.profiles().all().single().name)
         assertEquals(3, db.profiles().all().single().unlockedUpToStep)
+        assertTrue("Sa main suit", db.profiles().all().single().leftHanded)
         assertEquals(1, db.progress().allGraphemes().size)
         assertEquals(1, db.progress().allWords().size)
         assertEquals(listOf(skill), db.progress().allSkills())
@@ -184,16 +186,20 @@ class UserBackupTest {
         assertEquals(emptyList<PlayedGame>(), db.progress().allGames())
     }
 
-    /** Un fichier gardé par des parents avant la 0.17.0 se restaure toujours. */
+    /** Un fichier gardé par des parents avant la 0.17.0 se restaure toujours ; il ne dit rien de la main de l'enfant. */
     @Test
     fun aBackupFromBeforeTheSkillsIsStillRead() = runBlocking {
         val pid = db.profiles().insert(ChildProfile(id = 42L, name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L, unlockedUpToStep = 3))
         db.progress().upsertGrapheme(GraphemeProgress(pid, "m", successDays = 3, lastSuccessDay = 5, masteredAt = 9_000L))
         db.progress().upsertSkill(SkillProgress(pid, "ms", "compare", difficulty = 0))
-        val old = JSONObject(backup.exportJson("0.16.1", now = 10_000L)).apply { remove("skills") }.toString()
+        val old = JSONObject(backup.exportJson("0.16.1", now = 10_000L)).apply {
+            remove("skills")
+            getJSONArray("profiles").getJSONObject(0).remove("leftHanded")
+        }.toString()
 
         backup.importJson(old)
         assertEquals("Sacha", db.profiles().all().single().name)
+        assertFalse(db.profiles().all().single().leftHanded)
         assertEquals(1, db.progress().allGraphemes().size)
         assertEquals(emptyList<SkillProgress>(), db.progress().allSkills())
     }

@@ -1,3 +1,24 @@
+## Klémo 0.31.0 — À la main de l'enfant
+
+Chaque enfant a maintenant son réglage gaucher ou droitier, et l'Espace parents s'ouvre en trois touches.
+
+- **Gaucher ou droitier** : « Sa main pour dessiner » se choisit en créant un profil, ou plus tard dans Espace parents, Réglages, avec le crayon du profil. Sans choix, l'enfant est droitier et ses écrans ne changent pas.
+- **Pour un enfant gaucher** :
+  - tablette ou téléphone couché, les réponses, les pièces à prendre et l'ardoise passent à gauche ; Léo et ce qu'il faut regarder passent à droite, là où son bras ne les cache plus ;
+  - tablette ou téléphone droit, le bouton « Jouer » de l'accueil et la gomme de l'ardoise passent à gauche ;
+  - dans les deux sens, le haut-parleur passe à gauche, et la flèche de retour à droite, loin de la main qui joue ;
+  - la main qui montre les gestes est une main gauche.
+- **Ce qui ne change pas** : on lit et on écrit de gauche à droite, et les réponses gardent leur ordre. Le modèle d'écriture ne passe jamais à droite : [Éduscol](https://eduscol.education.fr/document/13567/download) le déconseille, car un enfant gaucher commencerait alors par la droite.
+- **Un enfant qui hésite** : c'est courant jusqu'à 6 ans. Laissez-le choisir sa main ; le réglage se change quand vous voulez.
+- **Espace parents, plus vite** : touchez le cadenas, puis tapez en chiffres le nombre écrit en lettres, par exemple « quarante-deux ». Plus besoin de garder le doigt appuyé, ni de répondre à une question.
+- **Toujours fermé aux petits** :
+  - Léo ne lit jamais ce nombre à voix haute ;
+  - après deux erreurs, la porte se ferme et Léo dit que c'est pour les grands ;
+  - elle se ferme aussi toute seule après 20 secondes sans rien toucher ;
+  - un enfant de CP qui sait lire « quarante-deux » peut entrer.
+- **Vos données** : tout est conservé, et la main de chaque enfant fait partie de la sauvegarde. L'application ne demande aucune autorisation de plus.
+- **Vérifications** : **721 tests sur 721 réussis**, 1 129 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant gaucher.
+
 ## Klémo 0.30.0 — Alice, la voix de Léo
 
 Vous avez choisi Alice : elle dit maintenant tout ce que Léo dit, dans les jeux, les leçons, les histoires et l'accueil.

@@ -24,13 +24,15 @@ import com.ivanherboch.klemo.ui.icons.TouchApp
 internal val HandInk = Color(0xFF232A4D)
 internal val HandHalo = Color.White
 
-/** Position du bout de l'index dans l'icône, en fraction de sa taille. */
-internal const val HAND_TIP_X = 0.47f
+/** Position du bout de l'index d'une main droite dans l'icône, en fraction de sa taille ; voir [handTipX]. */
+private const val HAND_TIP_X = 0.47f
 internal const val HAND_TIP_Y = 0.18f
+
+internal fun handTipX(leftHanded: Boolean): Float = if (leftHanded) 1f - HAND_TIP_X else HAND_TIP_X
 
 /**
  * Main qui montre quoi faire, sans un mot : elle tapote sur place, ou glisse de [travel] vers la droite et de [travelDown] vers le bas.
- * Purement visuelle : elle ne reçoit aucun appui et TalkBack l'ignore.
+ * C'est une main gauche pour un gaucher. Purement visuelle : elle ne reçoit aucun appui et TalkBack l'ignore.
  * Si Android supprime les animations, elle reste immobile sur la cible.
  */
 @Composable
@@ -41,6 +43,7 @@ fun HandHint(
     travelDown: Dp = 0.dp,
 ) {
     val animate = rememberAnimationsEnabled()
+    val side = if (LocalLeftHanded.current) -1f else 1f
     val slides = travel != 0.dp || travelDown != 0.dp
     // Lu pendant le dessin seulement : la main bouge sans que l'écran soit recomposé à chaque image.
     val phase = if (animate) {
@@ -86,13 +89,13 @@ fun HandHint(
             Icons.Rounded.TouchApp,
             contentDescription = null,
             tint = HandHalo,
-            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.16f; scaleY = 1.12f },
+            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.16f * side; scaleY = 1.12f },
         )
         Icon(
             Icons.Rounded.TouchApp,
             contentDescription = null,
             tint = HandInk,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = side },
         )
     }
 }

@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.30.0` (`versionCode = 40`), publiée en release GitHub `v0.30.0`.
+- **Version actuelle du code** : `0.31.0` (`versionCode = 41`), publiée en release GitHub `v0.31.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -91,10 +91,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     disent 25 échantillons enregistrés d'avance (`VoiceSamples.kt`, `assets/voix`, `VoiceSamplesTest`). L'auteur a choisi Alice.
 41. **[LIVRÉ v0.30.0]** **Alice est la voix de Léo** (demandes de l'auteur : Alice partout ; pouvoir juger lettres, syllabes et mots dans le banc d'écoute et envoyer son avis ; corriger ce qu'elle prononce mal, comme « e ») :
     toutes les phrases sont enregistrées d'avance (`Recordings.kt`, `assets/voix`, `ToutEstEnregistreTest`), chaque son contrôlé par deux auditeurs automatiques, avec une orthographe qui se lit juste (`scripts/voix/`). Un prénom rare reste dit par l'appareil.
+42. **[LIVRÉ v0.31.0]** **À la main de l'enfant** (demandes de l'auteur : choisir gaucher ou droitier pour chaque enfant et adapter l'ergonomie ; rendre moins pénible l'entrée de l'Espace parents) :
+    `ChildProfile.leftHanded` (base v5), `ui/Handed.kt`, `MainGaucheTest` ; un appui sur le cadenas, puis un nombre écrit en lettres à taper (`ParentGate`), à la place des deux secondes d'appui et du questionnaire.
 
 ---
 
-## 3. Architecture actuelle (`v0.30.0`)
+## 3. Architecture actuelle (`v0.31.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -136,6 +138,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
   à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
 - **Conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `adviceFor` donne un conseil au plus, que seuls les parents appliquent, avec les bases pas encore acquises (`Focus.bases`). Le cadenas le signale une fois par sorte de conseil (`adviceSeen`).
+- **La main de l'enfant** (`ui/Handed.kt`, `MainGaucheTest`) : `ChildProfile.leftHanded`, droitier d'office, choisi par les parents seulement ; `KlemoRoot` le donne à tous les écrans de l'enfant par `LocalLeftHanded`.
+  Une ligne « ce qu'on regarde, ce qu'on touche » s'écrit toujours dans cet ordre, avec `forHand(...)` autour de son arrangement : elle se retourne pour un gaucher. `Tabletop` a son propre côté. **Jamais** `forHand` sur ce qui se lit
+  (lettres, mots, nombres, réponses entre elles, pages, flèches), ni sur le modèle d'écriture : à droite, il inciterait un gaucher à commencer par la droite
+  ([Éduscol, « Les enfants gauchers », 2015](https://eduscol.education.fr/document/13567/download)). Les écrans des parents ne changent pas.
+- **Porte des parents** (`ParentGate.kt`, `ParentGateDialog.kt`, `ParentGateTest`) : « Tapez quarante-deux », deux touches, jamais dit à voix haute. Un seul essai de plus après une erreur, puis Léo dit que c'est pour les grands ;
+  elle se referme après 20 s sans rien toucher, pour qu'un enfant n'y reste pas bloqué.
 - **Temps de jeu** (`PlayTime.kt`, `feature/rest/`, `TempsDeJeuTest`) : compté par profil et gardé dans les réglages, seulement quand l'enfant joue. Un jeu ou une leçon commencés ne s'interrompent jamais ; `PlayTimeViewModel` décide entre deux.
   Toute nouvelle destination de l'enfant doit déclarer sa `PlayPlace` dans `KlemoRoot`, à chaque ouverture (`sessionNonce`). La pause ne promet rien et ne sonne pas quand elle finit.
 - **Espace parents refermé** (`ParentDoor.kt`, `RetourDansKlemoTest`) : la question revient dès que l'écran s'est éteint, ou après 30 s dans une autre application. Ce que Klémo ouvre lui-même laisse dix minutes : tout passe par `KlemoActivity.startActivityForResult`, donc lancer
@@ -320,8 +328,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 705 tests, 1 124 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 124 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 721 tests, 1 129 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 129 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 167 WebP)
 ```
 
@@ -330,6 +338,8 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Gaucher ou droitier v0.31.0** : pour un enfant gaucher, le bras laisse-t-il bien voir Léo et le modèle ? Retrouve-t-il la flèche de retour, passée à droite ?
+   - **Porte des parents v0.31.0** : assez rapide pour vous ? L'enfant y va-t-il par jeu ? Au CP, un enfant qui lit « quarante-deux » peut entrer.
    - **Icône endormie v0.26.0** : sur Samsung (téléphone et tablette), le raccourci reste-t-il à sa place quand l'icône s'endort, puis se réveille ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`. L'enfant comprend-il l'icône de nuit ?
    - **Pause v0.25.0** : comprend-il qu'il faut attendre, éteint-il la lampe volontiers, réclame-t-il ensuite ? Quinze minutes, est-ce trop court ou trop long ? Le chemin de la lune est-il compris sans aide ?
    - **Répétitions v0.25.0** : accepte-t-il que la flèche verte attende Léo, ou s'impatiente-t-il ? Sait-il revenir en arrière en glissant le doigt ?
@@ -340,7 +350,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
      Tourne-t-il seul les pages d'un album ?
    - **Ardoise magique v0.20.0** : Léo lit-il l'écriture de l'enfant, combien de fois se tait-il ou se trompe-t-il, et sur quelles lettres ? Attend-il assez entre deux traits, ou trop ? La gomme est-elle comprise ?
    - **Tracés v0.19.1** : l'encre colle-t-elle au doigt sur le téléphone et sur la tablette, au doigt comme au stylet ? Un doigt qui s'écarte beaucoup se remet-il facilement sur le trait ?
-   - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), cadenas à 2 s, volume des effets sonores.
+   - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), volume des effets sonores.
    - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
    - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
    - **Petite section v0.19.0** : à essayer avec un enfant de 3 ans, à deux. Le tambour et les traits sont-ils compris sans aide, deux images suffisent-elles, 5 minutes est-ce trop long ?

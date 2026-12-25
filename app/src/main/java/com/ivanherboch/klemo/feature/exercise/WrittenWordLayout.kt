@@ -29,6 +29,7 @@ import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 
 /** « Touche le mot : lama » : sa photo, et deux ou trois mots écrits l'un sous l'autre, une couleur par syllabe comme dans la leçon. */
 @Composable
@@ -59,7 +60,7 @@ internal fun WrittenWordLayout(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 32.dp)),
+            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 32.dp))),
         ) {
             Box(Modifier.weight(0.75f), contentAlignment = Alignment.Center) { picture() }
             words(Modifier.weight(1.25f))

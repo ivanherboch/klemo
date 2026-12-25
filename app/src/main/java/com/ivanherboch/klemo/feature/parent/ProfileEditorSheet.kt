@@ -21,17 +21,18 @@ import com.ivanherboch.klemo.ui.KlemoTextField
 import com.ivanherboch.klemo.ui.SectionTitle
 import kotlinx.coroutines.flow.first
 
-/** Création ([profile] nul) ou modification d'un profil enfant : prénom et compagnon. */
+/** Création ([profile] nul) ou modification d'un profil enfant : prénom, classe, main et compagnon. */
 @Composable
 internal fun ProfileEditorSheet(
     profile: ChildProfile?,
     currentLevel: SchoolLevel,
-    onSave: (name: String, avatarId: String, level: SchoolLevel) -> Unit,
+    onSave: (name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     var name by remember(profile) { mutableStateOf(profile?.name.orEmpty()) }
     var avatarId by remember(profile) { mutableStateOf(profile?.avatarId ?: AVATAR_IDS.first()) }
     var level by remember(profile) { mutableStateOf(currentLevel) }
+    var leftHanded by remember(profile) { mutableStateOf(profile?.leftHanded ?: false) }
     KlemoSheet(title = if (profile == null) "Nouveau profil" else "Modifier le profil", onClose = onClose) {
         KlemoTextField(
             value = name,
@@ -41,13 +42,15 @@ internal fun ProfileEditorSheet(
         )
         SectionTitle("Sa classe")
         SchoolLevelChoice(level, onSelect = { level = it })
+        SectionTitle("Sa main pour dessiner")
+        HandChoice(leftHanded, onSelect = { leftHanded = it })
         SectionTitle("Compagnon")
         AvatarPicker(avatarId, onSelect = { avatarId = it }, size = 58.dp)
         Spacer(Modifier.height(14.dp))
         KlemoPillButton(
             label = "Enregistrer",
             color = KlemoBlue,
-            onClick = { onSave(name, avatarId, level) },
+            onClick = { onSave(name, avatarId, level, leftHanded) },
             enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         )

@@ -46,15 +46,18 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.ui.BoardBack
 import com.ivanherboch.klemo.ui.BoardFront
+import com.ivanherboch.klemo.ui.HAND_TIP_Y
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.PieceArt
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.dashedSlot
+import com.ivanherboch.klemo.ui.handTipX
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberIdle
 
@@ -91,7 +94,8 @@ internal fun ArrangeLayout(
             val sideways = LocalIsTwoPane.current
             val gap = with(density) { adaptive(phone = 16.dp, compact = 12.dp, tablet = 28.dp).toPx() }
             val area = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-            val top = remember(ex, area, sideways, gap) { Tabletop(ex, area, sideways, gap) }
+            val leftHanded = LocalLeftHanded.current
+            val top = remember(ex, area, sideways, gap, leftHanded) { Tabletop(ex, area, sideways, gap, leftHanded) }
             Table(ex, top, session, speaking, onPlaced)
         }
     }
@@ -296,7 +300,7 @@ private fun Hand(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionSt
     with(density) {
         // Le bout de l'index part du milieu de la pièce.
         HandHint(
-            Modifier.offset(from.x.toDp() - size * 0.47f, from.y.toDp() - size * 0.18f).zIndex(6f),
+            Modifier.offset(from.x.toDp() - size * handTipX(LocalLeftHanded.current), from.y.toDp() - size * HAND_TIP_Y).zIndex(6f),
             size = size,
             travel = (to.x - from.x).toDp(),
             travelDown = (to.y - from.y).toDp(),

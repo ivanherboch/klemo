@@ -413,7 +413,7 @@ class PetitsGestesViewModelTest {
         voice.unknownNames = setOf("Zorglub")
         val vm = home(S1FakeProfiles().apply { list.value = listOf(ChildProfile(1L, "Zorglub", "avatar_ours", 1000L)) })
         assertTrue(said(vm::greet).single().startsWith("Bonjour ! "))
-        vm.createFirstProfile("Zorglub", "avatar_ours", SchoolLevel.MOYENNE)
+        vm.createFirstProfile("Zorglub", "avatar_ours", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
         assertTrue(spoken().last().startsWith("Bienvenue dans Clémo ! "))
     }
@@ -423,7 +423,7 @@ class PetitsGestesViewModelTest {
     fun aNewChildIsWelcomedOnlyOnce() = runTest {
         val list = S1FakeProfiles().apply { list.value = emptyList() }
         val profiles = object : ProfileRepository by list {
-            override suspend fun create(name: String, avatarId: String, nowMs: Long): Long {
+            override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long {
                 list.list.value = listOf(ChildProfile(1L, name, avatarId, nowMs))
                 // La base rend la main un peu après avoir prévenu l'écran.
                 delay(50)
@@ -435,7 +435,7 @@ class PetitsGestesViewModelTest {
             vm.state.first { it.profiles.isNotEmpty() }
             vm.greet()
         }
-        vm.createFirstProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        vm.createFirstProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
         assertTrue(spoken().toString(), spoken().single().startsWith("Bienvenue"))
     }

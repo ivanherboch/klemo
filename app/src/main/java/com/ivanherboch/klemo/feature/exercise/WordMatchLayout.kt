@@ -34,6 +34,7 @@ import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberFlash
 import kotlinx.coroutines.delay
 
@@ -80,7 +81,7 @@ internal fun WordMatchLayout(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 26.dp)),
+            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 26.dp))),
         ) {
             Column(
                 Modifier.weight(0.95f).fillMaxHeight(),

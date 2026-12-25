@@ -69,6 +69,7 @@ import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.icons.VpnKey
 
 /** Fin de séance : Léo fait la fête, des bulles s'envolent, les sons travaillés s'écoutent encore, puis on rentre ou on rejoue. */
@@ -90,7 +91,7 @@ private fun CelebrationLayout(state: StepUiState, session: ExerciseSessionState,
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp)),
+            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp))),
         ) {
             Column(
                 Modifier.weight(0.85f).fillMaxHeight(),
@@ -335,7 +336,7 @@ private fun EndButtons(canReplay: Boolean, nextLesson: Boolean, onHome: () -> Un
     val height = adaptive(phone = 78.dp, compact = 64.dp, tablet = 88.dp)
     Row(
         Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 20.dp)),
+        horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 20.dp))),
     ) {
         KlemoPillButton(
             color = KlemoBlue,

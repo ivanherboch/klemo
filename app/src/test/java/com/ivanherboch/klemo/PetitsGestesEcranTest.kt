@@ -19,6 +19,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +36,7 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Line
+import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -51,9 +53,8 @@ import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HOME_HINT_MS
 import com.ivanherboch.klemo.feature.home.HomeActions
-import com.ivanherboch.klemo.feature.home.PARENT_HOLD_MS
+import com.ivanherboch.klemo.feature.parent.GATE_IDLE_MS
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
-import com.ivanherboch.klemo.feature.parent.WRONG_ANSWER_MS
 import com.ivanherboch.klemo.ui.BubblePlay
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
@@ -102,7 +103,6 @@ class PetitsGestesEcranTest {
             onLeoTrick = { log += it.name },
             onNameTap = { log += "prénom" },
             onIdleReminder = { log += "relance" },
-            onParentLockTap = { log += "cadenas" },
             onOpenParents = { log += "parents" },
         ),
     )
@@ -126,20 +126,11 @@ class PetitsGestesEcranTest {
 
     private val lama = Exercise.WordBuildSyllables("wb1", "lama", listOf("ma", "la", "si", "ro"))
 
+    /** Un appui suffit : ni attente, ni mode d'emploi. */
     @Test
-    fun parentLockIgnoresTapsAndOpensAfterALongPress() {
+    fun oneTapOnTheLockGoesToTheParentsDoor() {
         show { Home() }
-        val lock = node("Espace parents")
-        repeat(5) { lock.performClick() }
-        rule.runOnIdle { assertEquals(List(5) { "cadenas" }, log) }
-        rule.onNodeWithText("Parents : gardez le doigt sur le cadenas").assertIsDisplayed()
-
-        log.clear()
-        lock.performTouchInput { down(center) }
-        rule.mainClock.advanceTimeBy(PARENT_HOLD_MS / 2)
-        assertTrue("Rien avant la fin de l'appui", log.isEmpty())
-        rule.mainClock.advanceTimeBy(PARENT_HOLD_MS)
-        lock.performTouchInput { up() }
+        node("Espace parents").performClick()
         rule.runOnIdle { assertEquals(listOf("parents"), log) }
     }
 
@@ -187,14 +178,54 @@ class PetitsGestesEcranTest {
         assertEquals(listOf("relance"), log)
     }
 
+    // ---- La porte des parents ----
+
+    @Composable
+    private fun Gate() = ParentGateDialog(ParentCode(42), onSuccess = { log += "ouvert" }, onDismiss = { log += "fermé" }, onRefused = { log += "refusé" })
+
+    private fun type(digits: String) = digits.forEach { node("$it").performClick() }
+
     @Test
-    fun wrongGateAnswerClosesTheDoor() {
-        show { ParentGateDialog(ParentGate.questions.first(), onSuccess = { log += "ouvert" }, onDismiss = { log += "fermé" }) }
-        rule.onNodeWithText("Lundi").performClick()
-        // Taper ensuite partout, y compris sur la bonne réponse, n'ouvre rien.
-        rule.onNodeWithText("Mercredi").performClick()
-        rule.mainClock.advanceTimeBy(WRONG_ANSWER_MS + 100L)
-        rule.waitForIdle()
+    fun theDoorOpensOnTheSecondDigit() {
+        show { Gate() }
+        rule.onNodeWithText("Tapez quarante-deux").assertIsDisplayed()
+        type("4")
+        rule.runOnIdle { assertEquals(emptyList<String>(), log) }
+        type("2")
+        rule.runOnIdle { assertEquals(listOf("ouvert"), log) }
+    }
+
+    /** Un adulte qui rate une touche a droit à un autre nombre ; l'enfant qui tape au hasard est raccompagné à la deuxième erreur. */
+    @Test
+    fun twoWrongNumbersCloseTheDoor() {
+        show { Gate() }
+        type("24")
+        rule.runOnIdle { assertEquals(emptyList<String>(), log) }
+        rule.onNodeWithText("Tapez quarante-deux").assertDoesNotExist()
+        rule.onNodeWithText("Ce n'était pas le bon nombre. Essayez celui-ci.").assertIsDisplayed()
+        // Jamais demandé : deux fois le même chiffre.
+        type("11")
+        rule.runOnIdle { assertEquals(listOf("refusé"), log) }
+    }
+
+    @Test
+    fun aSlipIsForgiven() {
+        show { Gate() }
+        type("43")
+        type(ParentGate.codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }.digits)
+        rule.runOnIdle { assertEquals(listOf("ouvert"), log) }
+    }
+
+    /** L'enfant a touché le cadenas et ne sait pas quoi faire : la porte se referme toute seule, mais pas pendant qu'on tape. */
+    @Test
+    fun theDoorClosesByItself() {
+        rule.mainClock.autoAdvance = false
+        show { Gate() }
+        rule.mainClock.advanceTimeBy(GATE_IDLE_MS - 1_000L)
+        type("4")
+        rule.mainClock.advanceTimeBy(GATE_IDLE_MS - 1_000L)
+        assertEquals(emptyList<String>(), log)
+        rule.mainClock.advanceTimeBy(2_000L)
         assertEquals(listOf("fermé"), log)
     }
 

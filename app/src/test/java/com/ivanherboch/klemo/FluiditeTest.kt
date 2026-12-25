@@ -104,7 +104,7 @@ class FluiditeTest {
     fun homeRestsBetweenSlowMotions() = atRest(redrawn { ChildHomeScreen(home, HomeActions()) })
 
     @Test
-    fun sleepingLeoLeavesHisRoomAlone() = atRest(redrawn { RestScreen(PlayTimeState(loaded = true, resting = true, nightDone = 0.4f), RestActions({}, {}, {}, {})) })
+    fun sleepingLeoLeavesHisRoomAlone() = atRest(redrawn { RestScreen(PlayTimeState(loaded = true, resting = true, nightDone = 0.4f), RestActions()) })
 
     @Test
     fun partyRedrawsOnlyWhatFlies() {

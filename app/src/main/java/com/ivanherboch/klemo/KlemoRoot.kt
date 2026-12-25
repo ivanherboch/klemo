@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -30,7 +31,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.content.ParentGate
-import com.ivanherboch.klemo.content.ParentQuestion
+import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.data.KlemoSettings
@@ -60,6 +61,7 @@ import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.feature.rest.TimeLeft
+import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.feature.slate.SlateActions
 import com.ivanherboch.klemo.feature.slate.SlateScreen
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
@@ -67,6 +69,7 @@ import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.LeoMascot
+import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.World
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.world
@@ -86,7 +89,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
 
     var screen by remember { mutableStateOf(RootScreen.CHILD) }
     var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
-    var parentQuestion by remember { mutableStateOf<ParentQuestion?>(null) }
+    var parentCode by remember { mutableStateOf<ParentCode?>(null) }
 
     FeedbackSettings(container.feedback, childState.settings)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { childVm.refreshVoiceStatus() }
@@ -105,77 +108,84 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
             if (play.resting) playVm.greetAsleep() else childVm.greet()
         }
     }
-    CountPlayTime(playVm, active = inChildZone && parentQuestion == null)
+    CountPlayTime(playVm, active = inChildZone && parentCode == null)
     if (play.resting) PutEverythingAway(childVm)
-    val nothingOpen = inChildZone && parentQuestion == null && (play.resting || childState.place == PlayPlace.MENU)
+    val nothingOpen = inChildZone && parentCode == null && (play.resting || childState.place == PlayPlace.MENU)
     SideEffect { container.launcherIcon.busy = !nothingOpen }
 
-    Box(Modifier.fillMaxSize()) {
-        when {
-            !loaded -> {
-                Box(Modifier.fillMaxSize().background(World.HOME.page))
-                LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
-            }
-            childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile)
-            screen == RootScreen.VOICE_LAB -> VoiceLabScreen(
-                vm = viewModel(factory = KlemoViewModels.Factory),
-                onBack = {
-                    parentVm.restoreSpeechRate()
-                    screen = RootScreen.PARENT
-                },
-            )
-            screen == RootScreen.PARENT -> ParentAreaScreen(
-                vm = parentVm,
-                backup = container.backup,
-                updates = updates,
-                restUntilMs = play.restUntilMs.takeIf { play.resting },
-                onLetPlay = playVm::letPlay,
-                tab = parentTab,
-                onTab = { parentTab = it },
-                onBack = { screen = RootScreen.CHILD },
-                onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
-            )
-            play.resting -> ChildZone {
-                RestScreen(
-                    state = play,
-                    actions = remember(playVm, childVm) {
-                        RestActions(
-                            onLampOff = playVm::lampOff,
-                            onAsk = playVm::askWhileAsleep,
-                            onParentLockTap = childVm::sayParentsOnly,
-                            onOpenParents = { parentQuestion = ParentGate.pick() },
-                        )
+    // Les écrans de l'enfant se rangent pour sa main ; ceux des parents ne changent pas.
+    CompositionLocalProvider(LocalLeftHanded provides (childState.activeProfile?.leftHanded == true)) {
+        Box(Modifier.fillMaxSize()) {
+            when {
+                !loaded -> {
+                    Box(Modifier.fillMaxSize().background(World.HOME.page))
+                    LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
+                }
+                childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile)
+                screen == RootScreen.VOICE_LAB -> VoiceLabScreen(
+                    vm = viewModel(factory = KlemoViewModels.Factory),
+                    onBack = {
+                        parentVm.restoreSpeechRate()
+                        screen = RootScreen.PARENT
                     },
                 )
-            }
-            else -> Box(Modifier.fillMaxSize().onAnyTouch(moving = true, onTouch = playVm::onTouch)) {
-                ChildRoot(
-                    vm = childVm,
-                    playVm = playVm,
-                    state = childState,
-                    parentNews = parentState.news,
-                    onOpenParents = { parentQuestion = ParentGate.pick() },
-                    onIdleReminder = {
-                        // Un parent est peut-être en train de lire la question, ou Léo en train de prévenir : il ne dit rien d'autre.
-                        if (parentQuestion == null && play.notice == null) childVm.remindPlay()
-                    },
+                screen == RootScreen.PARENT -> ParentAreaScreen(
+                    vm = parentVm,
+                    backup = container.backup,
+                    updates = updates,
+                    restUntilMs = play.restUntilMs.takeIf { play.resting },
+                    onLetPlay = playVm::letPlay,
+                    tab = parentTab,
+                    onTab = { parentTab = it },
+                    onBack = { screen = RootScreen.CHILD },
+                    onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
                 )
-                if (play.notice != null) ChildZone {
-                    RestNoticeOverlay(onAccept = playVm::acceptNotice, onDismiss = playVm::dismissNotice, onRepeat = playVm::repeatNotice)
+                play.resting -> ChildZone {
+                    RestScreen(
+                        state = play,
+                        actions = remember(playVm, childVm) {
+                            RestActions(
+                                onLampOff = playVm::lampOff,
+                                onAsk = playVm::askWhileAsleep,
+                                onOpenParents = { parentCode = ParentGate.pick() },
+                            )
+                        },
+                    )
+                }
+                else -> Box(Modifier.fillMaxSize().onAnyTouch(moving = true, onTouch = playVm::onTouch)) {
+                    ChildRoot(
+                        vm = childVm,
+                        playVm = playVm,
+                        state = childState,
+                        parentNews = parentState.news,
+                        onOpenParents = { parentCode = ParentGate.pick() },
+                        onIdleReminder = {
+                            // Un parent est peut-être à la porte de son espace, ou Léo en train de prévenir : il ne dit rien d'autre.
+                            if (parentCode == null && play.notice == null) childVm.remindPlay()
+                        },
+                    )
+                    if (play.notice != null) ChildZone {
+                        RestNoticeOverlay(onAccept = playVm::acceptNotice, onDismiss = playVm::dismissNotice, onRepeat = playVm::repeatNotice)
+                    }
                 }
             }
-        }
 
-        parentQuestion?.let { question ->
-            ParentGateDialog(
-                question = question,
-                onSuccess = {
-                    parentQuestion = null
-                    parentTab = ParentTab.CHILD
-                    screen = RootScreen.PARENT
-                },
-                onDismiss = { parentQuestion = null },
-            )
+            parentCode?.let { code ->
+                ParentGateDialog(
+                    first = code,
+                    onSuccess = {
+                        parentCode = null
+                        parentTab = ParentTab.CHILD
+                        screen = RootScreen.PARENT
+                    },
+                    onDismiss = { parentCode = null },
+                    onRefused = {
+                        parentCode = null
+                        childVm.sayParentsOnly()
+                    },
+                    note = if (play.resting) "Pause jusqu'à ${clockTime(play.restUntilMs)}" else null,
+                )
+            }
         }
     }
 }
@@ -312,7 +322,6 @@ private fun ChildRoot(
                     onLeoTrick = vm::playWithLeo,
                     onNameTap = vm::spellName,
                     onIdleReminder = onIdleReminder,
-                    onParentLockTap = vm::sayParentsOnly,
                     onOpenParents = onOpenParents,
                 ),
             )

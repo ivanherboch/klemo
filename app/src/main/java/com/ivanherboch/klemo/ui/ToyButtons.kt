@@ -190,7 +190,7 @@ fun HeroPlayButton(
             HandHint(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(x = 26.dp, y = 30.dp),
+                    .offset(x = if (LocalLeftHanded.current) (-26).dp else 26.dp, y = 30.dp),
                 size = 64.dp,
             )
         }

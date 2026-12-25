@@ -53,13 +53,13 @@ private class FakeProfileRepo : ProfileRepository {
     private var nextId = 1L
     private val list = MutableStateFlow<List<ChildProfile>>(emptyList())
     override val profiles: Flow<List<ChildProfile>> = list
-    override suspend fun create(name: String, avatarId: String, nowMs: Long): Long {
+    override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long {
         val id = nextId++
-        list.value = list.value + ChildProfile(id, name, avatarId, nowMs, 1)
+        list.value = list.value + ChildProfile(id, name, avatarId, nowMs, leftHanded = leftHanded)
         return id
     }
-    override suspend fun rename(id: Long, name: String, avatarId: String) {
-        list.value = list.value.map { if (it.id == id) it.copy(name = name, avatarId = avatarId) else it }
+    override suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean) {
+        list.value = list.value.map { if (it.id == id) it.copy(name = name, avatarId = avatarId, leftHanded = leftHanded) else it }
     }
     override suspend fun setUnlockedStep(id: Long, step: Int) {
         list.value = list.value.map { if (it.id == id) it.copy(unlockedUpToStep = step) else it }
@@ -150,7 +150,7 @@ class ParentViewModelTest {
         val vm = ParentViewModel(profiles, progress, settings, voice, updates)
         val job = backgroundScope.launch { vm.state.collect() }
 
-        vm.addProfile("Lina", "avatar_renard", SchoolLevel.GRANDE)
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.GRANDE, leftHanded = false)
         advanceUntilIdle()
         assertEquals("Lina", vm.state.value.activeProfile?.name)
 
@@ -185,7 +185,7 @@ class ParentViewModelTest {
         val progress = FakeProgressRepo()
         val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
         backgroundScope.launch { vm.state.collect() }
-        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
         assertEquals(null, vm.state.value.news)
 
@@ -227,7 +227,7 @@ class ParentViewModelTest {
         val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" }, clockMs = { now })
         backgroundScope.launch { vm.state.collect() }
         backgroundScope.launch { vm.report.collect() }
-        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
         val child = vm.state.value.activeProfile!!.id
         val young = SchoolLevel.MOYENNE.id
@@ -255,7 +255,7 @@ class ParentViewModelTest {
         val progress = FakeProgressRepo()
         val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
         backgroundScope.launch { vm.state.collect() }
-        vm.addProfile("Lina", "avatar_renard", SchoolLevel.GRANDE)
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.GRANDE, leftHanded = false)
         advanceUntilIdle()
         fun lina() = vm.state.value.activeProfile!!
         vm.setUnlockedStep(2)
@@ -267,13 +267,13 @@ class ParentViewModelTest {
         vm.setSchoolLevel(SchoolLevel.GRANDE)
         advanceUntilIdle()
         for (id in Progression.stepOf(2).graphemeIds) progress.saveGrapheme(GraphemeProgress(lina().id, id, successDays = 3, masteredAt = 1L))
-        vm.editProfile(lina().id, "Lina", "avatar_renard", SchoolLevel.CP)
+        vm.editProfile(lina().id, "Lina", "avatar_renard", SchoolLevel.CP, leftHanded = false)
         advanceUntilIdle()
         assertEquals(3, lina().unlockedUpToStep)
 
         vm.setUnlockedStep(2)
         advanceUntilIdle()
-        vm.editProfile(lina().id, "Lina-Rose", "avatar_renard", SchoolLevel.CP)
+        vm.editProfile(lina().id, "Lina-Rose", "avatar_renard", SchoolLevel.CP, leftHanded = false)
         advanceUntilIdle()
         assertEquals("le choix des parents tient", 2, lina().unlockedUpToStep)
     }
@@ -283,7 +283,7 @@ class ParentViewModelTest {
     fun parentsChooseTheLessonsOfEachChild() = runTest {
         val vm = ParentViewModel(FakeProfileRepo(), FakeProgressRepo(), FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
         backgroundScope.launch { vm.state.collect() }
-        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE)
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
         fun programme() = vm.state.value.settings.run { programmeOf(vm.state.value.activeProfile) }
         assertEquals("D'office : le programme de la classe", emptySet<Skill>(), programme())
@@ -303,7 +303,7 @@ class ParentViewModelTest {
         assertEquals("Rien n'est à refaire", setOf(Skill.SHAPE, Skill.WEEK), programme())
 
         val lina = vm.state.value.activeProfile!!.id
-        vm.addProfile("Sacha", "avatar_lapin", SchoolLevel.GRANDE)
+        vm.addProfile("Sacha", "avatar_lapin", SchoolLevel.GRANDE, leftHanded = false)
         advanceUntilIdle()
         assertTrue(vm.state.value.activeProfile!!.id != lina)
         assertEquals(emptySet<Skill>(), programme())

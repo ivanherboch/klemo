@@ -21,6 +21,7 @@ import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.adaptive
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.world
 
 /** Tout ce que l'enfant peut faire dans une leçon. */
@@ -51,11 +52,12 @@ fun LessonScreen(state: LessonUiState, actions: LessonActions) {
     ChildScreen(
         background = state.lesson.mode.world.page,
         gap = adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = forHand(Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)),
         ) {
             ChildBackButton(
                 onClick = actions.onBack,

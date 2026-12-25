@@ -45,12 +45,14 @@ import com.ivanherboch.klemo.ui.LampArt
 import com.ivanherboch.klemo.ui.LeoInBed
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.MoonPath
 import com.ivanherboch.klemo.ui.SleepyLeo
 import com.ivanherboch.klemo.ui.SunThenMoon
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import java.time.Instant
 import java.time.ZoneId
@@ -67,7 +69,6 @@ private val NightWall = Color(0xFF2A3163)
 class RestActions(
     val onLampOff: () -> Unit = {},
     val onAsk: () -> Unit = {},
-    val onParentLockTap: () -> Unit = {},
     val onOpenParents: () -> Unit = {},
 )
 
@@ -101,9 +102,9 @@ fun RestScreen(state: PlayTimeState, actions: RestActions) {
         }
     }
     ChildScreen(background = wall, gap = adaptive(phone = 12.dp, compact = 4.dp, tablet = 20.dp), backdrop = Modifier.background(wall)) {
-        ParentCorner(message = "Pause jusqu'à ${clockTime(state.restUntilMs)}. Parents : gardez le doigt sur le cadenas", onShortTap = actions.onParentLockTap, onOpen = actions.onOpenParents)
+        ParentCorner(onOpen = actions.onOpenParents)
         if (LocalIsTwoPane.current) {
-            Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 40.dp))) {
+            Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 40.dp)))) {
                 bed(Modifier.weight(1f).fillMaxHeight())
                 below(Modifier.weight(1f).fillMaxHeight())
             }
@@ -130,7 +131,8 @@ private fun LampKey(onClick: () -> Unit) = Box {
     ) {
         LampArt(on = true, Modifier.fillMaxSize())
     }
-    HandHint(Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 14.dp), size = adaptive(phone = 60.dp, tablet = 76.dp))
+    val left = LocalLeftHanded.current
+    HandHint(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).offset(x = if (left) (-10).dp else 10.dp, y = 14.dp), size = adaptive(phone = 60.dp, tablet = 76.dp))
 }
 
 @Composable

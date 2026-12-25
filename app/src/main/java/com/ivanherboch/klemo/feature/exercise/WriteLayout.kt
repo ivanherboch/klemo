@@ -26,6 +26,7 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.SlateInk
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.forHand
 
 /**
  * « Écris la lettre… », « Dessine un carré » : Léo et une grande ardoise vide, avec au besoin les objets à compter.
@@ -62,7 +63,7 @@ internal fun WriteLayout(
     val stage = ex.stage
     // Sur un téléphone couché, les objets à compter prennent la place de Léo ; le haut-parleur reste en haut à droite.
     if (stage != null && LocalCompactHeight.current) {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp))) {
+        Row(modifier, horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 20.dp, tablet = 28.dp)))) {
             Things(stage, Modifier.weight(1f).fillMaxHeight())
             pad(Modifier.weight(1f).fillMaxHeight())
         }
@@ -78,7 +79,7 @@ internal fun WriteLayout(
         val gap = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 24.dp))
         when {
             stage == null -> pad(m)
-            LocalIsTwoPane.current -> Row(m, horizontalArrangement = gap) {
+            LocalIsTwoPane.current -> Row(m, horizontalArrangement = forHand(gap)) {
                 Things(stage, Modifier.weight(1f).fillMaxHeight())
                 pad(Modifier.weight(1f).fillMaxHeight())
             }

@@ -48,12 +48,13 @@ internal const val MAX_NAME_LENGTH = 20
  */
 @Composable
 fun FirstLaunchScreen(
-    onCreateProfile: (name: String, avatarId: String, level: SchoolLevel) -> Unit,
+    onCreateProfile: (name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) -> Unit,
 ) {
     val c = LocalKlemo.current
     var name by remember { mutableStateOf("") }
     var avatarId by remember { mutableStateOf(AVATAR_IDS.first()) }
     var level by remember { mutableStateOf(SchoolLevel.MOYENNE) }
+    var leftHanded by remember { mutableStateOf(false) }
 
     Box(
         Modifier
@@ -97,6 +98,10 @@ fun FirstLaunchScreen(
                 Text("Sa classe", color = c.muted, style = MaterialTheme.typography.labelLarge)
                 SchoolLevelChoice(level, onSelect = { level = it })
             }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Sa main pour dessiner", color = c.muted, style = MaterialTheme.typography.labelLarge)
+                HandChoice(leftHanded, onSelect = { leftHanded = it })
+            }
             Text(
                 "Choisissez un compagnon",
                 color = c.muted,
@@ -107,7 +112,7 @@ fun FirstLaunchScreen(
             KlemoPillButton(
                 label = "Commencer",
                 color = if (name.isNotBlank()) KlemoGreen else KlemoBlue,
-                onClick = { onCreateProfile(name, avatarId, level) },
+                onClick = { onCreateProfile(name, avatarId, level, leftHanded) },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 height = 60.dp,

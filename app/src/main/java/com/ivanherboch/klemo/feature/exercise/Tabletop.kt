@@ -9,10 +9,10 @@ import com.ivanherboch.klemo.ui.BoardPlan
 import kotlin.math.ceil
 
 /**
- * La table de jeu, en pixels : le plateau, puis les pièces à prendre, dessous en portrait ou à droite en paysage ([sideways]).
+ * La table de jeu, en pixels : le plateau, puis les pièces à prendre, dessous en portrait, ou à côté en paysage ([sideways]) : à droite, ou à gauche pour un gaucher.
  * Que du calcul, sans rien d'affiché : c'est ici que se décide où tombe une pièce lâchée.
  */
-internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: Boolean, gap: Float) {
+internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: Boolean, gap: Float, leftHanded: Boolean = false) {
     val plan = BoardPlan(ex.board)
 
     /** Le plateau : le plus grand possible, en laissant aux pièces une place où les prendre. */
@@ -28,11 +28,11 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
             val roomy = ex.board is Board.Stairs || ex.board is Board.Plate || ex.board is Board.Share
             val side = minOf(area.height / plan.height, (area.width - gap) * if (few) 0.72f else if (roomy) 0.48f else 0.62f)
             val shelf = minOf(area.width - gap - side, side * if (few) 0.45f else if (roomy) 1.1f else 0.8f)
-            val left = (area.width - side - gap - shelf) / 2f
+            val left = (area.width - side - gap - shelf) / 2f + if (leftHanded) shelf + gap else 0f
             val height = side * plan.height
             board = Rect(Offset(left, (area.height - height) / 2f), Size(side, height))
             val shelfHeight = if (few) minOf(area.height, shelf) else minOf(area.height, maxOf(height, side * 0.62f, if (roomy) shelf * 0.75f else 0f))
-            tray = Rect(Offset(board.right + gap, (area.height - shelfHeight) / 2f), Size(shelf, shelfHeight))
+            tray = Rect(Offset(if (leftHanded) board.left - gap - shelf else board.right + gap, (area.height - shelfHeight) / 2f), Size(shelf, shelfHeight))
         } else {
             val side = minOf(area.width, area.height * (if (few) 0.72f else 0.6f) / plan.height)
             val height = side * plan.height
@@ -90,7 +90,7 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
         return Rect(cell.center - Offset(size.width, size.height) * scale / 2f, size * scale)
     }
 
-    /** Autant de cases que de pièces, en rangées ; on garde le rangement où la plus à l'étroit est la plus grande. */
+    /** Autant de cases que de pièces, en rangées ; on garde le rangement où la plus à l'étroit est la plus grande, et à égalité les cases les plus larges. */
     private fun cells(): List<Rect> {
         val count = ex.pieces.size
         fun grid(columns: Int): List<Rect> {
@@ -103,9 +103,9 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
                 Rect(Offset(start + index % columns * cell.width, tray.top + row * cell.height), cell)
             }
         }
-        return (1..count).map(::grid).maxBy { cells ->
-            cells.withIndex().minOf { (piece, cell) -> landingOf(piece).let { minOf(cell.width / it.width, cell.height / it.height) } }
-        }
+        fun room(cells: List<Rect>) = cells.withIndex().minOf { (piece, cell) -> landingOf(piece).let { minOf(cell.width / it.width, cell.height / it.height) } }
+        // Un arrondi ne départage pas deux rangements : la table d'un gaucher serait rangée autrement que celle d'un droitier.
+        return (1..count).map(::grid).reduce { best, cells -> if (room(cells) > room(best) * 1.001f) cells else best }
     }
 
     private companion object {

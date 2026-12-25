@@ -45,7 +45,7 @@ class NurseryScreenshotsTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private fun shoot(name: String, device: Device, content: @Composable () -> Unit) = rule.shoot(name, device, content)
+    private fun shoot(name: String, device: Device, content: @Composable () -> Unit) = rule.shoot(name, device, content = content)
 
     private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
 
@@ -118,7 +118,7 @@ class NurseryScreenshotsTest {
     }
 
     private fun firstLaunch(name: String, device: Device = Device.PHONE) = shoot(name, device) {
-        Box(Modifier.fillMaxWidth()) { FirstLaunchScreen { _, _, _ -> } }
+        Box(Modifier.fillMaxWidth()) { FirstLaunchScreen { _, _, _, _ -> } }
     }
 
     @Test @Config(qualifiers = PHONE)

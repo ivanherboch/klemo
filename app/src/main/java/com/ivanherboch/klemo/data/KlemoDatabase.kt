@@ -24,6 +24,8 @@ data class ChildProfile(
     val avatarId: String,
     val createdAt: Long,
     val unlockedUpToStep: Int = 1,
+    /** L'enfant se sert de sa main gauche : ses écrans se rangent dans l'autre sens. */
+    @ColumnInfo(defaultValue = "0") val leftHanded: Boolean = false,
 )
 
 /** Progression d'un graphème pour un profil donné (une clé gagnée n'est jamais retirée). */
@@ -147,8 +149,8 @@ interface ProfileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(profiles: List<ChildProfile>)
 
-    @Query("UPDATE child_profiles SET name = :name, avatarId = :avatarId WHERE id = :id")
-    suspend fun rename(id: Long, name: String, avatarId: String)
+    @Query("UPDATE child_profiles SET name = :name, avatarId = :avatarId, leftHanded = :leftHanded WHERE id = :id")
+    suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean)
 
     @Query("UPDATE child_profiles SET unlockedUpToStep = :step WHERE id = :id")
     suspend fun setUnlockedStep(id: Long, step: Int)
@@ -233,12 +235,12 @@ interface ProgressDao {
 /**
  * Base Room locale de Klémo. Les schémas sont exportés dans `app/schemas/`.
  * v2 (0.17.0) : ajoute `skill_progress`, sans toucher aux autres tables. v3 (0.25.0) : y ajoute `recent`.
- * v4 (0.27.0) : y ajoute ce qui dit qu'un savoir-faire est acquis, et crée le journal `played_games`.
+ * v4 (0.27.0) : y ajoute ce qui dit qu'un savoir-faire est acquis, et crée le journal `played_games`. v5 (0.31.0) : la main de chaque enfant.
  */
 @Database(
     entities = [ChildProfile::class, GraphemeProgress::class, WordProgress::class, SkillProgress::class, PlayedGame::class],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    version = 5,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
     exportSchema = true,
 )
 abstract class KlemoDatabase : RoomDatabase() {

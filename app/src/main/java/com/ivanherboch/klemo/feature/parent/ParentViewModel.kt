@@ -169,21 +169,21 @@ class ParentViewModel(
         viewModelScope.launch { settingsRepo.setActiveProfileId(id) }
     }
 
-    fun addProfile(name: String, avatarId: String, level: SchoolLevel) {
+    fun addProfile(name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) {
         val clean = name.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            val id = profileRepo.create(clean, avatarId)
+            val id = profileRepo.create(clean, avatarId, leftHanded)
             settingsRepo.setSchoolLevel(id, level)
             settingsRepo.setActiveProfileId(id)
         }
     }
 
-    fun editProfile(id: Long, name: String, avatarId: String, level: SchoolLevel) {
+    fun editProfile(id: Long, name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) {
         val clean = name.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            profileRepo.rename(id, clean, avatarId)
+            profileRepo.edit(id, clean, avatarId, leftHanded)
             changeLevel(id, level)
         }
     }

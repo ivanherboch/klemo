@@ -113,6 +113,7 @@ fun LetterTracingCanvas(
     var touching by remember(tracing) { mutableStateOf(false) }
     val demo = remember(tracing) { Animatable(DEMO_HIDDEN) }
     val hand = rememberVectorPainter(Icons.Rounded.TouchApp)
+    val leftHanded = LocalLeftHanded.current
 
     val canStart by rememberUpdatedState(enabled)
     val inkColor = animateColorAsState(if (completed) c.green else c.blue, if (animEnabled) tween(280) else snap(), label = "inkColor")
@@ -230,11 +231,11 @@ fun LetterTracingCanvas(
                 val track = tracing.active ?: return@Canvas
                 val tip = tracing.inkOn(tracing.stroke).coerceIn(0f, track.length)
                 drawTarget(track, tip, pulse = if (touching) 1f else 1f + 0.32f * (time?.value?.sway(650) ?: 0f), scale = nudgeScale.value)
-                if (demo.value >= 0f) drawGuidingHand(hand, track, tip + (track.length - tip) * demo.value)
+                if (demo.value >= 0f) drawGuidingHand(hand, track, tip + (track.length - tip) * demo.value, leftHanded)
             }
         }
 
-        // Petit modèle de la lettre ou du digramme dans le coin haut gauche
+        // Petit modèle de la lettre ou du digramme, en haut à gauche même pour un gaucher : à droite, il l'inciterait à commencer de ce côté.
         if (display != null) Box(
             Modifier
                 .align(Alignment.TopStart)
