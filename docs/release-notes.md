@@ -1,3 +1,21 @@
+## Klémo 0.33.0 — Tout à une touche
+
+À votre demande, l'accueil est plus simple : votre enfant touche une carte, et l'activité s'ouvre.
+
+- **Une carte par activité** : cinq en petite section, six en moyenne section, sept en grande section et au CP. Les deux menus intermédiaires, celui des lettres et celui des nombres, ont disparu.
+- **Moins de touches depuis l'accueil** :
+  - syllabes, mots, tambour, nombres, boîte à jouets : une touche au lieu de deux ;
+  - tracer une lettre : une touche au lieu de trois ;
+  - jouer avec les lettres : deux touches au lieu de quatre.
+- **L'abécédaire tient sur une page** : l'enfant écoute la lettre, regarde sa photo et la trace juste à côté ou en dessous. Le tracé s'ouvre quand Léo a nommé la lettre. La touche « ABC » montre toujours les 26 lettres.
+- **De grandes cartes, sans défilement** : chacune a sa couleur et son dessin, et garde le même ordre d'une classe à l'autre. Le grand bouton vert choisit toujours à la place de l'enfant.
+- **Ce qui a été retiré** :
+  - l'ardoise qui s'ouvrait après le tracé d'une lettre ; l'ardoise magique reste à l'accueil dès la moyenne section ;
+  - le tracé des lettres dans l'abécédaire en petite section : l'écriture commence à 4 ans.
+- **À savoir** : il y a plus de cartes qu'avant à l'accueil. Sur un très petit téléphone, au CP, elles sont moins hautes que les 2 cm [conseillés pour les jeunes enfants](https://www.nngroup.com/articles/children-ux-physical-development/), mais bien plus larges.
+- **Vos données** : tout est conservé, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **726 tests sur 726 réussis**, 1 130 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.32.0 — Clara, la voix de Léo
 
 À votre demande, **Clara remplace Alice partout**, dans les jeux, les leçons, les histoires et l'accueil.

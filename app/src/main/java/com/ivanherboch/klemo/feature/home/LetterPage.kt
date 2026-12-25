@@ -132,9 +132,9 @@ private fun LetterCard(entry: AlphabetLetter, style: LetterStyle, actions: Alpha
         val low = maxHeight < LOW_CARD
         val letter: @Composable (Modifier) -> Unit = { m ->
             if (low) {
-                Row(m, verticalAlignment = Alignment.CenterVertically) {
+                Row(m, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     big(Modifier.weight(1f).fillMaxHeight())
-                    OtherWritings(entry.letter, style, gap = 14.dp)
+                    OtherWritings(entry.letter, style, gap = 10.dp)
                 }
             } else {
                 Column(m, horizontalAlignment = Alignment.CenterHorizontally) {

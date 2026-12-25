@@ -42,7 +42,7 @@ La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet 
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 721 tests, 1 129 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 726 tests, 1 130 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 
