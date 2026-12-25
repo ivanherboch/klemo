@@ -15,7 +15,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 VOIX = os.path.join(ICI, "../../app/src/main/assets/voix")
 LISTE = os.path.join(ICI, "liste.tsv")
 HZ = 48000
-VITESSE = 0.92
+VITESSE = 0.84  # Clara parle vite : à 0,92, elle dit une phrase 15 % plus vite qu'Alice, à qui l'enfant était habitué
 STYLE = "F2"  # Clara, parmi les voix de Supertonic 3 ; Recordings.VOICE_NAME montre son nom aux parents
 PRISES = 6
 
@@ -146,9 +146,9 @@ def meilleure(ligne, lire, contexte):
     for o in orthographes.split("|"):
         phrase = o + (" " if ton in "!?" else "") + ton
         for g in range(PRISES):
-            essais.append((phrase, g, [0.95, 1.02, 0.9][g % 3] if seul else VITESSE, False))
+            essais.append((phrase, g, [0.87, 0.93, 0.82][g % 3] if seul else VITESSE, False))
             if seul:
-                essais.append((f"Écoute bien le mot que je dis : {o}. Très bien !", g, 0.95, True))
+                essais.append((f"Écoute bien le mot que je dis : {o}. Très bien !", g, 0.87, True))
     prises = []
     for phrase, graine, vitesse, porteuse in essais:
         w = lire(phrase, graine, vitesse)
