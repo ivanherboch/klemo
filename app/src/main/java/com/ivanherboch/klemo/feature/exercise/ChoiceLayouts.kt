@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,12 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -35,15 +34,12 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.ui.CheckBadge
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
-import com.ivanherboch.klemo.ui.KlemoSuccessInk
-import com.ivanherboch.klemo.ui.LearningText
+import com.ivanherboch.klemo.ui.FittedLetter
+import com.ivanherboch.klemo.ui.FramedKey
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.LocalStage
 import com.ivanherboch.klemo.ui.Picture
-import com.ivanherboch.klemo.ui.ToyKey
+import com.ivanherboch.klemo.ui.Rim
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.wideLayer
@@ -92,20 +88,65 @@ internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId
     /** Augmente à chaque fois que l'enfant touche ce choix à tort. */
     val refusals = if (session.lastWrongId == id) session.attemptsOnCurrent else 0
 
-    /** La réponse montrée reste bien visible pendant que Léo l'explique. */
-    val ready = open || highlighted
-    val targetAlpha = when {
-        eliminated -> 0f
-        // Une fois la réponse trouvée, les autres s'effacent un peu devant elle.
-        session.isSettled && id != correctId -> 0.45f
-        id in session.triedWrongIds && id != correctId -> 0.45f
-        else -> 1f
+    /** Déjà essayé à tort, ou la bonne réponse est trouvée : il s'efface devant les autres. */
+    private val aside = id != correctId && (session.isSettled || id in session.triedWrongIds)
+    private val waiting = !open
+
+    /** Le cadre de sa carte. [named] : Léo est en train de le nommer. */
+    fun rim(named: Boolean): Rim = when {
+        highlighted -> Rim.FOUND
+        named -> Rim.NAMED
+        aside -> Rim.ASIDE
+        waiting -> Rim.WAITING
+        else -> Rim.READY
     }
 }
 
-/** [named] : Léo est en train de nommer ce choix, qui se redresse le temps qu'il le dise. */
+/** Une carte à choisir, de toutes les questions de l'application. [named] : Léo est en train de la nommer, et elle s'avance le temps qu'il le dise. */
 @Composable
-internal fun Modifier.answer(status: ChoiceStatus, named: Boolean = false): Modifier = answer(status.ready || named, status.targetAlpha).reacts(status)
+internal fun AnswerKey(
+    contentDescription: String,
+    status: ChoiceStatus,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    named: Boolean = false,
+    contentPadding: Dp = 0.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val rim = status.rim(named)
+    FramedKey(
+        contentDescription = contentDescription,
+        rim = rim,
+        onClick = onClick,
+        modifier = modifier.stands(rim, gone = status.eliminated).reacts(status),
+        enabled = status.enabled,
+        check = status.highlighted,
+        contentPadding = contentPadding,
+        content = content,
+    )
+}
+
+/** Une carte nommée s'avance, une carte qui attend recule ; [gone] : elle n'est plus là. */
+@Composable
+internal fun Modifier.stands(rim: Rim, gone: Boolean = false): Modifier {
+    val animations = rememberAnimationsEnabled()
+    val shown = animateFloatAsState(if (gone) 0f else 1f, label = "cardAlpha")
+    val scale = animateFloatAsState(
+        when {
+            !animations -> 1f
+            rim == Rim.NAMED -> 1.04f
+            rim.raised -> 1f
+            else -> 0.95f
+        },
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "cardScale",
+    )
+    return wideLayer {
+        alpha = shown.value
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
 
 /** Sauts de la carte trouvée, puis « non » de celle qui n'était pas la bonne. */
 private const val JOY_MS = 760
@@ -178,17 +219,9 @@ private fun ChoiceTextCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = LocalKlemo.current
-    ToyKey(
-        contentDescription = choice.description,
-        color = if (status.highlighted) KlemoSuccessBg else Color.White,
-        ring = c.green.takeIf { status.highlighted },
-        enabled = status.enabled,
-        onClick = onClick,
-        modifier = modifier.answer(status),
-    ) {
-        LearningText(choice.text, style, fontSize.sp, color = if (status.highlighted) KlemoSuccessInk else c.text)
-        if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
+    AnswerKey(choice.description, status, onClick, modifier) {
+        // Une syllabe large ou une grande écriture rapetisse plutôt que de passer sous le cadre.
+        FittedLetter(choice.text, style, Modifier.padding(horizontal = 3.dp), maxSize = fontSize.sp)
     }
 }
 
@@ -273,7 +306,7 @@ internal fun ChoiceGrid(count: Int, modifier: Modifier = Modifier, card: @Compos
     }
 }
 
-/** Photo à toucher ; elle grossit un peu quand Léo la nomme. */
+/** Photo à toucher. */
 @Composable
 private fun PhotoChoiceCard(
     wordId: String,
@@ -283,23 +316,15 @@ private fun PhotoChoiceCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = LocalKlemo.current
     val word = WordCatalog.byId[wordId]
-    val named = spokenHighlight && !status.eliminated && !status.highlighted
-    val animations = rememberAnimationsEnabled()
-    val scale by animateFloatAsState(if (named && animations) 1.04f else 1f, label = "photoScale")
-    ToyKey(
+    AnswerKey(
         contentDescription = if (revealLabel && word != null) word.spokenWithArticle else "Image à choisir",
-        ring = if (status.highlighted) c.green else c.select.takeIf { named },
-        enabled = status.enabled,
-        contentPadding = adaptive(phone = 7.dp, tablet = 12.dp),
+        status = status,
         onClick = onClick,
-        modifier = modifier.answer(status, named).graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        },
+        named = spokenHighlight && !status.eliminated,
+        contentPadding = adaptive(phone = 4.dp, tablet = 8.dp),
+        modifier = modifier,
     ) {
-        word?.photo?.let { Picture(it, Modifier.fillMaxSize(0.96f)) }
-        if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd))
+        word?.photo?.let { Picture(it, Modifier.fillMaxSize()) }
     }
 }

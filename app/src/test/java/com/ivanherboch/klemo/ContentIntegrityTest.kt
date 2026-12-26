@@ -1,11 +1,11 @@
 package com.ivanherboch.klemo
 
-import com.ivanherboch.klemo.content.AVATAR_IDS
-import com.ivanherboch.klemo.content.AVATAR_RES
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.CONFUSABLE_PAIRS
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.PICTURE_RES
+import com.ivanherboch.klemo.content.PROFILE_PICTURE
+import com.ivanherboch.klemo.content.PROFILE_PICTURES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.ROOM_RES
 import com.ivanherboch.klemo.content.ThemeId
@@ -80,8 +80,17 @@ class ContentIntegrityTest {
         val picKeys = (WordCatalog.all + WordCatalog.alphabetWords).map { it.pictureKey }.toSet()
         assertEquals("PICTURE_RES doit correspondre exactement au catalogue", picKeys, PICTURE_RES.keys)
         assertEquals("ROOM_RES doit couvrir les 10 pièces", ThemeId.entries.toSet(), ROOM_RES.keys)
-        assertEquals("AVATAR_RES doit couvrir tous les avatars", AVATAR_IDS.toSet(), AVATAR_RES.keys)
-        assertEquals(6, AVATAR_IDS.size)
+        val pictures = PROFILE_PICTURES
+        assertEquals("deux rangées de dix, ou quatre de cinq", 20, pictures.size)
+        assertEquals("chaque image de profil a son identifiant, son nom et son dessin", listOf(20, 20, 20), listOf(pictures.distinctBy { it.id }, pictures.distinctBy { it.label }, pictures.distinctBy { it.picture }).map { it.size })
+        // Les profils enregistrés avant la 0.40.0 portent l'un de ces six-là.
+        for (animal in listOf("chat", "koala", "lapin", "ours", "panda", "renard")) assertTrue(animal, "avatar_$animal" in PROFILE_PICTURE)
+        for (row in listOf(5, 10)) {
+            pictures.forEachIndexed { i, it ->
+                if ((i + 1) % row != 0) assertTrue("fonds pareils côte à côte : ${it.label}", it.paper != pictures[i + 1].paper)
+                pictures.getOrNull(i + row)?.let { below -> assertTrue("fonds pareils l'un sous l'autre : ${it.label}", it.paper != below.paper) }
+            }
+        }
     }
 
     @Test

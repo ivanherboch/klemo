@@ -1,3 +1,16 @@
+## Klémo 0.40.0 — De belles cases
+
+- **Les cases de réponse sont de vraies touches de jouet**, avec un cadre de couleur épais. Le cadre parle à l'enfant :
+  - bleu et relevé : c'est à toi ;
+  - pâle et enfoncé : Léo n'a pas fini de parler. La case n'est plus délavée, on voit bien ce qu'elle montre ;
+  - orange : Léo est en train de la nommer ;
+  - vert : trouvé.
+- **La coche verte ne flotte plus** au bord de la case : elle fait partie du cadre, dans son coin. Celle qui apparaissait près de l'oreille de Léo est partie.
+- **Les lettres à choisir sont plus grandes** dans leur case.
+- **Vingt images de profil au lieu de six**, modelées en 3D comme le reste de l'application : chat, chien, lapin, ours, panda, koala, renard, lion, mouton, vache, cochon, souris, poussin, grenouille, dinosaure, dragon, licorne, fée, princesse, astronaute. Un enfant qui avait déjà choisi garde son animal, redessiné. Pour en changer : Espace parents, « Réglages », le crayon à côté du prénom.
+- **L'étiquette du prénom**, sur l'accueil, est assortie : un cadre doré et un grand portrait.
+- **Dans l'Espace parents**, chaque lettre travaillée a maintenant sa propre case : côte à côte, elles se lisaient comme un mot. En petite section, le bloc s'appelle « Lettres », car on n'y apprend que leur nom.
+
 ## Klémo 0.39.4 — Bien rangé
 
 Dernière des quatre étapes du rangement du code. L'enfant retrouve exactement les mêmes séances : des milliers ont été comparées, une à une, avant et après.

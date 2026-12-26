@@ -2,7 +2,6 @@ package com.ivanherboch.klemo.feature.exercise
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,17 +50,13 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.ui.CheckBadge
-import com.ivanherboch.klemo.ui.KEY_DEPTH
-import com.ivanherboch.klemo.ui.KlemoPeachBg
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
-import com.ivanherboch.klemo.ui.KlemoSuccessInk
 import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.Rim
 import com.ivanherboch.klemo.ui.SpeakerBadge
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
@@ -69,6 +64,7 @@ import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.dashedSlot
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.framed
 import com.ivanherboch.klemo.ui.rememberCalmTime
 import com.ivanherboch.klemo.ui.rememberFlash
 import com.ivanherboch.klemo.ui.squish
@@ -258,21 +254,13 @@ private fun AssemblySlot(
 ) {
     val c = LocalKlemo.current
     val shape = tileShape()
-    val background = when {
-        solved -> KlemoSuccessBg
-        tile != null && showingWrong -> KlemoPeachBg
-        tile != null -> Color.White
-        else -> Color.White.copy(alpha = 0.78f)
-    }
     Box(
         modifier
-            .card(background, shape = shape, depth = if (tile != null) KEY_DEPTH else 0.dp)
             .then(
-                when {
-                    solved -> Modifier.border(5.dp, c.green, shape)
-                    tile != null && showingWrong -> Modifier.border(5.dp, c.select, shape)
-                    tile != null -> Modifier
-                    else -> Modifier.dashedSlot(if (isNext) c.select else c.outlineStrong.copy(alpha = 0.55f), tileCorner())
+                if (tile != null) {
+                    Modifier.framed(if (solved) Rim.FOUND else if (showingWrong) Rim.NAMED else Rim.READY, tileCorner(), tileRim())
+                } else {
+                    Modifier.card(Color.White.copy(alpha = 0.78f), shape = shape, depth = 0.dp).dashedSlot(if (isNext) c.select else c.outlineStrong.copy(alpha = 0.55f), tileCorner())
                 },
             )
             .clickable(enabled = tile != null && !solved && !showingWrong && LocalAnswersOpen.current, role = Role.Button, onClick = onRemove)
@@ -283,7 +271,7 @@ private fun AssemblySlot(
         contentAlignment = Alignment.Center,
     ) {
         if (tile != null) {
-            LearningText(tile, style, fontSize, color = if (solved) KlemoSuccessInk else c.text, maxLines = 1)
+            LearningText(tile, style, fontSize, maxLines = 1)
         } else if (isNext) {
             NextSlotMark()
         }
@@ -311,8 +299,8 @@ private fun BuiltWordCard(word: WordEntry, style: LetterStyle, key: Any, onPlayS
     Row(
         Modifier
             .fillMaxWidth()
-            .card(KlemoSuccessBg, ring = LocalKlemo.current.green)
-            .padding(horizontal = 16.dp, vertical = adaptive(phone = 14.dp, compact = 10.dp, tablet = 14.dp)),
+            .framed(Rim.FOUND, check = true)
+            .padding(horizontal = 24.dp, vertical = adaptive(phone = 18.dp, compact = 12.dp, tablet = 22.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
     ) {
@@ -328,7 +316,6 @@ private fun BuiltWordCard(word: WordEntry, style: LetterStyle, key: Any, onPlayS
                 onPlaySyllable(syllable)
             },
         )
-        CheckBadge()
     }
 }
 
@@ -360,8 +347,8 @@ private fun TileTray(
                 tile = tile,
                 key = session.index to index,
                 enabled = open && index !in used && !eliminated && !session.isSettled,
-                ready = open || session.isSettled,
-                alpha = if (eliminated) 0f else if (index in used) 0.28f else 1f,
+                rim = if (index in used) Rim.ASIDE else if (open || session.isSettled) Rim.READY else Rim.WAITING,
+                gone = eliminated,
                 wholeWord = wholeWord,
                 style = style,
                 onTap = {
@@ -384,15 +371,14 @@ private fun DraggableTile(
     tile: String,
     key: Any,
     enabled: Boolean,
-    ready: Boolean,
-    alpha: Float,
+    rim: Rim,
+    gone: Boolean,
     wholeWord: Boolean,
     style: LetterStyle,
     onTap: () -> Unit,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
-    val shape = tileShape()
     val height = adaptive(phone = 74.dp, compact = 64.dp, tablet = 112.dp)
     val minWidth = if (wholeWord) adaptive(phone = 88.dp, tablet = 140.dp) else adaptive(phone = 76.dp, tablet = 124.dp)
     val source = remember { MutableInteractionSource() }
@@ -407,14 +393,14 @@ private fun DraggableTile(
             .offset { IntOffset(drag.x.roundToInt(), drag.y.roundToInt()) }
             .widthIn(min = minWidth)
             .height(height)
-            .answer(ready, alpha),
+            .stands(rim, gone = gone),
     ) {
         Box(
             Modifier
                 .height(height)
                 .widthIn(min = minWidth)
                 .squish(source, enabled)
-                .card(shape = shape, depth = KEY_DEPTH)
+                .framed(rim, tileCorner(), tileRim())
                 .pointerInput(key, tile, enabled) {
                     if (!enabled) return@pointerInput
                     detectDragGestures(
@@ -438,6 +424,9 @@ private fun DraggableTile(
         }
     }
 }
+
+@Composable
+private fun tileRim(): Dp = adaptive(phone = 5.dp, tablet = 7.dp)
 
 @Composable
 private fun tileCorner(): Dp = adaptive(phone = 24.dp, tablet = 30.dp)

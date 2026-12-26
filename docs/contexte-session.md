@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.39.4` (`versionCode = 53`), publiée en release GitHub `v0.39.4`.
+- **Version actuelle du code** : `0.40.0` (`versionCode = 54`), publiée en release GitHub `v0.40.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -140,6 +140,8 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **Léo, l'accueil, l'icône et les objets des exercices sont modelés en 3D** (`scripts/dessins/`, qui explique comment les refaire), puis affichés en images par `Renders.kt` : Léo et l'accueil sont lus une seule fois, dès le démarrage, hors du fil de l'écran ; les 24 derniers dessins d'exercice restent en mémoire, et ceux de l'exercice suivant sont lus d'avance (`PreloadDrawings`). Les lettres s'écrivent toujours par-dessus, dans l'écriture de l'enfant.
 - **Le paysage de l'accueil** (`HomeScenery.kt`) est à l'échelle de Léo, garde l'herbe sous ses pieds (`landscapeIn`) et suit `Outside` (saison, jour ou nuit) ; un test ou une capture lui donne toujours un `Outside` fixe.
 - **Un contour signale un état**, jamais une décoration : vert = juste, orange = choisi ou à faire, pointillés = à remplir. `Modifier.card(ring = …)`, `Modifier.dashedSlot`.
+- **Une case de réponse est un `AnswerKey`** (`ChoiceLayouts.kt`), dans son cadre `Rim` (`FramedKey.kt`) : bleu = à toi, pâle et enfoncé = Léo parle, orange = il la nomme, vert = trouvé. Le même bleu pour toutes les cases d'une question, sinon il soufflerait une réponse.
+  La coche est un coin du cadre (« un petit cercle vert vole au bord de la case, c'est moche ») : rien ne se pose à cheval sur un bord. Une carte qui se regarde seulement reste sans cadre.
 - Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
 - Une photo posée sur une couleur reçoit `Picture(paper = couleur)` : les photos ont toutes un fond blanc pur, elles s'y fondent.
   Celles de l'escargot, de la quille, de l'usine, du xylophone et du yaourt sont des images de synthèse (SDXL-Lightning, licence OpenRAIL++), faites hors ligne ; les quatre dernières partent d'un croquis dessiné pour Klémo. 320 × 320, WebP.
@@ -210,11 +212,11 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours) et `LeoDrawing.kt` (assemblage des calques), `Renders.kt` (images 3D en mémoire, `Drawing`), `Drawings.kt` (l'image de chaque `Face`), `HomeScenery.kt`, `Land.kt` (les pays des jeux et la marche de Léo), `CardArt.kt` (objets des cartes), `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
-    `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
+    `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `FramedKey.kt` (cadre des cases de réponse, `Modifier.framed`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
   - Ardoise magique : `SlateInk.kt` (encre libre, doigt et stylet), `SlateArt.kt` (couleurs, touche, gomme).
   - Dessin : `Relief.kt` (épaisseur, ombre, boutons bombés, feuille `Square`), `SceneArt.kt` (soleil, nuage, collines des plateaux), `SignArt.kt` (panneaux de danger, oui / non), `SchoolTools.kt` (couleurs et gestes communs), `NightArt.kt` (lampe, lit, chemin de la lune).
   - Apprentissage : `Photos.kt` (photos en mémoire), `SyllablePieces.kt` (deux morceaux qui se collent), `SyllableDots.kt` (ronds des syllabes), `FaceArt.kt` et `WorldArt.kt` (dessin de chaque `Face`), `BoardArt.kt` (plateaux et pièces), `BookArt.kt` (pages des albums), `LineScenery.kt` (décor des tracés), `Learning.kt` (dont `FittedLetter`, jamais coupée même en cursive), `WordText.kt` (mots et touches-syllabes), `Spotlight.kt` (syllabe éclairée), `LetterTracingCanvas.kt` (gestes) et `TracingDrawing.kt` (dessin).
-  - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt`, `FrenchVoice.kt` (installer une voix sur l'appareil).
+  - Parents : `Buttons.kt`, `ParentControls.kt` (pastilles, champs, textes), `Sheets.kt`, `Avatar.kt` (images de profil, listées dans `PictureResources.kt`), `FrenchVoice.kt` (installer une voix sur l'appareil).
   - `icons/KlemoIcons.kt` est produit par `IconGeneratorTool` : ne pas le modifier à la main.
 
 ### Conventions de code (à garder)
@@ -295,8 +297,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 776 tests, 1 190 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 190 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 784 tests, 1 191 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 191 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 18 bruits WAV, 463 WebP)
 ```
 

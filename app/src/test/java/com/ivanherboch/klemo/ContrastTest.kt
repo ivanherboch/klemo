@@ -10,15 +10,13 @@ import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoGoldBg
 import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPaperColors
-import com.ivanherboch.klemo.ui.KlemoPeachBg
 import com.ivanherboch.klemo.ui.KlemoPillDisabledFace
 import com.ivanherboch.klemo.ui.KlemoPillDisabledInk
 import com.ivanherboch.klemo.ui.KlemoSpeakBg
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
-import com.ivanherboch.klemo.ui.KlemoSuccessInk
 import com.ivanherboch.klemo.ui.KlemoVowelBg
 import com.ivanherboch.klemo.ui.KlemoVowelInk
 import com.ivanherboch.klemo.ui.ROOM_COLORS
+import com.ivanherboch.klemo.ui.Rim
 import com.ivanherboch.klemo.ui.SyllableKeyActiveBg
 import com.ivanherboch.klemo.ui.SyllableKeyActiveInk
 import com.ivanherboch.klemo.ui.SyllableKeyEvenBg
@@ -108,8 +106,7 @@ class ContrastTest {
             check("Pièce ${theme.label}, nom/carte", ink, room.tile)
         }
 
-        check("Réussite", KlemoSuccessInk, KlemoSuccessBg)
-        check("À revoir", ink, KlemoPeachBg)
+        check("Coche/cadre de la bonne réponse", Color.White, Rim.FOUND.color, 3f)
         check("Lettre de la séance", KlemoPaperColors.text, KlemoGoldBg)
         check("Voyelle", KlemoVowelInk, KlemoVowelBg)
         check("Pastille haut-parleur", KlemoBlue, KlemoSpeakBg, 3f)

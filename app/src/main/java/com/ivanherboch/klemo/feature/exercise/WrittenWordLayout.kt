@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Exercise
@@ -21,13 +20,9 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.FitInside
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
-import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.forHand
 
@@ -75,17 +70,9 @@ internal fun WrittenWordLayout(
 
 @Composable
 private fun WrittenWordCard(word: WordEntry, status: ChoiceStatus, style: LetterStyle, onClick: () -> Unit, modifier: Modifier) {
-    ToyKey(
-        contentDescription = "Mot écrit : ${word.written}",
-        color = if (status.highlighted) KlemoSuccessBg else Color.White,
-        ring = LocalKlemo.current.green.takeIf { status.highlighted },
-        enabled = status.enabled,
-        onClick = onClick,
-        modifier = modifier.answer(status),
-    ) {
-        FitInside(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = adaptive(phone = 14.dp, compact = 8.dp, tablet = 20.dp))) {
+    AnswerKey("Mot écrit : ${word.written}", status, onClick, modifier) {
+        FitInside(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = adaptive(phone = 8.dp, compact = 4.dp, tablet = 12.dp))) {
             SyllableWordDisplay(word = word, style = style, fontSize = 46.sp)
         }
-        if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
     }
 }

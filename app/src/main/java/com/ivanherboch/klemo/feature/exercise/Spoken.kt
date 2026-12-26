@@ -53,8 +53,8 @@ internal fun WhileLeoSpeaks(session: ExerciseSessionState, spoken: State<Spoken>
 
 /** Léo dans un jeu : il parle, se réjouit ou attend. */
 @Composable
-internal fun GameLeo(onClick: () -> Unit, showsSuccess: Boolean = true) =
-    LeoMascot(mood = LocalLeoMood.current, size = leoSize(), showsSuccess = showsSuccess, onClick = onClick)
+internal fun GameLeo(onClick: () -> Unit) =
+    LeoMascot(mood = LocalLeoMood.current, size = leoSize(), onClick = onClick)
 
 /** L'humeur de Léo, pour un jeu où il est lui-même l'image. */
 @Composable

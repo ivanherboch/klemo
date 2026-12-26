@@ -14,20 +14,18 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Noise
-import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.FaceArt
+import com.ivanherboch.klemo.ui.FramedKey
 import com.ivanherboch.klemo.ui.HandHint
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.Rim
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.TrainArt
 import com.ivanherboch.klemo.ui.adaptive
@@ -111,14 +109,17 @@ internal fun LookLayout(
 ) = PictureStage(onListen, modifier) { m ->
     val card: @Composable (Int, Modifier) -> Unit = { index, cardModifier ->
         val named = LocalNamed.current == index.toString()
-        ToyKey(
+        val open = LocalAnswersOpen.current
+        val rim = if (named) Rim.NAMED else if (open) Rim.READY else Rim.WAITING
+        FramedKey(
             contentDescription = "${ex.names[index]} Touche pour réécouter",
-            ring = LocalKlemo.current.select.takeIf { named },
-            enabled = LocalAnswersOpen.current,
+            rim = rim,
+            enabled = open,
             // Un instrument sonne ; le reste redit son nom.
             onClick = { ex.noises.getOrNull(index)?.let(onNoise) ?: onPlayName(ex.names[index]) },
-            modifier = cardModifier.answer(LocalAnswersOpen.current || named),
-        ) { FaceArt(ex.cards[index], Modifier.fillMaxSize().padding(adaptive(phone = 10.dp, tablet = 16.dp))) }
+            modifier = cardModifier.stands(rim),
+            contentPadding = adaptive(phone = 6.dp, tablet = 10.dp),
+        ) { FaceArt(ex.cards[index], Modifier.fillMaxSize()) }
     }
     when {
         ex.cards.first() is Face.Pencil -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 380.dp, tablet = 560.dp)).then(m), card)
@@ -179,20 +180,15 @@ private fun CardRow(count: Int, modifier: Modifier, card: @Composable (Int, Modi
 
 @Composable
 private fun FaceCard(face: Face, status: ChoiceStatus, named: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val c = LocalKlemo.current
-    val paper = if (status.highlighted) KlemoSuccessBg else Color.White
-    ToyKey(
+    AnswerKey(
         contentDescription = "Carte à choisir",
-        color = paper,
-        ring = if (status.highlighted) c.green else c.select.takeIf { named },
-        enabled = status.enabled,
+        status = status,
         onClick = onClick,
-        modifier = modifier.answer(status, named),
-    ) {
+        modifier = modifier,
+        named = named,
         // Une page de calendrier a déjà ses marges : son nom doit rester lisible.
-        FaceArt(face, Modifier.fillMaxSize().padding(if (face is Face.DatePage) adaptive(phone = 8.dp, tablet = 14.dp) else adaptive(phone = 10.dp, tablet = 16.dp)), paper = paper)
-        if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(4.dp))
-    }
+        contentPadding = if (face is Face.DatePage) adaptive(phone = 3.dp, tablet = 6.dp) else adaptive(phone = 6.dp, tablet = 10.dp),
+    ) { FaceArt(face, Modifier.fillMaxSize()) }
 }
 
 /**

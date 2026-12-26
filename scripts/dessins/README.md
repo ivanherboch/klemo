@@ -15,10 +15,10 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `icone.py` | L'icône de l'application, éveillée et endormie. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
 | `etabli.py` | De quoi modeler vite un objet d'exercice : boîtes, tubes, plaques, pâte, matières, cadrage, ombre au sol. |
-| `objets.py` | Rend les objets d'exercice, rangés par famille dans `objets_outils`, `_choses`, `_nature`, `_betes`, `_gens`, `_ville`, `_ecrits`, `_bruits`, `_suites`, `_paysages`, `_humeurs`, `_rangements`. |
+| `objets.py` | Rend les objets d'exercice, rangés par famille dans `objets_outils`, `_choses`, `_nature`, `_betes`, `_gens`, `_ville`, `_ecrits`, `_bruits`, `_suites`, `_paysages`, `_humeurs`, `_rangements`, `_portraits` (images de profil : les mêmes personnages cadrés sur leur tête, à rendre en 320). |
 | `objets.sh` | Les rend tous, quatre à la fois, et reprend là où il s'était arrêté. |
 | `planche_objets.py` | Les montre côte à côte, pour vérifier qu'ils se reconnaissent et ne se confondent pas. |
-| `exporter_objets.py` | Adoucit les bords et les range dans l'application, sous le nom `dessin_*.webp`. |
+| `exporter_objets.py` | Adoucit les bords et les range dans l'application, sous le nom `dessin_*.webp` ; les portraits, sous le nom `avatar_*.webp`. |
 | `pose.py` | Assemble les calques comme `LeoDrawing.kt`, pour juger une pose sans lancer l'application. |
 
 ## Installer

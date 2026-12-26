@@ -47,7 +47,7 @@ def finish(path, shade, size, halo=None, sky=None):
 
 
 def main():
-    for n in ('outils', 'choses', 'nature', 'betes', 'gens', 'ville', 'ecrits', 'bruits', 'suites', 'paysages', 'humeurs', 'rangements'):
+    for n in ('outils', 'choses', 'nature', 'betes', 'gens', 'ville', 'ecrits', 'bruits', 'suites', 'paysages', 'humeurs', 'rangements', 'portraits'):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'objets_{n}.py')):
             importlib.import_module(f'objets_{n}')
     if sys.argv[1] == '--noms':

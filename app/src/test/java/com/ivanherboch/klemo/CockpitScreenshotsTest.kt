@@ -35,6 +35,7 @@ import com.ivanherboch.klemo.feature.parent.SkillDetails
 import com.ivanherboch.klemo.feature.parent.SoundProgress
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -139,6 +140,24 @@ class CockpitScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun neverPlayed() = details("skill_fresh_phone", Skill.SORT_SIZE)
+
+    /** En petite section, on apprend le nom des lettres : le bloc ne parle pas de sons, et chaque lettre a sa case (« AGBILMOR » se lisait comme un mot). */
+    @Test @Config(qualifiers = PHONE)
+    fun eachLetterInItsBox() {
+        val youngest = state(states).copy(
+            settings = settings(emptySet()).copy(schoolLevels = mapOf(1L to SchoolLevel.PETITE)),
+            sounds = SoundProgress(known = listOf("A", "B", "G"), learning = listOf("I", "L", "M", "O", "R"), due = listOf("G")),
+        )
+        rule.prepare(Device.PHONE) { ParentAreaContent(youngest, ParentAreaActions(), ParentTab.CHILD, report = report(states)) }
+        rule.onNode(hasText("Lettres et sons")).assertDoesNotExist()
+        rule.onNode(hasText("Lettres") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("une par une", substring = true)).performScrollTo().assertExists()
+        rule.onNode(hasText("Une lettre est acquise", substring = true)).performScrollTo()
+        rule.waitForIdle()
+        rule.capture("cockpit_letters_ps_phone")
+        val boxes = listOf("I", "L", "M", "O", "R").map { rule.onNode(hasText(it)).fetchSemanticsNode().boundsInRoot }.groupBy { it.top }.values
+        for (row in boxes) for ((left, right) in row.zipWithNext()) assertTrue("deux lettres se touchent", right.left - left.right >= 12f)
+    }
 
     /** Un domaine se déplie, une compétence s'ouvre, et la leçon se choisit : trois appuis, sans quitter la page. */
     @Test @Config(qualifiers = PHONE)

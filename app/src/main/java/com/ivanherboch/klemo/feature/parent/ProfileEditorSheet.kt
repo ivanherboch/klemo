@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.content.AVATAR_IDS
+import com.ivanherboch.klemo.content.PROFILE_PICTURES
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.ui.AvatarPicker
@@ -30,7 +30,7 @@ internal fun ProfileEditorSheet(
     onClose: () -> Unit,
 ) {
     var name by remember(profile) { mutableStateOf(profile?.name.orEmpty()) }
-    var avatarId by remember(profile) { mutableStateOf(profile?.avatarId ?: AVATAR_IDS.first()) }
+    var avatarId by remember(profile) { mutableStateOf(profile?.avatarId ?: PROFILE_PICTURES.first().id) }
     var level by remember(profile) { mutableStateOf(currentLevel) }
     var leftHanded by remember(profile) { mutableStateOf(profile?.leftHanded ?: false) }
     KlemoSheet(title = if (profile == null) "Nouveau profil" else "Modifier le profil", onClose = onClose) {
@@ -44,8 +44,8 @@ internal fun ProfileEditorSheet(
         SchoolLevelChoice(level, onSelect = { level = it })
         SectionTitle("Sa main pour dessiner")
         HandChoice(leftHanded, onSelect = { leftHanded = it })
-        SectionTitle("Compagnon")
-        AvatarPicker(avatarId, onSelect = { avatarId = it }, size = 58.dp)
+        SectionTitle("Son image de profil")
+        AvatarPicker(avatarId, onSelect = { avatarId = it })
         Spacer(Modifier.height(14.dp))
         KlemoPillButton(
             label = "Enregistrer",

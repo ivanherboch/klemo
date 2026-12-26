@@ -51,21 +51,21 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KEY_DEPTH
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoConsonant
 import com.ivanherboch.klemo.ui.KlemoSpeakBg
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoVowelBg
 import com.ivanherboch.klemo.ui.KlemoVowelInk
 import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
+import com.ivanherboch.klemo.ui.Rim
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.framed
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberIdle
 
@@ -153,7 +153,7 @@ internal fun SlideBlendLayout(
                     .fillMaxWidth()
                     .height(adaptive(phone = 210.dp, tablet = 320.dp))
                     .answer(LocalAnswersOpen.current || blended)
-                    .card(if (blended) KlemoSuccessBg else Color.White, ring = c.green.takeIf { blended })
+                    .then(if (blended) Modifier.framed(Rim.FOUND, check = true) else Modifier.card())
                     .then(if (blended) Modifier.clickable(role = Role.Button) { onLeoClick() } else Modifier)
                     .padding(adaptive(phone = 20.dp, tablet = 28.dp)),
                 contentAlignment = Alignment.Center,
@@ -186,7 +186,6 @@ private fun BlendedSyllable(syllable: SyllableOption, style: LetterStyle) {
             }
             drawPath(path, c.green, style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        CheckBadge()
     }
 }
 

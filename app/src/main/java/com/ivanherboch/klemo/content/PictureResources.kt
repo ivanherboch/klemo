@@ -182,13 +182,31 @@ val ROOM_RES: Map<ThemeId, Int> = mapOf(
     ThemeId.VETEMENTS to R.drawable.room_vetements,
 )
 
-val AVATAR_RES: Map<String, Int> = mapOf(
-    "avatar_chat" to R.drawable.avatar_chat,
-    "avatar_koala" to R.drawable.avatar_koala,
-    "avatar_lapin" to R.drawable.avatar_lapin,
-    "avatar_ours" to R.drawable.avatar_ours,
-    "avatar_panda" to R.drawable.avatar_panda,
-    "avatar_renard" to R.drawable.avatar_renard,
+/** Une image de profil : [id] est enregistré avec l'enfant, il ne change jamais. [paper] : le fond de son médaillon. */
+class ProfilePicture(val id: String, val label: String, @DrawableRes val picture: Int, val paper: Long)
+
+/** Vingt images de profil : quatre rangées de cinq, ou deux de dix, sans deux fonds pareils côte à côte. */
+val PROFILE_PICTURES: List<ProfilePicture> = listOf(
+    ProfilePicture("avatar_chat", "Chat", R.drawable.avatar_chat, 0xFFFFE08A),
+    ProfilePicture("avatar_chien", "Chien", R.drawable.avatar_chien, 0xFFBFE3FF),
+    ProfilePicture("avatar_lapin", "Lapin", R.drawable.avatar_lapin, 0xFFFFC9D8),
+    ProfilePicture("avatar_ours", "Ours", R.drawable.avatar_ours, 0xFFC4EECF),
+    ProfilePicture("avatar_panda", "Panda", R.drawable.avatar_panda, 0xFFDCD0FF),
+    ProfilePicture("avatar_koala", "Koala", R.drawable.avatar_koala, 0xFFFFD3B0),
+    ProfilePicture("avatar_renard", "Renard", R.drawable.avatar_renard, 0xFFC4EECF),
+    ProfilePicture("avatar_lion", "Lion", R.drawable.avatar_lion, 0xFFBFE3FF),
+    ProfilePicture("avatar_mouton", "Mouton", R.drawable.avatar_mouton, 0xFFFFC9D8),
+    ProfilePicture("avatar_vache", "Vache", R.drawable.avatar_vache, 0xFFFFE08A),
+    ProfilePicture("avatar_cochon", "Cochon", R.drawable.avatar_cochon, 0xFFC4EECF),
+    ProfilePicture("avatar_souris", "Souris", R.drawable.avatar_souris, 0xFFFFE08A),
+    ProfilePicture("avatar_poussin", "Poussin", R.drawable.avatar_poussin, 0xFFDCD0FF),
+    ProfilePicture("avatar_grenouille", "Grenouille", R.drawable.avatar_grenouille, 0xFFBFE3FF),
+    ProfilePicture("avatar_dinosaure", "Dinosaure", R.drawable.avatar_dinosaure, 0xFFFFD3B0),
+    ProfilePicture("avatar_dragon", "Dragon", R.drawable.avatar_dragon, 0xFFBFE3FF),
+    ProfilePicture("avatar_licorne", "Licorne", R.drawable.avatar_licorne, 0xFFDCD0FF),
+    ProfilePicture("avatar_fee", "Fée", R.drawable.avatar_fee, 0xFFFFE08A),
+    ProfilePicture("avatar_princesse", "Princesse", R.drawable.avatar_princesse, 0xFFC4EECF),
+    ProfilePicture("avatar_astronaute", "Astronaute", R.drawable.avatar_astronaute, 0xFFA9BCFF),
 )
 
-val AVATAR_IDS: List<String> = listOf("avatar_chat", "avatar_koala", "avatar_lapin", "avatar_ours", "avatar_panda", "avatar_renard")
+val PROFILE_PICTURE: Map<String, ProfilePicture> = PROFILE_PICTURES.associateBy { it.id }
