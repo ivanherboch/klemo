@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,7 +24,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -86,6 +89,7 @@ private fun Modifier.plate(): Modifier = thick(CircleShape, 4.dp, edgeOf(KlemoVo
 /** Des animaux en file derrière un drapeau, qui montre où l'on commence à compter. */
 @Composable
 internal fun QueueArt(face: Face.Queue, modifier: Modifier) {
+    val overlaid = remember { Paint().apply { blendMode = BlendMode.Multiply } }
     val photos = face.wordIds.mapNotNull { WordCatalog.byId[it]?.photo }.map { rememberPhoto(it) }
     Canvas(modifier) {
         val step = minOf(size.width / (photos.size + 0.7f), size.height)
@@ -101,8 +105,14 @@ internal fun QueueArt(face: Face.Queue, modifier: Modifier) {
             }
         }
         drawLine(Faint, Offset(left, top + step * 0.97f), Offset(size.width - left, top + step * 0.97f), strokeWidth = step * 0.05f, cap = StrokeCap.Round)
+        // Des animaux aussi grands que possible : dans la file, on se serre un peu. Le fond blanc des photos ne doit pas couper le voisin.
+        val big = minOf(step * 1.2f, size.height)
         photos.forEachIndexed { index, photo ->
-            translate(left + step * (index + 0.7f), top) { with(photo) { draw(Size(step * 0.94f, step * 0.94f)) } }
+            translate(left + step * (index + 1.17f) - big / 2f, top + step * 0.97f - big * 0.95f) {
+                drawContext.canvas.saveLayer(Rect(0f, 0f, big, big), overlaid)
+                with(photo) { draw(Size(big, big)) }
+                drawContext.canvas.restore()
+            }
         }
     }
 }
@@ -217,6 +227,14 @@ private val PARTS: Map<Model, List<PartShape>> = mapOf(
     Model.FIR to listOf(slab(0.42f, 0.74f, 0.16f, 0.18f), gable(0.5f to 0.34f, 0.86f to 0.74f, 0.14f to 0.74f), gable(0.5f to 0.08f, 0.76f to 0.4f, 0.24f to 0.4f)),
     Model.ROCKET to listOf(slab(0.34f, 0.34f, 0.32f, 0.4f), gable(0.5f to 0.06f, 0.66f to 0.32f, 0.34f to 0.32f), round(0.5f, 0.5f, 0.09f, thick = 0.012f), slab(0.2f, 0.76f, 0.6f, 0.15f)),
     Model.ROBOT to listOf(slab(0.34f, 0.2f, 0.32f, 0.24f), slab(0.24f, 0.46f, 0.52f, 0.28f), slab(0.28f, 0.76f, 0.14f, 0.18f), slab(0.58f, 0.76f, 0.14f, 0.18f), round(0.5f, 0.11f, 0.07f, thick = 0.025f)),
+    Model.TRUCK to listOf(
+        slab(0.41f, 0.24f, 0.54f, 0.46f), slab(0.06f, 0.38f, 0.32f, 0.32f), slab(0.12f, 0.44f, 0.16f, 0.13f, thick = 0.012f),
+        round(0.22f, 0.74f, 0.1f, thick = 0.025f), round(0.54f, 0.74f, 0.1f, thick = 0.025f), round(0.82f, 0.74f, 0.1f, thick = 0.025f),
+    ),
+    Model.CASTLE to listOf(
+        slab(0.05f, 0.5f, 0.66f, 0.42f), slab(0.33f, 0.36f, 0.2f, 0.56f), slab(0.72f, 0.36f, 0.2f, 0.56f), gable(0.43f to 0.08f, 0.56f to 0.36f, 0.3f to 0.36f), gable(0.82f to 0.08f, 0.95f to 0.36f, 0.69f to 0.36f),
+        slab(0.11f, 0.68f, 0.16f, 0.24f, thick = 0f), round(0.625f, 0.64f, 0.055f, thick = 0.012f),
+    ),
 )
 
 internal fun partsOf(model: Model): List<PartShape> = PARTS.getValue(model)

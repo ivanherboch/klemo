@@ -119,22 +119,28 @@ def little_house():
     cottage((0, 0, 0))
 
 
-@drawing(sky=('0F1840', '32418A'), bright=0.5, **VIEW)
-def fireworks():
-    """Le feu d'artifice, au-dessus des maisons."""
-    for x, z, R, c, n in ((-0.62, 0.98, 0.72, 'FF6A5C', 14), (0.86, 1.18, 0.52, 'FFD23E', 12), (0.55, 0.12, 0.50, '6FCBFF', 12)):
-        for ring_, k in ((n, 1.0), (n // 2, 0.52)):
-            for i in range(ring_):
-                t = 2 * math.pi * (i + 0.5 * (k < 1)) / ring_
-                d = np.array([math.cos(t), 0, math.sin(t)])
-                a, b = d * R * 0.30 * k, d * R * k + np.array([0, 0, -0.05 * R])
-                pipe([(x + a[0], 0.6, z + a[2]), (x + b[0], 0.6, z + b[2])], [0.012, 0.032], glow(c, 1.0), n=10)
-                orb((x + b[0] * 1.12, 0.6, z + b[2] * 1.12), 0.045, glow('FFF6DC', 1.2), n=12)
-        orb((x, 0.6, z), 0.07, glow(WHITE, 1.3), n=16)
-    rng = np.random.default_rng(3)
-    for i, x in enumerate(np.linspace(-1.55, 1.55, 7)):
-        h = (0.55, 0.80, 0.48, 0.70, 0.52, 0.86, 0.58)[i]
-        box((x, 0.2, -1.4 + h / 2), (0.44, 0.4, h), matte(('4A5FA8', '6A5AB0', '3F6FA5')[i % 3]), 0.01)
-        flat([(-0.27, 0), (0.27, 0), (0, 0.24)], 0.44, matte('B24A58'), (x, 0.2, -1.4 + h), r=0.01)
-        for s in (-1, 1):
-            box((x + 0.10 * s, -0.01, -1.4 + h - 0.18), (0.10, 0.03, 0.13), glow('FFD25A', 1.0), 0.004)
+@drawing(sky=('8CCBF5', 'E3F3FD'), **VIEW)
+def glacier():
+    """Un glacier : un fleuve de glace, plein de crevasses, qui descend entre deux montagnes jusqu'à un lac."""
+    def rock(p):
+        d = None
+        for x, y, h, w in ((-1.75, 2.6, 2.6, 1.25), (1.75, 2.8, 2.35, 1.25), (0.1, 6.0, 2.35, 1.5)):
+            q = np.maximum(np.abs(p[..., 0] - x) * 0.92 + 0.34 * np.abs(p[..., 1] - y), np.abs(p[..., 1] - y) * 0.9 + 0.3 * np.abs(p[..., 0] - x))
+            q = q + 0.07 * np.sin(p[..., 2] * 5 + p[..., 0] * 6) + 0.05 * np.sin(p[..., 0] * 11 - p[..., 2] * 7)
+            e = (q / w + (p[..., 2] + 1.0) / h - 1) * 0.55
+            d = e if d is None else np.minimum(d, e)
+        return d
+    snow = lambda v: blend(srgb('6F82A6'), srgb('FFFFFF'), step(0.42, 0.50, v[:, 2] - 0.12 * np.sin(v[:, 0] * 9)))
+    clay(rock, (-3.2, 1.0, -1.0), (3.2, 7.4, 1.65), step=0.05, tint=snow, rough=0.8, coat=0)
+    def ice(p):
+        # La langue de glace : large et haute en bas, elle remonte vers le fond.
+        y = p[..., 1]
+        top = -0.50 + 0.17 * np.clip(y, 0, 5) + 0.05 * np.sin(p[..., 0] * 9 + 1.5 * np.sin(y * 2)) + 0.07 * np.abs(np.sin(y * 4.2 + 0.7 * np.sin(p[..., 0] * 3)))
+        wide = 1.15 - 0.16 * np.clip(y, 0, 5) + 0.05 * np.sin(y * 3)
+        d = np.maximum((p[..., 2] - top) * 0.7, (np.abs(p[..., 0] - 0.10 * np.sin(y * 1.1)) - wide) * 0.8)
+        return np.maximum(d, -0.05 - y + 0.08 * np.sin(p[..., 0] * 13) * np.sin(p[..., 2] * 9))
+    clay(ice, (-1.5, -0.4, -1.1), (1.5, 5.6, 1.2), step=0.035, rough=0.18, coat=0.8, tint=lambda v: blend(srgb('4FB0EE'), srgb('F4FBFF'), step(-0.10, 0.09, v[:, 2] + 0.50 - 0.17 * np.clip(v[:, 1], 0, 5) - 0.06)))
+    box((0, -1.9, -1.02), (6.4, 3.6, 0.10), paint_mat('2F86D8', rough=0.06, coat=1.0), 0.02)
+    for x, y, s, t in ((-0.80, -0.95, 0.30, 20), (0.62, -0.72, 0.24, -30), (0.10, -1.55, 0.20, 50), (1.20, -1.45, 0.16, 10)):
+        with placed((x, y, -0.95), rot=(8, -10, t), scale=s):
+            box((0, 0, 0.18), (1.5, 1.1, 0.75), paint_mat('E3F5FF', rough=0.15, coat=0.9), 0.12, taper=(0.72, 0.70))

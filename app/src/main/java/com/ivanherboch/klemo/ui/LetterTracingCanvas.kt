@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivanherboch.klemo.content.CursiveStrokes
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.StrokePoint
@@ -82,7 +83,7 @@ private const val RESTING_MS = 450L
  * - [display] nul : une page sans ligne d'écriture ni modèle, pour les premiers traits et les ronds ; [scenery] y peint le paysage du trait.
  * - Guide géométrique issu directement de [LetterStrokes.strokesFor] (alignement parfait tracé/validation).
  * - L'encre suit le doigt en continu ([Tracing]) ; seul son calque est redessiné.
- * - Toujours en capitales, comme en maternelle ; le petit modèle du coin ([showModel]) montre la lettre dans l'écriture [letterStyle].
+ * - En capitales, ou en minuscules [cursive] sur la réglure du cahier ; le petit modèle du coin ([showModel]) montre la lettre dans l'écriture [letterStyle].
  * - Flèche directionnelle dans le point orange pour montrer immédiatement le sens du tracé.
  * - Double interaction : glisser au doigt (tolérance 48 dp) OU toucher près du point orange (68 dp).
  * - Un geste ou un appui loin du point orange fait rebondir le repère sans valider la lettre par erreur.
@@ -103,11 +104,16 @@ fun LetterTracingCanvas(
     enabled: Boolean = true,
     scenery: Line? = null,
     showModel: Boolean = display != null,
+    cursive: Boolean = false,
 ) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val animEnabled = rememberAnimationsEnabled()
-    val tracing = remember(graphemeId, letterStyle) { Tracing(LetterStrokes.strokesFor(graphemeId), done = completed) }
+    val model = remember(graphemeId, cursive) { if (cursive) CursiveStrokes.modelFor(graphemeId) else null }
+    val tracing = remember(graphemeId, letterStyle, model) { Tracing(model?.strokes ?: LetterStrokes.strokesFor(graphemeId), done = completed) }
+    // Les boucles de la cursive sont serrées : un trait plus fin les laisse ouvertes.
+    val laneWidth = if (cursive) 24.dp else 36.dp
+    val inkWidth = if (cursive) 14.dp else 22.dp
 
     var nudgeCount by remember(tracing) { mutableIntStateOf(0) }
     val nudgeScale = remember(tracing) { Animatable(1f) }
@@ -201,8 +207,8 @@ fun LetterTracingCanvas(
                     val paths = tracing.tracks.map { it.path(size) }
                     onDrawBehind {
                         if (scenery != null) drawScenery(scenery)
-                        if (display != null) drawWritingLines()
-                        for (path in paths) drawStroke(path, TracingLane, width = 36.dp)
+                        if (model != null) drawNotebookLines(model.ground, model.interline) else if (display != null) drawWritingLines()
+                        for (path in paths) drawStroke(path, TracingLane, laneWidth)
                         if (!completed) paths.getOrNull(tracing.stroke)?.let { drawDashedStroke(it) }
                     }
                 },
@@ -218,9 +224,9 @@ fun LetterTracingCanvas(
                         tracing.tracks.forEachIndexed { i, track ->
                             val poured = tracing.inkOn(i)
                             if (poured >= track.length) {
-                                drawStroke(paths[i], inkColor.value, InkWidth)
+                                drawStroke(paths[i], inkColor.value, inkWidth)
                             } else if (poured > 0f) {
-                                drawInk(started, track, poured, inkColor.value)
+                                drawInk(started, track, poured, inkColor.value, inkWidth)
                             }
                         }
                     }

@@ -24,7 +24,6 @@ import kotlin.math.atan2
 
 /** Couloir de la lettre, à remplir du doigt. */
 internal val TracingLane = Color(0xFFDFE7FB)
-internal val InkWidth = 22.dp
 private val TracingDashes = Color(0xFF8FA9EC)
 private val GroundLine = Color(0xFFC3CBE2)
 private val FaintLine = Color(0xFFE6EAF5)
@@ -35,13 +34,23 @@ private fun DrawScope.at(point: StrokePoint) = Offset(point.x * size.width, poin
 
 /** Lignes d'écriture scolaires très douces : ciel, médiane et terre. */
 internal fun DrawScope.drawWritingLines() {
-    fun line(height: Float, color: Color, width: Dp = 2.dp) {
-        val y = size.height * height
-        drawLine(color, Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), strokeWidth = width.toPx())
+    writingLine(0.18f, FaintLine)
+    writingLine(0.49f, FaintLine)
+    writingLine(0.80f, GroundLine, width = 3.dp)
+}
+
+/** La réglure d'un cahier : la ligne où l'on écrit, trois interlignes au-dessus pour les boucles, deux en dessous. */
+internal fun DrawScope.drawNotebookLines(ground: Float, interline: Float) {
+    for (rank in -2..3) {
+        val height = ground - rank * interline
+        if (rank != 0 && height in 0.05f..0.95f) writingLine(height, FaintLine)
     }
-    line(0.18f, FaintLine)
-    line(0.49f, FaintLine)
-    line(0.80f, GroundLine, width = 3.dp)
+    writingLine(ground, GroundLine, width = 3.dp)
+}
+
+private fun DrawScope.writingLine(height: Float, color: Color, width: Dp = 2.dp) {
+    val y = size.height * height
+    drawLine(color, Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), strokeWidth = width.toPx())
 }
 
 /** Le trait entier. */
@@ -57,10 +66,10 @@ private fun Path.follow(track: StrokeTrack, distance: Float, size: Size) {
 }
 
 /** L'encre d'un trait en cours. [path] ressert d'une image à l'autre. */
-internal fun DrawScope.drawInk(path: Path, track: StrokeTrack, distance: Float, color: Color) {
+internal fun DrawScope.drawInk(path: Path, track: StrokeTrack, distance: Float, color: Color, width: Dp) {
     path.rewind()
     path.follow(track, distance, size)
-    drawStroke(path, color, InkWidth)
+    drawStroke(path, color, width)
 }
 
 internal fun DrawScope.drawStroke(path: Path, color: Color, width: Dp, pathEffect: PathEffect? = null) =

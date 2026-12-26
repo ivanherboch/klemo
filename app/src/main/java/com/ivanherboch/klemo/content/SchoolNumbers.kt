@@ -25,11 +25,12 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
     // ---- Dès la petite section ----
 
     /**
-     * Une petite histoire où l'on ajoute, et où l'on enlève. En grande section, on compare, on réunit trois parties, ou l'on cherche ce qui a changé ;
+     * Une petite histoire où l'on ajoute, et où l'on enlève. En grande section, on compare, on trouve une collection à partir d'une autre et de l'écart,
+     * on réunit trois parties, ou l'on cherche ce qui a changé ;
      * au CP, il se passe deux choses l'une après l'autre, ou chacun a autant.
      */
     private enum class Problem(val from: SchoolLevel) {
-        MORE(SchoolLevel.PETITE), LESS(SchoolLevel.PETITE), GAP(SchoolLevel.GRANDE), THREE(SchoolLevel.GRANDE), CHANGE(SchoolLevel.GRANDE), TWO_STEPS(SchoolLevel.CP), EACH(SchoolLevel.CP)
+        MORE(SchoolLevel.PETITE), LESS(SchoolLevel.PETITE), GAP(SchoolLevel.GRANDE), OTHER(SchoolLevel.GRANDE), THREE(SchoolLevel.GRANDE), CHANGE(SchoolLevel.GRANDE), TWO_STEPS(SchoolLevel.CP), EACH(SchoolLevel.CP)
     }
 
     fun problem(id: String): Exercise = when (problems.next()) {
@@ -60,6 +61,23 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
                 id, "Tom a ${thing.amount(few + gap)}, et Lina en a ${some(thing, few)}. Combien de ${thing.many} est-ce que Tom a en plus ?",
                 "Tom a ${thing.amount(gap)} de plus que Lina.", gap, Face.Shares(thing, listOf(few + gap, few)),
             )
+        }
+        Problem.OTHER -> {
+            val few = (1..bySkill(Skill.PROBLEM, 3, 4, 6)).random(rng)
+            val gap = (1..bySkill(Skill.PROBLEM, 1, 2, 3)).random(rng)
+            val thing = numbers.things.next()
+            // « De plus » n'annonce pas toujours une addition : à l'enfant d'imaginer l'histoire au lieu d'écouter un seul mot.
+            if (skills.isEasy(Skill.PROBLEM) || rng.nextBoolean()) {
+                ask(
+                    id, "Lina a ${thing.amount(few)}. Tom en a ${some(thing, gap)} de plus que Lina. Combien de ${thing.many} est-ce que Tom a ?",
+                    "Tom en a ${some(thing, gap)} de plus que Lina : il a ${thing.amount(few + gap)}.", few + gap, Face.Group(few, thing, Spread.ROWS),
+                )
+            } else {
+                ask(
+                    id, "Tom a ${thing.amount(few + gap)}. Il en a ${some(thing, gap)} de plus que Lina. Combien de ${thing.many} est-ce que Lina a ?",
+                    "Lina en a ${some(thing, gap)} de moins que Tom : elle a ${thing.amount(few)}.", few, Face.Group(few + gap, thing, Spread.ROWS),
+                )
+            }
         }
         Problem.THREE -> {
             val parts = List(3) { (1..bySkill(Skill.PROBLEM, 2, 3, 3)).random(rng) }
@@ -211,7 +229,7 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
     private fun counted(count: Int) = if (count == 1) "une" else numberWord(count)
 
     fun numberWords(id: String): Exercise {
-        val range = bySkill(Skill.NUMBER_WORDS, 1..10, 1..20, 11..69)
+        val range = bySkill(Skill.NUMBER_WORDS, 1..10, 1..20, 11..50)
         val right = range.random(rng)
         val answer = "C'est écrit ${numberWord(right)}."
         val wrong = close(right, range)

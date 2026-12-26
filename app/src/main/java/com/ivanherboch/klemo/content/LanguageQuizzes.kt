@@ -9,9 +9,9 @@ private fun howManyWords(sentence: String, count: Int) = Quiz(
     listOf(count - 1, count + 1, count + 2).filter { it > 1 }.map { Face.Group(it) }, from = GS,
 )
 
-/** Le verbe, le nom et l'adjectif, sans encore les appeler ainsi. */
-private fun whichWord(what: String, right: String, vararg wrong: String) = Quiz(
-    Skill.SENTENCE, "Le chat noir dort. Quel mot dit ${if (what.startsWith("fait")) "ce que" else "comment"} $what ?", Face.Written(right), "C'est le mot « $right ».", wrong.map { Face.Written(it) }, from = SchoolLevel.CP,
+/** « Identifier les noms, les verbes, les adjectifs » : le mot juste, puis ce à quoi on le reconnaît. */
+private fun whichWord(kind: String, sign: String, right: String, vararg wrong: String) = Quiz(
+    Skill.SENTENCE, "Le chat noir dort. ${kind.capitalized()} $sign. Quel mot est $kind ?", Face.Written(right), "« ${right.capitalized()} » : c'est $kind.", wrong.map { Face.Written(it) }, from = SchoolLevel.CP,
     names = listOf(right) + wrong,
 )
 
@@ -32,7 +32,9 @@ private val SENTENCES = listOf(
     Quiz(Skill.SENTENCE, "Hier, la bougie était grande. Elle a brûlé toute la nuit. Comment est-elle aujourd'hui ?", Face.Step(Tale.CANDLE, 2), "Elle était grande. Maintenant, elle est toute petite.", listOf(Face.Step(Tale.CANDLE, 0)), from = MS),
     Quiz(Skill.SENTENCE, "Si j'étais cet animal, je nagerais dans la mer. Qui est-ce que je serais ?", seen("poisson"), "Je serais un poisson, et je nagerais dans la mer.", seen("vache", "chat", "cheval"), from = MS),
 
-    Quiz(Skill.SENTENCE, "Le chien est suivi par le chat. Qui est-ce qui marche devant ?", seen("chien"), "Le chien marche devant, et le chat le suit.", listOf(seen("chat")), from = GS),
+    Quiz(Skill.SENTENCE, "Mamie tricote un bonnet pour que Tom n'ait pas froid. Pour qui est le bonnet ?", seen("garcon"), "Le bonnet est pour Tom : il n'aura pas froid.", seen("mamie", "bebe"), from = GS),
+    Quiz(Skill.SENTENCE, "La maison où dort le chien s'appelle une niche. Où est-ce que le chien dort ?", drawn(Sketch.KENNEL), "La niche, c'est la maison où dort le chien.", drawn(Sketch.NEST, Sketch.HIVE), from = GS),
+    Quiz(Skill.SENTENCE, "Zoé saute comme un lapin. Quel animal est-ce qu'elle imite ?", seen("lapin"), "Elle saute comme un lapin : c'est le lapin qu'elle imite.", seen("chat", "vache"), from = GS),
     Quiz(Skill.SENTENCE, "S'il pleut, nous prendrons le bus. S'il fait beau, nous irons à vélo. Aujourd'hui, il pleut. Qu'est-ce que nous prenons ?", seen("bus"), "Il pleut : nous prenons le bus.", seen("velo", "train"), from = GS),
     Quiz(Skill.SENTENCE, "Quand il fera nuit, nous verrons les étoiles. Il ne fait pas encore nuit. Qu'est-ce que nous voyons ?", seen("soleil"), "Il fait encore jour : nous voyons le soleil.", seen("etoile", "lune"), from = GS),
     Quiz(
@@ -45,10 +47,10 @@ private val SENTENCES = listOf(
     howManyWords("Le chat dort.", 3),
     howManyWords("Papa lit un livre.", 4),
     howManyWords("Le lapin mange une carotte.", 5),
-    whichWord("fait le chat", "dort", "chat", "noir"),
-    whichWord("est le chat", "noir", "dort", "chat"),
+    whichWord("le verbe", "dit ce que fait le chat", "dort", "chat", "noir"),
+    whichWord("l'adjectif", "dit comment est le chat", "noir", "dort", "chat"),
     Quiz(
-        Skill.SENTENCE, "Quel mot est le nom d'un animal ?", Face.Written("lapin"), "Lapin est un nom : c'est le nom d'un animal.", listOf(Face.Written("sauter"), Face.Written("rapide")), from = SchoolLevel.CP,
+        Skill.SENTENCE, "Quel mot est un nom ? Un nom, cela sert à nommer un animal, une chose ou une personne. Lequel est-ce ?", Face.Written("lapin"), "Lapin est un nom : c'est le nom d'un animal.", listOf(Face.Written("sauter"), Face.Written("rapide")), from = SchoolLevel.CP,
         names = listOf("lapin", "sauter", "rapide"),
     ),
     Quiz(Skill.SENTENCE, "Le chat ne dort plus, mais le lapin dort encore. Qui est-ce qui dort ?", seen("lapin"), "Le lapin dort encore. Le chat, lui, est réveillé.", listOf(seen("chat")), from = GS),
@@ -122,7 +124,7 @@ private val WORD_FAMILIES = listOf(
     silentLetter("grand", "grandir"),
     silentLetter("bras", "brassard"),
     silentLetter("gros", "grossir"),
-    derived("Zoé part en chevauchée. Sur quoi est-ce qu'elle monte ?", "cheval", "Dans chevauchée, on entend presque cheval : c'est une promenade à cheval.", seen("vache", "velo"), GS),
+    derived("Qu'est-ce que vend un poissonnier ?", "poisson", "Dans poissonnier, on entend poisson : il vend du poisson.", seen("pain", "fraise"), GS),
 )
 
 private fun whoIsIt(question: String, right: Sketch, answer: String, vararg wrong: Sketch) = Quiz(Skill.CHARACTERS, question, drawn(right), answer, wrong.map { drawn(it) })
@@ -182,12 +184,12 @@ private fun missingWord(question: String, sentence: String, answer: String, righ
 
 /** Être et avoir au présent, puis l'adjectif qui s'accorde avec son nom. */
 private val AGREEMENTS = listOf(
-    missingWord("Quel mot va après « je » ?", "Je … content.", "Je suis content.", "suis", "sommes", "sont"),
-    missingWord("Quel mot va après « nous » ?", "Nous … à l'école.", "Nous sommes à l'école.", "sommes", "suis", "sont"),
-    missingWord("Quel mot va après « tu » ?", "Tu … un vélo.", "Tu as un vélo.", "as", "avons", "ont"),
-    missingWord("Quel mot va après « ils » ?", "Ils … un chat.", "Ils ont un chat.", "ont", "avons", "ai"),
-    missingWord("Comment dit-on : une grand maison, ou une grande maison ?", "", "On dit : une grande maison.", "grande", "grand", stage = seen("maison")),
-    missingWord("Comment dit-on : un petit lit, ou un petite lit ?", "", "On dit : un petit lit.", "petit", "petite", stage = seen("lit")),
+    missingWord("Quel mot va après « je » ?", "Je … content.", "Je suis content : c'est le verbe être.", "suis", "sommes", "sont"),
+    missingWord("Quel mot va après « nous » ?", "Nous … à l'école.", "Nous sommes à l'école : c'est le verbe être.", "sommes", "suis", "sont"),
+    missingWord("Quel mot va après « tu » ?", "Tu … un vélo.", "Tu as un vélo : c'est le verbe avoir.", "as", "avons", "ont"),
+    missingWord("Quel mot va après « ils » ?", "Ils … un chat.", "Ils ont un chat : c'est le verbe avoir.", "ont", "avons", "ai"),
+    missingWord("Comment dit-on : une grand maison, ou une grande maison ?", "", "On dit : une grande maison. Maison est un nom féminin.", "grande", "grand", stage = seen("maison")),
+    missingWord("Comment dit-on : un petit lit, ou un petite lit ?", "", "On dit : un petit lit. Lit est un nom masculin.", "petit", "petite", stage = seen("lit")),
 )
 
 private fun kindOfSentence(question: String, right: String, answer: String, vararg wrong: String, spoken: Boolean = false) =

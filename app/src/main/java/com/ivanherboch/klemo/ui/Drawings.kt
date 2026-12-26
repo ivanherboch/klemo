@@ -62,6 +62,7 @@ internal val Sketch.image: Int?
         Sketch.POSTER -> R.drawable.dessin_poster
         Sketch.SHOPPING_LIST -> R.drawable.dessin_shopping_list
         Sketch.SONG_SHEET -> R.drawable.dessin_song_sheet
+        Sketch.ANTHEM -> R.drawable.dessin_anthem
         Sketch.CALENDAR -> R.drawable.dessin_calendar
         Sketch.NEWSPAPER -> R.drawable.dessin_newspaper
         Sketch.ENCYCLOPEDIA -> R.drawable.dessin_encyclopedia
@@ -120,6 +121,8 @@ internal val Sketch.image: Int?
         Sketch.MEAT -> R.drawable.dessin_meat
         Sketch.CARROT -> R.drawable.dessin_carrot
         Sketch.HONEY -> R.drawable.dessin_honey
+        Sketch.BUTTER -> R.drawable.dessin_butter
+        Sketch.SALT -> R.drawable.dessin_salt
         Sketch.WHEAT -> R.drawable.dessin_wheat
         Sketch.LOG -> R.drawable.dessin_log
         Sketch.WOOL -> R.drawable.dessin_wool
@@ -137,8 +140,8 @@ internal val Sketch.image: Int?
         Sketch.PINWHEEL -> R.drawable.dessin_pinwheel
         Sketch.ICE_CUBE -> R.drawable.dessin_ice_cube
         Sketch.PUDDLE -> R.drawable.dessin_puddle
-        Sketch.STEAM -> R.drawable.dessin_steam
         Sketch.RAIN -> R.drawable.dessin_rain
+        Sketch.GLACIER -> R.drawable.dessin_glacier
         // Environnement
         Sketch.PLASTIC_BOTTLE -> R.drawable.dessin_plastic_bottle
         Sketch.JAR -> R.drawable.dessin_jar
@@ -164,11 +167,9 @@ internal val Sketch.image: Int?
         Sketch.EMERGENCY_CALL -> R.drawable.dessin_emergency_call
         // Vivre ensemble
         Sketch.RAISED_HAND -> R.drawable.dessin_raised_hand
-        // La Terre et la France
+        // La Terre et le corps
         Sketch.EARTH -> R.drawable.dessin_earth
-        Sketch.MARIANNE -> R.drawable.dessin_marianne
-        Sketch.EIFFEL_TOWER -> R.drawable.dessin_eiffel_tower
-        Sketch.FIREWORKS -> R.drawable.dessin_fireworks
+        Sketch.EYES -> R.drawable.dessin_two_eyes
         // Objets qui ont la forme d'un solide, puis les solides eux-mêmes, au CP
         Sketch.DIE -> R.drawable.dessin_die
         Sketch.GIFT -> R.drawable.dessin_gift
@@ -227,7 +228,7 @@ internal val Place.image: Int
         Place.OUTSIDE -> R.drawable.dessin_ball_outside
     }
 
-/** La plante, où seule cette partie est en couleurs. */
+/** La fleur ou l'arbre, où seule cette partie est en couleurs. */
 @get:DrawableRes
 internal val PlantPart.image: Int
     get() = when (this) {
@@ -235,6 +236,9 @@ internal val PlantPart.image: Int
         PlantPart.STEM -> R.drawable.dessin_plant_1
         PlantPart.LEAF -> R.drawable.dessin_plant_2
         PlantPart.FLOWER -> R.drawable.dessin_plant_3
+        PlantPart.TRUNK -> R.drawable.dessin_tree_part_0
+        PlantPart.BRANCHES -> R.drawable.dessin_tree_part_1
+        PlantPart.FOLIAGE -> R.drawable.dessin_tree_part_2
     }
 
 /** Le même visage partout : seuls les yeux, les sourcils et la bouche disent l'émotion. */

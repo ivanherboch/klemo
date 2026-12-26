@@ -12,7 +12,7 @@ enum class Line(val sign: String, val spoken: String, val like: String) {
     DOTS(".", "des points", "comme la neige"),
     UPRIGHT("|", "des bâtons verticaux", "comme la pluie"),
     FLAT("-", "des bâtons horizontaux", "comme une route"),
-    CIRCLE("○", "un rond", "comme le soleil"),
+    CIRCLE("○", "un cercle", "comme le soleil"),
     LOOPS("∞", "des boucles", "comme la laine du mouton"),
 }
 
@@ -20,8 +20,8 @@ enum class Line(val sign: String, val spoken: String, val like: String) {
  * Trajectoires normalisées (0..1) des lettres capitales : les 26 lettres, les lettres accentuées (`é, è, ê, ç`),
  * les graphèmes à 2 lettres (`ou, ch, on, gn`), les chiffres de 1 à 9, les tracés de petite section ([Line]) et le contour des formes ([Form]).
  *
- * À l'école, on trace d'abord les capitales, puis la cursive avec l'enseignant ; le script se lit, il ne s'écrit pas.
- * L'ardoise reste donc en capitales, quelle que soit l'écriture choisie pour lire.
+ * À l'école, on trace d'abord les capitales, puis la cursive ([CursiveStrokes]) ; le script se lit, il ne s'écrit pas.
+ * L'écriture à tracer dépend donc de la classe, et non de l'écriture choisie pour lire.
  *
  * Pur Kotlin, zéro dépendance Android.
  */
@@ -214,7 +214,7 @@ object LetterStrokes {
         ),
     ) + digitStrokes() + lineStrokes() + shapeStrokes()
 
-    /** De haut en bas, de gauche à droite, et des ronds qui tournent comme ceux des lettres. */
+    /** De haut en bas, de gauche à droite, et des cercles qui tournent comme ceux des lettres. */
     private fun lineStrokes(): Map<Char, List<List<StrokePoint>>> = mapOf(
         '.' to listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.50f to 0.50f, 0.28f to 0.72f, 0.72f to 0.72f).map { (x, y) -> line(x, y, x, y + 0.005f, steps = 1) },
         '|' to listOf(0.26f, 0.50f, 0.74f).map { line(it, 0.18f, it, 0.80f, steps = 12) },

@@ -166,27 +166,35 @@ def puff(c, r, m):
     orb(c, r, m, n=32)
 
 
-@drawing(tilt=18, fine=True)
-def steam():
-    """L'eau qui bout : une casserole rouge sur le feu, des bulles, de la vapeur."""
-    lathe([(0, -0.55), (0.88, -0.55), (0.95, 0.35), (1.02, 0.38), (0.98, 0.44), (0.88, 0.40), (0.82, -0.45), (0, -0.45)], RED, r=0.05)
-    lathe([(0, 0.24), (0.88, 0.24)], paint_mat('5DB2F7', rough=0.06, coat=1.0), r=0)
-    rng = np.random.default_rng(6)
-    for i in range(26):
-        a, r = rng.uniform(0, 6.28), 0.74 * math.sqrt(rng.uniform(0, 1))
-        orb((r * math.cos(a), r * math.sin(a), 0.26), rng.uniform(0.06, 0.13), paint_mat('BFE4FD', rough=0.05, coat=1.0), n=20)
-    for s in (-1, 1):
-        pipe([(0.94 * s, 0, 0.16), (1.28 * s, 0, 0.20), (1.28 * s, 0, -0.04), (0.93 * s, 0, -0.06)], 0.06, paint_mat('33384A'))
-    for x, h in ((-0.60, 0.95), (0.02, 1.15), (0.62, 0.95)):
-        pipe([(x, 0, 0.50), (x + 0.16, 0, 0.50 + 0.28 * h), (x - 0.12, 0, 0.50 + 0.62 * h), (x + 0.10, 0, 0.50 + 1.0 * h)], [0.05, 0.10, 0.09, 0.02], matte('C9D4E6'))
-    for x in (-0.62, -0.31, 0, 0.31, 0.62):
-        lathe([(0, 0), (0.12, 0.05), (0.13, 0.14), (0.05, 0.32), (0, 0.38)], light('2F7DF0', 0.9), (x, -0.35, -0.98), r=0.05)
-        lathe([(0, 0), (0.06, 0.03), (0.06, 0.09), (0, 0.20)], light('8FD0FF', 1.0), (x, -0.48, -0.96), r=0.03)
-    box((0, 0, -1.02), (2.1, 1.3, 0.09), paint_mat('3A4158'), 0.03)
-    for y in (-0.52, 0.52):
-        box((0, y, -0.62), (2.0, 0.07, 0.07), paint_mat('3A4158'), 0.02)
-    for x in (-0.95, 0.95):
-        box((x, -0.52, -0.80), (0.07, 0.07, 0.36), paint_mat('3A4158'), 0.02)
+@drawing(tilt=16, fine=True)
+def butter():
+    """Une motte de beurre dans son assiette, avec une tranche déjà coupée."""
+    lathe([(0, -0.62), (0.75, -0.62), (1.42, -0.46), (1.44, -0.40), (0.80, -0.54), (0, -0.54)], paint_mat('6FB1F2', rough=0.2, coat=0.8), r=0.03)
+    m = paint_mat('FFDB5C', rough=0.42, coat=0.35, sss=0.12)
+    with placed((0, 0, 0), rot=(0, 0, -24)):
+        box((0.22, 0.05, -0.17), (1.28, 0.74, 0.72), m, 0.07)
+        box((-0.62, 0.02, -0.20), (0.15, 0.72, 0.70), m, 0.045, rot=(0, -9, 0))
+        box((-0.96, -0.02, -0.46), (0.68, 0.70, 0.14), m, 0.05, rot=(0, 3, 6))
+
+
+@drawing(tilt=16, fine=True)
+def salt():
+    """Une salière en verre, couchée sur son petit tas de sel."""
+    grain = paint_mat('FFFFFF', rough=0.7, coat=0.05)
+    rng = np.random.default_rng(12)
+    lathe([(0, -0.95), (0.46, -0.95), (0.52, -0.70), (0.44, 0.34), (0.36, 0.46), (0, 0.46)], glass('CFE6F7', 0.22, 0.75), (-0.42, 0.25, 0), r=0.05)
+    lathe([(0, -0.88), (0.40, -0.88), (0.45, -0.66), (0.405, 0.02), (0, 0.06)], grain, (-0.42, 0.25, 0), r=0.03)
+    lathe([(0.40, 0.42), (0.45, 0.44), (0.45, 0.66), (0.36, 0.86), (0.16, 0.95), (0, 0.96)], metal(), (-0.42, 0.25, 0), r=0.04)
+    for x, y in ((0, -0.05), (0.13, -0.13), (-0.13, -0.13), (0.07, -0.26), (-0.07, -0.26)):
+        orb((-0.42 + x, 0.25 + y, 0.955 - 0.9 * (x * x + y * y)), (0.035, 0.035, 0.02), matte('39405C'), n=14)
+    def heap(p):
+        r = np.hypot((p[..., 0] - 0.62) / 1.25, p[..., 1] + 0.42)
+        g = 0.012 * np.sin(p[..., 0] * 61) * np.sin(p[..., 1] * 57) * np.sin(p[..., 2] * 59)
+        return np.maximum((p[..., 2] + 0.44 + 0.95 * np.hypot(r, 0.10) - 0.10) * 0.68, -0.955 - p[..., 2]) + g
+    clay(heap, (-0.3, -1.2, -1.0), (1.5, 0.35, -0.2), grain, step=0.018)
+    for _ in range(46):
+        t, r = rng.uniform(0, 6.28), rng.uniform(0.50, 0.86)
+        orb((0.62 + 1.2 * r * math.cos(t), -0.42 + r * math.sin(t) * 0.8, -0.94), rng.uniform(0.014, 0.026), grain, n=8)
 
 
 def cloud(m, c=(0, 0, 0), s=1.0):

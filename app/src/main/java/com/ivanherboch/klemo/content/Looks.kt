@@ -47,7 +47,7 @@ internal class Looks(private val setup: GameSetup) {
         Skill.LETTER -> letters(id, skill, Writing.CAPITAL, "Chaque lettre a un nom.")
         Skill.LETTER_TWINS -> look(
             id, skill, "C'est toujours la lettre ${nameOf("a")} : elle a plusieurs habits.",
-            *Writing.entries.filter { !young || it != Writing.CURSIVE }.map { Face.Letter("a", it) to WRITING_NAMES.getValue(it) }.toTypedArray(),
+            *Writing.entries.map { Face.Letter("a", it) to WRITING_NAMES.getValue(it) }.toTypedArray(),
         )
         Skill.WRITINGS -> look(id, skill, "On écrit pour se souvenir, pour raconter ou pour envoyer des nouvelles.", drawn(Sketch.RECIPE) to "une recette, pour cuisiner", drawn(Sketch.LETTER) to "une lettre, pour donner des nouvelles", drawn(Sketch.STORY_BOOK) to "un livre, pour raconter une histoire")
         Skill.SPELL -> (if (young) Writing.CAPITAL else Writing.SCRIPT).let { writing ->
@@ -145,17 +145,20 @@ internal class Looks(private val setup: GameSetup) {
         Skill.LIFE_CYCLE, Skill.MAKING -> Tale.of(skill).first().let { tale -> look(id, skill, tale.told, *tale.steps.mapIndexed { rank, name -> Face.Step(tale, rank) to name }.toTypedArray()) }
         Skill.LIVING -> photos(id, skill, listOf("chat", "sapin", "rocher"), listOf("Le chat est vivant.", "Le sapin est vivant.", "Le rocher n'est pas vivant."), "Ce qui est vivant naît, grandit et meurt.")
         Skill.JOINTS -> look(id, skill, "Plie-les pour les sentir bouger !", *listOf(Joint.KNEE, Joint.ELBOW, Joint.SHOULDER).map { Face.JointAt(it) to it.explained }.toTypedArray())
-        Skill.FOOD -> look(id, skill, "Ce que l'on mange vient des plantes ou des animaux.", drawn(Sketch.WHEAT) to "Le blé donne la farine.", seen("vache") to "La vache donne le lait.", seen("poule") to "La poule donne les œufs.")
+        Skill.FOOD -> look(id, skill, "Presque tout ce que l'on mange vient des plantes ou des animaux.", drawn(Sketch.WHEAT) to "Le blé donne la farine.", seen("vache") to "La vache donne le lait.", seen("poule") to "La poule donne les œufs.")
         Skill.TOOLS -> look(id, skill, "Chaque outil a son travail.", drawn(Sketch.SCISSORS) to "Les ciseaux coupent.", drawn(Sketch.WATERING_CAN) to "L'arrosoir arrose.", drawn(Sketch.PAINTBRUSH) to "Le pinceau peint.")
         Skill.WATER -> look(id, skill, "C'est toujours de l'eau.", drawn(Sketch.ICE_CUBE) to "Quand il fait très froid, l'eau devient de la glace.", drawn(Sketch.PUDDLE) to "Quand il fait plus chaud, la glace fond.")
         Skill.EXPERIMENTS -> look(id, skill, "Pour savoir, on essaie !", drawn(Sketch.MAGNET) to "L'aimant attire le fer.", drawn(Sketch.CORK) to "Le bouchon flotte.", drawn(Sketch.SUGAR) to "Le sucre se dissout dans l'eau.")
         Skill.ENVIRONMENT -> look(id, skill, "On prend soin de la nature.", drawn(Sketch.TAP_OFF) to "On ferme le robinet.", drawn(Sketch.LAMP_OFF) to "On éteint la lampe.", drawn(Sketch.BIN) to "On jette à la poubelle.")
         Skill.RULES -> look(id, skill, "Les règles aident à bien vivre tous ensemble.", drawn(Sketch.RAISED_HAND) to "On lève la main pour parler.", drawn(Sketch.YES) to "Prêter, c'est bien.", drawn(Sketch.NO) to "Pousser, ce n'est pas bien.")
         Skill.PICTURES -> look(id, skill, "Les peintres peignent des gens, des endroits et des objets.", Face.Framed(seen("mamie")) to "un portrait : une personne", Face.Framed(Face.Land(Landscape.MOUNTAIN)) to "un paysage : un endroit", Face.Framed(seen("poire")) to "une nature morte : des objets ou des fruits")
-        Skill.FRANCE -> look(id, skill, "Ce sont des symboles de la France.", Face.Flag(Country.FRANCE) to "le drapeau bleu, blanc, rouge", drawn(Sketch.MARIANNE) to "Marianne", drawn(Sketch.ROOSTER) to "le coq")
-        Skill.PLANTS -> look(id, skill, "Une plante est vivante : elle boit et elle grandit.", *PlantPart.entries.filter { !young || !it.later }.map { Face.Plant(it) to it.explained }.toTypedArray())
+        Skill.FRANCE -> look(id, skill, "Ce sont des symboles de la France.", drawn(Sketch.ANTHEM) to "La Marseillaise", Face.Flag(Country.FRANCE) to "le drapeau bleu, blanc, rouge").copy(noises = listOf(Noise.MARSEILLAISE))
+        Skill.PLANTS -> look(id, skill, "Une plante est vivante : elle boit et elle grandit.", *PlantPart.entries.filter { !it.ofTree }.map { Face.Plant(it) to it.explained }.toTypedArray())
         Skill.BODY -> photos(id, skill, listOf("main", "jambe", "ventre"), listOf("la main", "la jambe", "le ventre"), "Montre-les sur toi !")
-        Skill.SENSES -> photos(id, skill, listOf("oreille", "nez", "langue", "main"), listOf("L'oreille entend.", "Le nez sent les odeurs.", "La langue goûte.", "La main touche."), "Et avec les yeux, tu vois !")
+        Skill.SENSES -> look(
+            id, skill, "Et avec toute la peau, tu sens si c'est doux, chaud ou froid !",
+            drawn(Sketch.EYES) to "Les yeux voient.", seen("oreille") to "L'oreille entend.", seen("nez") to "Le nez sent les odeurs.", seen("langue") to "La langue goûte.",
+        )
         Skill.HEALTH -> photos(id, skill, listOf("dent", "main", "lit"), listOf("On se brosse les dents.", "On se lave les mains.", "On dort bien."), "C'est comme cela qu'on prend soin de soi.")
         Skill.THINGS -> listOf("stylo" to "Le stylo sert à écrire.", "brosse" to "La brosse sert à se coiffer.", if (setup.youngest) "lit" to "Le lit sert à dormir." else "regle" to "La règle sert à mesurer.")
             .let { things -> photos(id, skill, things.map { it.first }, things.map { it.second }, "Chaque objet sert à quelque chose.") }

@@ -10,7 +10,7 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
     private val skills = setup.skills
     private val young = setup.young
     private val youngest = setup.youngest
-    private val models = setup.deck(Model.entries.filter { !youngest || it.pieces <= 4 })
+    private val models = setup.deck(Model.of(setup.level))
     private val parts = setup.deck(LeoPart.entries)
     private val animals = setup.deck(TRAVELLERS)
     private val snacks = setup.deck(listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA))
@@ -74,7 +74,7 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
         )
     }
 
-    /** « Reproduire un modèle », jusqu'à quatre pièces, puis cinq. À partir de la grande section, on ne voit plus que l'ombre de l'image, comme pour un tangram. */
+    /** « Reproduire un modèle », jusqu'à quatre pièces, puis cinq, puis huit. À partir de la grande section, on ne voit plus que l'ombre de l'image, comme pour un tangram. */
     private fun picture(id: String): Exercise {
         var model = models.next()
         if (skills.isEasy(Skill.ASSEMBLY)) while (model.pieces > 3) model = models.next()
@@ -241,7 +241,7 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
 
     /** « Occuper un rang donné » : le premier siège est contre la locomotive. */
     private fun rank(id: String): Exercise {
-        val board = Board.Ranks(if (young) bySkill(Skill.RANK, 3, 4, 4) else bySkill(Skill.RANK, 4, 5, 5))
+        val board = Board.Ranks(if (young) bySkill(Skill.RANK, 3, 4, 5) else bySkill(Skill.RANK, 4, 5, 5))
         val rank = (1..board.seats).random(rng)
         val animal = animals.next()
         val name = entry(animal).spokenWithThe

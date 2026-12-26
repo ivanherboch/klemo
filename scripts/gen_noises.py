@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Génère les bruits à reconnaître en petite section, puis les sons à comparer (fort ou doux, aigu ou grave…) : tous originaux, synthétisés, sans échantillon tiers.
+"""Génère les bruits à reconnaître en petite section, les sons à comparer (fort ou doux, aigu ou grave…), puis deux airs : tous synthétisés, sans échantillon tiers.
 
     python3 scripts/gen_noises.py
 
 Écrit app/src/main/res/raw/noise_*.wav (mono, 22,05 kHz, 16 bits). Bibliothèque standard uniquement ; toujours le même résultat.
 Chaque bruit dure deux secondes au plus et se répète un peu : à trois ans, une seule fois ne suffit pas.
+Les airs, du CP, durent sept secondes ; ils sont tous les deux du domaine public (La Marseillaise, 1792 ; Frère Jacques, dix-huitième siècle).
 """
 import math
 import random
@@ -198,5 +199,33 @@ def nuances():
     notes("noise_held", 523.25, (0.0,), 1.8)
 
 
-for make in (drum, bell, maracas, xylophone, telephone, clock, train, car, nuances):
+def tune(name, line, pace):
+    """Un air à la trompette. [line] : hauteur en demi-tons au-dessus du do grave, durée en temps ; [pace] : temps par minute."""
+    beat = 60 / pace
+    track = Track(sum(length for _, length in line) * beat + 0.25)
+    start = 0.0
+    for tone, length in line:
+        freq, held = 261.63 * 2 ** (tone / 12), length * beat
+
+        def brass(t):
+            level = min(1.0, t / 0.025) * min(1.0, max(0.0, 0.94 * held - t) / 0.05) * (0.78 + 0.22 * math.exp(-t / 0.12))
+            bright = 0.55 + 0.45 * math.exp(-t / 0.20)
+            return level * sum(amp * bright ** (n - 1) * math.sin(TAU * freq * n * t) for n, amp in ((1, 1.0), (2, 0.8), (3, 0.6), (4, 0.4), (5, 0.25), (6, 0.12)))
+
+        track.add(start, held, brass)
+        start += held
+    track.save(name)
+
+
+def tunes():
+    """« Allons enfants de la patrie, le jour de gloire est arrivé », et un air que tous les enfants connaissent."""
+    re, mi, fa_, sol, la, si, do, re_ = 2, 4, 6, 7, 9, 11, 12, 14
+    tune("noise_marseillaise", [
+        (re, 0.25), (re, 0.75), (re, 0.25), (sol, 1), (sol, 1), (la, 1), (la, 1), (re_, 1.5), (si, 0.5), (sol, 0.75),
+        (sol, 0.25), (si, 0.75), (sol, 0.25), (mi, 1), (do, 2), (la, 0.75), (fa_, 0.25), (sol, 1.75),
+    ], 122)
+    tune("noise_frere_jacques", [(tone, length) for bar in (((5, 1), (7, 1), (9, 1), (5, 1)), ((9, 1), (10, 1), (12, 2))) for _ in range(2) for tone, length in bar], 134)
+
+
+for make in (drum, bell, maracas, xylophone, telephone, clock, train, car, nuances, tunes):
     make()

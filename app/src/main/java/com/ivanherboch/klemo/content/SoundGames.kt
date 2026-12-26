@@ -74,7 +74,7 @@ internal class SoundGames(private val setup: GameSetup) {
     fun changeSyllable(id: String): Exercise {
         val change = changes.next()
         val wrong = OralWords.all.filter { it != change.from && it != change.right && it !in change.alsoClose }.shuffled(rng)
-        return setup.photos(id, Skill.CHANGE_SYLLABLES, change.question, change.answer, change.right, wrong, stage = Face.Photo(change.from))
+        return setup.photos(id, Skill.CHANGE_SYLLABLES, change.question, change.answer, change.right, wrong, stage = change.from?.let { Face.Photo(it) })
     }
 
     /**
@@ -145,14 +145,19 @@ internal val SOUND_PLACES: List<Triple<String, String, Int>> = listOf(
     Triple("papillon", "on", 2), Triple("pantalon", "a", 1), Triple("pantalon", "on", 2), Triple("salami", "i", 2), Triple("canape", "é", 2), Triple("pyjama", "i", 0),
 )
 
-/** Une syllabe enlevée, ajoutée ou changée, qui donne un autre mot connu. [alsoClose] : mots qui troubleraient la réponse. */
-internal class SyllableChange(val from: String, val question: String, val right: String, val answer: String, val alsoClose: Set<String> = emptySet())
+/** Une syllabe enlevée, ajoutée, changée ou déplacée, qui donne un autre mot connu. [from] : le mot de départ, s'il y en a un. [alsoClose] : mots qui troubleraient la réponse. */
+internal class SyllableChange(val from: String?, val question: String, val right: String, val answer: String, val alsoClose: Set<String> = emptySet())
 
 private fun removed(from: String, syllable: String, right: String, close: Set<String> = emptySet()) =
     SyllableChange(from, "Dans ${spoken(from)}, j'enlève « $syllable ». Quel mot reste-t-il ?", right, "${spoken(from).capitalized()} sans « $syllable », cela fait ${spoken(right)}.", close)
 
 private fun changed(from: String, old: String, new: String, right: String, close: Set<String> = emptySet()) =
     SyllableChange(from, "Dans ${spoken(from)}, je change « $old » en « $new ». Quel mot est-ce que j'obtiens ?", right, "Avec « $new » à la place de « $old », ${spoken(from)} devient ${spoken(right)}.", close)
+
+/** « Permuter » : les deux syllabes à l'envers. L'image du mot n'est pas montrée : ce serait la réponse. */
+private fun swapped(first: String, last: String, right: String, close: Set<String> = emptySet()) = SyllableChange(
+    null, "J'ai mis les morceaux d'un mot à l'envers : « $last », « $first ». Quel mot est-ce, à l'endroit ?", right, "« ${first.capitalized()} », « $last » : c'est ${spoken(right)}.", close,
+)
 
 internal val SYLLABLE_CHANGES: List<SyllableChange> = listOf(
     removed("lapin", "la", "pain", setOf("sapin")),
@@ -165,4 +170,8 @@ internal val SYLLABLE_CHANGES: List<SyllableChange> = listOf(
     changed("papa", "pas", "pie", "papi"),
     SyllableChange("chat", "Après chat, j'ajoute « peau ». Quel mot est-ce que j'obtiens ?", "chapeau", "Chat, et « peau », cela fait chapeau.", setOf("bateau", "gateau")),
     SyllableChange("pain", "Avant pain, j'ajoute « la ». Quel mot est-ce que j'obtiens ?", "lapin", "« La », et pain, cela fait lapin.", setOf("sapin")),
+    swapped("la", "pain", "lapin", setOf("pain", "sapin")),
+    swapped("bas", "tôt", "bateau", setOf("gateau", "chapeau")),
+    swapped("mou", "ton", "mouton"),
+    swapped("chat", "peau", "chapeau", setOf("chat", "bateau", "gateau")),
 )

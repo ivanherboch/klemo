@@ -10,6 +10,9 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
     /** Petite section : jusqu'à trois ou quatre, des différences qui sautent aux yeux, et ce que l'enfant vit chaque jour. */
     val youngest = level == SchoolLevel.PETITE
 
+    /** « Écrire en capitales » en moyenne section ; « en cursive » en grande section, une fois sur deux tant qu'on apprend, puis toujours au CP. */
+    fun cursive(skill: Skill): Boolean = level == SchoolLevel.CP || level == SchoolLevel.GRANDE && !skills.isEasy(skill) && rng.nextBoolean()
+
     /** Deux cartes en petite et en moyenne section ou si l'enfant bute, trois ensuite ou s'il est très à l'aise. */
     fun cards(skill: Skill): Int = when (skills.difficulty(skill)) {
         Difficulty.EASY -> 2
@@ -40,7 +43,7 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
 
     /** En moyenne section, Léo écrit d'abord devant l'enfant ; ensuite, seulement la première fois. */
     fun write(id: String, skill: Skill, sign: InkSign, question: String, showing: String, answer: String, stage: Face? = null) =
-        Exercise.WriteSign(id, sign, skill, question, showing, answer, shown = young || !skills.isKnown(skill), stage = stage)
+        Exercise.WriteSign(id, sign, skill, question, showing, answer, shown = young || !skills.isKnown(skill), stage = stage, cursive = sign is InkSign.Letter && cursive(skill))
 
     /** Tire une bonne réponse au sort : une fois sur deux, parmi ce qui fait encore hésiter l'enfant. [name] : son nom dans le journal, voir [item]. */
     fun <T> draw(skill: Skill, from: Iterable<T>, name: (T) -> String): T {

@@ -3,7 +3,7 @@ package com.ivanherboch.klemo.voice
 import com.ivanherboch.klemo.R
 
 /**
- * Les bruits à reconnaître en petite section, fabriqués par `scripts/gen_noises.py`, et leur ressource `res/raw`.
+ * Les bruits à reconnaître en petite section et les deux airs du CP, fabriqués par `scripts/gen_noises.py`, et leur ressource `res/raw`.
  * Cette liaison explicite garantit que R8 (`isShrinkResources = true`) les conserve.
  */
 val NOISE_RES: Map<String, Int> = mapOf(
@@ -23,4 +23,6 @@ val NOISE_RES: Map<String, Int> = mapOf(
     "noise_slow" to R.raw.noise_slow,
     "noise_brief" to R.raw.noise_brief,
     "noise_held" to R.raw.noise_held,
+    "noise_marseillaise" to R.raw.noise_marseillaise,
+    "noise_frere_jacques" to R.raw.noise_frere_jacques,
 )

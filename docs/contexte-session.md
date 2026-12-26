@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.38.0` (`versionCode = 48`), publiée en release GitHub `v0.38.0`.
+- **Version actuelle du code** : `0.39.0` (`versionCode = 49`), publiée en release GitHub `v0.39.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -64,7 +64,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 25. **[LIVRÉ v0.18.0]** **Tout le programme de maternelle qui se prête à un écran** : 57 savoir-faire en 7 domaines, chacun avec sa petite leçon (`Looks.kt`) et ses jeux ;
     **programme personnalisé** par enfant dans l'Espace parents (`ProgrammeCard.kt`) ; tableau savoir-faire ↔ page du programme dans l'audit.
 26. **[LIVRÉ v0.19.0]** **La petite section** (objectifs « à aborder avant 4 ans ») : `SchoolLevel.PETITE`, 31 savoir-faire, deux gestes qui lui sont réservés (frapper les syllabes,
-    tracer des traits et des ronds) ; `PetiteSectionTest` vérifie ses limites.
+    tracer des traits et des cercles) ; `PetiteSectionTest` vérifie ses limites.
 27. **[LIVRÉ v0.19.1]** **Des tracés fluides** (demande de l'auteur) : l'encre suit le doigt en continu (`StrokeTrack`, `Tracing`), courbes rondes, un calque par élément qui bouge.
 28. **[LIVRÉ v0.20.0]** **L'ardoise magique** (choix de l'auteur parmi cinq propositions) : l'enfant écrit sans modèle, Léo lit la lettre ; un petit réseau de neurones entraîné pour Klémo
     (`docs/ardoise-magique.md`), 37 ko, sans bibliothèque ni réseau ; les lettres du prénom se rangent dans leurs cases.
@@ -109,15 +109,19 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     ne se montre qu'aux parents ; il règle toujours les révisions et l'ouverture de l'étape suivante. Ne pas réintroduire de récompense à gagner.
 50. **[LIVRÉ v0.38.0]** **Des cartes d'activités qui disent leur nom** (demande de l'auteur : « écrire ce à quoi correspondent les catégories de jeu, et/ou modifier les cartes pour les rendre plus claires ») : le nom est écrit pour l'adulte et dit ce qu'on y fait (`HomeDoors.kt`) ; une oreille et « 1 2 3 »
     remplacent le tambour et le dé ; le haut-parleur nomme les cartes une à une (`ChildHomeViewModel.nameGames`, avec `SessionMode.spokenTitle`), l'anneau orange montrant celle dont Léo parle.
+51. **[LIVRÉ v0.39.0]** **Audit complet face aux programmes de la rentrée 2026** (demande de l'auteur : « éviter que des instituteurs me disent que les leçons ne sont pas adaptées ») : 28 écarts corrigés, un tableau « avant / maintenant » dans `docs/audit-pedagogique.md`, une règle par test dans `AuditDesProgrammesTest`.
+    La cursive se trace (`CursiveStrokes`, contrôlée par `scripts/lecteur/cursive.py`) : une fois sur deux en grande section, toujours au CP (`GameSetup.cursive`). Le son de F, L, M, N, R, S, Z se dit seul (`AlphabetContent.heldSounds`) ; V et J, mal prononcés par Clara, seulement dans un mot.
 
 ---
 
-## 3. Architecture actuelle (`v0.38.0`)
+## 3. Architecture actuelle (`v0.39.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
 - **Nommer n'est pas lire** : le nom d'une consonne (`SpeechSequence.sayName`) ne sert qu'à la présenter ou à la tracer. Jamais avant une syllabe, ni après « commence par ».
-- Une voyelle se dit seule (`saySound`) ; une consonne s'entend dans une syllabe, ou dans un mot-repère (« commence comme lapin »).
+- Une voyelle se dit seule (`saySound`) ; une consonne s'entend dans une syllabe, ou dans un mot-repère (« commence comme lapin »). À partir de la grande section, celles qui durent se disent aussi seules (`heldSounds` : « Elle fait : sss »). Une occlusive jamais : « be » n'est pas le son du B.
+- **Avant d'ajouter une leçon, vérifier sa classe** dans les textes (liens dans l'audit) : le programme du CP est distinct de celui du CE1. Ni devise, ni Marianne, ni « de cinq en cinq » au CP ; pas de durées comparées avant la grande section ; aucun signe +, − ou = en maternelle.
+- **Cursive** : un seul geste par lettre, départ sur la ligne ; points, barres et accents à la fin. En moyenne section, elle se lit sans se tracer. Les mots entiers restent sur papier.
 - Dans un jeu d'écoute, une image est nommée sans article, à cause de la liaison (« un avion »).
 - **Un mot cité ne se lie jamais à celui d'avant** : « comme dans… avion », pas « dans z-avion ». Dans `scripts/voix/liste.tsv`, une pause le sépare et les sons attendus n'ont pas de liaison, sinon le contrôle choisit la prise fautive.
 - **Un mot-repère commence par sa lettre** (`ContentIntegrityTest`). Quand aucun mot du lexique ne convient, il va dans `WordCatalog.alphabetWords` : ni leçons, ni imagier.
@@ -357,9 +361,9 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 745 tests, 1 139 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 139 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 457 WebP)
+./gradlew --no-daemon :app:testDebugUnitTest   # 776 tests, 1 190 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 190 captures
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 18 bruits WAV, 463 WebP)
 ```
 
 ---
@@ -367,6 +371,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Programmes v0.39.0** : un enseignant relit-il l'audit sans rien trouver à redire ? La cursive de Klémo ressemble-t-elle à celle de sa classe ? L'enfant arrive-t-il à suivre une lettre en cursive sans lever le doigt ? Comprend-il « Elle fait : sss » ? Reconnaît-il La Marseillaise, jouée par une boîte à musique calculée ?
    - **Cartes d'activités v0.38.0** : l'oreille et « 1 2 3 » lui parlent-ils ? Écoute-t-il Léo nommer les cartes jusqu'au bout, ou touche-t-il avant ?
    - **Écrans de jeu v0.37.0** : regarde-t-il d'abord les cartes, ou le décor ? La marche de Léo lui plaît-elle à la dixième fois ? Comprend-il que la barre du haut mène à l'étoile ? Le paysage défile-t-il sans à-coups sur un appareil modeste ?
    - **Dessins v0.36.0** : nomme-t-il chaque objet sans aide, surtout le pinceau, l'éponge, la lampe à huile et le bouchon de liège ? Reconnaît-il la peur et le dégoût ? Les images des exercices s'affichent-elles tout de suite sur un appareil modeste ?

@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.content
 /**
  * Une question, sa bonne carte, et des cartes dont aucune ne conviendrait aussi. [stage] : ce qu'il faut regarder avant de répondre.
  * [from] : la première classe où elle se pose. [names] : ce que Léo dit de la bonne carte, puis de chaque autre, quand l'image seule ne suffit pas.
+ * [noise] : ce qu'il faut écouter avant de répondre.
  */
 internal class Quiz(
     val skill: Skill,
@@ -13,6 +14,7 @@ internal class Quiz(
     val stage: Face? = null,
     val from: SchoolLevel = skill.from,
     val names: List<String> = emptyList(),
+    val noise: Noise? = null,
 ) {
     fun nameOf(face: Face): String = names[(listOf(right) + wrong).indexOf(face)]
 }
@@ -28,7 +30,7 @@ internal class QuizGames(private val setup: GameSetup) {
 
     fun ask(id: String, skill: Skill): Exercise = left.getValue(skill).next().let { quiz ->
         val name: ((Face) -> String)? = if (quiz.names.isEmpty()) null else quiz::nameOf
-        setup.pick(id, skill, quiz.question, quiz.answer, quiz.right, quiz.wrong.shuffled(setup.rng), quiz.stage, name = name) { it }
+        setup.pick(id, skill, quiz.question, quiz.answer, quiz.right, quiz.wrong.shuffled(setup.rng), quiz.stage ?: Face.NoiseBox.takeIf { quiz.noise != null }, name = name) { it }.copy(noise = quiz.noise)
     }
 }
 

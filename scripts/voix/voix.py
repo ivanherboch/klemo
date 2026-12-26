@@ -3,6 +3,7 @@
     python voix.py manque                     les lignes de liste.tsv qui n'ont pas encore de son
     python voix.py faire                      les enregistre
     python voix.py refaire "bille." "huit,"   recommence ces sons-là, après avoir changé leur ligne dans liste.tsv
+    python voix.py poser "sss," sss.wav 0.5   range un son déjà prêt, à ce volume : les sons tenus (voir README.md)
     python voix.py ecouter "bille." sortie.ogg   sort un son du paquet, pour l'écouter
 
 Une ligne de liste.tsv : le texte de l'application (dernier signe : le ton), ce que la voix lit, les sons attendus.
@@ -222,6 +223,11 @@ def main():
     if commande == "ecouter":
         son = deranger(lire_paquet()[mots[0]])
         return ecrire_ogg(son, mots[1])
+    if commande == "poser":
+        son = np.frombuffer(ffmpeg(open(mots[1], "rb").read(), "-i", "-", "-f", "f32le", "-ar", str(HZ), "-ac", "1", "-"), np.float32)
+        paquet = lire_paquet()
+        paquet[mots[0]] = ranger(en_opus(finir(son, mots[0][-1]) * float(mots[2]), 56))
+        return ecrire_paquet(paquet)
     if commande not in ("manque", "faire", "refaire"):
         return print(__doc__)
     paquet = lire_paquet()

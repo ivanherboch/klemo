@@ -74,9 +74,9 @@ class ToutEstEnregistreTest {
         jobs.parallelStream().forEach { (level, skill) ->
             runTest {
                 val voice = Listener("${level.name}/${skill.name}")
-                for (difficulty in Difficulty.entries) for (step in 1..level.maxStep) {
+                for (round in 0 until ROUNDS) for (difficulty in Difficulty.entries) for (step in 1..level.maxStep) {
                     val name = NAMES[(step + skill.ordinal) % NAMES.size]
-                    StepGenerator.buildSession(step, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(step + 100 * skill.ordinal), level = level, firstName = name, skills = allSkillsAt(difficulty), programme = setOf(skill))
+                    StepGenerator.buildSession(step, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(step + 100 * skill.ordinal + 100_000 * round), level = level, firstName = name, skills = allSkillsAt(difficulty), programme = setOf(skill))
                         .flatMap(::variants).forEach { sayAll(it, voice, level) }
                 }
             }
@@ -88,7 +88,8 @@ class ToutEstEnregistreTest {
     fun everyLetterSyllableAndWord() {
         val voice = Listener("mots")
         VoiceCatalog.all.forEach { voice.speak(it) }
-        AlphabetContent.letters.forEach { voice.speakInstruction(it.spokenExample) }
+        AlphabetContent.letters.forEach { voice.speakInstruction(it.spokenExample); voice.speakInstruction(it.heard) }
+        AlphabetContent.letters.filter { it.letter in AlphabetContent.heldSounds }.forEach { voice.speakInstruction(it.soundAndExample) }
         for (word in WordCatalog.all) {
             voice.speakInstruction(word.spokenWithArticle)
             word.syllables.forEach { voice.speakWordTile(word, it, "x") }
@@ -98,6 +99,8 @@ class ToutEstEnregistreTest {
     }
 
     private companion object {
+        /** Plusieurs tirages par savoir-faire : un seul laisse passer les phrases rares. */
+        const val ROUNDS = 4
         val NAMES = listOf("Lina", "Hugo", "Zoé", "Tom", "")
     }
 }

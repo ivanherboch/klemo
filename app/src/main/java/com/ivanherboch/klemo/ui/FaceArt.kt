@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -24,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Countable
@@ -60,6 +61,13 @@ internal val WoodLight = Color(0xFFF3D3A8)
 /** Jeton à compter : bleu, pour ne pas le confondre avec le rond rouge d'une syllabe. */
 private val Token = Color(0xFF2F6BE0)
 
+/** Les boucles de la cursive prennent beaucoup de place : on agrandit la lettre, puis on la remonte, car sa ligne laisse plus de vide en haut qu'en bas. */
+private fun GraphicsLayerScope.centerCursive() {
+    scaleX = 1.2f
+    scaleY = 1.2f
+    translationY = -0.105f * size.height
+}
+
 /** Dessine une carte : une photo, un objet modelé en 3D (voir [image]) ou du bois peint (voir [piece]) ; [paper] teinte le fond blanc des photos. */
 @Composable
 fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Unit = when (face) {
@@ -73,8 +81,7 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Un
     is Face.BallAt, is Face.Scene, is Face.Land, is Face.Plant, is Face.Mood, is Face.Instrument, Face.Ball, Face.NoiseBox -> Drawing(checkNotNull(face.image), modifier)
     is Face.Drawing -> face.image?.let { Drawing(it, modifier) } ?: Canvas(modifier) { inSquare { sign(face.sketch) } }
     is Face.Step -> face.image?.let { Drawing(it, modifier) } ?: FaceArt(face.tale.pictures[face.rank], modifier, paper)
-    // Les grandes boucles de la cursive prennent beaucoup de place : sans cela, un « a » y serait minuscule.
-    is Face.Letter -> FittedLetter(face.letter, face.writing.style, if (face.writing == Writing.CURSIVE) modifier.scale(1.2f) else modifier)
+    is Face.Letter -> FittedLetter(face.letter, face.writing.style, if (face.writing == Writing.CURSIVE) modifier.graphicsLayer { centerCursive() } else modifier)
     is Face.Label -> FittedLetter(face.text, LetterStyle.UPPERCASE, modifier)
     is Face.LetterStrip -> StripArt(face.letters, face.missing, modifier)
     is Face.HiddenBox -> HiddenBoxArt(face, modifier, paper)

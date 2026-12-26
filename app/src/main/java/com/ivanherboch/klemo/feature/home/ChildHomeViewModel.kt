@@ -475,7 +475,7 @@ class ChildHomeViewModel(
         sayLetter(before, opening = true)
     }
 
-    /** Dit le nom de la lettre affichée puis son mot-repère, comme en classe : « bé », « comme dans banane ». */
+    /** Dit le nom de la lettre affichée puis son mot-repère, comme en classe : « bé », « comme dans banane » ; à partir de la grande section, le son aussi s'il se tient. */
     private fun sayLetter(before: String? = null, after: String? = null, opening: Boolean = false) {
         hush()
         naming.value = opening
@@ -494,7 +494,7 @@ class ChildHomeViewModel(
                 voice.awaitIdle(NAMING_MOST_MS)
                 delay(EXAMPLE_PAUSE_MS)
                 naming.value = false
-                voice.speakInstruction(letter.spokenExample, "alpha_ex_${letter.letter}")
+                voice.speakInstruction(if (state.value.level >= SchoolLevel.GRANDE) letter.soundAndExample else letter.spokenExample, "alpha_ex_${letter.letter}")
             }
             if (after != null) {
                 pauseAfterSpeech()

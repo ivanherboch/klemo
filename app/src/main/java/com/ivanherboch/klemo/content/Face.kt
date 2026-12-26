@@ -114,7 +114,7 @@ sealed interface Face {
     data class Arrows(val moves: List<Heading>) : Face
     data class Land(val landscape: Landscape) : Face
 
-    /** Une plante entière, dont seule la partie [part] est en couleurs. */
+    /** Une fleur ou un arbre en entier, dont seule la partie [part] est en couleurs. */
     data class Plant(val part: PlantPart) : Face
     data class Mood(val emotion: Emotion) : Face
 
@@ -252,16 +252,28 @@ enum class Moment(val label: String, val asked: String, val explained: String) {
     WINTER("hiver", "Où est l'hiver ?", "C'est l'hiver : il fait froid, il neige."),
 }
 
-/** Assemblages de formes, de trois à cinq pièces comme en maternelle. [parts] : le nom de chaque pièce, dans l'ordre où elles se superposent. */
+/** Assemblages de formes : jusqu'à cinq pièces en moyenne section, jusqu'à huit en grande section. [parts] : le nom de chaque pièce, dans l'ordre où elles se superposent. */
 enum class Model(val spoken: String, val parts: List<String>) {
     HOUSE("une maison", listOf("le mur", "le toit", "la porte")),
     BOAT("un bateau", listOf("la coque", "la grande voile", "la petite voile")),
     FIR("un sapin", listOf("le tronc", "les grandes branches", "les petites branches")),
     ROCKET("une fusée", listOf("le corps de la fusée", "la pointe", "le hublot", "le moteur")),
     ROBOT("un robot", listOf("la tête", "le corps", "une jambe", "une jambe", "l'antenne")),
+    TRUCK("un camion", listOf("la remorque", "la cabine", "la fenêtre", "une roue", "une roue", "une roue")),
+    CASTLE("un château", listOf("le mur", "une tour", "une tour", "un toit", "un toit", "la porte", "la fenêtre")),
     ;
 
     val pieces: Int get() = parts.size
+
+    companion object {
+        fun of(level: SchoolLevel): List<Model> = entries.filter {
+            it.pieces <= when (level) {
+                SchoolLevel.PETITE -> 4
+                SchoolLevel.MOYENNE -> 5
+                else -> 8
+            }
+        }
+    }
 }
 
 /**
@@ -344,12 +356,15 @@ enum class Landscape(val label: String, val asked: String, val explained: String
     CITY("ville", "Où est la ville ?", "C'est la ville : il y a des immeubles et des rues."),
 }
 
-/** [later] : à partir de la grande section. */
-enum class PlantPart(val spoken: String, val explained: String, val later: Boolean = false) {
+/** « Racine, tige, feuille, fleur, tronc et branche », dès la petite section. [ofTree] : les parties d'un arbre, montrées sur un autre dessin que celles d'une fleur. */
+enum class PlantPart(val spoken: String, val explained: String, val ofTree: Boolean = false) {
     FLOWER("la fleur", "La fleur donnera des graines."),
     LEAF("la feuille", "La feuille prend la lumière du soleil."),
     STEM("la tige", "La tige porte les feuilles et la fleur."),
-    ROOT("la racine", "La racine boit l'eau dans la terre.", later = true),
+    ROOT("la racine", "La racine boit l'eau dans la terre."),
+    TRUNK("le tronc", "Le tronc porte toutes les branches de l'arbre.", ofTree = true),
+    BRANCHES("les branches", "Les branches portent les feuilles.", ofTree = true),
+    FOLIAGE("le feuillage", "Le feuillage, ce sont toutes les feuilles de l'arbre.", ofTree = true),
 }
 
 /** Les six émotions du programme. [label] : son nom dans le bilan des parents ; [from] : la première classe où on la reconnaît. */

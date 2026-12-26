@@ -86,7 +86,7 @@ class ProgrammeTest {
         }
         assertEquals("Deux cartes quand il n'y a que deux réponses possibles", emptySet<Skill>(), onlyTwo - setOf(
                 Skill.SENTENCE, Skill.MEANINGS, Skill.LENGTH, Skill.WEIGHT, Skill.MEASURE, Skill.DURATION, Skill.DAY_MOMENTS, Skill.PLACE, Skill.TOWN, Skill.PAST, Skill.AGREEMENT, Skill.GLOBE,
-                Skill.ANIMAL_LIFE, Skill.LIVING, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.SAFETY, Skill.RULES, Skill.FRANCE,
+                Skill.ANIMAL_LIFE, Skill.LIVING, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.SAFETY, Skill.RULES, Skill.FRANCE, Skill.SENSES, Skill.FOOD,
             ))
     }
 
@@ -261,7 +261,7 @@ class ProgrammeTest {
                         assertTrue("$level, $minutes min : pas de monde", domains.any { it in setOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD) })
                     }
                     // En petite section, les lettres de son prénom ne sont qu'une découverte parmi d'autres.
-                    if (level > SchoolLevel.PETITE) assertTrue("$level, $minutes min : pas de lettre", games.any { it is Exercise.LetterListenChoose })
+                    if (level > SchoolLevel.PETITE) assertTrue("$level, $minutes min : pas de lettre", games.any { it.practises == Skill.LETTER })
                 }
             }
         }

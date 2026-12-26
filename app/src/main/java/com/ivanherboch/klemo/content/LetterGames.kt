@@ -7,6 +7,9 @@ internal class LetterGames(private val setup: GameSetup) {
     /** Le prénom tel que l'école l'écrit au début, en capitales ; Léo prête le sien à un enfant qui n'en a pas encore. */
     private val name = setup.firstName.trim().ifEmpty { LEO }
     private val letters = spelledLetters(name).map { it.letter }
+    private val alphabet = AlphabetContent.letters.map { it.letter }
+    private val named = setup.deck(alphabet)
+    private val twinned = setup.deck(alphabet)
 
     fun firstName(id: String): Exercise = if (letters.size >= 3 && rng.nextBoolean()) missingLetter(id) else label(id)
 
@@ -21,24 +24,55 @@ internal class LetterGames(private val setup: GameSetup) {
     private fun missingLetter(id: String): Exercise {
         val missing = letters.indices.random(rng)
         val right = letters[missing]
-        val wrong = AlphabetContent.letters.map { it.letter }.filter { it !in letters && !looksLike(it, right) }.shuffled(rng)
+        val wrong = alphabet.filter { it !in letters && !looksLike(it, right) }.shuffled(rng)
         return setup.pick(
             id, Skill.FIRST_NAME, "Quelle lettre manque pour écrire $name ?", "Il manquait la lettre ${nameOf(right)}. C'est écrit $name.", right, wrong,
             stage = Face.LetterStrip(letters, missing),
         ) { Face.Letter(it, Writing.CAPITAL) }
     }
 
-    /** La capitale et le script dès la moyenne section, la cursive ensuite. [worked] : les lettres de l'enfant, la plus urgente d'abord. */
+    /**
+     * « Nommer toutes les lettres de l'alphabet, dans les trois écritures » : à partir de la grande section, l'une des vingt-six au hasard.
+     * B et D, P et Q, C, E et O s'apprennent en les comparant : dès que l'enfant est à l'aise, l'un des pièges ressemble à la lettre cherchée.
+     */
+    fun byName(id: String): Exercise {
+        val right = named.next()
+        val letter = AlphabetContent.byLetter.getValue(right)
+        val easy = setup.skills.isEasy(Skill.LETTER)
+        val writing = when (setup.skills.difficulty(Skill.LETTER)) {
+            Difficulty.EASY -> Writing.CAPITAL
+            Difficulty.NORMAL -> listOf(Writing.CAPITAL, Writing.SCRIPT).random(rng)
+            Difficulty.HARD -> listOf(Writing.SCRIPT, Writing.CURSIVE).random(rng)
+        }
+        val sound = letter.soundId
+        val wrong = traps(right, alike = !easy).filter { AlphabetContent.byLetter.getValue(it).soundId != sound }
+        val heard = if (right in AlphabetContent.heldSounds) "C'est la lettre ${letter.spokenName}. ${letter.heard}" else letter.heard
+        return setup.pick(id, Skill.LETTER, "Où est la lettre ${letter.spokenName} ?", heard, right, wrong) { Face.Letter(it, writing) }
+    }
+
+    /**
+     * La même lettre dans une autre écriture : de la capitale vers le script ou la cursive en moyenne section, puis dans tous les sens.
+     * [worked] : les lettres de l'enfant, la plus urgente d'abord ; à partir de la grande section, toutes les autres aussi.
+     */
     fun twins(id: String, worked: List<String>): Exercise {
-        val right = worked.filter { it in AlphabetContent.byLetter }.ifEmpty { letters }.take(TWIN_LETTERS).random(rng)
-        val writing = if (setup.young || setup.skills.isEasy(Skill.LETTER_TWINS) || rng.nextBoolean()) Writing.SCRIPT else Writing.CURSIVE
-        val (alike, others) = AlphabetContent.letters.map { it.letter }.filter { it != right }.shuffled(rng).partition { looksLike(it, right) }
+        val right = if (!setup.young && rng.nextBoolean()) twinned.next() else worked.filter { it in AlphabetContent.byLetter }.ifEmpty { letters }.take(TWIN_LETTERS).random(rng)
+        val (shown, asked) = when {
+            setup.skills.isEasy(Skill.LETTER_TWINS) -> Writing.CAPITAL to Writing.SCRIPT
+            setup.young -> Writing.CAPITAL to listOf(Writing.SCRIPT, Writing.CURSIVE).random(rng)
+            else -> Writing.entries.shuffled(rng).let { it[0] to it[1] }
+        }
         // « Distinguer des lettres visuellement proches » : à partir de la grande section, et quand l'enfant est à l'aise.
-        val wrong = if (!setup.young && setup.skills.difficulty(Skill.LETTER_TWINS) == Difficulty.HARD) alike.take(1) + others else others
+        val wrong = traps(right, alike = !setup.young && setup.skills.difficulty(Skill.LETTER_TWINS) == Difficulty.HARD)
         return setup.pick(
             id, Skill.LETTER_TWINS, "C'est la lettre ${nameOf(right)}. Où est-elle écrite autrement ?", "C'est aussi la lettre ${nameOf(right)}.", right, wrong,
-            stage = Face.Letter(right, Writing.CAPITAL),
-        ) { Face.Letter(it, writing) }
+            stage = Face.Letter(right, shown),
+        ) { Face.Letter(it, asked) }
+    }
+
+    /** Les autres lettres, dans le désordre ; [alike] : la première ressemble à [right], sinon aucune. */
+    private fun traps(right: String, alike: Boolean): List<String> {
+        val (close, others) = alphabet.filter { it != right }.shuffled(rng).partition { looksLike(it, right) }
+        return if (alike) close.take(1) + others else others
     }
 
     /** La lettre à écrire de mémoire, dans l'écriture que l'enfant veut. */

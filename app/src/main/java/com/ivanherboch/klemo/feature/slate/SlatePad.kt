@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Ink
+import com.ivanherboch.klemo.content.CursiveStrokes
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.StrokeTrack
 import com.ivanherboch.klemo.ui.SlateGold
@@ -44,7 +45,7 @@ private const val MODEL_STAYS_MS = 1_600L
 
 /**
  * L'ardoise où l'on écrit librement, au doigt.
- * [model] : ce que Léo y trace à la craie pâle (voir [LetterStrokes]), chaque fois que [shows] augmente ou quand l'enfant hésite depuis [hesitationMs].
+ * [model] : ce que Léo y trace à la craie pâle, en capitale ou en [cursive] (voir [LetterStrokes] et [CursiveStrokes]), chaque fois que [shows] augmente ou quand l'enfant hésite depuis [hesitationMs].
  * Son tracé s'efface ensuite, sauf si [stays] : l'enfant peut alors repasser dessus.
  * [read] : Léo a lu, l'encre devient dorée. [open] : l'enfant peut écrire. [onPlaced] : où est la surface où l'on écrit, sans son cadre.
  */
@@ -61,6 +62,7 @@ internal fun SlatePad(
     hesitationMs: Long? = null,
     hesitationKey: Any? = null,
     stays: Boolean = false,
+    cursive: Boolean = false,
     open: Boolean = true,
     onPlaced: (LayoutCoordinates) -> Unit = {},
 ) {
@@ -77,7 +79,7 @@ internal fun SlatePad(
             .onGloballyPositioned(onPlaced)
             .semantics { contentDescription = description },
     ) {
-        if (model != null && (stays || (!touching && ink.isEmpty))) Model(model, key = shows to hesitating, visible = shows > 0 || hesitating, stays = stays)
+        if (model != null && (stays || (!touching && ink.isEmpty))) Model(model, cursive, key = shows to hesitating, visible = shows > 0 || hesitating, stays = stays)
         Spacer(
             Modifier
                 .fillMaxSize()
@@ -109,9 +111,9 @@ internal fun SlatePad(
 
 /** Léo écrit [sign] trait après trait, à la craie pâle, puis le modèle s'efface : l'enfant l'écrit de mémoire. */
 @Composable
-private fun Model(sign: String, key: Any, visible: Boolean, stays: Boolean) {
+private fun Model(sign: String, cursive: Boolean, key: Any, visible: Boolean, stays: Boolean) {
     val animate = rememberAnimationsEnabled()
-    val tracks = remember(sign) { LetterStrokes.strokesFor(sign).map(::StrokeTrack) }
+    val tracks = remember(sign, cursive) { (if (cursive) CursiveStrokes.modelFor(sign).strokes else LetterStrokes.strokesFor(sign)).map(::StrokeTrack) }
     val length = remember(tracks) { tracks.sumOf { it.length.toDouble() }.toFloat() }
     val drawn = remember(tracks, key) { Animatable(0f) }
     val chalk = remember(tracks, key) { Animatable(if (visible) 1f else 0f) }
@@ -131,7 +133,7 @@ private fun Model(sign: String, key: Any, visible: Boolean, stays: Boolean) {
             var left = drawn.value
             for (track in tracks) {
                 if (left <= 0f) break
-                drawInk(path, track, left.coerceAtMost(track.length), Color.White)
+                drawInk(path, track, left.coerceAtMost(track.length), Color.White, width = if (cursive) 14.dp else 22.dp)
                 left -= track.length
             }
         }

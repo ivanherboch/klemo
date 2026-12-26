@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.AlphabetLetter
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoOrange
@@ -73,7 +74,7 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
                 modifier = content,
             )
         } else {
-            LetterPage(state.alphabetLetter, style, traced = state.writes, canTurn = state.canTurn, actions, content) {
+            LetterPage(state.alphabetLetter, style, traced = state.writes, cursive = state.level == SchoolLevel.CP, canTurn = state.canTurn, actions, content) {
                 NextButton(
                     "Lettre suivante",
                     actions.onNextLetter,

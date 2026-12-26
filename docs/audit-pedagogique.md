@@ -1,26 +1,107 @@
 # Audit pédagogique — Klémo et l'école française
 
-Décembre 2026, version 0.28.0. L'application est comparée aux textes de l'Éducation nationale, pris sur ses sites officiels : programmes, guides pour les enseignants, ressources d'accompagnement et conseils aux familles sur les écrans.
+Décembre 2026, version 0.39.0. Chaque leçon de la petite section au CP a été relue face aux programmes en vigueur, avec une question : **qu'est-ce qu'un enseignant pourrait nous reprocher ?** Ce qui s'écartait a été corrigé dans cette version.
 
 ## Verdict
 
-**Klémo a une leçon et des jeux pour 113 savoir-faire, de la petite section au CP**, rangés en 7 domaines. Le programme a été relu objectif par objectif : [le tableau point par point](programme-officiel.md) dit, pour chacun, quelle leçon le travaille, ou pourquoi il reste hors de l'écran.
+- **Klémo suit les programmes en vigueur à la rentrée 2026**, classe par classe : 113 savoir-faire, chacun relié à un point du programme dans [le tableau point par point](programme-officiel.md).
+- **28 écarts ont été corrigés.** Certains étaient de vraies erreurs de classe : compter de cinq en cinq au CP, comparer des durées en moyenne section, la devise et Marianne au CP. D'autres étaient des manques : la cursive, le nom des 26 lettres, le son des lettres, les problèmes où « de plus » ne veut pas dire « j'ajoute ».
+- **Il reste des écarts que l'écran ne peut pas combler.** Ils sont listés [plus bas](#ce-quun-enseignant-pourrait-encore-nous-dire), sans les minimiser.
 
-Parler, bouger, dessiner, manipuler et écrire en cursive n'y sont pas : cela demande une conversation, un corps, des mains et de vrais objets. **Aucune application ne couvre à elle seule le programme.**
+Parler, bouger, dessiner, manipuler de vrais objets et écrire sur un cahier restent la plus grande partie de l'école. **Aucune application ne couvre à elle seule le programme.** Cet audit est le nôtre : il n'a été relu par aucun enseignant ni validé par le ministère.
 
-**Ce que la 0.15.0 avait corrigé.** Le premier audit (0.14.0) corrigeait la façon de dire les lettres, mais il laissait passer trois écarts plus importants :
+## Les textes en vigueur
 
-1. **Klémo faisait surtout lire, alors que la maternelle fait surtout écouter.** Frapper, compter et réunir des syllabes à l'oral manquait complètement.
-2. **Tout était proposé à tout le monde.** Un enfant de 4 ans voyait des syllabes et des mots à lire, qui sont un travail de CP.
-3. **L'application se présentait comme un jeu à faire seul.** Le ministère déconseille les écrans entre 3 et 6 ans, sauf usage exceptionnel, avec un adulte.
+| Classe | Texte | Ce que cela change |
+|---|---|---|
+| Petite, moyenne et grande sections | Programme de maternelle, BO n° 41 du 31 octobre 2024, modifié par le BO n° 19 du 7 mai 2026 | Objectifs « à aborder avant 4 ans », « à partir de 4 ans », « à partir de 5 ans » |
+| CP, français et mathématiques | BO n° 41 du 31 octobre 2024 | Objectifs propres au CP, et non plus au cycle entier |
+| CP, histoire et géographie | BO n° 22 du 28 mai 2026 | Remplace « Questionner le monde » |
+| CP, sciences et technologie | BO n° 24 du 11 juin 2026 | Remplace « Questionner le monde », dès cette année au CP |
+| CP, enseignement moral et civique | BO n° 24 du 13 juin 2024 | Un programme propre au CP |
 
-Les deux premiers sont corrigés. Le troisième dépend de la famille : l'Espace parents donne maintenant le conseil du ministère, et les séances de maternelle sont plus courtes.
+Les pages citées sont celles imprimées au bas du programme de maternelle, ou de chaque programme du CP. Les bornes d'âge sont des repères, pas des barrières : le programme dit « à partir de 4 ans **ou dès que les apprentissages précédents ont pu être observés** ». C'est pourquoi un enfant retrouve aussi les savoir-faire des classes d'avant.
+
+## Ce qui s'écartait, et ce qui a été corrigé
+
+### Lettres, sons et écriture
+
+| Ce que dit le programme | Avant | Maintenant |
+|---|---|---|
+| MS : « s'initier aux tracés de l'écriture cursive » ; GS : « mémoriser et automatiser le tracé des lettres en cursive et leur enchainement » (p. 18) | Seules les capitales se traçaient | **La cursive se trace au doigt**, sur la réglure du cahier : une fois sur deux en GS, toujours au CP. Un seul geste par lettre, sans lever le doigt ; les points et les accents à la fin ; deux lettres s'attachent (`ch`, `ou`). En MS, elle se lit seulement |
+| GS : « Connaitre les différentes graphies d'une même lettre », « nommer toutes les lettres d'un mot écrit dans les trois graphies » (p. 14) | Surtout les lettres du prénom et des premières étapes | Les 26 lettres se nomment en capitale, en script et en cursive |
+| GS : « Distinguer des lettres visuellement proches (b/d, c/e/o, p/q) » (p. 14) | Rarement | Dès que l'enfant est à l'aise, un des pièges ressemble à la lettre cherchée |
+| MS : relier « les lettres majuscules et minuscules et les lettres cursives minuscules » (p. 13) | La cursive attendait la GS | Dès la MS |
+| GS : « le nom des lettres et leur valeur sonore hormis les occlusives » (p. 14) | Le nom seulement, puis un mot | « Elle fait : sss, comme dans sac », pour F, L, M, N, R, S et Z. Jamais « be » ni « te » : ce ne sont pas des sons |
+| MS : « Ajouter, supprimer, permuter, substituer » des syllabes (p. 13) | On enlevait, ajoutait, remplaçait | On permute aussi : « pain », « la », à l'endroit, c'est « lapin » |
+
+### Nombres, problèmes et formes
+
+| Ce que dit le programme | Avant | Maintenant |
+|---|---|---|
+| GS : « de deux en deux en partant de un et en partant de deux » (p. 41) | À partir de deux seulement | Les deux |
+| CP : de un en un, de deux en deux, de dix en dix, à partir de n'importe quel nombre, et à rebours | De cinq en cinq, qui attend le CE1 | De cinq en cinq est retiré ; on part aussi de 12 ou de 21, et on recule depuis 20 ou 50 |
+| CP : écrire les nombres en lettres jusqu'à cinquante | Jusqu'à soixante-neuf | Jusqu'à cinquante |
+| GS : un énoncé « en discordance avec l'opération à effectuer » (p. 45) | « De plus » voulait toujours dire « j'ajoute » | « Tom a cinq billes. Il en a deux de plus que Lina. Combien de billes est-ce que Lina a ? » |
+| GS : le rang dépend d'« un point de départ et un sens de parcours » (p. 41) | On comptait toujours depuis le drapeau | « Cette fois, on compte dans l'autre sens » |
+| CP : dire combien sont avant un rang | Absent | « Combien d'animaux sont devant le chien ? » « Deux : c'est la troisième place. » |
+| MS : un rang jusqu'à six | Quatre animaux | Six |
+| MS : assemblages « jusqu'à cinq éléments » ; GS : « au maximum huit » (p. 47) | Cinq pièces au plus dans toutes les classes | Un camion en six pièces et un château en sept, à partir de la GS |
+| PS : « boucles et cercles » (p. 17) ; le disque est une forme pleine | « Trace un rond » | « Trace un cercle » ; la forme pleine reste « un disque » |
+
+### Temps, vivant, matière et citoyenneté
+
+| Ce que dit le programme | Avant | Maintenant |
+|---|---|---|
+| MS : « percevoir que certaines durées sont stables », « long », « court », « pendant » ; GS : comparer des durées (p. 54) | On comparait des durées dès la MS | En MS : « Éternuer, est-ce que c'est long ou court ? ». La comparaison attend la GS |
+| PS : « racine, tige, feuille, fleur, tronc et branche » (p. 59) | La racine attendait la GS ; ni tronc ni branches | Dès la PS, avec un second dessin : la fleur d'un côté, l'arbre de l'autre |
+| PS : « plumes, poils et écailles » ; MS : des animaux « qui pondent des œufs » (p. 59) | En GS | À leur place |
+| MS : « les yeux et la vue » (p. 60) ; la peau pour le toucher | Pas de question sur la vue ; « on touche avec les mains » | La vue a ses questions, et l'on sent avec la peau |
+| GS : « flottabilité avec des objets pleins constitués d'une seule matière » (p. 61-62) | Un bateau, une clé : creux ou de plusieurs matières | Une bûche, un bouchon de liège, un clou, une bille. « La bûche flotte, même si elle est lourde » |
+| GS : « différents états de l'eau (pluie, flaque, mer, glacier, neige, givre) » (p. 62) | La vapeur et la buée, qui viennent plus tard | L'eau solide et l'eau liquide dans la nature |
+| CP, sciences : familles d'aliments, dont les matières grasses ; origine végétale, animale ou minérale | Ni matière grasse, ni origine minérale | Le beurre, le sel |
+| CP, EMC : « identifier le drapeau français », « reconnaitre La Marseillaise » | Marianne, le coq, la devise, le 14 juillet, la tour Eiffel, le vote | Le drapeau, et La Marseillaise à reconnaître à l'écoute. Le reste vient plus tard, du CE1 au CM2 |
+| CP, EMC : biens communs, intimité, soin des animaux | Peu présents | Trois situations de plus |
+
+### Langue
+
+| Ce que dit le programme | Avant | Maintenant |
+|---|---|---|
+| CP : « identifier le nom, le verbe, l'adjectif, le déterminant » | « Le mot qui dit ce que fait le chat », « le petit mot » | Les vrais mots, avec leur définition : « Le verbe dit ce que fait le chat » |
+| CP : masculin et féminin, singulier et pluriel, « être » et « avoir » | L'accord sans le nommer | « Maison est un nom féminin », « c'est le pluriel », « c'est le verbe être » |
+| GS : connecteurs « pour que », « où », « comme » (p. 9) | Absents | Trois phrases à comprendre |
+| GS : dérivations (p. 8) | `chevauchée`, rare et irrégulier | `poissonnier` |
+
+Ces règles sont verrouillées par `AuditDesProgrammesTest` : une modification qui s'en écarterait fait échouer la compilation.
+
+## Ce qu'un enseignant pourrait encore nous dire
+
+| La remarque | Notre réponse |
+|---|---|
+| **« L'écriture s'apprend au crayon. »** | C'est vrai. Le doigt apprend le trajet d'une lettre, pas la tenue du crayon, ni la taille, ni la pression. La cursive de Klémo prépare le cahier, elle ne le remplace pas. **Les mots entiers en cursive restent sur papier**, avec l'enseignant |
+| **« Ma cursive n'est pas tout à fait celle-là. »** | Possible : chaque école a son modèle (le « s », le « r », le « z », la hauteur des boucles). Le nôtre commence sur la ligne et va d'un seul geste. En cas de doute, le cahier a raison |
+| **« Les solides en perspective n'ont pas leur place en maternelle. »** | Le programme l'écrit (p. 46). Klémo montre des cubes et des boules en relief, faute de pouvoir les mettre dans la main : c'est notre plus grand écart. Proposez d'abord un vrai cube et une vraie boule |
+| **« Où est la manipulation ? »** | Glisser une image n'est pas tenir un objet. Klémo vient après les jetons, les perles et la balance, pas à leur place |
+| **« Il faut faire parler l'enfant. »** | Klémo ne l'écoute pas. Produire une rime, raconter, reformuler, argumenter : tout cela se fait avec vous |
+| **« Et le son de V et de J ? »** | La voix de Léo les prononce mal tout seuls. Ils ne s'entendent que dans un mot : « comme dans vache ». De même pour `ch`, qui n'est pas une lettre |
+| **« À mon école, on ne présente pas les lettres dans cet ordre. »** | Klémo suit une progression courante, pas la méthode de la classe. L'abécédaire permet de travailler la lettre du moment, quel que soit l'ordre |
+| **« Il est petit pour un écran. »** | Le ministère déconseille les écrans de 3 à 6 ans, sauf usage exceptionnel et accompagné. L'Espace parents le dit, et le temps de jeu est limité |
+
+## Ce qui a été vérifié et n'a pas changé
+
+- **Les nombres par classe** : 3 puis 4 en PS, 6 en MS, 10 en GS, 100 au CP. La comptine : 6, 12, 30.
+- **Aucun signe +, − ou = en maternelle** : « il n'est pas fait appel aux symboles » (p. 43).
+- **Comparer deux quantités** en PS avec un écart d'au moins le double ; les masses à partir de la MS.
+- **Le mot juste** : « disque » et non « rond », « masse » entendue comme lourd et léger, « rectangle » à 5 ans.
+- **Aucun mot à lire en maternelle** ; au CP, seulement des mots déchiffrables.
+- **Les motifs, le partage, les paquets, les doubles, la monnaie, l'heure entière, le plan, les flèches**, le vocabulaire et les histoires.
+- **Des consignes dites en entier** avant que l'enfant réponde, et une leçon avant le premier jeu.
 
 ## Le programme de maternelle, domaine par domaine
 
 | Domaine du programme | Dans Klémo | Hors de l'écran |
 |---|---|---|
-| **Le langage** (oral et écrit) | Vocabulaire, familles de mots, émotions, histoires et personnages, qui fait quoi, à quoi sert un écrit, jeux d'oreille, prénom, lettres | Parler, raconter, écouter des histoires longues, la cursive, les autres langues |
+| **Le langage** (oral et écrit) | Vocabulaire, familles de mots, émotions, histoires et personnages, qui fait quoi, à quoi sert un écrit, jeux d'oreille, prénom, lettres | Parler, raconter, écouter des histoires longues, les mots en cursive au crayon, les autres langues |
 | **Les premiers outils mathématiques** | Nombres, petits problèmes, partages et paquets, formes et solides, longueurs, masses, colliers | Manipuler de vrais objets, soupeser, les motifs en gestes ou en sons |
 | **Le temps et l'espace** | Moments de la journée, semaine, mois, hier et demain, durées, autrefois ; positions, chemins, plan, quartier, paysages, planisphère | Vivre une journée, se déplacer, faire une maquette |
 | **Le vivant, la matière et les objets** | Animaux et petits, cycles de vie, plantes, corps et articulations, santé, sens, outils, matières, eau et glace, mélanges, ce qui flotte, dangers, tri | Élever, planter, transvaser, construire |
@@ -54,7 +135,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Compter les syllabes | MS | « Dénombrer les syllabes de mots familiers » (p. 13) | Jamais de mot en « e » muet |
 | Réunir des syllabes | MS | « Fusion » (p. 13) | — |
 | Entendre la même première syllabe | MS | « Discriminer une syllabe » et classer (p. 13) | Pièges proches si l'enfant est à l'aise |
-| Enlever ou changer une syllabe | GS | « Supprimer, ajouter, remplacer » (p. 14, dès 4 ans p. 13) | Gardé pour la GS, par prudence |
+| Enlever ou changer une syllabe | MS | « Ajouter, supprimer, permuter, substituer » (p. 13) | Des mots de deux ou trois syllabes, tous en images |
 | Trouver une rime | GS | « Repérer et produire des rimes » (p. 14) | Repérer seulement : l'écran ne peut pas écouter |
 | Entendre le début d'un mot | MS | Son des lettres (p. 13-14) | Voyelles en MS ; sons qui durent et intrus en GS |
 | Entendre un son dans un mot | GS | « Entendre, discriminer » des phonèmes (p. 14) | Voyelles seulement |
@@ -64,12 +145,12 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Reconnaître son prénom | PS | « Retrouver l'étiquette de son prénom » (p. 13) | En capitales |
-| Reconnaître une lettre | PS | « Certaines lettres de son prénom » avant 4 ans, puis toutes (p. 13) | Trois lettres du prénom en PS ; prénom et voyelles en MS |
-| Relier une lettre dans plusieurs écritures | MS | « Les trois graphies » en GS (p. 14) | Capitale et script en MS, cursive en GS |
-| Tracer des traits, des ronds et des boucles | PS seule | « Traits verticaux, traits horizontaux, points, boucles et cercles » (p. 17) | Au doigt ; le crayon et la peinture d'abord |
-| Tracer les lettres | MS | Capitales (p. 17) | La cursive reste sur papier |
-| Écrire une lettre sans tracé à suivre | MS | « Tracer des lettres capitales » (p. 18) ; l'enseignant écrit « sous les yeux de ses élèves » (p. 17) | Léo écrit d'abord ; capitale, script ou cursive acceptés ; jamais jugé |
-| Écrire son prénom sans modèle dessous | MS | « Copier en lettres capitales son prénom » à partir de 4 ans (p. 18) | Sur l'ardoise magique ; modèle en capitales |
+| Reconnaître une lettre | PS | « Certaines lettres de son prénom » avant 4 ans (p. 13), toutes à 5 ans (p. 14) | Trois lettres du prénom en PS ; prénom et voyelles en MS ; les 26, avec leur son quand il se tient, à partir de la GS |
+| Relier une lettre dans plusieurs écritures | MS | Majuscules, minuscules et cursives dès 4 ans (p. 13), « les trois graphies » en GS (p. 14) | Une lettre à la fois, jamais un mot |
+| Tracer des traits, des cercles et des boucles | PS seule | « Traits verticaux, traits horizontaux, points, boucles et cercles » (p. 17) | Au doigt ; le crayon et la peinture d'abord |
+| Tracer les lettres | MS | Capitales, puis cursive (p. 18) | Capitales en MS ; cursive une fois sur deux en GS, toujours au CP ; au doigt |
+| Écrire une lettre sans tracé à suivre | MS | « Tracer des lettres capitales » (p. 18) ; l'enseignant écrit « sous les yeux de ses élèves » (p. 17) | Léo écrit d'abord, en cursive aussi à partir de la GS ; capitale, script ou cursive acceptés ; jamais jugé |
+| Écrire son prénom sans modèle dessous | MS | « Copier en lettres capitales son prénom » à partir de 4 ans (p. 18) | Sur l'ardoise magique ; modèle en capitales en MS, en cursive ensuite, sauf l'initiale |
 | Reconnaître, puis écrire une syllabe | GS | Encoder des syllabes (p. 12 et 18) | Première étape en GS |
 | Reconnaître, puis écrire un mot | CP | Programme du cycle 2, p. 4 | Mots déchiffrables seulement |
 
@@ -89,7 +170,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Ajouter et enlever | GS | Problèmes d'ajout et de retrait (p. 43-45) | Soustractions au CP |
 | Partager en parts égales | MS | « Six gâteaux à partager équitablement entre deux poupées » (p. 45) | Entre deux |
 | Suivre la suite des nombres | MS | Suite orale et bande numérique (p. 39-42) | 6 en MS, 10 ensuite |
-| Premier, deuxième, troisième | MS | « Comprendre la notion de rang » (p. 42) | 4 animaux en MS, 5 ensuite |
+| Premier, deuxième, troisième | MS | « Comprendre la notion de rang » (p. 42) | 6 animaux ; on change de sens à partir de la GS |
 | Avancer et reculer sur une piste | MS | « D'une ou de deux unités » (p. 42) | 2 cases en MS, 3 ensuite |
 
 **Formes, tailles et motifs**
@@ -98,7 +179,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 |---|---|---|---|
 | Reconnaître une forme | PS | « De même forme qu'un objet donné » avant 4 ans (p. 46) ; triangle, carré, disque ; rectangle à 5 ans (p. 47) | En PS, des formes à mettre dans leur trou (« encastrer des objets », p. 47), puis un modèle à retrouver |
 | Dessiner une forme | MS | « Reproduire différents motifs (boucles, spirales, formes géométriques, etc.) » (p. 28) ; triangle, carré, disque, puis rectangle à 5 ans (p. 47) | Au doigt, après Léo ; un carré un peu de travers est accepté |
-| Retrouver un assemblage de formes | PS | « Au plus quatre éléments », puis « au maximum cinq » (p. 47) | En PS, on pose 3 ou 4 pièces sur un modèle ; ensuite, on reconnaît, et assembler se fait en vrai |
+| Retrouver un assemblage de formes | PS | « Au plus quatre éléments », puis « au maximum cinq » (p. 47) | En PS, on pose 3 ou 4 pièces sur un modèle ; 5 en MS, jusqu'à 7 ensuite ; les solides s'assemblent en vrai |
 | Continuer un collier | PS | « Recopier à l'identique » une « alternance » avant 4 ans (p. 49), « prolonger l'amorce d'un motif répétitif » (p. 50) | En PS, on enfile les perles du même collier, deux couleurs ; jamais de motif évolutif |
 | Comparer des longueurs | PS | Des longueurs « très différentes » avant 4 ans (p. 48) | En PS, du simple au double |
 | Ranger du plus court au plus long | MS | « Ordonner des objets rectilignes » (p. 48) | 3 crayons en MS, 4 ensuite |
@@ -121,9 +202,9 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
-| Connaître les animaux, les plantes | PS | « Tête, bouche, bec, yeux, pattes, nageoires, ailes » ; « racine, tige, feuille, fleur » (p. 59) | Le petit et l'adulte d'une espèce manquent : pas de photos |
+| Connaître les animaux, les plantes | PS | « Tête, bouche, bec, yeux, pattes, nageoires, ailes » ; « racine, tige, feuille, fleur » (p. 59) | Une fleur et un arbre, sur deux dessins |
 | Connaître le corps et la famille | PS | « Nommer et représenter quelques parties du corps » (p. 59) | En PS, on montre celles de Léo, puis les siennes ; à quoi elles servent ensuite |
-| Les cinq sens | MS | « Associer les yeux et la vue, le nez et l'odorat » (p. 60) | — |
+| Les cinq sens | MS | « Associer les yeux et la vue, le nez et l'odorat » (p. 60) | Dont la peau, pour le toucher |
 | Prendre soin de soi | PS | « Règles d'hygiène corporelle » (p. 60) | — |
 | Savoir à quoi servent les objets ; connaître les matières | PS | « Leur nom et leur fonction » ; papier, métal, bois (p. 61) | — |
 | Éviter les dangers | MS | « Prendre en compte les risques » (p. 62) | Ne remplace pas la surveillance |
@@ -141,7 +222,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 |---|---|---|
 | Parler, raconter, construire ses phrases (p. 6-11) | L'application n'écoute pas l'enfant | Raconter sa journée, une histoire du soir |
 | Prendre les solides en main (p. 46-47) | Klémo aide à les reconnaître et à les relier à des objets, mais le programme écarte les dessins en perspective en maternelle (p. 46) | Cubes, boîtes, ballons |
-| La cursive (p. 17-18) | Le geste s'apprend sur papier, avec l'enseignant | Suivre le cahier de l'école |
+| Écrire des mots en cursive, au crayon (p. 17-18) | Klémo en apprend le trajet, lettre par lettre ; la tenue du crayon et l'enchainement s'apprennent avec l'enseignant | Suivre le cahier de l'école |
 | Motifs en sons ou en gestes (p. 49-50) | Ils se font avec le corps | « Tape, tape, saute », et on recommence |
 | Mélanger, dissoudre, faire flotter, aimanter pour de vrai (p. 60-62) | Klémo demande ce qui va se passer, mais « manipuler » vient avant l'image | Cuisine, bain, jardin |
 | Vivre la date, la durée, les trajets (p. 53-57) | Klémo en apprend les mots ; le reste se vit | Un calendrier, un sablier, le chemin de l'école |
@@ -167,153 +248,24 @@ La classe se choisit dans l'Espace parents. Changer de classe n'efface rien.
 
 | Classe | Ce que disent les textes | Dans Klémo |
 |---|---|---|
-| **Petite section** | Les objectifs « à aborder avant 4 ans » : « scander » et « frapper les syllabes d'un mot » [p. 12], des quantités « jusqu'à trois, voire quatre » [p. 37]. | Une boîte à jouets où l'on pose et range, des mots et de petits albums, son prénom, le tambour et les bruits, des traits et des ronds, les nombres jusqu'à 3 puis 4, les formes, le jour et la nuit, le monde. Deux images au choix, séances plus courtes. **Rien à lire.** |
-| **Moyenne section** | « Nommer les lettres de son prénom et quelques lettres de mots connus » ; « à l'oral et sans support écrit, dénombrer les syllabes de mots familiers ». [Programme, p. 13] | Lettres du prénom et voyelles, jeux d'oreille, nombres jusqu'à 6 et formes, une boîte à jouets pour partager, trier et ordonner, le monde. **Rien à lire.** |
-| **Grande section** | Valeur sonore des lettres « hormis les occlusives » (`p`, `t`, `k`, `b`, `d`, `g`), intrus au début des mots, trois écritures. [Programme, p. 14] | La même chose, avec les sons qui durent, l'intrus, les premières syllabes écrites et les nombres jusqu'à 10. Pas de mots à lire. |
-| **CP** | « Il ne donne à lire que des mots […] déchiffrables. » [Programme du cycle 2, p. 4] | Syllabes, puis mots, étape par étape. Les nombres et le monde y restent ceux de la grande section : une révision, pas le programme de mathématiques du CP. |
+| **Petite section** | Les objectifs « à aborder avant 4 ans » : « scander » et « frapper les syllabes d'un mot » [p. 12], des quantités « jusqu'à trois, voire quatre » [p. 37]. | Une boîte à jouets où l'on pose et range, des mots et de petits albums, son prénom, le tambour et les bruits, des traits et des cercles, les nombres jusqu'à 3 puis 4, les formes, le jour et la nuit, le monde. Deux images au choix, séances plus courtes. **Rien à lire.** |
+| **Moyenne section** | « Nommer les lettres de son prénom et quelques lettres de mots connus » ; « à l'oral et sans support écrit, dénombrer les syllabes de mots familiers ». [Programme, p. 13] | Lettres du prénom et voyelles, dans les trois écritures, jeux d'oreille, nombres jusqu'à 6 et formes, une boîte à jouets pour partager, trier et ordonner, le monde. **Rien à lire.** |
+| **Grande section** | Valeur sonore des lettres « hormis les occlusives » (`p`, `t`, `k`, `b`, `d`, `g`), intrus au début des mots, trois écritures. [Programme, p. 14] | La même chose, avec les 26 lettres, la cursive, les sons qui durent, l'intrus, les premières syllabes écrites et les nombres jusqu'à 10. Pas de mots à lire. |
+| **CP** | « Il ne donne à lire que des mots […] déchiffrables. » [Programme du cycle 2, p. 4] | Syllabes, puis mots, étape par étape, et la cursive. Les nombres jusqu'à cent, le calcul, les mesures, la grammaire, les sciences et l'EMC du CP, en petites leçons. |
 
 La maternelle sert à « préparer l'apprentissage de la lecture et de l'écriture qui est conduit au cours préparatoire » [Programme, p. 6]. Un enfant de 4 ou 5 ans qui ne lit pas de mots est donc **exactement là où l'école l'attend**.
 
-## Ce qui change dans la 0.15.0
+## Les choix qui ne changent pas
 
-| Avant | Ce que demandent les textes | Maintenant |
-|---|---|---|
-| Aucun jeu sur les syllabes entendues. | « À 4 ou 5 ans, apparaissent l'identification et la segmentation en syllabes orales. » [Ressource, activités phonologiques] | Trois jeux d'oreille : le tambour (frapper), les ronds (compter), le robot (réunir des syllabes dites « de manière saccadée »). |
-| — | « Lors des tâches portant sur les mots isolés, le nom est travaillé sans déterminant. » [Guide maternelle, p. 28] | Léo dit « vélo », pas « un vélo », qui aurait une syllabe de trop. |
-| — | Le « e » final s'entend dans certaines régions. [Guide maternelle, p. 30] | Aucun mot à compter ne finit par un « e » muet : `chaise` a une ou deux syllabes selon l'accent. |
-| L'abécédaire s'ouvrait sur A. | « Le prénom est un support privilégié. » [Guide maternelle, p. 41] | Il s'ouvre sur l'initiale de l'enfant. En moyenne section, les jeux commencent par les lettres de son prénom. |
-| Les premiers mots (`papa`, `vélo`, `moto`) contenaient des lettres enseignées plus tard. | Des mots « déchiffrables » seulement. [Cycle 2, p. 4] | `lama`, `mur`, `sol`, `salami`… : toutes les lettres sont déjà vues. |
-| 10 exercices par séance, puis un bouton pour recommencer. | Des séances courtes. [Ressource, activités phonologiques] | 8 exercices en maternelle, puis Léo dit « À bientôt ! ». |
-| « Laisser votre enfant jouer seul ». | 3 à 6 ans : « Déconseillé et exceptionnel. Uniquement accompagné d'un adulte avec contenus éducatifs. » [Bien grandir avec les écrans] | « Jouer avec votre enfant », avec ce conseil et des idées pour refaire le jeu sans écran. |
+Ils viennent des audits précédents ; le détail de chaque version est dans les [notes de version](release-notes.md).
 
-## Ce que la 0.14.0 avait déjà corrigé
-
-- Léo ne dit plus « ème, a, ma » : « un élève qui ne connaît que le nom de la lettre /r/ peinera à comprendre que RO fait /ro/ et non /èr-o/ ». [Guide maternelle, p. 43]
-- « Commence comme lapin » remplace « commence par aile ». L'abécédaire dit « a, comme dans avion ». [Guide maternelle, p. 37-38]
-- Chaque lettre est montrée dans les trois écritures ; l'ardoise montre des capitales. [Programme, p. 13 et 17]
-
-## Ce qui était conforme et n'a pas changé
-
-- Voyelles et consonnes longues d'abord ; `b`/`d`, `p`/`q`, `m`/`n`, `f`/`v` jamais opposées au début.
-- Le vocabulaire, « prioritaire » en maternelle [Programme, p. 6] : l'imagier garde sa carte sur l'accueil, et son bouton vert lance des jeux de vocabulaire.
-- Aucune note, aucun chrono, aucune comparaison ; la réponse est montrée après quelques essais.
-
-## Ce que la 0.17.0 ajoute
-
-- **La difficulté suit l'enfant, à l'intérieur de sa classe.** Un jeu simplifié ou plus difficile garde les limites des tableaux ci-dessus : jamais plus de 4 objets à compter en petite section, de 6 en moyenne section, de 10 ensuite, jamais un mot à lire en maternelle.
-- **L'enfant écoute la consigne en entier avant de répondre.**
-- Les parents voient ce qui est acquis et ce qui est en cours. Ces mots décrivent seulement les jeux de Klémo : ils ne remplacent pas l'évaluation de l'enseignant.
-
-## Ce que la 0.18.0 ajoute
-
-- **38 savoir-faire de plus** : de 19 à 57, tous avec une petite leçon, sauf les gestes et les syllabes écrites, qui s'apprennent en les faisant.
-- **Un programme personnalisé** au choix des parents, dans les limites de la classe.
-
-## Ce que la 0.19.0 ajoute
-
-- **La petite section** : 31 savoir-faire, tous pris dans les objectifs « à aborder avant 4 ans ».
-- **Deux gestes qui préparent la suite** : frapper les syllabes avant de les compter, tracer des traits et des ronds avant les lettres.
-- **Des limites plus basses** : deux images au choix, trois quand tout est facile ; des écarts francs entre deux quantités ou deux longueurs ; des histoires du quotidien.
-- **Ce qui attend 4 ans**, comme dans le programme : compter et réunir des syllabes, les cinq sens, lourd et léger, les jours de la semaine, tracer des lettres et des chiffres. Les dangers attendent aussi : le programme en parle surtout à partir de 5 ans.
-
-## Ce que la 0.20.0 ajoute
-
-- **Écrire, pas seulement repasser** : sur l'ardoise magique, l'enfant écrit une lettre sans modèle dessous et Léo la lit. Le programme demande de copier son prénom en capitales à partir de 4 ans [p. 18] : ses lettres restent visibles au-dessus de l'ardoise.
-- **Aucune note** : un essai maladroit n'est jamais « faux ». Léo se tait dans le doute, ou montre comment la lettre s'écrit.
-- **Une lettre à l'envers**, courante à cet âge, est montrée une fois dans le bon sens, puis acceptée.
-- **En petite section**, pas de prénom à copier : l'enfant écrit ce qu'il veut.
-
-## Ce que la 0.21.0 ajoute
-
-- **Écrire dans les séances, plus seulement sur l'ardoise à part** : une lettre, un nombre ou une forme. Ces exercices prennent la place d'un tracé : la séance n'est pas plus longue.
-- **Du modèle à la mémoire**, comme en classe : Léo écrit sous les yeux de l'enfant [p. 17], son tracé s'efface, puis l'enfant écrit seul. Une lettre se suit d'abord du doigt, et s'écrit sans tracé la fois d'après ; en grande section, son écriture alterne avec son son.
-- **Un nombre s'écrit pour dire combien** : l'enfant compte des objets, puis écrit le chiffre. « Ne pas aborder l'écriture chiffrée des nombres avant d'en avoir installé le sens en termes de quantité » [p. 36].
-- **Toutes les écritures sont reconnues**, car elles sont toutes au programme. Léo, lui, ne montre que des capitales : la cursive s'apprend avec l'enseignant.
-- **Rien n'est jugé** : Léo dit ce qu'il voit, remontre, laisse repasser sur son tracé, puis remercie et passe à la suite. Aucun de ces essais ne compte comme une erreur dans l'Espace parents.
-- **Rien de tout cela en petite section** : l'écriture commence à 4 ans.
-
-## Ce que la 0.22.0 change
-
-- **Les mêmes savoir-faire, mieux rangés** : quatre cartes à l'accueil. L'abécédaire, les syllabes à l'oreille, les syllabes écrites et les mots se retrouvent ensemble, comme dans le programme, où le nom des lettres et les sons des mots préparent la lecture.
-- **On écrit plus souvent** : presque à chaque séance de sept minutes, et une fois sur trois dans les plus courtes, sans que la séance s'allonge.
-- **Le paysage de l'accueil suit la saison et le jour ou la nuit**, qui sont au programme : de quoi en parler avec l'enfant.
-- **Plaire sans retenir** : Léo répond quand on le touche et des bulles montent en fin de séance, mais rien ne se gagne, ne se perd ni ne s'accumule. Le ministère déconseille les écrans de 3 à 6 ans : l'application n'invite jamais à enchaîner.
-
-## Ce que la 0.23.0 ajoute
-
-La petite section demandait presque toujours de choisir entre deux images. Or le programme y parle surtout de prendre, poser, ranger et construire.
-
-- **On manipule d'abord, on reconnaît ensuite.** Huit savoir-faire se font maintenant avec les mains : mettre les formes dans leur trou, asseoir les voyageurs, ranger par famille ou par couleur, fabriquer un sapin ou une maison, enfiler un collier, mettre la balle sous la table, montrer les oreilles de Léo. Les cartes à choisir reviennent de temps en temps.
-- **Chaque séance guidée contient au moins un jeu de ce genre**, sans être plus longue.
-- **Une erreur ne ferme rien** : la pièce revient, Léo dit pourquoi, et l'enfant recommence autant qu'il veut.
-- **Deux savoir-faire de plus**, tous deux « à aborder avant 4 ans » : reconnaître un bruit [p. 12 et 32], et la « situation du voyageur » [p. 37].
-- **Des albums plus souvent que des phrases** : trois pages que l'enfant tourne, sur « le bain, le coucher » [p. 16], le goûter et la pluie, puis une question sur ce qu'il vient d'entendre.
-- **Les autres classes ne changent pas.**
-
-## Ce que la 0.24.0 ajoute
-
-« La manipulation s'effectue d'abord sur des objets du quotidien » [Programme, p. 36] : cela vaut aussi après 4 ans. La moyenne section, la grande section et le CP ont maintenant leur boîte à jouets. Dans les autres séances, ces savoir-faire se font avec les mains la première fois, puis une fois sur deux.
-
-| Ce que dit le programme | Le jeu |
-|---|---|
-| À 4 ans, « six gâteaux à partager équitablement entre deux poupées » ; « distribuer des objets un à un ou deux à deux ». [p. 45] | Partager des fruits entre deux animaux : 4 ou 6 en moyenne section, jusqu'à 10 ensuite. |
-| « Compléter une bande numérique lacunaire » ; « se déplacer pour occuper un rang donné dans une file ». [p. 42-43] | Replacer les nombres tombés, jusqu'à 6 puis jusqu'à 10. Mettre un animal sur le troisième siège, en comptant depuis la locomotive. |
-| « Reproduire un modèle […] comportant jusqu'à cinq éléments » [p. 47], puis « des puzzles, des pavages, des tangrams » [p. 56]. | Fabriquer un sapin, une fusée ou un robot d'après un modèle. En grande section, seule l'ombre de l'image est visible. |
-| « Trier et classer des formes géométriques », « indépendamment d'autres critères comme la couleur, la taille ». [p. 47] | Mettre chaque forme dans sa boîte, quelle que soit sa couleur. Le rectangle attend la grande section. |
-| « Prolonger l'amorce d'un motif répétitif ». [p. 50] | Continuer un collier : deux perles qui alternent, puis des motifs de trois. |
-| « Ordonner des objets rectilignes selon leur longueur (au maximum cinq) ». [p. 48] | Ranger 3 ou 4 crayons du plus court au plus long, 5 au plus en grande section. |
-| « Restituer la chronologie des actions majeures d'une histoire simple ». [p. 53] | Remettre dans l'ordre les trois images d'une petite histoire. |
-| « Ranger des jeux familiers par catégorie ». [p. 8] | Ranger deux familles, trois en grande section. |
-
-- **« Donne-moi deux poires » était mal fait** : l'enfant touchait une poire et une autre partait. Le geste et ce qu'il produit correspondent maintenant.
-- **Au CP, ces jeux sont ceux de la grande section** : une révision, pas le programme de mathématiques.
-- **La boîte à jouets n'est pas une récompense** : elle est toujours ouverte, et rien n'y est compté.
-
-## Ce que la 0.25.0 ajoute
-
-Cette version ne change pas les contenus, mais le moment où ils arrivent et le temps passé devant l'écran.
-
-- **Un temps de jeu limité par défaut** : 15 minutes, puis une heure de pause. Le ministère déconseille les écrans de 3 à 6 ans, sauf usage exceptionnel avec un adulte. Ces durées sont notre choix, pas un chiffre officiel : elles se règlent.
-- **L'arrêt est préparé, jamais brutal** : Léo prévient, le jeu ou la leçon commencés vont au bout, l'enfant éteint lui-même la lampe. La lune qui avance vers le soleil montre le temps qui reste à qui ne lit pas l'heure.
-- **La pause n'est ni une punition ni une attente à rejouer** : rien ne s'y gagne, rien ne sonne à la fin, et Léo invite à aller jouer à autre chose.
-- **Du nouveau à chaque séance** : un savoir-faire jamais travaillé dans la classe, sa leçon d'abord. Ce qui a posé problème revient un autre jour. Si quatre savoir-faire ou plus résistent, on consolide avant d'ajouter.
-- **Un suivi en mots, sans note** : « Réussit très bien » demande plusieurs jeux réussis seul, « À renforcer » plusieurs jeux où il a fallu aider. Une seule erreur ne compte pas. Les gestes et les comptines ne sont jamais jugés, et l'enfant ne voit rien de tout cela.
-- **Des conseils, pas des décisions** : cibler quelques leçons, reprendre le programme complet, ou essayer une autre classe dans Klémo. Ces conseils viennent de quelques jeux sur un écran ; ils ne disent rien du niveau scolaire de l'enfant, et l'enseignant reste le bon interlocuteur.
-- **Écouter plutôt qu'appuyer** : la flèche verte s'ouvre quand Léo a nommé la page, et Léo cesse de répéter ce qu'il vient de dire trois fois.
-
-## Ce que la 0.27.0 ajoute
-
-Cette version ne change pas les contenus, mais la façon de dire ce qui est su et l'ordre dans lequel les leçons reviennent.
-
-- **« Acquis » se prouve dans la durée** : réussi du premier coup trois jours différents, jusqu'aux jeux les plus difficiles de la classe. Dix réussites le même jour ne suffisent pas. Ces seuils sont notre choix, pas un barème officiel.
-- **Quatre états en mots** : acquis, en bonne voie, à renforcer, à découvrir. Pas de note, pas de pourcentage, aucune comparaison avec d'autres enfants. Les gestes et les comptines restent « pratiqués », jamais jugés.
-- **Une révision de plus en plus espacée** pour ce qui est acquis, et un retour plus fréquent de ce qui fait hésiter.
-- **Les bases d'abord** : quand une leçon résiste, celle qui la prépare revient aussi. Cet ordre entre les leçons est le nôtre ; il suit la progression des classes sans en être une copie.
-- **Un répit après deux jeux difficiles**, pour que l'enfant ne termine pas découragé.
-- **À lire avec recul** : Klémo voit quelques jeux sur un écran. Il ne sait pas si l'enfant était fatigué, aidé ou distrait, et il ne remplace ni le regard des parents ni celui de l'enseignant.
-
-## Ce que la 0.28.0 ajoute
-
-Le programme a été relu en entier pour les quatre classes, objectif par objectif, et chaque manque qui pouvait se travailler honnêtement sur un écran a reçu une leçon et des jeux.
-
-- **49 savoir-faire de plus** : 7 commencent en petite section, 15 en moyenne section, 11 en grande section et 16 au CP.
-- **Le CP a maintenant ses mathématiques, son temps et son monde** : dizaines, calculs, monnaie, centimètres, heure, tableaux, phrases, accords, France et planisphère. Avant, il n'y retrouvait que la grande section.
-- **Le CP suit les programmes de la rentrée 2026** : l'histoire-géographie et les sciences y remplacent « Questionner le monde ».
-- **Le tableau point par point est vérifié par un test** : une leçon citée dans la mauvaise classe, ou oubliée, fait échouer la compilation.
-- **« Couvrir » veut dire « rencontrer »** : chaque point a au moins une leçon et quelques jeux. L'école, elle, y revient toute l'année, avec des objets, des livres et des échanges.
-
-## Ce que la 0.33.0 change
-
-- **Les mêmes savoir-faire, sans étagères** : chaque activité de la classe a sa carte à l'accueil. L'ordre reste celui du programme : le langage (lettres, syllabes à l'oreille ou écrites, mots), l'écriture, les nombres, les objets à manipuler, le monde.
-- **Le nom, l'image et le geste ensemble** : dans l'abécédaire, l'enfant entend la lettre, la voit dans ses trois écritures et la trace sur la même page, sans rien ouvrir. Il écoute d'abord : le tracé attend que Léo ait nommé la lettre.
-- **Pas de tracé de lettres en petite section** : l'écriture commence à 4 ans, comme dans les séances. L'abécédaire y montre et fait entendre les lettres.
-
-## Ce que la 0.34.0 change
-
-- **Une seule chose à faire à l'ouverture** : toucher la flèche verte. La séance qu'elle compose suit la classe et ce que l'enfant sait déjà ; choisir une activité reste possible, à un glissement du doigt.
-- **Le mot-repère commence par la lettre**, comme sur les affiches des classes : E comme escargot, Q comme quille, U comme usine, W comme wagon, X comme xylophone, Y comme yaourt. L'enfant voit la lettre au début du mot, là où il la cherche.
-  À savoir : c'est le nom de la lettre qui est présenté, pas son son. Le E d'escargot se dit « è », et le W de wagon se dit « v ».
-- **Un mot cité s'entend tel quel** : « comme dans… avion », sans liaison. L'enfant qui écoute le début du mot n'entend plus un « z » qui n'y est pas.
+- **Écouter avant de lire** : en maternelle, on frappe, on compte et on réunit des syllabes à l'oral. Lire des mots s'apprend au CP.
+- **Le nom de la lettre n'est jamais collé à une syllabe** : « m, a, ma » se dirait « ème, a, ma », ce que le guide du ministère déconseille [Guide maternelle, p. 43]. On dit « commence comme lapin ».
+- **Le mot-repère commence par la lettre**, et se dit sans liaison : « comme dans… avion ».
+- **Une leçon avant le premier jeu**, une seule nouveauté par séance, et les bases qui reviennent quand une leçon résiste.
+- **Aucune note, aucun chrono, aucune comparaison.** « Acquis » se prouve sur trois jours différents. Les gestes et les comptines ne sont jamais jugés, et l'enfant ne voit rien de ce suivi.
+- **Un temps de jeu limité** : 15 minutes, puis une pause, préparée et jamais au milieu d'un jeu. Ces durées sont notre choix, pas un chiffre officiel.
+- **Rien à gagner** : ni points, ni collection. L'application n'invite jamais à enchaîner.
 
 ## Limites
 
@@ -325,24 +277,21 @@ Le programme a été relu en entier pour les quatre classes, objectif par object
 - **Le temps d'écran reste votre décision.** Même améliorée, l'application ne remplace ni les jeux, ni les livres, ni l'enseignant. À éviter : le matin avant l'école, pendant les repas, dans la chambre, avant de dormir.
 - **Compter sur un écran ne remplace pas la manipulation**, que le programme place en premier : mettre la table ou distribuer des parts reste la meilleure leçon.
 - **Le CP est couvert par de petites leçons, pas par un cours.** Klémo aide à reconnaître et à s'entrainer ; la lecture suivie, l'écriture cursive, les opérations posées et les vraies mesures restent en classe et sur le cahier.
-- **Les solides sont dessinés en relief**, alors que le programme de maternelle préfère les vrais objets. C'est notre plus grand écart : proposez d'abord un vrai cube et une vraie boule.
-- **Le son seul d'une consonne** (« mmm », « sss ») n'est pas dit : la voix du téléphone ne le produit pas de façon sûre. Un adulte peut le dire avec l'enfant.
-- **La cursive ne se trace pas** dans l'application : elle s'apprend sur papier, avec l'enseignant.
-- **Q** ne figure pas parmi les lettres du prénom travaillées dans les jeux ; il est dans l'abécédaire.
-- Les phrases ajoutées dans cette version n'ont pas été écoutées sur un téléphone, et aucun enfant ne les a encore essayées.
+- **Le son seul d'une consonne** s'entend pour F, L, M, N, R, S et Z. Il est fabriqué par la même voix de synthèse que le reste : un adulte le dit mieux.
+- Les phrases ajoutées dans cette version ont été contrôlées par deux programmes d'écoute, pas par une personne, et aucun enfant ne les a encore essayées.
 - Cet audit ne remplace pas l'avis de l'enseignant, qui connaît la méthode de la classe et l'enfant.
 
 ## Sources
 
-- [Programme de l'école maternelle](https://eduscol.education.gouv.fr/sites/default/files/document/programme-cycle-1-consolide-127565.pdf), BO n° 41 du 31 octobre 2024 et n° 19 du 7 mai 2026.
+- [Programme de l'école maternelle](https://eduscol.education.gouv.fr/sites/default/files/document/programme-cycle-1-consolide-127565.pdf), [BO n° 41 du 31 octobre 2024](https://www.education.gouv.fr/bo/2024/Hebdo41/MENE2415135A) et [n° 19 du 7 mai 2026](https://www.education.gouv.fr/bo/2026/Hebdo19/MENE2608627A).
 - [Guide « Pour préparer l'apprentissage de la lecture et de l'écriture à l'école maternelle »](https://eduscol.education.gouv.fr/sites/default/files/document/guide-pour-preparer-l-apprentissage-de-la-lecture-et-de-l-ecriture-l-ecole-maternelle-67698.pdf).
 - [Ressource « Les activités phonologiques »](https://eduscol.education.gouv.fr/sites/default/files/document/ressc1section2partie2activitesphonologiques569598pdf-74055.pdf), maternelle.
 - [« Bien grandir avec les écrans »](https://eduscol.education.gouv.fr/sites/default/files/document/flyerreperesnumerique-113379.pdf) et [la page du ministère](https://www.education.gouv.fr/bien-grandir-avec-les-ecrans-des-reperes-pour-chaque-age-451121).
 - [Programme de français du cycle 2](https://www.education.gouv.fr/sites/default/files/document/Annexe%203%20%E2%80%93%20Programme%20de%20fran%C3%A7ais%20du%20cycle%202-403818.pdf).
 - [Programme de mathématiques du cycle 2](https://www.education.gouv.fr/sites/default/files/document/Annexe%204%20%E2%80%93%20Programme%20de%20math%C3%A9matiques%20du%20cycle%202-403821.pdf).
-- [Programme d'histoire et géographie du cycle 2](https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf), rentrée 2026.
-- [Programme de sciences et technologie du cycle 2](https://www.education.gouv.fr/sites/default/files/document/bulletin-officiel-ndeg-24-du-11-juin-2026-519026.pdf), rentrée 2026.
+- [Programme d'histoire et géographie du cycle 2](https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf), [BO n° 22 du 28 mai 2026](https://www.education.gouv.fr/bo/2026/Hebdo22/MENE2608631A).
+- [Programme de sciences et technologie du cycle 2](https://www.education.gouv.fr/sites/default/files/document/bulletin-officiel-ndeg-24-du-11-juin-2026-519026.pdf), [BO n° 24 du 11 juin 2026](https://www.education.gouv.fr/bo/2026/Hebdo24/MENE2611650A).
 - [Programme d'enseignement moral et civique](https://www.education.gouv.fr/sites/default/files/document/Bulletin%20officiel%20n%C2%B0%2024%20du%2013%20juin%202024-402177.pdf).
 - [Guide « Pour enseigner la lecture et l'écriture au CP »](https://eduscol.education.gouv.fr/sites/default/files/document/guide-pour-enseigner-la-lecture-et-l-ecriture-au-cp-67854.pdf).
 
-Ces règles sont vérifiées par `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.
+Ces règles sont vérifiées par `AuditDesProgrammesTest`, `CursiveTest`, `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.

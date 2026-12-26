@@ -475,7 +475,7 @@ class PetitsGestesViewModelTest {
     @Test
     fun alphabetOpensOnTheInitialOfTheFirstName() = runTest {
         val vm = home()
-        assertEquals(listOf("Les lettres !", "aile", "comme dans lapin"), said(vm::openAlphabet))
+        assertEquals(listOf("Les lettres !", "aile", "Elle fait : lll, comme dans lapin"), said(vm::openAlphabet))
         said(vm::nextLetter)
         said(vm::backInAlphabet)
         assertEquals("aime", said(vm::openAlphabet)[1])
@@ -594,8 +594,23 @@ class PetitsGestesViewModelTest {
         assertEquals(listOf("bé", "comme dans banane"), said(vm::nextLetter))
         assertEquals("b", vm.state.value.alphabetLetter.letter)
         said(vm::prevLetter)
-        assertEquals("Avant a, on retrouve z", listOf("zède", "comme dans zèbre"), said(vm::prevLetter))
+        assertEquals("Avant a, on retrouve z", listOf("zède", "Elle fait : zzz, comme dans zèbre"), said(vm::prevLetter))
         assertEquals("Après z, on retrouve a", listOf("a", "comme dans avion"), said(vm::nextLetter))
+    }
+
+    /** « Le nom des lettres et leur valeur sonore, hormis les occlusives », à partir de la grande section : le son se tient, « be » ne se dit jamais. */
+    @Test
+    fun theAlphabetSaysTheSoundThatLasts() = runTest {
+        val settings = S1FakeSettings()
+        val vm = home(settings = settings)
+        said(vm::openAlphabet)
+        val s = AlphabetContent.byLetter.getValue("s")
+        for ((level, words) in mapOf(SchoolLevel.MOYENNE to "comme dans sac", SchoolLevel.GRANDE to "Elle fait : sss, comme dans sac")) {
+            settings.setSchoolLevel(1L, level)
+            advanceUntilIdle()
+            assertEquals(level.name, listOf(s.spokenName, words), said { vm.showLetter(s) })
+        }
+        assertEquals(listOf("bé", "comme dans banane"), said { vm.showLetter(AlphabetContent.byLetter.getValue("b")) })
     }
 
     /** Une lettre se quitte quand Léo l'a nommée, et son mot ne revient pas après : trois appuis d'affilée n'en font qu'un. */
@@ -658,7 +673,7 @@ class PetitsGestesViewModelTest {
         assertEquals(listOf("Choisis une lettre !"), said(vm::showAllLetters))
         assertTrue(vm.state.value.allLetters)
         assertEquals(listOf("Choisis une lettre !"), said(vm::repeatInstruction))
-        assertEquals(listOf("aime", "comme dans maison"), said { vm.showLetter(AlphabetContent.byLetter.getValue("m")) })
+        assertEquals(listOf("aime", "Elle fait : mmm, comme dans maison"), said { vm.showLetter(AlphabetContent.byLetter.getValue("m")) })
         assertFalse(vm.state.value.allLetters)
 
         assertEquals(listOf("Bravo ! Tu as tracé la lettre aime !"), said(vm::praiseTrace))
@@ -678,7 +693,7 @@ class PetitsGestesViewModelTest {
         val vm = home()
         said(vm::openAlphabet)
         val repeated = said(vm::repeatInstruction)
-        assertEquals(listOf("aile", "comme dans lapin"), repeated.take(2))
+        assertEquals(listOf("aile", "Elle fait : lll, comme dans lapin"), repeated.take(2))
         assertEquals("À toi de tracer, avec ton doigt ! Pour une autre lettre, touche la flèche verte !", repeated.last())
         assertEquals(3, repeated.size)
     }

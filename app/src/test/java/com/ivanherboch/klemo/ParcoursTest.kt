@@ -153,7 +153,7 @@ class ParcoursTest {
     private fun petiteSection() {
         tab("Leçons")
         tapInPage("Petite section")
-        await(hasText("des traits et des ronds", substring = true))
+        await(hasText("des traits et des cercles", substring = true))
         tap(described("Retour"))
         versLesActivites()
         tap(described("La boîte à jouets"))

@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.CursiveStrokes
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.StrokePoint
@@ -20,7 +21,11 @@ import org.junit.Test
 
 /** L'encre suit le doigt en continu : ni saut, ni avance, ni blocage, pour tout ce qui se trace. */
 class TraceFluideTest {
-    private val signs = ('a'..'z').map { "$it" } + listOf("é", "è", "ê", "ç", "ou", "ch", "on", "gn") + (1..9).map { "$it" } + Line.entries.map { it.sign }
+    private val signs = ('a'..'z').map { "$it" } + listOf("é", "è", "ê", "ç", "ou", "ch", "on", "gn")
+    private val models = (signs + (1..9).map { "$it" } + Line.entries.map { it.sign }).associateWith(LetterStrokes::strokesFor) +
+        (signs + listOf("ss", "ll", "qu", "ph")).associate { "$it cursif" to CursiveStrokes.modelFor(it).strokes }
+
+    private val String.isCursive get() = endsWith("cursif")
 
     /** Petit téléphone, téléphone, tablette : la largeur de l'ardoise, en dp. */
     private val slates = listOf(280f, 340f, 620f)
@@ -48,12 +53,12 @@ class TraceFluideTest {
 
     @Test
     fun inkStaysUnderACarefulFinger() {
-        for (slate in slates) for (sign in signs) {
-            val tracing = Tracing(LetterStrokes.strokesFor(sign), done = false)
+        for (slate in slates) for ((sign, strokes) in models) {
+            val tracing = Tracing(strokes, done = false)
             val steps = tracing.tracks.mapIndexed { i, track ->
                 val (jump, step) = tracing.run(track.walk(2f / slate), slate) { finger ->
                     val tip = track.at(tracing.goal - tracing.tracks.take(i).map { it.length }.sum())
-                    assertTrue("« $sign », trait $i, ardoise $slate : l'encre est à ${gap(tip, finger) * slate} dp du doigt", gap(tip, finger) * slate < 4f)
+                    assertTrue("« $sign », trait $i, ardoise $slate : l'encre est à ${gap(tip, finger) * slate} dp du doigt", gap(tip, finger) * slate < if (sign.isCursive) 9f else 4f)
                 }
                 assertTrue("« $sign », trait $i, ardoise $slate : bond de ${jump * slate} dp", jump * slate <= 27f)
                 step
@@ -62,13 +67,13 @@ class TraceFluideTest {
         }
     }
 
-    /** Un doigt de quatre ans : il s'écarte jusqu'à [wobble] dp du trait, par vagues. */
+    /** Un doigt de quatre ans : il s'écarte de 22 dp du trait, par vagues. La cursive vient en grande section, sur des lettres plus petites : 14 dp. Au-delà, l'encre attend, et l'enfant repart du point orange. */
     @Test
     fun aShakyFingerFinishesEveryLetter() {
-        for (slate in slates) for (sign in signs) for (seed in 0 until 5) {
+        for (slate in slates) for ((sign, strokes) in models) for (seed in 0 until 5) {
             val rng = Random(seed)
-            val wobble = 22f / slate
-            val tracing = Tracing(LetterStrokes.strokesFor(sign), done = false)
+            val wobble = (if (sign.isCursive) 14f else 22f) / slate
+            val tracing = Tracing(strokes, done = false)
             for (track in tracing.tracks) {
                 val phase = rng.nextFloat() * 6f
                 val path = track.walk(3f / slate).mapIndexed { i, p -> StrokePoint(p.x + wobble * sin(phase + i / 7f), p.y + wobble * cos(phase * 2 + i / 9f)) }

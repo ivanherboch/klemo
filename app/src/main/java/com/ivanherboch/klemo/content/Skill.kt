@@ -55,7 +55,7 @@ enum class Skill(
     WRITINGS("writings", "Savoir à quoi sert un écrit", Domain.READING),
     LETTER("letter", "Reconnaître une lettre", Domain.READING),
     LETTER_TWINS("letter_twins", "Relier une lettre dans plusieurs écritures", Domain.READING, SchoolLevel.MOYENNE),
-    TRACE_LINES("trace_lines", "Tracer des traits, des ronds et des boucles", Domain.READING, until = SchoolLevel.PETITE, isGesture = true),
+    TRACE_LINES("trace_lines", "Tracer des traits, des cercles et des boucles", Domain.READING, until = SchoolLevel.PETITE, isGesture = true),
     TRACE_LETTER("trace_letter", "Tracer les lettres", Domain.READING, SchoolLevel.MOYENNE, isGesture = true),
     WRITE_LETTER("write_letter", "Écrire une lettre sans tracé à suivre", Domain.READING, SchoolLevel.MOYENNE, isGesture = true),
     SPELL("spell", "Remettre les lettres d'un mot dans l'ordre", Domain.READING, SchoolLevel.MOYENNE),

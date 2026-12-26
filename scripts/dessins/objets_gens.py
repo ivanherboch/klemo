@@ -282,27 +282,27 @@ def fox():
         pipe([(-0.04, -0.80, 0.17), (0.08, -0.78, 0.15), (0.20, -0.66, 0.24)], 0.02, matte('5A2A1A'), n=16)
 
 
-@drawing(tilt=6)
-def marianne():
-    """Marianne : son buste, son bonnet rouge et sa cocarde."""
-    stone = matte('EFE8DA')
-    lathe([(0, -1.25), (0.62, -1.25), (0.62, -1.10), (0.50, -1.02), (0.46, -0.86), (0.54, -0.80), (0, -0.80)], matte('C9BFA8'), r=0.03)
-    clay(lambda p: np.maximum(union(ellipsoid(p, (0, 0.04, -0.66), (0.62, 0.42, 0.34)), cone(p, (0, 0.02, -0.4), (0, 0, 0.1), 0.20, 0.17), 0.12), -0.82 - p[..., 2]), (-0.95, -0.6, -0.95), (0.95, 0.65, 0.3), paint_mat('2F62C9', rough=0.6, coat=0), step=0.024)
-    ring((0, 0.0, -0.33), 0.25, 0.075, matte(WHITE), axis=(0, 0.12, 1))
-    c = (0, -0.04, 0.34)
-    head(c, 0.45)
-    hair_cap(c, 0.45, HAIR['brun'], fringe=0.30, long=0.36)
-    red = matte('E53935')
-    def cap(p):
-        q = p - np.array([0, 0, 0.62])
-        d = ellipsoid(q, (0, 0.02, 0.0), (0.53, 0.50, 0.40))
-        d = np.maximum(d, -0.10 - 0.25 * q[..., 1] - q[..., 2])
-        return union(d, ellipsoid(q, (0.16, -0.04, 0.38), (0.33, 0.26, 0.20)), 0.14)
-    clay(cap, (-0.7, -0.65, 0.3), (0.7, 0.7, 1.35), red, step=0.022)
-    pipe([(-0.50, -0.10, 0.55), (-0.30, -0.42, 0.50), (0, -0.52, 0.49), (0.30, -0.42, 0.50), (0.50, -0.10, 0.55)], 0.06, red)
-    with placed((0.34, -0.44, 0.74), rot=(0, 0, 38)):
-        for r, col, y in ((0.17, 'E53935', 0), (0.12, 'FFFFFF', -0.025), (0.065, '2456B8', -0.05)):
-            cyl((0, y + 0.03, 0), (0, y - 0.03, 0), r, paint_mat('B7261F' if r > 0.15 else col), bevel=0.01)
+@drawing(tilt=0, floor=False, fine=True)
+def two_eyes():
+    """Deux yeux grands ouverts, avec leurs paupières, leurs cils et leurs sourcils."""
+    skin = paint_mat(SKIN, rough=0.5, coat=0.1, sss=0.12)
+    for k in (-1, 1):
+        c = np.array([0.74 * k, 0, 0])
+        orb(tuple(c), (0.60, 0.40, 0.44), paint_mat('FFFFFF', rough=0.15, coat=0.9))
+        front = lambda r, y, m: orb((c[0], y, 0.0), (r, 0.06, r), m)
+        front(0.30, -0.375, paint_mat('2C6FD6', rough=0.12, coat=1.0))
+        front(0.22, -0.405, paint_mat('5AA2F5', rough=0.12, coat=1.0))
+        front(0.145, -0.435, paint_mat('1B1D2E', rough=0.08, coat=1.0))
+        orb((c[0] - 0.08, -0.49, 0.10), 0.055, glow(WHITE, 1.2), n=18)
+        lid = [(c[0] + 0.66 * math.cos(t), -0.20 - 0.17 * math.sin(t), 0.47 * math.sin(t)) for t in np.linspace(0.0, math.pi, 26)]
+        under = [(c[0] + 0.66 * math.cos(t), -0.20 + 0.17 * math.sin(t), 0.47 * math.sin(t)) for t in np.linspace(math.pi, 2 * math.pi, 26)]
+        pipe(lid, 0.075, skin), pipe(under, 0.060, skin)
+        pipe([(x, y - 0.055, z - 0.03) for x, y, z in lid[2:-2]], 0.032, matte('2B2430'))
+        for t in np.linspace(0.45, math.pi - 0.45, 7):
+            a = np.array([c[0] + 0.66 * math.cos(t), -0.40, 0.49 * math.sin(t)])
+            d = np.array([math.cos(t) * 0.75, -0.45, math.sin(t)])
+            pipe([tuple(a), tuple(a + d * 0.10 + np.array([0, 0, 0.02])), tuple(a + d * 0.17 + np.array([0, 0, 0.05]))], [0.018, 0.013, 0.004], matte('2B2430'), n=10)
+        pipe([(c[0] - 0.46 * k, -0.30, 0.86), (c[0], -0.34, 1.00), (c[0] + 0.54 * k, -0.26, 0.86)], [0.045, 0.055, 0.018], matte('7A4B2A'))
 
 
 def kid(shirt, shorts, hair, arms, skin=SKIN, legs=True, long=0.0, shoes=RED, walk=0.0, face_=True, sleeves=0.45):
