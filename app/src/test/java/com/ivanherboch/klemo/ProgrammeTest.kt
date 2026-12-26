@@ -19,8 +19,6 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
-import com.ivanherboch.klemo.content.photoWordIds
-import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.content.spelledLetters
 import com.ivanherboch.klemo.feature.exercise.sayAnswer
 import com.ivanherboch.klemo.feature.exercise.sayCorrect

@@ -22,7 +22,6 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
-import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState

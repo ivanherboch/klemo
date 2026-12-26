@@ -20,7 +20,6 @@ import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.looksLike
-import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings

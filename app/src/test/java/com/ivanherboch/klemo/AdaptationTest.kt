@@ -23,7 +23,6 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.buildsOn
-import com.ivanherboch.klemo.content.skill
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -200,7 +199,7 @@ class AdaptationTest {
     }
 
     /** Sur Léo, tout se touche : ce n'est pas un choix entre des cartes. */
-    private fun Exercise.choiceCount(): Int? = if (this is Exercise.TouchLeo) null else SessionEngine.choiceSpec(this)?.second?.size
+    private fun Exercise.choiceCount(): Int? = if (this is Exercise.TouchLeo) null else this.answers?.second?.size
 
     @Test
     fun anEasierGameNeverHasMoreThanTwoChoices() {
@@ -284,9 +283,9 @@ class AdaptationTest {
         val eased = SessionEngine.advance(one.missed())
         assertEquals("c", eased.current!!.id)
         assertEquals(2, (eased.current as Exercise.PickCard).cards.size)
-        val right = SessionEngine.choiceSpec(eased.current!!)!!.first
+        val right = eased.current!!.answers!!.first
         assertNull(SessionEngine.submitChoice(eased, right).outcome)
-        val wrong = SessionEngine.choiceSpec(eased.current!!)!!.second.first { it != right }
+        val wrong = eased.current!!.answers!!.second.first { it != right }
         assertEquals("une aide, elle, compte", Outcome.HELPED, SessionEngine.submitChoice(SessionEngine.submitChoice(eased, wrong).state, right).outcome)
     }
 
@@ -305,7 +304,7 @@ class AdaptationTest {
         val queue = shown.state.queue
         assertEquals(listOf("e1", "c", "e2", "e1_retry", "e3"), queue.map { it.id })
         for (ex in queue.drop(2)) {
-            val (right, choices) = SessionEngine.choiceSpec(ex)!!
+            val (right, choices) = ex.answers!!
             assertTrue("La bonne réponse et un seul piège : $ex", right in choices && choices.size == 2)
         }
         assertEquals("Un autre savoir-faire ne change pas", velo, queue[1])
@@ -347,8 +346,8 @@ class AdaptationTest {
     fun everyGameCanBeShownThenRepeatedMoreSimply() {
         for (level in SchoolLevel.entries) {
             for (ex in played(level, Difficulty.HARD).distinctBy { it.toString().replace(it.id, "") }) {
-                val spec = SessionEngine.choiceSpec(ex)
-                val expected = SessionEngine.expectedTiles(ex)
+                val spec = ex.answers
+                val expected = ex.expectedTiles
                 // Une pièce mal posée revient sur l'étagère, et l'on recommence autant qu'on veut : rien n'est montré d'office.
                 if (ex.skill == null || ex is Exercise.Arrange) continue
                 var state = SessionEngine.start(SessionMode.GUIDED, listOf(ex))
@@ -365,12 +364,12 @@ class AdaptationTest {
                 assertEquals("${ex.id}_retry", retry.id)
                 var again = SessionEngine.start(SessionMode.GUIDED, listOf(retry))
                 val solved = if (spec != null) {
-                    val (right, choices) = SessionEngine.choiceSpec(retry)!!
+                    val (right, choices) = retry.answers!!
                     assertTrue("$retry", right in choices && choices.size == if (ex is Exercise.WordOddOneOut || ex is Exercise.TouchLeo) spec.second.size else 2)
                     SessionEngine.submitChoice(again, right).solved
                 } else {
                     var done = false
-                    for (tile in SessionEngine.expectedTiles(retry)!!) SessionEngine.tapBuildTile(again, tile).let { again = it.state; done = it.solved }
+                    for (tile in retry.expectedTiles!!) SessionEngine.tapBuildTile(again, tile).let { again = it.state; done = it.solved }
                     done
                 }
                 assertTrue("Impossible à réussir : $retry", solved)

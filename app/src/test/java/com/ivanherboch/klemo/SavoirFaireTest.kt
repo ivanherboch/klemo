@@ -33,10 +33,7 @@ import com.ivanherboch.klemo.content.Writing
 import com.ivanherboch.klemo.content.along
 import com.ivanherboch.klemo.content.looksLike
 import com.ivanherboch.klemo.content.numberWord
-import com.ivanherboch.klemo.content.photoWordIds
-import com.ivanherboch.klemo.content.practises
 import com.ivanherboch.klemo.content.rankWord
-import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.CustomProgramme
@@ -88,7 +85,7 @@ class SavoirFaireTest {
             assertEquals("$where : un geste n'est jamais jugé", skill.isGesture, session.none { it.skill != null })
             for (ex in session) {
                 assertEquals("$where : photo absente", emptyList<String>(), ex.photoWordIds.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
-                SessionEngine.choiceSpec(ex)?.let { (right, choices) ->
+                ex.answers?.let { (right, choices) ->
                     // Sur Léo, tout se touche : ce n'est pas un choix entre des cartes.
                     val cards = ex !is Exercise.TouchLeo
                     assertTrue("$where : $ex", right in choices && (choices.size in 2..3 || !cards) && choices.distinct().size == choices.size)

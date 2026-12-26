@@ -200,7 +200,7 @@ class RepetitionTest {
         vm.startSessionForTest(SessionMode.LETTERS, listOf(Exercise.LetterTrace("t", "l")))
         runCurrent()
         repeat(10) {
-            vm.playLetterName("l")
+            vm.sounds.letterName("l")
             advanceTimeBy(500L)
             runCurrent()
         }

@@ -86,19 +86,9 @@ object SessionEngine {
     fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null, sure: Set<Skill> = emptySet()): ExerciseSessionState =
         ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson, sure = sure)
 
-    /** Tuiles attendues pour les exercices de construction, syllabes à frapper ou suite à réciter. */
-    fun expectedTiles(ex: Exercise): List<String>? = when (ex) {
-        is Exercise.SyllableBuild ->
-            listOf(ex.target.consonantId, ex.target.vowelId).map { Progression.displayToken(it).lowercase() }
-        is Exercise.WordBuildSyllables -> WordCatalog.byId.getValue(ex.wordId).syllables.map { it.lowercase() }
-        is Exercise.SyllableDrum -> OralWords.syllables(ex.wordId)
-        is Exercise.Recite -> ex.items
-        else -> null
-    }
-
     fun submitChoice(state: ExerciseSessionState, choiceId: String): AttemptResult {
         val ex = state.current ?: return AttemptResult(state)
-        val (correctId, allChoices) = choiceSpec(ex) ?: return AttemptResult(state)
+        val (correctId, allChoices) = ex.answers ?: return AttemptResult(state)
         return when {
             // Si la réponse vient déjà d'être révélée, toucher la bonne réponse permet simplement d'avancer.
             state.revealCorrect ->
@@ -119,7 +109,7 @@ object SessionEngine {
 
     fun tapBuildTile(state: ExerciseSessionState, tile: String): AttemptResult {
         val ex = state.current ?: return AttemptResult(state)
-        val expected = expectedTiles(ex) ?: return AttemptResult(state)
+        val expected = ex.expectedTiles ?: return AttemptResult(state)
         if (state.revealCorrect || state.feedback == FeedbackKind.CORRECT) return AttemptResult(state, solved = true)
         if (state.assembledTiles.size >= expected.size) return AttemptResult(state)
 
@@ -136,14 +126,14 @@ object SessionEngine {
             retry = state.copy(assembledTiles = correctPrefix, lastWrongTiles = placed),
             revealed = state.copy(assembledTiles = expected, lastWrongTiles = emptyList()),
         ) {
-            listOfNotNull(tilePool(ex).firstOrNull { it.lowercase() !in expected && it !in state.eliminatedIds })
+            listOfNotNull(ex.tilePool.firstOrNull { it.lowercase() !in expected && it !in state.eliminatedIds })
         }
     }
 
     /** Un coup de tambour ou un wagon de plus : la suite vient toujours, quel que soit l'endroit touché. */
     fun tapNext(state: ExerciseSessionState): AttemptResult {
         val ex = state.current?.takeIf { it is Exercise.SyllableDrum || it is Exercise.Recite } ?: return AttemptResult(state)
-        val next = expectedTiles(ex)?.getOrNull(state.assembledTiles.size)
+        val next = ex.expectedTiles?.getOrNull(state.assembledTiles.size)
         return if (next == null) AttemptResult(state) else tapBuildTile(state, next)
     }
 
@@ -229,28 +219,6 @@ object SessionEngine {
         page = 0,
     )
 
-    /** Réponse correcte et liste complète des identifiants proposés pour les exercices à choix. */
-    internal fun choiceSpec(ex: Exercise): Pair<String, List<String>>? = when (ex) {
-        is Exercise.LetterListenChoose -> ex.graphemeId to ex.choices
-        is Exercise.LetterPictureMatch -> ex.correctWordId to ex.choiceWordIds
-        is Exercise.SyllableListenChoose -> ex.target.id to ex.choices.map { it.id }
-        is Exercise.WordMatchPicture -> ex.wordId to ex.choiceWordIds
-        is Exercise.WordListenChoose -> ex.wordId to ex.choiceWordIds
-        is Exercise.WordOddOneOut -> ex.oddWordId to ex.choiceWordIds
-        is Exercise.SyllableCount -> OralWords.count(ex.wordId).toString() to ex.choices.map { it.toString() }
-        is Exercise.RobotWord -> ex.wordId to ex.choiceWordIds
-        is Exercise.PickCard -> ex.right.toString() to ex.cards.indices.map { it.toString() }
-        // Tout Léo se touche : après deux erreurs, il ne reste que deux ronds.
-        is Exercise.TouchLeo -> ex.part.name to LeoPart.entries.map { it.name }
-        else -> null
-    }
-
-    private fun tilePool(ex: Exercise): List<String> = when (ex) {
-        is Exercise.SyllableBuild -> ex.tilePool
-        is Exercise.WordBuildSyllables -> ex.tilePool
-        else -> emptyList()
-    }
-
     private fun ExerciseSessionState.solvedBy(ex: Exercise): ExerciseSessionState = copy(
         feedback = FeedbackKind.CORRECT,
         practicedGraphemes = practicedGraphemes + ex.targetGraphemeIds,
@@ -320,8 +288,8 @@ object SessionEngine {
 
     /** Un seul piège, si possible en dehors de [avoid] ; pour un mot à construire, seulement ses syllabes. */
     private fun simplified(ex: Exercise, avoid: Set<String> = emptySet()): Exercise {
-        val (right, choices) = choiceSpec(ex)?.let { (correctId, all) -> setOf(correctId) to all }
-            ?: (expectedTiles(ex).orEmpty().toSet() to tilePool(ex).map { it.lowercase() })
+        val (right, choices) = ex.answers?.let { (correctId, all) -> setOf(correctId) to all }
+            ?: (ex.expectedTiles.orEmpty().toSet() to ex.tilePool.map { it.lowercase() })
         val traps = if (ex is Exercise.WordBuildSyllables) emptyList() else choices.filter { it !in right }.sortedBy { it in avoid }.take(1)
         return ex.keeping(right + traps)
     }

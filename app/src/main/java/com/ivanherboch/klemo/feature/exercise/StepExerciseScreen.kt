@@ -45,11 +45,8 @@ import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Progression
-import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.WordCatalog
-import com.ivanherboch.klemo.content.faces
-import com.ivanherboch.klemo.content.photoWordIds
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
@@ -193,7 +190,7 @@ fun StepExerciseScreen(
 
             // Bouton « Suivant » uniquement après une petite leçon ou une page d'album, que l'enfant quitte quand il veut, et quand la réponse est
             // révélée après 3 essais (la séance continue alors de toute façon toute seule une fois la voix terminée).
-            val looking = exercise is Exercise.Look || exercise is Exercise.Album
+            val looking = exercise.isOnlyHeard
             if (looking || (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER)) {
                 KlemoPillButton(
                     color = KlemoGreen,
@@ -354,7 +351,7 @@ private fun ExerciseBody(
         )
         is Exercise.SyllableBuild -> BuildLayout(
             word = null,
-            expected = SessionEngine.expectedTiles(ex).orEmpty(),
+            expected = ex.expectedTiles.orEmpty(),
             pool = ex.tilePool,
             session = session,
             style = style,
@@ -366,7 +363,7 @@ private fun ExerciseBody(
         )
         is Exercise.WordBuildSyllables -> BuildLayout(
             word = WordCatalog.byId[ex.wordId],
-            expected = SessionEngine.expectedTiles(ex).orEmpty(),
+            expected = ex.expectedTiles.orEmpty(),
             pool = ex.tilePool,
             session = session,
             style = style,

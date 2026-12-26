@@ -1,3 +1,11 @@
+## Klémo 0.39.4 — Bien rangé
+
+Dernière des quatre étapes du rangement du code. L'enfant retrouve exactement les mêmes séances : des milliers ont été comparées, une à une, avant et après.
+
+- **Un jeu se décrit à un seul endroit** : ce qu'il fait travailler, sa bonne réponse, ses images, sa version plus facile. En ajouter un sera plus simple et plus sûr.
+- **La préparation des séances est séparée en rôles clairs** : quoi travailler, avec quel jeu, dans quel ordre pour chaque classe.
+- **L'écran de jeu aussi** : ouvrir la séance, tenir les délais et les relances, lire l'ardoise, faire entendre ce que l'enfant touche.
+
 ## Klémo 0.39.3 — Plus fluide
 
 Troisième des quatre étapes du rangement du code : la tablette a moins de travail pendant que l'enfant joue. Les écrans et les jeux sont les mêmes.
