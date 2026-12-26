@@ -81,6 +81,16 @@ val Icons.Rounded.Hearing: ImageVector
         )
     }.also { _rounded_Hearing = it }
 
+private var _rounded_Pause: ImageVector? = null
+
+val Icons.Rounded.Pause: ImageVector
+    get() = _rounded_Pause ?: materialIcon(name = "Rounded.Pause", autoMirror = false) {
+        addPath(
+            addPathNodes("M8,19 c1.1,0 2,-0.9 2,-2 L10,7 c0,-1.1 -0.9,-2 -2,-2 s-2,0.9 -2,2 v10 c0,1.1 0.9,2 2,2 Z M14,7 v10 c0,1.1 0.9,2 2,2 s2,-0.9 2,-2 L18,7 c0,-1.1 -0.9,-2 -2,-2 s-2,0.9 -2,2 Z"),
+            pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
+        )
+    }.also { _rounded_Pause = it }
+
 private var _rounded_RecordVoiceOver: ImageVector? = null
 
 val Icons.Rounded.RecordVoiceOver: ImageVector

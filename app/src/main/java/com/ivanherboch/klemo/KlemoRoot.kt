@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -29,8 +28,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ParentCode
+import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.data.KlemoSettings
@@ -68,6 +67,7 @@ import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Feedback
+import com.ivanherboch.klemo.ui.KeepScreenOn
 import com.ivanherboch.klemo.ui.KlemoPage
 import com.ivanherboch.klemo.ui.LandBackdrop
 import com.ivanherboch.klemo.ui.LeoMascot
@@ -500,15 +500,5 @@ private fun SystemBars(hidden: Boolean) {
         val controller = WindowCompat.getInsetsController(window, view)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (hidden) controller.hide(WindowInsetsCompat.Type.systemBars()) else controller.show(WindowInsetsCompat.Type.systemBars())
-    }
-}
-
-/** Garde l'écran allumé tant que l'enfant joue : il écoute et réfléchit souvent sans toucher l'écran. */
-@Composable
-private fun KeepScreenOn(active: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(view, active) {
-        view.keepScreenOn = active
-        onDispose { view.keepScreenOn = false }
     }
 }

@@ -34,6 +34,7 @@ import com.ivanherboch.klemo.ui.prepareLeo
 import com.ivanherboch.klemo.ui.prepareOutside
 import com.ivanherboch.klemo.voice.AndroidVoice
 import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
+import com.ivanherboch.klemo.voice.Recordings
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceReviewStore
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +67,9 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     private val voiceLazy = lazy { AndroidVoice(appContext) }
     val voice: Voice get() = voiceLazy.value
     val reviewStore: VoiceReviewStore by lazy { DataStoreVoiceReviewStore(appContext, scope) }
+
+    /** Ce que le banc d'écoute propose de juger en premier. */
+    fun doubtfulSounds(): List<String> = appContext.assets.open(Recordings.DOUBTFUL_FILE).bufferedReader().use { it.readLines() }
     private val feedbackLazy = lazy { Feedback(appContext) }
     val feedback: Feedback by feedbackLazy
 
@@ -116,7 +120,7 @@ object KlemoViewModels {
         }
         initializer {
             val c = container()
-            VoiceLabViewModel(c.voice, c.reviewStore, c.settings)
+            VoiceLabViewModel(c.voice, c.reviewStore, c.settings, doubtful = c::doubtfulSounds)
         }
         initializer {
             val c = container()

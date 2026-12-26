@@ -111,6 +111,10 @@ internal class FakeVoice : Voice {
     var holdsSpeech = false
     var unknownNames = emptySet<String>()
     override fun knows(name: String): Boolean = name !in unknownNames
+
+    /** L'empreinte de chaque son ; un test qui n'en parle pas n'a pas à lire les enregistrements. */
+    var prints: (String) -> Int? = { null }
+    override fun print(text: String): Int? = prints(text)
     override fun prepare() = Unit
     override fun refreshStatus() = Unit
     override fun setSpeechRate(rate: Float) { this.rate = rate }

@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo.voice
 
+import java.util.zip.CRC32
+
 /** Où se trouve un enregistrement dans le fichier de la voix, en octets, et son numéro dans la liste. */
 internal data class Recording(val start: Int, val size: Int, val rank: Int = 0)
 
@@ -19,6 +21,9 @@ internal data class SpokenPiece(val recording: Recording, val pauseMs: Int)
 internal class Recordings(private val index: Map<String, Recording>, private val tracks: LipTracks, private val read: (Recording) -> ByteArray) {
     /** Vrai si [text] peut se dire en entier. */
     fun has(text: String): Boolean = cut(text) != null
+
+    /** L'empreinte de ce qu'on entend pour [text] : elle change dès qu'un de ses enregistrements est refait. */
+    fun print(text: String): Int? = cut(text)?.let { pieces -> CRC32().apply { pieces.forEach { update(read(it.recording)) } }.value.toInt() }
 
     /** [text] prêt à jouer, ou null s'il en manque un morceau. */
     fun speech(text: String): Speech? {
@@ -92,6 +97,9 @@ internal class Recordings(private val index: Map<String, Recording>, private val
         /** Les textes, puis les sons bout à bout, dans `assets`. */
         const val INDEX_FILE = "voix/leo.txt"
         const val SOUNDS_FILE = "voix/leo.bin"
+
+        /** Les textes où le contrôle automatique hésite, le plus douteux d'abord (`scripts/voix/douteux.py`) : le banc d'écoute les propose en premier. */
+        const val DOUBTFUL_FILE = "voix/douteux.txt"
 
         private const val TONES = ".!,?"
         private const val OTHER_TONE = 0.3f
