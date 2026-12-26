@@ -63,7 +63,7 @@ class JoursDeReussiteTest {
         }
         assertEquals("le jour de la correction, on ne sait pas s'il est nouveau", 1, play(1).first.successDays)
         assertEquals(3, play(3).first.successDays)
-        assertTrue("la clé se gagne", SpacedReview.isMastered(play(3).second))
+        assertTrue("le son est acquis", SpacedReview.isMastered(play(3).second))
     }
 
     @Test

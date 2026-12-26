@@ -25,12 +25,12 @@ class SpacedReviewTest {
         assertEquals(2, s.successDays)
         assertFalse(SpacedReview.isMastered(s))
 
-        // Jour 3 -> maîtrisé (clé gagnée !)
+        // Jour 3 -> acquis
         s = SpacedReview.recordSuccess(s, nowMs = 12 * dayMs, epochDay = 12)
         assertTrue(SpacedReview.isMastered(s))
         val earnedAt = s.masteredAt
 
-        // Un besoin de révision planifie un rappel à J+1 sans jamais reprendre la clé.
+        // Un besoin de révision planifie un rappel à J+1 sans jamais revenir sur ce qui est acquis.
         s = SpacedReview.recordNeedsPractice(s, nowMs = 15 * dayMs)
         assertTrue(SpacedReview.isMastered(s))
         assertEquals(earnedAt, s.masteredAt)

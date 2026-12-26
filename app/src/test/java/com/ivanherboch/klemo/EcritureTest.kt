@@ -256,7 +256,7 @@ class EcritureTest {
         assertEquals("next", vm.sessionNow().current?.id)
         assertEquals("L'exercice ne revient pas", 0, vm.sessionNow().queue.count { it is Exercise.WriteSign && it.id != "w" })
         assertNull(writing("a").skill)
-        assertTrue("Aucune clé touchée", progress.graphemes.value.isEmpty())
+        assertTrue("Aucun son touché", progress.graphemes.value.isEmpty())
     }
 
     @Test

@@ -168,13 +168,3 @@ val Icons.Rounded.Upload: ImageVector
             pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
         )
     }.also { _rounded_Upload = it }
-
-private var _rounded_VpnKey: ImageVector? = null
-
-val Icons.Rounded.VpnKey: ImageVector
-    get() = _rounded_VpnKey ?: materialIcon(name = "Rounded.VpnKey", autoMirror = false) {
-        addPath(
-            addPathNodes("M12.65,10 C11.7,7.31 8.9,5.5 5.77,6.12 c-2.29,0.46 -4.15,2.29 -4.63,4.58 C0.32,14.57 3.26,18 7,18 c2.61,0 4.83,-1.67 5.65,-4 H17 v2 c0,1.1 0.9,2 2,2 s2,-0.9 2,-2 v-2 c1.1,0 2,-0.9 2,-2 s-0.9,-2 -2,-2 h-8.35 Z M7,14 c-1.1,0 -2,-0.9 -2,-2 s0.9,-2 2,-2 s2,0.9 2,2 s-0.9,2 -2,2 Z"),
-            pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black), fillAlpha = 1.0f,
-        )
-    }.also { _rounded_VpnKey = it }

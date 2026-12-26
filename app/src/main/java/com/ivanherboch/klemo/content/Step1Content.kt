@@ -1,6 +1,6 @@
 package com.ivanherboch.klemo.content
 
-/** Contenu pédagogique vérifié à la main pour l'étape 1 (« Premières clés »). */
+/** Contenu pédagogique vérifié à la main pour l'étape 1. */
 object Step1Content {
     val vowels: List<String> = listOf("a", "i", "o", "u", "é")
     val consonants: List<String> = listOf("l", "r", "m", "s")

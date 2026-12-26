@@ -344,7 +344,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
 }
 
 /**
- * Phrase de fin de séance : le nom du jeu d'abord, puis les clés gagnées, enfin ce que la leçon a appris.
+ * Phrase de fin de séance : le nom du jeu d'abord, puis ce que la séance a travaillé.
  * En maternelle, la séance s'arrête là : Léo dit au revoir au lieu de proposer la suite. Quand le temps de jeu est passé, il le dit aussi.
  */
 internal fun celebrationPhrase(session: ExerciseSessionState, level: SchoolLevel): String {
@@ -352,26 +352,21 @@ internal fun celebrationPhrase(session: ExerciseSessionState, level: SchoolLevel
     return when {
         session.isLast -> "$bravo $LAST_GAME"
         level.isNursery -> "$bravo À bientôt !"
-        session.lesson != null && session.newlyMasteredGraphemes.isEmpty() && !session.celebratedKlemo -> "$bravo $NEXT_LESSON"
+        session.lesson != null && !session.celebratedKlemo -> "$bravo $NEXT_LESSON"
         else -> bravo
     }
 }
 
-private fun bravoPhrase(session: ExerciseSessionState): String {
-    val newKeys = session.newlyMasteredGraphemes.size
-    return when {
-        session.celebratedKlemo -> "Bravo ! Tu sais lire Clémo, et tu as terminé ta séance !"
-        newKeys > 1 -> "Bravo ! Tu as gagné $newKeys nouvelles clés dorées !"
-        newKeys == 1 -> "Bravo ! Tu as gagné une nouvelle clé dorée !"
-        session.lesson?.mode == SessionMode.SYLLABLES -> "Bravo ! Tu connais de nouvelles syllabes !"
-        session.lesson?.mode == SessionMode.WORDS -> "Bravo ! Tu connais de nouveaux mots !"
-        session.mode == SessionMode.EARS -> "Bravo ! Tu as de bonnes oreilles !"
-        session.mode == SessionMode.NUMBERS -> "Bravo ! Tu connais bien les nombres et les formes !"
-        session.mode == SessionMode.DISCOVER -> "Bravo ! Tu connais plein de choses !"
-        session.mode == SessionMode.WRITING -> "Bravo ! Tu as bien écrit et bien dessiné !"
-        session.mode == SessionMode.TOYS -> "Bravo ! Tu as de bonnes mains !"
-        else -> "Bravo ! Tu as terminé ta séance !"
-    }
+private fun bravoPhrase(session: ExerciseSessionState): String = when {
+    session.celebratedKlemo -> "Bravo ! Tu sais lire Clémo, et tu as terminé ta séance !"
+    session.lesson?.mode == SessionMode.SYLLABLES -> "Bravo ! Tu connais de nouvelles syllabes !"
+    session.lesson?.mode == SessionMode.WORDS -> "Bravo ! Tu connais de nouveaux mots !"
+    session.mode == SessionMode.EARS -> "Bravo ! Tu as de bonnes oreilles !"
+    session.mode == SessionMode.NUMBERS -> "Bravo ! Tu connais bien les nombres et les formes !"
+    session.mode == SessionMode.DISCOVER -> "Bravo ! Tu connais plein de choses !"
+    session.mode == SessionMode.WRITING -> "Bravo ! Tu as bien écrit et bien dessiné !"
+    session.mode == SessionMode.TOYS -> "Bravo ! Tu as de bonnes mains !"
+    else -> "Bravo ! Tu as terminé ta séance !"
 }
 
 private const val LAST_GAME = "C'était le dernier jeu : j'ai sommeil ! Touche la maison."

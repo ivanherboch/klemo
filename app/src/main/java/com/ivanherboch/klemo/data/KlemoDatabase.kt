@@ -28,7 +28,7 @@ data class ChildProfile(
     @ColumnInfo(defaultValue = "0") val leftHanded: Boolean = false,
 )
 
-/** Progression d'un graphème pour un profil donné (une clé gagnée n'est jamais retirée). */
+/** Progression d'un graphème pour un profil donné (un son acquis le reste). */
 @Entity(
     tableName = "grapheme_progress",
     primaryKeys = ["profileId", "graphemeId"],

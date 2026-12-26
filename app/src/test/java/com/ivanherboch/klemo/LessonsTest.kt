@@ -173,7 +173,7 @@ class LessonsTest {
     }
 
     @Test
-    fun readingWithLeoNeverEarnsLetterKeys() {
+    fun readingWithLeoNeverCountsAsKnowingTheLetters() {
         assertTrue(Exercise.WordMatchPicture("a", "velo", listOf("velo", "lama"), readAloud = true).targetGraphemeIds.isEmpty())
         assertTrue(Exercise.WordMatchPicture("b", "lama", listOf("velo", "lama")).targetGraphemeIds.isNotEmpty())
     }

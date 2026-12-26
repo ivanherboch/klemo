@@ -177,9 +177,8 @@ val KlemoPillDisabledInk = Color(0xFF555E85)
 val KlemoSuccessBg = Color(0xFFD9F1E3)
 val KlemoSuccessInk = Color(0xFF12482B)
 
-/** Clé gagnée. */
-val KlemoKeyBg = Color(0xFFFFE08A)
-val KlemoKeyInk = Color(0xFF6B4700)
+/** Ce que la séance a travaillé, à toucher pour l'écouter encore. */
+val KlemoGoldBg = Color(0xFFFFE08A)
 
 /** « On peut toucher pour écouter » : pastilles haut-parleur. */
 val KlemoSpeakBg = Color(0xFFE3EBFF)

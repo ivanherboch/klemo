@@ -53,7 +53,6 @@ data class ExerciseSessionState(
     val page: Int = 0,
     val practicedGraphemes: Set<String> = emptySet(),
     val needsPracticeGraphemes: Set<String> = emptySet(),
-    val newlyMasteredGraphemes: Set<String> = emptySet(),
     val celebratedKlemo: Boolean = false,
     /** Savoir-faire acquis de l'enfant : de quoi souffler après deux jeux difficiles. */
     val sure: Set<Skill> = emptySet(),
@@ -184,9 +183,6 @@ object SessionEngine {
     /** L'enfant a essayé plusieurs fois d'écrire : on passe à la suite, sans fêter un signe que Léo n'a pas reconnu. */
     fun leaveInteractive(state: ExerciseSessionState): ExerciseSessionState =
         state.current?.let { state.copy(completedOriginalIds = state.completedOriginalIds + it.id) } ?: state
-
-    fun markNewlyMastered(state: ExerciseSessionState, ids: Set<String>): ExerciseSessionState =
-        state.copy(newlyMasteredGraphemes = state.newlyMasteredGraphemes + ids)
 
     fun advance(state: ExerciseSessionState): ExerciseSessionState {
         val ex = state.current

@@ -7995,15 +7995,6 @@ tu as fabriqué un robot.	3557
 tu as fabriqué un sapin.	3651
 tu as fabriqué une fusée.	3858
 tu as fabriqué une maison.	3931
-tu as gagné 2 nouvelles clés dorées!	8010
-tu as gagné 3 nouvelles clés dorées!	7570
-tu as gagné 4 nouvelles clés dorées!	7516
-tu as gagné 5 nouvelles clés dorées!	6986
-tu as gagné 6 nouvelles clés dorées!	7050
-tu as gagné 7 nouvelles clés dorées!	6963
-tu as gagné 8 nouvelles clés dorées!	7647
-tu as gagné 9 nouvelles clés dorées!	7087
-tu as gagné une nouvelle clé dorée!	6434
 tu as terminé ta séance!	3916
 tu as tracé des boucles.	3732
 tu as tracé des bâtons horizontaux.	6237

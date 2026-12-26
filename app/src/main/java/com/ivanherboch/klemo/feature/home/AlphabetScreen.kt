@@ -64,7 +64,6 @@ fun AlphabetScreen(state: ChildHomeState, actions: AlphabetActions) {
         if (state.allLetters) {
             AlphabetGrid(
                 selected = state.alphabetLetter,
-                masteredGraphemes = state.masteredGraphemes,
                 style = style,
                 rowSizes = when {
                     LocalIsTwoPane.current -> listOf(7, 7, 6, 6)

@@ -27,11 +27,10 @@ import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 
-/** Les 26 lettres, en rangées de [rowSizes] tuiles : voyelles bleues, clés gagnées dorées, lettre choisie entourée. */
+/** Les 26 lettres, en rangées de [rowSizes] tuiles : voyelles bleues, consonnes blanches, lettre choisie entourée. */
 @Composable
 internal fun AlphabetGrid(
     selected: AlphabetLetter,
-    masteredGraphemes: Set<String>,
     style: LetterStyle,
     rowSizes: List<Int>,
     onSelect: (AlphabetLetter) -> Unit,
@@ -56,7 +55,6 @@ internal fun AlphabetGrid(
                         style = style,
                         maxLetterSize = adaptive(phone = if (columns >= 7) 28.sp else 38.sp, tablet = 56.sp),
                         selected = entry.letter == selected.letter,
-                        mastered = entry.letter in masteredGraphemes,
                         onClick = { onSelect(entry) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -72,19 +70,13 @@ private fun LetterTile(
     style: LetterStyle,
     maxLetterSize: TextUnit,
     selected: Boolean,
-    mastered: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
     val c = LocalKlemo.current
-    val (paper, ink) = when {
-        mastered -> c.gold to c.text
-        entry.isVowel -> KlemoVowelBg to KlemoVowelInk
-        else -> c.surface to c.text
-    }
-    val kind = if (entry.isVowel) "Voyelle" else "Lettre"
+    val (paper, ink) = if (entry.isVowel) KlemoVowelBg to KlemoVowelInk else c.surface to c.text
     ToyKey(
-        contentDescription = if (mastered) "$kind ${entry.letter}, clé gagnée" else "$kind ${entry.letter}",
+        contentDescription = "${if (entry.isVowel) "Voyelle" else "Lettre"} ${entry.letter}",
         onClick = onClick,
         color = paper,
         ring = c.select.takeIf { selected },

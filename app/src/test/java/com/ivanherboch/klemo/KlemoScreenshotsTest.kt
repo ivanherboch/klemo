@@ -71,7 +71,7 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.ProfileEditorSheet
-import com.ivanherboch.klemo.feature.parent.SoundKeys
+import com.ivanherboch.klemo.feature.parent.SoundProgress
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.KlemoTheme
 import com.ivanherboch.klemo.ui.LocalCompactHeight
@@ -119,7 +119,7 @@ class KlemoScreenshotsTest {
         profiles = listOf(lina, sacha),
         activeProfile = lina,
         settings = KlemoSettings(activeProfileId = 1L, letterStyle = LetterStyle.UPPERCASE),
-        sounds = SoundKeys(known = listOf("A", "I", "L", "M", "O", "S"), learning = listOf("CH", "R"), due = listOf("L", "R")),
+        sounds = SoundProgress(known = listOf("A", "I", "L", "M", "O", "S"), learning = listOf("CH", "R"), due = listOf("L", "R")),
         wordsReadCount = 18,
     )
 
@@ -681,7 +681,6 @@ class KlemoScreenshotsTest {
             totalPlanned = 8,
             completedOriginalIds = setOf("g_0", "g_1", "g_2", "g_3", "g_4", "g_5", "g_6", "g_7"),
             practicedGraphemes = setOf("a", "i", "l", "o", "r", "m"),
-            newlyMasteredGraphemes = setOf("l"),
             feedback = FeedbackKind.CORRECT,
         )
         render {
@@ -700,7 +699,6 @@ class KlemoScreenshotsTest {
             totalPlanned = 10,
             completedOriginalIds = (0 until 10).map { "g_$it" }.toSet(),
             practicedGraphemes = setOf("k", "l", "é", "m", "o"),
-            newlyMasteredGraphemes = setOf("k"),
             celebratedKlemo = true,
             feedback = FeedbackKind.CORRECT,
         )
@@ -735,7 +733,6 @@ class KlemoScreenshotsTest {
             totalPlanned = 10,
             completedOriginalIds = (0 until 10).map { "g_$it" }.toSet(),
             practicedGraphemes = setOf("k", "l", "é", "m", "o"),
-            newlyMasteredGraphemes = setOf("k"),
             celebratedKlemo = true,
             feedback = FeedbackKind.CORRECT,
         )

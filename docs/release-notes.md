@@ -1,3 +1,16 @@
+## Klémo 0.38.0 — Plus de clés à gagner
+
+À votre demande, les « clés dorées » disparaissent. Une clé se gagnait quand une lettre était réussie trois jours différents, mais rien ne l'expliquait, et on la retrouvait partout sous des formes différentes.
+
+- **À la fin d'une séance**, Léo dit simplement bravo. Les lettres travaillées s'affichent en grand, toutes de la même couleur : on les touche pour les réécouter.
+- **Dans l'abécédaire**, il n'y a plus de lettres dorées : les voyelles sont bleues, les consonnes blanches, et la lettre choisie est entourée.
+- **Dans l'imagier**, le petit badge en forme de clé, en haut de certaines cartes, est retiré.
+- **Le mot « Klémo »**, que l'enfant apprend à lire au CP, était illustré par une clé. Il l'est maintenant par l'icône de l'application.
+- **Dans l'Espace parents**, « Lettres et sons » dit ce qui est acquis, en cours ou à revoir. Une lettre ou un son est acquis après 3 jours de réussite.
+- **Ce qui ne change pas** : les leçons, leur ordre, et la façon dont les lettres reviennent. Léo garde la petite clé de son collier, qui n'est qu'un bijou.
+- **Vos données** : tout est conservé. Les lettres déjà apprises restent acquises, et l'application ne demande aucune autorisation de plus.
+- **Vérifications** : **742 tests sur 742 réussis**, 1 138 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
+
 ## Klémo 0.37.0 — Léo se promène
 
 À votre demande, les écrans de jeu sont refaits pour aller avec les nouveaux dessins. Avant, Léo et les images en 3D étaient posés sur un fond presque uni.

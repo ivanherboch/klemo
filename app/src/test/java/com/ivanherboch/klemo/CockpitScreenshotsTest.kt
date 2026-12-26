@@ -32,7 +32,7 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.SkillDetails
-import com.ivanherboch.klemo.feature.parent.SoundKeys
+import com.ivanherboch.klemo.feature.parent.SoundProgress
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -84,7 +84,7 @@ class CockpitScreenshotsTest {
 
     private fun state(states: List<SkillState>, chosen: Set<Skill> = emptySet(), profiles: List<ChildProfile> = listOf(lina)) = ParentAreaState(
         profiles = profiles, activeProfile = lina, settings = settings(chosen), advice = adviceFor(level, states, chosen),
-        sounds = if (states.isEmpty()) SoundKeys() else SoundKeys(known = listOf("A", "I", "L"), learning = listOf("N"), due = listOf("L")), wordsReadCount = if (states.isEmpty()) 0 else 14,
+        sounds = if (states.isEmpty()) SoundProgress() else SoundProgress(known = listOf("A", "I", "L"), learning = listOf("N"), due = listOf("L")), wordsReadCount = if (states.isEmpty()) 0 else 14,
     )
 
     private fun report(states: List<SkillState>, games: List<GameTrace> = journal, chosen: Set<Skill> = emptySet()): ChildReport =

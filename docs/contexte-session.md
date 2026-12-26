@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.37.0` (`versionCode = 47`), publiée en release GitHub `v0.37.0`.
+- **Version actuelle du code** : `0.38.0` (`versionCode = 48`), publiée en release GitHub `v0.38.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 - **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
@@ -105,10 +105,12 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     `ui/Drawings.kt` dit quelle image va à quel `Face`, `scripts/dessins/objets*.py` les fabriquent. Restent vectoriels : ce qui se compte, se mesure ou se lit (tableaux, dizaines, monnaie, règles, horloge, thermomètre, cartes, drapeaux), les panneaux de danger, les oui / non, le train et les boîtes peintes, les pages des albums.
 48. **[LIVRÉ v0.37.0]** **Les écrans de jeu refaits** (demande de l'auteur : des « écrans de jeu moches » gâchaient les dessins 3D, mais « tout doit rester simple et non surchargé ») : un pays en 3D par activité (`ui/Land.kt`, `scripts/dessins/pays.py`), Léo les pieds sur la colline et toujours au même endroit,
     une marche de 700 ms d'un jeu au suivant (`Walk`), des cartes épaisses à l'ombre douce, des boutons bombés (`Modifier.glossy`), une barre de progression continue, la bonne carte qui bondit, et seulement la carte fausse qui dit non (`lastWrongId`).
+49. **[LIVRÉ v0.38.0]** **Plus de clés à gagner** (demande de l'auteur : « Je ne comprends pas ce que c'est. Simplifie cela ») : fin de séance, abécédaire, imagier, Espace parents et phrases de Léo n'en parlent plus. Un son « acquis » (`SpacedReview.isMastered`, 3 jours de réussite)
+    ne se montre qu'aux parents ; il règle toujours les révisions et l'ouverture de l'étape suivante. Ne pas réintroduire de récompense à gagner.
 
 ---
 
-## 3. Architecture actuelle (`v0.37.0`)
+## 3. Architecture actuelle (`v0.38.0`)
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -147,7 +149,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - **Journal des jeux** (`Journal.kt`, table `played_games`, `BilanTest`) : une ligne par exercice qui quitte l'écran, écrite par `StepSessionViewModel.writeInJournal`. Il garde les 20 000 derniers jeux (`MOST_GAMES`), comptés et non datés : une date mal réglée effacerait tout. `Exercise.item` nomme ce qu'il fallait reconnaître ; il reste nul quand le nom tromperait
   (« Quel animal vole ? »). `hesitationsOf` en tire ce qui fait hésiter, et `GameSetup.draw` le redemande une fois sur deux. Un nouveau jeu à reconnaissance passe par `draw` et s'ajoute à `NAMED`.
 - **Jours et dates** (`SpacedReview.dayOf`, `JoursDeReussiteTest`) : un jour se compte toujours à l'heure de l'appareil, jamais par `ms / DAY_MS`. Un dernier jeu ou un dernier jour « à venir » vient d'une date corrigée depuis : il vaut aujourd'hui, et ne bloque rien.
-- **Étape suivante** : elle ne s'ouvre qu'au moment où la dernière clé est gagnée (`unlockNextStepIfReady`), ou en changeant de classe (`ParentViewModel.changeLevel`). Ailleurs, l'étape choisie par les parents tient.
+- **Étape suivante** : elle ne s'ouvre qu'au moment où le dernier son est acquis (`unlockNextStepIfReady`), ou en changeant de classe (`ParentViewModel.changeLevel`). Ailleurs, l'étape choisie par les parents tient.
 - **Répit** (`SessionEngine.advance`) : après deux jeux où il a fallu aider, un geste ou un savoir-faire acquis passe devant avec sa leçon ; sinon le jeu suivant est allégé, et le réussir ne compte pas (`easedId`).
 - **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
   à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.

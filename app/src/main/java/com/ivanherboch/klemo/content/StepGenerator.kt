@@ -61,7 +61,7 @@ object StepGenerator {
         }
     }
 
-    /** Sons à revoir aujourd'hui d'abord, puis ceux qui restent à gagner, enfin les clés déjà gagnées. */
+    /** Sons à revoir aujourd'hui d'abord, puis ceux qui restent à apprendre, enfin ceux qui sont acquis. */
     private fun prioritizeGraphemes(
         stepGids: List<String>,
         states: Map<String, GraphemeState>,
@@ -115,7 +115,7 @@ private val VOWELS_AT_WORD_START = listOf("a", "i", "o", "é")
 
 /**
  * Compose une séance pour une classe, une étape et un enfant donnés.
- * [ordered] : lettres et sons à travailler, du plus urgent au moins urgent ; [mastered] : clés déjà gagnées ;
+ * [ordered] : lettres et sons à travailler, du plus urgent au moins urgent ; [mastered] : ceux qui sont acquis ;
  * [syllableLesson] et [wordLesson] : ce que l'enfant vient d'apprendre, ou revoit.
  */
 private class SessionComposer(
@@ -599,20 +599,20 @@ private class SessionComposer(
 
     // ---- Lettres ----
 
-    private fun listenToLetter(gid: String, knownKeys: Set<String> = mastered): Exercise {
+    private fun listenToLetter(gid: String, known: Set<String> = mastered): Exercise {
         // Le « h » ne s'entend pas : on propose à la place le premier son audible de l'étape.
         // Jusqu'en moyenne section, on ne cherche que son nom : le H de « Hugo » se demande comme les autres.
         val audible = if (gid == Progression.SILENT_H && !setup.young) {
             Progression.stepOf(step).graphemeIds.firstOrNull { it != Progression.SILENT_H } ?: "a"
         } else gid
-        return Exercise.LetterListenChoose(id(), audible, letterChoices(audible, knownKeys))
+        return Exercise.LetterListenChoose(id(), audible, letterChoices(audible, known))
     }
 
     /**
      * QCM de graphèmes strictement sans ambiguïté auditive : aucun distracteur ne partage le son, l'affichage
-     * ou la prononciation de la cible ou d'un autre choix. Les sons proches attendent que l'enfant ait gagné les deux clés.
+     * ou la prononciation de la cible ou d'un autre choix. Les sons proches attendent que l'enfant connaisse les deux.
      */
-    private fun letterChoices(target: String, knownKeys: Set<String>): List<String> {
+    private fun letterChoices(target: String, known: Set<String>): List<String> {
         val total = written(Skill.LETTER)
         val targetDef = Progression.graphemeById[target] ?: return listOf(target)
         val kept = mutableListOf(targetDef)
@@ -620,7 +620,7 @@ private class SessionComposer(
         fun addFrom(pool: List<GraphemeDef>) {
             for (candidate in pool.shuffled(rng)) {
                 if (kept.size >= total) break
-                if (candidate.id == Progression.SILENT_H || isConfusable(target, candidate.id, knownKeys)) continue
+                if (candidate.id == Progression.SILENT_H || isConfusable(target, candidate.id, known)) continue
                 // En petite section, deux lettres du prénom ne vont ensemble que si elles sont très différentes.
                 if (setup.youngest && kept.any { looksLike(it.id, candidate.id) }) continue
                 if (kept.none { it.soundsOrLooksLike(candidate) }) kept += candidate
@@ -636,8 +636,8 @@ private class SessionComposer(
             display.equals(other.display, ignoreCase = true) ||
             spoken.equals(other.spoken, ignoreCase = true)
 
-    private fun isConfusable(a: String, b: String, knownKeys: Set<String>): Boolean {
-        if (a in knownKeys && b in knownKeys) return false
+    private fun isConfusable(a: String, b: String, known: Set<String>): Boolean {
+        if (a in known && b in known) return false
         return CONFUSABLE_PAIRS.any { (x, y) -> (x == a && y == b) || (x == b && y == a) }
     }
 
@@ -645,7 +645,7 @@ private class SessionComposer(
         gid == Progression.SILENT_H ->
             Exercise.WordMatchPicture(id(), "herbe", listOf("herbe", "lapin", "pomme").shuffled(rng))
         step == 1 -> firstStepPicture(gid)
-        else -> laterStepPicture(gid) ?: listenToLetter(gid, knownKeys = emptySet())
+        else -> laterStepPicture(gid) ?: listenToLetter(gid, known = emptySet())
     }
 
     /** Étape 1 : associations choisies à la main parmi les mots les plus familiers. */

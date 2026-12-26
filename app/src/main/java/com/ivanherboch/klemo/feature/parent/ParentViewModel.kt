@@ -27,7 +27,7 @@ import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UpdateCheck
 import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.adviceMark
-import com.ivanherboch.klemo.data.hasKeysOf
+import com.ivanherboch.klemo.data.knowsStep
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toState
@@ -47,9 +47,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Les lettres et les sons de l'enfant, par leur nom : clés gagnées, en cours, et à revoir maintenant. */
+/** Les lettres et les sons de l'enfant, par leur nom : acquis, en cours, et à revoir maintenant. */
 @Immutable
-data class SoundKeys(val known: List<String> = emptyList(), val learning: List<String> = emptyList(), val due: List<String> = emptyList())
+data class SoundProgress(val known: List<String> = emptyList(), val learning: List<String> = emptyList(), val due: List<String> = emptyList())
 
 private fun List<GraphemeState>.letters(): List<String> = map { Progression.displayToken(it.graphemeId).uppercase() }.distinct().sorted()
 
@@ -58,7 +58,7 @@ data class ParentAreaState(
     val profiles: List<ChildProfile> = emptyList(),
     val activeProfile: ChildProfile? = null,
     val settings: KlemoSettings = KlemoSettings(),
-    val sounds: SoundKeys = SoundKeys(),
+    val sounds: SoundProgress = SoundProgress(),
     val wordsReadCount: Int = 0,
     /** Le conseil du moment, tiré des savoir-faire de l'enfant. */
     val advice: Advice? = null,
@@ -133,7 +133,7 @@ class ParentViewModel(
             profiles = profile.profiles,
             activeProfile = profile.active,
             settings = profile.settings,
-            sounds = SoundKeys(
+            sounds = SoundProgress(
                 known = sounds.filter(SpacedReview::isMastered).letters(),
                 learning = sounds.filterNot(SpacedReview::isMastered).letters(),
                 due = sounds.filter { SpacedReview.isDue(it, now) }.letters(),
@@ -198,7 +198,7 @@ class ParentViewModel(
     }
 
     /**
-     * La classe d'avant retenait l'enfant à sa dernière étape : si toutes les clés en sont déjà gagnées, la suivante s'ouvre. Cela ne se refait qu'en changeant
+     * La classe d'avant retenait l'enfant à sa dernière étape : si tous ses sons sont déjà acquis, la suivante s'ouvre. Cela ne se refait qu'en changeant
      * de classe : une étape choisie ensuite par les parents reste la leur.
      */
     private suspend fun changeLevel(profileId: Long, level: SchoolLevel) {
@@ -206,7 +206,7 @@ class ParentViewModel(
         val before = state.value.settings.levelOf(profile)
         settingsRepo.setSchoolLevel(profileId, level)
         val step = profile?.unlockedUpToStep ?: return
-        if (step == before.maxStep && step < level.maxStep && progressRepo.observeGraphemes(profileId).first().hasKeysOf(step)) profileRepo.setUnlockedStep(profileId, step + 1)
+        if (step == before.maxStep && step < level.maxStep && progressRepo.observeGraphemes(profileId).first().knowsStep(step)) profileRepo.setUnlockedStep(profileId, step + 1)
     }
 
     /** Vrai : « Jouer » suit les leçons choisies ; faux : le programme de la classe, sans oublier ce choix. */

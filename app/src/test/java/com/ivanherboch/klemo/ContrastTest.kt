@@ -7,8 +7,7 @@ import com.ivanherboch.klemo.ui.KlemoColors
 import com.ivanherboch.klemo.ui.KlemoConsonant
 import com.ivanherboch.klemo.ui.KlemoCoral
 import com.ivanherboch.klemo.ui.KlemoGreen
-import com.ivanherboch.klemo.ui.KlemoKeyBg
-import com.ivanherboch.klemo.ui.KlemoKeyInk
+import com.ivanherboch.klemo.ui.KlemoGoldBg
 import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPaperColors
 import com.ivanherboch.klemo.ui.KlemoPeachBg
@@ -111,7 +110,7 @@ class ContrastTest {
 
         check("Réussite", KlemoSuccessInk, KlemoSuccessBg)
         check("À revoir", ink, KlemoPeachBg)
-        check("Clé gagnée", KlemoKeyInk, KlemoKeyBg)
+        check("Lettre de la séance", KlemoPaperColors.text, KlemoGoldBg)
         check("Voyelle", KlemoVowelInk, KlemoVowelBg)
         check("Pastille haut-parleur", KlemoBlue, KlemoSpeakBg, 3f)
         check("Consonne à glisser (grande lettre)", ink, KlemoConsonant)
