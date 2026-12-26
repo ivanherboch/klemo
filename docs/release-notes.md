@@ -1,3 +1,14 @@
+## Klémo 0.45.0 — La chambre de Léo
+
+Tout l'écran où Léo s'endort est redessiné, dans le même style peluche que le reste.
+
+- **La lampe** : un abat-jour à étoiles et à pompons, sur une petite table en bois. Sa lumière dorée éclaire le mur. Quand votre enfant la touche, on la voit s'éteindre, puis la nuit tombe dans la chambre.
+- **Le lit** : du bois, une couette bien gonflée, un oreiller, et le lapin en peluche bordé à côté de Léo. Le livre du coucher montre le même lit et le même lapin.
+- **La fenêtre** : entre deux rideaux, la lune avance d'étoile en étoile vers le soleil, qui dépasse déjà de sa colline. Chaque étoile passée s'allume, et le ciel pâlit à mesure que le réveil approche.
+- **Léo dit « maracasse »**, et non plus « maraca ».
+
+La durée des pauses, les leçons et les progrès ne changent pas.
+
 ## Klémo 0.44.0 — Le banc d'écoute va plus vite
 
 Il fallait trois appuis pour juger un seul son. Il en faut maintenant un ou deux pour une série de 18, plus un par son mauvais.

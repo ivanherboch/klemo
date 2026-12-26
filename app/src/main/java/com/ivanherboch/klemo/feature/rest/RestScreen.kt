@@ -1,8 +1,14 @@
 package com.ivanherboch.klemo.feature.rest
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +25,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -29,31 +35,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.feature.home.ParentCorner
+import com.ivanherboch.klemo.ui.BedsideLamp
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoVeil
-import com.ivanherboch.klemo.ui.LampArt
 import com.ivanherboch.klemo.ui.LeoInBed
 import com.ivanherboch.klemo.ui.LocalCompactHeight
+import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.MoonPath
+import com.ivanherboch.klemo.ui.NIGHT_FALLS_MS
+import com.ivanherboch.klemo.ui.PreloadBedroom
 import com.ivanherboch.klemo.ui.SleepyLeo
 import com.ivanherboch.klemo.ui.SunThenMoon
-import com.ivanherboch.klemo.ui.ToyKey
+import com.ivanherboch.klemo.ui.WINDOW_RATIO
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.squish
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -62,7 +71,7 @@ import kotlinx.coroutines.delay
 /** Si l'enfant n'éteint pas la lampe, elle finit par s'éteindre toute seule. */
 internal const val LAMP_WAIT_MS = 25_000L
 
-private val EveningWall = Color(0xFFE9D9F2)
+private val EveningWall = Color(0xFFA996D6)
 private val NightWall = Color(0xFF2A3163)
 
 @Immutable
@@ -80,13 +89,15 @@ class RestActions(
 fun RestScreen(state: PlayTimeState, actions: RestActions) {
     // « Retour » n'y change rien : Léo dort.
     BackHandler(onBack = actions.onAsk)
+    PreloadBedroom()
     LaunchedEffect(state.lampOn) {
         if (state.lampOn) {
             delay(LAMP_WAIT_MS)
             actions.onLampOff()
         }
     }
-    val wall by animateColorAsState(if (state.lampOn) EveningWall else NightWall, tween(if (rememberAnimationsEnabled()) 1_600 else 0), label = "nightFalls")
+    val animate = rememberAnimationsEnabled()
+    val wall by animateColorAsState(if (state.lampOn) EveningWall else NightWall, tween(if (animate) NIGHT_FALLS_MS else 0), label = "nightFalls")
     val bed: @Composable (Modifier) -> Unit = { m ->
         Box(
             m
@@ -97,8 +108,18 @@ fun RestScreen(state: PlayTimeState, actions: RestActions) {
         }
     }
     val below: @Composable (Modifier) -> Unit = { m ->
-        Box(m, contentAlignment = Alignment.Center) {
-            if (state.lampOn) LampKey(actions.onLampOff) else MoonWindow(state, actions.onAsk)
+        // La lampe s'éteint sous le doigt, puis laisse sa place à la lune.
+        AnimatedContent(
+            targetState = state.lampOn,
+            modifier = m,
+            transitionSpec = {
+                if (animate) fadeIn(tween(700, delayMillis = 1_300)) togetherWith fadeOut(tween(500, delayMillis = 900)) else EnterTransition.None togetherWith ExitTransition.None
+            },
+            label = "lampThenMoon",
+        ) { evening ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (evening) LampKey(on = state.lampOn, actions.onLampOff) else MoonWindow(state, actions.onAsk)
+            }
         }
     }
     ChildScreen(gap = adaptive(phone = 12.dp, compact = 4.dp, tablet = 20.dp), backdrop = { Box(Modifier.fillMaxSize().background(wall)) }) {
@@ -120,35 +141,37 @@ internal fun clockTime(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String 
 
 private val CLOCK = DateTimeFormatter.ofPattern("H 'h' mm")
 
+/** La lampe elle-même est la touche : elle s'écrase un peu sous le doigt, et la main la montre tant qu'elle est allumée. */
 @Composable
-private fun LampKey(onClick: () -> Unit) = Box {
-    ToyKey(
-        contentDescription = "Éteindre la lampe",
-        onClick = onClick,
-        shape = CircleShape,
-        modifier = Modifier.size(adaptive(phone = 156.dp, compact = 136.dp, tablet = 220.dp)),
-        contentPadding = adaptive(phone = 14.dp, tablet = 22.dp),
-    ) {
-        LampArt(on = true, Modifier.fillMaxSize())
+private fun LampKey(on: Boolean, onClick: () -> Unit) = Box {
+    val feedback = LocalFeedback.current
+    val source = remember { MutableInteractionSource() }
+    BedsideLamp(
+        on,
+        Modifier
+            .size(adaptive(phone = 206.dp, compact = 200.dp, tablet = 390.dp))
+            .squish(source, on)
+            .clickable(interactionSource = source, indication = null, enabled = on, role = Role.Button) {
+                feedback?.key()
+                onClick()
+            }
+            .semantics { contentDescription = "Éteindre la lampe" },
+    )
+    if (on) {
+        val left = LocalLeftHanded.current
+        HandHint(Modifier.align(if (left) Alignment.CenterStart else Alignment.CenterEnd).offset(y = adaptive(phone = 14.dp, tablet = 22.dp)), size = adaptive(phone = 60.dp, tablet = 84.dp))
     }
-    val left = LocalLeftHanded.current
-    HandHint(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).offset(x = if (left) (-10).dp else 10.dp, y = 14.dp), size = adaptive(phone = 60.dp, tablet = 76.dp))
 }
 
 @Composable
-private fun MoonWindow(state: PlayTimeState, onClick: () -> Unit) = Box(
+private fun MoonWindow(state: PlayTimeState, onClick: () -> Unit) = MoonPath(
+    state.nightDone,
     Modifier
-        .widthIn(max = adaptive(phone = 420.dp, tablet = 680.dp))
-        .fillMaxWidth()
-        .height(adaptive(phone = 150.dp, compact = 130.dp, tablet = 230.dp))
-        .card(shape = RoundedCornerShape(adaptive(phone = 32.dp, tablet = 44.dp)))
+        .widthIn(max = adaptive(phone = 480.dp, tablet = 760.dp))
+        .aspectRatio(WINDOW_RATIO)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
-        .padding(adaptive(phone = 8.dp, tablet = 12.dp))
-        .clip(RoundedCornerShape(adaptive(phone = 25.dp, tablet = 34.dp)))
         .semantics { contentDescription = "La lune avance vers le soleil" },
-) {
-    MoonPath(state.nightDone, Modifier.fillMaxSize())
-}
+)
 
 /**
  * Léo prévient, avant de commencer le dernier jeu ou entre deux pages : en pyjama, il bâille ; le soleil d'abord, la lune ensuite.
@@ -157,6 +180,7 @@ private fun MoonWindow(state: PlayTimeState, onClick: () -> Unit) = Box(
 @Composable
 fun RestNoticeOverlay(onAccept: () -> Unit, onDismiss: () -> Unit, onRepeat: () -> Unit) {
     BackHandler(onBack = onDismiss)
+    PreloadBedroom()
     val compact = LocalCompactHeight.current
     Box(
         Modifier

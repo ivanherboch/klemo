@@ -3,7 +3,11 @@ package com.ivanherboch.klemo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -114,6 +118,22 @@ class PauseEtSuiviScreenshotsTest {
         rule.onNodeWithContentDescription("Léo est au lit, il a sommeil").performClick()
         rule.onNodeWithContentDescription("Espace parents").performClick()
         rule.runOnIdle { assertEquals(listOf("lampe", "Léo", "cadenas"), log) }
+    }
+
+    /** Sous le doigt, la lampe s'éteint d'abord ; la lune prend sa place ensuite. L'enfant voit ce qu'il a fait. */
+    @Test @Config(qualifiers = PHONE)
+    fun theLampGoesOutBeforeTheMoonComes() {
+        rule.mainClock.autoAdvance = false
+        var state by mutableStateOf(evening)
+        rule.prepare(Device.PHONE) { ChildZone { RestScreen(state, RestActions(onLampOff = { state = night(0f) })) } }
+        rule.mainClock.advanceTimeBy(500L)
+        rule.onNodeWithContentDescription("Éteindre la lampe").performClick()
+        rule.mainClock.advanceTimeBy(850L)
+        rule.onNodeWithContentDescription("Éteindre la lampe").assertIsNotEnabled()
+        rule.capture("pause_lamp_going_out_phone")
+        rule.mainClock.advanceTimeBy(2_000L)
+        rule.onNodeWithContentDescription("Éteindre la lampe").assertDoesNotExist()
+        rule.onNodeWithContentDescription("La lune avance vers le soleil").assertIsDisplayed()
     }
 
     // ---- Léo prévient ----

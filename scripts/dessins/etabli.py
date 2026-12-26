@@ -426,11 +426,11 @@ MARKS = {}
 
 
 def corners():
-    """Tous les sommets, tels qu'ils seront rendus."""
+    """Tous les sommets, tels qu'ils seront rendus ; pas les poils, qui les suivent."""
     dg = bpy.context.evaluated_depsgraph_get()
     out = []
     for o in bpy.context.scene.objects:
-        if o.type in ('MESH', 'CURVE', 'FONT', 'CURVES') and not o.hide_render:
+        if o.type in ('MESH', 'CURVE', 'FONT') and not o.hide_render:
             e = o.evaluated_get(dg)
             me = e.to_mesh()
             if me and len(me.vertices):

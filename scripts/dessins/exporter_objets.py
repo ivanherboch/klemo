@@ -12,7 +12,9 @@ SOURCE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'out/objets')
 
 
 def soft_edges(im, width=0.045):
-    """Une ombre ou une lueur qui déborde s'éteint avant le bord, au lieu d'y être coupée net. Une scène, elle, garde son cadre."""
+    """Une ombre ou une lueur qui déborde s'éteint avant le bord, au lieu d'y être coupée net. Une scène, ou une bande toute en largeur, garde son cadre."""
+    if im.width != im.height:
+        return im
     a = np.array(im)
     n = len(a)
     if (a[n // 2, [0, -1], 3] > 250).all():

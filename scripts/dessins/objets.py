@@ -47,7 +47,7 @@ def finish(path, shade, size, halo=None, sky=None):
 
 
 def main():
-    for n in ('outils', 'choses', 'nature', 'betes', 'gens', 'ville', 'ecrits', 'bruits', 'suites', 'paysages', 'humeurs', 'rangements', 'portraits'):
+    for n in ('outils', 'choses', 'nature', 'betes', 'gens', 'ville', 'ecrits', 'bruits', 'suites', 'paysages', 'humeurs', 'rangements', 'portraits', 'chambre'):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'objets_{n}.py')):
             importlib.import_module(f'objets_{n}')
     if sys.argv[1] == '--noms':
@@ -76,7 +76,7 @@ def smooth(path):
 def one(out, name, size, samples):
     make, view = OBJECTS[name]
     view = dict(view)
-    floor, halo, sky = view.pop('floor', True), view.pop('halo', None), view.pop('sky', None)
+    floor, halo, sky, band = view.pop('floor', True), view.pop('halo', None), view.pop('sky', None), view.pop('band', None)
     scene(size, size, samples)
     bpy.context.scene.render.threads = int(os.environ.get('FILS', 4))
     MATS.clear(), TOOLS.clear(), MARKS.clear()
@@ -85,6 +85,10 @@ def one(out, name, size, samples):
     if view.get('fine'):
         smooth(f'{out}/{name}.png')
     finish(f'{out}/{name}.png', shade if floor else None, size, halo, sky)
+    if band:
+        # Un objet tout en largeur : on ne garde que ses lignes, du haut au bas, en parts de la hauteur.
+        im = Image.open(f'{out}/{name}.png')
+        im.crop((0, round(band[0] * size), size, round(band[1] * size))).save(f'{out}/{name}.png')
 
 
 if __name__ == '__main__':
