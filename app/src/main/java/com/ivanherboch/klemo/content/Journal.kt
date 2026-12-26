@@ -15,7 +15,9 @@ data class GameTrace(
 )
 
 /** Deux choses que l'enfant prend l'une pour l'autre, dans un sens ou dans l'autre. */
-data class Confusion(val one: String, val other: String, val times: Int)
+data class Confusion(val one: String, val other: String, val times: Int) {
+    fun pairs(a: String, b: String): Boolean = a == one && b == other || a == other && b == one
+}
 
 /** Au-delà, une hésitation ne dit plus rien de l'enfant d'aujourd'hui. */
 const val JOURNAL_DAYS = 60
@@ -56,6 +58,24 @@ private val Face.name: String?
  */
 fun List<GameTrace>.hesitationsOf(): Map<Skill, Set<String>> = groupBy { it.skill }.mapValues { (_, games) -> games.triesByItem().filterValues(::isShaky).keys }.filterValues { it.isNotEmpty() }
 
+/** Dans chaque savoir-faire, ce que l'enfant prend l'un pour l'autre ; voir [confusions]. */
+fun List<GameTrace>.confusionsOf(): Map<Skill, List<Confusion>> = groupBy { it.skill }.mapValues { (_, games) -> games.confusions() }.filterValues { it.isNotEmpty() }
+
+/** Dans les jeux d'un même savoir-faire, ce qu'il a pris plusieurs fois l'un pour l'autre, tant qu'il ne reconnaît pas les deux sans aide. */
+internal fun List<GameTrace>.confusions(): List<Confusion> {
+    val sure = triesByItem().filterValues(::isSure).keys
+    return filter { it.item != null && it.mistaken != null && it.item != it.mistaken }
+        .groupingBy { listOf(it.item!!, it.mistaken!!).sortedWith(NATURAL) }.eachCount()
+        .filter { (pair, times) -> times >= SHAKY_TIMES && pair.any { it !in sure } }
+        .map { (pair, times) -> Confusion(pair[0], pair[1], times) }.sortedByDescending { it.times }.take(MOST_CONFUSIONS)
+}
+
+/** Comment se sont finis ses derniers jeux jugés, tous savoir-faire confondus. */
+fun List<GameTrace>.latestOutcomes(): List<Outcome> = sortedBy { it.playedAt }.mapNotNull { it.outcome }.takeLast(SkillBook.LATEST_GAMES)
+
+/** « 9 » avant « 10 ». */
+internal val NATURAL: Comparator<String> = compareBy({ it.toIntOrNull() ?: Int.MAX_VALUE }, { it })
+
 /** Les issues de chaque chose à reconnaître, de la plus ancienne à la plus récente. */
 internal fun List<GameTrace>.triesByItem(): Map<String, List<Outcome>> =
     filter { it.item != null && it.outcome != null }.sortedBy { it.playedAt }.groupBy({ it.item!! }, { it.outcome!! })
@@ -63,5 +83,9 @@ internal fun List<GameTrace>.triesByItem(): Map<String, List<Outcome>> =
 internal fun isShaky(tries: List<Outcome>): Boolean =
     tries.takeLast(LAST_TRIES).count { it != Outcome.ALONE } >= SHAKY_TIMES && tries.takeLast(2).any { it != Outcome.ALONE }
 
+/** Reconnu sans aide au moins deux fois de suite. */
+internal fun isSure(tries: List<Outcome>): Boolean = tries.size >= 2 && tries.takeLast(2).all { it == Outcome.ALONE }
+
 private const val LAST_TRIES = 4
+private const val MOST_CONFUSIONS = 3
 private const val SHAKY_TIMES = 2

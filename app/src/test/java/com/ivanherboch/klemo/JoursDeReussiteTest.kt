@@ -3,6 +3,7 @@ package com.ivanherboch.klemo
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.GameTrace
 import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.Need
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
@@ -57,7 +58,7 @@ class JoursDeReussiteTest {
         val sound = SpacedReview.recordSuccess(GraphemeState("m"), later, dayOf(later, martinique))
 
         assertTrue("on y revient sans attendre un an", skill.isDue(now) && SpacedReview.isDue(sound, now))
-        assertTrue(SkillBook(mapOf(Skill.SHAPE to skill), now).urgency(Skill.SHAPE) >= 1.0)
+        assertEquals(Need.RECALL, SkillBook(mapOf(Skill.SHAPE to skill), now, zone = martinique).need(Skill.SHAPE))
         fun play(days: Int) = (0 until days).fold(skill to sound) { (a, b), d ->
             a.after(Outcome.ALONE, now + d * day, martinique) to SpacedReview.recordSuccess(b, now + d * day, dayOf(now + d * day, martinique))
         }

@@ -1,3 +1,19 @@
+## Klémo 0.41.0 — Comme un professeur particulier
+
+- **La classe suivante n'est plus conseillée trop tôt.** Avant, bien réussir un quart de la classe suffisait. Maintenant, il faut que **toutes** les compétences soient solides : acquises, puis encore réussies du premier coup au moins une semaine après. Pour beaucoup d'enfants, ce conseil ne viendra pas dans l'année, et c'est normal : à la rentrée, changez la classe vous-même dans « Leçons ».
+- **« Jouer » choisit comme le ferait un professeur particulier** :
+  - la leçon nouvelle revient dès la séance suivante, puis de plus en plus rarement ;
+  - ce qui bloque passe devant, avec sa petite leçon, et ce qu'il faut savoir avant passe encore avant ;
+  - pas plus de trois ou quatre leçons en cours, et rien de nouveau quand l'enfant peine ;
+  - une nouvelle leçon se joue deux fois dans la séance, jamais deux fois de suite ;
+  - ce que l'enfant confond n'est plus mis côte à côte au début ; quand il est à l'aise, on lui apprend à les distinguer ;
+  - ce qui est su prend moins de place, et un seul faux pas ne l'efface plus : Klémo vérifie le lendemain.
+- **En changeant de classe**, ce qui était acquis n'est plus réexpliqué, seulement vérifié.
+- **Dans l'Espace parents**, « Ce que « Jouer » prépare » montre le vrai plan : à reprendre, en cours, à vérifier, à découvrir ensuite.
+- **« Revenir à la classe d'avant »** n'est plus conseillé à un enfant qui débute : Klémo reprend d'abord les bases.
+
+L'enfant ne voit rien de tout cela. La durée des séances ne change pas, et ses progrès sont gardés.
+
 ## Klémo 0.40.0 — De belles cases
 
 - **Les cases de réponse sont de vraies touches de jouet**, avec un cadre de couleur épais. Le cadre parle à l'enfant :

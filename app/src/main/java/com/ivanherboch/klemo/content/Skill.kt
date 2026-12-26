@@ -168,7 +168,8 @@ val Skill.buildsOn: Skill?
         Skill.WORD_FAMILY, Skill.OPPOSITES -> Skill.SYNONYMS
         Skill.CHARACTERS -> Skill.STORY
         Skill.COUNT_SYLLABLES -> Skill.BEAT_SYLLABLES
-        Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE -> Skill.COUNT_SYLLABLES
+        // On entend les syllabes d'un mot avant d'en entendre les sons.
+        Skill.JOIN_SYLLABLES, Skill.FIRST_SYLLABLE, Skill.FIRST_SOUND -> Skill.COUNT_SYLLABLES
         Skill.CHANGE_SYLLABLES -> Skill.JOIN_SYLLABLES
         Skill.RHYME -> Skill.FIRST_SYLLABLE
         Skill.HEAR_SOUND -> Skill.FIRST_SOUND
@@ -246,19 +247,36 @@ data class SkillState(
     val isAcquired: Boolean get() = acquiredAt > 0L
 
     /**
-     * Les jeux les plus difficiles de la classe passent presque toujours du premier coup, même si ce n'est pas encore vérifié sur plusieurs jours.
-     * C'est ce qui dit qu'une classe devient trop facile : attendre que tout soit acquis ferait patienter l'enfant pour rien.
+     * Acquis, encore réussi du premier coup au moins [SOLID_DAYS] jours plus tard, et pas de faux pas au dernier jeu : on peut bâtir dessus.
+     * C'est ce que Klémo demande à toute une classe avant de proposer la suivante.
      */
-    val comesEasily: Boolean get() = isAcquired || difficulty == Difficulty.HARD && recent.size >= ENOUGH_GAMES && recent.count { it == Outcome.ALONE } * 4 >= recent.size * 3
+    fun isSolid(zone: ZoneId = ZoneId.systemDefault()): Boolean =
+        isAcquired && stumbles == 0 && lastSuccessDay - SpacedReview.dayOf(acquiredAt, zone) >= SOLID_DAYS
 
-    /** Quand y revenir : dès le lendemain tant que ce n'est pas acquis, puis de plus en plus tard. */
-    val dueAt: Long get() = lastPlayedAt + restMs
+    /** Réussi du premier coup deux jours différents : le lendemain aussi, il savait encore. */
+    val holds: Boolean get() = isAcquired || successDays >= HOLD_DAYS
 
-    /** Le délai est écoulé, ou la date de la tablette a été corrigée depuis le dernier jeu, noté dans l'avenir. */
-    fun isDue(nowMs: Long): Boolean = dueAt <= nowMs || lastPlayedAt > nowMs
+    /** Quand y revenir ; voir [restDays]. */
+    val dueAt: Long get() = lastPlayedAt + restDays * SpacedReview.DAY_MS
 
-    internal val restMs: Long
-        get() = SpacedReview.DAY_MS * if (isAcquired) SpacedReview.INTERVAL_DAYS[reviewStage] else 1
+    /** Le délai est écoulé, d'un jour du calendrier à l'autre. */
+    fun isDue(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean = waited(nowMs, zone) >= 1.0
+
+    /** Le temps passé depuis le dernier jeu, rapporté au délai : 1 quand il est écoulé, 2 quand il l'est deux fois. */
+    fun waited(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Double =
+        // Un dernier jeu « à venir » vient d'une date corrigée depuis : ne sachant pas quand c'était, on y revient.
+        if (lastPlayedAt > nowMs) 1.0 else (SpacedReview.dayOf(nowMs, zone) - SpacedReview.dayOf(lastPlayedAt, zone)).toDouble() / restDays
+
+    /**
+     * Le délai avant d'y revenir : le lendemain tant que c'est neuf, un peu plus tard dès que cela tient, puis de plus en plus tard une fois acquis.
+     * Ce qui n'avance pas après [MEMORY] jeux s'espace aussi : insister chaque jour décourage.
+     */
+    internal val restDays: Int
+        get() = when {
+            isAcquired -> SpacedReview.INTERVAL_DAYS[reviewStage]
+            holds || recent.size >= MEMORY -> REST_DAYS
+            else -> 1
+        }
 
     /**
      * Très bien réussi : acquis. Difficile : même simplifié, et après plusieurs aides ; un seul faux pas ne veut rien dire.
@@ -271,19 +289,19 @@ data class SkillState(
         }
 
     /**
-     * Un jeu devient plus facile dès que Léo a dû montrer la réponse, ou après [STUMBLES_DOWN] aides d'affilée.
+     * Un jeu devient plus facile dès que Léo a dû montrer la réponse, ou après [STUMBLES_DOWN] aides d'affilée. Ce qui était acquis a droit à un faux pas,
+     * quel qu'il soit : Klémo le vérifie dès le lendemain, et ne le reprend que s'il manque encore.
      * Il ne redevient plus difficile qu'après [STREAK_UP] réussites du premier coup d'affilée : une seule peut être due au hasard.
      */
     fun after(outcome: Outcome, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): SkillState {
         val played = copy(lastPlayedAt = nowMs, recent = (recent + outcome).takeLast(MEMORY))
         return when (outcome) {
-            Outcome.ALONE -> played.succeeded(nowMs, day = SpacedReview.dayOf(nowMs, zone), wasDue = nowMs >= dueAt)
-            Outcome.HELPED -> if (stumbles + 1 >= STUMBLES_DOWN) {
+            Outcome.ALONE -> played.succeeded(nowMs, day = SpacedReview.dayOf(nowMs, zone), wasDue = isDue(nowMs, zone))
+            Outcome.HELPED, Outcome.SHOWN -> if (stumbles + 1 >= STUMBLES_DOWN || outcome == Outcome.SHOWN && !isAcquired) {
                 played.simplified()
             } else {
                 played.copy(streak = if (isAcquired) streak else 0, stumbles = stumbles + 1, reviewStage = 0)
             }
-            Outcome.SHOWN -> played.simplified()
         }
     }
 
@@ -319,58 +337,12 @@ data class SkillState(
         /** Jeux qu'il faut pour se prononcer sur des leçons choisies, et jeux dont on se souvient : ce qui était difficile il y a un mois ne compte plus. */
         const val ENOUGH_GAMES = 4
         const val MEMORY = 8
-    }
-}
 
-/**
- * Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe.
- * [hesitations] : dans chaque savoir-faire, ce qui le fait encore hésiter (« 6 », « le triangle ») ; voir [hesitationsOf].
- */
-class SkillBook(
-    private val states: Map<Skill, SkillState> = emptyMap(),
-    private val nowMs: Long = 0L,
-    private val hesitations: Map<Skill, Set<String>> = emptyMap(),
-    private val zone: ZoneId = ZoneId.systemDefault(),
-) {
-    fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
+        /** Jours différents de réussite pour qu'une leçon tienne et laisse sa place à une autre, et délai avant d'y revenir. */
+        private const val HOLD_DAYS = 2
+        private const val REST_DAYS = 3
 
-    fun isEasy(skill: Skill): Boolean = difficulty(skill) == Difficulty.EASY
-
-    fun isKnown(skill: Skill): Boolean = skill in states
-
-    fun lastPlayedAt(skill: Skill): Long = states[skill]?.lastPlayedAt ?: 0L
-
-    fun hesitationsIn(skill: Skill): Set<String> = hesitations[skill].orEmpty()
-
-    /** Ce qui a posé problème un autre jour, à reprendre dans cette séance. */
-    fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && SpacedReview.dayOf(lastPlayedAt(skill), zone) != SpacedReview.dayOf(nowMs, zone)
-
-    /** Sa marche d'en dessous est franchie, ou en bonne voie : il peut découvrir ce savoir-faire sans perdre pied. */
-    fun isReady(skill: Skill, known: (Skill) -> Boolean = ::isKnown): Boolean = skill.buildsOn.let { it == null || known(it) && states[it]?.ease != Ease.WEAK }
-
-    /**
-     * À quel point il est temps d'y revenir : 1 quand le délai est écoulé, 2 quand il l'est deux fois. Ce qui est acquis attend de plus en plus longtemps et
-     * laisse la place au reste ; la marche sur laquelle bute un autre savoir-faire passe devant.
-     */
-    fun urgency(skill: Skill): Double {
-        val state = states[skill] ?: return Double.MAX_VALUE
-        // Un dernier jeu « à venir » vient d'une date corrigée depuis : ne sachant pas quand c'était, on y revient.
-        val waited = if (state.lastPlayedAt > nowMs) 1.0 else (nowMs - state.lastPlayedAt).toDouble() / state.restMs
-        return if (skill in shaky) waited * SHAKY_BASE else waited
-    }
-
-    /** Les marches pas encore acquises de ce qui résiste. */
-    private val shaky: Set<Skill> by lazy { states.values.filter { it.ease == Ease.WEAK }.mapNotNull { it.skill.buildsOn }.filter { states[it]?.isAcquired != true }.toSet() }
-
-    /** Trop de choses résistent : on les consolide avant d'en ajouter. */
-    val isOverloaded: Boolean get() = states.values.count { it.ease == Ease.WEAK } >= OVERLOAD
-
-    /** Rien ne résiste, et plusieurs savoir-faire sont déjà très bien réussis : il peut découvrir plus vite. */
-    val isThriving: Boolean get() = states.values.none { it.ease == Ease.WEAK } && states.values.count { it.comesEasily } >= THRIVE
-
-    private companion object {
-        const val OVERLOAD = 4
-        const val THRIVE = 3
-        const val SHAKY_BASE = 3.0
+        /** Une semaine après l'avoir acquis, il doit le savoir encore. */
+        private const val SOLID_DAYS = 7
     }
 }

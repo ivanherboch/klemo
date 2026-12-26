@@ -9,7 +9,7 @@ internal class SoFar(private val step: Int) {
 }
 
 /** Savoir-faire que Klémo propose d'emblée dans chaque classe ; les autres arrivent un par un, chacun avec sa petite leçon. */
-private val SchoolLevel.familiar: Set<Skill>
+internal val SchoolLevel.familiar: Set<Skill>
     get() = if (this == SchoolLevel.PETITE) setOf(
         Skill.VOCABULARY, Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.GIVE, Skill.SEATS, Skill.SHAPE, Skill.LENGTH, Skill.TIME, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
     ) else setOf(
@@ -21,51 +21,53 @@ private val SchoolLevel.familiar: Set<Skill>
         SchoolLevel.CP -> setOf(Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.WORD, Skill.WRITE_WORD, Skill.CALCULATE, Skill.NUMBER_LINE)
     }
 
-/** Ce que la séance fait travailler : du nouveau, ce qui a posé problème, ou ce qu'il est temps de revoir. */
+/** Un enseignant n'ouvre pas dix sujets à la fois : une leçon en cours laisse sa place quand elle tient. */
+internal val SchoolLevel.mostOpen: Int get() = if (this == SchoolLevel.PETITE) 3 else 4
+
+/** Les leçons en cours : les nouvelles qui ne tiennent pas encore, et ce que sa classe suppose connu mais qui lui résiste. */
+internal fun SkillBook.openLessons(level: SchoolLevel): List<Skill> = level.skills.filter { isOpen(it) && (it !in level.familiar || isEasy(it)) }
+
+/** Une nouveauté s'ajoute s'il reste de la place, et si l'enfant réussit assez en ce moment. [opened] : ce que la séance vient déjà d'ouvrir. */
+internal fun SkillBook.hasRoom(level: SchoolLevel, opened: Int = 0): Boolean = isConfident && openLessons(level).size + opened < level.mostOpen
+
+/** Ce que la séance fait travailler : une nouveauté s'il y a de la place, et ce que l'enfant a le plus besoin de reprendre, d'affermir ou de revoir. */
 internal class SkillChoice(private val setup: GameSetup, private val soFar: SoFar) {
     private val level = setup.level
     private val skills = setup.skills
     private val rng = setup.rng
     private val used get() = soFar.used
-    private var reviewed = false
+    private var explainedAgain = false
 
-    fun isMet(skill: Skill) = skill in level.familiar || skills.isKnown(skill)
+    fun isMet(skill: Skill) = skill in level.familiar || skills.isKnown(skill) || skills.wasAcquiredBefore(skill)
 
     fun pool(vararg domains: Domain) = level.skills.filter { it.domain in domains }
 
-    /** Ce qui a posé problème un autre jour ; quand sa marche d'en dessous résiste aussi, c'est elle qu'on reprend d'abord. */
-    private fun waiting(pool: List<Skill>): List<Skill> = pool.filter(skills::awaitsReview).let { due -> due.filter { it.buildsOn !in due } }
-
-    /** Parmi ce que l'enfant a déjà rencontré : ce qui a posé problème un autre jour, sinon ce qu'il est le plus temps de revoir. */
+    /** Parmi ce que l'enfant a déjà rencontré, ce dont il a le plus besoin aujourd'hui ; au hasard entre deux besoins égaux. */
     fun next(pool: List<Skill>): Skill {
         val met = pool.filter { isMet(it) || it in used }.ifEmpty { pool }
-        val left = (met - used).ifEmpty { met }
-        return waiting(left).ifEmpty { left.shuffled(rng).sortedByDescending(skills::urgency).take(((left.size + 2) / 3).coerceAtMost(4)) }.random(rng)
+        return (met - used).ifEmpty { met }.shuffled(rng).minWith(skills.byNeed)
     }
 
-    /** Le savoir-faire s'explique avant de se jouer : il est nouveau, ou il a posé problème un autre jour. Une reprise par séance, pas plus. */
+    /** Le savoir-faire s'explique avant de se jouer : il est nouveau, ou il a posé problème un autre jour. Une seule reprise expliquée par séance : trop de leçons lasseraient. */
     fun isExplained(skill: Skill): Boolean = when {
         skill in used -> false
         !isMet(skill) -> true
-        else -> skills.awaitsReview(skill) && !reviewed.also { reviewed = true }
+        else -> skills.awaitsReview(skill) && !explainedAgain.also { explainedAgain = true }
     }
 
-    /**
-     * Le moment de découverte : un savoir-faire de [pool] jamais travaillé, le premier de son domaine dont la marche d'en dessous tient. Ce qui a posé problème a sa propre place ([pending]) et
-     * ne prend celle-ci que si trop de choses résistent ; quand tout est connu, c'est ce qui attend depuis le plus longtemps.
-     */
-    fun discovery(pool: List<Skill>): Skill {
-        val left = pool - used
-        val review = waiting(left).randomOrNull(rng)
-        val unseen = left.filterNot(::isMet)
-        val fresh = unseen.filter(::isReady).ifEmpty { unseen }.groupBy { it.domain }.values.randomOrNull(rng)?.first() ?: left.filter(::isUnplayed).randomOrNull(rng)
-        return (if (skills.isOverloaded) review ?: fresh else fresh ?: review) ?: next(pool)
+    /** Un savoir-faire de [pool] jamais travaillé, le premier de son domaine dont la marche d'en dessous tient ; nul s'il n'y en a plus, ou pas de place pour lui. */
+    fun novelty(pool: List<Skill>): Skill? {
+        if (!skills.hasRoom(level, opened = used.count { !isMet(it) && !it.isGesture })) return null
+        val unseen = (pool - used).filterNot(::isMet)
+        return unseen.filter { skills.isReady(it, level) }.ifEmpty { unseen }.groupBy { it.domain }.values.randomOrNull(rng)?.first()
     }
 
-    private fun isReady(skill: Skill) = skills.isReady(skill) { isMet(it) || it !in level.skills }
+    /** Le moment de découverte : une nouveauté, sinon ce dont l'enfant a le plus besoin. */
+    fun discovery(pool: List<Skill>): Skill = novelty(pool) ?: next(pool)
 
-    fun isUnplayed(skill: Skill) = skills.lastPlayedAt(skill) == 0L
+    /** Quelque chose bloque, vacille, ou vient d'être appris : cela passe avant tout le reste. */
+    fun isPressing(pool: List<Skill>): Boolean = isDue(pool, upTo = Need.LEARNING)
 
-    /** Ce qui a posé problème un autre jour et que la séance n'a pas encore repris. */
-    fun pending(pool: List<Skill>): Skill? = if (reviewed) null else waiting(pool - used).randomOrNull(rng)
+    /** Il est temps de revenir à quelque chose que la séance n'a pas encore fait travailler. */
+    fun isDue(pool: List<Skill>, upTo: Need = Need.UPKEEP): Boolean = (pool - used).any { isMet(it) && skills.need(it) <= upTo }
 }

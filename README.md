@@ -12,7 +12,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Un programme au choix des parents** : toute la classe, ou seulement certaines leçons.
 - **Une difficulté qui suit l'enfant** : un jeu se simplifie quand il bloque, se corse quand il est facile, et ce qui a posé problème revient plus tard, avec sa base s'il le faut, sans dépasser la classe. Ce qui est acquis revient de moins en moins souvent.
 - **Un tableau de bord pour les parents** : ce qui est acquis, en bonne voie, à renforcer ou à découvrir, le rythme de la semaine, et pour chaque compétence ce qui fait hésiter l'enfant ou ce qu'il confond. Un conseil à la fois, jamais appliqué sans leur accord.
-- **Du nouveau à chaque séance** : une leçon jamais travaillée, avec sa petite explication, sans dépasser la classe.
+- **Des leçons choisies comme en cours particulier** : celle de la dernière fois revient d'abord, puis ce qui bloque, et une nouvelle ne s'ajoute que s'il y a de la place. La classe suivante n'est conseillée que quand tout le programme est solide.
 - **Un temps de jeu limité, sans coupure** : Léo prévient, laisse finir le jeu commencé, puis dort jusqu'à ce que la lune rejoigne le soleil, et l'icône de l'application dort avec lui. Les durées se règlent.
 - **Une boîte à jouets dans chaque classe** : encastrer, ranger, construire, enfiler des perles, puis partager, ordonner une histoire ou compléter la suite des nombres.
 - **Écrire et dessiner au doigt** : une lettre, un nombre ou une forme dans les séances, son prénom sur l'ardoise magique. La cursive se trace aussi, sur les lignes du cahier, à partir de la grande section. Léo reconnaît les capitales, les minuscules et la cursive ([comment ça marche](docs/ardoise-magique.md)). Rien ne quitte l'appareil.

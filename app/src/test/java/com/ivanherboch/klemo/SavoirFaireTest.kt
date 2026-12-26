@@ -22,6 +22,7 @@ import com.ivanherboch.klemo.content.SYLLABLE_CHANGES
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SkillState
@@ -151,41 +152,43 @@ class SavoirFaireTest {
 
     // ---- Une nouveauté à la fois ----
 
-    /** Avec le seul bouton vert, chaque savoir-faire de la classe finit par arriver, un par séance et toujours expliqué d'abord. */
+    /** Avec le seul bouton vert, chaque savoir-faire de la classe finit par arriver, deux par séance au plus et toujours expliqués d'abord. */
     @Test
-    fun theGreenButtonReachesEverySkillOneAtATime() {
+    fun theGreenButtonReachesEverySkillStepByStep() {
         for (level in levels) for (seed in 0 until 12) {
             val rng = Random(seed)
             val met = mutableMapOf<Skill, SkillState>()
             var sessions = 0
             while (!met.keys.containsAll(level.skills) && sessions < 200) {
-                val now = sessions * SpacedReview.DAY_MS
+                val now = (sessions + 1) * SpacedReview.DAY_MS
                 val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), now, rng, level = level, firstName = "Lina", skills = SkillBook(met.toMap(), now))
                 val fresh = session.filterIsInstance<Exercise.Look>().map { it.taught }
-                assertTrue("$level : une seule nouveauté, ici $fresh", fresh.size <= 1)
+                assertTrue("$level : deux nouveautés au plus, ici $fresh", fresh.size <= 2)
                 for ((i, ex) in session.withIndex()) if (ex is Exercise.Look) assertEquals("$level : le jeu suit sa leçon", ex.taught, session[i + 1].practises)
-                for (ex in session) if (ex.skill != null || ex.practises.isGesture) met[ex.practises] = SkillState(ex.practises, lastPlayedAt = now)
+                for (ex in session) if (ex.skill != null || ex.practises.isGesture) met[ex.practises] = succeeded(met[ex.practises], ex.practises, now)
                 sessions++
             }
             assertEquals("$level : jamais rencontrés", emptySet<Skill>(), level.skills.toSet() - met.keys)
-            // Une nouveauté par séance au plus, mais les jeux d'ardoise et de syllabes arrivent en plus.
             assertTrue("$level : $sessions séances", sessions <= level.skills.size)
         }
     }
 
-    /** Choisies en nombre, les leçons passent toutes, à tour de rôle. */
+    private fun succeeded(before: SkillState?, skill: Skill, now: Long) =
+        (before ?: SkillState(skill)).let { if (skill.isGesture) it.practised(now) else it.after(Outcome.ALONE, now) }
+
+    /** Choisies en nombre, les leçons passent toutes, quelques-unes à la fois : les suivantes viennent quand celles-ci tiennent. */
     @Test
     fun aLongProgrammeIsWorkedThroughInTurns() {
         val chosen = SchoolLevel.MOYENNE.skills.filter { it.domain == Domain.NUMBERS }.toSet()
         val played = mutableMapOf<Skill, SkillState>()
-        for (day in 0 until 5) {
+        for (day in 0 until 10) {
             val now = (day + 1) * SpacedReview.DAY_MS
             val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), now, Random(day), level = SchoolLevel.MOYENNE, skills = SkillBook(played.toMap(), now), programme = chosen)
             val today = session.map { it.practises }.distinct()
             assertEquals("Peu de leçons à la fois", 4, today.size)
             for (skill in today) {
                 assertTrue("$skill : deux jeux au moins", session.count { it !is Exercise.Look && it.practises == skill } >= 2)
-                played[skill] = SkillState(skill, lastPlayedAt = now)
+                played[skill] = succeeded(played[skill], skill, now)
             }
         }
         assertEquals(chosen, played.keys)

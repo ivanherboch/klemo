@@ -91,6 +91,7 @@ internal class LessonGames(
 
     private fun isConfusable(a: String, b: String, known: Set<String>): Boolean {
         if (a in known && b in known) return false
+        if (skills.difficulty(Skill.LETTER) != Difficulty.HARD && skills.mixesUp(Skill.LETTER, letterLabel(a), letterLabel(b))) return true
         return CONFUSABLE_PAIRS.any { (x, y) -> (x == a && y == b) || (x == b && y == a) }
     }
 
