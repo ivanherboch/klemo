@@ -182,8 +182,13 @@ fun KlemoTextField(value: String, onValueChange: (String) -> Unit, label: String
 /** Petit texte d'explication. */
 @Composable
 fun Caption(text: String, color: Color = LocalKlemo.current.muted) {
-    Text(text, color = color, style = MaterialTheme.typography.bodySmall)
+    Text(text.tied(), color = color, style = MaterialTheme.typography.bodySmall)
 }
+
+/** Des guillemets et une ponctuation qui restent avec leur mot : « Leçons » ne se coupe pas en fin de ligne. */
+fun String.tied(): String = replace("« ", "«\u00A0").replace(BEFORE_SIGN, "\u00A0")
+
+private val BEFORE_SIGN = Regex(" (?=[»?!:;])")
 
 /** Intertitre d'une rubrique, annoncé comme tel par TalkBack. */
 @Composable

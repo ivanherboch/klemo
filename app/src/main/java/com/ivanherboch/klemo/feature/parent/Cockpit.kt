@@ -39,10 +39,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.ChildReport
 import com.ivanherboch.klemo.content.DayOfPlay
 import com.ivanherboch.klemo.content.Domain
@@ -51,11 +55,17 @@ import com.ivanherboch.klemo.content.SkillReport
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.goalIn
+import com.ivanherboch.klemo.content.guide
+import com.ivanherboch.klemo.content.unseen
+import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.InfoPill
+import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoColors
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SectionTitle
+import com.ivanherboch.klemo.ui.tied
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -115,7 +125,7 @@ private fun SplitBar(skills: List<SkillReport>, height: Dp) {
     }
 }
 
-/** La vue d'ensemble : quatre nombres, une phrase, et ce qui vient d'être acquis. */
+/** La vue d'ensemble : quatre nombres, ce qu'ils veulent dire, et ce qui vient d'être acquis. */
 @Composable
 internal fun OverviewCard(name: String, report: ChildReport, onOpen: (Skill) -> Unit) {
     val c = LocalKlemo.current
@@ -123,22 +133,11 @@ internal fun OverviewCard(name: String, report: ChildReport, onOpen: (Skill) -> 
         Caption("${report.judged.size} compétences au programme ${report.level.ofClass}")
         SplitBar(report.judged, 14.dp)
         Figures(JUDGED.map { standing -> Figure("${report.judged.count { it.standing == standing }}", standing.label, standing) })
-        Text(headline(name, report), color = c.text, style = MaterialTheme.typography.bodyMedium)
+        Text(headline(name, report).tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
         if (report.newlyAcquired.isNotEmpty()) {
             SectionTitle("Acquis récemment")
-            Column { for (skill in report.newlyAcquired.take(MOST_NEWS)) SkillRow(skill, onOpen, note = dayLabel(report.dayOf(skill.state!!.acquiredAt), report.today)) }
+            Column { for (skill in report.newlyAcquired.take(MOST_NEWS)) SkillRow(skill, onOpen, lead = dayLabel(report.dayOf(skill.state!!.acquiredAt), report.today).replaceFirstChar { it.uppercase() }, note = skill.skill.guide.aim) }
         }
-    }
-}
-
-private fun headline(name: String, report: ChildReport): String {
-    val weak = report.judged.count { it.standing == Standing.WEAK }
-    return when {
-        report.skills.all { it.state == null } -> "Ce tableau de bord se remplira tout seul, dès les premiers jeux de $name."
-        weak >= MANY_WEAK -> "Plusieurs compétences résistent en ce moment : Klémo simplifie ces jeux et revient sur les bases."
-        weak > 1 -> "$name avance. $weak compétences résistent encore : Klémo les reprend en premier."
-        weak == 1 -> "$name avance. Une compétence résiste encore : Klémo y revient."
-        else -> "$name avance bien : rien ne résiste en ce moment."
     }
 }
 
@@ -217,13 +216,14 @@ private fun DayBars(days: List<DayOfPlay>) {
 @Composable
 internal fun SkillsCard(state: ParentAreaState, report: ChildReport, onOpen: (Skill) -> Unit) {
     ParentCard("Ses compétences") {
-        Caption("Le nombre de compétences acquises, domaine par domaine. Touchez un domaine, puis une compétence, pour voir le détail.")
+        Caption("Le nombre de compétences acquises, domaine par domaine. Touchez une compétence pour savoir à quoi elle sert et comment l'aider.")
         for (domain in Domain.entries) {
             val skills = report.skills.filter { it.skill.domain == domain }
             if (skills.isEmpty()) continue
             val judged = skills.filterNot { it.skill.isGesture }
             Fold(domain.label, note = "${judged.count { it.standing == Standing.ACQUIRED }} sur ${judged.size}", under = { SplitBar(judged, 8.dp) }) {
-                Column { for (skill in skills) SkillRow(skill, onOpen, note = skill.standing.label) }
+                Caption("D'ici la fin ${report.level.ofYear} : ${domain.goalIn(report.level)}", color = LocalKlemo.current.text)
+                Column { for (skill in skills) SkillRow(skill, onOpen, lead = skill.standing.label, note = skill.skill.guide.aim) }
             }
         }
         SoundsFold(state)
@@ -231,9 +231,9 @@ internal fun SkillsCard(state: ParentAreaState, report: ChildReport, onOpen: (Sk
     }
 }
 
-/** Une compétence, son état et la porte de sa fiche. */
+/** Une compétence, son état et la porte de sa fiche. [lead] : l'état ou la date, en gras devant l'explication ; [next] : ce qui reste à travailler, dessous. */
 @Composable
-internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String) {
+internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String, lead: String? = null, next: String? = null) {
     val c = LocalKlemo.current
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onOpen(report.skill) }.heightIn(min = 52.dp).padding(vertical = 6.dp),
@@ -243,7 +243,15 @@ internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String
         StandingMark(report.standing)
         Column(Modifier.weight(1f)) {
             Text(report.skill.label, color = c.text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Text(note, color = c.muted, style = MaterialTheme.typography.labelMedium)
+            Text(
+                buildAnnotatedString {
+                    if (lead != null) withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.SemiBold)) { append("$lead. ") }
+                    append(note.tied())
+                },
+                color = c.muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (next != null) Caption(next, color = c.text)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.muted)
     }
@@ -296,28 +304,70 @@ internal fun Pills(title: String, labels: List<String>, accent: Color) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { for (label in labels) InfoPill(label, accent = accent) }
 }
 
-/** Ce que le réglage automatique prépare : les parents voient pourquoi un jeu revient. */
+/** Ce qui se travaille, avec ce qu'il reste à réussir, puis ce qui viendra : les parents voient pourquoi un jeu revient. */
 @Composable
-internal fun PlanCard(state: ParentAreaState, report: ChildReport) {
-    val c = LocalKlemo.current
+internal fun WorkCard(state: ParentAreaState, report: ChildReport, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit) {
     val plan = report.plan
     if (plan.isEmpty || report.skills.all { it.state == null }) return
-    val chosen = state.settings.programmeOf(state.activeProfile).isNotEmpty()
-    ParentCard("Ce que « Jouer » prépare") {
-        if (chosen) Caption("Vous avez choisi des leçons : « Jouer » ne prend que parmi elles.")
-        Pills("À reprendre d'abord", plan.again.map { it.label }, c.gold)
-        Pills("En cours, à revoir ces jours-ci", plan.learning.map { it.label }, c.blue)
-        Pills("Acquis, à vérifier", plan.check.map { it.label }, c.green)
-        Pills(if (plan.hasRoom) "À découvrir ensuite" else "À découvrir quand le reste tiendra mieux", plan.fresh.map { it.label }, c.muted)
-        Caption(
-            "Comme un professeur particulier, Klémo rappelle la dernière leçon, reprend ce qui bloque, puis en commence une autre s'il y a de la place. " +
-                "Chaque jeu devient plus simple ou plus difficile tout seul.",
-        )
+    fun of(skill: Skill) = report.skills.first { it.skill == skill }
+    ParentCard("Ce qui se travaille en ce moment") {
+        if (state.settings.programmeOf(state.activeProfile).isNotEmpty()) Caption("Vous avez choisi des leçons : « Jouer » ne prend que parmi elles.")
+        if (plan.again.isNotEmpty()) {
+            Column { for (skill in plan.again) SkillRow(of(skill), onOpen, note = skill.guide.aim, next = of(skill).nextStep) }
+        }
+        (state.advice as? Advice.Focus)?.let { FocusAdvice(it, state.hasChosenLessons, onFollow) }
+        if (plan.learning.isNotEmpty()) {
+            if (plan.again.isNotEmpty()) SectionTitle("En bonne voie")
+            Column { for (skill in plan.learning) SkillRow(of(skill), onOpen, note = of(skill).nextStep ?: skill.guide.aim) }
+        }
+        if (plan.fresh.isNotEmpty()) {
+            SectionTitle(if (plan.hasRoom) "À découvrir ensuite" else "À découvrir quand le reste tiendra mieux")
+            Column { for (skill in plan.fresh) SkillRow(of(skill), onOpen, note = skill.guide.aim) }
+        }
+        if (plan.check.isNotEmpty()) Caption("Klémo vérifiera aussi que ceci est bien retenu : ${plan.check.joinToString(" · ") { it.label }}.")
+    }
+}
+
+/** De petites idées sans écran, choisies d'après ce qui se travaille. */
+@Composable
+internal fun HomeCard(report: ChildReport) {
+    val c = LocalKlemo.current
+    val ideas = report.plan.homeIdeas
+    if (ideas.isEmpty()) return
+    ParentCard("À la maison, sans écran") {
+        for (skill in ideas) {
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(skill.guide.home.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+                Caption("Pour : ${skill.label.replaceFirstChar { it.lowercase() }}")
+            }
+        }
+        Caption("Une seule suffit, quelques minutes, au fil de la journée : inutile de refaire l'école à la maison.")
+    }
+}
+
+/** Ce que les jeux ne montrent pas, d'après la fiche du ministère, et de quoi en parler avec l'école. [onShare] nul : rien à envoyer avant le premier jeu. */
+@Composable
+internal fun BeyondCard(level: SchoolLevel, onReadGuide: () -> Unit, onShare: (() -> Unit)?) {
+    val c = LocalKlemo.current
+    ParentCard("Ce que Klémo ne voit pas") {
+        Caption("Klémo n'entend pas votre enfant parler, et ne le voit ni bouger, ni écrire sur une feuille. D'ici la fin ${level.ofYear}, à vous d'observer aussi :", color = c.text)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (line in level.unseen) {
+                Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("•", color = c.muted, style = MaterialTheme.typography.bodyMedium)
+                    Text(line.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Caption("D'après « Ce que votre enfant va apprendre », les fiches du ministère de l'Éducation nationale pour les parents (novembre 2026). Ce sont des repères, pas une liste à cocher : chaque enfant avance à son rythme.")
+        KlemoButton("Lire la fiche du ministère", onReadGuide, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
+        if (onShare == null) return@ParentCard
+        KlemoButton("Envoyer le bilan", onShare, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
+        Caption("Un texte simple, pour l'autre parent ou pour préparer un rendez-vous à l'école. Rien ne part sans vous.")
     }
 }
 
 private const val MOST_NEWS = 3
-private const val MANY_WEAK = 5
 private const val LEAST_SCALE = 15
 private const val LARGE_FONT = 1.25f
 private val BAR_HEIGHT = 64.dp

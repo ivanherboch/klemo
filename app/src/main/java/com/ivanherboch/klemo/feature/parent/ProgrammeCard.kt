@@ -41,7 +41,10 @@ internal fun ProgrammeCard(state: ParentAreaState, onSetActive: (Boolean) -> Uni
     }
 }
 
-internal val SchoolLevel.ofClass: String get() = if (this == SchoolLevel.CP) "du CP" else "de ${label.lowercase()}"
+internal val SchoolLevel.ofClass: String get() = if (this == SchoolLevel.CP) "du CP" else "de $inSentence"
+
+/** « d'ici la fin de la moyenne section ». */
+internal val SchoolLevel.ofYear: String get() = if (this == SchoolLevel.CP) "du CP" else "de la $inSentence"
 
 /** Les leçons d'un domaine, à choisir une par une ou toutes à la fois. */
 @Composable

@@ -23,6 +23,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.adviceFor
+import com.ivanherboch.klemo.content.guide
 import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.CustomProgramme
@@ -33,6 +34,8 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.SkillDetails
 import com.ivanherboch.klemo.feature.parent.SoundProgress
+import com.ivanherboch.klemo.feature.parent.bilanText
+import com.ivanherboch.klemo.ui.tied
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -96,22 +99,22 @@ class CockpitScreenshotsTest {
     }
 
     /** Toute la page d'un coup : les fenêtres sont très hautes pour qu'on la voie jusqu'en bas. */
-    @Test @Config(qualifiers = "w360dp-h3000dp-xhdpi")
+    @Test @Config(qualifiers = "w360dp-h4600dp-xhdpi")
     fun wholePhone() = cockpit("cockpit_phone", Device.PHONE)
 
     @Test @Config(qualifiers = SMALL)
     fun firstScreenSmall() = cockpit("cockpit_small", Device.PHONE)
 
-    @Test @Config(qualifiers = "w360dp-h4400dp-hdpi")
+    @Test @Config(qualifiers = "w360dp-h7600dp-hdpi")
     fun largeFontPhone() = cockpit("cockpit_large_phone", Device.PHONE, fontScale = 1.5f)
 
-    @Test @Config(qualifiers = "w1400dp-h1900dp-land-hdpi")
+    @Test @Config(qualifiers = "w1400dp-h2300dp-land-hdpi")
     fun twoColumnsTablet() = cockpit("cockpit_tab_s11_land", Device.TABLET, state = state(states, profiles = listOf(lina, sacha)))
 
-    @Test @Config(qualifiers = "w876dp-h2700dp-port-hdpi")
+    @Test @Config(qualifiers = "w876dp-h3600dp-port-hdpi")
     fun wholeTabletPort() = cockpit("cockpit_tab_s11_port", Device.TABLET_PORT)
 
-    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi")
+    @Test @Config(qualifiers = "w360dp-h2300dp-xhdpi")
     fun beforeTheFirstGame() = cockpit("cockpit_empty_phone", Device.PHONE, state = state(emptyList()), report = report(emptyList(), emptyList()))
 
     private fun details(name: String, skill: Skill, chosen: Set<Skill> = emptySet(), fontScale: Float = 1f) = rule.shoot(name, Device.PHONE) {
@@ -123,7 +126,7 @@ class CockpitScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun mixedUpDigits() = details("skill_growing_phone", Skill.DIGIT)
 
-    @Test @Config(qualifiers = "w360dp-h1200dp-xhdpi")
+    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi")
     fun mixedUpDigitsLargeFont() = details("skill_growing_large_phone", Skill.DIGIT, fontScale = 1.5f)
 
     @Test @Config(qualifiers = PHONE)
@@ -140,6 +143,28 @@ class CockpitScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun neverPlayed() = details("skill_fresh_phone", Skill.SORT_SIZE)
+
+    /** Un domaine déplié : le cap de la classe, puis ce que chaque compétence veut dire. */
+    @Test @Config(qualifiers = PHONE)
+    fun aDomainIsExplained() {
+        rule.prepare(Device.PHONE) { ParentAreaContent(state(states), ParentAreaActions(), ParentTab.CHILD, report = report(states)) }
+        rule.onNode(hasText(Skill.COMPARE.domain.label) and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("D'ici la fin de la moyenne section : savoir que 5".tied(), substring = true)).assertExists()
+        rule.onNode(hasText(Skill.COMPARE.guide.aim.tied(), substring = true) and hasText("À renforcer", substring = true)).performScrollTo()
+        rule.waitForIdle()
+        rule.capture("cockpit_domain_phone")
+    }
+
+    /** Le bilan part en texte, la fiche du ministère s'ouvre, et rien d'autre ne se déclenche. */
+    @Test @Config(qualifiers = PHONE)
+    fun theReportIsSharedInOneTap() {
+        val log = mutableListOf<String>()
+        val actions = ParentAreaActions(onShareReport = { log += it }, onReadSchoolGuide = { log += "fiche" })
+        rule.prepare(Device.PHONE) { ParentAreaContent(state(states), actions, ParentTab.CHILD, report = report(states)) }
+        rule.onNode(hasText("Envoyer le bilan") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("Lire la fiche du ministère") and hasClickAction()).performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(listOf(bilanText("Lina", report(states)), "fiche"), log) }
+    }
 
     /** En petite section, on apprend le nom des lettres : le bloc ne parle pas de sons, et chaque lettre a sa case (« AGBILMOR » se lisait comme un mot). */
     @Test @Config(qualifiers = PHONE)
@@ -167,8 +192,12 @@ class CockpitScreenshotsTest {
         rule.onNode(hasText(Skill.COMPARE.domain.label) and hasClickAction()).performScrollTo().performClick()
         rule.onNode(hasText(Skill.DIGIT.label) and hasClickAction()).performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNode(hasText("6 et 9 : 3 fois")).assertExists()
         rule.capture("skill_sheet_phone")
+        rule.onNode(hasText("6 et 9 : 3 fois")).assertDoesNotExist()
+        rule.onNode(hasText("Le détail de ses jeux") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("6 et 9 : 3 fois")).performScrollTo()
+        rule.waitForIdle()
+        rule.capture("skill_sheet_details_phone")
         rule.onNode(hasText("Travailler cette leçon") and hasClickAction()).performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(listOf<Advice>(Advice.Focus(listOf(Skill.DIGIT))), followed)
