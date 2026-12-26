@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
@@ -23,6 +26,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.voice.LipShape
+import com.ivanherboch.klemo.voice.Lips
+import com.ivanherboch.klemo.voice.Playing
+import kotlin.math.sin
 
 /** Attitude de Léo le renardeau (animations brèves et douces, jamais bloquantes). */
 enum class LeoMood {
@@ -34,9 +41,12 @@ enum class LeoMood {
 
 private const val BLINK_EVERY_MS = 4_200
 
+/** Ce qu'on entend en ce moment. À lire dans un dessin : Léo bouge avec le son sans que l'écran soit recomposé. */
+internal val LocalPlaying = staticCompositionLocalOf<State<Playing?>> { mutableStateOf(null) }
+
 /**
- * Mascotte Léo le petit renardeau, cliquable pour réécouter la consigne. Il cligne des yeux, sa bouche s'ouvre quand il
- * parle, il lève les bras quand l'enfant réussit ; immobile si Android supprime les animations.
+ * Mascotte Léo le petit renardeau, cliquable pour réécouter la consigne. Il cligne des yeux, ses lèvres prononcent ce qu'on entend,
+ * il lève les bras quand l'enfant réussit. Si Android supprime les animations, il reste immobile, la bouche ouverte tant qu'il parle.
  */
 @Composable
 fun LeoMascot(
@@ -48,6 +58,8 @@ fun LeoMascot(
 ) {
     val time = rememberCalmTime()
     val stage = LocalStage.current
+    val playing = LocalPlaying.current
+    val mystery = LocalMystery.current
 
     val clickMod = if (onClick != null) {
         Modifier.clickable(
@@ -70,11 +82,21 @@ fun LeoMascot(
         Canvas(Modifier.fillMaxSize().walks().leoPose(mood)) {
             val now = time?.value
             val cheering = mood == LeoMood.CELEBRATING
+            val heard = playing.value
+            val at = heard?.elapsedMs ?: 0L
+            // Quand l'enfant a réussi, il garde les bras levés, même si le train siffle.
+            val performance = heard?.noise?.takeUnless { cheering }?.let { Performance.of(it, mystery, at, still = now == null) }
             drawLeo(
                 eyesOpen = now?.let(::eyesAt) ?: 1f,
-                mouthOpen = if (mood == LeoMood.SPEAKING) 1f - 0.7f * (now?.sway(170) ?: 0f) else 0f,
+                mouth = when {
+                    performance != null -> performance.mouth
+                    now == null -> mouthOf(LipShape.EH).takeIf { mood == LeoMood.SPEAKING }
+                    else -> heard?.lips?.mouthAt(at)
+                },
                 wag = now?.let { if (cheering) -3f + 12f * it.sway(260) else -3f + 7f * it.sway(1_500) } ?: 0f,
+                nod = performance?.nod ?: if (now == null) 0f else heard?.lips?.nodAt(at) ?: 0f,
                 cheering = cheering,
+                performance = performance,
             )
         }
     }
@@ -111,6 +133,12 @@ private fun Modifier.leoPose(mood: LeoMood): Modifier {
         scaleY = scale
         rotationZ = tilt
     }
+}
+
+/** En parlant, il balance un peu la tête, sans se presser ; il la redresse pour finir. */
+private fun Lips.nodAt(ms: Long): Float {
+    val calm = (minOf(ms, size * Lips.STEP_MS - ms) / 350f).coerceIn(0f, 1f)
+    return calm * (1.5f * sin(ms / 520f) + 0.7f * sin(ms / 231f))
 }
 
 /** Il cligne des yeux toutes les [BLINK_EVERY_MS]. */

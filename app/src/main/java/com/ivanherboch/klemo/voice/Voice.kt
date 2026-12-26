@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.voice
 
 import com.ivanherboch.klemo.content.Noise
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -14,10 +15,19 @@ data class VoiceEngineInfo(
     val talkBackActive: Boolean = false,
 )
 
+/** Ce qu'on entend en ce moment, une phrase ou un bruit, et où on en est : de quoi faire bouger Léo en même temps que le son. */
+class Playing(val lips: Lips? = null, val noise: Noise? = null, private val clock: () -> Long) {
+    /** Le temps écoulé dans le son, en millisecondes. */
+    val elapsedMs: Long get() = clock()
+}
+
 /** La voix de Léo (sans dépendance Android) : ses phrases, enregistrées d'avance ([Recordings]), et les bruits à reconnaître. */
 interface Voice {
     val engineInfo: StateFlow<VoiceEngineInfo>
     val speaking: StateFlow<Boolean>
+
+    /** Ce qui s'entend vraiment, du premier au dernier instant du son ; [speaking], lui, est vrai dès qu'on l'a demandé. */
+    val playing: StateFlow<Playing?> get() = SILENCE
 
     /** Prépare la voix sans rien prononcer. */
     fun prepare()
@@ -49,6 +59,8 @@ interface Voice {
     }
 
     companion object {
+        private val SILENCE = MutableStateFlow<Playing?>(null)
+
         /** Aucune phrase de Léo ne dure plus longtemps. */
         const val LONGEST_SPEECH_MS = 15_000L
         const val DEFAULT_SPEECH_RATE = 0.85f

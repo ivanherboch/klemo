@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.voice.LipTracks
 import com.ivanherboch.klemo.voice.OggOpus
 import com.ivanherboch.klemo.voice.Recording
 import com.ivanherboch.klemo.voice.Recordings
@@ -17,7 +18,7 @@ class RecordingsTest {
         "léa !\t10", "lea !", "combien font,\t10", "deux,\t10", "et trois ?\t10", "un, deux.\t10",
     ).map { it.replace(" !", "!").replace(" ?", "?") }
     private val index = Recordings.parseIndex(lines.asSequence())
-    private val recordings = Recordings(index) { byteArrayOf(3, 1, 2, 3) }
+    private val recordings = Recordings(index, LipTracks(byteArrayOf())) { byteArrayOf(3, 1, 2, 3) }
 
     private fun said(text: String): List<String>? =
         recordings.cut(text)?.map { piece -> index.entries.first { it.value == piece.recording }.key }
@@ -42,13 +43,13 @@ class RecordingsTest {
     fun anUnknownWordIsNotSkipped() {
         assertNull(said("Bravo Zorglub !"))
         assertFalse(recordings.has(""))
-        assertNull(recordings.sound("Zorglub !"))
+        assertNull(recordings.speech("Zorglub !"))
     }
 
     @Test
     fun aNameWithoutItsAccentIsTheSameRecording() {
         assertEquals(index.getValue("léa!"), index.getValue("lea!"))
-        assertEquals("Les tailles s'ajoutent", Recording(90, 10), index.getValue("combien font,"))
+        assertEquals("Les tailles s'ajoutent", Recording(90, 10, rank = 9), index.getValue("combien font,"))
     }
 
     @Test

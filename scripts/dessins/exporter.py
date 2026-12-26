@@ -3,7 +3,10 @@ import glob, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 out, res = sys.argv[1], sys.argv[2]
-names = {'queue': 'TAIL', 'corps': 'BODY', 'corps_fete': 'BODY_CHEERING', 'corps_pyjama': 'BODY_PYJAMAS', 'bottes': 'BOOTS', 'tete': 'HEAD', 'tete_paupieres': 'HEAD_EYELIDS', 'yeux': 'EYES', 'yeux_rient': 'EYES_LAUGHING', 'yeux_dorment': 'EYES_ASLEEP', 'sourire': 'SMILE', 'bouche': 'MOUTH'}
+names = {'queue': 'TAIL', 'corps': 'BODY', 'corps_fete': 'BODY_CHEERING', 'corps_pyjama': 'BODY_PYJAMAS', 'bottes': 'BOOTS', 'tete': 'HEAD', 'tete_paupieres': 'HEAD_EYELIDS', 'yeux': 'EYES', 'yeux_rient': 'EYES_LAUGHING', 'yeux_dorment': 'EYES_ASLEEP', 'sourire': 'SMILE',
+         # musicien.py
+         'corps_seul': 'BODY_ALONE', 'bras_gauche': 'LEFT_ARM', 'ecoute': 'LISTENING_ARM', 'trompette': 'TRUMPET', 'flute': 'FLUTE', 'tambour': 'DRUM', 'baguette_g': 'LEFT_STICK',
+         'baguette_d': 'RIGHT_STICK', 'clochette': 'BELL', 'maraca_g': 'LEFT_MARACA', 'maraca_d': 'RIGHT_MARACA', 'bloc': 'WOOD_BLOCK', 'maillet': 'MALLET', 'patte': 'PAW', 'patte_craie': 'CHALK_PAW'}
 total = 0
 def save(im, name, q):
     global total

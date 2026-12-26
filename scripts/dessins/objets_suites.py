@@ -580,9 +580,8 @@ def snowman(stage):
 
 # ---- Les instruments ----
 
-@drawing(tilt=30)
-def drum():
-    """Le tambour de la classe, ses deux baguettes croisées."""
+def drum_alone():
+    """Le tambour sans ses baguettes : Léo les tient (musicien.py)."""
     lathe([(0, -0.62), (1.0, -0.62), (1.0, 0.62), (0, 0.62)], paint_mat('EE4B40', rough=0.3), r=0.02)
     for z in (-0.58, 0.58):
         lathe([(0.98, z - 0.10), (1.10, z - 0.10), (1.10, z + 0.10), (0.98, z + 0.10)], paint_mat('FFC533', rough=0.25, coat=0.6), r=0.04)
@@ -593,26 +592,48 @@ def drum():
         pipe([a, b], 0.032, matte('FFFDF8'), n=10)
     for q in P[:-1]:
         orb(q, 0.062, paint_mat('FFC533', rough=0.2, coat=0.6), n=16)
+
+
+@drawing(tilt=30)
+def drum():
+    """Le tambour de la classe, ses deux baguettes croisées."""
+    drum_alone()
     for s in (-1, 1):
         a, b = (1.30 * s, -0.50, 1.10), (-0.40 * s, 0.05 + 0.14 * s, 0.80 + 0.06 * s)
         pipe([a, b], [0.062, 0.048], wood('F4CB98', 'DDA665', along='X'), n=10)
         orb(b, (0.14, 0.12, 0.11), wood('F4CB98', 'DDA665'))
 
 
+def bell_alone():
+    lathe([tuple(p) for p in smooth_line([(0, 0.30), (0.24, 0.28), (0.36, 0.05), (0.42, -0.35), (0.56, -0.68), (0.76, -0.86)], 50)] + [(0.70, -0.88), (0.36, -0.40), (0, -0.2)], gold(), r=0)
+    ring((0, 0, -0.86), 0.75, 0.055, gold())
+    ring((0, 0, -0.42), 0.445, 0.022, gold())
+    orb((0.10, -0.05, -0.93), 0.15, metal('B98B2E'))
+    lathe([(0, 0.28), (0.09, 0.30), (0.12, 0.42), (0.10, 0.60), (0.15, 0.86), (0.12, 1.02), (0, 1.06)], paint_mat(RED), r=0.04)
+    ring((0, 0, 0.33), 0.11, 0.04, gold())
+
+
 @drawing(tilt=10, floor=False)
 def handbell():
     """La clochette dorée, penchée comme quand on la sonne."""
     with placed(rot=(0, 24, 0)):
-        lathe([tuple(p) for p in smooth_line([(0, 0.30), (0.24, 0.28), (0.36, 0.05), (0.42, -0.35), (0.56, -0.68), (0.76, -0.86)], 50)] + [(0.70, -0.88), (0.36, -0.40), (0, -0.2)], gold(), r=0)
-        ring((0, 0, -0.86), 0.75, 0.055, gold())
-        ring((0, 0, -0.42), 0.445, 0.022, gold())
-        orb((0.10, -0.05, -0.93), 0.15, metal('B98B2E'))
-        lathe([(0, 0.28), (0.09, 0.30), (0.12, 0.42), (0.10, 0.60), (0.15, 0.86), (0.12, 1.02), (0, 1.06)], paint_mat(RED), r=0.04)
-        ring((0, 0, 0.33), 0.11, 0.04, gold())
+        bell_alone()
     for s, x, z in ((1, 1.02, -0.55), (-1, -1.02, -0.62)):
         for k in (0, 1):
             R = 0.30 + 0.20 * k
             pipe([(x - 0.18 * s + s * R * math.cos(t), -0.1, z + R * math.sin(t)) for t in np.linspace(-0.7, 0.7, 10)], 0.034, paint_mat(YELLOW), n=20)
+
+
+def maraca(c, handle=0.95):
+    orb((0, 0, 0.62), (0.40, 0.40, 0.48), paint_mat(c, rough=0.2, coat=0.9))
+    pipe([(0, 0, 0.22), (0, 0, -handle)], [0.075, 0.095], wood('EBB982', 'B9773F'), n=14)
+    orb((0, 0, -handle - 0.02), 0.12, wood('EBB982', 'B9773F'))
+    ring((0, 0, 0.20), 0.105, 0.04, paint_mat(YELLOW))
+    lathe([(0.30, 0.53), (0.405, 0.53), (0.418, 0.60), (0.418, 0.66), (0.405, 0.73), (0.30, 0.73)], paint_mat(YELLOW), r=0)
+    for i in range(10):
+        t = 2 * math.pi * i / 10
+        for z, r in ((0.86, 0.352), (0.40, 0.362)):
+            orb((r * math.cos(t), r * math.sin(t), z), 0.045, paint_mat(WHITE), n=14)
 
 
 @drawing(tilt=10, floor=False)
@@ -620,15 +641,7 @@ def maracas():
     """Deux maracas croisées."""
     for s, c, y in ((1, BLUE, 0.10), (-1, RED, -0.10)):
         with placed((0, y, -0.2), rot=(0, 30 * s, 0)):
-            orb((0, 0, 0.62), (0.40, 0.40, 0.48), paint_mat(c, rough=0.2, coat=0.9))
-            pipe([(0, 0, 0.22), (0, 0, -0.95)], [0.075, 0.095], wood('EBB982', 'B9773F'), n=14)
-            orb((0, 0, -0.97), 0.12, wood('EBB982', 'B9773F'))
-            ring((0, 0, 0.20), 0.105, 0.04, paint_mat(YELLOW))
-            lathe([(0.30, 0.53), (0.405, 0.53), (0.418, 0.60), (0.418, 0.66), (0.405, 0.73), (0.30, 0.73)], paint_mat(YELLOW), r=0)
-            for i in range(10):
-                t = 2 * math.pi * i / 10
-                for z, r in ((0.86, 0.352), (0.40, 0.362)):
-                    orb((r * math.cos(t), r * math.sin(t), z), 0.045, paint_mat(WHITE), n=14)
+            maraca(c)
 
 
 @drawing(tilt=42)
@@ -671,6 +684,80 @@ def noise_box():
                 orb((x + 0.12 * (1 if x > 0 else -1), -0.75, z), (0.07, 0.03, 0.07), paint_mat('9DC2FB'), n=16)
     for x, z, k, c, y in ((1.28, 0.62, 0.95, RED, -0.5), (0.78, 1.18, 1.0, GREEN, -0.3), (1.40, 1.30, 0.85, YELLOW, -0.2)):
         tune((x, y, z), c, k)
+
+
+def trumpet_alone():
+    """Une trompette dorée : l'embouchure à l'origine, le pavillon au bout de l'axe x."""
+    brass = paint_mat('FFC22E', rough=0.2, coat=0.7, metal=0.5, emit=srgb('FFB21E'), power=0.10)
+    pipe([(0, 0, 0), (0.62, 0, 0)], 0.026, brass, n=20)
+    lathe([(0, -0.02), (0.050, -0.02), (0.056, 0.02), (0.030, 0.07), (0.026, 0.10), (0, 0.10)], metal('E9EDF5'), (0.0, 0, 0), (1, 0, 0), r=0.006)
+    flare = [(0.028, 0.0), (0.030, 0.07), (0.042, 0.14), (0.068, 0.20), (0.118, 0.250), (0.180, 0.275)]
+    lathe(flare + [(r - 0.010, z + 0.004) for r, z in flare[::-1]], brass, (0.60, 0, 0), (1.6, 0, 0), r=0.004)
+    ring((0.875, 0, 0), 0.179, 0.013, brass, axis=(1, 0, 0))
+    # Le tube replié dessous, et les trois pistons.
+    pipe([(0.60, 0, 0), (0.20, 0, 0), (0.12, 0, -0.03), (0.10, 0, -0.085), (0.12, 0, -0.14), (0.20, 0, -0.165), (0.56, 0, -0.165), (0.64, 0, -0.14), (0.66, 0, -0.085), (0.64, 0, -0.03), (0.60, 0, 0)], 0.022, brass, n=60)
+    for i in range(3):
+        x = 0.30 + 0.085 * i
+        cyl((x, 0, -0.19), (x, 0, 0.05), 0.034, brass, bevel=0.008)
+        cyl((x, 0, 0.05), (x, 0, 0.085), 0.010, metal('E9EDF5'), bevel=0.002)
+        cyl((x, 0, 0.085), (x, 0, 0.105), 0.028, paint_mat(RED, rough=0.25, coat=0.8), bevel=0.006)
+
+
+def recorder_alone():
+    """Une flûte à bec : le bec à l'origine, la flûte vers le bas, les trous vers nous."""
+    body, dark = wood('F7DDB0', 'E8BE84', along='Z', rough=0.35), wood('A9683A', '7F4A26', along='Z', rough=0.35)
+    lathe([(0, 0.03), (0.018, 0.02), (0.030, -0.03), (0.036, -0.10), (0.036, -0.13), (0, -0.13)], dark, r=0.004)
+    lathe([(0, -0.13), (0.036, -0.13), (0.034, -0.44), (0.030, -0.50), (0, -0.50)], body, r=0.004)
+    for z in (-0.135, -0.42):
+        ring((0, 0, z), 0.036, 0.009, paint_mat(CREAM))
+    lathe([(0, -0.50), (0.032, -0.50), (0.036, -0.54), (0.050, -0.62), (0.050, -0.635), (0, -0.635)], dark, r=0.006)
+    box((0, -0.034, -0.105), (0.030, 0.014, 0.024), matte('3A2418'), 0.003)
+    for i in range(6):
+        orb((0, -0.034, -0.20 - 0.044 * i), (0.0095, 0.006, 0.0095), matte('3A2418'), n=14)
+
+
+def wood_block_alone():
+    """Un bloc de bois fendu, qu'on frappe."""
+    box((0, 0, 0), (0.52, 0.20, 0.16), wood('EDB878', 'C98A4B', along='X', rough=0.35), 0.03)
+    box((0, -0.10, 0.03), (0.40, 0.012, 0.022), matte('5B341C'), 0.004)
+
+
+@drawing(tilt=8, floor=False)
+def trumpet():
+    with placed((-1.15, 0.2, -0.32), rot=(0, 0, -24)), placed(rot=(0, -20, 0), scale=2.7):
+        trumpet_alone()
+
+
+@drawing(tilt=8, floor=False)
+def recorder():
+    with placed((-0.62, 0, 0.72), rot=(0, 0, 0)), placed(rot=(0, -42, 0), scale=(4.4, 4.4, 2.9)):
+        recorder_alone()
+
+
+@drawing(tilt=20)
+def wood_block():
+    """Le bloc de bois et son maillet."""
+    with placed(rot=(0, 0, -14), scale=4.4):
+        wood_block_alone()
+    a, b = (1.25, -0.75, 1.30), (0.10, -0.05, 0.62)
+    pipe([a, b], [0.07, 0.055], wood('F4CB98', 'DDA665', along='X'), n=10)
+    orb(b, 0.24, paint_mat(RED, rough=0.25, coat=0.8))
+
+
+@drawing(tilt=6, floor=False)
+def note_red():
+    """Les notes qui s'envolent de ce que Léo joue."""
+    tune((0, 0, 0), RED)
+
+
+@drawing(tilt=6, floor=False)
+def note_blue():
+    tune((0, 0, 0), BLUE, double=True)
+
+
+@drawing(tilt=6, floor=False)
+def note_green():
+    tune((0, 0, 0), GREEN)
 
 
 # ---- Le pantin des articulations ----

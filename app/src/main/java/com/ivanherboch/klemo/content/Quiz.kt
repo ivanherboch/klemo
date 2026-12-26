@@ -30,7 +30,7 @@ internal class QuizGames(private val setup: GameSetup) {
 
     fun ask(id: String, skill: Skill): Exercise = left.getValue(skill).next().let { quiz ->
         val name: ((Face) -> String)? = if (quiz.names.isEmpty()) null else quiz::nameOf
-        setup.pick(id, skill, quiz.question, quiz.answer, quiz.right, quiz.wrong.shuffled(setup.rng), quiz.stage ?: Face.NoiseBox.takeIf { quiz.noise != null }, name = name) { it }.copy(noise = quiz.noise)
+        setup.pick(id, skill, quiz.question, quiz.answer, quiz.right, quiz.wrong.shuffled(setup.rng), quiz.stage ?: quiz.noise?.instrument?.let { Face.Instrument(it) }, name = name) { it }.copy(noise = quiz.noise)
     }
 }
 

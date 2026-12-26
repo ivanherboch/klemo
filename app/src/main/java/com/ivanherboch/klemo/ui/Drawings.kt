@@ -262,6 +262,9 @@ internal val Sounding.image: Int
         Sounding.MARACAS -> R.drawable.dessin_maracas
         Sounding.XYLOPHONE -> R.drawable.dessin_xylophone
         Sounding.CLOCK -> R.drawable.dessin_wall_clock
+        Sounding.WOOD_BLOCK -> R.drawable.dessin_wood_block
+        Sounding.FLUTE -> R.drawable.dessin_recorder
+        Sounding.TRUMPET -> R.drawable.dessin_trumpet
     }
 
 /** Les trois images d'une histoire dessinée pour elle ; vide si elle en emprunte ailleurs ([Tale.pictures]). */

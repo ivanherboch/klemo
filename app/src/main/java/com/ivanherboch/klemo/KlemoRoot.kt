@@ -72,6 +72,7 @@ import com.ivanherboch.klemo.ui.KlemoPage
 import com.ivanherboch.klemo.ui.LandBackdrop
 import com.ivanherboch.klemo.ui.LeoMascot
 import com.ivanherboch.klemo.ui.LocalLeftHanded
+import com.ivanherboch.klemo.ui.LocalPlaying
 import com.ivanherboch.klemo.ui.Stage
 import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.onAnyTouch
@@ -114,7 +115,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     SideEffect { container.launcherIcon.busy = !nothingOpen }
 
     // Les écrans de l'enfant se rangent pour sa main ; ceux des parents ne changent pas.
-    CompositionLocalProvider(LocalLeftHanded provides (childState.activeProfile?.leftHanded == true)) {
+    CompositionLocalProvider(LocalLeftHanded provides (childState.activeProfile?.leftHanded == true), LocalPlaying provides container.voice.playing.collectAsStateWithLifecycle()) {
         Box(Modifier.fillMaxSize()) {
             when {
                 !loaded -> {

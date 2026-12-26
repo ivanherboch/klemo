@@ -5,6 +5,7 @@ L'application n'a donc besoin ni d'Internet, ni d'une voix installée. Seul un p
 
 - `app/src/main/assets/voix/leo.txt` : une ligne par texte, « texte, tabulation, taille en octets ». Une ligne sans taille se dit comme la précédente (« lea! » comme « léa! »).
 - `app/src/main/assets/voix/leo.bin` : les sons bout à bout, en paquets Opus de 20 ms précédés de leur taille.
+- `app/src/main/assets/voix/levres.bin` : la forme des lèvres de Léo pendant chaque son, toutes les 20 ms, dans le même ordre.
 - `Recordings.kt` retrouve une phrase, ou l'assemble quand elle contient des nombres ; `OggOpus.kt` l'emballe pour Android.
 - `liste.tsv` : le texte de l'application (le dernier signe donne le ton), ce que Clara lit, les sons attendus (vide pour un prénom).
 
@@ -34,7 +35,16 @@ Les modèles se téléchargent au premier lancement (environ 2 Go), hors du dép
 ```bash
 python voix.py manque   # ce qui reste à enregistrer
 python voix.py faire
+python levres.py faire && python levres.py ranger   # les lèvres des sons nouveaux ou refaits
 ```
+
+## Les lèvres
+
+`levres.py` fait écouter chaque son à l'auditeur français de `oreilles.py`, qui dit ce qu'il entend toutes les 20 ms : m, a, m, an. Chaque son du français a sa forme parmi quatorze (`LipShape` dans `Lips.kt`) :
+lèvres fermées pour p, b, m, rondes pour o et ou, étirées pour i… Léo articule donc ce que Clara prononce vraiment, pas ce qui est écrit. `LeoMouth.kt` dessine la bouche et glisse d'une forme à l'autre.
+
+**À refaire après tout nouvel enregistrement** (`faire`, `refaire`, `poser`) : `LeoParleTest` échoue tant qu'un son n'a pas ses lèvres. Seuls les sons nouveaux sont réécoutés, à condition de garder le dossier `KLEMO_LEVRES`.
+`python levres.py voir "maman."` montre les lèvres d'un texte.
 
 ## Un son tenu
 

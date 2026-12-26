@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.42.0` (`versionCode = 56`), publiée en release GitHub `v0.42.0`.
+- **Version actuelle du code** : `0.43.0` (`versionCode = 57`), publiée en release GitHub `v0.43.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -34,6 +34,7 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **S'arrêter sans drame** : le temps de jeu est limité, l'enfant est prévenu, et un jeu ou une leçon commencés ne s'interrompent jamais. L'icône du téléphone dort pendant la pause.
 - **Une seule voix, Clara**, partout ; seul un prénom rare est dit par l'appareil. On dit « bâton vertical », jamais « bâton debout ».
 - **Les parents voient tout** : suivi des compétences, conseils, choix des leçons, droitier ou gaucher ; on y entre vite (cadenas, puis un nombre à taper).
+- **Ce que Léo dit et fait se voit** (demande de l'auteur, 0.43.0) : ses lèvres suivent le son prononcé, et quand on entend un instrument, il en joue. Une seule exception, la devinette de bruits : il écoute, pour ne pas donner la réponse.
 - **L'accueil porte le prénom de l'enfant.**
 
 ---
@@ -221,7 +222,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
-  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours) et `LeoDrawing.kt` (assemblage des calques), `Renders.kt` (images 3D en mémoire, `Drawing`), `Drawings.kt` (l'image de chaque `Face`), `HomeScenery.kt`, `Land.kt` (les pays des jeux et la marche de Léo), `CardArt.kt` (objets des cartes), `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
+  - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours), `LeoMouth.kt` (la bouche qui articule), `LeoMusic.kt` (ce qu'il joue, les notes), `LeoPaws.kt` (sa patte sur le grand tambour et l'ardoise, la vapeur du train) et `LeoDrawing.kt` (assemblage des calques), `Renders.kt` (images 3D en mémoire, `Drawing`), `Drawings.kt` (l'image de chaque `Face`), `HomeScenery.kt`, `Land.kt` (les pays des jeux et la marche de Léo), `CardArt.kt` (objets des cartes), `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
     `ToyKey.kt` (touche, `Modifier.card`, `Modifier.dashedSlot`, `Modifier.squish`), `FramedKey.kt` (cadre des cases de réponse, `Modifier.framed`), `ToyButtons.kt` (`KlemoPillButton`, retour, réécouter, Jouer).
   - Ardoise magique : `SlateInk.kt` (encre libre, doigt et stylet), `SlateArt.kt` (couleurs, touche, gomme).
   - Dessin : `Relief.kt` (épaisseur, ombre, boutons bombés, feuille `Square`), `SceneArt.kt` (soleil, nuage, collines des plateaux), `SignArt.kt` (panneaux de danger, oui / non), `SchoolTools.kt` (couleurs et gestes communs), `NightArt.kt` (lampe, lit, chemin de la lune).
@@ -264,6 +265,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   `onHush` pour ce qui s'éteint. C'est le texte lui-même qui retrouve l'enregistrement : aucun identifiant à inventer.
 - **La vitesse de la voix** est dans les réglages, et seul `ChildHomeViewModel` la donne à la voix : ni l'Espace parents ni le banc d'écoute n'en ont une autre.
 - **L'enfant qui joue** (`feature/exercise/Player.kt`) est fixé à l'ouverture de la séance : progrès, journal, leçon finie et étape suivante passent par lui, jamais par `state`.
+- **Les lèvres et les gestes suivent `Voice.playing`** (`LocalPlaying`) : ce qui s'entend, et depuis combien de millisecondes, vitesse comprise. On ne le lit qu'en dessinant, jamais en composant. `Lips.kt` lit les lèvres de chaque enregistrement (`assets/voix/levres.bin`, un pas = un paquet Opus de 20 ms) ; un prénom dit par l'appareil est épelé des lèvres.
+- **Un bruit nouveau** a son rythme dans `Rhythm.kt` (les mêmes temps que `gen_noises.py`, vérifiés contre le fichier son par `LeoParleTest`) et, si c'est un instrument, son `Sounding` et ses gestes dans `LeoMusic.kt`.
 - `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qui n'est pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
 - Changer un mot d'une phrase de Léo la rend introuvable parmi les enregistrements : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
 - `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.
@@ -271,10 +274,10 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 ### Ressources et scripts
 - `scripts/slice_montessori_sheet.py` — découpe 3×3 des photos studio Montessori (`320×320` WebP) + `--check-all`.
 - `scripts/gen_color_tablets.py` — 12 tablettes de couleur en bois Montessori (`320×320` WebP).
-- `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Clara, contrôle des sons, fabrication de `assets/voix`. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
+- `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Clara, contrôle des sons, fabrication de `assets/voix`, puis `levres.py` pour les lèvres. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
-- `scripts/gen_noises.py` — 18 bruits, instruments et airs synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
+- `scripts/gen_noises.py` — 19 bruits, instruments et airs synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 
@@ -307,9 +310,9 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 797 tests, 1 206 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 206 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 18 bruits WAV, 463 WebP)
+./gradlew --no-daemon :app:testDebugUnitTest   # 823 tests, 1 224 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 224 captures
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 
 ---

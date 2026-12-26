@@ -39,7 +39,9 @@ internal fun Square.page(book: Book, number: Int) = when (book) {
 private fun Square.leo(x: Float, y: Float, size: Float, eyesOpen: Float = 1f, mouthOpen: Float = 0f, cheering: Boolean = false, pyjamas: Boolean = false, boots: Boolean = false) {
     val corner = at(x, y)
     val span = size * side
-    scope.inset(corner.x, corner.y, scope.size.width - corner.x - span, scope.size.height - corner.y - span) { drawLeo(eyesOpen, mouthOpen, 0f, cheering, pyjamas, boots) }
+    scope.inset(corner.x, corner.y, scope.size.width - corner.x - span, scope.size.height - corner.y - span) {
+        drawLeo(eyesOpen, if (mouthOpen > 0f) wideMouth(mouthOpen) else null, cheering = cheering, pyjamas = pyjamas, boots = boots)
+    }
 }
 
 /** Un dessin plus petit, posé dans la page. */

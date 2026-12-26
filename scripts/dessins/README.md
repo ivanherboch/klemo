@@ -6,7 +6,8 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | Script | Ce qu'il fait |
 |---|---|
 | `atelier.py` | Les outils communs : formes douces, pelage, matières, lumière, rendu. |
-| `leo.py` | Léo en peluche, en douze calques : queue, corps, tête, yeux, bouche, pyjama, bottes… |
+| `leo.py` | Léo en peluche, en onze calques : queue, corps, tête, yeux, sourire, pyjama, bottes… La bouche qui parle est dessinée par l'application (`LeoMouth.kt`). |
+| `musicien.py` | Léo musicien : son corps sans bras, puis un calque par patte avec ce qu'elle tient (trompette, flûte, baguettes, clochette, maracas, bloc de bois), la patte à l'oreille, et les deux longues pattes qui tapent sur le grand tambour ou tiennent la craie. |
 | `decor.py` | Le paysage, pour les quatre saisons, le jour et la nuit. Le ciel reste transparent. |
 | `ciel.py` | Soleil, lune, étoile, nuages. |
 | `pays.py` | Les pays des jeux, un par activité : une longue bande qui boucle, en deux plans, le lointain (`loin`) et la colline de Léo (`pres`). |
@@ -34,6 +35,7 @@ python3.13 -m venv env && env/bin/pip install bpy==5.3.1 numpy scipy scikit-imag
 ```bash
 P=env/bin/python; R=../../app/src/main/res/drawable-nodpi
 $P leo.py out/leo 1000 72                                   # côté en pixels, échantillons ; ajouter des noms de calques pour n'en refaire que certains
+$P musicien.py out/leo 1000 72                              # de même ; essai rapide : musicien.py essai 300 8
 $P cartes.py out/cartes 56 1.25                             # échantillons, agrandissement ; puis, si l'on veut, des noms d'objets
 for c in nuage1 nuage2 soleil lune etoile; do $P ciel.py $c out/ciel/$c.png 72; done
 for m in jour nuit; do for s in printemps ete automne hiver; do $P decor.py out/decor/${s}_$m.png 1600 20 $s $m; done; done
@@ -46,6 +48,7 @@ Les objets des exercices, tous ou quelques-uns :
 ```bash
 ./objets.sh out/objets 400 24                                # côté en pixels, échantillons
 $P objets.py out/objets 400 24 paintbrush sponge             # pour n'en refaire que certains
+$P objets.py out/objets 160 24 note_red note_blue note_green # les notes qui s'envolent : toutes petites
 $P planche_objets.py out/objets planche.png 200 12           # côté d'une vignette, colonnes
 $P exporter_objets.py out/objets
 ```
@@ -64,6 +67,7 @@ Pour un essai rapide, baisser la taille et les échantillons (par exemple `leo.p
 ## À savoir avant de modifier
 
 - **Léo garde son repère de 240 × 240** : les parties du corps à toucher (`LeoGames.kt`) et les livres s'y fient. `PaysageTest` vérifie que chaque calque garde ses proportions.
+- **Chaque patte du musicien tourne autour d'un coude** dont la place est dans `LeoMusic.kt`, et le bout des deux longues pattes est dans `LeoPaws.kt` : déplacer un bras oblige à les changer. `leo_plays_everything` (`LeoParleEcranTest`) montre tous les gestes.
 - **Le paysage est fait autour de Léo** : il se tient en (0, 0, 0) et mesure 2,4. Changer le cadrage de `decor.py` oblige à changer `FEET_ACROSS`, `FEET_DOWN` et `LEO_IN_LANDSCAPE` dans `HomeScenery.kt`.
 - **Un pays boucle** : sa bande fait 26 mètres de Léo et tout ce qui dépasse d'un bord doit réapparaître à l'autre (`loop`). Léo s'arrête tous les 3,25 mètres : rien ne pousse à ces endroits-là (`slot`). Changer ces nombres oblige à changer `LONG` et `STRIDE` dans `Land.kt`. `PaysTest` vérifie qu'il n'y a pas de couture et que le sol a la bonne couleur.
 - **Les paupières ne sont pas une image** : l'application recouvre les yeux avec la tête sans yeux. Bombées, elles donnent l'air endormi ; creusées, l'air fâché.

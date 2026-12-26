@@ -1,7 +1,10 @@
 package com.ivanherboch.klemo.voice
 
-/** Où se trouve un enregistrement dans le fichier de la voix, en octets. */
-internal data class Recording(val start: Int, val size: Int)
+/** Où se trouve un enregistrement dans le fichier de la voix, en octets, et son numéro dans la liste. */
+internal data class Recording(val start: Int, val size: Int, val rank: Int = 0)
+
+/** Une phrase prête à jouer : le son, et la forme des lèvres tout du long. */
+internal class Speech(val sound: ByteArray, val lips: Lips)
 
 /** Un morceau de phrase déjà enregistré, et le silence à laisser après lui. */
 internal data class SpokenPiece(val recording: Recording, val pauseMs: Int)
@@ -10,16 +13,26 @@ internal data class SpokenPiece(val recording: Recording, val pauseMs: Int)
  * Tout ce que Léo dit, enregistré d'avance avec la voix [VOICE_NAME] (`scripts/voix/README.md` explique comment).
  *
  * Presque toutes les phrases sont enregistrées d'un bloc. Seules celles où des nombres varient sont assemblées, comme une annonce de gare :
- * « Quel signe va entre », « trente-huit », « et cinquante-deux ? ». [index] associe à chaque texte son enregistrement ; [read] le lit.
+ * « Quel signe va entre », « trente-huit », « et cinquante-deux ? ». [index] associe à chaque texte son enregistrement ; [read] le lit, et [tracks] sait
+ * comment les lèvres y bougent.
  */
-internal class Recordings(private val index: Map<String, Recording>, private val read: (Recording) -> ByteArray) {
+internal class Recordings(private val index: Map<String, Recording>, private val tracks: LipTracks, private val read: (Recording) -> ByteArray) {
     /** Vrai si [text] peut se dire en entier. */
     fun has(text: String): Boolean = cut(text) != null
 
-    /** Le son de [text], prêt à jouer, ou null s'il en manque un morceau. */
-    fun sound(text: String): ByteArray? {
-        val pieces = cut(text) ?: return null
-        return OggOpus.file(pieces.flatMap { packetsOf(read(it.recording)) + List(it.pauseMs / OggOpus.PACKET_MS) { OggOpus.SILENCE } })
+    /** [text] prêt à jouer, ou null s'il en manque un morceau. */
+    fun speech(text: String): Speech? {
+        val packets = mutableListOf<ByteArray>()
+        var lips = byteArrayOf()
+        for (piece in cut(text) ?: return null) {
+            val sound = packetsOf(read(piece.recording))
+            val pause = piece.pauseMs / OggOpus.PACKET_MS
+            packets += sound
+            repeat(pause) { packets += OggOpus.SILENCE }
+            // Un pas des lèvres dure exactement un paquet : le son et la bouche ne peuvent pas se décaler.
+            lips += tracks.read(piece.recording.rank, sound.size) + ByteArray(pause)
+        }
+        return Speech(OggOpus.file(packets), Lips(lips))
     }
 
     /** [text] coupé en aussi peu d'enregistrements que possible, de préférence là où il y a une virgule ou un point ; null s'il manque un mot. */
@@ -106,10 +119,10 @@ internal class Recordings(private val index: Map<String, Recording>, private val
 
         /** Une ligne par texte, « texte, tabulation, taille en octets » ; un texte sans taille se dit comme le précédent. */
         fun parseIndex(lines: Sequence<String>): Map<String, Recording> = buildMap(EXPECTED) {
-            var last = Recording(0, 0)
+            var last = Recording(0, 0, rank = -1)
             for (line in lines) {
                 val tab = line.indexOf('\t')
-                if (tab >= 0) last = Recording(last.start + last.size, line.substring(tab + 1).toInt())
+                if (tab >= 0) last = Recording(last.start + last.size, line.substring(tab + 1).toInt(), last.rank + 1)
                 put(if (tab >= 0) line.substring(0, tab) else line, last)
             }
         }
