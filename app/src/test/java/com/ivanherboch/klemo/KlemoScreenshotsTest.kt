@@ -506,17 +506,8 @@ class KlemoScreenshotsTest {
     }
 
     private fun sampleStepUi(session: ExerciseSessionState): StepUiState {
-        val now = 100L * SpacedReview.DAY_MS
-        val states = mapOf(
-            "a" to GraphemeState("a", successDays = 3, lastSuccessDay = 99L, masteredAt = now - 10_000L, nextReviewAt = now + 5 * SpacedReview.DAY_MS),
-            "i" to GraphemeState("i", successDays = 3, lastSuccessDay = 99L, masteredAt = now - 10_000L, nextReviewAt = now + 5 * SpacedReview.DAY_MS),
-            "l" to GraphemeState("l", successDays = 2, lastSuccessDay = 99L, masteredAt = 0L, nextReviewAt = now - 1_000L), // à revoir !
-            "o" to GraphemeState("o", successDays = 1, lastSuccessDay = 99L, masteredAt = 0L, nextReviewAt = now + SpacedReview.DAY_MS),
-        )
         return StepUiState(
-            activeProfile = lina,
             letterStyle = LetterStyle.UPPERCASE,
-            graphemeStates = states,
             speaking = false,
             mediaVolumeZero = false,
             session = session,

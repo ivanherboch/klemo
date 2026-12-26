@@ -41,6 +41,12 @@ data class GraphemeDef(
     val isConsonant: Boolean get() = ipa.none { it in VOWEL_IPA }
 }
 
+/**
+ * Ce qu'on entend du graphème [id] tout seul : une voyelle, son son. Une consonne n'en a pas qu'on puisse dire seule :
+ * entendre « aime, a » avant « ma » ferait croire à l'enfant que M et A se lisent « aima ».
+ */
+fun soundAlone(id: String): String? = Progression.graphemeById[id]?.takeUnless { it.isConsonant }?.spoken
+
 /** Symboles phonétiques des voyelles, nasales comprises : le tilde est un signe à part. */
 private const val VOWEL_IPA = "aɑeəɛiouyøœɔ"
 

@@ -1,3 +1,11 @@
+## Klémo 0.39.2 — Une seule logique
+
+Deuxième des quatre étapes du rangement du code : ce qui était écrit deux ou trois fois ne l'est plus qu'une. L'enfant retrouve les mêmes jeux et les mêmes phrases.
+
+- **Une seule vitesse de voix.** Le banc d'écoute avait la sienne, à part de celle des réglages. C'est maintenant la même partout : la changer à un endroit la change dans toute l'application.
+- **Un seul enfant par séance.** Celui qui s'assied pour jouer est le même jusqu'au bout pour ses progrès, son journal, sa leçon et l'étape qui s'ouvre.
+- **Une seule façon de faire parler Léo**, commune à l'accueil, aux leçons, à l'ardoise, aux jeux et à la pause : une chose à la fois, sans bégayer, et le son qui revient quand il était coupé.
+
 ## Klémo 0.39.1 — Grand ménage
 
 Première des quatre étapes du rangement du code. Rien ne change pour l'enfant : les mêmes jeux, les mêmes phrases, les mêmes écrans.

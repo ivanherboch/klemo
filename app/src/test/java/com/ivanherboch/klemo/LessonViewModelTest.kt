@@ -9,8 +9,8 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.lettersOfName
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
-import com.ivanherboch.klemo.feature.lesson.LessonUiState
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
+import com.ivanherboch.klemo.voice.SpeechSequence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -106,7 +106,7 @@ class LessonViewModelTest {
             lit += vm.state.value!!.spokenPiece
             voice.speakingState.value = false
         }
-        assertEquals("A, puis la syllabe entière", listOf(1, LessonUiState.WHOLE), lit)
+        assertEquals("A, puis la syllabe entière", listOf(1, SpeechSequence.WHOLE), lit)
     }
 
     @Test

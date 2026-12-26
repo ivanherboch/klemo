@@ -69,12 +69,9 @@ class ParentViewModelTest {
         assertEquals("Version 0.3.0 disponible.", vm.state.value.updateStatus)
         assertEquals("0.3.0", settings.settings.first().updateAvailable)
 
-        // Le banc d'écoute a changé la vitesse pour ses essais : en sortir rend à Léo celle des parents.
         vm.setSpeechRate(1.15f)
         advanceUntilIdle()
-        voice.setSpeechRate(0.7f)
-        vm.restoreSpeechRate()
-        assertEquals(1.15f, voice.rate)
+        assertEquals(1.15f, settings.settings.first().speechRate)
         job.cancel()
     }
 

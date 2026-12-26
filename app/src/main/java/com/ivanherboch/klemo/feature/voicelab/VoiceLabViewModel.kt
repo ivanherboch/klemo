@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.BuildConfig
+import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.ReviewCounts
 import com.ivanherboch.klemo.voice.Verdict
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -75,11 +77,12 @@ private data class LocalUiState(
 
 /**
  * ViewModel du banc d'écoute voix.
- * Reçoit uniquement les interfaces [Voice] et [VoiceReviewStore] (testable avec des faux).
+ * La vitesse est celle de toute l'application, dans les réglages.
  */
 class VoiceLabViewModel(
     private val voice: Voice,
     private val store: VoiceReviewStore,
+    private val settingsRepo: SettingsRepository,
     private val items: List<VoiceItem> = VoiceCatalog.all,
 ) : ViewModel() {
     private val ui = MutableStateFlow(LocalUiState())
@@ -90,7 +93,7 @@ class VoiceLabViewModel(
         store.reviews,
         voice.engineInfo,
         voice.speaking,
-        store.speechRate,
+        settingsRepo.settings.map { it.speechRate },
     ) { local, reviews, info, speaking, speechRate ->
         VoiceLabState(
             selectedCategory = local.selectedCategory,
@@ -108,11 +111,6 @@ class VoiceLabViewModel(
 
     init {
         voice.prepare()
-        viewModelScope.launch {
-            store.speechRate.collect { rate ->
-                voice.setSpeechRate(rate)
-            }
-        }
     }
 
     fun refreshVoiceStatus() {
@@ -139,7 +137,6 @@ class VoiceLabViewModel(
     }
 
     private fun playNow(item: VoiceItem) {
-        voice.setSpeechRate(store.speechRate.value)
         ui.update { it.copy(playedId = item.id) }
         voice.say(item.spoken)
     }
@@ -189,8 +186,7 @@ class VoiceLabViewModel(
     }
 
     fun setSpeechRate(rate: Float) {
-        voice.setSpeechRate(rate)
-        viewModelScope.launch { store.setSpeechRate(rate) }
+        viewModelScope.launch { settingsRepo.setSpeechRate(rate) }
     }
 
     fun clearAllReviews() {
@@ -205,7 +201,7 @@ class VoiceLabViewModel(
         items = items,
         reviews = store.reviews.value,
         engineInfo = voice.engineInfo.value,
-        speechRate = store.speechRate.value,
+        speechRate = state.value.speechRate,
         deviceInfo = deviceInfo,
         appVersion = BuildConfig.VERSION_NAME,
     )

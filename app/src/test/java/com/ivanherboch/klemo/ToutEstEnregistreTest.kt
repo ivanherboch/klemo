@@ -56,7 +56,7 @@ class ToutEstEnregistreTest {
             is Exercise.SyllableDrum -> OralWords.syllables(ex.wordId).forEach { s.say(it) }
             else -> Unit
         }
-        ex.targetWordId?.let { WordCatalog.byId[it] }?.let { w -> w.syllables.forEach { voice.sayTile(w, it) } }
+        ex.targetWordId?.let { WordCatalog.byId[it] }?.let { w -> w.syllables.forEach { voice.say(w.spokenTile(it)) } }
     }
 
     /** Le même jeu selon les progrès de l'enfant : mot lu par Léo ou non, modèle montré ou non. */
@@ -90,7 +90,7 @@ class ToutEstEnregistreTest {
         AlphabetContent.letters.filter { it.letter in AlphabetContent.heldSounds }.forEach { voice.say(it.soundAndExample) }
         for (word in WordCatalog.all) {
             voice.say(word.spokenWithArticle)
-            word.syllables.forEach { voice.sayTile(word, it) }
+            word.syllables.forEach { voice.say(word.spokenTile(it)) }
         }
         NAMES.filter { it.isNotEmpty() }.forEach { voice.say("Bonjour $it !") }
         assertNothingIsMissing()

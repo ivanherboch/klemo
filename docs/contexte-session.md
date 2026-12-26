@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.39.1` (`versionCode = 50`), publiée en release GitHub `v0.39.1`.
+- **Version actuelle du code** : `0.39.2` (`versionCode = 51`), publiée en release GitHub `v0.39.2`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -76,10 +76,10 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **Ce qui revient** (`SkillBook.urgency`, `Skill.buildsOn`) : le temps écoulé rapporté au délai de chaque savoir-faire remplace « le plus ancien d'abord ». La marche d'en dessous passe devant quand la suivante résiste, et une nouveauté attend que la sienne tienne.
   Sur des enfants simulés (45 jours), l'ordre des leçons ne fait pas apprendre plus que celui de la 0.26.0 : l'écart est dans le bruit. Ce qui change nettement, c'est la fiabilité de « acquis » : en moyenne section, 0 à 0,3 compétence déclarée acquise à tort par enfant, au lieu de 0,7 à 1.
   Ni les hésitations redemandées ni le répit n'étaient dans cette simulation.
-- **Journal des jeux** (`Journal.kt`, table `played_games`, `BilanTest`) : une ligne par exercice qui quitte l'écran, écrite par `StepSessionViewModel.writeInJournal`. Il garde les 20 000 derniers jeux (`MOST_GAMES`), comptés et non datés : une date mal réglée effacerait tout. `Exercise.item` nomme ce qu'il fallait reconnaître ; il reste nul quand le nom tromperait
+- **Journal des jeux** (`Journal.kt`, table `played_games`, `BilanTest`) : une ligne par exercice qui quitte l'écran, écrite par `Player.leaves`. Il garde les 20 000 derniers jeux (`MOST_GAMES`), comptés et non datés : une date mal réglée effacerait tout. `Exercise.item` nomme ce qu'il fallait reconnaître ; il reste nul quand le nom tromperait
   (« Quel animal vole ? »). `hesitationsOf` en tire ce qui fait hésiter, et `GameSetup.draw` le redemande une fois sur deux. Un nouveau jeu à reconnaissance passe par `draw` et s'ajoute à `NAMED`.
 - **Jours et dates** (`SpacedReview.dayOf`, `JoursDeReussiteTest`) : un jour se compte toujours à l'heure de l'appareil, jamais par `ms / DAY_MS`. Un dernier jeu ou un dernier jour « à venir » vient d'une date corrigée depuis : il vaut aujourd'hui, et ne bloque rien.
-- **Étape suivante** : elle ne s'ouvre qu'au moment où le dernier son est acquis (`unlockNextStepIfReady`), ou en changeant de classe (`ParentViewModel.changeLevel`). Ailleurs, l'étape choisie par les parents tient.
+- **Étape suivante** : elle ne s'ouvre qu'au moment où le dernier son est acquis (`Player.openNextStep`), ou en changeant de classe (`ParentViewModel.changeLevel`). Ailleurs, l'étape choisie par les parents tient.
 - **Répit** (`SessionEngine.advance`) : après deux jeux où il a fallu aider, un geste ou un savoir-faire acquis passe devant avec sa leçon ; sinon le jeu suivant est allégé, et le réussir ne compte pas (`easedId`).
 - **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
   à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
@@ -151,7 +151,7 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - Aucune information uniquement écrite : une consigne est dite par Léo, et un geste nouveau est montré par `HandHint` (`ui/HandHint.kt`).
 - Le vert est toujours « continuer » ; le bleu est secondaire (réécouter, revenir, recommencer).
 - **Une page qui se tourne n'a que la flèche verte** (`NextButton`) ; revenir se fait en glissant le doigt. Elle s'ouvre quand Léo a nommé la page, ou après un délai de sécurité si Android ne dit jamais que la voix a fini.
-- **Léo ne bégaie pas** (`voice/Echo.kt`, `RepetitionTest`) : toute touche qui fait parler passe par `Echo`. La même chose se dit trois fois au plus, puis Léo montre la suite, puis se tait jusqu'à huit secondes sans appui ; une phrase en cours n'est jamais relancée.
+- **Léo ne bégaie pas** (`voice/Echo.kt`, `RepetitionTest`) : toute touche qui fait parler passe par `Talk.again`. La même chose se dit trois fois au plus, puis Léo montre la suite, puis se tait jusqu'à huit secondes sans appui ; une phrase en cours n'est jamais relancée.
 - Après une erreur, ce qui est juste reste en place ; aucune étape ne doit attendre un appui que l'enfant ne devinerait pas.
 - Une seule chose à la fois : une page montre un élément à apprendre et quelques gros boutons ; les choix nombreux (26 lettres) restent derrière une touche.
 - Apprendre avant d'interroger : un jeu de syllabes ou de mots suit toujours sa leçon et ne porte, au premier tour, que sur ce qu'elle vient de montrer, avec 2 choix
@@ -189,10 +189,10 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
 - `data/` — `KlemoDatabase.kt` (Room v5 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
-- `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (le nom d'une lettre, un morceau de mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
+- `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (le nom d'une lettre, un morceau de mot), `Talk.kt` (la parole d'un écran), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
   `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute), `NoiseResources.kt` (le son de chaque bruit), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
-  - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
+  - `exercise/` : `StepSessionViewModel.kt`, `Player.kt` (l'enfant qui joue, ce qu'il sait et ce qu'il apprend), `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
   - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt` ; `HeroStage.kt` : Léo et la flèche verte ; `HomeDoors.kt` : une carte par activité) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`) ; imagier (`HouseSpace.kt` : `ImagierScreen` et ses dix familles, `RoomBookScreen.kt`) ;
@@ -242,7 +242,10 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Un calcul sur tout le journal (séance, bilan) se fait dans `work`, donné par `KlemoViewModels` ; dans les tests, il reste sur place.
 - Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
 - Un `state` de ViewModel garde sa dernière valeur quand plus personne ne le regarde : pour composer une séance, relire l'enfant à la source (`activeProfile.first()`).
-- **Faire parler Léo** : `voice.say(texte)`, `voice.play(bruit)`. C'est le texte lui-même qui retrouve l'enregistrement : aucun identifiant à inventer.
+- **Faire parler Léo** : chaque écran de l'enfant a son `Talk` (`voice/Talk.kt`), jamais son propre `Job` ni son propre `Echo`. `talk.say(texte)` pour une phrase, `talk.tell { say(…) ; pause() }` pour plusieurs, `talk.again(quoi) { … }` quand l'enfant touche,
+  `onHush` pour ce qui s'éteint. C'est le texte lui-même qui retrouve l'enregistrement : aucun identifiant à inventer.
+- **La vitesse de la voix** est dans les réglages, et seul `ChildHomeViewModel` la donne à la voix : ni l'Espace parents ni le banc d'écoute n'en ont une autre.
+- **L'enfant qui joue** (`feature/exercise/Player.kt`) est fixé à l'ouverture de la séance : progrès, journal, leçon finie et étape suivante passent par lui, jamais par `state`.
 - `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qui n'est pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
 - Changer un mot d'une phrase de Léo la rend introuvable parmi les enregistrements : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
 - `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.

@@ -8,8 +8,7 @@ import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
-import com.ivanherboch.klemo.voice.Again
-import com.ivanherboch.klemo.voice.Echo
+import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.Voice
 import java.time.ZoneId
 import kotlinx.coroutines.NonCancellable
@@ -97,7 +96,7 @@ class PlayTimeViewModel(
 
     /** Ce que l'enfant allait commencer quand Léo l'a prévenu. */
     private var afterNotice: (() -> Unit)? = null
-    private val echo = Echo(clockMs)
+    private val talk = Talk(voice, viewModelScope, clockMs)
 
     init {
         viewModelScope.launch {
@@ -257,7 +256,7 @@ class PlayTimeViewModel(
             RestNotice.SOON -> "Je commence à avoir sommeil. Tu peux encore jouer un petit peu, et après, je fais dodo ! $GREEN_ARROW"
             RestNotice.LAST_GAME -> "Je commence à avoir sommeil. On fait un dernier jeu, et après, je fais dodo ! $GREEN_ARROW"
         }
-        if (first) echo.forget()
+        if (first) talk.forget()
         say(words, "rest_notice")
     }
 
@@ -265,7 +264,7 @@ class PlayTimeViewModel(
     fun acceptNotice() {
         val go = afterNotice
         afterNotice = null
-        voice.stop()
+        talk.stop()
         lastGame = go != null
         stateFlow.update { it.copy(notice = null) }
         go?.invoke()
@@ -274,7 +273,7 @@ class PlayTimeViewModel(
     /** Retour depuis la carte : le jeu ne commence pas. */
     fun dismissNotice() {
         afterNotice = null
-        voice.stop()
+        talk.stop()
         stateFlow.update { it.copy(notice = null) }
     }
 
@@ -284,7 +283,7 @@ class PlayTimeViewModel(
         val now = clockMs()
         time = time.resting(now, rule, zone)
         stateFlow.update { PlayTimeState(loaded = true, resting = true, lampOn = true, restUntilMs = time.restUntil) }
-        echo.forget()
+        talk.forget()
         viewModelScope.launch {
             save()
             // Le temps que ce qui était ouvert se range et se taise.
@@ -297,7 +296,7 @@ class PlayTimeViewModel(
     fun lampOff() {
         if (!stateFlow.value.lampOn) return
         stateFlow.update { it.copy(lampOn = false) }
-        echo.forget()
+        talk.forget()
         say("Bonne nuit, Léo ! $WAIT_FOR_SUN Maintenant, va jouer à autre chose !", "rest_night")
     }
 
@@ -319,9 +318,7 @@ class PlayTimeViewModel(
         viewModelScope.launch { save() }
     }
 
-    private fun say(words: String, id: String) {
-        if (echo.ask(id, voice.speaking.value) == Again.SAY) voice.say(words)
-    }
+    private fun say(words: String, id: String) = talk.again(id) { talk.say(words) }
 
     companion object {
         const val TICK_MS = 1_000L

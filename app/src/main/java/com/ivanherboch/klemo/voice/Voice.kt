@@ -44,11 +44,13 @@ interface Voice {
     fun unmute() = Unit
 
     /** Attend la fin de la lecture en cours, au plus [atMostMs] par sécurité. */
-    suspend fun awaitIdle(atMostMs: Long = 15_000L) {
+    suspend fun awaitIdle(atMostMs: Long = LONGEST_SPEECH_MS) {
         withTimeoutOrNull(atMostMs) { speaking.first { !it } }
     }
 
     companion object {
+        /** Aucune phrase de Léo ne dure plus longtemps. */
+        const val LONGEST_SPEECH_MS = 15_000L
         const val DEFAULT_SPEECH_RATE = 0.85f
         val SPEECH_RATES = listOf(0.70f, 0.85f, 1.00f, 1.15f)
     }

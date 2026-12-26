@@ -72,7 +72,7 @@ class VoiceLabRobolectricTest {
     @Test
     fun leavingTheScreenStopsTheList() {
         val voice = FakeVoice().apply { holdsSpeech = true }
-        val vm = VoiceLabViewModel(voice, FakeReviewStore())
+        val vm = VoiceLabViewModel(voice, FakeReviewStore(), FakeSettings())
         var shown by mutableStateOf(true)
         rule.setContent { KlemoTheme { if (shown) VoiceLabScreen(vm, onBack = {}) } }
         rule.runOnIdle { vm.startPlayAll() }

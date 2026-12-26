@@ -32,8 +32,6 @@ import org.junit.Test
 internal class FakeReviewStore : VoiceReviewStore {
     private val _reviews = MutableStateFlow<Map<String, ItemReview>>(emptyMap())
     override val reviews: StateFlow<Map<String, ItemReview>> = _reviews.asStateFlow()
-    private val _speechRate = MutableStateFlow(Voice.DEFAULT_SPEECH_RATE)
-    override val speechRate: StateFlow<Float> = _speechRate.asStateFlow()
 
     /** Comme le vrai rangement, qui écrit en arrière-plan : ce qui vient d'être enregistré ne se relit pas tout de suite. */
     private var saved = emptyMap<String, ItemReview>()
@@ -42,10 +40,6 @@ internal class FakeReviewStore : VoiceReviewStore {
         saved = saved + (id to change(saved[id] ?: ItemReview()))
         yield()
         _reviews.value = saved
-    }
-
-    override suspend fun setSpeechRate(rate: Float) {
-        _speechRate.value = rate
     }
 
     override suspend fun clearAll() {
@@ -72,7 +66,7 @@ class VoiceLabViewModelTest {
     fun verdictToggleWorks() = runTest {
         val voice = FakeVoice()
         val store = FakeReviewStore()
-        val vm = VoiceLabViewModel(voice, store)
+        val vm = VoiceLabViewModel(voice, store, FakeSettings())
         val collector = backgroundScope.launch { vm.state.collect() }
 
         val sonA = VoiceCatalog.sounds.first()
@@ -99,15 +93,16 @@ class VoiceLabViewModelTest {
     fun commentsFiltersPlayAllAndClear() = runTest {
         val voice = FakeVoice()
         val store = FakeReviewStore()
+        val settings = FakeSettings()
         val subset = listOf(VoiceCatalog.sounds[0], VoiceCatalog.sounds[1], VoiceCatalog.words[0])
-        val vm = VoiceLabViewModel(voice, store, subset)
+        val vm = VoiceLabViewModel(voice, store, settings, subset)
         val collector = backgroundScope.launch { vm.state.collect() }
 
         vm.setSpeechRate(0.70f)
         vm.updateComment("mot_klemo", "accent à vérifier")
         advanceUntilIdle()
 
-        assertEquals(0.70f, voice.rate, 0.001f)
+        assertEquals("la même vitesse dans toute l'application", 0.70f, settings.settings.value.speechRate, 0.001f)
         assertEquals("accent à vérifier", vm.state.value.reviews["mot_klemo"]?.comment)
 
         // Filtrer par catégorie.

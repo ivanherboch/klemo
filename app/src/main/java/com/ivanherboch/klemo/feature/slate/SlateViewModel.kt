@@ -13,10 +13,9 @@ import com.ivanherboch.klemo.content.spoken
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
-import com.ivanherboch.klemo.voice.Again
-import com.ivanherboch.klemo.voice.Echo
+import com.ivanherboch.klemo.voice.SpeechSequence
+import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.Voice
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,7 +24,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 @Immutable
 data class SlateUiState(
@@ -63,11 +61,10 @@ class SlateViewModel(
     private val reader: PatientReader,
     clockMs: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
-    private val echo = Echo(clockMs)
+    private val talk = Talk(voice, viewModelScope, clockMs)
     private val slate = MutableStateFlow(SlateUiState())
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
     private var firstName = ""
-    private var job: Job? = null
 
     /** La case dont la lettre a déjà été écrite à l'envers : la deuxième fois, on l'accepte. */
     private var turnedAt = -1
@@ -76,7 +73,7 @@ class SlateViewModel(
         slate.copy(speaking = speaking, mediaVolumeZero = info.mediaVolumeZero)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SlateUiState())
 
-    fun open() = replaceJob {
+    fun open() = talk.tell {
         val profile = activeProfile.first()
         firstName = profile.active?.name?.trim().orEmpty()
         turnedAt = -1
@@ -90,16 +87,13 @@ class SlateViewModel(
     }
 
     /** L'application passe à l'arrière-plan : Léo se tait. */
-    fun close() {
-        job?.cancel()
-        voice.stop()
-    }
+    fun close() = talk.stop()
 
     // ---- L'enfant écrit ----
 
     /** Un doigt se pose : Léo attend. S'il était en train de lire, c'est que la lettre n'était pas finie. */
     fun onWriting() {
-        job?.cancel()
+        talk.hush()
         if (slate.value.read != null) {
             voice.stop()
             slate.update { it.copy(read = null) }
@@ -108,29 +102,23 @@ class SlateViewModel(
 
     /** Le doigt se lève : si l'enfant ne reprend pas, Léo lit. */
     fun onPause(ink: Ink) {
-        if (ink.isWritten) replaceJob { read(reader.read(ink, slate.value.nextSign), ink) }
+        if (ink.isWritten) talk.tell { read(reader.read(ink, slate.value.nextSign), ink) }
     }
 
     /** L'enfant touche Léo ou le haut-parleur : Léo lit ce qui est écrit, ou montre la prochaine lettre du prénom. */
     fun ask(ink: Ink) {
-        if (voice.engineInfo.value.mediaVolumeZero) {
-            voice.unmute()
-            echo.forget()
-        }
-        when (echo.ask(slate.value.nextSign to ink.isWritten, speaking = job?.isActive == true || voice.speaking.value)) {
-            Again.SAY -> readOrShow(ink)
-            Again.MOVE_ON -> replaceJob { say(if (ink.isWritten) "Touche la gomme, et écris autre chose !" else "À toi d'écrire, avec ton doigt !") }
-            Again.HUSH -> Unit
-        }
+        talk.unmute()
+        talk.again(
+            slate.value.nextSign to ink.isWritten,
+            moveOn = { talk.say(if (ink.isWritten) "Touche la gomme, et écris autre chose !" else "À toi d'écrire, avec ton doigt !") },
+        ) { readOrShow(ink) }
     }
 
-    private fun readOrShow(ink: Ink) {
-        replaceJob {
-            if (ink.isWritten) return@replaceJob read(reader.readNow(ink, slate.value.nextSign), ink)
-            val next = slate.value.next
-            slate.update { it.copy(read = null, shows = it.shows + 1) }
-            say(if (next == null) INVITATION else "Pour ton prénom, écris la lettre ${next.letter.spokenName}. Ou une autre lettre, et je la lis !")
-        }
+    private fun readOrShow(ink: Ink) = talk.tell {
+        if (ink.isWritten) return@tell read(reader.readNow(ink, slate.value.nextSign), ink)
+        val next = slate.value.next
+        slate.update { it.copy(read = null, shows = it.shows + 1) }
+        say(if (next == null) INVITATION else "Pour ton prénom, écris la lettre ${next.letter.spokenName}. Ou une autre lettre, et je la lis !")
     }
 
     fun erase() {
@@ -142,23 +130,23 @@ class SlateViewModel(
     fun restartName() {
         slate.update { it.copy(written = emptyList(), read = null) }
         turnedAt = -1
-        replaceJob { slate.value.next?.let { say("On recommence ! D'abord, la lettre ${it.letter.spokenName}.") } }
+        slate.value.next?.let { talk.say("On recommence ! D'abord, la lettre ${it.letter.spokenName}.") }
     }
 
     // ---- Léo lit ----
 
-    private suspend fun read(reading: SlateReading, ink: Ink) {
+    private suspend fun SpeechSequence.read(reading: SlateReading, ink: Ink) {
         slate.update { it.copy(read = reading) }
         when (reading) {
             is SlateReading.Sign -> if (reading.sign == slate.value.nextSign) writeName(reading, ink) else {
-                tell(naming(reading))
+                sayFully(naming(reading))
                 clean()
             }
             // Un dessin ne s'efface pas tout seul.
             SlateReading.Drawing -> say("C'est joli ! Mais ça, je ne sais pas le lire. Touche la gomme, et écris une grande lettre !")
             SlateReading.Unsure -> {
                 val next = slate.value.next
-                tell("Je n'arrive pas à la lire. " + if (next == null) "Recommence, en grand !" else "Regarde, la lettre ${next.letter.spokenName} s'écrit comme ça !")
+                sayFully("Je n'arrive pas à la lire. " + if (next == null) "Recommence, en grand !" else "Regarde, la lettre ${next.letter.spokenName} s'écrit comme ça !")
                 clean(show = next != null)
             }
         }
@@ -176,16 +164,16 @@ class SlateViewModel(
     }
 
     /** La lettre attendue rejoint sa case. */
-    private suspend fun writeName(reading: SlateReading.Sign, ink: Ink) {
+    private suspend fun SpeechSequence.writeName(reading: SlateReading.Sign, ink: Ink) {
         val spoken = "C'est ${reading.sign.spoken}"
         val box = slate.value.written.size
         if (reading.mirrored && turnedAt != box) {
             turnedAt = box
-            tell("$spoken ! $OTHER_WAY Regarde la mienne !")
+            sayFully("$spoken ! $OTHER_WAY Regarde la mienne !")
             clean(show = true)
             return
         }
-        tell("$spoken !")
+        sayFully("$spoken !")
         slate.update { it.copy(written = it.written + listOf(ink), read = null, page = it.page + 1) }
         delay(FLIGHT_MS)
         val next = slate.value.next
@@ -194,18 +182,10 @@ class SlateViewModel(
 
     private fun clean(show: Boolean = false) = slate.update { it.copy(page = it.page + 1, shows = if (show) it.shows + 1 else it.shows) }
 
-    private fun say(text: String) = voice.say(text)
-
     /** Dit la phrase jusqu'au bout. */
-    private suspend fun tell(text: String) {
+    private suspend fun SpeechSequence.sayFully(text: String) {
         say(text)
-        voice.awaitIdle()
-        delay(AFTER_SPEECH_MS)
-    }
-
-    private fun replaceJob(block: suspend () -> Unit) {
-        job?.cancel()
-        job = viewModelScope.launch { block() }
+        pause(AFTER_SPEECH_MS)
     }
 
     companion object {

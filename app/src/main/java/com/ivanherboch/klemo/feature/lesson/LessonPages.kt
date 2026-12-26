@@ -29,6 +29,7 @@ import com.ivanherboch.klemo.ui.SyllablePieces
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.voice.SpeechSequence
 
 /** « M, A, ma ! » : les deux lettres se collent, et une photo montre un mot où l'on entend la syllabe. */
 @Composable
@@ -77,7 +78,7 @@ internal fun WordPage(
                     fontSize = wordFontSize(word),
                     showArticle = true,
                     highlightedSyllableIndex = state.spokenPiece?.takeIf { it >= 0 },
-                    highlightAll = state.spokenPiece == LessonUiState.WHOLE,
+                    highlightAll = state.spokenPiece == SpeechSequence.WHOLE,
                     onSyllableTap = { index, _ -> actions.onPiece(index) },
                 )
             }

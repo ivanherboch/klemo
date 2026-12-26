@@ -143,7 +143,7 @@ class PauseEtSuiviScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun theLastGameOnlyLeadsHome() {
         val done = ExerciseSessionState(SessionMode.LETTERS, listOf(Exercise.LetterTrace("t", "l")), index = 1, practicedGraphemes = setOf("l"), isLast = true)
-        rule.prepare(Device.PHONE) { ChildZone { StepExerciseScreen(StepUiState(activeProfile = lina, level = SchoolLevel.CP, session = done), done, ExerciseActions()) } }
+        rule.prepare(Device.PHONE) { ChildZone { StepExerciseScreen(StepUiState(level = SchoolLevel.CP, session = done), done, ExerciseActions()) } }
         rule.onNodeWithContentDescription("Rejouer une séance").assertDoesNotExist()
         rule.onNodeWithContentDescription("Retour au menu").assertExists()
         rule.capture("pause_last_game_phone")
