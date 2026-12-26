@@ -19,6 +19,9 @@ interface ProgressRepository {
     fun observeSkills(profileId: Long): Flow<List<SkillProgress>>
     /** Les jeux de l'enfant depuis [sinceMs], du plus ancien au plus récent. */
     fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>>
+
+    /** Combien de fois l'enfant a joué à chaque savoir-faire. */
+    suspend fun timesPlayed(profileId: Long): List<GameCount>
     suspend fun saveGrapheme(progress: GraphemeProgress)
 
     /** Ajoute un jeu au journal, qui n'en garde que les [RoomProgressRepository.MOST_GAMES] derniers. */
@@ -53,6 +56,8 @@ class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository
         db.progress().observeSkills(profileId)
 
     override fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>> = db.progress().observeGames(profileId, sinceMs)
+
+    override suspend fun timesPlayed(profileId: Long): List<GameCount> = db.progress().countGames(profileId)
 
     override suspend fun saveGame(game: PlayedGame) {
         db.progress().insertGame(game)

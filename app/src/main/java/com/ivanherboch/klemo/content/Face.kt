@@ -348,12 +348,12 @@ enum class Heading(val dx: Int, val dy: Int, val spoken: String) {
     RIGHT(1, 0, "à droite"),
 }
 
-/** [label] : son nom dans le bilan des parents. */
-enum class Landscape(val label: String, val asked: String, val explained: String) {
-    SEA("mer", "Où est la mer ?", "C'est la mer : il y a de l'eau, des vagues et du sable."),
-    MOUNTAIN("montagne", "Où est la montagne ?", "C'est la montagne : elle est très haute, avec de la neige au sommet."),
-    COUNTRY("campagne", "Où est la campagne ?", "C'est la campagne : il y a des champs, une ferme et des arbres."),
-    CITY("ville", "Où est la ville ?", "C'est la ville : il y a des immeubles et des rues."),
+/** [label] : son nom dans le bilan des parents. [guessed] : la même question, sans le nommer, avec ce qu'on y voit ou ce qu'on y fait. */
+enum class Landscape(val label: String, val asked: String, val guessed: String, val explained: String) {
+    SEA("mer", "Où est la mer ?", "Où est-ce qu'on saute dans les vagues ?", "C'est la mer : il y a de l'eau, des vagues et du sable."),
+    MOUNTAIN("montagne", "Où est la montagne ?", "Où est-ce qu'on fait du ski ?", "C'est la montagne : elle est très haute, avec de la neige au sommet."),
+    COUNTRY("campagne", "Où est la campagne ?", "Où est-ce que le fermier a ses champs ?", "C'est la campagne : il y a des champs, une ferme et des arbres."),
+    CITY("ville", "Où est la ville ?", "Où est-ce qu'il y a beaucoup de rues et d'immeubles ?", "C'est la ville : il y a des immeubles et des rues."),
 }
 
 /** « Racine, tige, feuille, fleur, tronc et branche », dès la petite section. [ofTree] : les parties d'un arbre, montrées sur un autre dessin que celles d'une fleur. */

@@ -53,6 +53,8 @@ private val LIVING = listOf(
     living("Qu'est-ce qui n'est pas vivant ?", seen("voiture"), "La voiture roule, mais elle n'est pas vivante : elle ne grandit pas.", seen("chien", "sapin", "poisson")),
     living("Qu'est-ce qui a besoin de manger pour grandir ?", seen("bebe"), "Le bébé est vivant : il mange et il grandit.", seen("chaise", "lampe")),
     living("Lequel a été construit par un animal ?", drawn(Sketch.NEST), "C'est le nid : l'oiseau l'a construit. Le reste a été fabriqué par des hommes et des femmes.", listOf(drawn(Sketch.KENNEL), seen("maison"), seen("chaise")), CP),
+    living("Qu'est-ce qui a besoin d'eau pour grandir ?", seen("iris"), "La fleur est vivante : sans eau, elle meurt.", seen("velo", "rocher")),
+    living("Qu'est-ce qui peut avoir des petits ?", seen("chat"), "Le chat est vivant : il peut avoir des petits.", seen("voiture", "table")),
     living("Un robot parle et marche. Est-ce qu'il est vivant ?", drawn(Sketch.NO), "Non : un robot ne naît pas, et il ne grandit pas.", listOf(drawn(Sketch.YES)), CP),
 )
 
@@ -116,6 +118,9 @@ private val WATER = listOf(
     water("Je mélange de la farine et de l'eau. Qu'est-ce que j'obtiens ?", drawn(Sketch.DOUGH), "La farine et l'eau font une pâte.", drawn(Sketch.CARROT, Sketch.EGG)),
     water("Je mets de l'eau au congélateur. Qu'est-ce que j'obtiens ?", drawn(Sketch.ICE_CUBE), "L'eau gèle : elle devient de la glace.", drawn(Sketch.RAIN, Sketch.PUDDLE)),
     water("Je laisse le glaçon au soleil. Qu'est-ce qu'il devient ?", drawn(Sketch.PUDDLE), "Le glaçon fond : il redevient de l'eau.", seen("neige", "rocher"), drawn(Sketch.ICE_CUBE)),
+    water("Quel robinet laisse couler l'eau ?", drawn(Sketch.TAP_ON), "Ce robinet est ouvert : l'eau coule.", listOf(drawn(Sketch.TAP_OFF))),
+    water("On a bu toute l'eau. Quel verre est-ce ?", drawn(Sketch.GLASS_EMPTY), "Ce verre est vide : il n'y a plus d'eau dedans.", listOf(drawn(Sketch.GLASS_FULL))),
+    water("Il a plu. Qu'est-ce qu'on voit par terre ?", drawn(Sketch.PUDDLE), "La pluie a laissé une flaque d'eau.", listOf(drawn(Sketch.ICE_CUBE), seen("soleil"))),
     water("Qu'est-ce qui tombe des nuages quand il fait doux ?", drawn(Sketch.RAIN), "C'est la pluie : de l'eau liquide.", drawn(Sketch.ICE_CUBE, Sketch.PUDDLE), from = MS),
     water("Qu'est-ce qui tombe des nuages quand il fait très froid ?", seen("neige"), "C'est la neige : de l'eau gelée.", listOf(drawn(Sketch.RAIN)), from = MS),
     water("Dans la nature, l'eau est parfois liquide, et parfois solide. Où est l'eau solide ?", drawn(Sketch.GLACIER), "Le glacier est de l'eau solide, comme la neige et le givre.", drawn(Sketch.RAIN, Sketch.PUDDLE), from = GS),
@@ -134,6 +139,8 @@ private val EXPERIMENTS = listOf(
     experiment("À travers quoi est-ce qu'on peut voir ?", drawn(Sketch.WINDOW), "La vitre est transparente : on voit à travers.", listOf(drawn(Sketch.CARTON), seen("livre"))),
     experiment("Qu'est-ce qui disparaît quand on le remue dans l'eau ?", drawn(Sketch.SUGAR), "Le sucre se dissout dans l'eau : on ne le voit plus, mais l'eau est sucrée.", listOf(seen("bille"), drawn(Sketch.CORK))),
     experiment("Qu'est-ce qui boit l'eau quand on le pose dans une flaque ?", drawn(Sketch.SPONGE), "L'éponge absorbe l'eau.", listOf(seen("bille"), drawn(Sketch.SPOON))),
+    experiment("À travers quoi est-ce qu'on ne peut pas voir ?", drawn(Sketch.CARTON), "Le carton n'est pas transparent : on ne voit pas à travers.", drawn(Sketch.WINDOW, Sketch.GLASS_EMPTY)),
+    experiment("Qu'est-ce qui devient plus gros quand on souffle dedans ?", drawn(Sketch.BALLOON), "Le ballon se gonfle : on le remplit d'air.", listOf(drawn(Sketch.SPOON), seen("rocher"))),
     experiment("Qu'est-ce qui flotte sur l'eau ?", drawn(Sketch.CORK), "Le bouchon de liège flotte.", listOf(drawn(Sketch.NAIL), seen("bille"), seen("rocher")), from = GS),
     experiment("Qu'est-ce qui coule au fond de l'eau ?", seen("bille"), "La bille est en verre : elle coule.", drawn(Sketch.CORK, Sketch.LOG), from = GS),
     experiment("Le petit clou est en fer. La grosse bûche est en bois. Laquelle de ces deux choses flotte ?", drawn(Sketch.LOG), "La bûche flotte, même si elle est lourde : elle est en bois. Le clou coule, même s'il est petit.", listOf(drawn(Sketch.NAIL)), from = GS),
@@ -147,6 +154,9 @@ private val ENVIRONMENT = listOf(
     green("On sort de la chambre. Comment laisse-t-on la lampe ?", drawn(Sketch.LAMP_OFF), "On éteint la lampe en sortant.", listOf(drawn(Sketch.LAMP_ON)), names = listOf("éteinte", "allumée")),
     green("Où est-ce qu'on jette un papier sale ?", drawn(Sketch.BIN), "On le jette à la poubelle, jamais par terre.", listOf(drawn(Sketch.LITTER)), names = listOf("à la poubelle", "par terre")),
     green("Quel dessin montre un endroit sale ?", drawn(Sketch.LITTER), "Des papiers par terre, c'est sale, et c'est mauvais pour les animaux.", listOf(drawn(Sketch.BIN))),
+    green("Lina se brosse les dents. Pendant ce temps, comment laisse-t-elle le robinet ?", drawn(Sketch.TAP_OFF), "Elle le ferme pendant qu'elle se brosse les dents : l'eau est précieuse.", listOf(drawn(Sketch.TAP_ON)), names = listOf("fermé", "ouvert")),
+    green("Il fait grand jour, et le soleil éclaire la chambre. Comment laisse-t-on la lampe ?", drawn(Sketch.LAMP_OFF), "On éteint la lampe : le soleil éclaire assez.", listOf(drawn(Sketch.LAMP_ON)), names = listOf("éteinte", "allumée")),
+    green("La bouteille en plastique est vide. Où est-ce qu'on la met ?", drawn(Sketch.BIN), "On la met dans la poubelle du tri, jamais par terre.", listOf(drawn(Sketch.LITTER)), names = listOf("dans la poubelle", "par terre")),
     green("Avec quoi est-ce qu'on peut faire de la terre pour le jardin ?", drawn(Sketch.PEEL), "Les épluchures deviennent de la terre : on les met au compost.", drawn(Sketch.PLASTIC_BOTTLE, Sketch.JAR), GS),
     green("Pour aller à l'école, qu'est-ce qui ne salit pas l'air ?", seen("velo"), "Le vélo ne salit pas l'air.", seen("voiture", "camion"), GS),
 )
@@ -188,12 +198,19 @@ private fun anthem(played: Noise, isAnthem: Boolean, answer: String) = Quiz(
     names = if (isAnthem) listOf("oui", "non") else listOf("non", "oui"), noise = played,
 )
 
+private fun flagColor(question: String, right: String, answer: String, vararg wrong: String) = Quiz(Skill.FRANCE, question, seen(right), answer, seen(*wrong))
+
 /** « Identifier le drapeau français ; reconnaitre La Marseillaise ». La devise s'apprend au CE1, Marianne et le 14 juillet au CM2. */
 private val FRANCE = listOf(
     Quiz(Skill.FRANCE, "Où est le drapeau de la France ?", Face.Flag(Country.FRANCE), "Le drapeau de la France est bleu, blanc, rouge.", listOf(Face.Flag(Country.ITALY), Face.Flag(Country.GERMANY))),
     Quiz(Skill.FRANCE, "Quel drapeau est-ce qu'on voit devant la mairie et devant l'école ?", Face.Flag(Country.FRANCE), "On y voit le drapeau de la France : bleu, blanc, rouge.", listOf(Face.Flag(Country.SPAIN), Face.Flag(Country.JAPAN)), drawn(Sketch.TOWN_HALL)),
+    Quiz(Skill.FRANCE, "C'est l'équipe de France qui joue. Quel drapeau est-ce qu'on agite pour elle ?", Face.Flag(Country.FRANCE), "Pour l'équipe de France, on agite le drapeau bleu, blanc, rouge.", listOf(Face.Flag(Country.ITALY), Face.Flag(Country.JAPAN))),
+    flagColor("Quelle couleur n'est pas sur le drapeau de la France ?", "vert", "Il n'y a pas de vert sur le drapeau de la France : il est bleu, blanc, rouge.", "bleu", "rouge"),
+    flagColor("Sur le drapeau de la France, quelle couleur est au milieu ?", "blanc", "Le blanc est au milieu, entre le bleu et le rouge.", "bleu", "rouge"),
+    flagColor("Sur le drapeau de la France, quelle couleur vient en premier, tout à gauche ?", "bleu", "Le bleu vient en premier, puis le blanc, et enfin le rouge.", "blanc", "rouge"),
     anthem(Noise.MARSEILLAISE, true, "Oui, c'est La Marseillaise : la chanson de la France."),
     anthem(Noise.FRERE_JACQUES, false, "Non, c'est « Frère Jacques ». La Marseillaise, elle, est la chanson de la France."),
+    anthem(Noise.CLAIR_DE_LUNE, false, "Non, c'est « Au clair de la lune ». La Marseillaise, elle, est la chanson de la France."),
 )
 
 /** La vue, que les photos de [FACTS] ne montrent pas. */

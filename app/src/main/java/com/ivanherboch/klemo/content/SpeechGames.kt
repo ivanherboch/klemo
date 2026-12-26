@@ -3,10 +3,10 @@ package com.ivanherboch.klemo.content
 /** Jeux du langage oral : le vocabulaire, les familles de mots, les mots proches, les émotions et les petites histoires. */
 internal class SpeechGames(private val setup: GameSetup) {
     private val rng = setup.rng
-    private val stories = setup.deck(STORIES.filter { it.from <= setup.level })
-    private val feelings = setup.deck(FEELINGS.filter { it.right.from <= setup.level })
-    private val books = setup.deck(Book.entries)
-    private val heard = setup.deck(HEARD)
+    private val stories = setup.deck(Skill.STORY, STORIES.filter { it.from <= setup.level })
+    private val feelings = setup.deck(Skill.EMOTIONS, FEELINGS.filter { it.right.from <= setup.level })
+    private val books = setup.deck(Skill.STORY, Book.entries)
+    private val heard = setup.deck(Skill.VOCABULARY, HEARD)
 
     /** Les trois images viennent de la même famille : c'est bien le mot que l'enfant reconnaît. */
     fun name(id: String): Exercise {

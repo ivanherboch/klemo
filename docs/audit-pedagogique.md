@@ -60,7 +60,7 @@ Les pages citées sont celles imprimées au bas du programme de maternelle, ou d
 | GS : « flottabilité avec des objets pleins constitués d'une seule matière » (p. 61-62) | Un bateau, une clé : creux ou de plusieurs matières | Une bûche, un bouchon de liège, un clou, une bille. « La bûche flotte, même si elle est lourde » |
 | GS : « différents états de l'eau (pluie, flaque, mer, glacier, neige, givre) » (p. 62) | La vapeur et la buée, qui viennent plus tard | L'eau solide et l'eau liquide dans la nature |
 | CP, sciences : familles d'aliments, dont les matières grasses ; origine végétale, animale ou minérale | Ni matière grasse, ni origine minérale | Le beurre, le sel |
-| CP, EMC : « identifier le drapeau français », « reconnaitre La Marseillaise » | Marianne, le coq, la devise, le 14 juillet, la tour Eiffel, le vote | Le drapeau, et La Marseillaise à reconnaître à l'écoute. Le reste vient plus tard, du CE1 au CM2 |
+| CP, EMC : « identifier le drapeau français », « reconnaitre La Marseillaise » | Marianne, le coq, la devise, le 14 juillet, la tour Eiffel, le vote | Le drapeau et l'ordre de ses couleurs, et La Marseillaise à reconnaître à l'écoute parmi trois airs. Le reste vient plus tard, du CE1 au CM2 |
 | CP, EMC : biens communs, intimité, soin des animaux | Peu présents | Trois situations de plus |
 
 ### Langue
@@ -214,7 +214,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 
 - **Une leçon avant le premier jeu.** Léo montre et nomme deux à quatre images ; rien n'est demandé. Pour les gestes (tracer, réciter, donner, faire glisser une syllabe), le geste est la leçon.
 - **Une nouveauté par séance au plus, sauf si rien d'autre n'attend**, avec le bouton vert, jusqu'à ce que tout le programme de la classe ait été vu. Ce qui a posé problème revient avec sa leçon.
-- **Vous pouvez choisir.** L'Espace parents permet de limiter le bouton vert à certains savoir-faire. Seuls ceux de la classe sont proposés, avec ceux des classes d'avant. **Nous conseillons le programme de la classe** : ne travailler que les lettres ou les nombres laisserait de côté le langage, que le programme place en premier.
+- **Vous pouvez choisir.** L'Espace parents permet de faire travailler certains savoir-faire à chaque séance ; ce que l'enfant connaît déjà la complète. Seuls ceux de la classe sont proposés, avec ceux des classes d'avant. **Nous conseillons le programme de la classe** : ne travailler que les lettres ou les nombres laisserait de côté le langage, que le programme place en premier.
 
 ### Comment Klémo choisit, séance après séance
 
@@ -230,8 +230,11 @@ Le bouton vert suit ce que ferait un enseignant particulier. Le Conseil scientif
 | garde l'enfant au bon niveau de défi | rien de nouveau si moins de 7 jeux sur 10 ont réussi du premier coup |
 | travaille les confusions | ce que l'enfant confond est d'abord séparé, puis opposé quand il est à l'aise |
 | ne s'alarme pas d'un faux pas | un acquis raté une fois se revérifie le lendemain ; deux fois de suite, il se retravaille |
+| répète, mais un autre jour et autrement | jamais deux fois la même question dans une séance ; le lendemain, celles qui n'ont pas servi passent d'abord ; une leçon choisie seule est mêlée à des révisions |
 | ne refait pas ce qui est su | l'acquis revient de plus en plus rarement, et ce qui l'était dans la classe d'avant n'est plus expliqué |
 | ne fait sauter une classe que si tout est su | la classe suivante n'est conseillée que si **toutes** les compétences sont acquises et encore réussies au moins une semaine après |
+
+**Répéter aide quand c'est espacé.** Rosenshine conseille de réviser chaque semaine et chaque mois ; reposer la même question dix minutes après ne fait que redonner la réponse qu'on vient d'entendre. Les comptines, les jours et les mois font exception : on les redit une fois dans la séance.
 
 Les seuils (une semaine, trois ou quatre leçons, 7 sur 10) sont nos choix, réglés sur des enfants simulés. Aucun texte officiel ne les donne, et ils ne prouvent pas ce qu'un enfant réel retiendra.
 
@@ -316,4 +319,4 @@ Ils viennent des audits précédents ; le détail de chaque version est dans les
 - [« L'enseignement explicite », synthèse du Conseil scientifique de l'éducation nationale](https://www.csen.education.gouv.fr/wp-content/uploads/2025/11/20f2cf04-ac73-4d53-8850-a30e3018301c-CSENSyntheseenseignement-expliciteweb.pdf), 2025.
 - [Barak Rosenshine, « Principles of Instruction »](https://www.aft.org/sites/default/files/Rosenshine.pdf), American Educator, 2012.
 
-Ces règles sont vérifiées par `EnseignantTest`, `SuiviTest`, `AdaptationTest`, `AuditDesProgrammesTest`, `CursiveTest`, `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.
+Ces règles sont vérifiées par `EnseignantTest`, `SansRediteTest`, `SuiviTest`, `AdaptationTest`, `AuditDesProgrammesTest`, `CursiveTest`, `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.

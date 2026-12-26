@@ -83,7 +83,7 @@ internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen:
             Caption("Cette leçon fait partie de celles que vous avez choisies. Pour changer : « Leçons ».")
         } else if (mine.standing != Standing.ACQUIRED) {
             KlemoButton("Travailler cette leçon", { onFollow(Advice.Focus(listOf(skill))) }, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY)
-            Caption("« Jouer » ne fera plus travailler qu'elle${if (replaces) ", à la place des leçons déjà choisies" else ""}. Pour revenir à toute la classe : « Leçons ».")
+            Caption("« Jouer » la fera travailler à chaque séance${if (replaces) ", à la place des leçons déjà choisies" else ""}, avec un peu de révision. Pour revenir à toute la classe : « Leçons ».")
         }
     }
 }

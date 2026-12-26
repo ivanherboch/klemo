@@ -10,11 +10,11 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
     private val skills = setup.skills
     private val young = setup.young
     private val youngest = setup.youngest
-    private val models = setup.deck(Model.of(setup.level))
-    private val parts = setup.deck(LeoPart.entries)
+    private val models = setup.deck(Skill.ASSEMBLY, Model.of(setup.level))
+    private val parts = setup.deck(Skill.BODY, LeoPart.entries)
     private val animals = setup.deck(TRAVELLERS)
     private val snacks = setup.deck(listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA))
-    private val tales = Tale.entries.groupBy { it.skill }.mapValues { (_, tales) -> setup.deck(tales) }
+    private val tales = Tale.entries.groupBy { it.skill }.mapValues { (skill, tales) -> setup.deck(skill, tales) }
 
     fun of(skill: Skill, id: String): Exercise = when (skill) {
         Skill.SHAPE -> if (youngest || rng.nextBoolean()) puzzle(id) else shapeBoxes(id)

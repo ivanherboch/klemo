@@ -13,6 +13,7 @@ enum class Need { RECALL, STRUGGLING, WAVERING, LEARNING, UNSEEN, UPKEEP, RESTED
  * Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe.
  * [hesitations] : dans chaque savoir-faire, ce qui le fait encore hésiter (« 6 », « le triangle ») ; [confusions] : ce qu'il prend l'un pour l'autre.
  * [latest] : comment se sont finis ses derniers jeux, toutes leçons confondues ; [before] : ce qui était acquis dans une classe précédente.
+ * [played] : combien de fois il a joué à chaque savoir-faire ; nul quand on ne le sait pas.
  */
 class SkillBook(
     private val states: Map<Skill, SkillState> = emptyMap(),
@@ -22,6 +23,7 @@ class SkillBook(
     private val latest: List<Outcome> = emptyList(),
     private val before: Set<Skill> = emptySet(),
     private val zone: ZoneId = ZoneId.systemDefault(),
+    private val played: Map<Skill, Int>? = null,
 ) {
     fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
 
@@ -31,6 +33,12 @@ class SkillBook(
 
     /** Acquis l'année d'avant : dans cette classe, on le vérifie sans le réexpliquer. */
     fun wasAcquiredBefore(skill: Skill): Boolean = skill in before
+
+    /** La leçon tient ; voir [SkillState.holds]. */
+    fun holds(skill: Skill): Boolean = states[skill]?.holds == true
+
+    /** De quoi reprendre ses questions là où elles en étaient ; nul quand on ne le sait pas. */
+    fun timesPlayed(skill: Skill): Int? = played?.let { it[skill] ?: 0 }
 
     fun lastPlayedAt(skill: Skill): Long = states[skill]?.lastPlayedAt ?: 0L
 

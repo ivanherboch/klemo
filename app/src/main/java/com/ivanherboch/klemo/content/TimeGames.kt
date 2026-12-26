@@ -3,12 +3,12 @@ package com.ivanherboch.klemo.content
 /** Se repérer dans la journée, dans la semaine et dans l'année, puis lire l'heure juste au CP. */
 internal class TimeGames(private val setup: GameSetup, private val quizzes: QuizGames) {
     private val rng = setup.rng
-    private val events = setup.deck(EVENTS)
+    private val events = setup.deck(Skill.CALENDAR, EVENTS)
 
     fun dayMoments(id: String): Exercise {
         if (rng.nextInt(3) == 0) return quizzes.ask(id, Skill.DAY_MOMENTS)
-        val (right, others) = listOf(Moment.MORNING, Moment.NOON, Moment.EVENING).shuffled(rng).let { it.first() to it.drop(1) }
-        return setup.pick(id, Skill.DAY_MOMENTS, right.asked, right.explained, right, others) { Face.Scene(it) }
+        val right = setup.draw(Skill.DAY_MOMENTS, DAY, Moment::label)
+        return setup.pick(id, Skill.DAY_MOMENTS, right.asked, right.explained, right, (DAY - right).shuffled(rng)) { Face.Scene(it) }
     }
 
     /** Hier et demain ; à partir de la grande section, les fêtes et leur mois ; au CP, avant-hier et après-demain. Léo lit toujours les pages : on ne demande pas de les lire. */
@@ -46,6 +46,8 @@ internal class TimeGames(private val setup: GameSetup, private val quizzes: Quiz
     }
 
     companion object {
+        private val DAY = listOf(Moment.MORNING, Moment.NOON, Moment.EVENING)
+
         /** Ce que l'enfant fête ou vit chaque année, et le numéro du mois à partir de zéro. */
         val EVENTS = listOf("est-ce qu'on fête Noël" to 11, "est-ce qu'on fait la rentrée des classes" to 8, "est-ce que commence la nouvelle année" to 0, "est-ce que l'été commence" to 5, "est-ce qu'on voit le feu d'artifice de la fête nationale" to 6)
     }

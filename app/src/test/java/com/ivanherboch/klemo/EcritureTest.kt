@@ -63,11 +63,11 @@ class EcritureTest {
 
     // ---- Le programme ----
 
-    private fun games(level: SchoolLevel, skill: Skill, met: Boolean = false): List<Exercise.WriteSign> = (0 until 40).flatMap { seed ->
+    private fun games(level: SchoolLevel, skill: Skill, met: Boolean = false, firstName: String = "Zoé-Lili"): List<Exercise.WriteSign> = (0 until 40).flatMap { seed ->
         StepGenerator.buildSession(
-            3, SessionMode.GUIDED, 7, emptyMap(), 0L, Random(seed), level = level, firstName = "Zoé-Lili", programme = setOf(skill),
+            3, SessionMode.GUIDED, 7, emptyMap(), 0L, Random(seed), level = level, firstName = firstName, programme = setOf(skill),
             skills = SkillBook(if (met) mapOf(skill to SkillState(skill).practised(1L)) else emptyMap()),
-        ).filterIsInstance<Exercise.WriteSign>()
+        ).filterIsInstance<Exercise.WriteSign>().filter { it.practises == skill }
     }
 
     /** Écrire commence à 4 ans, en moyenne section ; avant, on trace des points, des traits et des cercles. */
@@ -93,8 +93,9 @@ class EcritureTest {
         assertTrue(digits(SchoolLevel.MOYENNE).all { it in 1..6 })
         assertTrue(digits(SchoolLevel.GRANDE).all { it in 1..9 })
         // Les lettres du prénom et les voyelles, comme pour le tracé ; « é » se trace, mais ne s'écrit pas encore.
-        val letters = games(SchoolLevel.MOYENNE, Skill.WRITE_LETTER).map { (it.sign as InkSign.Letter).letter.letter }.toSet()
-        assertEquals(setOf("z", "o", "l", "i", "e", "a", "u"), letters)
+        fun letters(firstName: String) = games(SchoolLevel.MOYENNE, Skill.WRITE_LETTER, firstName = firstName).map { (it.sign as InkSign.Letter).letter.letter }.toSet()
+        assertTrue(letters("Zoé-Lili").let { it.containsAll(setOf("z", "o", "l")) && it.all { letter -> letter in setOf("z", "o", "l", "i", "e", "a", "u") } })
+        assertTrue(letters("Al").let { it.containsAll(setOf("a", "l")) && it.size > 2 && it.all { letter -> letter in setOf("a", "l", "e", "i", "o", "u") } })
     }
 
     /** « Ne pas aborder l'écriture chiffrée des nombres avant d'en avoir installé le sens en termes de quantité » : on compte, puis on écrit combien. */

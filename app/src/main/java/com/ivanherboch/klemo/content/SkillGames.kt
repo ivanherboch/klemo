@@ -21,12 +21,26 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
     /** Dans la boîte à jouets, et une fois au moins par séance du jour, rien ne se joue sur des cartes. */
     var onlyHands = false
 
-    private val lines = setup.deck(Line.entries)
+    private val lines = setup.deck(Skill.TRACE_LINES, Line.entries)
 
     private fun id() = soFar.id()
 
+    /** Un jeu de [skill], avec une question que la séance n'a pas encore posée tant qu'il en reste. */
+    fun of(skill: Skill): Exercise = unasked(skill) ?: make(skill)
+
+    /** Le même, ou rien si la séance a déjà posé toutes les questions de [skill]. Les mêmes mots sur une autre image passent après des mots nouveaux. */
+    fun unasked(skill: Skill): Exercise? {
+        var reworded: Exercise? = null
+        repeat(TRIES) {
+            val game = make(skill)
+            if (!soFar.hasSaid(game)) return soFar.remember(game)
+            if (reworded == null && !soFar.hasAsked(game)) reworded = game
+        }
+        return reworded?.let(soFar::remember)
+    }
+
     /** Aucun savoir-faire ne peut rester sans jeu : le compilateur le vérifie ici, et `Looks` fait de même pour les leçons. */
-    fun of(skill: Skill): Exercise {
+    private fun make(skill: Skill): Exercise {
         val first = soFar.used.add(skill)
         // On prend et on pose d'abord. Les cartes à choisir viennent ensuite : quand le jeu revient dans la séance, et un autre jour, de temps en temps en petite section, une fois sur deux après.
         if (skill in handSkills && (onlyHands || first && (!skills.isKnown(skill) || rng.nextInt(4) >= if (setup.youngest) 1 else 2))) return hands.of(skill, id())
@@ -135,6 +149,11 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
     /** En petite section, un album de Léo apprend à écouter une histoire mieux qu'une leçon : la question vient après la dernière page. */
     fun album(): List<Exercise> {
         soFar.used += Skill.STORY
-        return speech.album(soFar::id)
+        return speech.album(soFar::id).onEach(soFar::remember)
+    }
+
+    private companion object {
+        /** De quoi trouver une question nouvelle quand il en reste une ; au-delà, il n'y en a plus. */
+        const val TRIES = 12
     }
 }

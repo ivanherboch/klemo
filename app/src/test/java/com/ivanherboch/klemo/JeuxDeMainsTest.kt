@@ -387,11 +387,11 @@ class JeuxDeMainsTest {
     /** Fort ou doux, aigu ou grave, rapide ou lent, court ou long : une seule chose change, et les deux cartes disent les deux contraires. */
     @Test
     fun oneSoundQualityAtATime() {
-        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet() - setOf(Noise.MARSEILLAISE, Noise.FRERE_JACQUES), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
+        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet() - setOf(Noise.MARSEILLAISE, Noise.FRERE_JACQUES, Noise.CLAIR_DE_LUNE), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
         for (level in SchoolLevel.entries.filter { Skill.NUANCE in it.skills }) {
             val games = (0 until 40).flatMap {
                 StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.NUANCE))
-            }.filterIsInstance<Exercise.PickCard>()
+            }.filterIsInstance<Exercise.PickCard>().filter { it.skill == Skill.NUANCE }
             assertEquals("$level", Noise.CONTRASTS.flatMap { it.toList() }.toSet(), games.mapNotNull { it.noise }.toSet())
             for (ex in games) {
                 val pair = ex.cards.map { card -> Noise.entries.single { it.face == card } }.toSet()

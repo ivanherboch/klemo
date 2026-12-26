@@ -24,7 +24,7 @@ import org.junit.Test
 /** Les règles relevées dans les programmes en vigueur (docs/audit-pedagogique.md) : une par test, pour que rien ne s'en écarte plus. */
 class AuditDesProgrammesTest {
     private fun session(skill: Skill, level: SchoolLevel, seed: Int, difficulty: Difficulty = Difficulty.NORMAL) =
-        StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(difficulty), programme = setOf(skill))
+        StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(difficulty), programme = setOf(skill)).filter { it.practises == skill }
 
     private inline fun <reified T : Exercise> games(skill: Skill, level: SchoolLevel, seeds: Int = 60): List<T> =
         Difficulty.entries.flatMap { difficulty -> (0 until seeds).flatMap { session(skill, level, it, difficulty) } }.filterIsInstance<T>()

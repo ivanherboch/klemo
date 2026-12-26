@@ -5,8 +5,9 @@ private val WRITTEN = arrayOf(Domain.SOUNDS, Domain.READING)
 private val WRITTEN_NUMBERS = setOf(Skill.DRAW_SHAPE, Skill.WRITE_NUMBER)
 private val WORLD = arrayOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD)
 
-/** Programme des parents : au moins deux jeux par savoir-faire, sinon une seule réussite ne dirait rien. */
+/** Programme des parents : au moins deux jeux par savoir-faire, sinon une seule réussite ne dirait rien ; et six au plus, même s'il est seul : au-delà, on se lasse sans rien apprendre. */
 private const val GAMES_PER_SKILL = 2
+private const val MOST_GAMES_PER_SKILL = 6
 
 /** Une comptine se redit une fois, pas huit. */
 private val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
@@ -70,6 +71,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
      * un tour de chacun des [turns] ; [end], d'après ce qu'est la nouveauté ; et la nouveauté encore une fois. [count] : les jeux, sans leurs petites leçons.
      */
     private fun course(count: Int, start: List<Exercise>, turns: List<Turn>, end: (news: List<Exercise>) -> List<Exercise> = { emptyList() }): List<Exercise> {
+        start.forEach(soFar::remember)
         val fresh = choice.novelty(level.skills)
         val news = fresh?.let(games::withLesson).orEmpty()
         // La nouveauté revient à la place du tour de son domaine, si rien n'y attend.
@@ -117,18 +119,49 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     }
 
     /**
-     * Programme choisi par les parents : deux ou trois jeux par savoir-faire, chacun précédé de sa leçon. S'ils sont nombreux,
-     * chaque séance en prend quelques-uns : ceux dont l'enfant a le plus besoin, et les suivants dès qu'ils tiennent.
+     * Programme choisi par les parents. S'il y a beaucoup de savoir-faire, chaque séance en prend quelques-uns : ceux dont l'enfant a le plus besoin, et les suivants dès qu'ils tiennent.
+     * Chacun s'ouvre par sa leçon et un premier jeu, puis revient plus loin, avec d'autres questions. Quand il n'en a plus, ce que l'enfant connaît déjà
+     * remplit la séance : mêler le nouveau et le connu vaut mieux que répéter le même jeu.
      */
     fun programme(chosen: List<Skill>, count: Int): List<Exercise> {
-        val today = chosen.shuffled(rng).sortedWith(skills.byNeed).take((count / GAMES_PER_SKILL).coerceAtLeast(1))
-        return today.sorted().flatMapIndexed { index, skill ->
-            val times = count / today.size + if (index < count % today.size) 1 else 0
-            when {
-                setup.youngest && skill == Skill.STORY -> games.album() + List(times - 1) { game(skill) }
-                else -> listOfNotNull(games.lesson(skill)) + List(if (skill in RECITED) minOf(times, GAMES_PER_SKILL) else times) { game(skill) }
-            }
+        val today = chosen.shuffled(rng).sortedWith(skills.byNeed).take((count / GAMES_PER_SKILL).coerceAtLeast(1)).sorted()
+        val openings = today.flatMap(::opening)
+        val more = mutableListOf<Exercise>()
+        // Une leçon prend la moitié de la séance, guère plus.
+        for (turn in 2..minOf(MOST_GAMES_PER_SKILL, count / 2 + 1)) for (skill in today) if (today.size + more.size < count) {
+            // Au moins deux jeux, même s'il faut redire la comptine ou remplir un second wagon avec d'autres voyageurs.
+            val next = if (skill in RECITED) null else games.unasked(skill)
+            if (next != null) more += next else if (turn == 2) more += game(skill)
         }
+        return openings + spread(more.map(::listOf), revisions(today, count - today.size - more.size)).flatten()
+    }
+
+    /** La leçon tant qu'elle ne tient pas, ou s'il faut la reprendre, puis un premier jeu ; en petite section, un album tient lieu de leçon. */
+    private fun opening(skill: Skill): List<Exercise> {
+        if (setup.youngest && skill == Skill.STORY) return games.album()
+        val isExplained = if (skill.isGesture) !skills.isKnown(skill) else !skills.holds(skill) && !skills.wasAcquiredBefore(skill) || skills.awaitsReview(skill)
+        return listOfNotNull(if (isExplained) games.lesson(skill) else null, game(skill))
+    }
+
+    /** Jusqu'à [count] jeux que l'enfant connaît déjà, un de chaque : ceux des domaines de [today] d'abord, puis les autres, d'après ce dont il a besoin. */
+    private fun revisions(today: List<Skill>, count: Int): List<List<Exercise>> {
+        val domains = today.map { it.domain }.toSet()
+        val known = level.skills.filter { it !in today && it !in RECITED && choice.isMet(it) }.shuffled(rng).sortedWith(compareBy<Skill> { it.domain !in domains }.then(skills.byNeed))
+        val found = mutableListOf<List<Exercise>>()
+        do {
+            val before = found.size
+            for (skill in known) if (found.size < count) {
+                val lesson = if (choice.isExplained(skill)) games.lesson(skill) else null
+                games.unasked(skill)?.let { found += listOfNotNull(lesson, it) }
+            }
+        } while (found.size in before + 1 until count)
+        return found
+    }
+
+    /** [first] et [then], mêlés régulièrement, sans changer leur ordre. */
+    private fun <T> spread(first: List<T>, then: List<T>): List<T> = buildList {
+        var (a, b) = 0 to 0
+        while (a < first.size || b < then.size) if (b == then.size || a < first.size && a * then.size <= b * first.size) add(first[a++]) else add(then[b++])
     }
 
     // ---- Séances ----
@@ -176,7 +209,16 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
             val left = games.handSkills.filter { choice.isMet(it) && it !in used }.shuffled(rng).sortedWith(skills.byNeed)
             Turns(left + games.handSkills.filter { it in used }.shuffled(rng))
         }
-        return start + discoverThen(games.handSkills, count - 3) { games.withLesson(turns.next()) }
+        // Le jeu suivant qui a encore quelque chose de nouveau à demander.
+        fun another(): List<Exercise> {
+            repeat(games.handSkills.size) {
+                val skill = turns.next()
+                val lesson = if (choice.isExplained(skill)) games.lesson(skill) else null
+                games.unasked(skill)?.let { return listOfNotNull(lesson, it) }
+            }
+            return games.withLesson(turns.next())
+        }
+        return start + discoverThen(games.handSkills, count - 3, ::another)
     }
 
     /** Une séance de nombres commence par une collection à construire, où l'on ne peut pas se tromper ; nombres et formes alternent ensuite. */
@@ -211,7 +253,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
 
     private fun tapAndCount(wordId: String): List<Exercise> {
         used += Skill.COUNT_SYLLABLES
-        return listOf(Exercise.SyllableDrum(id(), wordId), lessons.countSyllables(wordId))
+        return listOf(Exercise.SyllableDrum(id(), wordId), lessons.countSyllables(wordId)).onEach(soFar::remember)
     }
 
     /** L'oreille : ce dont l'enfant a le plus besoin. Pour compter les syllabes, on frappe d'abord le mot. */
@@ -333,7 +375,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
                 Exercise.SyllableSlideBlend(id(), syllable),
                 if (needs(Skill.SYLLABLE)) lessons.listenToSyllable(syllable) else null,
             ),
-            turns = listOf(turnOf(*NUMBERS), Turn(emptyList()) { listOf(lessons.matchWordToPicture(word)) }, turnOf(*WORLD, *WRITTEN)),
+            turns = listOf(turnOf(*NUMBERS), Turn(emptyList()) { listOf(soFar.remember(lessons.matchWordToPicture(word))) }, turnOf(*WORLD, *WRITTEN)),
             end = { if (count > 8 && needs(Skill.WORD)) listOf(lessons.findWrittenWord(word)) else emptyList() },
         )
     }

@@ -16,6 +16,7 @@ import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.RoomProgressRepository
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.data.bySkill
 import com.ivanherboch.klemo.data.skillsFor
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -78,6 +79,19 @@ class KlemoDatabaseTest {
 
         db.progress().forgetGames(keep = 3)
         assertEquals("les trois derniers notés", listOf(301L, 1_100L, 1_100L), db.progress().allGames().map { it.playedAt / day })
+    }
+
+    /** De quoi reprendre chaque leçon à la question suivante : les petites leçons et les reprises ne comptent pas, sauf pour un geste, qui n'est jamais jugé. */
+    @Test
+    fun theJournalCountsTheGamesOfEachSkill() = runBlocking {
+        val pid = db.profiles().insert(ChildProfile(name = "Lina", avatarId = "avatar_renard", createdAt = 1_000L))
+        val other = db.profiles().insert(ChildProfile(name = "Tom", avatarId = "avatar_renard", createdAt = 1_001L))
+        val repository = RoomProgressRepository(db)
+        fun game(profile: Long, skill: Skill, outcome: String) = PlayedGame(profileId = profile, schoolLevel = "ms", skillId = skill.id, playedAt = 1L, seconds = 30, outcome = outcome)
+        for (outcome in listOf("", "alone", "helped", "")) repository.saveGame(game(pid, Skill.QUANTITY, outcome))
+        repeat(3) { repository.saveGame(game(pid, Skill.TRACE_LINES, "")) }
+        repository.saveGame(game(other, Skill.QUANTITY, "alone"))
+        assertEquals(mapOf(Skill.QUANTITY to 2, Skill.TRACE_LINES to 3), repository.timesPlayed(pid).bySkill())
     }
 
     /** Depuis la 0.26.0 : ce qui était acquis l'est encore, et le journal commence vide. */

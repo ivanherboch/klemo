@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.41.0` (`versionCode = 55`), publiée en release GitHub `v0.41.0`.
+- **Version actuelle du code** : `0.42.0` (`versionCode = 56`), publiée en release GitHub `v0.42.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -71,6 +71,10 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **Séance guidée** (`SessionPlan.course`, `SkillChoice`, `EnseignantTest`) : elle suit ce que ferait un enseignant particulier, demande de l'auteur (0.41.0). Dans l'ordre : ce que l'enfant connaît (la lettre du jour), ce dont il a le plus besoin,
   la nouveauté avec sa leçon, un tour de chaque domaine, d'autres reprises, puis la nouveauté une seconde fois, jamais deux jeux du même savoir-faire à la suite. Aucune place n'est réservée à ce qui est su : l'oreille prend le savoir-faire qui en a le plus besoin,
   et la syllabe ou le mot du CP ne gardent qu'un jeu quand ils se lisent bien. `missing` garantit le monde (sauf si autre chose presse) et, en petite section, un jeu de mains.
+- **Sans redite** (`Exercise.asks`, `SoFar`, `SansRediteTest`) : l'auteur a trouvé des leçons « très répétitives » (la France posait quatre questions pour douze jeux). Une séance ne pose jamais deux fois la même question, comptines, jours et mois exceptés, qui se redisent une fois. `asks` est ce qui identifie une question ;
+  `SkillGames.unasked` cherche d'abord des mots nouveaux, puis les mêmes mots sur une autre image, et rend `null` quand la leçon n'a plus rien. D'un jour à l'autre, `GameSetup.deck(skill, …)` et `draw` font tourner les questions dans un ordre fixe, à partir du nombre de jeux déjà faits (`ProgressDao.countGames`) :
+  ne jamais tirer une question avec `random`. `deck(cards)` ne sert qu'au décor.
+- **Leçon choisie par les parents** (`SessionPlan.programme`) : seule, elle prend la moitié de la séance, guère plus (six jeux au plus) ; ce que l'enfant connaît déjà fait le reste, d'abord dans le même domaine. Une leçon à liste de questions en a au moins six par classe, quatre en petite section.
 - **Ce qui revient** (`SkillBook.need`, `byNeed`) : un seul ordre, `Need`. `RECALL` (la leçon de la dernière fois), `STRUGGLING` (ce qui bloque, sa marche d'en dessous d'abord), `WAVERING` (un acquis raté une fois), `LEARNING`, `UNSEEN` (ce que la classe suppose connu,
   `SchoolLevel.familiar`), `UPKEEP`, `RESTED`. À besoin égal, le plus en retard sur son délai (`SkillState.restDays`) : 1 jour, 3 quand la leçon tient ou n'avance pas après huit jeux, puis `SpacedReview.INTERVAL_DAYS` (3, 7, 14, 30, 60 jours) une fois acquise.
 - **Une nouveauté** (`SkillChoice.novelty`, `hasRoom`, `SuiviTest`) : seulement si moins de trois leçons sont en cours en petite section, quatre ensuite (`mostOpen`), et si 7 des 10 derniers jeux ont réussi du premier coup. Une leçon « tient » (`holds`) après deux jours réussis : elle laisse sa place,
@@ -303,8 +307,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 784 tests, 1 191 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 191 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 797 tests, 1 206 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 206 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 18 bruits WAV, 463 WebP)
 ```
 

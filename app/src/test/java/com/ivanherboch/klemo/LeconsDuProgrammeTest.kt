@@ -34,7 +34,7 @@ class LeconsDuProgrammeTest {
         (0 until seeds).flatMap {
             StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(difficulty), programme = setOf(skill))
         }
-    }.filterIsInstance<Exercise.PickCard>().also { assertTrue("$level, $skill : aucun jeu", it.size > 40) }
+    }.filterIsInstance<Exercise.PickCard>().filter { it.practises == skill }.also { assertTrue("$level, $skill : aucun jeu", it.size > 40) }
 
     private fun Exercise.PickCard.number() = (cards[right] as Face.Digit).value
 

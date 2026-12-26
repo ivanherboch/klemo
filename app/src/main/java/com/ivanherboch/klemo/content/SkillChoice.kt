@@ -1,11 +1,25 @@
 package com.ivanherboch.klemo.content
 
-/** Ce que la séance contient déjà : ses savoir-faire, et le numéro de son prochain exercice. */
+/** Ce que la séance contient déjà : ses savoir-faire, ses questions, et le numéro de son prochain exercice. */
 internal class SoFar(private val step: Int) {
     val used = mutableSetOf<Skill>()
+    private val asked = mutableSetOf<Any>()
     private var position = 0
 
     fun id() = "s${step}_${position++}"
+
+    /** La séance a déjà demandé exactement cela. */
+    fun hasAsked(exercise: Exercise): Boolean = exercise.asks in asked
+
+    /** Elle l'a demandé avec les mêmes mots, peut-être sur une autre image. */
+    fun hasSaid(exercise: Exercise): Boolean = wordsOf(exercise) in asked
+
+    fun <E : Exercise> remember(exercise: E): E = exercise.also {
+        asked.add(it.asks)
+        asked.add(wordsOf(it))
+    }
+
+    private fun wordsOf(exercise: Exercise): Any = if (exercise is Exercise.PickCard) exercise.question to exercise.answer else exercise.asks
 }
 
 /** Savoir-faire que Klémo propose d'emblée dans chaque classe ; les autres arrivent un par un, chacun avec sa petite leçon. */

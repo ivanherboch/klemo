@@ -32,8 +32,8 @@ internal fun ProgrammeCard(state: ParentAreaState, onSetActive: (Boolean) -> Uni
         Caption(
             when (count) {
                 0 -> "Touchez un domaine, puis les leçons à travailler. Tant que rien n'est choisi, le bouton « Jouer » suit le programme de la classe."
-                1 -> "1 leçon choisie : le bouton « Jouer » ne fait travailler qu'elle. Les autres jeux de l'accueil restent ouverts."
-                else -> "$count leçons choisies : le bouton « Jouer » en prend quelques-unes à chaque séance, et passe aux suivantes dès qu'elles tiennent. Les autres jeux de l'accueil restent ouverts."
+                1 -> "1 leçon choisie : le bouton « Jouer » la fait travailler à chaque séance, avec un peu de révision. Les autres jeux de l'accueil restent ouverts."
+                else -> "$count leçons choisies : le bouton « Jouer » en prend quelques-unes à chaque séance, avec un peu de révision, et passe aux suivantes dès qu'elles tiennent. Les autres jeux de l'accueil restent ouverts."
             },
         )
         for (domain in Domain.entries) DomainRow(domain, level.skills.filter { it.domain == domain }, chosen, onChoose)

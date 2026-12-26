@@ -47,6 +47,9 @@ fun List<PlayedGame>.toTraces(): List<GameTrace> = mapNotNull { row ->
     )
 }
 
+/** Les jeux déjà faits, sans les petites leçons ni les reprises ; un geste, lui, n'est jamais jugé. */
+fun List<GameCount>.bySkill(): Map<Skill, Int> = mapNotNull { row -> Skill.of(row.skillId)?.let { it to if (it.isGesture) row.times else row.judged } }.toMap()
+
 /** L'exercice [ex], tel qu'il entre au journal. [firstWrong] : la première carte touchée par erreur. */
 fun playedGame(profileId: Long, level: SchoolLevel, ex: Exercise, playedAt: Long, seconds: Int, outcome: Outcome?, firstWrong: String?) = PlayedGame(
     profileId = profileId,

@@ -8,10 +8,10 @@ internal class ReadingGames(private val setup: GameSetup, private val step: Int)
     private val rng = setup.rng
     private val skills = setup.skills
     private val young = setup.young
-    private val words = setup.deck(SPELLED.filter { if (young) it.length <= 4 else it.length >= 4 })
-    private val sentences = setup.deck(READ.filter { it.step <= maxOf(step, FIRST_STEPS) })
-    private val ordered = setup.deck(ORDERED.filter { it.step <= maxOf(step, FIRST_STEPS) })
-    private val gendered = setup.deck(WordCatalog.themedWords.filter { it.article in GENDERS && it.id in CLEAR_WORDS })
+    private val words = setup.deck(Skill.SPELL, SPELLED.filter { if (young) it.length <= 4 else it.length >= 4 })
+    private val sentences = setup.deck(Skill.READ_SENTENCE, READ.filter { it.step <= maxOf(step, FIRST_STEPS) })
+    private val ordered = setup.deck(Skill.ORDER_SENTENCE, ORDERED.filter { it.step <= maxOf(step, FIRST_STEPS) })
+    private val gendered = setup.deck(Skill.AGREEMENT, WordCatalog.themedWords.filter { it.article in GENDERS && it.id in CLEAR_WORDS })
 
     /** « Composer un mot en respectant l'ordre des lettres » : d'après un modèle ; en capitales d'abord, puis en script sous un modèle en capitales. */
     fun spell(id: String): Exercise {

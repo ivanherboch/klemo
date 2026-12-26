@@ -1,3 +1,14 @@
+## Klémo 0.42.0 — Sans redite
+
+Certaines leçons reposaient sans cesse les mêmes questions : pour la France, quatre questions tournaient sur douze jeux.
+
+- **Jamais deux fois la même question dans une séance.** Seuls les comptines de nombres, les jours et les mois se redisent, une fois.
+- **D'un jour à l'autre, les questions tournent** : celles qui n'ont pas servi passent d'abord.
+- **Une leçon choisie dans l'Espace parents** prend la moitié de la séance. Ce que l'enfant connaît déjà fait le reste.
+- **46 questions nouvelles** dans les leçons trop courtes : la France, la gauche et la droite, les saisons, les paysages, l'eau, les durées, les lieux de l'école, les écrits, la Terre, le vivant, la nature à protéger, les expériences, les familles de mots.
+
+La durée des séances ne change pas, et les progrès sont gardés.
+
 ## Klémo 0.41.0 — Comme un professeur particulier
 
 - **La classe suivante n'est plus conseillée trop tôt.** Avant, bien réussir un quart de la classe suffisait. Maintenant, il faut que **toutes** les compétences soient solides : acquises, puis encore réussies du premier coup au moins une semaine après. Pour beaucoup d'enfants, ce conseil ne viendra pas dans l'année, et c'est normal : à la rentrée, changez la classe vous-même dans « Leçons ».

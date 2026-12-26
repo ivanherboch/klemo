@@ -53,13 +53,28 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
     fun write(id: String, skill: Skill, sign: InkSign, question: String, showing: String, answer: String, stage: Face? = null) =
         Exercise.WriteSign(id, sign, skill, question, showing, answer, shown = young || !skills.isKnown(skill), stage = stage, cursive = sign is InkSign.Letter && cursive(skill))
 
-    /** Tire une bonne réponse au sort : une fois sur deux, parmi ce qui fait encore hésiter l'enfant. [name] : son nom dans le journal, voir [Exercise.item]. */
+    private val drawn = mutableMapOf<Skill, Int>()
+
+    /** Choisit une bonne réponse : une fois sur deux, parmi ce qui fait encore hésiter l'enfant ; sinon, chacune à son tour. [name] : son nom dans le journal, voir [Exercise.item]. */
     fun <T> draw(skill: Skill, from: Iterable<T>, name: (T) -> String): T {
-        val shaky = from.filter { name(it) in skills.hesitationsIn(skill) }
-        return (if (shaky.isNotEmpty() && rng.nextBoolean()) shaky else from.toList()).random(rng)
+        val all = from.toList()
+        val shaky = all.filter { name(it) in skills.hesitationsIn(skill) }
+        if (shaky.isNotEmpty() && rng.nextBoolean()) return shaky.random(rng)
+        val turn = drawn.getOrPut(skill) { startOf(skill, all.size) }
+        drawn[skill] = turn + 1
+        return inTurn(skill, all).let { it[turn % it.size] }
     }
 
+    /** De quoi varier un décor : rien n'y est demandé. */
     fun <T> deck(cards: List<T>) = Deck(cards, rng)
+
+    /** Les questions de [skill], chacune à son tour, d'une séance à l'autre aussi : celle d'hier ne revient qu'après toutes les autres. */
+    fun <T> deck(skill: Skill, cards: List<T>) = Turns(inTurn(skill, cards), from = startOf(skill, cards.size))
+
+    /** Toujours le même ordre pour un savoir-faire, sans quoi les tours ne se suivraient pas d'un jour à l'autre. */
+    private fun <T> inTurn(skill: Skill, cards: List<T>): List<T> = cards.shuffled(Random(skill.id.hashCode()))
+
+    private fun startOf(skill: Skill, size: Int): Int = skills.timesPlayed(skill) ?: rng.nextInt(size.coerceAtLeast(1))
 }
 
 /** Un paquet de cartes mélangées : rien ne revient tant qu'il en reste. */
@@ -73,8 +88,8 @@ internal class Deck<T>(private val cards: List<T>, private val rng: Random) {
 }
 
 /** Les mêmes choses à tour de rôle, sans fin. */
-internal class Turns<T>(private val items: List<T>) {
-    private var at = 0
+internal class Turns<T>(private val items: List<T>, from: Int = 0) {
+    private var at = from
 
     fun next(): T = items[at++ % items.size]
 }

@@ -49,7 +49,10 @@ class PetiteSectionTest {
         petite.modes.flatMap { mode -> Difficulty.entries.flatMap { difficulty -> (0 until 80).flatMap { session(mode, it, difficulty) } } }
     }
 
-    private fun picks(skill: Skill) = everything.filterIsInstance<Exercise.PickCard>().filter { it.skill == skill }.also { assertTrue("$skill : aucun jeu", it.size > 10) }
+    /** Quand les parents choisissent [skill] : de quoi voir toutes ses questions. */
+    private fun chosen(skill: Skill) = (0 until 20).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = petite, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill)) }
+
+    private fun picks(skill: Skill) = (everything + chosen(skill)).filterIsInstance<Exercise.PickCard>().filter { it.skill == skill }.also { assertTrue("$skill : aucun jeu", it.size > 10) }
 
     // ---- Ce qu'elle contient ----
 
@@ -154,7 +157,7 @@ class PetiteSectionTest {
     @Test
     fun storiesAndQuestionsAreAboutEverydayLife() {
         val told = (0 until 60).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = petite, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.STORY)) }
-            .filterIsInstance<Exercise.PickCard>().filter { ex -> ex.cards.none { it is Face.Page } }.map { it.question }.toSet()
+            .filterIsInstance<Exercise.PickCard>().filter { ex -> ex.practises == Skill.STORY && ex.cards.none { it is Face.Page } }.map { it.question }.toSet()
         val known = STORIES.filter { it.from == petite }
         assertEquals(known.size, told.size)
         assertTrue(known.size >= 6 && known.all { story -> told.any { story.question in it } })

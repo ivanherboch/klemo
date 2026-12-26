@@ -35,9 +35,9 @@ internal fun AdviceCard(state: ParentAreaState, onFollow: (Advice) -> Unit) {
         Text(
             when (advice) {
                 is Advice.Focus -> if (advice.skills.size == 1) {
-                    "Une leçon résiste encore. « Jouer » peut ne faire travailler qu'elle, le temps qu'elle devienne facile."
+                    "Une leçon résiste encore. « Jouer » peut la faire travailler à chaque séance, le temps qu'elle devienne facile."
                 } else {
-                    "Quelques leçons résistent encore. « Jouer » peut ne faire travailler qu'elles, le temps qu'elles deviennent faciles."
+                    "Quelques leçons résistent encore. « Jouer » peut les faire travailler à chaque séance, le temps qu'elles deviennent faciles."
                 }
                 Advice.FullProgramme -> "Les leçons que vous aviez choisies ne posent plus de problème. « Jouer » peut reprendre un peu de tout."
                 is Advice.GoUp ->
