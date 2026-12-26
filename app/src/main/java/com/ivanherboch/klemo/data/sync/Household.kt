@@ -123,7 +123,9 @@ class Household(private val db: KlemoDatabase, private val prefs: SettingsBackup
         val moved = before.profiles.firstOrNull { it.id == active }?.takeIf { it.id !in staying }?.let { ids[total.homeOf(it.createdAt)] }
         // Les réglages ne s'annulent pas : ils ne s'écrivent qu'une fois le reste assuré.
         if (playing()) throw GameStartedException()
-        prefs.restore(settingsOf(total, ids) + listOfNotNull(moved?.let { SettingName.ACTIVE_PROFILE to it }), playTimesOf(total, ids, nowMs))
+        val settings = settingsOf(total, ids) + listOfNotNull(moved?.let { SettingName.ACTIVE_PROFILE to it })
+        // Seulement ce qui change : un réglage que les parents touchent à cet instant n'est pas écrasé par sa valeur d'avant.
+        prefs.restore(settings.filter { (name, value) -> before.settings[name] != value }, playTimesOf(total, ids, nowMs))
     }
 }
 
@@ -175,7 +177,7 @@ private fun choicesOf(profiles: List<ChildProfile>, settings: Map<String, Any>):
 internal fun sharedOf(content: UserBackup.Content, playTimes: Map<Long, PlayTime>, known: Shared, here: Choices, nowMs: Long, firstAt: Long): Shared {
     fun dated(now: Map<String, String>, before: Map<String, Choice>, here: Map<String, String>?) = before + now.mapValues { (key, value) ->
         val old = before[key]
-        if (old != null && (value == old.value || value == here?.get(key))) old else Choice(value, if (old == null) firstAt else nowMs)
+        if (old != null && (value == old.value || value == here?.get(key))) old else Choice(value, if (old == null) firstAt else old.later(nowMs))
     }
     val choices = choicesOf(content.profiles, content.settings)
     val rows = content.byChild()
@@ -197,10 +199,13 @@ private fun playChoices(time: PlayTime?, before: Map<String, Choice>, nowMs: Lon
     val rest = if (time != null && time.restUntil > nowMs) "${time.restFrom}.${time.restUntil}" else ""
     val oldRest = old?.value.orEmpty().takeIf { restOf(it, nowMs) != null }.orEmpty()
     return listOfNotNull(
-        if (rest == oldRest) null else SharedChild.REST to Choice(rest, nowMs),
+        if (rest == oldRest) null else SharedChild.REST to Choice(rest, old?.later(nowMs) ?: nowMs),
         time?.takeIf { it.lastAt > 0L && !it.isResting }?.let { SharedChild.PLAYED to Choice(it.playedMs.toString(), it.lastAt) },
     ).toMap()
 }
+
+/** Le moment d'un choix qui remplace celui-ci : après lui, même si l'horloge de cet appareil retarde. */
+private fun Choice.later(nowMs: Long): Long = maxOf(nowMs, at + 1)
 
 private fun restOf(value: String, nowMs: Long): PlayTime? {
     val (from, until) = value.split(".").mapNotNull { it.toLongOrNull() }.takeIf { it.size == 2 } ?: return null

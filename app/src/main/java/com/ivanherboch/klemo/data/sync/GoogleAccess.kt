@@ -75,7 +75,10 @@ class PlayServicesAccess(private val context: Context) : GoogleAccess {
         return when {
             statusCode == CommonStatusCodes.NETWORK_ERROR || statusCode == CommonStatusCodes.TIMEOUT -> IOException(detail)
             isUndeclared -> SyncException(SyncProblem.NOT_DECLARED, detail)
-            statusCode == CommonStatusCodes.SIGN_IN_REQUIRED || statusCode == CommonStatusCodes.RESOLUTION_REQUIRED -> SyncException(SyncProblem.RECONNECT, detail)
+            // Google hésite le plus souvent faute de réseau : on réessaiera, en gardant de quoi comprendre si cela dure.
+            statusCode in HESITATIONS -> SyncException(SyncProblem.OFFLINE, detail)
+            // Le compte n'est plus sur l'appareil, ou n'a plus donné son accord.
+            statusCode == CommonStatusCodes.INVALID_ACCOUNT || statusCode == CommonStatusCodes.SIGN_IN_REQUIRED || statusCode == CommonStatusCodes.RESOLUTION_REQUIRED -> SyncException(SyncProblem.RECONNECT, detail)
             statusCode == CommonStatusCodes.API_NOT_CONNECTED -> SyncException(SyncProblem.NO_GOOGLE, detail)
             else -> SyncException(SyncProblem.OTHER, detail)
         }
@@ -84,6 +87,8 @@ class PlayServicesAccess(private val context: Context) : GoogleAccess {
     private companion object {
         const val FOLDER = "https://www.googleapis.com/auth/drive.appdata"
         const val MOST_DETAIL = 160
+
+        val HESITATIONS = setOf(CommonStatusCodes.INTERNAL_ERROR, CommonStatusCodes.INTERRUPTED, CommonStatusCodes.REMOTE_EXCEPTION, CommonStatusCodes.CONNECTION_SUSPENDED_DURING_CALL)
 
         /** Klémo n'est pas déclaré chez Google, ou pas avec la bonne empreinte. */
         val UNDECLARED = listOf("28444", "UNREGISTERED_ON_API_CONSOLE", "not registered", "Developer console")

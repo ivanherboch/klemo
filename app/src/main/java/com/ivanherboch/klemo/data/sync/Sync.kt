@@ -101,6 +101,8 @@ class Sync(
     private val wanted = Channel<Unit>(Channel.CONFLATED)
     private val turn = Mutex()
     private var retry: Job? = null
+
+    @Volatile
     private var answer: CompletableDeferred<Long?>? = null
 
     init {
@@ -121,12 +123,11 @@ class Sync(
 
     // ---- Ce que font les parents ----
 
-    /** Rend l'écran de Google à ouvrir, ou nul si l'accord est déjà donné. [otherAccount] : l'adulte choisit le compte, même si l'un est déjà connecté. */
-    suspend fun connect(otherAccount: Boolean = false): IntentSender? {
+    /** Rend l'écran de Google à ouvrir, où l'adulte choisit son compte ; nul si l'accord est déjà donné. */
+    suspend fun connect(): IntentSender? {
         var screen: IntentSender? = null
         trying {
-            val link = memory.link.first()
-            when (val permission = google.ask(link.account, choose = otherAccount || !link.connected)) {
+            when (val permission = google.ask(account = null, choose = true)) {
                 is Permission.ToAsk -> screen = permission.screen
                 is Permission.Granted -> welcome(permission.token)
             }
@@ -184,7 +185,14 @@ class Sync(
     internal suspend fun exchangeNow() = turn.withLock {
         if (!memory.link.first().connected) return@withLock
         retry?.cancel()
-        trying { meet() }
+        trying {
+            try {
+                meet()
+            } catch (_: StaleTokenException) {
+                // L'adulte a répondu longtemps après : l'accord d'alors est périmé, on recommence avec un neuf.
+                meet()
+            }
+        }
         if (live.value.problem == SyncProblem.OFFLINE && visible) {
             retry = scope.launch {
                 delay(RETRY_MS)
@@ -275,7 +283,11 @@ class Sync(
             folder(token).let { it to it.list() }
         } catch (_: StaleTokenException) {
             google.forget(token)
-            folder(token(account)).let { it to it.list() }
+            try {
+                folder(token(account)).let { it to it.list() }
+            } catch (_: StaleTokenException) {
+                throw SyncException(SyncProblem.RECONNECT)
+            }
         }
     }
 

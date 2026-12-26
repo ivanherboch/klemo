@@ -456,6 +456,39 @@ class SynchroTest {
         assertEquals(T0 + 1_000, phone.link().lastAt)
     }
 
+    /** L'adulte répond à la question des heures plus tard : l'accord d'alors est périmé, et rien ne s'affiche. */
+    @Test
+    fun repondreLongtempsApresMarcheAussi() = runBlocking {
+        val phone = device("telephone")
+        phone.child("Lina", T0)
+        phone.connect(T0 + 1)
+        val tablet = device("tablette")
+        tablet.child("Lina", T0 + 50)
+        answering(tablet) { question ->
+            tablet.stale = setOf("jeton-1")
+            question.others.single().key
+        }
+        tablet.connect(T0 + 100)
+        assertNull(problemOf(tablet))
+        assertEquals(listOf("jeton-1"), tablet.google.forgotten)
+        phone.meet(T0 + 200)
+        assertEquals(phone.knows(), tablet.knows())
+    }
+
+    /** L'horloge de la tablette retarde d'une heure : ce que les parents y changent après coup l'emporte quand même. */
+    @Test
+    fun uneHorlogeEnRetardNAnnulePasLesChoix() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.line(SettingName.SCHOOL_LEVELS, p, "gs")
+        phone.meet(T0 + 7_200_000L)
+        tablet.meet(T0 + 7_200_001L)
+        tablet.line(SettingName.SCHOOL_LEVELS, t, "cp")
+        tablet.meet(T0 + 3_600_000L)
+        phone.meet(T0 + 7_200_002L)
+        assertEquals("$p:cp", phone.prefs.values[SettingName.SCHOOL_LEVELS])
+    }
+
     @Test
     fun chaquePanneSeDitSimplement() = runBlocking {
         val (phone, _) = linked()

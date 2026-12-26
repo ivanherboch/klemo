@@ -93,7 +93,7 @@ fun FirstLaunchScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
-            AlreadyHere(sync, onConnect = { syncActions.onConnect(true) })
+            AlreadyHere(sync, syncActions.onConnect)
             KlemoTextField(
                 value = name,
                 onValueChange = { name = it.take(MAX_NAME_LENGTH) },
@@ -142,7 +142,7 @@ private fun AlreadyHere(sync: SyncState, onConnect: () -> Unit) {
     )
     when {
         sync.working -> Unit
-        sync.problem != null -> Problem(sync.problem, sync.detail)
+        sync.problem != null -> Problem(sync)
         sync.link.joined -> Caption(
             "Aucun profil dans ce compte Google. Sur l'autre appareil, ouvrez l'Espace parents, « Réglages », puis « Synchronisation », et connectez-vous avec le même compte. Revenez ensuite toucher ce bouton.",
             color = c.blueText,

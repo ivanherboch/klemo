@@ -51,10 +51,10 @@ class SynchroEcranTest {
 
     @Test @Config(qualifiers = PHONE)
     fun carteAvant() {
-        val log = mutableListOf<Any>()
-        card("sync_off_phone", SyncState(), SyncActions(onConnect = { log += it }))
+        var asked = 0
+        card("sync_off_phone", SyncState(), SyncActions(onConnect = { asked++ }))
         touch("Se connecter avec Google")
-        rule.runOnIdle { assertEquals(listOf<Any>(true), log) }
+        rule.runOnIdle { assertEquals(1, asked) }
     }
 
     @Test @Config(qualifiers = PHONE)
@@ -73,12 +73,19 @@ class SynchroEcranTest {
     @Test @Config(qualifiers = PHONE)
     fun carteSansReseau() = card("sync_offline_phone", linked.copy(problem = SyncProblem.OFFLINE))
 
+    /** Avant la connexion, Klémo ne promet pas de réessayer tout seul. */
+    @Test @Config(qualifiers = PHONE)
+    fun carteSansReseauAvantLaConnexion() {
+        card("sync_off_offline_phone", SyncState(problem = SyncProblem.OFFLINE))
+        rule.onNode(hasText("tout seul", substring = true)).assertDoesNotExist()
+    }
+
     @Test @Config(qualifiers = PHONE)
     fun carteAReconnecter() {
-        val log = mutableListOf<Any>()
-        card("sync_reconnect_phone", linked.copy(problem = SyncProblem.RECONNECT), SyncActions(onConnect = { log += it }))
+        var asked = 0
+        card("sync_reconnect_phone", linked.copy(problem = SyncProblem.RECONNECT), SyncActions(onConnect = { asked++ }))
         touch("Se reconnecter")
-        rule.runOnIdle { assertEquals("le même compte", listOf<Any>(false), log) }
+        rule.runOnIdle { assertEquals(1, asked) }
     }
 
     @Test @Config(qualifiers = PHONE)

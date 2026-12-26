@@ -40,8 +40,7 @@ import kotlinx.coroutines.launch
 /** Ce que les parents peuvent faire de la synchronisation. */
 @Immutable
 class SyncActions(
-    /** Vrai pour choisir le compte, même si l'un est déjà connecté. */
-    val onConnect: (otherAccount: Boolean) -> Unit = {},
+    val onConnect: () -> Unit = {},
     val onExchange: () -> Unit = {},
     val onStop: () -> Unit = {},
     /** Rouvre la question « Est-ce le même enfant ? » remise à plus tard. */
@@ -55,7 +54,7 @@ fun rememberSyncActions(sync: Sync, onAnswer: () -> Unit = {}): SyncActions {
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { sync.onAnswer(it.data) }
     return remember(sync, consent) {
         SyncActions(
-            onConnect = { other -> scope.launch { sync.connect(other)?.let { consent.launch(IntentSenderRequest.Builder(it).build()) } } },
+            onConnect = { scope.launch { sync.connect()?.let { consent.launch(IntentSenderRequest.Builder(it).build()) } } },
             onExchange = sync::exchange,
             onStop = sync::stop,
             onAnswer = onAnswer,
@@ -71,8 +70,8 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
     ParentCard("Synchronisation") {
         if (!link.connected) {
             Caption("Retrouvez les mêmes profils et les mêmes progrès sur votre téléphone et votre tablette. Klémo les range dans votre propre Google Drive, dans un dossier à part que lui seul peut ouvrir.")
-            ConnectButton("Se connecter avec Google", state, onClick = { actions.onConnect(true) })
-            state.problem?.let { Problem(it, state.detail) }
+            ConnectButton("Se connecter avec Google", state, actions.onConnect)
+            Problem(state)
             return@ParentCard
         }
         Text(
@@ -91,11 +90,11 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
             state.question != null -> KlemoButton("Répondre", actions.onAnswer, Modifier.fillMaxWidth(), accent = c.green, variant = ButtonVariant.PRIMARY)
             state.problem == null -> Unit
             else -> {
-                Problem(state.problem, state.detail)
+                Problem(state)
                 when (state.problem) {
                     // Klémo réessaie de lui-même.
                     SyncProblem.OFFLINE -> Unit
-                    SyncProblem.RECONNECT -> ConnectButton("Se reconnecter", state, onClick = { actions.onConnect(false) })
+                    SyncProblem.RECONNECT -> ConnectButton("Se reconnecter", state, actions.onConnect)
                     SyncProblem.TOO_OLD -> KlemoButton("Mettre Klémo à jour", onUpdate, Modifier.fillMaxWidth(), accent = c.green, variant = ButtonVariant.PRIMARY, icon = Icons.Rounded.SystemUpdate)
                     else -> KlemoButton("Réessayer", actions.onExchange, Modifier.fillMaxWidth(), enabled = !state.working, accent = c.blue, icon = Icons.Rounded.Refresh)
                 }
@@ -118,11 +117,15 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
 private fun ConnectButton(label: String, state: SyncState, onClick: () -> Unit) =
     KlemoButton(if (state.working) "Connexion…" else label, onClick, Modifier.fillMaxWidth(), enabled = !state.working, accent = LocalKlemo.current.green, variant = ButtonVariant.PRIMARY)
 
+/** Ce qui n'a pas marché, s'il y a lieu. */
 @Composable
-internal fun Problem(problem: SyncProblem, detail: String?) {
+internal fun Problem(state: SyncState) {
     val c = LocalKlemo.current
-    Caption(problem.words, color = if (problem == SyncProblem.OFFLINE) c.blueText else c.redText)
-    if (detail != null) Caption("Détail technique : $detail")
+    val problem = state.problem ?: return
+    // Pas encore reliés, rien ne se refera tout seul.
+    val words = if (problem == SyncProblem.OFFLINE && !state.link.connected) "Pas de connexion. Réessayez quand cet appareil aura Internet." else problem.words
+    Caption(words, color = if (problem == SyncProblem.OFFLINE) c.blueText else c.redText)
+    state.detail?.let { Caption("Détail technique : $it") }
 }
 
 /** Ce qui se passe, et quoi faire. */
