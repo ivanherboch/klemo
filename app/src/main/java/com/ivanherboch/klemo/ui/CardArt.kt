@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,31 +62,40 @@ internal fun SlateArt(sign: String, modifier: Modifier = Modifier) = FitInside(m
     }
 }
 
-/** Le tambour des jeux d'oreille, et ses deux baguettes. */
+/** Une oreille, et le son qui y entre. */
+@Composable
+internal fun EarArt(modifier: Modifier = Modifier) = Render(R.drawable.carte_oreille, modifier)
+
+/** Le tambour sur lequel on frappe les syllabes, et ses deux baguettes. */
 @Composable
 internal fun DrumArt(modifier: Modifier = Modifier) = Render(R.drawable.carte_tambour, modifier)
 
-/** Un gros dé et deux formes, au-dessous ou à côté. */
+/** « 1 2 3 » en gros chiffres, et trois formes au-dessous ; à côté seulement si la place est toute en longueur. */
 @Composable
-internal fun NumbersArt(modifier: Modifier = Modifier) = FitEither(modifier) { wide ->
-    if (wide) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Render(R.drawable.carte_de, Modifier.size(112.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Render(R.drawable.carte_triangle, Modifier.size(56.dp))
-                Render(R.drawable.carte_carre, Modifier.size(50.dp))
+internal fun NumbersArt(modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+    val inLine = maxWidth > maxHeight * 2f
+    FitInside {
+        if (inLine) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Digits()
+                Render(R.drawable.carte_triangle, Modifier.size(44.dp))
+                Render(R.drawable.carte_rond, Modifier.size(42.dp))
             }
-        }
-    } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Render(R.drawable.carte_de, Modifier.size(108.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Render(R.drawable.carte_triangle, Modifier.size(58.dp))
-                Render(R.drawable.carte_carre, Modifier.size(52.dp))
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Digits()
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Render(R.drawable.carte_carre, Modifier.size(38.dp))
+                    Render(R.drawable.carte_triangle, Modifier.size(42.dp))
+                    Render(R.drawable.carte_rond, Modifier.size(38.dp))
+                }
             }
         }
     }
 }
+
+@Composable
+private fun Digits() = Render(R.drawable.carte_chiffres, Modifier.size(width = 132.dp, height = 70.dp))
 
 /** La boîte à jouets, d'où dépassent un ourson, un ballon et un cube. */
 @Composable

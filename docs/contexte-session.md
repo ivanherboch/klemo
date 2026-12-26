@@ -107,6 +107,8 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
     une marche de 700 ms d'un jeu au suivant (`Walk`), des cartes épaisses à l'ombre douce, des boutons bombés (`Modifier.glossy`), une barre de progression continue, la bonne carte qui bondit, et seulement la carte fausse qui dit non (`lastWrongId`).
 49. **[LIVRÉ v0.38.0]** **Plus de clés à gagner** (demande de l'auteur : « Je ne comprends pas ce que c'est. Simplifie cela ») : fin de séance, abécédaire, imagier, Espace parents et phrases de Léo n'en parlent plus. Un son « acquis » (`SpacedReview.isMastered`, 3 jours de réussite)
     ne se montre qu'aux parents ; il règle toujours les révisions et l'ouverture de l'étape suivante. Ne pas réintroduire de récompense à gagner.
+50. **[LIVRÉ v0.38.0]** **Des cartes d'activités qui disent leur nom** (demande de l'auteur : « écrire ce à quoi correspondent les catégories de jeu, et/ou modifier les cartes pour les rendre plus claires ») : le nom est écrit pour l'adulte et dit ce qu'on y fait (`HomeDoors.kt`) ; une oreille et « 1 2 3 »
+    remplacent le tambour et le dé ; le haut-parleur nomme les cartes une à une (`ChildHomeViewModel.nameGames`, avec `SessionMode.spokenTitle`), l'anneau orange montrant celle dont Léo parle.
 
 ---
 
@@ -355,8 +357,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 742 tests, 1 138 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 138 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 745 tests, 1 139 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 139 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 8 bruits WAV, 457 WebP)
 ```
 
@@ -365,6 +367,7 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 ## 5. Suite et points à vérifier après v0.4.0
 
 1. **Test réel avec un enfant** :
+   - **Cartes d'activités v0.38.0** : l'oreille et « 1 2 3 » lui parlent-ils ? Écoute-t-il Léo nommer les cartes jusqu'au bout, ou touche-t-il avant ?
    - **Écrans de jeu v0.37.0** : regarde-t-il d'abord les cartes, ou le décor ? La marche de Léo lui plaît-elle à la dixième fois ? Comprend-il que la barre du haut mène à l'étoile ? Le paysage défile-t-il sans à-coups sur un appareil modeste ?
    - **Dessins v0.36.0** : nomme-t-il chaque objet sans aide, surtout le pinceau, l'éponge, la lampe à huile et le bouchon de liège ? Reconnaît-il la peur et le dégoût ? Les images des exercices s'affichent-elles tout de suite sur un appareil modeste ?
    - **Dessins v0.35.0** : reconnaît-il toujours Léo, et l'aime-t-il en peluche ? Sur un appareil modeste, l'accueil s'ouvre-t-il et glisse-t-il sans à-coups ? La flèche verte ressort-elle bien sur l'herbe, surtout en été ?

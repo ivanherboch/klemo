@@ -106,20 +106,30 @@ def slate():
     shape('crayon', pencil, np.minimum(a, b) - 0.25, np.maximum(a, b) + 0.25, 0.014, None, tint=tint)
 
 
-def die():
-    pips = [((x, -1.0, z), 0.17) for x, z in ((-0.46, 0.46), (0, 0), (0.46, -0.46))]
-    top = [((x, y, 1.0), 0.17) for x, y in ((-0.44, 0.44), (0.44, 0.44), (-0.44, -0.44), (0.44, -0.44), (0, 0))]
-    side = [((1.0, y, z), 0.17) for y, z in ((-0.42, 0.42), (0.42, -0.42))]
-    def f(p):
-        d = rbox(p, (0, 0, 0), (1, 1, 1), 0.34)
-        for c, r in pips + top + side:
-            d = carve(d, np.linalg.norm(p - np.array(c), axis=-1) - r, 0.03)
-        return d
-    def tint(v):
-        near = np.min([np.linalg.norm(v - np.array(c), axis=1) - r for c, r in pips + top + side], axis=0)
-        return blend(C('2F62D9'), C('FFFFFF'), step(-0.006, 0.024, near))
-    o = shape('de', f, (-1.1,) * 3, (1.1,) * 3, 0.022, None, tint=tint)
-    o.rotation_euler = (0, 0, math.radians(-24))
+def digits():
+    """« 1 2 3 » en gros chiffres de bois arrondis, tracés comme à l'école."""
+    def stroke(points, r):
+        return tube_of(*curve([(x, 0, z) for x, z in points], [r] * len(points), n=60))
+    def tube_of(points, radii):
+        P = np.array(points)
+        def f(p):
+            # Un boudin un peu aplati : sa face se lit bien, ses bords restent doux.
+            q = p * np.array([1, 0.72, 1])
+            d = None
+            for a, b, r in zip(P, P[1:], radii):
+                e = round_cone(q, a, b, r, r)
+                d = e if d is None else np.minimum(d, e)
+            return d
+        return f
+    both = lambda f, g: lambda p: union(f(p), g(p), 0.05)
+    r = 0.20
+    one = both(stroke([(-0.34, 0.42), (-0.16, 0.56), (0.10, 0.80)], r), stroke([(0.10, 0.80), (0.10, 0.0), (0.10, -0.80)], r))
+    two = both(stroke([(-0.42, 0.44), (-0.26, 0.72), (0.04, 0.82), (0.36, 0.66), (0.42, 0.34), (0.24, 0.00), (-0.12, -0.42), (-0.44, -0.80)], r), stroke([(-0.44, -0.80), (0.0, -0.80), (0.48, -0.80)], r))
+    three = both(stroke([(-0.40, 0.60), (-0.18, 0.79), (0.10, 0.81), (0.36, 0.62), (0.34, 0.28), (0.12, 0.08), (-0.08, 0.05)], r),
+                 stroke([(-0.08, 0.05), (0.18, 0.02), (0.42, -0.18), (0.44, -0.50), (0.20, -0.78), (-0.14, -0.82), (-0.44, -0.62)], r))
+    for f, x, z, turn, color in ((one, -1.36, 0.0, 6, 'F2604F'), (two, -0.10, 0.0, -2, '3F78E8'), (three, 1.36, 0.0, 4, '27A05A')):
+        o = shape('chiffre', f, (-0.85, -0.42, -1.15), (0.85, 0.42, 1.15), 0.017, color, rough=0.32, coat=0.5)
+        o.location, o.rotation_euler = (x, 0, z), (0, math.radians(turn), math.radians(-10))
 
 
 def triangle():
@@ -226,17 +236,52 @@ def drum():
         o.data.materials.append(wood)
 
 
+def disc():
+    o = shape('rond', lambda p: np.linalg.norm(np.maximum(np.stack([np.hypot(p[..., 0], p[..., 2]) - 0.76, np.abs(p[..., 1]) - 0.22], -1), 0), axis=-1) - 0.13, (-1, -0.45, -1), (1, 0.45, 1), 0.018, '4C86EE')
+    o.rotation_euler = (0, 0, math.radians(-14))
+
+
+def ear():
+    """Une oreille, et le son qui y entre : trois arcs de plus en plus grands."""
+    skin, deep = 'FFC9A3', 'EE9F78'
+    line = lambda pts, rad: curve([(x, y, z) for x, y, z in pts], rad, n=70)
+    # Le pavillon : un ovale plus large en haut, le lobe en bas, puis le creux et ses deux plis.
+    rim = line([(-0.30, -0.10, 0.30), (-0.28, -0.14, 0.74), (0.06, -0.16, 1.02), (0.46, -0.16, 0.90), (0.66, -0.14, 0.46), (0.54, -0.12, -0.02), (0.30, -0.12, -0.42), (0.14, -0.12, -0.74), (-0.14, -0.10, -0.86)],
+               [0.11, 0.14, 0.155, 0.16, 0.155, 0.145, 0.14, 0.16, 0.17])
+    fold = line([(0.10, -0.10, 0.66), (0.34, -0.12, 0.46), (0.30, -0.13, 0.10), (0.08, -0.12, -0.20), (-0.10, -0.10, -0.38)], [0.06, 0.085, 0.09, 0.085, 0.07])
+    flap = line([(-0.34, -0.08, 0.22), (-0.24, -0.14, 0.02), (-0.30, -0.10, -0.20)], [0.09, 0.12, 0.09])
+    hole = lambda p: ellipsoid(p, (-0.02, -0.20, 0.06), (0.20, 0.24, 0.24))
+    def f(p):
+        plate = union(ellipsoid(p, (0.14, 0.02, 0.42), (0.52, 0.16, 0.62)), ellipsoid(p, (-0.02, 0.02, -0.48), (0.34, 0.15, 0.44)), 0.22)
+        d = union(plate, tube(p, *rim), 0.07)
+        d = union(d, tube(p, *fold), 0.06)
+        d = carve(d, hole(p), 0.08)
+        return union(d, tube(p, *flap), 0.07)
+    def tint(v):
+        near = np.minimum(np.minimum(tube(v, *rim), tube(v, *fold)), tube(v, *flap))
+        return blend(C(skin), C(deep), 0.85 * step(0.02, 0.16, near) * step(0.05, -0.05, v[:, 1]))
+    o = shape('oreille', f, (-0.65, -0.45, -1.2), (0.95, 0.35, 1.3), 0.017, None, tint=tint, rough=0.5, coat=0.12, sss=0.08)
+    o.location = (0.62, 0, 0)
+    # Le son arrive de la gauche.
+    for k, (r, color) in enumerate(((0.46, 'FFC533'), (0.84, 'F2604F'), (1.22, '4C86EE'))):
+        a = np.radians(np.linspace(180 - 38, 180 + 38, 24))
+        pts = [(0.24 + r * math.cos(t), -0.05, 0.05 + r * math.sin(t)) for t in a]
+        shape('son', lambda p: tube(p, pts, [0.085] * len(pts)), (-1.25, -0.25, -1.1), (0.5, 0.2, 1.2), 0.017, color, rough=0.3, coat=0.5)
+
+
 OBJECTS = {
     'cube_blanc': (320, 320, lambda: cube('FFFFFF', 'F6E3C6'), dict(tilt=13, scale=2.42)),
     'cube_bleu': (260, 260, lambda: cube('4C86EE', '3D74DB'), dict(tilt=13, scale=2.42)),
     'cube_corail': (260, 260, lambda: cube('F2604F', 'DE4A3C'), dict(tilt=13, scale=2.42)),
     'syllabe': (560, 308, puzzle, dict(tilt=10, scale=3.4)),
     'ardoise': (560, 400, slate, dict(tilt=8, scale=3.5, center=(0.12, -0.06))),
-    'de': (340, 340, die, dict(tilt=20, scale=2.95)),
+    'chiffres': (620, 330, digits, dict(tilt=10, scale=4.15)),
     'triangle': (260, 260, triangle, dict(tilt=14, scale=2.5, center=(0, 0.05))),
     'carre': (240, 240, square, dict(tilt=14, scale=2.3)),
     'coffre': (560, 480, chest, dict(tilt=13, scale=3.05, center=(0, 0.0))),
     'tambour': (560, 480, drum, dict(tilt=24, scale=2.95, center=(0, 0.16))),
+    'rond': (240, 240, disc, dict(tilt=14, scale=2.3)),
+    'oreille': (520, 440, ear, dict(tilt=6, scale=2.75, center=(0.13, 0.06))),
 }
 if __name__ == '__main__':
     out, samples, zoom, names = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.argv[4:] or list(OBJECTS)

@@ -122,7 +122,7 @@ enum class World(val tile: Color) {
     PLAY(Color(0xFF1E8449)),
     LETTERS(Color(0xFFFFC940)),
     SYLLABLES(Color(0xFFFF9C86)),
-    /** La couleur du tambour, qui laisse sa place aux mots au CP : l'accueil ne montre jamais deux cartes de la même couleur. */
+    /** La couleur des jeux d'oreille, qui laissent leur place aux mots au CP : l'accueil ne montre jamais deux cartes de la même couleur. */
     WORDS(Color(0xFF74D0C8)),
     HOUSE(Color(0xFFB9A6F3)),
     EARS(Color(0xFF74D0C8)),

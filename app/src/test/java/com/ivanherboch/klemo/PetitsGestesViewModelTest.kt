@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -516,6 +517,38 @@ class PetitsGestesViewModelTest {
             said { vm.turnHomeTo(true) }
             said(back)
             assertFalse(vm.state.value.atGames)
+        }
+    }
+
+    /** Le haut-parleur, devant les cartes : Léo les nomme toutes, dans l'ordre où elles se suivent, et montre celle dont il parle. */
+    @Test
+    fun theSpeakerNamesEveryGameCardInOrder() = runTest {
+        val vm = home()
+        said { vm.turnHomeTo(true) }
+        val shown = mutableListOf<SessionMode>()
+        backgroundScope.launch { vm.state.collect { state -> state.namedGame?.let { if (it != shown.lastOrNull()) shown += it } } }
+        val names = said(vm::repeatInstruction)
+        assertEquals(
+            listOf("Choisis une image !", "Les lettres et leurs sons !", "Les syllabes !", "Les mots !", "L'ardoise magique !", "Les nombres et les formes !", "La boîte à jouets !", "Le monde !"),
+            names,
+        )
+        assertEquals(vm.state.value.games, shown)
+        assertNull(vm.state.value.namedGame)
+    }
+
+    /** L'enfant touche une carte, ou revient à la flèche, avant la fin : Léo n'en nomme pas d'autre. */
+    @Test
+    fun choosingAGameStopsTheNames() = runTest {
+        for (leave in listOf<(ChildHomeViewModel) -> Unit>({ it.openDirectMode(SessionMode.NUMBERS) }, { it.turnHomeTo(false) })) {
+            val vm = home()
+            said { vm.turnHomeTo(true) }
+            val before = voice.plays.size
+            vm.repeatInstruction()
+            while (vm.state.value.namedGame == null) testScheduler.advanceTimeBy(100L)
+            leave(vm)
+            advanceUntilIdle()
+            assertNull(vm.state.value.namedGame)
+            assertTrue("Léo nomme encore les cartes", voice.plays.size - before <= 3)
         }
     }
 

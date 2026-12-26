@@ -1,15 +1,24 @@
-## Klémo 0.38.0 — Plus de clés à gagner
+## Klémo 0.38.0 — Plus facile à comprendre
 
-À votre demande, les « clés dorées » disparaissent. Une clé se gagnait quand une lettre était réussie trois jours différents, mais rien ne l'expliquait, et on la retrouvait partout sous des formes différentes.
+À votre demande : les clés à gagner disparaissent, et chaque carte d'activité dit ce qu'elle ouvre.
+
+**Les cartes d'activités**, à un glissement de l'accueil :
+
+- **Chaque carte porte son nom** : Lettres, Écouter les sons, Syllabes, Mots, Écrire et dessiner, Nombres et formes, Trier et assembler, Le monde en images. Il est écrit pour l'adulte ; l'enfant, lui, regarde le dessin.
+- **Deux dessins changent**, parce qu'ils trompaient. Une oreille qui écoute remplace le tambour, qui faisait penser à la musique. « 1 2 3 » et des formes remplacent le dé, qui faisait penser à un jeu de société.
+- **Le haut-parleur nomme les cartes** : Léo les dit l'une après l'autre, et la carte dont il parle s'entoure d'orange. Toucher une carte l'ouvre tout de suite, sans attendre la fin.
+
+**Les clés dorées** : une clé se gagnait quand une lettre était réussie trois jours différents, mais rien ne l'expliquait, et on la retrouvait partout sous des formes différentes.
 
 - **À la fin d'une séance**, Léo dit simplement bravo. Les lettres travaillées s'affichent en grand, toutes de la même couleur : on les touche pour les réécouter.
 - **Dans l'abécédaire**, il n'y a plus de lettres dorées : les voyelles sont bleues, les consonnes blanches, et la lettre choisie est entourée.
 - **Dans l'imagier**, le petit badge en forme de clé, en haut de certaines cartes, est retiré.
 - **Le mot « Klémo »**, que l'enfant apprend à lire au CP, était illustré par une clé. Il l'est maintenant par l'icône de l'application.
 - **Dans l'Espace parents**, « Lettres et sons » dit ce qui est acquis, en cours ou à revoir. Une lettre ou un son est acquis après 3 jours de réussite.
-- **Ce qui ne change pas** : les leçons, leur ordre, et la façon dont les lettres reviennent. Léo garde la petite clé de son collier, qui n'est qu'un bijou.
-- **Vos données** : tout est conservé. Les lettres déjà apprises restent acquises, et l'application ne demande aucune autorisation de plus.
-- **Vérifications** : **742 tests sur 742 réussis**, 1 138 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
+
+**Ce qui ne change pas** : les leçons, leur ordre, et la façon dont les lettres reviennent. Léo garde la petite clé de son collier, qui n'est qu'un bijou. Tout ce que l'enfant a déjà appris est conservé, et l'application ne demande aucune autorisation de plus.
+
+**Vérifications** : **745 tests sur 745 réussis**, 1 139 écrans dessinés et contrôlés. Pas encore essayé sur un appareil réel, ni par un enfant.
 
 ## Klémo 0.37.0 — Léo se promène
 

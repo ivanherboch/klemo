@@ -98,7 +98,7 @@ class ContrastTest {
             check("Pays $world ($season), touche bleue/ciel", KlemoBlue, land.sky.first(), 2.8f)
             check("Pays $world ($season), flèche verte/sol", KlemoGreen, land.ground, 2.8f)
         }
-        for (world in listOf(World.LETTERS, World.EARS, World.SYLLABLES, World.WORDS, World.HOUSE, World.NUMBERS, World.TOYS)) check("Carte $world, encre", ink, world.tile)
+        for (world in listOf(World.LETTERS, World.EARS, World.SYLLABLES, World.WORDS, World.HOUSE, World.NUMBERS, World.SLATE, World.TOYS)) check("Carte $world, encre", ink, world.tile)
         for ((name, color) in mapOf("bleu" to KlemoBlue, "orange" to KlemoOrange)) {
             check("Carte des lettres, $name", color, World.LETTERS.tile, 3f)
         }
