@@ -56,7 +56,7 @@ class AccueilTest {
     /** Les cartes de l'accueil, dans l'ordre où elles sont rangées, et ce que chacune ouvre. */
     private val cards = listOf(
         "Les lettres" to "abécédaire",
-        "Jouer avec les syllabes à l'oreille" to "EARS",
+        "Jouer avec les sons et les syllabes, à l'oreille" to "EARS",
         "Apprendre les syllabes" to "leçon SYLLABLES",
         "Apprendre les mots" to "leçon WORDS",
         "L'ardoise magique" to "ardoise",
@@ -194,7 +194,7 @@ class AccueilTest {
 
     private fun assertBigCards(device: Device, least: Dp) {
         open(SchoolLevel.CP, device)
-        for ((name, _) in cards.filter { it.first != "Jouer avec les syllabes à l'oreille" }) {
+        for ((name, _) in cards.filter { it.first != "Jouer avec les sons et les syllabes, à l'oreille" }) {
             rule.onNode(card(name)).assertIsDisplayed().assertWidthIsAtLeast(least).assertHeightIsAtLeast(least)
         }
     }

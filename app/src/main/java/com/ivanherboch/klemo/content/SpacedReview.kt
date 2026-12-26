@@ -5,8 +5,7 @@ import java.time.ZoneId
 
 /**
  * Logique pure de révision espacée des graphèmes (sans dépendance Android).
- * Règle clé de Klémo : une clé gagnée ([GraphemeState.masteredAt] > 0) n'est JAMAIS retirée,
- * même quand un son a besoin d'être revu.
+ * Un son acquis ([GraphemeState.masteredAt] > 0) le reste TOUJOURS, même quand il a besoin d'être revu.
  */
 data class GraphemeState(
     val graphemeId: String,
@@ -21,7 +20,7 @@ data class GraphemeState(
 object SpacedReview {
     const val DAY_MS: Long = 24L * 60L * 60L * 1000L
 
-    /** Nombre de jours distincts avec réussite nécessaires pour maîtriser un son (gagner la clé). */
+    /** Nombre de jours distincts avec réussite nécessaires pour qu'un son soit acquis. */
     const val MASTER_DAYS: Int = 3
 
     /** Intervalles de révision espacée en jours. */
@@ -54,7 +53,7 @@ object SpacedReview {
         )
     }
 
-    /** Enregistre un besoin de révision : planifie un rappel à J+1 sans jamais reprendre la clé acquise. */
+    /** Enregistre un besoin de révision : planifie un rappel à J+1 sans jamais revenir sur ce qui est acquis. */
     fun recordNeedsPractice(old: GraphemeState, nowMs: Long): GraphemeState = old.copy(
         srsStage = 0,
         nextReviewAt = nowMs + DAY_MS,

@@ -1,9 +1,7 @@
 package com.ivanherboch.klemo.feature.exercise
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,20 +15,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -43,7 +38,6 @@ import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
-import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.isEarGame
 import com.ivanherboch.klemo.content.photo
@@ -51,16 +45,15 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.BubblePlay
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.FitInside
+import com.ivanherboch.klemo.ui.FittedLetter
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
-import com.ivanherboch.klemo.ui.KlemoKeyBg
+import com.ivanherboch.klemo.ui.KlemoGoldBg
 import com.ivanherboch.klemo.ui.KlemoPillButton
-import com.ivanherboch.klemo.ui.KlemoVowelBg
 import com.ivanherboch.klemo.ui.LearningText
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PlayfulLeo
 import com.ivanherboch.klemo.ui.SyllableDots
@@ -70,7 +63,6 @@ import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.icons.Play
-import com.ivanherboch.klemo.ui.icons.VpnKey
 
 /** Fin de séance : Léo fait la fête, des bulles s'envolent, les sons travaillés s'écoutent encore, puis on rentre ou on rejoue. */
 @Composable
@@ -130,7 +122,7 @@ private fun KlemoBanner(style: LetterStyle) {
     Row(
         Modifier
             .fillMaxWidth()
-            .card(KlemoKeyBg)
+            .card(KlemoGoldBg)
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Bravo, tu sais lire Klémo !" },
         verticalAlignment = Alignment.CenterVertically,
@@ -154,16 +146,15 @@ private fun KlemoBanner(style: LetterStyle) {
     }
 }
 
-/** Une nouvelle clé dorée passe avant tout ; sinon, une leçon remontre ce qu'elle a appris, les jeux d'oreille leurs mots, les jeux sans lettre leurs cartes, et les autres séances leurs sons. */
+/** Une leçon remontre ce qu'elle a appris, les jeux d'oreille leurs mots, les jeux sans lettre leurs cartes, et les autres séances leurs lettres. Rien à gagner : ce qu'on vient de travailler s'écoute encore. */
 @Composable
 private fun RewardCard(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions) {
     val lesson = session.lesson
     when {
-        session.newlyMasteredGraphemes.isNotEmpty() -> KeysCard(state, session, actions.onPlayLetterName)
         lesson != null -> LearnedCard(lesson, state.letterStyle, actions)
         session.mode == SessionMode.EARS -> HeardCard(session, actions.onPlayWordHint)
         session.practicedGraphemes.isEmpty() -> FoundCard(session, actions.onPlayAnswer)
-        else -> KeysCard(state, session, actions.onPlayLetterName)
+        else -> LettersCard(session, state.letterStyle, actions.onPlayLetterName)
     }
 }
 
@@ -178,7 +169,7 @@ private fun HeardCard(session: ExerciseSessionState, onPlayWord: (String) -> Uni
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    word.photo?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
+                    word.photo?.let { Picture(it, Modifier.weight(1f), paper = KlemoGoldBg) }
                     SyllableDots(OralWords.count(word.id), size = adaptive(phone = 14.dp, compact = 12.dp, tablet = 20.dp), gap = 6.dp)
                 }
             }
@@ -194,7 +185,7 @@ private fun FoundCard(session: ExerciseSessionState, onPlayAnswer: (String) -> U
     EndCard {
         for (ex in found) {
             EndTile("${ex.answer} Touche pour écouter", onClick = { onPlayAnswer(ex.answer) }) {
-                FaceArt(ex.cards[ex.right], Modifier.fillMaxSize(), paper = KlemoKeyBg)
+                FaceArt(ex.cards[ex.right], Modifier.fillMaxSize(), paper = KlemoGoldBg)
             }
         }
     }
@@ -215,7 +206,7 @@ private fun EndCard(content: @Composable RowScope.() -> Unit) = Row(
 private fun RowScope.EndTile(contentDescription: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) = ToyKey(
     contentDescription = contentDescription,
     onClick = onClick,
-    color = KlemoKeyBg,
+    color = KlemoGoldBg,
     shape = RoundedCornerShape(adaptive(phone = 24.dp, tablet = 32.dp)),
     contentPadding = adaptive(phone = 10.dp, compact = 8.dp, tablet = 16.dp),
     modifier = Modifier.weight(1f).widthIn(max = 220.dp).height(adaptive(phone = 132.dp, compact = 112.dp, tablet = 200.dp)),
@@ -245,7 +236,7 @@ private fun LearnedCard(lesson: Lesson, style: LetterStyle, actions: ExerciseAct
                         LearningText(card.syllable.written, style, 40.sp, maxLines = 1)
                     }
                     is LessonCard.Word -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        card.word.photo?.let { Picture(it, Modifier.weight(1f), paper = KlemoKeyBg) }
+                        card.word.photo?.let { Picture(it, Modifier.weight(1f), paper = KlemoGoldBg) }
                         FitInside(Modifier.fillMaxWidth().height(adaptive(phone = 32.dp, compact = 28.dp, tablet = 48.dp))) {
                             LearningText(card.word.written, style, 26.sp, maxLines = 1)
                         }
@@ -256,77 +247,30 @@ private fun LearnedCard(lesson: Lesson, style: LetterStyle, actions: ExerciseAct
     }
 }
 
-/** Sons travaillés pendant la séance ; ceux qui sont maîtrisés sont dorés. */
+/** Les lettres et les sons de la séance, à toucher pour les réécouter ; plus grands quand il y en a peu. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KeysCard(state: StepUiState, session: ExerciseSessionState, onPlayName: (String) -> Unit) {
-    val c = LocalKlemo.current
-    val practiced = session.practicedGraphemes.ifEmpty { session.newlyMasteredGraphemes }.sorted()
-    val gap = adaptive(phone = 10.dp, tablet = 14.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .card()
-            .padding(adaptive(phone = 18.dp, compact = 12.dp, tablet = 24.dp)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp)),
+private fun LettersCard(session: ExerciseSessionState, style: LetterStyle, onPlayName: (String) -> Unit) {
+    val letters = session.practicedGraphemes.sorted()
+    val few = letters.size <= 3
+    val size = adaptive(phone = if (few) 88.dp else 68.dp, compact = if (few) 76.dp else 54.dp, tablet = if (few) 128.dp else 92.dp)
+    val gap = adaptive(phone = 10.dp, tablet = 16.dp)
+    FlowRow(
+        Modifier.fillMaxWidth().card().padding(adaptive(phone = 18.dp, compact = 12.dp, tablet = 28.dp)),
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        Icon(
-            Icons.Rounded.VpnKey,
-            contentDescription = null,
-            tint = c.text,
-            modifier = Modifier
-                .size(adaptive(phone = 56.dp, compact = 42.dp, tablet = 68.dp))
-                .card(c.gold, shape = CircleShape)
-                .padding(adaptive(phone = 12.dp, compact = 9.dp, tablet = 14.dp)),
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            for (id in practiced) {
-                val isNew = id in session.newlyMasteredGraphemes
-                SoundBubble(
-                    sound = Progression.graphemeById[id]?.display ?: Progression.displayToken(id),
-                    isNew = isNew,
-                    mastered = isNew || state.graphemeStates[id]?.let(SpacedReview::isMastered) == true,
-                    style = state.letterStyle,
-                    onClick = { onPlayName(id) },
-                )
-            }
+        for (id in letters) {
+            val sound = Progression.graphemeById[id]?.display ?: Progression.displayToken(id)
+            ToyKey(
+                contentDescription = "$sound, touche pour écouter",
+                onClick = { onPlayName(id) },
+                color = KlemoGoldBg,
+                shape = RoundedCornerShape(size * 0.3f),
+                contentPadding = size * 0.14f,
+                modifier = Modifier.size(size),
+            ) { FittedLetter(sound, style, maxSize = with(LocalDensity.current) { (size * 0.5f).toSp() }) }
         }
-    }
-}
-
-@Composable
-private fun SoundBubble(sound: String, isNew: Boolean, mastered: Boolean, style: LetterStyle, onClick: () -> Unit) {
-    val c = LocalKlemo.current
-    val fb = LocalFeedback.current
-    val size = adaptive(phone = 58.dp, compact = 48.dp, tablet = 72.dp)
-    Box(
-        Modifier
-            .widthIn(min = size)
-            .height(size)
-            .card(if (mastered) c.gold else KlemoVowelBg, shape = CircleShape)
-            .clickable(role = Role.Button) {
-                fb?.key()
-                onClick()
-            }
-            .padding(horizontal = adaptive(phone = 10.dp, tablet = 14.dp))
-            .semantics {
-                contentDescription = if (isNew) "Nouvelle clé gagnée : $sound, touche pour écouter" else "Son travaillé : $sound, touche pour écouter"
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        LearningText(
-            text = sound,
-            style = style,
-            fontSize = when {
-                sound.length >= 3 -> adaptive(phone = 18.sp, tablet = 22.sp)
-                sound.length == 2 -> adaptive(phone = 22.sp, tablet = 28.sp)
-                else -> adaptive(phone = 26.sp, tablet = 32.sp)
-            },
-        )
     }
 }
 

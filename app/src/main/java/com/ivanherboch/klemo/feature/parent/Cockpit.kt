@@ -48,6 +48,7 @@ import com.ivanherboch.klemo.content.DayOfPlay
 import com.ivanherboch.klemo.content.Domain
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillReport
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.InfoPill
@@ -247,16 +248,17 @@ internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String
     }
 }
 
-/** Les clés gagnées, lettre par lettre. */
+/** Où en est chaque lettre et chaque son. */
 @Composable
 private fun SoundsFold(state: ParentAreaState) {
     val c = LocalKlemo.current
     val sounds = state.sounds
     if (sounds.known.isEmpty() && sounds.learning.isEmpty()) return
-    Fold("Lettres et sons", note = "${sounds.known.size} clé${if (sounds.known.size > 1) "s" else ""}") {
-        Pills("Clés gagnées", sounds.known, c.green)
+    Fold("Lettres et sons", note = "${sounds.known.size} acquis") {
+        Pills("Acquis", sounds.known, c.green)
         Pills("En cours", sounds.learning, c.blue)
         Pills("À revoir maintenant", sounds.due, c.gold)
+        Caption("Une lettre ou un son est acquis après ${SpacedReview.MASTER_DAYS} jours de réussite.")
         if (state.wordsReadCount > 0) Caption("Mots écoutés dans l'imagier et les jeux : ${state.wordsReadCount}.")
     }
 }

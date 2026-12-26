@@ -151,14 +151,14 @@ class Step1SessionViewModelTest {
     @After fun tearDown() { Dispatchers.resetMain() }
 
     @Test
-    fun masteringAll9KeysUnlocksDoor2AndNeverRevokesKey() = runTest {
+    fun knowingAllNineSoundsOpensStep2AndTheyStayKnown() = runTest {
         val profiles = S1FakeProfiles()
         val progress = S1FakeProgress()
         val settings = S1FakeSettings()
         val voice = S1RecordingVoice()
 
         val now = 100L * SpacedReview.DAY_MS
-        // Pré-remplit les 8 premières clés maîtrisées + 's' à 2 jours sur 3
+        // Les 8 premiers sons sont acquis, + 's' à 2 jours sur 3
         Progression.stepOf(1).graphemeIds.dropLast(1).forEach { gid ->
             progress.saveGrapheme(
                 GraphemeProgress(
@@ -196,14 +196,14 @@ class Step1SessionViewModelTest {
         val first = vm.state.value.session!!.current!!
         assertEquals(listOf("s"), first.targetGraphemeIds)
 
-        // Réussit l'exercice sur 's' -> 3e jour -> clé gagnée -> porte 2 débloquée !
+        // Réussit l'exercice sur 's' -> 3e jour -> son acquis -> l'étape 2 s'ouvre !
         vm.onChoiceSelected("s")
         advanceUntilIdle()
         assertEquals(2, profiles.list.value.first().unlockedUpToStep)
         val savedS = progress.graphemes.value.first { it.graphemeId == "s" }
-        assertTrue("La clé 's' doit être maîtrisée", savedS.masteredAt > 0L)
+        assertTrue("Le son 's' doit être acquis", savedS.masteredAt > 0L)
 
-        // Même si l'enfant fait 3 erreurs plus tard sur une clé acquise, masteredAt reste intact.
+        // Même si l'enfant fait 3 erreurs plus tard sur un son acquis, masteredAt reste intact.
         val kept = SpacedReview.recordNeedsPractice(
             com.ivanherboch.klemo.content.GraphemeState("s", savedS.successDays, savedS.lastSuccessDay, savedS.masteredAt, savedS.srsStage, savedS.nextReviewAt, savedS.lastReviewedAt),
             now + SpacedReview.DAY_MS,
@@ -248,7 +248,7 @@ class Step1SessionViewModelTest {
         collectJob.cancel()
     }
 
-    /** Les parents reviennent à une étape dont toutes les clés sont gagnées : une bonne réponse ne défait pas leur choix. */
+    /** Les parents reviennent à une étape dont tous les sons sont acquis : une bonne réponse ne défait pas leur choix. */
     @Test
     fun theStepChosenByTheParentsHolds() = runTest {
         val profiles = S1FakeProfiles()
@@ -311,7 +311,7 @@ class Step1SessionViewModelTest {
         vm.startSession(SessionMode.LETTERS, step = 3)
         advanceUntilIdle()
         val first = vm.state.value.session!!.current!!
-        assertTrue("La dernière clé due de l'étape 3 ($lastGid) doit passer en premier", lastGid in first.targetGraphemeIds)
+        assertTrue("Le dernier son dû de l'étape 3 ($lastGid) doit passer en premier", lastGid in first.targetGraphemeIds)
 
         vm.onChoiceSelected(lastGid)
         advanceUntilIdle()

@@ -29,7 +29,7 @@ private val NO_READING = setOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionM
 
 /**
  * Lettres du prénom, sans accent ni répétition, dans l'ordre où l'enfant les écrit : les premières apprises en maternelle.
- * Le Q n'a pas de clé à lui (il se lit « qu ») : il reste dans l'abécédaire.
+ * Le Q ne s'apprend pas à part (il se lit « qu ») : il reste dans l'abécédaire.
  */
 fun lettersOfName(name: String): List<String> =
     Normalizer.normalize(name.lowercase().replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD)

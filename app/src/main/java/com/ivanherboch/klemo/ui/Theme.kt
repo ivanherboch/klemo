@@ -122,7 +122,7 @@ enum class World(val tile: Color) {
     PLAY(Color(0xFF1E8449)),
     LETTERS(Color(0xFFFFC940)),
     SYLLABLES(Color(0xFFFF9C86)),
-    /** La couleur du tambour, qui laisse sa place aux mots au CP : l'accueil ne montre jamais deux cartes de la même couleur. */
+    /** La couleur des jeux d'oreille, qui laissent leur place aux mots au CP : l'accueil ne montre jamais deux cartes de la même couleur. */
     WORDS(Color(0xFF74D0C8)),
     HOUSE(Color(0xFFB9A6F3)),
     EARS(Color(0xFF74D0C8)),
@@ -177,9 +177,8 @@ val KlemoPillDisabledInk = Color(0xFF555E85)
 val KlemoSuccessBg = Color(0xFFD9F1E3)
 val KlemoSuccessInk = Color(0xFF12482B)
 
-/** Clé gagnée. */
-val KlemoKeyBg = Color(0xFFFFE08A)
-val KlemoKeyInk = Color(0xFF6B4700)
+/** Ce que la séance a travaillé, à toucher pour l'écouter encore. */
+val KlemoGoldBg = Color(0xFFFFE08A)
 
 /** « On peut toucher pour écouter » : pastilles haut-parleur. */
 val KlemoSpeakBg = Color(0xFFE3EBFF)

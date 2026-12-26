@@ -42,7 +42,7 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
-import com.ivanherboch.klemo.data.hasKeysOf
+import com.ivanherboch.klemo.data.knowsStep
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.data.playedGame
 import com.ivanherboch.klemo.data.skillsFor
@@ -129,9 +129,9 @@ data class SlateState(
  *   n'accepte aucun appui pendant un court instant.
  * - Relance doucement la consigne si l'enfant ne fait rien ([IDLE_REMINDERS] fois au plus).
  * - Ne laisse jamais l'enfant bloqué : après une réponse montrée, la séance continue toute seule.
- * - Persiste la révision espacée (`SpacedReview`) sans jamais retirer une clé déjà gagnée.
+ * - Persiste la révision espacée (`SpacedReview`) sans jamais revenir sur un son acquis.
  * - Suit chaque savoir-faire ([Skill]) pour que les jeux suivants se simplifient ou se corsent.
- * - Débloque automatiquement l'étape suivante dès que toutes les clés de l'étape en cours sont gagnées.
+ * - Débloque automatiquement l'étape suivante dès que tous les sons de l'étape en cours sont acquis.
  */
 class StepSessionViewModel(
     private val profileRepo: ProfileRepository,
@@ -545,31 +545,28 @@ class StepSessionViewModel(
         val step = this.step
         val now = clockMs()
         viewModelScope.launch {
-            val newlyMastered = mutableSetOf<String>()
+            var learnt = false
             for (graphemeId in ex.targetGraphemeIds.distinct()) {
                 val old = graphemeState(graphemeId)
                 val next = SpacedReview.recordSuccess(old, now)
                 progressRepo.saveGrapheme(next.toProgress(profile.id))
-                if (!SpacedReview.isMastered(old) && SpacedReview.isMastered(next)) newlyMastered += graphemeId
-            }
-            if (newlyMastered.isNotEmpty()) {
-                sessionFlow.value = sessionFlow.value?.let { SessionEngine.markNewlyMastered(it, newlyMastered) }
+                if (!SpacedReview.isMastered(old) && SpacedReview.isMastered(next)) learnt = true
             }
             ex.targetWordId?.let { progressRepo.markWordRead(profile.id, it, now) }
-            if (newlyMastered.isNotEmpty()) unlockNextStepIfReady(step, profile)
+            if (learnt) unlockNextStepIfReady(step, profile)
         }
     }
 
     /**
-     * L'étape suivante s'ouvre toute seule quand l'enfant gagne la dernière clé de l'étape en cours, sans dépasser sa classe. À ce moment-là seulement :
+     * L'étape suivante s'ouvre toute seule quand l'enfant acquiert le dernier son de l'étape en cours, sans dépasser sa classe. À ce moment-là seulement :
      * si les parents reviennent ensuite à une étape déjà finie, c'est leur choix, et un jeu réussi ne le défait pas.
      */
     private suspend fun unlockNextStepIfReady(step: Int, profile: ChildProfile) {
         if (step >= state.value.level.maxStep || profile.unlockedUpToStep > step) return
-        if (progressRepo.observeGraphemes(profile.id).first().hasKeysOf(step)) profileRepo.setUnlockedStep(profile.id, step + 1)
+        if (progressRepo.observeGraphemes(profile.id).first().knowsStep(step)) profileRepo.setUnlockedStep(profile.id, step + 1)
     }
 
-    /** Planifie un rappel ; une clé gagnée n'est jamais reprise. */
+    /** Planifie un rappel ; un son acquis le reste. */
     private fun recordNeedsPractice(ex: Exercise, profile: ChildProfile) {
         val now = clockMs()
         viewModelScope.launch {
@@ -755,7 +752,7 @@ class StepSessionViewModel(
         }
     }
 
-    /** Une clé gagnée, à la fin de la séance : le nom de la lettre. */
+    /** Une lettre de la séance, touchée à la fin : son nom. */
     fun playLetterName(gid: String) = playAgain("letter_$gid") {
         if (gid == Progression.SILENT_H) {
             voice.speakInstruction(SILENT_H_SPOKEN, SpeechSequence.SILENT_H_ID)

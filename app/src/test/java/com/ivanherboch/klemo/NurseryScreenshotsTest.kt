@@ -48,7 +48,7 @@ class NurseryScreenshotsTest {
 
     private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
 
-    private fun home(name: String, level: SchoolLevel, device: Device, outside: Outside = Outside(Moment.SPRING), atGames: Boolean = false) = shoot(name, device) {
+    private fun home(name: String, level: SchoolLevel, device: Device, outside: Outside = Outside(Moment.SPRING), atGames: Boolean = false, named: SessionMode? = null) = shoot(name, device) {
         ChildZone {
             ChildHomeScreen(
                 state = ChildHomeState(
@@ -56,6 +56,7 @@ class NurseryScreenshotsTest {
                     activeProfile = lina,
                     settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)),
                     atGames = atGames,
+                    namedGame = named,
                 ),
                 actions = HomeActions(),
                 outside = outside,
@@ -64,7 +65,7 @@ class NurseryScreenshotsTest {
     }
 
     /** Un glissement plus loin : les activités de la classe. */
-    private fun games(name: String, level: SchoolLevel, device: Device) = home(name, level, device, atGames = true)
+    private fun games(name: String, level: SchoolLevel, device: Device, named: SessionMode? = null) = home(name, level, device, atGames = true, named = named)
 
     private fun game(
         name: String,
@@ -122,6 +123,10 @@ class NurseryScreenshotsTest {
     private fun firstLaunch(name: String, device: Device = Device.PHONE) = shoot(name, device) {
         Box(Modifier.fillMaxWidth()) { FirstLaunchScreen { _, _, _, _ -> } }
     }
+
+    /** Le haut-parleur : Léo dit « Les jeux d'oreille ! » et la carte se redresse. */
+    @Test @Config(qualifiers = PHONE)
+    fun gameNamedPhone() = games("home_ms_named_phone", SchoolLevel.MOYENNE, Device.PHONE, named = SessionMode.EARS)
 
     @Test @Config(qualifiers = PHONE)
     fun petiteHomePhone() = games("home_ps_phone", SchoolLevel.PETITE, Device.PHONE)

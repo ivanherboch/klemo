@@ -16,10 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -38,15 +35,12 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.ThemeId
-import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
-import com.ivanherboch.klemo.ui.KlemoKeyBg
-import com.ivanherboch.klemo.ui.KlemoKeyInk
 import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.Picture
@@ -59,7 +53,6 @@ import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
-import com.ivanherboch.klemo.ui.icons.VpnKey
 import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberSyllableSpotlight
@@ -72,8 +65,7 @@ private const val WAVE_DELAY_MS = 420L
 /**
  * Imagier parlant d'une pièce : une seule carte à la fois (zéro défilement), sur le fond coloré de la pièce,
  * touches-syllabes parlantes clairement séparées de la photo, onde silencieuse d'invitation,
- * « Réécouter » qui lit syllabe par syllabe puis le mot entier, la grande flèche verte pour tourner la page (ou un glissement du doigt),
- * badge clé dorée sur les mots déchiffrables.
+ * « Réécouter » qui lit syllabe par syllabe puis le mot entier, la grande flèche verte pour tourner la page (ou un glissement du doigt).
  */
 @Composable
 fun RoomBookScreen(
@@ -118,7 +110,6 @@ fun RoomBookScreen(
                 onSpeakWord = { onSpeakWord(word) },
                 onSpeakSyllable = onSpeakSyllable?.let { speak -> { syllable -> speak(word, syllable) } },
             )
-            if (WordCatalog.isDecodableAt(word, state.unlockedStep)) KeyBadge(Modifier.align(Alignment.TopStart))
         }
         NextButton("Mot suivant", onNext, enabled = state.canTurn, showHand = state.pointsNext)
     }
@@ -284,20 +275,5 @@ internal fun PhotoZone(word: WordEntry, onClick: () -> Unit, modifier: Modifier)
             iconSize = adaptive(phone = 22.dp, tablet = 26.dp),
             modifier = Modifier.align(Alignment.TopEnd),
         )
-    }
-}
-
-/** Clé dorée sur les mots que l'enfant peut déjà lire tout seul. */
-@Composable
-private fun KeyBadge(modifier: Modifier) {
-    Box(
-        modifier
-            .padding(adaptive(phone = 16.dp, tablet = 26.dp))
-            .size(adaptive(phone = 40.dp, tablet = 48.dp))
-            .card(KlemoKeyBg, shape = CircleShape)
-            .semantics { contentDescription = "Mot déchiffrable avec tes clés" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Rounded.VpnKey, contentDescription = null, tint = KlemoKeyInk, modifier = Modifier.size(adaptive(phone = 22.dp, tablet = 26.dp)))
     }
 }

@@ -30,8 +30,8 @@ fun GraphemeState.toProgress(profileId: Long): GraphemeProgress = GraphemeProgre
 /** Toutes les lignes d'un enfant → état de chaque son, par identifiant. */
 fun List<GraphemeProgress>.toStates(): Map<String, GraphemeState> = associate { it.graphemeId to it.toState() }
 
-/** Sons dont l'enfant a gagné la clé. */
+/** Les sons acquis. */
 fun List<GraphemeProgress>.masteredIds(): Set<String> = toStates().filterValues(SpacedReview::isMastered).keys
 
-/** Toutes les clés de l'étape [step] sont gagnées. */
-fun List<GraphemeProgress>.hasKeysOf(step: Int): Boolean = masteredIds().containsAll(Progression.stepOf(step).graphemeIds)
+/** Tous les sons de l'étape [step] sont acquis. */
+fun List<GraphemeProgress>.knowsStep(step: Int): Boolean = masteredIds().containsAll(Progression.stepOf(step).graphemeIds)

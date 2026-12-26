@@ -7,8 +7,7 @@ import com.ivanherboch.klemo.ui.KlemoColors
 import com.ivanherboch.klemo.ui.KlemoConsonant
 import com.ivanherboch.klemo.ui.KlemoCoral
 import com.ivanherboch.klemo.ui.KlemoGreen
-import com.ivanherboch.klemo.ui.KlemoKeyBg
-import com.ivanherboch.klemo.ui.KlemoKeyInk
+import com.ivanherboch.klemo.ui.KlemoGoldBg
 import com.ivanherboch.klemo.ui.KlemoOrange
 import com.ivanherboch.klemo.ui.KlemoPaperColors
 import com.ivanherboch.klemo.ui.KlemoPeachBg
@@ -99,7 +98,7 @@ class ContrastTest {
             check("Pays $world ($season), touche bleue/ciel", KlemoBlue, land.sky.first(), 2.8f)
             check("Pays $world ($season), flèche verte/sol", KlemoGreen, land.ground, 2.8f)
         }
-        for (world in listOf(World.LETTERS, World.EARS, World.SYLLABLES, World.WORDS, World.HOUSE, World.NUMBERS, World.TOYS)) check("Carte $world, encre", ink, world.tile)
+        for (world in listOf(World.LETTERS, World.EARS, World.SYLLABLES, World.WORDS, World.HOUSE, World.NUMBERS, World.SLATE, World.TOYS)) check("Carte $world, encre", ink, world.tile)
         for ((name, color) in mapOf("bleu" to KlemoBlue, "orange" to KlemoOrange)) {
             check("Carte des lettres, $name", color, World.LETTERS.tile, 3f)
         }
@@ -111,7 +110,7 @@ class ContrastTest {
 
         check("Réussite", KlemoSuccessInk, KlemoSuccessBg)
         check("À revoir", ink, KlemoPeachBg)
-        check("Clé gagnée", KlemoKeyInk, KlemoKeyBg)
+        check("Lettre de la séance", KlemoPaperColors.text, KlemoGoldBg)
         check("Voyelle", KlemoVowelInk, KlemoVowelBg)
         check("Pastille haut-parleur", KlemoBlue, KlemoSpeakBg, 3f)
         check("Consonne à glisser (grande lettre)", ink, KlemoConsonant)

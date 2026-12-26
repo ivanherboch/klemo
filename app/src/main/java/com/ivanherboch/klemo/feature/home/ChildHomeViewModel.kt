@@ -51,6 +51,8 @@ data class ChildHomeState(
     val masteredGraphemes: Set<String> = emptySet(),
     /** Sur l'accueil, l'enfant a glissé vers les activités : il y revient en les quittant. Faux : la flèche verte. */
     val atGames: Boolean = false,
+    /** La carte d'activité que Léo est en train de nommer. */
+    val namedGame: SessionMode? = null,
     /** L'imagier et ses dix familles de mots ; [openRoom] : celle qu'on regarde. */
     val openImagier: Boolean = false,
     val openRoom: ThemeId? = null,
@@ -81,6 +83,9 @@ data class ChildHomeState(
     val roomWords: List<WordEntry> get() = openRoom?.let { WordCatalog.wordsByTheme(it) }.orEmpty()
     val currentWord: WordEntry? get() = roomWords.getOrNull(roomIndex)
 
+    /** Les activités de la classe, dans l'ordre de leurs cartes. */
+    val games: List<SessionMode> get() = GAMES_IN_ORDER.filter { it in level.modes }
+
     /** L'écriture commence en moyenne section : avant 4 ans, on ne trace pas encore de lettres. */
     val writes: Boolean get() = SessionMode.WRITING in level.modes
 
@@ -90,6 +95,12 @@ data class ChildHomeState(
             step <= unlockedStep && ids.count { it in masteredGraphemes } < ids.size
         } ?: Progression.safeStep(unlockedStep)
 }
+
+/** Du côté des mots, puis de l'écriture, des nombres et des mains, et enfin du monde : le même ordre dans toutes les classes. */
+private val GAMES_IN_ORDER = listOf(
+    SessionMode.LETTERS, SessionMode.EARS, SessionMode.SYLLABLES, SessionMode.WORDS,
+    SessionMode.WRITING, SessionMode.NUMBERS, SessionMode.TOYS, SessionMode.DISCOVER,
+)
 
 /**
  * ViewModel de la zone enfant : ce qui est ouvert depuis l'accueil, l'abécédaire, l'imagier parlant et ses dix familles, et la voix.
@@ -107,6 +118,7 @@ class ChildHomeViewModel(
     /** Léo nomme la page qui vient de s'ouvrir. */
     private val naming = MutableStateFlow(false)
     private val pointsNext = MutableStateFlow(false)
+    private val namedGame = MutableStateFlow<SessionMode?>(null)
     private val echo = Echo(clockMs)
     private var speechJob: Job? = null
     private var greeted = false
@@ -116,9 +128,9 @@ class ChildHomeViewModel(
     val state: StateFlow<ChildHomeState> = combine(
         activeProfile,
         activeProfile.observeForActive(progressRepo::observeGraphemes).map { it.masteredIds() }.distinctUntilChanged(),
-        combine(nav, readingSyllableIndex, naming, pointsNext, ::PageView),
+        combine(nav, readingSyllableIndex, naming, pointsNext, namedGame, ::PageView),
         combine(voice.speaking, voice.engineInfo) { speaking, info -> speaking to info },
-    ) { profile, mastered, (n, reading, naming, pointsNext), (speaking, info) ->
+    ) { profile, mastered, (n, reading, naming, pointsNext, namedGame), (speaking, info) ->
         ChildHomeState(
             loaded = true,
             profiles = profile.profiles,
@@ -126,6 +138,7 @@ class ChildHomeViewModel(
             settings = profile.settings,
             masteredGraphemes = mastered,
             atGames = n.atGames,
+            namedGame = namedGame,
             openImagier = n.openImagier,
             openRoom = n.openRoom,
             openMode = n.openMode,
@@ -235,7 +248,7 @@ class ChildHomeViewModel(
             s.openAlphabet -> repeatAlphabet()
             s.openRoom != null && word != null -> speakWordBySyllables(word)
             s.openImagier -> again(IMAGIER_INVITATION) { voice.speakInstruction(IMAGIER_INVITATION, "repeat_imagier") }
-            s.atGames -> inviteToGames()
+            s.atGames -> nameGames()
             else -> again("menu") { voice.speakInstruction(PLAY_INVITATION, "repeat_menu") }
         }
     }
@@ -262,6 +275,7 @@ class ChildHomeViewModel(
         readingSyllableIndex.value = null
         naming.value = false
         pointsNext.value = false
+        namedGame.value = null
     }
 
     // ---- Navigation ----
@@ -269,10 +283,28 @@ class ChildHomeViewModel(
     /** L'accueil a tourné sa page : vers les activités ([games]), ou vers la flèche verte. */
     fun turnHomeTo(games: Boolean) {
         nav.update { it.copy(atGames = games) }
-        if (games) inviteToGames()
+        if (games) {
+            again("games") { voice.speakInstruction(CHOOSE_GAME, "games") }
+        } else if (namedGame.value != null) {
+            hush()
+            voice.stop()
+        }
     }
 
-    private fun inviteToGames() = again("games") { voice.speakInstruction("Choisis une image !", "games") }
+    /** Le haut-parleur, devant les cartes : Léo les nomme l'une après l'autre, et chacune se redresse à son tour. Toucher une carte l'ouvre sans attendre la fin. */
+    private fun nameGames() = again("games_names") {
+        hush()
+        speechJob = viewModelScope.launch {
+            voice.speakInstruction(CHOOSE_GAME, "games")
+            pauseAfterSpeech()
+            for (mode in state.value.games) {
+                namedGame.value = mode
+                voice.speakInstruction("${mode.spokenTitle} !", "game_${mode.name}")
+                pauseAfterSpeech()
+            }
+            namedGame.value = null
+        }
+    }
 
     /** L'imagier s'ouvre sur ses dix familles de mots. */
     fun openImagier() {
@@ -545,7 +577,7 @@ class ChildHomeViewModel(
     }
 
     /** Ce que la page ouverte change à l'écran. */
-    private data class PageView(val nav: NavState, val readingSyllableIndex: Int?, val naming: Boolean, val pointsNext: Boolean)
+    private data class PageView(val nav: NavState, val readingSyllableIndex: Int?, val naming: Boolean, val pointsNext: Boolean, val namedGame: SessionMode?)
 
     private data class NavState(
         val atGames: Boolean = false,
@@ -571,6 +603,7 @@ class ChildHomeViewModel(
         /** Une seule action à retenir, désignée par sa couleur et sa taille. */
         private const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
         private const val IMAGIER_INVITATION = "Touche une image pour la regarder, ou le bouton vert pour jouer !"
+        private const val CHOOSE_GAME = "Choisis une image !"
         private const val CHOOSE_LETTER = "Choisis une lettre !"
         private const val TRACE_LETTER = "À toi de tracer, avec ton doigt !"
         private const val NEXT_LETTER = "Pour une autre lettre, touche la flèche verte !"

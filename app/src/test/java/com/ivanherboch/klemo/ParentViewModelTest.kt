@@ -249,7 +249,7 @@ class ParentViewModelTest {
         assertEquals(mapOf(Skill.CALCULATE to Standing.GROWING), met())
     }
 
-    /** En grande section, l'étape 3 attend le CP : si les clés sont toutes là, elle s'ouvre en y entrant, et une seule fois. */
+    /** En grande section, l'étape 3 attend le CP : si les sons sont tous acquis, elle s'ouvre en y entrant, et une seule fois. */
     @Test
     fun aNewClassOpensTheStepItWasHoldingBack() = runTest {
         val progress = FakeProgressRepo()
@@ -262,7 +262,7 @@ class ParentViewModelTest {
         advanceUntilIdle()
         vm.setSchoolLevel(SchoolLevel.CP)
         advanceUntilIdle()
-        assertEquals("il manque des clés", 2, lina().unlockedUpToStep)
+        assertEquals("il manque des sons", 2, lina().unlockedUpToStep)
 
         vm.setSchoolLevel(SchoolLevel.GRANDE)
         advanceUntilIdle()
