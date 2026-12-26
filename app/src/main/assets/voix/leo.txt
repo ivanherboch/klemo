@@ -1112,7 +1112,7 @@ ce soir, il lui en reste trois.	5228
 ce soir, il lui en reste un.	4390
 ce soir, il lui en reste une.	5516
 ce sont des symboles de la france.	5594
-ce sont les maracas.	4135
+ce sont les maracas.	3532
 ce sont les os.	2890
 ce sont mes joues.	2449
 ce sont mes oreilles.	2979
@@ -4613,7 +4613,7 @@ les lettres et les sons!	3790
 les lettres et leurs sons!	3111
 les lettres ont toujours le même ordre,	5352
 les lettres!	1696
-les maracas.	1935
+les maracas.	2550
 les mots!	1406
 les nombres et la boîte à jouets!	5427
 les nombres et les formes!	4395

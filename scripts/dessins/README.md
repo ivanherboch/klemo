@@ -16,7 +16,7 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `icone.py` | L'icône de l'application, éveillée et endormie. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
 | `etabli.py` | De quoi modeler vite un objet d'exercice : boîtes, tubes, plaques, pâte, matières, cadrage, ombre au sol. |
-| `objets.py` | Rend les objets d'exercice, rangés par famille dans `objets_outils`, `_choses`, `_nature`, `_betes`, `_gens`, `_ville`, `_ecrits`, `_bruits`, `_suites`, `_paysages`, `_humeurs`, `_rangements`, `_portraits` (images de profil : les mêmes personnages cadrés sur leur tête, à rendre en 320). |
+| `objets.py` | Rend les objets d'exercice, rangés par famille dans `objets_outils`, `_choses`, `_nature`, `_betes`, `_gens`, `_ville`, `_ecrits`, `_bruits`, `_suites`, `_paysages`, `_humeurs`, `_rangements`, `_chambre` (la lampe, le lit, le doudou et la fenêtre de Léo), `_portraits` (images de profil : les mêmes personnages cadrés sur leur tête, à rendre en 320). |
 | `objets.sh` | Les rend tous, quatre à la fois, et reprend là où il s'était arrêté. |
 | `planche_objets.py` | Les montre côte à côte, pour vérifier qu'ils se reconnaissent et ne se confondent pas. |
 | `exporter_objets.py` | Adoucit les bords et les range dans l'application, sous le nom `dessin_*.webp` ; les portraits, sous le nom `avatar_*.webp`. |
@@ -75,5 +75,8 @@ Pour un essai rapide, baisser la taille et les échantillons (par exemple `leo.p
 - **Un objet d'exercice se comprend seul** : une seule chose, entière, vue comme on la voit en vrai, de sa vraie couleur, sans trait ni symbole ajouté. Le juger sur `planche_objets.py` à 90 pixels, la taille d'une petite carte.
 - Créer les matières dans la fonction de l'objet, jamais au chargement du module : la scène est vidée avant chaque rendu.
 - `window=(x, z, largeur)` fixe le cadrage : les images d'une même suite (balle, plante, rangements) doivent garder le même, sinon l'objet bouge d'une image à l'autre.
+- **Le lit est en deux images**, le fond et le devant, et l'application glisse Léo entre les deux (`leoInBed`, dans `BookArt.kt`). Un objet invisible y fait son ombre : s'il traverse l'oreiller, l'endroit devient noir.
+- **La fenêtre est un cadre vide** : l'application dessine le ciel dans son trou. Changer `HOLE` ou `band` oblige à changer `GLASS` et `WINDOW_RATIO` dans `NightArt.kt` ; le rendu imprime la place des deux coins (`REPÈRE`).
+- `band=(haut, bas)` ne garde que ces lignes de l'image, pour un objet tout en largeur.
 - Le miroir a besoin de `out/leo` (voir `leo.py`), et les écrits des objets qu'ils montrent : ils se rendent en dernier.
 - Les articulations du garçon sont recopiées à la main dans `JOINTS` (`SchoolArt.kt`), et les places de la balle dans `BoardArt.kt` : changer le cadrage oblige à les changer.

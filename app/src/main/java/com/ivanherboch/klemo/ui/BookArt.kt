@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -24,7 +23,6 @@ private val Bedroom = Color(0xFFD9CFF6)
 /** Un mur vert d'eau : la pomme s'y détache, entière ou en trognon. */
 private val Kitchen = Color(0xFFBFE3D6)
 private val Night = Color(0xFF27316B)
-private val Moon = Color(0xFFFFF0BF)
 private val Drops = Color(0xFF4B8FD6)
 private val Foam = Color(0xFFCFE2FA)
 
@@ -75,13 +73,9 @@ private inline fun Square.window(x: Float, y: Float, size: Float, view: Square.(
 
 private fun Square.moonlight() {
     fade(Night, Night.lit(0.25f))
-    val moon = Path.combine(
-        PathOperation.Difference,
-        Path().apply { addOval(Rect(at(0.55f, 0.4f), 0.26f * side)) },
-        Path().apply { addOval(Rect(at(0.42f, 0.32f), 0.23f * side)) },
-    )
-    scope.drawPath(moon, Moon)
-    for ((x, y) in listOf(0.16f to 0.2f, 0.86f to 0.16f, 0.24f to 0.78f, 0.84f to 0.82f)) circle(Color.White, x, y, 0.035f)
+    // La lune tient dans un carreau : la croisée ne la coupe pas.
+    picture(R.drawable.ciel_lune, 0.57f, 0.07f, 0.36f)
+    for ((x, y) in listOf(0.18f to 0.16f, 0.16f to 0.7f, 0.68f to 0.68f)) picture(R.drawable.ciel_etoile, x, y, 0.13f)
 }
 
 private fun Square.rain(from: Float, to: Float, slant: Float = 0.03f) {
@@ -106,21 +100,6 @@ private fun Square.puddle(color: Color, x: Float, y: Float, width: Float) {
     oval(color.deep(0.14f), x, y + 0.008f, width, width * 0.2f)
     oval(color, x, y, width * 0.97f, width * 0.18f)
     oval(Color.White, x - width * 0.18f, y - width * 0.03f, width * 0.24f, width * 0.035f, alpha = 0.55f)
-}
-
-/** Un lapin en peluche, le doudou de Léo. */
-private fun Square.softToy(x: Float, y: Float, scale: Float) {
-    val fur = Color(0xFFB9CDF5)
-    ball(fur.deep(0.06f), x, y + 0.115f * scale, 0.075f * scale)
-    oval(Color.White, x, y + 0.12f * scale, 0.075f * scale, 0.09f * scale, alpha = 0.8f)
-    for (dx in listOf(-0.05f, 0.05f)) oval(fur.deep(0.12f), x + dx * scale, y + 0.18f * scale, 0.07f * scale, 0.045f * scale)
-    for (dx in listOf(-0.035f, 0.035f)) {
-        oval(fur.deep(0.1f), x + dx * scale, y - 0.13f * scale, 0.045f * scale, 0.14f * scale)
-        oval(Color(0xFFF7B9C6), x + dx * scale, y - 0.125f * scale, 0.02f * scale, 0.09f * scale)
-    }
-    ball(fur, x, y - 0.02f * scale, 0.085f * scale)
-    for (dx in listOf(-0.03f, 0.03f)) circle(Ink, x + dx * scale, y - 0.03f * scale, 0.01f * scale)
-    circle(Color(0xFFF2849B), x, y - 0.002f * scale, 0.012f * scale)
 }
 
 // ---- Le bain ----
@@ -175,7 +154,7 @@ private fun Square.pyjama() {
     window(0.63f, 0.09f, 0.28f) { moonlight() }
     oval(Color(0xFF8CC6F7), 0.46f, 0.9f, 0.7f, 0.13f)
     leo(0.09f, 0.17f, 0.74f, pyjamas = true)
-    softToy(0.85f, 0.72f, 1.05f)
+    picture(R.drawable.dessin_night_toy, 0.7f, 0.57f, 0.32f)
 }
 
 private fun Square.teeth() {
@@ -195,22 +174,16 @@ private fun Square.teeth() {
 private fun Square.asleep() {
     fade(Color(0xFF6D74B8), Color(0xFF9AA0D8))
     rect(Color(0xFF8A6A5A), 0f, 0.84f, 1f, 0.16f, corner = 0f)
-    window(0.68f, 0.06f, 0.25f) { moonlight() }
-    leoInBed()
+    window(0.7f, 0.05f, 0.24f) { moonlight() }
+    within(0.06f, 0.13f, 0.86f) { leoInBed() }
 }
 
-/** Léo sous sa couverture, son doudou à côté de lui. [eyesOpen] et [mouthOpen] : voir `drawLeo`. */
+/** Léo dans son lit, son doudou bordé à côté de lui. [eyesOpen] et [mouthOpen] : voir `drawLeo`. */
 internal fun Square.leoInBed(eyesOpen: Float = 0f, mouthOpen: Float = 0f) {
-    // La tête de lit, l'oreiller, Léo, puis la couverture par-dessus.
-    block(Wood, 0.08f, 0.26f, 0.84f, 0.5f, corner = 0.12f, thick = 0.02f)
-    oval(Color(0xFFDDE4F5), 0.47f, 0.52f, 0.72f, 0.3f)
-    oval(Color.White, 0.47f, 0.505f, 0.7f, 0.28f)
-    leo(0.17f, 0.2f, 0.6f, eyesOpen, mouthOpen, pyjamas = true)
-    softToy(0.79f, 0.6f, 1.05f)
-    block(Hue.GREEN.color, 0.05f, 0.62f, 0.9f, 0.31f, corner = 0.06f, thick = 0.02f)
-    block(Hue.GREEN.color.lit(0.45f), 0.05f, 0.6f, 0.9f, 0.085f, corner = 0.04f, thick = 0.012f)
-    for ((x, y) in listOf(0.17f to 0.77f, 0.36f to 0.85f, 0.55f to 0.76f, 0.73f to 0.85f, 0.87f to 0.76f)) star(Color.White, x, y, 0.03f)
-    for (x in listOf(0.09f, 0.88f)) rect(WoodDark, x, 0.92f, 0.045f, 0.07f)
+    // La tête de lit et l'oreiller, Léo, puis la couette par-dessus.
+    picture(R.drawable.dessin_night_bed_back)
+    leo(0.15f, 0.1f, 0.62f, eyesOpen, mouthOpen, pyjamas = true)
+    picture(R.drawable.dessin_night_bed_front)
 }
 
 // ---- Le goûter ----
