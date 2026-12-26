@@ -40,7 +40,8 @@ internal fun AdviceCard(state: ParentAreaState, onFollow: (Advice) -> Unit) {
                     "Quelques leçons résistent encore. « Jouer » peut ne faire travailler qu'elles, le temps qu'elles deviennent faciles."
                 }
                 Advice.FullProgramme -> "Les leçons que vous aviez choisies ne posent plus de problème. « Jouer » peut reprendre un peu de tout."
-                is Advice.GoUp -> "Presque tous les jeux ${level.ofClass} sont réussis du premier coup, même les plus difficiles. Vous pouvez essayer ${advice.level.article}."
+                is Advice.GoUp ->
+                    "Tout ce que Klémo vérifie dans le programme ${level.ofClass} est acquis, et encore réussi du premier coup au moins une semaine après. Vous pouvez essayer ${advice.level.article}."
                 is Advice.GoDown -> "Beaucoup de jeux ${level.ofClass} sont encore difficiles. Revenir un moment à ${advice.level.article} redonnerait confiance."
             },
             color = LocalKlemo.current.text,

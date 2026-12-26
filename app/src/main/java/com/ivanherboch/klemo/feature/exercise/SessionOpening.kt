@@ -9,13 +9,17 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
+import com.ivanherboch.klemo.content.confusionsOf
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.content.hesitationsOf
+import com.ivanherboch.klemo.content.latestOutcomes
 import com.ivanherboch.klemo.data.ActiveProfile
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.data.SkillProgress
+import com.ivanherboch.klemo.data.acquiredBefore
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toStates
 import com.ivanherboch.klemo.data.toTraces
@@ -38,12 +42,13 @@ internal class SessionOpening(
     /** [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots. */
     suspend fun open(child: ActiveProfile, mode: SessionMode, step: Int, lessonNumber: Int): Pair<Player, ExerciseSessionState> {
         val now = clockMs()
-        val player = seat(child, step)
+        val rows = child.read(progressRepo::observeSkills)
+        val player = seat(child, step, rows)
         val games = child.read { progressRepo.observeGames(it, now - JOURNAL_DAYS * SpacedReview.DAY_MS) }
         val lesson = if (mode.hasLessons) Lessons.at(mode, step, lessonNumber) else null
         val exercises = withContext(work) {
             fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, step, child)
-            val hesitations = games.toTraces().filter { it.level == child.level && it.playedAt <= now }.hesitationsOf()
+            val journal = games.toTraces().filter { it.level == child.level && it.playedAt <= now }
             StepGenerator.buildSession(
                 step = step,
                 mode = mode,
@@ -54,7 +59,7 @@ internal class SessionOpening(
                 words = lessonFor(SessionMode.WORDS),
                 level = child.level,
                 firstName = child.active?.name.orEmpty(),
-                skills = SkillBook(player.skills, now, hesitations),
+                skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level)),
                 programme = child.programme,
             )
         }
@@ -62,9 +67,9 @@ internal class SessionOpening(
     }
 
     /** [child] s'assied pour jouer. */
-    suspend fun seat(child: ActiveProfile, step: Int) = Player(
+    suspend fun seat(child: ActiveProfile, step: Int, rows: List<SkillProgress>? = null) = Player(
         child, step,
-        skills = child.read(progressRepo::observeSkills).skillsFor(child.level),
+        skills = (rows ?: child.read(progressRepo::observeSkills)).skillsFor(child.level),
         sounds = child.read(progressRepo::observeGraphemes).toStates(),
         profileRepo, progressRepo, settingsRepo, scope, clockMs,
     )

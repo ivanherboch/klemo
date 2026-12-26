@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.40.0` (`versionCode = 54`), publiée en release GitHub `v0.40.0`.
+- **Version actuelle du code** : `0.41.0` (`versionCode = 55`), publiée en release GitHub `v0.41.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -63,19 +63,25 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.from` et `ShortStory.from` donnent la première classe d'une question.
 - **La difficulté suit l'enfant** (`Skill.kt`, `AdaptationTest`) : trois niveaux par savoir-faire. `NORMAL` est ce que la classe propose ; `EASY` et `HARD` restent dans son
   programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
-  du premier coup de suite. Ce qui est `EASY` depuis un autre jour revient une fois par séance (`SkillChoice.pending`, `isExplained`).
+  du premier coup de suite. Ce qui est `EASY` depuis un autre jour se réexplique avant de se rejouer, une fois par séance au plus (`SkillChoice.isExplained`).
 - Les `id` de `Skill` et l'ordre de `Difficulty` sont enregistrés chez les familles : ne jamais les changer. Rien de cela ne se montre à l'enfant.
 - **Un savoir-faire = une entrée de `Skill`** (domaine, première classe `from`, dernière classe `until` pour un geste que la suite remplace, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans
   `docs/programme-officiel.md` avec la page du programme (`ProgrammeOfficielTest`). `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
   `SavoirFaireScreenshotsTest` dessine chacun sur petit téléphone, téléphone couché et tablette.
-- **Séance guidée** (`StepGenerator`, `SuiviTest`, `SavoirFaireTest`) : une nouveauté par séance (`discovery`), sa leçon puis son jeu, deux si l'enfant réussit très bien (`SkillBook.isThriving`) ; et, dans une autre place (`around`, `pending`), un savoir-faire
-  à reprendre au plus, avec sa leçon. Quatre savoir-faire ou plus qui résistent (`isOverloaded`) : la reprise passe avant la nouveauté. Au CP, chaque séance choisit entre les lettres, les nombres et le monde, là où il reste du nouveau.
-- **Acquis** (`SkillState.isAcquired`, `AdaptationTest`) : trois réussites de suite à `HARD`, et du premier coup sur trois jours différents (`successDays`). Une aide isolée ne l'enlève pas mais ramène la vérification au lendemain ;
-  un jeu simplifié remet le compte à zéro. Ce qui est acquis revient selon `SpacedReview.INTERVAL_DAYS` (3, 7, 14, 30, 60 jours). `comesEasily` est moins exigeant : il dit seulement que la classe devient trop facile
-  (conseil « classe suivante », deuxième nouveauté). Ne pas les confondre : avec « acquis », un enfant qui réussit tout attendait 51 jours en moyenne section au lieu de 37.
-- **Ce qui revient** (`SkillBook.urgency`, `Skill.buildsOn`) : le temps écoulé rapporté au délai de chaque savoir-faire remplace « le plus ancien d'abord ». La marche d'en dessous passe devant quand la suivante résiste, et une nouveauté attend que la sienne tienne.
-  Sur des enfants simulés (45 jours), l'ordre des leçons ne fait pas apprendre plus que celui de la 0.26.0 : l'écart est dans le bruit. Ce qui change nettement, c'est la fiabilité de « acquis » : en moyenne section, 0 à 0,3 compétence déclarée acquise à tort par enfant, au lieu de 0,7 à 1.
-  Ni les hésitations redemandées ni le répit n'étaient dans cette simulation.
+- **Séance guidée** (`SessionPlan.course`, `SkillChoice`, `EnseignantTest`) : elle suit ce que ferait un enseignant particulier, demande de l'auteur (0.41.0). Dans l'ordre : ce que l'enfant connaît (la lettre du jour), ce dont il a le plus besoin,
+  la nouveauté avec sa leçon, un tour de chaque domaine, d'autres reprises, puis la nouveauté une seconde fois, jamais deux jeux du même savoir-faire à la suite. Aucune place n'est réservée à ce qui est su : l'oreille prend le savoir-faire qui en a le plus besoin,
+  et la syllabe ou le mot du CP ne gardent qu'un jeu quand ils se lisent bien. `missing` garantit le monde (sauf si autre chose presse) et, en petite section, un jeu de mains.
+- **Ce qui revient** (`SkillBook.need`, `byNeed`) : un seul ordre, `Need`. `RECALL` (la leçon de la dernière fois), `STRUGGLING` (ce qui bloque, sa marche d'en dessous d'abord), `WAVERING` (un acquis raté une fois), `LEARNING`, `UNSEEN` (ce que la classe suppose connu,
+  `SchoolLevel.familiar`), `UPKEEP`, `RESTED`. À besoin égal, le plus en retard sur son délai (`SkillState.restDays`) : 1 jour, 3 quand la leçon tient ou n'avance pas après huit jeux, puis `SpacedReview.INTERVAL_DAYS` (3, 7, 14, 30, 60 jours) une fois acquise.
+- **Une nouveauté** (`SkillChoice.novelty`, `hasRoom`, `SuiviTest`) : seulement si moins de trois leçons sont en cours en petite section, quatre ensuite (`mostOpen`), et si 7 des 10 derniers jeux ont réussi du premier coup. Une leçon « tient » (`holds`) après deux jours réussis : elle laisse sa place,
+  et ce qui s'appuie sur elle (`buildsOn`) peut s'ouvrir. Une deuxième nouveauté dans la séance quand rien n'attend. Ce qui était acquis dans une classe d'avant (`acquiredBefore`) n'est pas réexpliqué.
+- **Acquis** (`SkillState.isAcquired`, `AdaptationTest`) : trois réussites de suite à `HARD`, et du premier coup sur trois jours différents (`successDays`). Un faux pas isolé, aide ou réponse montrée, ne l'enlève pas mais ramène la vérification au lendemain ; deux de suite remettent le compte à zéro.
+- **Solide** (`SkillState.isSolid`) : acquis, encore réussi du premier coup sept jours plus tard, et pas de faux pas au dernier jeu. `adviceFor` ne propose la classe suivante que si **tous** les savoir-faire jugés sont solides et tous les gestes pratiqués. L'auteur l'a exigé : « l'enfant doit avoir acquis solidement
+  toutes les compétences avant une telle proposition ». Ne pas assouplir. Revenir à la classe d'avant demande d'avoir vu le tiers de la classe.
+- **Confusions** (`List<GameTrace>.confusions`) : ce que l'enfant prend l'un pour l'autre n'est pas proposé ensemble (`GameSetup.pick`, `LessonGames.isConfusable`), sauf à `HARD`, où c'est au contraire ce qu'on lui fait distinguer.
+- **Ce que la simulation dit, et ne dit pas** : des enfants simulés, qui oublient, sur 150 jours et avec le vrai générateur. L'enfant « moyen » qui joue une fois par jour sait à la fin 26 % du programme de moyenne section au lieu de 17 %, 19 au lieu de 9 en grande section, 20 au lieu de 6 au CP, 47 au lieu de 43 en petite section.
+  La leçon nouvelle est revue à la séance suivante dans 82 à 100 % des cas, au lieu de 4 à 21 %. Le prix : à ce rythme, il n'a vu que les trois quarts du programme de grande section et du CP, au lieu de presque tout. L'oubli simulé est sévère, et les seuils (7 jours, 3 ou 4 leçons, 7 sur 10) sont nos choix : ces chiffres
+  comparent deux règles, ils ne prédisent pas ce qu'un enfant retiendra.
 - **Journal des jeux** (`Journal.kt`, table `played_games`, `BilanTest`) : une ligne par exercice qui quitte l'écran, écrite par `Player.leaves`. Il garde les 20 000 derniers jeux (`MOST_GAMES`), comptés et non datés : une date mal réglée effacerait tout. `Exercise.item` nomme ce qu'il fallait reconnaître ; il reste nul quand le nom tromperait
   (« Quel animal vole ? »). `hesitationsOf` en tire ce qui fait hésiter, et `GameSetup.draw` le redemande une fois sur deux. Un nouveau jeu à reconnaissance passe par `draw` et s'ajoute à `NAMED`.
 - **Jours et dates** (`SpacedReview.dayOf`, `JoursDeReussiteTest`) : un jour se compte toujours à l'heure de l'appareil, jamais par `ms / DAY_MS`. Un dernier jeu ou un dernier jour « à venir » vient d'une date corrigée depuis : il vaut aujourd'hui, et ne bloque rien.

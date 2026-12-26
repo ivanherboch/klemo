@@ -1,0 +1,88 @@
+package com.ivanherboch.klemo.content
+
+import java.time.ZoneId
+
+/**
+ * Ce qu'un enseignant particulier ferait d'un savoir-faire aujourd'hui, du plus pressé au moins pressé : rappeler la leçon de la dernière fois,
+ * reprendre ce qui bloque et la marche d'en dessous, revérifier ce qui vacille, faire suivre les autres leçons en cours, essayer ce que sa classe suppose connu,
+ * puis entretenir le reste.
+ */
+enum class Need { RECALL, STRUGGLING, WAVERING, LEARNING, UNSEEN, UPKEEP, RESTED }
+
+/**
+ * Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe.
+ * [hesitations] : dans chaque savoir-faire, ce qui le fait encore hésiter (« 6 », « le triangle ») ; [confusions] : ce qu'il prend l'un pour l'autre.
+ * [latest] : comment se sont finis ses derniers jeux, toutes leçons confondues ; [before] : ce qui était acquis dans une classe précédente.
+ */
+class SkillBook(
+    private val states: Map<Skill, SkillState> = emptyMap(),
+    private val nowMs: Long = 0L,
+    private val hesitations: Map<Skill, Set<String>> = emptyMap(),
+    private val confusions: Map<Skill, List<Confusion>> = emptyMap(),
+    private val latest: List<Outcome> = emptyList(),
+    private val before: Set<Skill> = emptySet(),
+    private val zone: ZoneId = ZoneId.systemDefault(),
+) {
+    fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
+
+    fun isEasy(skill: Skill): Boolean = difficulty(skill) == Difficulty.EASY
+
+    fun isKnown(skill: Skill): Boolean = skill in states
+
+    /** Acquis l'année d'avant : dans cette classe, on le vérifie sans le réexpliquer. */
+    fun wasAcquiredBefore(skill: Skill): Boolean = skill in before
+
+    fun lastPlayedAt(skill: Skill): Long = states[skill]?.lastPlayedAt ?: 0L
+
+    fun hesitationsIn(skill: Skill): Set<String> = hesitations[skill].orEmpty()
+
+    fun mixesUp(skill: Skill, one: String, other: String): Boolean = confusions[skill].orEmpty().any { it.pairs(one, other) }
+
+    /** Ce qui a posé problème un autre jour, à reprendre avec sa petite leçon. */
+    fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && states.getValue(skill).isDue(nowMs, zone)
+
+    /** Sa marche d'en dessous tient : il peut découvrir ce savoir-faire sans perdre pied. Une marche qui n'est pas dans cette classe est supposée franchie. */
+    fun isReady(skill: Skill, level: SchoolLevel): Boolean = skill.buildsOn.let { base ->
+        base == null || base !in level.skills || base in before || states[base]?.let { base.isGesture || it.holds } == true
+    }
+
+    fun need(skill: Skill): Need {
+        val state = states[skill] ?: return Need.UNSEEN
+        return when {
+            !state.isDue(nowMs, zone) -> Need.RESTED
+            skill.isGesture -> Need.UPKEEP
+            skill in shaky -> Need.STRUGGLING
+            state.isAcquired -> if (state.stumbles > 0) Need.WAVERING else Need.UPKEEP
+            state.recent.size <= FIRST_GAMES && !state.holds -> Need.RECALL
+            state.difficulty == Difficulty.EASY -> Need.STRUGGLING
+            state.holds -> Need.UPKEEP
+            else -> Need.LEARNING
+        }
+    }
+
+    /** Du plus pressé au moins pressé ; à besoin égal, la marche d'en dessous d'abord, puis ce qui attend depuis le plus longtemps au regard de son délai. */
+    val byNeed: Comparator<Skill> = compareBy(::need, ::waitsForItsBase).thenByDescending { states[it]?.waited(nowMs, zone) ?: 0.0 }
+
+    /** Les deux bloquent, ou les deux sont à voir : on commence par celle du dessous, si elle se travaille encore. */
+    private fun waitsForItsBase(skill: Skill): Boolean {
+        val base = skill.buildsOn?.takeIf { it.until >= skill.from } ?: return false
+        return need(skill).let { (it == Need.STRUGGLING || it == Need.UNSEEN) && need(base) == it }
+    }
+
+    /** Les marches pas encore acquises de ce qui résiste. */
+    private val shaky: Set<Skill> by lazy { states.values.filter { it.ease == Ease.WEAK }.mapNotNull { it.skill.buildsOn }.filter { states[it]?.isAcquired != true }.toSet() }
+
+    /** La leçon est en cours : ni acquise, ni réussie deux jours différents. Au bout de quelques jeux, elle laisse sa place : elle reviendra, mais n'empêche plus d'avancer. */
+    fun isOpen(skill: Skill): Boolean = states[skill]?.let { !skill.isGesture && !it.holds && it.recent.size < SkillState.MEMORY } == true
+
+    /** Il réussit assez, ces temps-ci, pour qu'une nouveauté ne le noie pas ; faute de jeux pour en juger, on lui fait confiance. */
+    val isConfident: Boolean get() = latest.size < LATEST_GAMES || latest.count { it == Outcome.ALONE } * 10 >= latest.size * 7
+
+    companion object {
+        /** Le jour de sa découverte, une leçon se joue une fois, puis une seconde plus loin dans la séance. */
+        private const val FIRST_GAMES = 2
+
+        /** Environ deux séances : de quoi dire s'il est en forme, sans remonter trop loin. */
+        const val LATEST_GAMES = 10
+    }
+}

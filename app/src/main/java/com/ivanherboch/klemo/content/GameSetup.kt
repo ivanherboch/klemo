@@ -20,7 +20,10 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
         Difficulty.HARD -> 3
     }
 
-    /** Les cartes sont mélangées : la bonne n'est jamais toujours à la même place. [name] : ce que Léo dit de chaque carte avant la question. */
+    /**
+     * Les cartes sont mélangées : la bonne n'est jamais toujours à la même place. [name] : ce que Léo dit de chaque carte avant la question.
+     * Ce que l'enfant confond n'est d'abord pas mis côte à côte ; quand il est très à l'aise, c'est au contraire ce qu'on lui fait distinguer.
+     */
     fun <T> pick(
         id: String,
         skill: Skill,
@@ -33,8 +36,13 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
         name: ((T) -> String)? = null,
         card: (T) -> Face,
     ): Exercise.PickCard {
-        val all = (wrong.take(count - 1) + right).shuffled(rng)
-        return Exercise.PickCard(id, skill, question, answer, all.map(card), right = all.indexOf(right), stage = stage, names = name?.let(all::map).orEmpty())
+        // Une seule fois par carte : certaines tirent au sort leur couleur ou leur position.
+        val faces = (wrong + right).distinct().associateWith(card)
+        val rightName = faces.getValue(right).nameIn(skill)
+        fun isMixedUp(trap: T): Boolean = rightName != null && faces.getValue(trap).nameIn(skill)?.let { skills.mixesUp(skill, rightName, it) } == true
+        val apart = skills.difficulty(skill) != Difficulty.HARD
+        val all = (wrong.sortedBy { isMixedUp(it) == apart }.take(count - 1) + right).shuffled(rng)
+        return Exercise.PickCard(id, skill, question, answer, all.map(faces::getValue), right = all.indexOf(right), stage = stage, names = name?.let(all::map).orEmpty())
     }
 
     /** La bonne réponse et des pièges, tous montrés par leur photo. */

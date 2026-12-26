@@ -175,12 +175,19 @@ class BilanTest {
             state(Skill.TRACE_LETTER, playedAgo = 20 * day),
         )
         val plan = report(states).plan
-        assertEquals(listOf(Skill.COMPARE), plan.again)
-        assertEquals("ni ce qu'il vient de jouer, ni ce qui est acquis et tient encore, ni un geste", listOf(Skill.QUANTITY), plan.due)
+        assertEquals("ce qui résiste, et la marche d'en dessous d'abord", listOf(Skill.QUANTITY, Skill.COMPARE), plan.again)
+        assertEquals("ce qui est en cours, même joué aujourd'hui ; jamais un geste", listOf(Skill.PATTERN), plan.learning)
+        assertEquals("ce qui est acquis et tient encore n'est pas à vérifier", emptyList<Skill>(), plan.check)
         assertTrue("${plan.fresh}", plan.fresh.isNotEmpty() && plan.fresh.none { fresh -> states.any { it.skill == fresh } })
-        assertTrue("jamais une marche dont la précédente manque", plan.fresh.none { fresh -> fresh.buildsOn.let { it in young.skills && states.none { s -> s.skill == it } } })
+        assertTrue("jamais une marche dont la précédente ne tient pas", plan.fresh.none { fresh -> fresh.buildsOn.let { it in young.skills && states.none { s -> s.skill == it && s.holds } } })
         val chosen = report(states, chosen = setOf(Skill.QUANTITY, Skill.LENGTH)).plan
-        assertEquals("les parents ont choisi", listOf(emptyList(), listOf(Skill.QUANTITY), listOf(Skill.LENGTH)), listOf(chosen.again, chosen.due, chosen.fresh))
+        assertEquals("les parents ont choisi", listOf(listOf(Skill.QUANTITY), emptyList(), listOf(Skill.LENGTH)), listOf(chosen.again, chosen.learning, chosen.fresh))
+        assertTrue(plan.hasRoom && chosen.hasRoom)
+        val shaken = SkillState(Skill.COLORS, Difficulty.HARD, streak = 3, stumbles = 1, lastPlayedAt = now - day, acquiredAt = now - 9 * day)
+        val stale = state(Skill.LENGTH, Difficulty.HARD, playedAgo = 9 * day, acquiredAgo = 9 * day)
+        assertEquals("ce qui vacille, puis ce qu'il est temps de revoir", listOf(Skill.COLORS, Skill.LENGTH), report(states + stale + shaken).plan.check)
+        val struggling = report(states, games = List(10) { trace(Skill.QUANTITY, if (it < 4) Outcome.HELPED else Outcome.ALONE, ago = day + it) }).plan
+        assertFalse("six sur dix du premier coup : rien de nouveau pour l'instant", struggling.hasRoom)
     }
 
     @Test

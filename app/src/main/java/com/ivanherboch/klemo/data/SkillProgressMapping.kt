@@ -26,6 +26,10 @@ fun List<SkillProgress>.skillsFor(level: SchoolLevel): Map<Skill, SkillState> = 
     )
 }.toMap()
 
+/** Ce qui était acquis dans une classe d'avant [level] : la suivante ne repart pas de zéro. */
+fun List<SkillProgress>.acquiredBefore(level: SchoolLevel): Set<Skill> =
+    SchoolLevel.entries.filter { it < level }.flatMap { skillsFor(it).values }.filter { it.isAcquired }.map { it.skill }.toSet()
+
 fun SkillState.toProgress(profileId: Long, level: SchoolLevel): SkillProgress = SkillProgress(
     profileId, level.id, skill.id, difficulty.ordinal, streak, stumbles, lastPlayedAt, recent.joinToString("") { it.sign.toString() }, successDays, lastSuccessDay, acquiredAt, reviewStage,
 )

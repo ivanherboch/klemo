@@ -48,22 +48,80 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     /** Un moment de découverte. */
     private fun discovery(pool: List<Skill>): List<Exercise> = games.withLesson(choice.discovery(pool))
 
-    /** La reprise du jour, quel que soit son domaine ; sinon le monde et, pour un enfant qui réussit très bien, une seconde découverte. */
-    private fun around(): List<Exercise> {
-        val review = choice.pending(level.skills)
-        return when {
-            review != null -> games.withLesson(review)
-            skills.isThriving -> discovery(pool(*WORLD))
-            else -> turn(*WORLD)
+    /** Un moment de découverte dans [pool], puis [rest] jeux : le dernier revient à la nouveauté, pour voir ce qu'il en reste. */
+    private fun discoverThen(pool: List<Skill>, rest: Int, turn: () -> List<Exercise>): List<Exercise> {
+        val fresh = choice.novelty(pool)
+        val found = games.withLesson(fresh ?: choice.next(pool))
+        val others = List(if (fresh.isWorthReplaying) rest - 1 else rest) { turn() }.flatten()
+        return found + others + replay(fresh)
+    }
+
+    private val Skill?.isWorthReplaying: Boolean get() = this != null && this !in RECITED
+
+    private fun replay(fresh: Skill?): List<Exercise> = if (fresh != null && fresh.isWorthReplaying) listOf(game(fresh)) else emptyList()
+
+    /** Un tour d'un ou plusieurs domaines. */
+    private class Turn(val domains: List<Domain>, val play: () -> List<Exercise>)
+
+    private fun turnOf(vararg domains: Domain) = Turn(domains.toList()) { turn(*domains) }
+
+    /**
+     * Comme un cours particulier : [start], que l'enfant connaît ; ce qu'il a le plus besoin de reprendre, quel que soit le domaine ; la nouveauté du jour, s'il y a de la place ;
+     * un tour de chacun des [turns] ; [end], d'après ce qu'est la nouveauté ; et la nouveauté encore une fois. [count] : les jeux, sans leurs petites leçons.
+     */
+    private fun course(count: Int, start: List<Exercise>, turns: List<Turn>, end: (news: List<Exercise>) -> List<Exercise> = { emptyList() }): List<Exercise> {
+        val fresh = choice.novelty(level.skills)
+        val news = fresh?.let(games::withLesson).orEmpty()
+        // La nouveauté revient à la place du tour de son domaine, si rien n'y attend.
+        val (given, kept) = turns.partition { fresh.isWorthReplaying && fresh?.domain in it.domains && !choice.isDue(choice.pool(*it.domains.toTypedArray()), upTo = Need.UNSEEN) }
+        val around = kept.map { it.play() }
+        val last = end(news)
+        val left = count - given.size - listOf(start, news, around.flatten(), last).sumOf(::games)
+        val missing = missing(news + around.flatten())
+        val again = fresh.isWorthReplaying && (given.isNotEmpty() || left > 1 || left == 1 && missing.isEmpty() && !choice.isPressing(level.skills))
+        val recalls = List((if (again && given.isEmpty()) left - 1 else left).coerceAtLeast(0)) { i ->
+            when {
+                i == 0 && missing.isNotEmpty() -> fill(missing)
+                // Rien n'attend : plutôt une seconde nouveauté que de refaire ce qu'il sait. Deux suffisent.
+                i == 1 && !choice.isDue(level.skills) -> discovery(level.skills)
+                else -> games.withLesson(choice.next(level.skills))
+            }
         }
+        // On n'ouvre pas la séance sur ce qui bloque.
+        val opening = start.ifEmpty { around.first() }
+        val middle = if (start.isEmpty()) around.drop(1) else around
+        return opening + recalls.take(1).flatten() + news + middle.flatten() + recalls.drop(1).flatten() + last + if (again) replay(fresh) else emptyList()
+    }
+
+    private fun games(exercises: List<Exercise>): Int = exercises.count { it !is Exercise.Look && it !is Exercise.Album }
+
+    /**
+     * Ce qui manque encore à une séance pour toucher à tout : en petite section, prendre et poser (toucher Léo, mettre la balle sous la table, ranger des couleurs) ;
+     * et le monde, sauf si autre chose presse. Vide si rien ne manque.
+     */
+    private fun missing(games: List<Exercise>): List<Skill> {
+        val world = if (setup.youngest) WORLD.toList() - Domain.SPEECH else WORLD.toList()
+        val hands = setup.youngest && games.none { it is Exercise.Arrange || it is Exercise.TouchLeo }
+        val away = games.none { it.practises.domain in world } && !choice.isPressing(level.skills)
+        val pool = if (hands) this.games.handSkills else level.skills
+        return when {
+            away -> pool.filter { it.domain in world }
+            hands -> pool
+            else -> emptyList()
+        }
+    }
+
+    private fun fill(missing: List<Skill>): List<Exercise> {
+        games.onlyHands = setup.youngest && games.handSkills.containsAll(missing)
+        return games.withLesson(choice.next(missing)).also { games.onlyHands = false }
     }
 
     /**
      * Programme choisi par les parents : deux ou trois jeux par savoir-faire, chacun précédé de sa leçon. S'ils sont nombreux,
-     * chaque séance en prend quelques-uns, à tour de rôle : ceux qu'il est le plus temps de revoir.
+     * chaque séance en prend quelques-uns : ceux dont l'enfant a le plus besoin, et les suivants dès qu'ils tiennent.
      */
     fun programme(chosen: List<Skill>, count: Int): List<Exercise> {
-        val today = chosen.shuffled(rng).sortedWith(compareBy({ !skills.awaitsReview(it) }, { -skills.urgency(it) })).take((count / GAMES_PER_SKILL).coerceAtLeast(1))
+        val today = chosen.shuffled(rng).sortedWith(skills.byNeed).take((count / GAMES_PER_SKILL).coerceAtLeast(1))
         return today.sorted().flatMapIndexed { index, skill ->
             val times = count / today.size + if (index < count % today.size) 1 else 0
             when {
@@ -100,7 +158,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     /** Jeux d'oreille : on frappe un mot, on compte ses syllabes, puis on joue avec les sons. */
     private fun ears(count: Int): List<Exercise> {
         if (setup.youngest) return firstEars(count)
-        return tapAndCount(lessons.oralWord(2)) + discovery(pool(Domain.SOUNDS)) + List(count - 3) { turn(Domain.SOUNDS) }.flatten()
+        return tapAndCount(lessons.oralWord(2)) + discoverThen(pool(Domain.SOUNDS), count - 3) { turn(Domain.SOUNDS) }
     }
 
     /** Petite section : frapper un mot, puis reconnaître un bruit ou distinguer deux mots proches, et l'on recommence. */
@@ -113,22 +171,24 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     /** La boîte à jouets : deux jeux déjà connus, une découverte, puis ceux qui n'ont pas encore servi. */
     private fun toys(count: Int): List<Exercise> {
         games.onlyHands = true
-        val start = List(2) { games.withLesson(choice.next(games.handSkills)) }.flatten() + discovery(games.handSkills)
-        val left = games.handSkills.filter { choice.isMet(it) && it !in used }.shuffled(rng).sortedByDescending(skills::urgency)
-        val turns = Turns(left + games.handSkills.filter { it in used }.shuffled(rng))
-        return start + List(count - 3) { games.withLesson(turns.next()) }.flatten()
+        val start = List(2) { games.withLesson(choice.next(games.handSkills)) }.flatten()
+        val turns by lazy {
+            val left = games.handSkills.filter { choice.isMet(it) && it !in used }.shuffled(rng).sortedWith(skills.byNeed)
+            Turns(left + games.handSkills.filter { it in used }.shuffled(rng))
+        }
+        return start + discoverThen(games.handSkills, count - 3) { games.withLesson(turns.next()) }
     }
 
     /** Une séance de nombres commence par une collection à construire, où l'on ne peut pas se tromper ; nombres et formes alternent ensuite. */
     private fun numbers(count: Int): List<Exercise> {
         val first = game(if (level.isNursery) Skill.GIVE else Skill.QUANTITY)
         val turns = Turns(listOf(Domain.SHAPES, Domain.NUMBERS))
-        return listOf(first) + turn(turns.next()) + discovery(pool(*NUMBERS)) + List(count - 3) { turn(turns.next()) }.flatten()
+        return listOf(first) + turn(turns.next()) + discoverThen(pool(*NUMBERS), count - 3) { turn(turns.next()) }
     }
 
     private fun world(count: Int): List<Exercise> {
         val turns = Turns(WORLD.toList())
-        return List(2) { turn(turns.next()) }.flatten() + discovery(pool(*WORLD)) + List(count - 3) { turn(turns.next()) }.flatten()
+        return List(2) { turn(turns.next()) }.flatten() + discoverThen(pool(*WORLD), count - 3) { turn(turns.next()) }
     }
 
     /** Une séance d'ardoise : une lettre suivie du doigt puis écrite, une forme à dessiner, un nombre à écrire, et d'autres lettres. */
@@ -154,60 +214,59 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         return listOf(Exercise.SyllableDrum(id(), wordId), lessons.countSyllables(wordId))
     }
 
-    /** Séance de petite section, la plus courte : parler, écouter, les nombres, une découverte et le monde ; puis son prénom ou un tracé, et une forme. */
-    private fun guidedPetite(count: Int): List<Exercise> {
-        val talk = turn(Domain.SPEECH)
-        val ear = turn(Domain.SOUNDS)
-        val number = turn(*NUMBERS)
-        // Si rien ne s'est encore pris ni posé, c'est le moment : toucher Léo, mettre la balle sous la table, ranger des couleurs.
-        games.onlyHands = (talk + ear + number).none { it is Exercise.Arrange || it is Exercise.TouchLeo }
-        val fits = { skill: Skill -> !games.onlyHands || skill in games.handSkills }
-        val around = games.withLesson(choice.pending(level.skills.filter(fits)) ?: choice.next(pool(Domain.SPACE_TIME, Domain.WORLD).filter(fits)))
-        games.onlyHands = false
-        val more = listOf(Domain.READING, Domain.SHAPES).take((count - 5).coerceAtLeast(0)).flatMap { turn(it) }
-        return talk + ear + number + discovery(level.skills) + around + more
+    /** L'oreille : ce dont l'enfant a le plus besoin. Pour compter les syllabes, on frappe d'abord le mot. */
+    private fun ear(count: () -> Int) = Turn(listOf(Domain.SOUNDS)) {
+        val skill = choice.next(pool(Domain.SOUNDS))
+        if (skill == Skill.COUNT_SYLLABLES && !choice.isExplained(skill)) tapAndCount(lessons.oralWord(count())) else games.withLesson(skill)
     }
 
-    /** Séance de moyenne section : une lettre de son prénom, l'oreille, les nombres, une découverte et le monde. Rien à lire. */
+    /** Séance de petite section, la plus courte : parler, écouter, les nombres et les formes. Puis son prénom ou un tracé, et une forme. */
+    private fun guidedPetite(count: Int): List<Exercise> = course(
+        count,
+        start = emptyList(),
+        turns = listOf(turnOf(Domain.SPEECH), turnOf(Domain.SOUNDS), turnOf(*NUMBERS)) + listOf(turnOf(Domain.READING)).take((count - 5).coerceAtLeast(0)),
+    )
+
+    /** Séance de moyenne section : une lettre de son prénom, l'oreille et les nombres. Rien à lire. */
     private fun guidedMoyenne(count: Int): List<Exercise> {
         val letter = lessons.fewLetters.next()
         used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER)
-        val ear = tapAndCount(lessons.oralWord(2))
         val trace = if (count > 6) listOf(lessons.traceOrWrite(letter)) else emptyList()
-        val number = numberGame(count, writes = trace.any { it is Exercise.WriteSign })
-        val around = around()
-        val more = listOf(
-            { turn(Domain.SHAPES) },
-            { listOf(lessons.firstVowel()) },
-            { turn(*WORLD) },
-        ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
-        return listOf(lessons.listenToLetter(letter)) + trace + ear + number + discovery(level.skills) + around + more
+        return course(
+            count,
+            start = listOf(lessons.listenToLetter(letter)) + trace,
+            turns = listOf(ear { 2 }, Turn(NUMBERS.toList()) { numberGame(count, writes = trace.any { it is Exercise.WriteSign }) }),
+        )
     }
 
-    /** Séance de grande section : une lettre, puis son son un jour et son écriture le lendemain, l'oreille, les nombres, une découverte, le monde, puis une syllabe fabriquée en faisant glisser la consonne. */
+    /** Séance de grande section : une lettre, puis son son un jour et son écriture le lendemain, l'oreille et les nombres ; et, si elle est assez longue, une syllabe fabriquée en faisant glisser la consonne. */
     private fun guidedGrande(count: Int): List<Exercise> {
         val letter = lessons.ordered[0]
         val syllable = lessons.syllableLesson.syllables[0]
+        val needsSound = skills.need(Skill.FIRST_SOUND) != Need.RESTED
+        val needsSyllable = skills.need(Skill.SYLLABLE) != Need.RESTED
         used += Skill.LETTER
-        val ear = tapAndCount(lessons.oralWord(lessons.anyCount()))
         val heardLast = skills.lastPlayedAt(Skill.FIRST_SOUND) > maxOf(skills.lastPlayedAt(Skill.TRACE_LETTER), skills.lastPlayedAt(Skill.WRITE_LETTER))
         val letterAgain = when {
             count <= 6 -> emptyList()
             heardLast -> listOf(lessons.traceOrWrite(letter)).also { used += setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER) }
-            else -> listOf(lessons.matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
+            needsSound -> listOf(lessons.matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
+            else -> emptyList()
         }
-        val number = numberGame(count, writes = letterAgain.any { it is Exercise.WriteSign })
-        val around = around()
         if (count > 8) used += Skill.SYLLABLE
-        val found = discovery(level.skills)
-        val more = listOf(
-            { if (found.any { it is Exercise.SyllableSlideBlend }) turn(Domain.SHAPES) else listOf(Exercise.SyllableSlideBlend(id(), syllable)) },
-            { listOf(lessons.listenToSyllable(syllable)) },
-            { turn(Domain.SHAPES) },
-        ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
         // Un jour la lettre de l'étape, un jour l'une des vingt-six, si la première revient dans la séance : leur nom à toutes se sait avant le CP.
         val named = if (letterAgain.isNotEmpty() && rng.nextBoolean()) lessons.letters.byName(id()) else lessons.listenToLetter(letter)
-        return listOf(named) + letterAgain + ear + number + found + around + more
+        return course(
+            count,
+            start = listOf(named) + letterAgain,
+            turns = listOf(ear(lessons::anyCount), Turn(NUMBERS.toList()) { numberGame(count, writes = letterAgain.any { it is Exercise.WriteSign }) }),
+            end = { news ->
+                listOfNotNull(
+                    Exercise.SyllableSlideBlend(id(), syllable).takeIf { count > 7 && needsSyllable && news.none { it is Exercise.SyllableSlideBlend } },
+                    if (count > 8 && needsSyllable) lessons.listenToSyllable(syllable) else null,
+                )
+            },
+        )
     }
 
     /** Premier tour : on fabrique chaque syllabe en la glissant, puis on la reconnaît. Ensuite, on la reconnaît et on l'écrit. */
@@ -255,42 +314,27 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         return games + lessons.buildWord(learned.firstOrNull(lessons::isBuildable) ?: word(0))
     }
 
-    /** Séance complète : lettre, son, tracé, puis syllabes et mots tirés des leçons, avec un jeu de nombres et un jeu du monde pour souffler. */
+    /**
+     * Séance de CP : une lettre à reconnaître et à tracer, une syllabe à fabriquer puis à lire, un jeu de nombres, un mot à lire, un jeu d'un autre domaine, et le mot à retrouver.
+     * Quand la syllabe ou le mot se lit déjà bien, un seul jeu suffit, et la place revient à ce qu'il faut reprendre.
+     */
     private fun guided(count: Int): List<Exercise> {
         val g0 = lessons.ordered[0]
-        val (s0, s1) = lessons.syllableLesson.syllables
+        val syllable = lessons.syllableLesson.syllables[0]
         // À l'étape 3, l'enfant lit toujours le nom de son jeu.
-        val star = if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null
-        val w0 = star ?: lessons.wordLesson.words[0]
-        val w1 = lessons.wordLesson.words.first { it.id != w0.id }
-        used += setOf(Skill.LETTER, Skill.FIRST_SOUND, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WORD)
-        // Une seule nouveauté par séance : un jour les sons et les lettres, un jour les nombres, un jour le monde ; d'abord là où il reste un jeu jamais joué.
-        val days = listOf(WRITTEN, NUMBERS, WORLD)
-        val fresh = days.filter { !pool(*it).all(choice::isMet) }.ifEmpty { days.filter { pool(*it).any(choice::isUnplayed) } }
-        val due = days.filter { pool(*it).any(skills::awaitsReview) }
-        // La nouveauté laisse sa place à ce qui doit revenir : il reste d'autres domaines à découvrir.
-        val news = (if (skills.isOverloaded) due else fresh.filter { it !in due }).ifEmpty { fresh }.ifEmpty { days }.random(rng)
-        fun part(domains: Array<Domain>, usual: () -> List<Exercise>): List<Exercise> {
-            val review = choice.pending(pool(*domains))
-            return when {
-                domains === news && (review == null || rng.nextBoolean()) -> discovery(pool(*domains))
-                review != null -> games.withLesson(review)
-                else -> usual()
-            }
-        }
-        return listOf(
-            { listOf(lessons.listenToLetter(g0)) },
-            { part(WRITTEN) { listOf(lessons.matchLetterToPicture(g0)) } },
-            { listOf(lessons.traceOrWrite(g0)) },
-            { listOf(Exercise.SyllableSlideBlend(id(), s0)) },
-            { listOf(lessons.listenToSyllable(s0)) },
-            { part(NUMBERS) { turn(*NUMBERS) } },
-            { listOf(lessons.matchWordToPicture(w0)) },
-            { part(WORLD) { turn(*WORLD) } },
-            { listOf(lessons.findWrittenWord(w0)) },
-            { listOf(if (lessons.wordLesson.isGentle) Exercise.SyllableSlideBlend(id(), s1) else lessons.oddOneOut(preferredGid = g0)) },
-            { listOf(if (lessons.syllableLesson.isGentle) lessons.listenToSyllable(s1) else lessons.buildSyllable(s1)) },
-            { listOf(lessons.matchWordToPicture(w1)) },
-        ).take(count).flatMap { it() }
+        val word = (if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null) ?: lessons.wordLesson.words[0]
+        used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WORD)
+        fun needs(skill: Skill) = skills.need(skill) != Need.RESTED
+        return course(
+            count,
+            start = listOfNotNull(
+                lessons.listenToLetter(g0),
+                lessons.traceOrWrite(g0),
+                Exercise.SyllableSlideBlend(id(), syllable),
+                if (needs(Skill.SYLLABLE)) lessons.listenToSyllable(syllable) else null,
+            ),
+            turns = listOf(turnOf(*NUMBERS), Turn(emptyList()) { listOf(lessons.matchWordToPicture(word)) }, turnOf(*WORLD, *WRITTEN)),
+            end = { if (count > 8 && needs(Skill.WORD)) listOf(lessons.findWrittenWord(word)) else emptyList() },
+        )
     }
 }

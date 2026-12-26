@@ -26,6 +26,7 @@ import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UpdateCheck
 import com.ivanherboch.klemo.data.activeProfileFlow
+import com.ivanherboch.klemo.data.acquiredBefore
 import com.ivanherboch.klemo.data.adviceMark
 import com.ivanherboch.klemo.data.knowsStep
 import com.ivanherboch.klemo.data.observeForActive
@@ -160,7 +161,7 @@ class ParentViewModel(
         activeProfile.observeForActive(progressRepo::observeSkills),
         activeProfile.observeForActive { progressRepo.observeGames(it, clockMs() - JOURNAL_DAYS * SpacedReview.DAY_MS) },
     ) { profile, skills, games ->
-        reportOf(profile.level, skills.skillsFor(profile.level), games.toTraces(), profile.programme, clockMs(), ZoneId.systemDefault())
+        reportOf(profile.level, skills.skillsFor(profile.level), games.toTraces(), profile.programme, clockMs(), ZoneId.systemDefault(), before = skills.acquiredBefore(profile.level))
     }.flowOn(work).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // ---- Profils ----

@@ -26,26 +26,20 @@ class SkillReport(val skill: Skill, val state: SkillState?, games: List<GameTrac
 
     /** Ce qui le fait encore hésiter, et ce qu'il reconnaît sans aide au moins deux fois de suite. */
     val shaky: List<String> = tries.filterValues(::isShaky).keys.sortedWith(NATURAL)
-    val sure: List<String> = tries.filterValues { it.size >= 2 && it.takeLast(2).all { outcome -> outcome == Outcome.ALONE } }.keys.sortedWith(NATURAL)
+    val sure: List<String> = tries.filterValues(::isSure).keys.sortedWith(NATURAL)
 
-    /** Ce qu'il a pris plusieurs fois l'un pour l'autre, tant que l'un des deux le fait hésiter. */
-    val confusions: List<Confusion> = games.filter { it.item != null && it.mistaken != null && it.item != it.mistaken }
-        .groupingBy { listOf(it.item!!, it.mistaken!!).sortedWith(NATURAL) }.eachCount()
-        .filter { (pair, times) -> times >= 2 && pair.any { it !in sure } }
-        .map { (pair, times) -> Confusion(pair[0], pair[1], times) }.sortedByDescending { it.times }.take(3)
-
-    private companion object {
-        /** « 9 » avant « 10 ». */
-        val NATURAL: Comparator<String> = compareBy({ it.toIntOrNull() ?: Int.MAX_VALUE }, { it })
-    }
+    val confusions: List<Confusion> = games.confusions()
 }
 
 /** Une journée de jeu. */
 class DayOfPlay(val date: LocalDate, val minutes: Int)
 
-/** Ce que « Jouer » va proposer : à reprendre, à revoir parce que le délai est passé, et à découvrir. */
-class Plan(val again: List<Skill>, val due: List<Skill>, val fresh: List<Skill>) {
-    val isEmpty: Boolean get() = again.isEmpty() && due.isEmpty() && fresh.isEmpty()
+/**
+ * Ce que « Jouer » prépare, dans l'ordre où Klémo le choisit ([SkillBook.byNeed]). [again] : ce qui résiste ; [learning] : ce qui est en cours et pas encore acquis ;
+ * [check] : ce qui est acquis et qu'il est temps de vérifier ; [fresh] : les prochaines nouveautés, qui attendent s'il n'y a pas de place pour elles ([hasRoom]).
+ */
+class Plan(val again: List<Skill>, val learning: List<Skill>, val check: List<Skill>, val fresh: List<Skill>, val hasRoom: Boolean) {
+    val isEmpty: Boolean get() = again.isEmpty() && learning.isEmpty() && check.isEmpty() && fresh.isEmpty()
 }
 
 /** Le tableau de bord des parents. Klémo n'y compare l'enfant qu'à lui-même. */
@@ -76,9 +70,9 @@ class ChildReport(
 
 /**
  * Le bilan d'un enfant de la classe [level]. [states] : ses savoir-faire dans cette classe ; [journal] : ses jeux des [JOURNAL_DAYS] derniers jours, toutes classes confondues ;
- * [chosen] : les leçons que ses parents ont choisies pour « Jouer », s'il y en a.
+ * [chosen] : les leçons que ses parents ont choisies pour « Jouer », s'il y en a ; [before] : ce qui était acquis dans une classe précédente.
  */
-fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<GameTrace>, chosen: Set<Skill>, nowMs: Long, zone: ZoneId): ChildReport {
+fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<GameTrace>, chosen: Set<Skill>, nowMs: Long, zone: ZoneId, before: Set<Skill> = emptySet()): ChildReport {
     // Un jeu noté dans l'avenir vient d'une date mal réglée, corrigée depuis : on ne sait pas quand il a eu lieu.
     val past = journal.filter { it.playedAt <= nowMs }
     val games = past.filter { it.level == level }.groupBy { it.skill }
@@ -94,7 +88,7 @@ fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<G
         games = week.values.sumOf { day -> day.count { it.outcome != null } },
         alone = week.values.sumOf { day -> day.count { it.outcome == Outcome.ALONE } },
         newlyAcquired = skills.filter { report -> report.state?.let { it.isAcquired && nowMs - it.acquiredAt in 0 until MONTH_MS } == true }.sortedByDescending { it.state!!.acquiredAt },
-        plan = planOf(level, SkillBook(states, nowMs, zone = zone), states, chosen, nowMs),
+        plan = planOf(level, SkillBook(states, nowMs, latest = past.filter { it.level == level }.latestOutcomes(), before = before, zone = zone), states, chosen),
         zone = zone,
     )
 }
@@ -102,16 +96,23 @@ fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<G
 /** Une minute commencée compte : trois petits jeux ne font pas « zéro minute ». */
 private fun minutesOf(games: List<GameTrace>): Int = (games.sumOf { it.seconds } + 59) / 60
 
-private fun planOf(level: SchoolLevel, book: SkillBook, states: Map<Skill, SkillState>, chosen: Set<Skill>, nowMs: Long): Plan {
+private fun planOf(level: SchoolLevel, book: SkillBook, states: Map<Skill, SkillState>, chosen: Set<Skill>): Plan {
     val pool = level.skills.filter { chosen.isEmpty() || it in chosen }
-    val again = pool.filter { states[it]?.ease == Ease.WEAK }
+    val judged = pool.filter { it in states && !it.isGesture }.sortedWith(book.byNeed)
+    val again = judged.filter { states[it]?.ease == Ease.WEAK || book.need(it) == Need.STRUGGLING }
+    val (acquired, learning) = (judged - again.toSet()).partition { states[it]?.isAcquired == true }
     return Plan(
         again = again.take(MOST_PLANNED),
-        due = (pool - again.toSet()).filter { skill -> !skill.isGesture && states[skill]?.isDue(nowMs) == true }.sortedByDescending(book::urgency).take(MOST_PLANNED),
+        learning = learning.take(MOST_LEARNING),
+        check = acquired.filter { book.need(it) != Need.RESTED }.take(MOST_PLANNED),
         // Des leçons choisies par les parents se travaillent toutes : rien n'y est à « découvrir » plus tard.
-        fresh = pool.filter { it !in states && book.isReady(it) { base -> base in states || base !in level.skills } }.groupBy { it.domain }.values.map { it.first() }.take(MOST_PLANNED),
+        fresh = pool.filter { it !in states && book.isReady(it, level) }.groupBy { it.domain }.values.map { it.first() }.take(MOST_PLANNED),
+        hasRoom = chosen.isNotEmpty() || book.hasRoom(level),
     )
 }
 
 private const val MOST_PLANNED = 3
+
+/** Une leçon en cours de plus que le reste : c'est là que se passe l'essentiel. */
+private const val MOST_LEARNING = 4
 private const val MONTH_MS = 30 * SpacedReview.DAY_MS

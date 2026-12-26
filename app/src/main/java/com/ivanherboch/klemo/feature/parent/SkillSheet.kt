@@ -91,7 +91,8 @@ internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen:
 private fun explanation(mine: SkillReport, report: ChildReport): String {
     val state = mine.state
     return when (mine.standing) {
-        Standing.ACQUIRED -> "Depuis ${sinceLabel(report.dayOf(state!!.acquiredAt), report.today)}. Klémo vérifie de temps en temps que cela tient."
+        Standing.ACQUIRED -> "Depuis ${sinceLabel(report.dayOf(state!!.acquiredAt), report.today)}. " +
+            if (state.stumbles > 0) "Un faux pas au dernier jeu : Klémo le vérifie dès la prochaine fois." else "Klémo vérifie de temps en temps que cela tient."
         Standing.GROWING -> when (val days = state!!.successDays) {
             0 -> "Pour que ce soit acquis, il faudra réussir du premier coup trois jours différents, jusqu'aux jeux les plus difficiles de la classe."
             1 -> "Réussi du premier coup un jour. Il en faut trois, jusqu'aux jeux les plus difficiles de la classe."

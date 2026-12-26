@@ -136,7 +136,7 @@ private fun headline(name: String, report: ChildReport): String {
     return when {
         report.skills.all { it.state == null } -> "Ce tableau de bord se remplira tout seul, dès les premiers jeux de $name."
         weak >= MANY_WEAK -> "Plusieurs compétences résistent en ce moment : Klémo simplifie ces jeux et revient sur les bases."
-        weak > 1 -> "$name avance. $weak compétences résistent encore : Klémo y revient, une par séance."
+        weak > 1 -> "$name avance. $weak compétences résistent encore : Klémo les reprend en premier."
         weak == 1 -> "$name avance. Une compétence résiste encore : Klémo y revient."
         else -> "$name avance bien : rien ne résiste en ce moment."
     }
@@ -305,12 +305,13 @@ internal fun PlanCard(state: ParentAreaState, report: ChildReport) {
     val chosen = state.settings.programmeOf(state.activeProfile).isNotEmpty()
     ParentCard("Ce que « Jouer » prépare") {
         if (chosen) Caption("Vous avez choisi des leçons : « Jouer » ne prend que parmi elles.")
-        Pills("À reprendre, en plus simple", plan.again.map { it.label }, c.gold)
-        Pills("À revoir, pour ne pas oublier", plan.due.map { it.label }, c.blue)
-        Pills("À découvrir bientôt", plan.fresh.map { it.label }, c.muted)
+        Pills("À reprendre d'abord", plan.again.map { it.label }, c.gold)
+        Pills("En cours, à revoir ces jours-ci", plan.learning.map { it.label }, c.blue)
+        Pills("Acquis, à vérifier", plan.check.map { it.label }, c.green)
+        Pills(if (plan.hasRoom) "À découvrir ensuite" else "À découvrir quand le reste tiendra mieux", plan.fresh.map { it.label }, c.muted)
         Caption(
-            "Klémo ajuste chaque jeu tout seul : plus simple dès que Léo a dû montrer la réponse, plus difficile après trois réussites du premier coup. " +
-                "Ce qui est acquis revient de plus en plus rarement, et ce qui fait hésiter, plus souvent.",
+            "Comme un professeur particulier, Klémo rappelle la dernière leçon, reprend ce qui bloque, puis en commence une autre s'il y a de la place. " +
+                "Chaque jeu devient plus simple ou plus difficile tout seul.",
         )
     }
 }

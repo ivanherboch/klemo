@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo.content
 
+import java.time.ZoneId
+
 /** Un conseil aux parents, tiré de ce que l'enfant réussit ou non. Klémo ne l'applique jamais de lui-même. */
 sealed interface Advice {
     /** [skills] : ce qui résiste, à travailler un moment avant le reste ; [bases] : ce sur quoi cela s'appuie et qui n'est pas encore acquis. */
@@ -17,7 +19,8 @@ sealed interface Advice {
         get() = when (this) {
             is Focus -> "focus"
             FullProgramme -> "full"
-            is GoUp -> "up_${level.id}"
+            // « up_ » : l'ancien conseil, donné trop tôt. Un parent qui l'a lu doit voir celui-ci.
+            is GoUp -> "ready_${level.id}"
             is GoDown -> "down_${level.id}"
         }
 }
@@ -25,26 +28,23 @@ sealed interface Advice {
 /** Un programme de quelques leçons se tient ; de dix, non. */
 private const val MOST_FOCUS = 4
 
-/** En dessous, tout ne va pas mal : on renforce ces leçons au lieu de changer de classe. */
+/** En dessous, tout ne va pas mal : on renforce ces leçons au lieu de changer de classe. De même avant d'avoir vu le tiers de la classe : il débute. */
 private const val WEAK_TO_GO_DOWN = 5
 
 /**
  * Le conseil du moment pour un enfant de la classe [level], ou rien : un seul à la fois, et seulement quand il a assez joué.
  * [states] : ses savoir-faire dans cette classe ; [chosen] : les leçons que ses parents ont choisies pour « Jouer », s'il y en a.
  */
-fun adviceFor(level: SchoolLevel, states: Collection<SkillState>, chosen: Set<Skill> = emptySet()): Advice? {
+fun adviceFor(level: SchoolLevel, states: Collection<SkillState>, chosen: Set<Skill> = emptySet(), zone: ZoneId = ZoneId.systemDefault()): Advice? {
     val judged = level.skills.filterNot { it.isGesture }.toSet()
     val met = states.filter { it.skill in judged }
-    val easy = met.count { it.comesEasily }
-    // Ce qu'il vient de découvrir ne dit encore rien, ni en bien ni en mal.
-    val tried = met.count { it.comesEasily || it.recent.size >= SkillState.ENOUGH_GAMES }
     val weak = met.filter { it.ease == Ease.WEAK }
     val above = SchoolLevel.entries.getOrNull(level.ordinal + 1)
     val below = SchoolLevel.entries.getOrNull(level.ordinal - 1)
     return when {
-        // La moitié de la classe déjà vue, le tiers assez joué pour en juger, et presque tout très bien réussi.
-        above != null && met.size * 2 >= judged.size && tried * 3 >= judged.size && easy * 4 >= tried * 3 && weak.size <= 1 -> Advice.GoUp(above)
-        below != null && weak.size >= WEAK_TO_GO_DOWN && weak.size * 2 >= met.size -> Advice.GoDown(below)
+        // Tout, sans exception : ce qui manquerait ici lui manquerait plus encore l'année d'après.
+        above != null && met.size == judged.size && met.all { it.isSolid(zone) } && states.map { it.skill }.containsAll(level.skills) -> Advice.GoUp(above)
+        below != null && met.size * 3 >= judged.size && weak.size >= WEAK_TO_GO_DOWN && weak.size * 2 >= met.size -> Advice.GoDown(below)
         chosen.isNotEmpty() -> Advice.FullProgramme.takeIf {
             val worked = met.filter { it.skill in chosen }
             worked.isNotEmpty() && worked.size == (chosen intersect judged).size &&

@@ -2,6 +2,7 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Book
+import com.ivanherboch.klemo.content.Confusion
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
@@ -10,6 +11,7 @@ import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GameSetup
 import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.Need
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Piece
@@ -83,18 +85,22 @@ class AdaptationTest {
     }
 
     @Test
-    fun acquiredMeansThreeDaysAtTheHardestAndSurvivesOneHelp() {
+    fun acquiredMeansThreeDaysAtTheHardestAndSurvivesOneSlip() {
         val alone = Outcome.ALONE
         assertFalse("dix réussites le même jour ne prouvent que ce jour-là", after(Difficulty.HARD, *Array(10) { alone }).isAcquired)
         assertFalse("trois jours, mais pas encore les jeux les plus difficiles", daily(Difficulty.NORMAL, alone, alone, alone).isAcquired)
         val acquired = daily(Difficulty.HARD, alone, alone, alone)
         assertTrue(acquired.isAcquired)
-        val helped = acquired.after(Outcome.HELPED, nowMs = 9 * day)
-        assertTrue("une aide isolée n'y change rien", helped.isAcquired)
-        assertTrue("mais Klémo vérifie plus tôt", helped.dueAt == 10 * day)
-        assertFalse(helped.after(Outcome.HELPED, nowMs = 10 * day).isAcquired)
-        assertFalse(acquired.after(Outcome.SHOWN, nowMs = 9 * day).isAcquired)
-        assertEquals("il faudra de nouveau trois jours", 0, acquired.after(Outcome.SHOWN, nowMs = 9 * day).successDays)
+        for (slip in listOf(Outcome.HELPED, Outcome.SHOWN)) {
+            val slipped = acquired.after(slip, nowMs = 9 * day)
+            assertTrue("un faux pas isolé n'y change rien", slipped.isAcquired && slipped.difficulty == Difficulty.HARD)
+            assertEquals("mais Klémo vérifie plus tôt", 10 * day, slipped.dueAt)
+            assertEquals("avant tout ce qui n'est qu'en cours", Need.WAVERING, SkillBook(mapOf(Skill.QUANTITY to slipped), slipped.dueAt).need(Skill.QUANTITY))
+            assertEquals("réussi à la vérification : oublié", 0, slipped.after(Outcome.ALONE, nowMs = 10 * day).stumbles)
+            val lost = slipped.after(slip, nowMs = 10 * day)
+            assertFalse("deux de suite : cela se retravaille", lost.isAcquired)
+            assertEquals("il faudra de nouveau trois jours", 0, lost.successDays)
+        }
     }
 
     /** Un jeu par jour, à partir du premier. */
@@ -114,17 +120,19 @@ class AdaptationTest {
         assertEquals("rejoué tout de suite, cela ne prouve rien de plus", 3L, rest())
     }
 
-    /** Ce qui n'est pas acquis passe avant ce qui l'est, même joué plus récemment ; la base de ce qui résiste passe avant une autre leçon. */
+    /** Comme un enseignant : la leçon d'hier, la base de ce qui bloque, ce qui bloque, ce qui vacille, ce qui est en cours, ce qui reste à essayer, et enfin ce qui peut attendre. */
     @Test
-    fun urgencyFollowsWhatTheChildKnows() {
+    fun theOrderFollowsWhatTheChildNeeds() {
         val acquired = SkillState(Skill.SHAPE, Difficulty.HARD, streak = 3, lastPlayedAt = 7 * day, acquiredAt = 7 * day, reviewStage = 1)
-        val growing = SkillState(Skill.PATTERN, lastPlayedAt = 8 * day, recent = listOf(Outcome.ALONE))
+        val growing = SkillState(Skill.PATTERN, lastPlayedAt = 8 * day, recent = List(3) { Outcome.ALONE })
+        val yesterday = SkillState(Skill.CATEGORY, lastPlayedAt = 8 * day, recent = List(2) { Outcome.HELPED })
         val base = SkillState(Skill.QUANTITY, lastPlayedAt = 8 * day, recent = listOf(Outcome.ALONE))
-        val weak = SkillState(Skill.COMPARE, Difficulty.EASY, lastPlayedAt = 8 * day, recent = listOf(Outcome.SHOWN, Outcome.SHOWN))
-        val book = SkillBook(listOf(acquired, growing, base, weak).associateBy { it.skill }, nowMs = 9 * day)
-        assertTrue(book.urgency(Skill.PATTERN) > book.urgency(Skill.SHAPE))
-        assertTrue(book.urgency(Skill.QUANTITY) > book.urgency(Skill.PATTERN))
-        assertTrue("jamais joué : avant tout le reste", book.urgency(Skill.LENGTH) > book.urgency(Skill.QUANTITY))
+        val weak = SkillState(Skill.COMPARE, Difficulty.EASY, lastPlayedAt = 8 * day, recent = List(3) { Outcome.SHOWN })
+        val shaken = SkillState(Skill.COLORS, Difficulty.HARD, streak = 3, stumbles = 1, lastPlayedAt = 8 * day, acquiredAt = 2 * day)
+        val states = listOf(acquired, growing, yesterday, base, weak, shaken).associateBy { it.skill }
+        val order = listOf(Skill.CATEGORY, Skill.QUANTITY, Skill.COMPARE, Skill.COLORS, Skill.PATTERN, Skill.LENGTH, Skill.SHAPE)
+        assertEquals(order, order.reversed().sortedWith(SkillBook(states, nowMs = 9 * day).byNeed))
+        assertEquals(listOf(Need.RESTED, Need.UPKEEP), listOf(9L, 10L).map { SkillBook(states, nowMs = it * day).need(Skill.SHAPE) })
     }
 
     /** Chaque marche vient avant celle qui s'appuie sur elle, et aucune chaîne ne tourne en rond. */
@@ -185,6 +193,19 @@ class AdaptationTest {
         }
         val sound = mapOf(Skill.FIRST_SOUND to SkillState(Skill.FIRST_SOUND, Difficulty.EASY, lastPlayedAt = 0L))
         assertTrue((0 until 20).all { seed -> session(SchoolLevel.MOYENNE, seed, SkillBook(sound, day), minutes = 7).any { it.skill == Skill.FIRST_SOUND } })
+    }
+
+    /** Ce que l'enfant confond n'est d'abord jamais mis côte à côte ; à l'aise, c'est ce qu'on lui fait distinguer. */
+    @Test
+    fun confusionsArePartedFirstAndOpposedLater() {
+        fun together(difficulty: Difficulty): List<Boolean> {
+            val book = SkillBook(mapOf(Skill.DIGIT to SkillState(Skill.DIGIT, difficulty)), confusions = mapOf(Skill.DIGIT to listOf(Confusion("2", "5", 3))))
+            return (0 until 60).flatMap { seed -> StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(seed), level = SchoolLevel.GRANDE, skills = book, programme = setOf(Skill.DIGIT)) }
+                .filterIsInstance<Exercise.PickCard>().filter { it.skill == Skill.DIGIT && it.item in setOf("2", "5") }
+                .map { ex -> ex.cards.containsAll(listOf(Face.Digit(2), Face.Digit(5))) }.also { assertTrue("$difficulty : ${it.size} jeux", it.size > 10) }
+        }
+        for (difficulty in listOf(Difficulty.EASY, Difficulty.NORMAL)) assertTrue("$difficulty", together(difficulty).none { it })
+        assertTrue(together(Difficulty.HARD).all { it })
     }
 
     // ---- Ce que la difficulté change ----

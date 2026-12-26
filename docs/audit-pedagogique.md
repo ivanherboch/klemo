@@ -213,8 +213,27 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 ### Comment ils se travaillent
 
 - **Une leçon avant le premier jeu.** Léo montre et nomme deux à quatre images ; rien n'est demandé. Pour les gestes (tracer, réciter, donner, faire glisser une syllabe), le geste est la leçon.
-- **Une seule nouveauté par séance** avec le bouton vert, jusqu'à ce que tout le programme de la classe ait été vu. Ce qui a posé problème revient avec sa leçon.
+- **Une nouveauté par séance au plus, sauf si rien d'autre n'attend**, avec le bouton vert, jusqu'à ce que tout le programme de la classe ait été vu. Ce qui a posé problème revient avec sa leçon.
 - **Vous pouvez choisir.** L'Espace parents permet de limiter le bouton vert à certains savoir-faire. Seuls ceux de la classe sont proposés, avec ceux des classes d'avant. **Nous conseillons le programme de la classe** : ne travailler que les lettres ou les nombres laisserait de côté le langage, que le programme place en premier.
+
+### Comment Klémo choisit, séance après séance
+
+Le bouton vert suit ce que ferait un enseignant particulier. Le Conseil scientifique de l'éducation nationale demande de « procéder par étapes précises, chacune devant être maîtrisée avant de passer à la suivante », et distingue le rappel, la démonstration, la pratique guidée, la pratique autonome et la révision [CSEN]. Barak Rosenshine, qui résume les études sur les enseignants les plus efficaces, conseille d'ouvrir chaque leçon par un rappel et de viser environ 80 % de réussite [Rosenshine].
+
+| Un enseignant particulier… | Klémo |
+|---|---|
+| commence par rappeler la dernière leçon | la leçon nouvelle revient à la séance suivante, puis environ trois jours et une semaine après |
+| reprend ce qui bloque, et la base en dessous | ce qui résiste passe devant, avec sa petite leçon ; la base passe avant si elle ne tient pas |
+| n'ouvre pas dix sujets à la fois | trois leçons en cours au plus en petite section, quatre ensuite |
+| n'avance que sur du solide | une leçon attend que celle dont elle dépend soit réussie deux jours différents |
+| montre, fait faire, puis vérifie | la leçon, un jeu, et un second plus loin dans la séance |
+| garde l'enfant au bon niveau de défi | rien de nouveau si moins de 7 jeux sur 10 ont réussi du premier coup |
+| travaille les confusions | ce que l'enfant confond est d'abord séparé, puis opposé quand il est à l'aise |
+| ne s'alarme pas d'un faux pas | un acquis raté une fois se revérifie le lendemain ; deux fois de suite, il se retravaille |
+| ne refait pas ce qui est su | l'acquis revient de plus en plus rarement, et ce qui l'était dans la classe d'avant n'est plus expliqué |
+| ne fait sauter une classe que si tout est su | la classe suivante n'est conseillée que si **toutes** les compétences sont acquises et encore réussies au moins une semaine après |
+
+Les seuils (une semaine, trois ou quatre leçons, 7 sur 10) sont nos choix, réglés sur des enfants simulés. Aucun texte officiel ne les donne, et ils ne prouvent pas ce qu'un enfant réel retiendra.
 
 ### Ce qui reste hors de l'écran, et pourquoi
 
@@ -262,7 +281,7 @@ Ils viennent des audits précédents ; le détail de chaque version est dans les
 - **Écouter avant de lire** : en maternelle, on frappe, on compte et on réunit des syllabes à l'oral. Lire des mots s'apprend au CP.
 - **Le nom de la lettre n'est jamais collé à une syllabe** : « m, a, ma » se dirait « ème, a, ma », ce que le guide du ministère déconseille [Guide maternelle, p. 43]. On dit « commence comme lapin ».
 - **Le mot-repère commence par la lettre**, et se dit sans liaison : « comme dans… avion ».
-- **Une leçon avant le premier jeu**, une seule nouveauté par séance, et les bases qui reviennent quand une leçon résiste.
+- **Une leçon avant le premier jeu**, peu de nouveautés à la fois, et les bases qui reviennent quand une leçon résiste.
 - **Aucune note, aucun chrono, aucune comparaison.** « Acquis » se prouve sur trois jours différents. Les gestes et les comptines ne sont jamais jugés, et l'enfant ne voit rien de ce suivi.
 - **Un temps de jeu limité** : 15 minutes, puis une pause, préparée et jamais au milieu d'un jeu. Ces durées sont notre choix, pas un chiffre officiel.
 - **Rien à gagner** : ni points, ni collection. L'application n'invite jamais à enchaîner.
@@ -279,6 +298,7 @@ Ils viennent des audits précédents ; le détail de chaque version est dans les
 - **Le CP est couvert par de petites leçons, pas par un cours.** Klémo aide à reconnaître et à s'entrainer ; la lecture suivie, l'écriture cursive, les opérations posées et les vraies mesures restent en classe et sur le cahier.
 - **Le son seul d'une consonne** s'entend pour F, L, M, N, R, S et Z. Il est fabriqué par la même voix de synthèse que le reste : un adulte le dit mieux.
 - Les phrases ajoutées dans cette version ont été contrôlées par deux programmes d'écoute, pas par une personne, et aucun enfant ne les a encore essayées.
+- **Aller au rythme de l'enfant a un prix.** Un enfant qui joue une fois par jour et hésite souvent peut ne pas voir tout le programme de grande section ou du CP en cinq mois. Nous préférons qu'il retienne ce qu'il a vu. Quand l'école change de classe, changez-la aussi dans Klémo, sans attendre son conseil.
 - Cet audit ne remplace pas l'avis de l'enseignant, qui connaît la méthode de la classe et l'enfant.
 
 ## Sources
@@ -293,5 +313,7 @@ Ils viennent des audits précédents ; le détail de chaque version est dans les
 - [Programme de sciences et technologie du cycle 2](https://www.education.gouv.fr/sites/default/files/document/bulletin-officiel-ndeg-24-du-11-juin-2026-519026.pdf), [BO n° 24 du 11 juin 2026](https://www.education.gouv.fr/bo/2026/Hebdo24/MENE2611650A).
 - [Programme d'enseignement moral et civique](https://www.education.gouv.fr/sites/default/files/document/Bulletin%20officiel%20n%C2%B0%2024%20du%2013%20juin%202024-402177.pdf).
 - [Guide « Pour enseigner la lecture et l'écriture au CP »](https://eduscol.education.gouv.fr/sites/default/files/document/guide-pour-enseigner-la-lecture-et-l-ecriture-au-cp-67854.pdf).
+- [« L'enseignement explicite », synthèse du Conseil scientifique de l'éducation nationale](https://www.csen.education.gouv.fr/wp-content/uploads/2025/11/20f2cf04-ac73-4d53-8850-a30e3018301c-CSENSyntheseenseignement-expliciteweb.pdf), 2025.
+- [Barak Rosenshine, « Principles of Instruction »](https://www.aft.org/sites/default/files/Rosenshine.pdf), American Educator, 2012.
 
-Ces règles sont vérifiées par `AuditDesProgrammesTest`, `CursiveTest`, `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.
+Ces règles sont vérifiées par `EnseignantTest`, `SuiviTest`, `AdaptationTest`, `AuditDesProgrammesTest`, `CursiveTest`, `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.
