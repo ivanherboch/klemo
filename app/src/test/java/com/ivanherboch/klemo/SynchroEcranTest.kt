@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -97,11 +98,17 @@ class SynchroEcranTest {
     @Test @Config(qualifiers = PHONE)
     fun carteAvecQuestion() = card("sync_question_card_phone", linked.copy(question = question))
 
+    /** La question s'ouvre par-dessus les réglages. */
+    private fun asking(dialog: @Composable () -> Unit) = rule.prepare(Device.PHONE) {
+        SyncCard(linked.copy(question = question), SyncActions(), onUpdate = {}, nowMs = now)
+        dialog()
+    }
+
     /** La question se pose une fois ; chaque réponse a sa touche. */
     @Test @Config(qualifiers = PHONE)
     fun leMemeEnfant() {
         val log = mutableListOf<Any?>()
-        rule.prepare(Device.PHONE) { SameChildDialog(question, laterLabel = "Plus tard", onReply = { log += it }, onLater = { log += "plus tard" }) }
+        asking { SameChildDialog(question, laterLabel = "Plus tard", onReply = { log += it }, onLater = { log += "plus tard" }) }
         rule.capture("sync_same_child_phone", rule.onNode(isRoot() and hasAnyDescendant(hasText("Est-ce le même enfant ?"))))
         for (label in listOf("Oui, c'est Lina", "Non, c'est un autre enfant", "Plus tard")) rule.onNode(hasText(label) and hasClickAction()).performClick()
         rule.runOnIdle { assertEquals(listOf(2L, null, "plus tard"), log) }
@@ -110,7 +117,7 @@ class SynchroEcranTest {
     @Test @Config(qualifiers = PHONE)
     fun plusieursEnfants() {
         val several = question.copy(others = question.others + ChildCard(3L, "Sacha", "avatar_chat"))
-        rule.prepare(Device.PHONE) { SameChildDialog(several, laterLabel = "Annuler l'importation", onReply = {}, onLater = {}) }
+        asking { SameChildDialog(several, laterLabel = "Annuler l'importation", onReply = {}, onLater = {}) }
         rule.capture("sync_which_child_phone", rule.onNode(isRoot() and hasAnyDescendant(hasText("Qui est Lina ?"))))
         rule.onNode(hasText("C'est Sacha") and hasClickAction()).assertExists()
     }
