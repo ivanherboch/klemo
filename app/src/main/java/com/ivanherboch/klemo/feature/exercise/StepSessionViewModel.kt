@@ -65,18 +65,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Le jeu à l'écran ; ce que Léo en dit est à part, dans [Spoken]. */
 @Immutable
 data class StepUiState(
     val level: SchoolLevel = SchoolLevel.CP,
     val letterStyle: LetterStyle = LetterStyle.UPPERCASE,
-    val speaking: Boolean = false,
-    /** Vrai tant que Léo donne une consigne ou une aide : les réponses attendent qu'il ait fini. */
-    val listening: Boolean = false,
     val mediaVolumeZero: Boolean = false,
     val session: ExerciseSessionState? = null,
-    val highlightedWordId: String? = null,
-    /** Syllabe que Léo est en train de lire dans le mot affiché. */
-    val readingSyllableIndex: Int? = null,
     val slate: SlateState = SlateState(),
     /** Vrai quand l'enfant n'a plus rien touché malgré les relances : l'écran peut alors s'éteindre. */
     val resting: Boolean = false,
@@ -129,13 +124,11 @@ class StepSessionViewModel(
     private val work: CoroutineContext = EmptyCoroutineContext,
 ) : ViewModel() {
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
-    private val highlightedWordIdFlow = MutableStateFlow<String?>(null)
-    private val readingSyllableFlow = MutableStateFlow<Int?>(null)
     private val restingFlow = MutableStateFlow(false)
     private val slateFlow = MutableStateFlow(SlateState())
 
-    /** Léo donne une consigne, une question ou une aide. Un petit son que l'enfant déclenche lui-même n'en est pas une. */
-    private val listeningFlow = MutableStateFlow(false)
+    /** Ce que Léo dit ; la voix, elle, sait s'il parle. [Spoken.listening] : une consigne ou une aide, pas un petit son que l'enfant déclenche lui-même. */
+    private val said = MutableStateFlow(Spoken())
     private var startJob: Job? = null
 
     /** L'ouverture de l'écran à laquelle répond la séance en cours. */
@@ -156,11 +149,7 @@ class StepSessionViewModel(
     private var timeLeft: TimeLeft? = null
 
     /** Quand Léo passe à autre chose, la photo ou la syllabe éclairée s'éteint, et les réponses peuvent s'ouvrir. */
-    private val talk = Talk(voice, viewModelScope, clockMs, onHush = {
-        listeningFlow.value = false
-        highlightedWordIdFlow.value = null
-        readingSyllableFlow.value = null
-    })
+    private val talk = Talk(voice, viewModelScope, clockMs, onHush = { said.value = Spoken() })
 
     /** L'enfant de la séance en cours. */
     private var player: Player? = null
@@ -169,22 +158,16 @@ class StepSessionViewModel(
 
     val state: StateFlow<StepUiState> = combine(
         activeProfile,
-        combine(sessionFlow, highlightedWordIdFlow, readingSyllableFlow, restingFlow, slateFlow, ::SessionView),
-        combine(voice.speaking, listeningFlow, voice.engineInfo, ::Triple),
-    ) { profile, view, (speaking, listening, info) ->
-        StepUiState(
-            level = profile.level,
-            letterStyle = profile.settings.letterStyle,
-            speaking = speaking,
-            listening = listening,
-            mediaVolumeZero = info.mediaVolumeZero,
-            session = view.session,
-            highlightedWordId = view.highlightedWordId,
-            readingSyllableIndex = view.readingSyllableIndex,
-            slate = view.slate,
-            resting = view.resting,
-        )
+        sessionFlow,
+        slateFlow,
+        restingFlow,
+        voice.engineInfo,
+    ) { profile, session, slate, resting, info ->
+        StepUiState(profile.level, profile.settings.letterStyle, info.mediaVolumeZero, session, slate, resting)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepUiState())
+
+    val spoken: StateFlow<Spoken> = combine(said, voice.speaking) { now, speaking -> now.copy(speaking = speaking) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Spoken())
 
     // ---- Vie de la séance ----
 
@@ -321,7 +304,7 @@ class StepSessionViewModel(
         if (answersClosed || cur.feedback == FeedbackKind.CORRECT) return
         val result = SessionEngine.submitChoice(cur, choiceId)
         if (cur.revealCorrect && !result.solved) return
-        highlightedWordIdFlow.value = null
+        said.update { it.copy(named = null) }
         // Sur Léo, l'enfant apprend aussi le nom de ce qu'il a touché à la place.
         val touched = if (ex is Exercise.TouchLeo && !result.solved) "Ici, ${LeoPart.valueOf(choiceId).shown.replaceFirstChar { it.lowercase() }}." else null
         applyResult(ex, result, touched)
@@ -523,7 +506,7 @@ class StepSessionViewModel(
 
     private fun advance() {
         advanceJob?.cancel()
-        highlightedWordIdFlow.value = null
+        said.update { it.copy(named = null) }
         val cur = sessionFlow.value ?: return
         writeInJournal()
         val moved = SessionEngine.advance(cur)
@@ -557,7 +540,7 @@ class StepSessionViewModel(
     private val level: SchoolLevel get() = player?.level ?: state.value.level
 
     /** L'enfant ne peut pas encore répondre : Léo parle, ou l'écran vient de changer. */
-    private val answersClosed: Boolean get() = inputLocked || listeningFlow.value
+    private val answersClosed: Boolean get() = inputLocked || said.value.listening
 
     private fun lockInput(ms: Long) {
         lockJob?.cancel()
@@ -612,13 +595,13 @@ class StepSessionViewModel(
 
     /** Appui sur le mot avant toute erreur : encourage à lire sans jamais donner la réponse. */
     fun encourageReading() {
-        if (listeningFlow.value) return
+        if (said.value.listening) return
         speakSequence(listen = true) { say("À toi de lire ! Suis les lettres avec ton doigt.") }
     }
 
     /** L'enfant touche Léo ou « Réécouter ». Une consigne déjà en train d'être dite ne repart pas de zéro, sauf si le son était coupé. */
     fun repeatCurrent() {
-        if (!talk.unmute() && listeningFlow.value) return
+        if (!talk.unmute() && said.value.listening) return
         val sess = sessionFlow.value
         again("prompt_${sess?.current?.id}_${sess?.page}") { sayAgain() }
     }
@@ -679,14 +662,14 @@ class StepSessionViewModel(
 
     /** Un petit son demandé par l'enfant : il remplace ce que Léo disait, mais ne coupe jamais une consigne. */
     private fun playAside(sound: () -> Unit) {
-        if (listeningFlow.value) return
+        if (said.value.listening) return
         talk.hush()
         sound()
     }
 
     /** Un son que l'enfant redemande, sans pouvoir le faire bégayer. */
     private fun playAgain(what: Any, sound: () -> Unit) {
-        if (listeningFlow.value) return
+        if (said.value.listening) return
         again(what) {
             talk.hush()
             sound()
@@ -701,8 +684,8 @@ class StepSessionViewModel(
             sayPrompt(
                 ex,
                 reminder,
-                onHighlight = { highlightedWordIdFlow.value = it },
-                onSyllable = { readingSyllableFlow.value = it },
+                onHighlight = { word -> said.update { it.copy(named = word) } },
+                onSyllable = { index -> said.update { it.copy(syllable = index) } },
                 onShow = ::showModel,
                 page = sessionFlow.value?.page ?: 0,
             )
@@ -720,21 +703,12 @@ class StepSessionViewModel(
     /** [listen] : l'enfant ne peut répondre qu'une fois tout dit. */
     private fun speakSequence(listen: Boolean = false, block: suspend SpeechSequence.() -> Unit) {
         if (appPaused) return talk.hush()
-        talk.tell(prepare = { listeningFlow.value = listen }) {
+        talk.tell(prepare = { said.value = Spoken(listening = listen) }) {
             block()
             if (listen) finish()
-            listeningFlow.value = false
+            said.update { it.copy(listening = false) }
         }
     }
-
-    /** Ce que la séance change à l'écran. */
-    private class SessionView(
-        val session: ExerciseSessionState?,
-        val highlightedWordId: String?,
-        val readingSyllableIndex: Int?,
-        val resting: Boolean,
-        val slate: SlateState,
-    )
 
     companion object {
         /** Silence toléré avant que Léo ne redonne la consigne. */

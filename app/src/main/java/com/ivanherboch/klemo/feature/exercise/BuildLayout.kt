@@ -57,8 +57,6 @@ import com.ivanherboch.klemo.ui.KlemoPeachBg
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoSuccessInk
 import com.ivanherboch.klemo.ui.LearningText
-import com.ivanherboch.klemo.ui.LeoMascot
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
@@ -71,7 +69,6 @@ import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.dashedSlot
 import com.ivanherboch.klemo.ui.forHand
-import com.ivanherboch.klemo.ui.leoSize
 import com.ivanherboch.klemo.ui.rememberCalmTime
 import com.ivanherboch.klemo.ui.rememberFlash
 import com.ivanherboch.klemo.ui.squish
@@ -97,7 +94,6 @@ private const val TAPPED_SYLLABLE_MS = 700L
  */
 @Composable
 internal fun BuildLayout(
-    mood: LeoMood,
     word: WordEntry?,
     expected: List<String>,
     pool: List<String>,
@@ -117,7 +113,7 @@ internal fun BuildLayout(
         if (picture != null) {
             WordPictureCard(picture, onListen, Modifier.arrives())
         } else {
-            LeoMascot(mood = mood, size = leoSize(), onClick = onListen)
+            GameLeo(onListen)
         }
     }
     val assembly: @Composable () -> Unit = {

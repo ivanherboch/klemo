@@ -78,7 +78,7 @@ internal fun leoPartAt(at: Offset, asked: LeoPart): LeoPart? {
 
 /** « Où sont mes oreilles ? Montre-moi ! » : Léo est l'image, et ce sont ses vraies oreilles qu'on touche. Après deux erreurs, deux ronds restent. */
 @Composable
-internal fun TouchLeoLayout(ex: Exercise.TouchLeo, mood: LeoMood, session: ExerciseSessionState, onChoice: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun TouchLeoLayout(ex: Exercise.TouchLeo, session: ExerciseSessionState, onChoice: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalKlemo.current
     val open = LocalAnswersOpen.current
     val canTouch by rememberUpdatedState(open)
@@ -95,7 +95,7 @@ internal fun TouchLeoLayout(ex: Exercise.TouchLeo, mood: LeoMood, session: Exerc
             },
         ) {
             // À la réussite, il garde les yeux ouverts : on revoit ce qu'on a trouvé.
-            LeoMascot(mood = if (mood == LeoMood.CELEBRATING && ex.part in FACE) LeoMood.IDLE else mood, size = side)
+            LeoMascot(mood = leoMood().takeUnless { it == LeoMood.CELEBRATING && ex.part in FACE } ?: LeoMood.IDLE, size = side)
             Box(
                 Modifier.fillMaxSize().drawBehind {
                     val unit = size.width / LEO_SIDE
@@ -125,7 +125,7 @@ private val FACE = setOf(LeoPart.EYES, LeoPart.NOSE, LeoPart.MOUTH, LeoPart.CHEE
 
 /** Un album de Léo : une grande page à la fois. Toucher l'image la fait raconter encore ; la flèche verte la tourne. */
 @Composable
-internal fun AlbumLayout(ex: Exercise.Album, mood: LeoMood, page: Int, onListen: () -> Unit, modifier: Modifier = Modifier) = PictureStage(mood, onListen, modifier) { m ->
+internal fun AlbumLayout(ex: Exercise.Album, page: Int, onListen: () -> Unit, modifier: Modifier = Modifier) = PictureStage(onListen, modifier) { m ->
     val animations = rememberAnimationsEnabled()
     val turn = remember(ex.id, page) { Animatable(if (animations && page > 0) 0f else 1f) }
     LaunchedEffect(ex.id, page) { turn.animateTo(1f, tween(420)) }

@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.data
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
@@ -23,6 +24,7 @@ import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.voice.Voice
 import kotlin.properties.ReadOnlyProperty
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -30,10 +32,30 @@ import kotlinx.coroutines.flow.map
  * Un petit fichier de réglages. Abîmé (tablette éteinte en pleine écriture), il repart de zéro : sinon, Klémo se fermerait à chaque lancement, et il faudrait
  * effacer aussi les profils et la progression, rangés ailleurs.
  */
-internal fun sturdyStore(name: String): ReadOnlyProperty<Context, DataStore<Preferences>> =
-    preferencesDataStore(name, corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
+internal fun sturdyStore(
+    name: String,
+    migrations: (Context) -> List<DataMigration<Preferences>> = { emptyList() },
+): ReadOnlyProperty<Context, DataStore<Preferences>> =
+    preferencesDataStore(name, corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }, produceMigrations = migrations)
 
 private val Context.klemoSettingsStore: DataStore<Preferences> by sturdyStore("klemo_settings")
+
+/** Le temps de jeu, à part : il s'écrit toutes les quinze secondes pendant que l'enfant joue, et rien d'autre n'a à relire les réglages pour autant. */
+private val Context.playTimesStore: DataStore<Preferences> by sturdyStore("klemo_play_times") { listOf(PlayTimesLeaveSettings(it.klemoSettingsStore)) }
+
+private val kPlayTimes = stringPreferencesKey("play_times")
+
+/** Jusqu'à la 0.39.2, le temps de jeu était dans les réglages : une pause commencée avant la mise à jour continue après. */
+internal class PlayTimesLeaveSettings(private val settings: DataStore<Preferences>) : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = kPlayTimes in settings.data.first()
+
+    override suspend fun migrate(currentData: Preferences): Preferences =
+        currentData.toMutablePreferences().apply { settings.data.first()[kPlayTimes]?.let { this[kPlayTimes] = it } }
+
+    override suspend fun cleanUp() {
+        settings.edit { it.remove(kPlayTimes) }
+    }
+}
 
 /** Style d'affichage des lettres d'apprentissage (ordre pédagogique : majuscules bâton, script, cursive). */
 enum class LetterStyle(val id: String, val label: String) {
@@ -204,7 +226,6 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     private val kRestMinutes = intPreferencesKey("rest_minutes")
     private val kIconSleeps = booleanPreferencesKey("icon_sleeps")
     private val kAdviceSeen = stringPreferencesKey("advice_seen")
-    private val kPlayTimes = stringPreferencesKey("play_times")
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
         KlemoSettings(
@@ -222,7 +243,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             iconSleeps = p[kIconSleeps],
             adviceSeen = p[kAdviceSeen].orEmpty(),
         )
-    }
+    }.distinctUntilChanged()
 
     override suspend fun setActiveProfileId(id: Long) {
         context.klemoSettingsStore.edit { it[kActiveProfile] = id }
@@ -287,10 +308,10 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     }
 
     override suspend fun playTime(profileId: Long): PlayTime =
-        PlayTimesFormat.read(context.klemoSettingsStore.data.first()[kPlayTimes])[profileId] ?: PlayTime()
+        PlayTimesFormat.read(context.playTimesStore.data.first()[kPlayTimes])[profileId] ?: PlayTime()
 
     override suspend fun setPlayTime(profileId: Long, time: PlayTime) {
-        context.klemoSettingsStore.edit { it[kPlayTimes] = PlayTimesFormat.write(PlayTimesFormat.read(it[kPlayTimes]) + (profileId to time)) }
+        context.playTimesStore.edit { it[kPlayTimes] = PlayTimesFormat.write(PlayTimesFormat.read(it[kPlayTimes]) + (profileId to time)) }
     }
 
     /** Instantané typé des réglages pour `UserBackup` ; le temps de jeu du moment reste sur l'appareil. */
@@ -326,8 +347,8 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             p[kProgrammes] = (values[kProgrammes.name] as? String).orEmpty()
             (values[kPlayMinutes.name] as? Int)?.takeIf { it in PlayRule.PLAY_CHOICES }?.let { p[kPlayMinutes] = it }
             (values[kRestMinutes.name] as? Int)?.takeIf { it in PlayRule.REST_CHOICES }?.let { p[kRestMinutes] = it }
-            p.remove(kPlayTimes)
             p.remove(kAdviceSeen)
         }
+        context.playTimesStore.edit { it.clear() }
     }
 }

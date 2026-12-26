@@ -69,7 +69,6 @@ data class ChildHomeState(
     val canTurn: Boolean = true,
     /** L'enfant a déjà bien écouté cette page : une main lui montre la flèche verte. */
     val pointsNext: Boolean = false,
-    val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
 ) {
     val letterStyle: LetterStyle get() = settings.letterStyle
@@ -130,8 +129,8 @@ class ChildHomeViewModel(
         activeProfile,
         activeProfile.observeForActive(progressRepo::observeGraphemes).map { it.masteredIds() }.distinctUntilChanged(),
         combine(nav, readingSyllableIndex, naming, pointsNext, namedGame, ::PageView),
-        combine(voice.speaking, voice.engineInfo) { speaking, info -> speaking to info },
-    ) { profile, mastered, (n, reading, naming, pointsNext, namedGame), (speaking, info) ->
+        voice.engineInfo,
+    ) { profile, mastered, (n, reading, naming, pointsNext, namedGame), info ->
         ChildHomeState(
             loaded = true,
             profiles = profile.profiles,
@@ -155,10 +154,12 @@ class ChildHomeViewModel(
             readingSyllableIndex = reading,
             canTurn = !naming,
             pointsNext = pointsNext,
-            speaking = speaking,
             mediaVolumeZero = info.mediaVolumeZero,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChildHomeState())
+
+    /** À part de [state] : Léo parle et se tait sans cesse, et lui seul en change à l'écran. */
+    val speaking: StateFlow<Boolean> get() = voice.speaking
 
     init {
         voice.prepare()

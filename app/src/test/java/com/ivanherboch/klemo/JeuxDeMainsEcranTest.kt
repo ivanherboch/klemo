@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +38,7 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.ui.ChildZone
@@ -64,7 +66,7 @@ class JeuxDeMainsEcranTest {
             ChildZone {
                 Box(Modifier.fillMaxSize()) {
                     StepExerciseScreen(
-                        StepUiState(session = session, listening = listening), session,
+                        StepUiState(session = session), session,
                         ExerciseActions(
                             onPiecePlaced = { piece, spot ->
                                 log += "$piece>$spot"
@@ -76,6 +78,7 @@ class JeuxDeMainsEcranTest {
                             onRepeat = { log += "encore" },
                             onInteractiveCompleted = { log += "suite" },
                         ),
+                        spoken = rememberUpdatedState(Spoken(listening = listening)),
                     )
                 }
             }

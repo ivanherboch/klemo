@@ -36,7 +36,6 @@ import com.ivanherboch.klemo.ui.forHand
  */
 @Composable
 internal fun LeaveSessionOverlay(
-    speaking: Boolean,
     onStay: () -> Unit,
     onLeave: () -> Unit,
     onRepeat: () -> Unit,
@@ -60,7 +59,7 @@ internal fun LeaveSessionOverlay(
             verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp),
         ) {
             LeoMascot(
-                mood = if (speaking) LeoMood.SPEAKING else LeoMood.IDLE,
+                mood = if (LocalLeoSpeaks.current) LeoMood.SPEAKING else LeoMood.IDLE,
                 size = adaptive(phone = 136.dp, compact = 96.dp, tablet = 176.dp),
                 onClick = onRepeat,
             )

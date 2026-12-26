@@ -61,7 +61,6 @@ import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoVowelBg
 import com.ivanherboch.klemo.ui.KlemoVowelInk
 import com.ivanherboch.klemo.ui.LearningText
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
@@ -113,7 +112,6 @@ private class SlideState {
 @Composable
 internal fun SlideBlendLayout(
     ex: Exercise.SyllableSlideBlend,
-    mood: LeoMood,
     blended: Boolean,
     style: LetterStyle,
     onLeoClick: () -> Unit,
@@ -144,7 +142,6 @@ internal fun SlideBlendLayout(
     }
 
     LeoStage(
-        mood = mood,
         onLeoClick = onLeoClick,
         fill = false,
         modifier = modifier,

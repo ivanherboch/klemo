@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -34,14 +35,14 @@ internal class HeroLayout(private val width: Dp, private val height: Dp) {
 /** Léo le renardeau et la grande flèche verte, seule chose à toucher pour jouer. [showHand] : une main la montre quand l'enfant hésite. */
 @Composable
 internal fun HeroStage(
-    speaking: Boolean,
+    speaking: State<Boolean>,
     showHand: Boolean,
     onLeoTrick: (LeoTrick) -> Unit,
     onQuickPlay: () -> Unit,
     modifier: Modifier = Modifier,
 ) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val layout = HeroLayout(maxWidth, maxHeight)
-    val leo: @Composable () -> Unit = { PlayfulLeo(if (speaking) LeoMood.SPEAKING else LeoMood.IDLE, layout.leo, onTrick = onLeoTrick) }
+    val leo: @Composable () -> Unit = { PlayfulLeo(if (speaking.value) LeoMood.SPEAKING else LeoMood.IDLE, layout.leo, onTrick = onLeoTrick) }
     val play: @Composable () -> Unit = {
         HeroPlayButton(layout.button, onQuickPlay, Modifier.size(layout.button), "Jouer tout de suite avec Léo", inviting = true, showHand = showHand)
     }

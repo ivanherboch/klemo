@@ -2,6 +2,7 @@ package com.ivanherboch.klemo
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +16,7 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.Spread
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.ui.ChildZone
@@ -38,8 +40,8 @@ class AdaptationScreenshotsTest {
         change: ExerciseSessionState.() -> ExerciseSessionState = { this },
     ) = rule.shoot(name, device) {
         val session = ExerciseSessionState(mode, listOf(exercise), totalPlanned = 6).change()
-        val state = StepUiState(session = session, level = SchoolLevel.MOYENNE, speaking = true, listening = true, highlightedWordId = named)
-        ChildZone { Box(Modifier.fillMaxSize()) { StepExerciseScreen(state, session, ExerciseActions()) } }
+        val state = StepUiState(session = session, level = SchoolLevel.MOYENNE)
+        ChildZone { Box(Modifier.fillMaxSize()) { StepExerciseScreen(state, session, ExerciseActions(), rememberUpdatedState(Spoken(speaking = true, listening = true, named = named))) } }
     }
 
     private val letters = Exercise.LetterListenChoose("l", "m", listOf("m", "a", "s"))

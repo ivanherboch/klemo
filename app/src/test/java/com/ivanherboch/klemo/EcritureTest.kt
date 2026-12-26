@@ -304,7 +304,7 @@ class EcritureTest {
     fun nothingIsReadWhileLeoSpeaks() = runTest {
         voice.holdsSpeech = true
         val vm = session(writing("a"), next)
-        assertTrue(vm.state.value.listening)
+        assertTrue(vm.spoken.value.listening)
         write(vm, drawn("a"))
         assertFalse(vm.sessionNow().isSettled)
         assertEquals(SlateState(), vm.state.value.slate)

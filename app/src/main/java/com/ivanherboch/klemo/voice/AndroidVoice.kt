@@ -261,10 +261,15 @@ class AndroidVoice(context: Context) : Voice, Closeable {
                 failed()
                 true
             }
-            player.prepare()
-            // Plus lent ou plus vite, la voix garde sa hauteur ; un appareil qui ne sait pas le faire parle à la vitesse normale.
-            if (speed != 1f) runCatching { player.playbackParams = PlaybackParams().setSpeed(speed) }
-            player.start()
+            player.setOnPreparedListener {
+                if (token == current) {
+                    // Plus lent ou plus vite, la voix garde sa hauteur ; un appareil qui ne sait pas le faire parle à la vitesse normale.
+                    if (speed != 1f) runCatching { player.playbackParams = PlaybackParams().setSpeed(speed) }
+                    runCatching { player.start() }.onFailure { failed() }
+                }
+            }
+            // Le décodeur se prépare de son côté : l'écran, lui, continue de bouger.
+            player.prepareAsync()
         } catch (_: Exception) {
             failed()
         }

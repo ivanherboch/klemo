@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LetterTracingCanvas
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.adaptive
@@ -23,7 +22,6 @@ import com.ivanherboch.klemo.ui.adaptive
 internal fun TraceLayout(
     sign: String,
     name: String,
-    mood: LeoMood,
     completed: Boolean,
     style: LetterStyle,
     onLeoClick: () -> Unit,
@@ -35,7 +33,6 @@ internal fun TraceLayout(
 ) {
     val open = LocalAnswersOpen.current
     LeoStage(
-        mood = mood,
         onLeoClick = onLeoClick,
         modifier = modifier,
     ) { m ->

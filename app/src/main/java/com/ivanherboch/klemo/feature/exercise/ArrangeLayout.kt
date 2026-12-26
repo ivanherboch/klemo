@@ -49,7 +49,6 @@ import com.ivanherboch.klemo.ui.BoardBack
 import com.ivanherboch.klemo.ui.BoardFront
 import com.ivanherboch.klemo.ui.HAND_TIP_Y
 import com.ivanherboch.klemo.ui.HandHint
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
@@ -82,13 +81,11 @@ private val TAP_SLOP = 12.dp
 @Composable
 internal fun ArrangeLayout(
     ex: Exercise.Arrange,
-    mood: LeoMood,
     session: ExerciseSessionState,
-    speaking: Boolean,
     onListen: () -> Unit,
     onPlaced: (piece: Int, spot: Int) -> Unit,
     modifier: Modifier = Modifier,
-) = PictureStage(mood, onListen, modifier) { m ->
+) = PictureStage(onListen, modifier) { m ->
     Box(m, contentAlignment = Alignment.Center) {
         BoxWithConstraints(Modifier.widthIn(max = adaptive(phone = 640.dp, tablet = if (LocalIsTwoPane.current) 980.dp else 660.dp)).fillMaxSize()) {
             val density = LocalDensity.current
@@ -97,7 +94,7 @@ internal fun ArrangeLayout(
             val area = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             val leftHanded = LocalLeftHanded.current
             val top = remember(ex, area, sideways, gap, leftHanded) { Tabletop(ex, area, sideways, gap, leftHanded) }
-            Table(ex, top, session, speaking, onPlaced)
+            Table(ex, top, session, onPlaced)
         }
     }
 }
@@ -120,7 +117,7 @@ private class Pieces(top: Tabletop) {
 }
 
 @Composable
-private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, speaking: Boolean, onPlaced: (Int, Int) -> Unit) {
+private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, onPlaced: (Int, Int) -> Unit) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val density = LocalDensity.current
@@ -228,7 +225,7 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
                 )
             }
         }
-        Hand(ex, top, session, guide, pieces, open && !speaking, density)
+        Hand(ex, top, session, guide, pieces, open, density)
     }
 }
 
@@ -293,7 +290,7 @@ private fun PieceBox(
 @Composable
 private fun Hand(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, guide: Pair<Int, Int>?, pieces: Pieces, enabled: Boolean, density: Density) {
     val still = Triple(ex.id, session.placed.size, session.attemptsOnCurrent) to pieces.held
-    val show = rememberIdle(still, if (guide != null) SHOW_WAY_MS else SHOW_GESTURE_MS, enabled = enabled && pieces.held == Pieces.NONE)
+    val show = rememberIdle(still, if (guide != null) SHOW_WAY_MS else SHOW_GESTURE_MS, enabled = enabled && !LocalLeoSpeaks.current && pieces.held == Pieces.NONE)
     if (!show) return
     val piece = guide?.first ?: ex.pieces.indices.firstOrNull { it !in session.placed } ?: return
     val from = top.waiting[piece].center

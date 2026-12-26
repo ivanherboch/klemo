@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -107,13 +108,14 @@ fun ChildHomeScreen(
     state: ChildHomeState,
     actions: HomeActions,
     parentNews: String? = null,
+    speaking: State<Boolean> = remember { mutableStateOf(false) },
     outside: Outside = remember { Outside.at(LocalDateTime.now()) },
 ) {
     var touches by remember { mutableIntStateOf(0) }
     var leo by remember { mutableStateOf(Rect.Zero) }
     val pages = rememberPagerState(initialPage = ROUND / 2 + if (state.atGames) 1 else 0) { ROUND }
     val atGames = pages.currentPage.isGames
-    val showHand = rememberPlayHint(touches, state, enabled = !atGames, actions.onIdleReminder)
+    val showHand = rememberPlayHint(touches, speaking.value, enabled = !atGames, actions.onIdleReminder)
     val scope = rememberCoroutineScope()
     val turn: () -> Unit = { scope.launch { pages.animateScrollToPage(pages.currentPage + if (atGames) -1 else 1) } }
 
@@ -129,7 +131,7 @@ fun ChildHomeScreen(
         backdrop = { Scenery(outside) { leo } },
     ) {
         MenuTopBar(state, parentNews, actions)
-        HomePages(pages, state, actions, showHand, onLeoPlaced = { leo = it }, Modifier.weight(1f))
+        HomePages(pages, state, actions, speaking, showHand, onLeoPlaced = { leo = it }, Modifier.weight(1f))
         PageSigns(atGames, onTurn = turn, Modifier.align(Alignment.CenterHorizontally))
     }
 }
@@ -140,6 +142,7 @@ private fun HomePages(
     pages: PagerState,
     state: ChildHomeState,
     actions: HomeActions,
+    speaking: State<Boolean>,
     showHand: Boolean,
     onLeoPlaced: (Rect) -> Unit,
     modifier: Modifier,
@@ -163,7 +166,7 @@ private fun HomePages(
         if (page.isGames) {
             HomeDoors(state, actions, full)
         } else {
-            HeroStage(state.speaking, showHand, actions.onLeoTrick, actions.onQuickPlay, full)
+            HeroStage(speaking, showHand, actions.onLeoTrick, actions.onQuickPlay, full)
         }
     }
 }
@@ -215,8 +218,8 @@ private fun FourCards(modifier: Modifier) = Box(modifier) {
  * que Léo parle ; [onIdleReminder] n'est appelé qu'une fois par passage sur l'écran.
  */
 @Composable
-private fun rememberPlayHint(touches: Int, state: ChildHomeState, enabled: Boolean, onIdleReminder: () -> Unit): Boolean {
-    val hesitating = rememberIdle(touches to state.speaking, HOME_HINT_MS, enabled = enabled && !state.speaking)
+private fun rememberPlayHint(touches: Int, speaking: Boolean, enabled: Boolean, onIdleReminder: () -> Unit): Boolean {
+    val hesitating = rememberIdle(touches to speaking, HOME_HINT_MS, enabled = enabled && !speaking)
     var reminded by remember { mutableStateOf(false) }
     var handShown by remember { mutableStateOf(false) }
     LaunchedEffect(hesitating) {

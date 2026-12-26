@@ -26,8 +26,6 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
-import com.ivanherboch.klemo.ui.LeoMascot
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
@@ -35,7 +33,6 @@ import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
-import com.ivanherboch.klemo.ui.leoSize
 import com.ivanherboch.klemo.ui.rememberFlash
 import kotlinx.coroutines.delay
 
@@ -48,16 +45,13 @@ private const val READING_FINGER_MS = 380L
 @Composable
 internal fun WordMatchLayout(
     ex: Exercise.WordMatchPicture,
-    mood: LeoMood,
     session: ExerciseSessionState,
     style: LetterStyle,
-    highlightedWordId: String?,
-    readingSyllableIndex: Int?,
     actions: ExerciseActions,
     modifier: Modifier = Modifier,
 ) {
     val word = WordCatalog.byId[ex.wordId] ?: return
-    val leo: @Composable () -> Unit = { LeoMascot(mood = mood, size = leoSize(), showsSuccess = false, onClick = actions.onRepeat) }
+    val leo: @Composable () -> Unit = { GameLeo(actions.onRepeat, showsSuccess = false) }
     val wordCard: @Composable () -> Unit = {
         WordToReadCard(
             modifier = Modifier.arrives(),
@@ -66,7 +60,6 @@ internal fun WordMatchLayout(
             solved = session.isSettled,
             // Quand Léo lit avec l'enfant, et dès la première erreur quand il lit seul, les syllabes s'écoutent.
             syllablesSpeak = ex.readAloud || session.isSettled || session.attemptsOnCurrent >= 1,
-            readingSyllableIndex = readingSyllableIndex,
             style = style,
             onPlayWord = { actions.onPlayWordHint(ex.wordId) },
             onPlaySyllable = { actions.onPlayWordSyllable(word.id, it) },
@@ -74,7 +67,7 @@ internal fun WordMatchLayout(
         )
     }
     val photos: @Composable (Modifier) -> Unit = { m ->
-        PhotoChoicesGrid(ex.choiceWordIds, correctId = ex.wordId, session, highlightedWordId, actions.onChoiceSelected, m)
+        PhotoChoicesGrid(ex.choiceWordIds, correctId = ex.wordId, session, actions.onChoiceSelected, m)
     }
 
     if (LocalIsTwoPane.current) {
@@ -116,7 +109,6 @@ private fun WordToReadCard(
     key: Any,
     solved: Boolean,
     syllablesSpeak: Boolean,
-    readingSyllableIndex: Int?,
     style: LetterStyle,
     onPlayWord: () -> Unit,
     onPlaySyllable: (String) -> Unit,
@@ -161,7 +153,7 @@ private fun WordToReadCard(
             showArcs = true,
             showArticle = true,
             revealToTalkBack = solved,
-            highlightedSyllableIndex = readingSyllableIndex ?: highlighted,
+            highlightedSyllableIndex = LocalReadSyllable.current ?: highlighted,
             onSyllableTap = if (syllablesSpeak) {
                 { index, syllable ->
                     if (open) {

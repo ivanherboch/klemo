@@ -4,6 +4,10 @@ import android.graphics.RenderNode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composer
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +25,7 @@ import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.exercise.StepUiState
@@ -131,6 +136,57 @@ class FluiditeTest {
             move(24f)
             assertEquals("à l'image ${i + 1}", before + 24f * (i + 1), letter().left, 1f)
         }
+    }
+
+    /** Les fonctions de Klémo que Compose refait pendant [change]. */
+    @OptIn(InternalComposeTracingApi::class)
+    private fun redone(change: () -> Unit): List<String> {
+        val seen = mutableListOf<String>()
+        var looking = true
+        Composer.setTracer(object : CompositionTracer {
+            override fun isTraceInProgress() = looking
+            override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) { seen += info }
+            override fun traceEventEnd() = Unit
+        })
+        rule.runOnUiThread(change)
+        repeat(2) { rule.mainClock.advanceTimeByFrame() }
+        looking = false
+        return seen.filter { "ivanherboch.klemo" in it }.map { it.substringBefore(" (").substringAfterLast("klemo.") }
+    }
+
+    private fun assertUntouched(redone: List<String>, vararg parts: String) =
+        assertEquals("refait pour rien", emptyList<String>(), redone.filter { name -> parts.any { it in name } })
+
+    /** Léo parle sans cesse : une phrase ne refait que lui, et une photo nommée, que cette photo. */
+    @Test
+    fun leoTalksWithoutRedoingTheGame() {
+        val words = listOf("lapin", "maison", "sac")
+        val session = ExerciseSessionState(SessionMode.LETTERS, listOf(Exercise.LetterPictureMatch("p", "l", true, "lapin", words)), totalPlanned = 6)
+        val spoken = mutableStateOf(Spoken())
+        val actions = ExerciseActions()
+        rule.mainClock.autoAdvance = false
+        rule.prepare(Device.PHONE) { ChildZone { StepExerciseScreen(StepUiState(session = session), session, actions, spoken) } }
+        rule.mainClock.advanceTimeBy(2_000L)
+        redone { }
+        val talking = redone { spoken.value = Spoken(speaking = true) }
+        assertTrue("Léo ouvre la bouche", talking.any { "GameLeo" in it })
+        assertUntouched(talking, "ExerciseBody", "LeoStage", "PhotoChoice", "ProgressPath", "ChildScreen")
+        val naming = redone { spoken.value = Spoken(speaking = true, named = "sac") }
+        assertEquals("la photo nommée, et elle seule", 1, naming.count { it == "feature.exercise.PhotoChoiceCard" })
+        assertUntouched(naming, "ExerciseBody", "GameLeo", "ProgressPath")
+    }
+
+    @Test
+    fun leoTalksWithoutRedoingTheHome() {
+        val speaking = mutableStateOf(false)
+        val actions = HomeActions()
+        rule.mainClock.autoAdvance = false
+        rule.prepare(Device.PHONE) { ChildZone { ChildHomeScreen(home, actions, speaking = speaking) } }
+        rule.mainClock.advanceTimeBy(2_000L)
+        redone { }
+        val talking = redone { speaking.value = true }
+        assertTrue("Léo ouvre la bouche", talking.any { "PlayfulLeo" in it })
+        assertUntouched(talking, "MenuTopBar", "HeroPlayButton", "HomeDoors", "Scenery")
     }
 
     @Test
