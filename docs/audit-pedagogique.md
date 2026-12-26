@@ -250,6 +250,21 @@ Les seuils (une semaine, trois ou quatre leçons, 7 sur 10) sont nos choix, rég
 | Vivre la date, la durée, les trajets (p. 53-57) | Klémo en apprend les mots ; le reste se vit | Un calendrier, un sablier, le chemin de l'école |
 | Activités physiques et artistiques (p. 21-34) | Elles demandent un corps et des mains | Parc, danse, peinture, chansons |
 
+### Ce que les parents lisent
+
+En novembre 2026, le ministère a publié pour chaque classe une fiche « Ce que votre enfant va apprendre et comment l'accompagner ». L'Espace parents suit le même plan : ce que l'enfant apprend, un exemple, une idée pour l'aider.
+
+| Ce que disent les textes | Ce que fait Klémo |
+|---|---|
+| Dire ce que l'enfant sait faire « en des termes compréhensibles » (Eduscol, carnet de suivi) | Chaque compétence est expliquée en trois phrases sans jargon |
+| Valoriser ses progrès par rapport à lui-même | Le bilan ne compare l'enfant qu'à lui-même, sur un mois |
+| « Tracer des perspectives » | « Ce qui se travaille en ce moment » donne le prochain pas |
+| Aider son enfant sans « refaire la classe après la classe » | Des idées de la vie courante, trois au plus, sans écran |
+| Ne pas s'alarmer trop vite, mais s'interroger si l'enfant stagne longtemps | « C'est courant », puis le conseil d'en parler à l'école si rien ne change après plusieurs semaines |
+| Le carnet de suivi sert d'échange entre l'école, les parents et l'enfant | Un bilan en texte simple, que les parents envoient s'ils le veulent |
+
+Les repères de fin d'année et ce que les parents observent eux-mêmes sont résumés de ces fiches. Les phrases « à quoi cela sert » et une partie des idées à la maison sont de nous, dans le même esprit : aucun enseignant ne les a encore relues.
+
 ## Les nombres et le monde : ce que disent les textes, ce que fait Klémo
 
 | Ce que disent les textes | Dans Klémo |
@@ -317,6 +332,9 @@ Ils viennent des audits précédents ; le détail de chaque version est dans les
 - [Programme d'enseignement moral et civique](https://www.education.gouv.fr/sites/default/files/document/Bulletin%20officiel%20n%C2%B0%2024%20du%2013%20juin%202024-402177.pdf).
 - [Guide « Pour enseigner la lecture et l'écriture au CP »](https://eduscol.education.gouv.fr/sites/default/files/document/guide-pour-enseigner-la-lecture-et-l-ecriture-au-cp-67854.pdf).
 - [« L'enseignement explicite », synthèse du Conseil scientifique de l'éducation nationale](https://www.csen.education.gouv.fr/wp-content/uploads/2025/11/20f2cf04-ac73-4d53-8850-a30e3018301c-CSENSyntheseenseignement-expliciteweb.pdf), 2025.
+- « Ce que votre enfant va apprendre et comment l'accompagner », fiches du ministère pour les parents, 17 novembre 2026 : [petite section](https://www.education.gouv.fr/sites/default/files/document/ce-que-votre-enfant-va-apprendre-en-petite-section-et-comment-l-accompagner-523215.pdf), [moyenne section](https://www.education.gouv.fr/sites/default/files/document/ce-que-votre-enfant-va-apprendre-en-moyenne-section-et-comment-l-accompagner-523212.pdf), [grande section](https://www.education.gouv.fr/sites/default/files/document/ce-que-votre-enfant-va-apprendre-en-grande-section-et-comment-l-accompagner-523209.pdf), [CP](https://www.education.gouv.fr/sites/default/files/document/ce-que-votre-enfant-va-apprendre-en-cp-et-comment-l-accompagner-523206.pdf).
+- [« Évaluer à l'école maternelle : de l'observation instrumentée au carnet de suivi »](https://eduscol.education.fr/document/5640/download), Eduscol.
+- [« La relation École-famille »](https://www.education.gouv.fr/sites/default/files/document/la-relation-cole-famille-l-aune-des-rapports-d-valuation-523341.pdf), Conseil d'évaluation de l'École, novembre 2026.
 - [Barak Rosenshine, « Principles of Instruction »](https://www.aft.org/sites/default/files/Rosenshine.pdf), American Educator, 2012.
 
-Ces règles sont vérifiées par `EnseignantTest`, `SansRediteTest`, `SuiviTest`, `AdaptationTest`, `AuditDesProgrammesTest`, `CursiveTest`, `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.
+Ces règles sont vérifiées par `EnseignantTest`, `ExplicationsTest`, `SansRediteTest`, `SuiviTest`, `AdaptationTest`, `AuditDesProgrammesTest`, `CursiveTest`, `PedagogieTest`, `ProgrammeTest`, `SavoirFaireTest`, `PetiteSectionTest`, `LeconsDuProgrammeTest` et `ProgrammeOfficielTest`.

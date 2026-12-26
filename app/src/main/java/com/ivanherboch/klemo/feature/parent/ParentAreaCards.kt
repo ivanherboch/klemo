@@ -279,18 +279,6 @@ internal fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> U
     }
 }
 
-/** Domaines du programme de maternelle qui demandent un corps, des mains et de vrais objets : des idées pour la maison. */
-private val OFF_SCREEN = listOf(
-    "Bouger" to "courir, sauter, grimper, lancer une balle, danser.",
-    "Raconter" to "faire parler l'enfant de ses journées, des livres lus et des images : une application écoute mal un enfant.",
-    "Créer" to "dessiner, modeler, découper, chanter, jouer d'un instrument.",
-    "Compter pour de vrai" to "mettre la table, distribuer les parts, jouer au dé et aux petits chevaux.",
-    "Manipuler les solides" to "toucher et empiler des cubes, des boules et des boîtes. Klémo les montre, la main les fait comprendre.",
-    "Écrire au crayon" to "Klémo montre le chemin de chaque lettre ; tenir le crayon et écrire des mots en cursive s'apprend avec l'enseignant, sur une feuille.",
-    "Toucher et essayer" to "cuisiner, transvaser de l'eau, faire fondre un glaçon, planter une graine.",
-    "Se repérer" to "nommer le jour chaque matin, raconter sa journée dans l'ordre.",
-)
-
 /** Ce que le ministère de l'Éducation nationale conseille aux familles (« Bien grandir avec les écrans »), et comment rester dans l'application. */
 @Composable
 internal fun PlayTogetherCard(level: SchoolLevel) {
@@ -309,11 +297,6 @@ internal fun PlayTogetherCard(level: SchoolLevel) {
         )
         if (level == SchoolLevel.PETITE) Caption("Avant 3 ans, il demande de s'en passer tout à fait. En petite section, une séance de 5 minutes suffit largement.", color = LocalKlemo.current.text)
         Caption("À éviter à tout âge : le matin avant l'école, pendant les repas, dans la chambre et avant de dormir.")
-        if (level.isNursery) {
-            Fold("Le reste du programme, sans écran") {
-                for ((domain, idea) in OFF_SCREEN) Caption("$domain : $idea", color = LocalKlemo.current.text)
-            }
-        }
         Fold("Empêcher de quitter Klémo") {
             Caption(
                 "Activez l'épinglage d'application dans les réglages de sécurité d'Android, puis, dans les applications récentes, touchez " +

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
@@ -31,10 +32,11 @@ import com.ivanherboch.klemo.content.ChildReport
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Skill
-import com.ivanherboch.klemo.content.SkillReport
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.content.buildsOn
+import com.ivanherboch.klemo.content.goalIn
+import com.ivanherboch.klemo.content.guide
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.KlemoButton
@@ -42,10 +44,8 @@ import com.ivanherboch.klemo.ui.KlemoSheet
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SectionTitle
 import com.ivanherboch.klemo.ui.icons.TouchApp
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import com.ivanherboch.klemo.ui.tied
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /** La fiche d'une compétence, dans un tiroir. [chosen] : les leçons que « Jouer » suit ; [replaces] : en suivre une autre ferait oublier un choix, même mis de côté. */
 @Composable
@@ -53,55 +53,48 @@ internal fun SkillSheet(skill: Skill, report: ChildReport, chosen: Set<Skill>, r
     KlemoSheet(title = skill.label, onClose = onClose) { SkillDetails(skill, report, chosen, replaces, onOpen, onFollow = { onFollow(it); onClose() }) }
 }
 
-/** Où l'enfant en est, ce qui le fait hésiter, sur quoi cela s'appuie, et de quoi travailler cette seule leçon. */
+/** Ce que l'enfant apprend et à quoi cela sert, où il en est, une idée à la maison, le détail pour qui le veut, et de quoi travailler cette seule leçon. */
 @Composable
 internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen: Set<Skill>, replaces: Boolean, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit) {
     val c = LocalKlemo.current
     val mine = report.skills.firstOrNull { it.skill == skill } ?: return
     val state = mine.state
+    val guide = skill.guide
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(guide.aim.tied(), color = c.text, style = MaterialTheme.typography.bodyLarge)
+        Caption(guide.why, color = c.text)
+        skill.goalIn(report.level)?.let { Caption("Repère ${report.level.ofClass} : $it") }
+        SectionTitle("Où en est votre enfant")
         Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StandingMark(mine.standing, 28.dp)
             Text(mine.standing.label, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
-        Text(explanation(mine, report), color = c.text, style = MaterialTheme.typography.bodyMedium)
+        Text(explanation(mine, report).tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+        if (state != null) Caption(rhythm(state, report, skill))
+        SectionTitle("À la maison, sans écran")
+        Text(guide.home.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(4.dp))
         if (state != null && !skill.isGesture) {
-            SectionTitle("Difficulté des jeux")
-            DifficultyScale(state.difficulty)
-            LastGames(mine.outcomes)
-            Pills("Reconnaît bien", mine.sure, c.green)
-            Pills("Hésite encore", mine.shaky, c.gold)
-            Pills("Confond", mine.confusions.map { "${it.one} et ${it.other} : ${it.times} fois" }, c.gold)
+            Fold("Le détail de ses jeux") {
+                SectionTitle("Difficulté des jeux")
+                DifficultyScale(state.difficulty)
+                LastGames(mine.outcomes)
+                Pills("Reconnaît bien", mine.sure, c.green)
+                Pills("Hésite encore", mine.shaky, c.gold)
+                Pills("Confond", mine.confusions.map { "${it.one} et ${it.other} : ${it.times} fois" }, c.gold)
+            }
         }
         val base = report.skills.firstOrNull { it.skill == skill.buildsOn }
         if (base != null) {
             SectionTitle("S'appuie sur")
-            SkillRow(base, onOpen, note = base.standing.label)
+            SkillRow(base, onOpen, lead = base.standing.label, note = base.skill.guide.aim)
         }
-        if (state != null) Caption(rhythm(state, report, skill))
         if (skill in chosen) {
             Caption("Cette leçon fait partie de celles que vous avez choisies. Pour changer : « Leçons ».")
         } else if (mine.standing != Standing.ACQUIRED) {
             KlemoButton("Travailler cette leçon", { onFollow(Advice.Focus(listOf(skill))) }, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY)
             Caption("« Jouer » la fera travailler à chaque séance${if (replaces) ", à la place des leçons déjà choisies" else ""}, avec un peu de révision. Pour revenir à toute la classe : « Leçons ».")
         }
-    }
-}
-
-private fun explanation(mine: SkillReport, report: ChildReport): String {
-    val state = mine.state
-    return when (mine.standing) {
-        Standing.ACQUIRED -> "Depuis ${sinceLabel(report.dayOf(state!!.acquiredAt), report.today)}. " +
-            if (state.stumbles > 0) "Un faux pas au dernier jeu : Klémo le vérifie dès la prochaine fois." else "Klémo vérifie de temps en temps que cela tient."
-        Standing.GROWING -> when (val days = state!!.successDays) {
-            0 -> "Pour que ce soit acquis, il faudra réussir du premier coup trois jours différents, jusqu'aux jeux les plus difficiles de la classe."
-            1 -> "Réussi du premier coup un jour. Il en faut trois, jusqu'aux jeux les plus difficiles de la classe."
-            2 -> "Réussi du premier coup deux jours différents. Il en faut trois, jusqu'aux jeux les plus difficiles de la classe."
-            else -> "Réussi du premier coup $days jours différents. Il reste à y arriver plusieurs fois de suite dans les jeux les plus difficiles de la classe."
-        }
-        Standing.WEAK -> "Même simplifié, ce jeu demande encore de l'aide. Klémo refait la petite leçon et y revient un autre jour."
-        Standing.FRESH -> "Pas encore travaillé dans cette classe. Une petite leçon viendra avant le premier jeu."
-        Standing.PRACTISED -> "Un geste ou une comptine se pratique : Klémo ne les juge pas."
     }
 }
 
@@ -169,17 +162,3 @@ private fun rhythm(state: SkillState, report: ChildReport, skill: Skill): String
         else -> "$last Revient dans $wait jours environ."
     }
 }
-
-/** « aujourd'hui », « hier », « il y a 4 jours », « le 12 mars ». */
-internal fun dayLabel(day: LocalDate, today: LocalDate): String = when (val ago = ChronoUnit.DAYS.between(day, today)) {
-    in Long.MIN_VALUE..0L -> "aujourd'hui"
-    1L -> "hier"
-    in 2L..6L -> "il y a $ago jours"
-    else -> "le ${dayOfMonth(day)}"
-}
-
-private fun sinceLabel(day: LocalDate, today: LocalDate): String = if (day >= today.minusDays(1)) dayLabel(day, today) else "le ${dayOfMonth(day)}"
-
-private fun dayOfMonth(day: LocalDate): String = if (day.dayOfMonth == 1) "1er ${MONTH.format(day)}" else "${day.dayOfMonth} ${MONTH.format(day)}"
-
-private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.FRANCE)

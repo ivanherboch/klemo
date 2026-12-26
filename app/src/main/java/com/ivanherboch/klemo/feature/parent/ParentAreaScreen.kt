@@ -1,5 +1,8 @@
 package com.ivanherboch.klemo.feature.parent
 
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +44,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.ChildReport
@@ -90,6 +94,9 @@ class ParentAreaActions(
     val onSayName: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
+    /** Envoyer le bilan en texte, là où les parents le choisissent. */
+    val onShareReport: (String) -> Unit = {},
+    val onReadSchoolGuide: () -> Unit = {},
     val updates: UpdateActions = UpdateActions(),
 )
 
@@ -104,8 +111,8 @@ enum class ParentTab(val label: String, internal val icon: ImageVector) {
 }
 
 /**
- * Espace parents (vouvoiement, calme, accessible), en trois pages : le suivi (le tableau de bord et le conseil du moment), les leçons (classe, programme, écriture,
- * idées sans écran) et les réglages (temps de jeu, profils, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
+ * Espace parents (vouvoiement, calme, accessible), en trois pages : le suivi (le tableau de bord, expliqué en phrases, et de quoi aider à la maison), les leçons (classe, programme, écriture)
+ * et les réglages (temps de jeu, profils, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
  */
 @Composable
 fun ParentAreaScreen(
@@ -157,6 +164,8 @@ fun ParentAreaScreen(
             onSayName = vm::sayName,
             onExportBackup = backupFiles.export,
             onImportBackup = backupFiles.import,
+            onShareReport = { shareReport(context, it) },
+            onReadSchoolGuide = { readSchoolGuide(context) },
             updates = updates,
         ),
         tab = tab,
@@ -235,7 +244,7 @@ fun ParentAreaContent(
                                 Notices(state, actions, openSettings = { onTab(ParentTab.SETTINGS) })
                                 restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, actions.onLetPlay) }
                                 if (state.profiles.size > 1) ChipRow(state.profiles, isSelected = { it.id == state.activeProfile?.id }, label = { it.name }, onSelect = { actions.onSelectProfile(it.id) })
-                                Cockpit(state, report, actions.onFollowAdvice, onOpen = { opened = it }, wide = wide)
+                                Cockpit(state, report, actions, onOpen = { opened = it }, wide = wide)
                             }
                             ParentTab.LESSONS -> {
                                 ClassCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
@@ -263,26 +272,41 @@ fun ParentAreaContent(
 
 /** Le tableau de bord : tout sur une colonne, ou les compétences à droite quand l'écran est assez large. */
 @Composable
-private fun Cockpit(state: ParentAreaState, report: ChildReport?, onFollow: (Advice) -> Unit, onOpen: (Skill) -> Unit, wide: Boolean) {
-    if (report == null) return AdviceCard(state, onFollow)
-    val overview = @Composable {
-        OverviewCard(state.activeProfile?.name ?: "votre enfant", report, onOpen)
-        AdviceCard(state, onFollow)
+private fun Cockpit(state: ParentAreaState, report: ChildReport?, actions: ParentAreaActions, onOpen: (Skill) -> Unit, wide: Boolean) {
+    if (report == null) return AdviceCard(state, actions.onFollowAdvice)
+    val name = state.activeProfile?.name ?: "votre enfant"
+    // D'abord ce qui aide à agir : où il en est, ce qui se travaille, quoi faire ensemble. Le relevé complet vient après.
+    val now = @Composable {
+        OverviewCard(name, report, onOpen)
+        AdviceCard(state, actions.onFollowAdvice)
+        WorkCard(state, report, onOpen, actions.onFollowAdvice)
+        HomeCard(report)
+    }
+    val record = @Composable {
+        SkillsCard(state, report, onOpen)
         WeekCard(report)
+        BeyondCard(report.level, actions.onReadSchoolGuide, onShare = { actions.onShareReport(bilanText(name, report)) }.takeIf { report.skills.any { it.state != null } })
     }
     if (!wide) {
-        overview()
-        SkillsCard(state, report, onOpen)
-        PlanCard(state, report)
+        now()
+        record()
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { overview() }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SkillsCard(state, report, onOpen)
-            PlanCard(state, report)
-        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { now() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { record() }
     }
+}
+
+private fun shareReport(context: Context, text: String) {
+    val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Bilan Klémo").putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(share, "Envoyer le bilan"))
+}
+
+/** Les fiches changent de fichier chaque année ; la page qui les présente, non. */
+private fun readSchoolGuide(context: Context) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://www.education.gouv.fr/ce-que-votre-enfant-va-apprendre-l-ecole-506655".toUri())) }
+        .onFailure { Toast.makeText(context, "Aucun navigateur sur cet appareil. Cherchez « Ce que votre enfant va apprendre » sur education.gouv.fr.", Toast.LENGTH_LONG).show() }
 }
 
 private val TWO_COLUMNS = 900.dp

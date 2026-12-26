@@ -1,3 +1,16 @@
+## Klémo 0.46.0 — Le suivi expliqué aux parents
+
+Dans l'Espace parents, la page « Suivi » dit maintenant avec des mots de tous les jours ce que votre enfant apprend, et ce qui reste à travailler.
+
+- **Chaque compétence est expliquée** : ce que votre enfant apprend, à quoi cela sert, et une idée pour s'y exercer à la maison, sans écran.
+- **« Ce qui se travaille en ce moment »** dit où cela coince et quel est le prochain pas. Par exemple : « Confond encore 6 et 9 », ou « Reste à y réussir encore un autre jour ».
+- **« À la maison, sans écran »** propose trois petites idées, choisies d'après ce que votre enfant travaille.
+- **Un repère pour la classe** dans chaque domaine : ce qu'on attend d'ici la fin de l'année.
+- **« Ce que Klémo ne voit pas »** : parler, bouger, écrire au crayon. Quatre choses à observer vous-même, et un lien vers la fiche du ministère.
+- **« Envoyer le bilan »** prépare un texte simple pour l'autre parent, ou pour un rendez-vous à l'école. Rien ne part sans vous.
+
+Les repères et beaucoup d'idées s'appuient sur les fiches « Ce que votre enfant va apprendre » du ministère de l'Éducation nationale. Les jeux, les leçons et les progrès ne changent pas, et votre enfant ne voit rien de tout cela.
+
 ## Klémo 0.45.1 — L'icône qui dort
 
 Pendant la pause, l'icône de Klémo sur le téléphone montre maintenant Léo dans le lit de sa nouvelle chambre.

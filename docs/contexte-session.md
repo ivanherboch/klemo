@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.45.1` (`versionCode = 60`), publiée en release GitHub `v0.45.1`.
+- **Version actuelle du code** : `0.46.0` (`versionCode = 61`), publiée en release GitHub `v0.46.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -94,7 +94,9 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **Répit** (`SessionEngine.advance`) : après deux jeux où il a fallu aider, un geste ou un savoir-faire acquis passe devant avec sa leçon ; sinon le jeu suivant est allégé, et le réussir ne compte pas (`easedId`).
 - **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
   à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
-- **Conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `adviceFor` donne un conseil au plus, que seuls les parents appliquent, avec les bases pas encore acquises (`Focus.bases`). Le cadenas le signale une fois par sorte de conseil (`adviceSeen`).
+- **Suivi en phrases** (`SkillGuides.kt`, `ReportWords.kt`, `ExplicationsTest`) : tout nouveau `Skill` doit avoir son `guide` (ce qu'on apprend, à quoi cela sert, une idée à la maison), sinon le code ne compile pas. `Skill.goalIn` et `Domain.goalIn` donnent le repère de la classe, `SchoolLevel.unseen` ce que les parents
+  observent eux-mêmes, d'après les fiches du ministère. `nextStep` dit ce qui reste à travailler, d'abord la confusion ou l'hésitation. Ces phrases se passent de « il » et d'« elle », et ne disent jamais « de » ou « que » devant le prénom (« de Anna »). `bilanText` est le même bilan en texte, envoyé par le partage d'Android.
+- **Conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `adviceFor` donne un conseil au plus, que seuls les parents appliquent, avec les bases pas encore acquises (`Focus.bases`). `Focus` s'affiche dans la carte « Ce qui se travaille en ce moment », les autres dans leur propre carte. Le cadenas le signale une fois par sorte de conseil (`adviceSeen`).
 - **La main de l'enfant** (`ui/Handed.kt`, `MainGaucheTest`) : `ChildProfile.leftHanded`, droitier d'office, choisi par les parents seulement ; `KlemoRoot` le donne à tous les écrans de l'enfant par `LocalLeftHanded`.
   Une ligne « ce qu'on regarde, ce qu'on touche » s'écrit toujours dans cet ordre, avec `forHand(...)` autour de son arrangement : elle se retourne pour un gaucher. `Tabletop` a son propre côté. **Jamais** `forHand` sur ce qui se lit
   (lettres, mots, nombres, réponses entre elles, pages, flèches), ni sur le modèle d'écriture : à droite, il inciterait un gaucher à commencer par la droite
@@ -313,8 +315,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 846 tests, 1 233 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 233 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 856 tests, 1 235 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 235 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 
