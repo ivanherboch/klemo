@@ -148,7 +148,7 @@ class PetitsGestesViewModelTest {
     /** Léo va au bout de tout ce qu'il a à dire. */
     private fun TestScope.leoFinishes(vm: StepSessionViewModel) {
         repeat(30) {
-            if (!vm.state.value.listening) return
+            if (!vm.spoken.value.listening) return
             voice.speakingState.value = false
             testScheduler.advanceTimeBy(400L)
             testScheduler.runCurrent()
@@ -160,14 +160,14 @@ class PetitsGestesViewModelTest {
     fun nothingCanBeChosenBeforeTheEndOfTheInstruction() = runTest {
         val vm = session()
         leoSpeaks(vm::repeatCurrent)
-        assertTrue(vm.state.value.listening)
+        assertTrue(vm.spoken.value.listening)
         tap(vm, "a")
         testScheduler.advanceTimeBy(1_000L)
         tap(vm, "m")
         assertEquals("Ni erreur ni réussite", 0 to FeedbackKind.NONE, vm.sessionNow().attemptsOnCurrent to vm.sessionNow().feedback)
 
         leoFinishes(vm)
-        assertFalse(vm.state.value.listening)
+        assertFalse(vm.spoken.value.listening)
         tap(vm, "m")
         assertEquals("Dès que Léo se tait, l'enfant répond", FeedbackKind.CORRECT, vm.sessionNow().feedback)
     }
@@ -206,7 +206,7 @@ class PetitsGestesViewModelTest {
         leoFinishes(vm)
         vm.onNextTap()
         testScheduler.runCurrent()
-        assertTrue("La syllabe frappée se fait entendre", vm.state.value.speaking)
+        assertTrue("La syllabe frappée se fait entendre", vm.spoken.value.speaking)
         vm.onNextTap()
         testScheduler.runCurrent()
         assertEquals("Un coup n'attend pas la fin du précédent", 2, vm.sessionNow().assembledTiles.size)
@@ -235,12 +235,12 @@ class PetitsGestesViewModelTest {
         vm.repeatCurrent()
         testScheduler.advanceTimeBy(500L)
         testScheduler.runCurrent()
-        assertFalse(vm.state.value.listening)
+        assertFalse(vm.spoken.value.listening)
         leoSpeaks(vm::repeatCurrent)
         voice.holdsSpeech = false
         testScheduler.advanceTimeBy(40_000L)
         testScheduler.runCurrent()
-        assertFalse(vm.state.value.listening)
+        assertFalse(vm.spoken.value.listening)
         tap(vm, "m")
         assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
     }

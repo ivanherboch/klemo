@@ -21,6 +21,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.guess
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.SlateState
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import org.junit.Assert.assertEquals
@@ -40,24 +41,24 @@ class EcritureEcranTest {
     private var fingers = 0
     private var active = 0
     private var state by mutableStateOf(StepUiState())
+    private val spoken = mutableStateOf(Spoken())
     private val actions = ExerciseActions(onWriting = { fingers++ }, onWritten = { written += it }, onChildActivity = { active++ })
 
     private val letter = Exercise.WriteSign("w", inkSign("b"), Skill.WRITE_LETTER, "Écris la lettre bé !", "Regarde, j'écris la lettre bé.", "C'est la lettre bé.", shown = true)
     private val shape = letter.copy(sign = inkSign("△"), written = Skill.DRAW_SHAPE)
     private val number = letter.copy(sign = inkSign("4"), written = Skill.WRITE_NUMBER, stage = Face.Group(4, Countable.APPLE))
 
-    private fun ui(ex: Exercise.WriteSign, slate: SlateState = SlateState(), listening: Boolean = false, solved: Boolean = false) = StepUiState(
+    private fun ui(ex: Exercise.WriteSign, slate: SlateState = SlateState(), solved: Boolean = false) = StepUiState(
         session = ExerciseSessionState(
             SessionMode.GUIDED, listOf(ex), totalPlanned = 6,
             feedback = if (solved) FeedbackKind.CORRECT else FeedbackKind.NONE,
         ),
         slate = slate,
-        listening = listening,
     )
 
     private fun open(start: StepUiState, device: Device = Device.PHONE) {
         state = start
-        rule.prepare(device) { StepExerciseScreen(state, state.session!!, actions) }
+        rule.prepare(device) { StepExerciseScreen(state, state.session!!, actions, spoken) }
         rule.waitForIdle()
     }
 
@@ -87,10 +88,11 @@ class EcritureEcranTest {
 
     @Test
     fun theSlateWaitsForLeo() {
-        open(ui(letter, listening = true))
+        spoken.value = Spoken(listening = true)
+        open(ui(letter))
         write(LetterStrokes.strokesFor("b"))
         rule.runOnIdle { assertTrue("Léo parle encore", written.isEmpty() && fingers == 0) }
-        rule.runOnIdle { state = ui(letter) }
+        rule.runOnIdle { spoken.value = Spoken() }
         write(LetterStrokes.strokesFor("l"))
         rule.runOnIdle { assertEquals("Rien de ce qui précède n'est resté", 1, written.last().size) }
     }
@@ -105,10 +107,10 @@ class EcritureEcranTest {
         pad.performTouchInput { repeat(20) { moveTo(Offset(width * 0.8f, height * (0.2f + it * 0.02f)), delayMillis = 100L) } }
         rule.runOnIdle {
             assertTrue("deux secondes de trait", active - before in 4..12)
-            state = ui(shape, listening = true)
+            spoken.value = Spoken(listening = true)
         }
         pad.performTouchInput { moveTo(Offset(width * 0.2f, height * 0.8f)) }
-        rule.runOnIdle { state = ui(shape) }
+        rule.runOnIdle { spoken.value = Spoken() }
         pad.performTouchInput { moveTo(Offset(width * 0.2f, height * 0.3f)); up() }
         rule.runOnIdle {
             assertEquals("Un seul doigt posé, un seul trait", 1 to 1, fingers to written.single().size)
@@ -136,10 +138,12 @@ class EcritureEcranTest {
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread {
             state = next
+            spoken.value = Spoken(listening = true)
             Snapshot.sendApplyNotifications()
         }
         rule.mainClock.advanceTimeBy(MODEL_DRAWN_MS)
         rule.capture(name)
+        spoken.value = Spoken()
         rule.mainClock.autoAdvance = true
     }
 
@@ -151,11 +155,11 @@ class EcritureEcranTest {
         rule.capture("write_letter_ink_phone")
         then(ui(letter, SlateState(read = true), solved = true))
         rule.capture("write_letter_read_phone")
-        captureModel("write_letter_model_phone", ui(letter, SlateState(page = 1, shows = 1), listening = true))
+        captureModel("write_letter_model_phone", ui(letter, SlateState(page = 1, shows = 1)))
         then(ui(letter, SlateState(page = 2, shows = 2, misses = 2)))
         write(handwritten("l"))
         rule.capture("write_letter_follow_phone")
-        captureModel("write_shape_model_phone", ui(shape.copy(id = "s"), SlateState(page = 3, shows = 3), listening = true))
+        captureModel("write_shape_model_phone", ui(shape.copy(id = "s"), SlateState(page = 3, shows = 3)))
         then(ui(number.copy(id = "n"), SlateState(page = 4)))
         write(handwritten("4"))
         rule.capture("write_number_phone")
@@ -173,7 +177,7 @@ class EcritureEcranTest {
         open(ui(number), Device.LANDSCAPE)
         write(handwritten("4"))
         rule.capture("write_number_landscape")
-        captureModel("write_shape_model_landscape", ui(shape.copy(id = "s"), SlateState(page = 1, shows = 1), listening = true))
+        captureModel("write_shape_model_landscape", ui(shape.copy(id = "s"), SlateState(page = 1, shows = 1)))
     }
 
     @Test @Config(qualifiers = TABLET)
@@ -181,7 +185,7 @@ class EcritureEcranTest {
         open(ui(number), Device.TABLET)
         write(handwritten("4"))
         rule.capture("write_number_tab_s11_land")
-        captureModel("write_letter_model_tab_s11_land", ui(letter, SlateState(page = 1, shows = 1), listening = true))
+        captureModel("write_letter_model_tab_s11_land", ui(letter, SlateState(page = 1, shows = 1)))
     }
 
     @Test @Config(qualifiers = TABLET_PORT)

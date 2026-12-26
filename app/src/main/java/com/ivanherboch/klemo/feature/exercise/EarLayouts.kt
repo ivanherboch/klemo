@@ -62,20 +62,19 @@ private fun EarStage(wordId: String, onListen: () -> Unit, modifier: Modifier, g
 
 /**
  * Un tambour géant : chaque coup dit la syllabe suivante et ajoute un rond. Les ronds n'apparaissent qu'au fur et à mesure,
- * pour que l'enfant compte ce qu'il entend. [demoIndex] : syllabe que Léo est en train de montrer.
+ * pour que l'enfant compte ce qu'il entend.
  */
 @Composable
 internal fun DrumLayout(
     ex: Exercise.SyllableDrum,
     session: ExerciseSessionState,
-    demoIndex: Int?,
-    speaking: Boolean,
     onListen: () -> Unit,
     onBeat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val beats = session.assembledTiles.size
-    val dots = if (session.isSettled) OralWords.count(ex.wordId) else maxOf(beats, (demoIndex ?: -1) + 1)
+    val dots = if (session.isSettled) OralWords.count(ex.wordId) else maxOf(beats, (LocalReadSyllable.current ?: -1) + 1)
+    val speaking = LocalLeoSpeaks.current
     val showHand = rememberIdle(ex.id to beats to speaking, DRUM_HINT_MS, enabled = !speaking && !session.isSettled)
     val dotSize = adaptive(phone = 34.dp, compact = 26.dp, tablet = 46.dp)
     EarStage(ex.wordId, onListen, modifier) { m ->

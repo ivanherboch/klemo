@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -68,6 +69,7 @@ import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalOutside
 import com.ivanherboch.klemo.ui.Outside
 import com.ivanherboch.klemo.content.Moment
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -115,8 +117,9 @@ class PetitsGestesEcranTest {
 
     @Composable
     private fun Session(session: ExerciseSessionState, listening: Boolean = false) = StepExerciseScreen(
-        state = StepUiState(session = session, listening = listening),
+        state = StepUiState(session = session),
         session = session,
+        spoken = rememberUpdatedState(Spoken(listening = listening)),
         actions = ExerciseActions(
             onExit = { log += "sortie" },
             onChoiceSelected = { log += "choix:$it" },

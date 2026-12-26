@@ -20,7 +20,6 @@ import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.model
 import com.ivanherboch.klemo.feature.slate.SlatePad
 import com.ivanherboch.klemo.ui.FaceArt
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.SlateInk
@@ -36,7 +35,6 @@ import com.ivanherboch.klemo.ui.forHand
 @Composable
 internal fun WriteLayout(
     ex: Exercise.WriteSign,
-    mood: LeoMood,
     slate: SlateState,
     solved: Boolean,
     onLeoClick: () -> Unit,
@@ -72,7 +70,6 @@ internal fun WriteLayout(
         return
     }
     LeoStage(
-        mood = mood,
         onLeoClick = onLeoClick,
         modifier = modifier,
     ) { m ->

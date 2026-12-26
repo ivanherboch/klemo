@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.AlphabetActions
@@ -505,14 +507,7 @@ class KlemoScreenshotsTest {
         rule.capture("parent_area_large_font")
     }
 
-    private fun sampleStepUi(session: ExerciseSessionState): StepUiState {
-        return StepUiState(
-            letterStyle = LetterStyle.UPPERCASE,
-            speaking = false,
-            mediaVolumeZero = false,
-            session = session,
-        )
-    }
+    private fun sampleStepUi(session: ExerciseSessionState) = StepUiState(letterStyle = LetterStyle.UPPERCASE, session = session)
 
     @Test
     @Config(qualifiers = PHONE)
@@ -635,9 +630,10 @@ class KlemoScreenshotsTest {
         val sess = ExerciseSessionState(SessionMode.LETTERS, listOf(ex), index = 0, totalPlanned = 6)
         render {
             StepExerciseScreen(
-                state = sampleStepUi(sess).copy(speaking = true, highlightedWordId = "lapin"),
+                state = sampleStepUi(sess),
                 session = sess,
                 actions = ExerciseActions(),
+                spoken = rememberUpdatedState(Spoken(speaking = true, named = "lapin")),
             )
         }
         rule.capture("exercise_letter_picture_phone")

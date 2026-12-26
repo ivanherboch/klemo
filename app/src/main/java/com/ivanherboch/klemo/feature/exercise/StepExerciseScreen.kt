@@ -20,7 +20,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -58,7 +57,6 @@ import com.ivanherboch.klemo.ui.ConfettiBurst
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.Land
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.PillShape
@@ -116,7 +114,12 @@ class ExerciseActions(
  * Un appui sur « retour » en pleine séance demande d'abord confirmation, en images et à voix haute.
  */
 @Composable
-fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, actions: ExerciseActions) {
+fun StepExerciseScreen(
+    state: StepUiState,
+    session: ExerciseSessionState,
+    actions: ExerciseActions,
+    spoken: State<Spoken> = remember { mutableStateOf(Spoken()) },
+) = WhileLeoSpeaks(session, spoken) {
     // Gardée si Android redessine l'écran : Léo repose alors sa question, et les deux boutons doivent être là.
     var askingLeave by rememberSaveable { mutableStateOf(false) }
     val requestExit: () -> Unit = {
@@ -161,7 +164,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                 from = { stage.found },
             )
             if (askingLeave) {
-                LeaveSessionOverlay(state.speaking, onStay = stay, onLeave = actions.onExit, onRepeat = actions.onAskLeave)
+                LeaveSessionOverlay(onStay = stay, onLeave = actions.onExit, onRepeat = actions.onAskLeave)
             }
         },
     ) {
@@ -185,9 +188,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
             CelebrationContent(state, session, actions, Modifier.weight(1f).then(content))
         } else if (exercise != null) {
             Box(Modifier.weight(1f).then(content), contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalAnswersOpen provides !state.listening) {
-                    ExerciseBody(exercise, state, session, actions, Modifier.fillMaxSize())
-                }
+                ExerciseBody(exercise, state, session, actions, Modifier.fillMaxSize())
             }
 
             // Bouton « Suivant » uniquement après une petite leçon ou une page d'album, que l'enfant quitte quand il veut, et quand la réponse est
@@ -197,7 +198,7 @@ fun StepExerciseScreen(state: StepUiState, session: ExerciseSessionState, action
                 KlemoPillButton(
                     color = KlemoGreen,
                     onClick = if (looking) actions.onInteractiveCompleted else actions.onNextExercise,
-                    enabled = !state.listening,
+                    enabled = LocalAnswersOpen.current,
                     modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                     height = adaptive(phone = 72.dp, tablet = 82.dp),
                     icon = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -275,21 +276,14 @@ private fun ExerciseBody(
     actions: ExerciseActions,
     modifier: Modifier = Modifier,
 ) {
-    val mood = when {
-        session.feedback == FeedbackKind.CORRECT -> LeoMood.CELEBRATING
-        state.speaking && !session.isMistake -> LeoMood.SPEAKING
-        else -> LeoMood.IDLE
-    }
     val solved = session.feedback == FeedbackKind.CORRECT
     val style = state.letterStyle
 
     @Composable
     fun PictureChoices(choiceWordIds: List<String>, correctId: String) = PictureChoiceLayout(
-        mood = mood,
         choiceWordIds = choiceWordIds,
         correctId = correctId,
         session = session,
-        highlightedWordId = state.highlightedWordId,
         onLeoClick = actions.onRepeat,
         onChoice = actions.onChoiceSelected,
         modifier = modifier,
@@ -297,7 +291,6 @@ private fun ExerciseBody(
 
     when (ex) {
         is Exercise.LetterListenChoose -> TextChoiceLayout(
-            mood = mood,
             choices = ex.choices.map(::letterChoice),
             correctId = ex.graphemeId,
             session = session,
@@ -308,7 +301,6 @@ private fun ExerciseBody(
             modifier = modifier,
         )
         is Exercise.SyllableListenChoose -> TextChoiceLayout(
-            mood = mood,
             choices = ex.choices.map(::syllableChoice),
             correctId = ex.target.id,
             session = session,
@@ -324,7 +316,6 @@ private fun ExerciseBody(
             sign = ex.graphemeId,
             name = "la lettre ${Progression.graphemeById[ex.graphemeId]?.display ?: ex.graphemeId}",
             cursive = ex.cursive,
-            mood = mood,
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
@@ -334,7 +325,6 @@ private fun ExerciseBody(
         is Exercise.DigitTrace -> TraceLayout(
             sign = ex.digit.toString(),
             name = "le chiffre ${ex.digit}",
-            mood = mood,
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
@@ -344,7 +334,6 @@ private fun ExerciseBody(
         is Exercise.LineTrace -> TraceLayout(
             sign = ex.line.sign,
             name = ex.line.spoken,
-            mood = mood,
             completed = solved,
             style = style,
             onLeoClick = actions.onRepeat,
@@ -353,10 +342,9 @@ private fun ExerciseBody(
             display = null,
             scenery = ex.line,
         )
-        is Exercise.WriteSign -> WriteLayout(ex, mood, state.slate, solved, actions.onRepeat, actions.onWriting, actions.onWritten, modifier)
+        is Exercise.WriteSign -> WriteLayout(ex, state.slate, solved, actions.onRepeat, actions.onWriting, actions.onWritten, modifier)
         is Exercise.SyllableSlideBlend -> SlideBlendLayout(
             ex = ex,
-            mood = mood,
             blended = solved,
             style = style,
             onLeoClick = actions.onRepeat,
@@ -365,7 +353,6 @@ private fun ExerciseBody(
             modifier = modifier,
         )
         is Exercise.SyllableBuild -> BuildLayout(
-            mood = mood,
             word = null,
             expected = SessionEngine.expectedTiles(ex).orEmpty(),
             pool = ex.tilePool,
@@ -378,7 +365,6 @@ private fun ExerciseBody(
             modifier = modifier,
         )
         is Exercise.WordBuildSyllables -> BuildLayout(
-            mood = mood,
             word = WordCatalog.byId[ex.wordId],
             expected = SessionEngine.expectedTiles(ex).orEmpty(),
             pool = ex.tilePool,
@@ -392,11 +378,8 @@ private fun ExerciseBody(
         )
         is Exercise.WordMatchPicture -> WordMatchLayout(
             ex = ex,
-            mood = mood,
             session = session,
             style = style,
-            highlightedWordId = state.highlightedWordId,
-            readingSyllableIndex = state.readingSyllableIndex,
             actions = actions,
             modifier = modifier,
         )
@@ -411,8 +394,6 @@ private fun ExerciseBody(
         is Exercise.SyllableDrum -> DrumLayout(
             ex = ex,
             session = session,
-            demoIndex = state.readingSyllableIndex,
-            speaking = state.speaking,
             onListen = { actions.onPlayWordHint(ex.wordId) },
             onBeat = actions.onNextTap,
             modifier = modifier.arrives(),
@@ -425,12 +406,12 @@ private fun ExerciseBody(
             modifier = modifier.arrives(),
         )
         is Exercise.RobotWord -> PictureChoices(ex.choiceWordIds, ex.wordId)
-        is Exercise.PickCard -> PickCardLayout(ex, mood, session, state.highlightedWordId, actions.onRepeat, actions.onChoiceSelected, modifier, actions.onPlayNoise)
-        is Exercise.Look -> LookLayout(ex, mood, state.highlightedWordId, actions.onRepeat, actions.onPlayAnswer, modifier, actions.onPlayNoise)
-        is Exercise.Arrange -> ArrangeLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onPiecePlaced, modifier)
-        is Exercise.TouchLeo -> TouchLeoLayout(ex, mood, session, actions.onChoiceSelected, modifier)
-        is Exercise.Album -> AlbumLayout(ex, mood, session.page, actions.onRepeat, modifier)
-        is Exercise.Recite -> ReciteLayout(ex, mood, session, state.speaking, actions.onRepeat, actions.onNextTap, modifier)
+        is Exercise.PickCard -> PickCardLayout(ex, session, actions.onRepeat, actions.onChoiceSelected, modifier, actions.onPlayNoise)
+        is Exercise.Look -> LookLayout(ex, actions.onRepeat, actions.onPlayAnswer, modifier, actions.onPlayNoise)
+        is Exercise.Arrange -> ArrangeLayout(ex, session, actions.onRepeat, actions.onPiecePlaced, modifier)
+        is Exercise.TouchLeo -> TouchLeoLayout(ex, session, actions.onChoiceSelected, modifier)
+        is Exercise.Album -> AlbumLayout(ex, session.page, actions.onRepeat, modifier)
+        is Exercise.Recite -> ReciteLayout(ex, session, actions.onRepeat, actions.onNextTap, modifier)
     }
 }
 

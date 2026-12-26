@@ -307,11 +307,12 @@ private fun ChildRoot(
                 onOpenRoom = vm::openRoom,
             )
         }
-        else -> ChildZone {
-            ChildHomeScreen(
-                state = state,
-                parentNews = parentNews,
-                actions = HomeActions(
+        else -> {
+            val openParents by rememberUpdatedState(onOpenParents)
+            val remind by rememberUpdatedState(onIdleReminder)
+            // Les mêmes tant que l'accueil est là : l'écran n'a rien à refaire quand quelque chose change autour de lui.
+            val actions = remember(vm, playVm) {
+                HomeActions(
                     onQuickPlay = { playVm.startGame(vm::quickPlay) },
                     onOpenGame = { mode -> playVm.startGame { vm.openDirectMode(mode) } },
                     onOpenLessons = { mode -> playVm.startGame { vm.openLessons(mode) } },
@@ -322,10 +323,11 @@ private fun ChildRoot(
                     onRepeat = vm::repeatInstruction,
                     onLeoTrick = vm::playWithLeo,
                     onNameTap = vm::spellName,
-                    onIdleReminder = onIdleReminder,
-                    onOpenParents = onOpenParents,
-                ),
-            )
+                    onIdleReminder = { remind() },
+                    onOpenParents = { openParents() },
+                )
+            }
+            ChildZone { ChildHomeScreen(state, actions, parentNews, vm.speaking.collectAsStateWithLifecycle()) }
         }
     }
 }
@@ -418,6 +420,7 @@ private fun SessionRoot(
 ) {
     val vm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
+    val spoken = vm.spoken.collectAsStateWithLifecycle()
     LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lessonNumber, timeLeft, opening = nonce) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppPaused() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppResumed() }
@@ -472,7 +475,7 @@ private fun SessionRoot(
             onStay = vm::stayInSession,
         )
     }
-    ChildZone { StepExerciseScreen(state, session, actions) }
+    ChildZone { StepExerciseScreen(state, session, actions, spoken) }
 }
 
 /** Applique les réglages des parents aux sons et aux vibrations. */

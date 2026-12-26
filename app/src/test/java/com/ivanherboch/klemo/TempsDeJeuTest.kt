@@ -1,21 +1,29 @@
 package com.ivanherboch.klemo
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.data.PlayTimesFormat
+import com.ivanherboch.klemo.data.PlayTimesLeaveSettings
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.rest.PlayPlace
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.rest.RestNotice
 import com.ivanherboch.klemo.feature.rest.TimeLeft
+import java.io.File
+import java.nio.file.Files
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -72,6 +80,19 @@ class TempsDeJeuTest {
         val back = resting.at(now - 48 * HOUR, rule, PARIS)
         assertEquals(now - 47 * HOUR, back.restUntil)
         assertEquals(0.5f, resting.restDone(now + 30 * MINUTE), 0.001f)
+    }
+
+    /** Jusqu'à la 0.39.2, le temps de jeu était dans les réglages : la mise à jour ne réveille pas Léo, et ne touche pas au reste. */
+    @Test
+    fun aRestGoesOnAfterTheUpdate() = runTest {
+        val folder = Files.createTempDirectory("klemo").toFile()
+        val key = stringPreferencesKey("play_times")
+        val other = stringPreferencesKey("letter_style")
+        val before = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(folder, "avant.preferences_pb") }
+        before.edit { it[key] = "1:5.6.7.8"; it[other] = "script" }
+        val after = PreferenceDataStoreFactory.create(migrations = listOf(PlayTimesLeaveSettings(before)), scope = backgroundScope) { File(folder, "apres.preferences_pb") }
+        assertEquals(mapOf(1L to PlayTime(5L, 6L, 7L, 8L)), PlayTimesFormat.read(after.data.first()[key]))
+        assertEquals("les réglages gardent le reste, et lui seul", preferencesOf(other to "script"), before.data.first())
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.ivanherboch.klemo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,6 +19,7 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.ChildHomeState
@@ -135,7 +137,7 @@ class LessonScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun readTogetherPhone() = shoot("game_read_together_phone", Device.PHONE) {
         val session = ExerciseSessionState(SessionMode.WORDS, listOf(readVelo), totalPlanned = 6)
-        StepExerciseScreen(StepUiState(session = session, speaking = true, readingSyllableIndex = 1), session, ExerciseActions())
+        StepExerciseScreen(StepUiState(session = session), session, ExerciseActions(), rememberUpdatedState(Spoken(speaking = true, syllable = 1)))
     }
 
     @Test @Config(qualifiers = PHONE)

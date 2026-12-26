@@ -70,6 +70,26 @@ class AndroidVoiceTest {
         assertFalse(voice.knows("Zorglub"))
     }
 
+    /** Le lecteur se prépare de son côté : la phrase suivante, ou le silence, peut arriver avant qu'il soit prêt. */
+    @Test
+    fun aSentenceReplacedBeforeItIsReadyIsNeverHeard() {
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(800, 100) }
+        fun wait(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+        voice.say("Bravo !")
+        wait(50)
+        voice.say("Super !")
+        wait(60)
+        assertTrue("La première n'a pas fini à la place de la seconde", voice.speaking.value)
+        wait(800)
+        assertTrue("La seconde dure jusqu'au bout", voice.speaking.value)
+        wait(100)
+        assertFalse(voice.speaking.value)
+        voice.say("Bravo !")
+        voice.stop()
+        wait(1_000)
+        assertFalse("Arrêtée avant d'être prête, elle ne repart pas", voice.speaking.value)
+    }
+
     /** Un appareil qui ne saurait pas lire l'enregistrement laisse sa propre voix donner la consigne. */
     @Test
     fun anUnreadableRecordingIsSaidByTheEngine() {

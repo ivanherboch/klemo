@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,6 +22,7 @@ import com.ivanherboch.klemo.content.Tale
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.Spoken
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
@@ -75,8 +77,8 @@ class NurseryScreenshotsTest {
         change: ExerciseSessionState.() -> ExerciseSessionState = { this },
     ) {
         val session = ExerciseSessionState(SessionMode.EARS, listOf(exercise), totalPlanned = 6).change()
-        val state = StepUiState(session = session, level = SchoolLevel.MOYENNE, readingSyllableIndex = demo, speaking = demo != null)
-        shoot(name, device) { ChildZone { Box(Modifier.fillMaxSize()) { StepExerciseScreen(state, session, ExerciseActions()) } } }
+        val state = StepUiState(session = session, level = SchoolLevel.MOYENNE)
+        shoot(name, device) { ChildZone { Box(Modifier.fillMaxSize()) { StepExerciseScreen(state, session, ExerciseActions(), rememberUpdatedState(Spoken(speaking = demo != null, syllable = demo))) } } }
     }
 
     private val drum = Exercise.SyllableDrum("d", "pantalon")

@@ -24,7 +24,6 @@ import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
@@ -44,9 +43,7 @@ private const val GIVE_HINT_MS = 2_500L
 @Composable
 internal fun PickCardLayout(
     ex: Exercise.PickCard,
-    mood: LeoMood,
     session: ExerciseSessionState,
-    highlightedCard: String?,
     onListen: () -> Unit,
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -54,7 +51,7 @@ internal fun PickCardLayout(
 ) {
     val card: @Composable (Int, Modifier) -> Unit = { index, m ->
         val id = index.toString()
-        FaceCard(ex.cards[index], choiceStatus(session, id, ex.right.toString()), named = id == highlightedCard, { onChoice(id) }, m)
+        FaceCard(ex.cards[index], choiceStatus(session, id, ex.right.toString()), named = id == LocalNamed.current, { onChoice(id) }, m)
     }
     val game: @Composable (Modifier) -> Unit = { m ->
         val stage = ex.stage
@@ -69,7 +66,7 @@ internal fun PickCardLayout(
         }
     }
     // Sur un téléphone couché, la grande image prend la place de Léo ; le haut-parleur reste en haut à droite.
-    if (ex.stage != null && LocalCompactHeight.current) game(modifier.arrives()) else PictureStage(mood, onListen, modifier, game)
+    if (ex.stage != null && LocalCompactHeight.current) game(modifier.arrives()) else PictureStage(onListen, modifier, game)
 }
 
 /** Une carte plus large que haute : mise au carré, elle deviendrait minuscule. */
@@ -107,15 +104,13 @@ private fun WideCards(count: Int, modifier: Modifier, card: @Composable (Int, Mo
 @Composable
 internal fun LookLayout(
     ex: Exercise.Look,
-    mood: LeoMood,
-    highlightedCard: String?,
     onListen: () -> Unit,
     onPlayName: (String) -> Unit,
     modifier: Modifier = Modifier,
     onNoise: (Noise) -> Unit = {},
-) = PictureStage(mood, onListen, modifier) { m ->
+) = PictureStage(onListen, modifier) { m ->
     val card: @Composable (Int, Modifier) -> Unit = { index, cardModifier ->
-        val named = highlightedCard == index.toString()
+        val named = LocalNamed.current == index.toString()
         ToyKey(
             contentDescription = "${ex.names[index]} Touche pour réécouter",
             ring = LocalKlemo.current.select.takeIf { named },
@@ -207,16 +202,15 @@ private fun FaceCard(face: Face, status: ChoiceStatus, named: Boolean, onClick: 
 @Composable
 internal fun ReciteLayout(
     ex: Exercise.Recite,
-    mood: LeoMood,
     session: ExerciseSessionState,
-    speaking: Boolean,
     onListen: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val said = if (session.isSettled) ex.items.size else session.assembledTiles.size
+    val speaking = LocalLeoSpeaks.current
     val showHand = rememberIdle(ex.id to said to speaking, GIVE_HINT_MS, enabled = !speaking && !session.isSettled)
-    PictureStage(mood, onListen, modifier) { m ->
+    PictureStage(onListen, modifier) { m ->
         ToyKey(
             contentDescription = "Ajouter un wagon au train",
             onClick = onNext,

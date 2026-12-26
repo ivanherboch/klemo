@@ -1,3 +1,12 @@
+## Klémo 0.39.3 — Plus fluide
+
+Troisième des quatre étapes du rangement du code : la tablette a moins de travail pendant que l'enfant joue. Les écrans et les jeux sont les mêmes.
+
+- **Quand Léo parle pendant un jeu, lui seul se redessine.** Trois fois moins d'éléments se refont à chaque phrase et à chaque photo nommée, et deux fois moins quand les réponses s'ouvrent.
+- **Le temps de jeu a son propre fichier.** Il s'écrit toutes les quinze secondes : jusqu'ici, toute l'application relisait ses réglages à chaque fois. Une pause commencée avant la mise à jour continue après.
+- **La voix se prépare à côté de l'écran** : les animations n'attendent plus que le son soit prêt.
+- Un test mesure ce qui se redessine, pour que cela reste ainsi.
+
 ## Klémo 0.39.2 — Une seule logique
 
 Deuxième des quatre étapes du rangement du code : ce qui était écrit deux ou trois fois ne l'est plus qu'une. L'enfant retrouve les mêmes jeux et les mêmes phrases.

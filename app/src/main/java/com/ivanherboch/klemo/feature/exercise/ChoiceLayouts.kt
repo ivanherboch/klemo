@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -40,7 +39,6 @@ import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.KlemoSuccessInk
 import com.ivanherboch.klemo.ui.LearningText
-import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.LocalStage
@@ -55,9 +53,6 @@ import kotlin.math.sin
 
 /** Un choix écrit : une lettre, un son ou une syllabe. */
 internal data class TextChoice(val id: String, val text: String, val description: String, val fontSize: Int)
-
-/** Faux tant que Léo donne la consigne ou une aide : l'enfant écoute d'abord, les réponses attendent en retrait. */
-internal val LocalAnswersOpen = compositionLocalOf { true }
 
 /** Une réponse qui attend : un peu pâle et plus petite, mais bien lisible, car Léo est en train d'en parler. */
 private const val WAITING_ALPHA = 0.7f
@@ -81,7 +76,11 @@ internal fun Modifier.answer(ready: Boolean = LocalAnswersOpen.current, targetAl
 }
 
 @Composable
-internal fun choiceStatus(session: ExerciseSessionState, id: String, correctId: String) = ChoiceStatus(session, id, correctId, LocalAnswersOpen.current)
+internal fun choiceStatus(session: ExerciseSessionState, id: String, correctId: String): ChoiceStatus {
+    val open = LocalAnswersOpen.current
+    // Le même tant que rien n'a changé pour lui : sa carte n'a alors rien à refaire.
+    return remember(session, id, correctId, open) { ChoiceStatus(session, id, correctId, open) }
+}
 
 /** Ce que l'enfant voit d'un choix, selon ses essais, et s'il peut déjà le toucher. */
 internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId: String, open: Boolean) {
@@ -135,7 +134,6 @@ private fun Modifier.reacts(status: ChoiceStatus): Modifier {
 /** « Touche la lettre… » ou « Touche la syllabe… » : une rangée de grandes cartes écrites. */
 @Composable
 internal fun TextChoiceLayout(
-    mood: LeoMood,
     choices: List<TextChoice>,
     correctId: String,
     session: ExerciseSessionState,
@@ -148,7 +146,6 @@ internal fun TextChoiceLayout(
     // Deux choix seulement : la place gagnée profite aux lettres.
     val extraSize = adaptive(phone = 4, tablet = 22) + if (choices.size == 2) 18 else 0
     LeoStage(
-        mood = mood,
         onLeoClick = onLeoClick,
         fill = false,
         modifier = modifier,
@@ -198,24 +195,21 @@ private fun ChoiceTextCard(
 /** « Touche l'image… » : Léo et les photos à choisir. */
 @Composable
 internal fun PictureChoiceLayout(
-    mood: LeoMood,
     choiceWordIds: List<String>,
     correctId: String,
     session: ExerciseSessionState,
-    highlightedWordId: String?,
     onLeoClick: () -> Unit,
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PictureStage(mood, onLeoClick, modifier) { m ->
-        PhotoChoicesGrid(choiceWordIds, correctId, session, highlightedWordId, onChoice, m)
+    PictureStage(onLeoClick, modifier) { m ->
+        PhotoChoicesGrid(choiceWordIds, correctId, session, onChoice, m)
     }
 }
 
 /** Léo et de grandes images à toucher. */
 @Composable
-internal fun PictureStage(mood: LeoMood, onLeoClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) = LeoStage(
-    mood = mood,
+internal fun PictureStage(onLeoClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) = LeoStage(
     onLeoClick = onLeoClick,
     sideGap = adaptive(phone = 16.dp, tablet = 24.dp),
     modifier = modifier,
@@ -227,7 +221,6 @@ internal fun PhotoChoicesGrid(
     choiceWordIds: List<String>,
     correctId: String,
     session: ExerciseSessionState,
-    highlightedWordId: String?,
     onChoice: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) = ChoiceGrid(choiceWordIds.size, modifier) { index, m ->
@@ -235,7 +228,7 @@ internal fun PhotoChoicesGrid(
     PhotoChoiceCard(
         wordId = wordId,
         status = choiceStatus(session, wordId, correctId),
-        spokenHighlight = wordId == highlightedWordId,
+        spokenHighlight = wordId == LocalNamed.current,
         revealLabel = session.isSettled,
         onClick = { onChoice(wordId) },
         modifier = m,
