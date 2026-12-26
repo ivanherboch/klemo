@@ -205,7 +205,7 @@ class ProgrammeTest {
         val later = FACTS.filter { it.from > SchoolLevel.MOYENNE }.map { it.question }
         assertTrue(young.none { it.question in later })
         assertTrue("Tout finit par être demandé au CP", FACTS.map { it.skill }.toSet().flatMap { skill ->
-            (0 until 60).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.CP, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill)) }
+            (0 until 60).flatMap { StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.CP, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill)) }.filter { it.practises == skill }
         }.filterIsInstance<Exercise.PickCard>().map { it.question }.containsAll(FACTS.map { it.question }))
     }
 

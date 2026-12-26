@@ -8,7 +8,7 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
     private val rng = setup.rng
     private val skills = setup.skills
     private val cp = setup.level == SchoolLevel.CP
-    private val problems = setup.deck(Problem.entries.filter { it.from <= setup.level })
+    private val problems = setup.deck(Skill.PROBLEM, Problem.entries.filter { it.from <= setup.level })
 
     private fun <T> bySkill(skill: Skill, easy: T, normal: T, hard: T): T = when (skills.difficulty(skill)) {
         Difficulty.EASY -> easy

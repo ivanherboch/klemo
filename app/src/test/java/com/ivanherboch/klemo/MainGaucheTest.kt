@@ -80,7 +80,7 @@ class MainGaucheTest {
 
     private fun answersChangeSides(level: SchoolLevel) {
         val games = level.skills.map { skill ->
-            skill to StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(3), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD), programme = setOf(skill)).last()
+            skill to StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(3), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD), programme = setOf(skill)).last { it.practises == skill }
         }
         var shown by mutableStateOf(games.first().second)
         show(Device.LANDSCAPE) {

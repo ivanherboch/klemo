@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Génère les bruits à reconnaître en petite section, les sons à comparer (fort ou doux, aigu ou grave…), puis deux airs : tous synthétisés, sans échantillon tiers.
+"""Génère les bruits à reconnaître en petite section, les sons à comparer (fort ou doux, aigu ou grave…), puis trois airs : tous synthétisés, sans échantillon tiers.
 
     python3 scripts/gen_noises.py
 
 Écrit app/src/main/res/raw/noise_*.wav (mono, 22,05 kHz, 16 bits). Bibliothèque standard uniquement ; toujours le même résultat.
 Chaque bruit dure deux secondes au plus et se répète un peu : à trois ans, une seule fois ne suffit pas.
-Les airs, du CP, durent sept secondes ; ils sont tous les deux du domaine public (La Marseillaise, 1792 ; Frère Jacques, dix-huitième siècle).
+Les airs, du CP, durent sept secondes ; ils sont tous du domaine public (La Marseillaise, 1792 ; Frère Jacques et Au clair de la lune, dix-huitième siècle).
 """
 import math
 import random
@@ -218,13 +218,14 @@ def tune(name, line, pace):
 
 
 def tunes():
-    """« Allons enfants de la patrie, le jour de gloire est arrivé », et un air que tous les enfants connaissent."""
+    """« Allons enfants de la patrie, le jour de gloire est arrivé », et deux airs que tous les enfants connaissent."""
     re, mi, fa_, sol, la, si, do, re_ = 2, 4, 6, 7, 9, 11, 12, 14
     tune("noise_marseillaise", [
         (re, 0.25), (re, 0.75), (re, 0.25), (sol, 1), (sol, 1), (la, 1), (la, 1), (re_, 1.5), (si, 0.5), (sol, 0.75),
         (sol, 0.25), (si, 0.75), (sol, 0.25), (mi, 1), (do, 2), (la, 0.75), (fa_, 0.25), (sol, 1.75),
     ], 122)
     tune("noise_frere_jacques", [(tone, length) for bar in (((5, 1), (7, 1), (9, 1), (5, 1)), ((9, 1), (10, 1), (12, 2))) for _ in range(2) for tone, length in bar], 134)
+    tune("noise_clair_de_lune", [(5, 1), (5, 1), (5, 1), (7, 1), (9, 2), (7, 2), (5, 1), (9, 1), (7, 1), (7, 1), (5, 4)], 134)
 
 
 for make in (drum, bell, maracas, xylophone, telephone, clock, train, car, nuances, tunes):

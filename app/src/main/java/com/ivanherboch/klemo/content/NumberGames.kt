@@ -17,13 +17,13 @@ internal class NumberGames(private val setup: GameSetup) {
 
     /** Quatre pièces au plus en petite section. */
     private val knownModels = Model.of(setup.level)
-    private val models = setup.deck(knownModels)
-    private val weights = setup.deck(WEIGHTS)
+    private val models = setup.deck(Skill.ASSEMBLY, knownModels)
+    private val weights = setup.deck(Skill.WEIGHT, WEIGHTS)
     private val animals = setup.deck(QUEUE_ANIMALS)
 
     /** Le rectangle attend la grande section. */
     private val known = if (young) Form.entries - Form.RECTANGLE else Form.entries
-    private val shapes = setup.deck(known)
+    private val shapes = setup.deck(Skill.DRAW_SHAPE, known)
 
     // ---- Quantités ----
 

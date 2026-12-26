@@ -9089,3 +9089,118 @@ voilà la remorque.	2458
 voilà une roue.	1888
 fabrique un camion, comme sur le modèle!	6755
 quel déterminant met-on devant robe?	5761
+qu'est-ce qu'une fillette?	2483
+une fillette, c'est une petite fille.	4925
+que vend un poissonnier?	2998
+qu'est-ce qu'on accroche à un portemanteau?	5253
+dans portemanteau, on entend manteau.	6042
+quelqu'un nous a écrit.	2701
+qu'est-ce que le facteur nous apporte?	4814
+le facteur apporte une lettre,	4639
+on l'ouvre, et on la lit.	3518
+papa cuisine.	2435
+il ne sait plus combien d'œufs il faut.	6385
+qu'est-ce qu'il regarde?	2812
+il regarde la recette,	3408
+elle dit combien d'œufs il faut.	4719
+se laver les mains, est-ce que c'est long ou court?	9675
+pour une petite graine, devenir un grand arbre, est-ce que c'est long ou court?	14236
+devenir un grand arbre, c'est très long,	6115
+il faut des années.	2708
+croquer dans une pomme, est-ce que c'est long ou court?	8205
+croquer dans une pomme, c'est très court.	5717
+à l'école, on peint dans la classe.	5238
+dans la classe, il y a des pinceaux pour peindre.	9260
+à l'école, on range ses affaires dans le couloir, en arrivant.	11893
+qu'est-ce qu'on y accroche?	2769
+dans le couloir, chacun accroche son manteau.	7813
+pour aller dans un pays très loin, par le ciel, qu'est-ce qu'on prend?	10807
+dans le ciel, on voyage en avion,	5482
+il passe au-dessus des mers.	4610
+où est la terre?	1845
+c'est la terre,	1583
+elle est ronde comme une boule, et nous vivons dessus.	9461
+qu'est-ce qui a besoin d'eau pour grandir?	5314
+la fleur est vivante,	3229
+sans eau, elle meurt.	3049
+qu'est-ce qui peut avoir des petits?	4404
+il peut avoir des petits.	3593
+quel robinet laisse couler l'eau?	4168
+ce robinet est ouvert,	3556
+l'eau coule.	1660
+on a bu toute l'eau.	2822
+quel verre est-ce?	1978
+ce verre est vide,	2290
+il n'y a plus d'eau dedans.	3171
+il a plu.	1660
+qu'est-ce qu'on voit par terre?	3473
+la pluie a laissé une flaque d'eau.	5012
+à travers quoi est-ce qu'on ne peut pas voir?	6387
+le carton n'est pas transparent,	4799
+on ne voit pas à travers.	3533
+qu'est-ce qui devient plus gros quand on souffle dedans?	6991
+le ballon se gonfle,	3268
+on le remplit d'air.	2400
+lina se brosse les dents.	3835
+pendant ce temps, comment laisse-t-elle le robinet?	8990
+elle le ferme pendant qu'elle se brosse les dents,	7889
+l'eau est précieuse.	2758
+il fait grand jour, et le soleil éclaire la chambre.	10117
+on éteint la lampe,	2653
+le soleil éclaire assez.	4127
+la bouteille en plastique est vide.	4745
+où est-ce qu'on la met?	2612
+on la met dans la poubelle du tri, jamais par terre.	9637
+dans la poubelle.	1943
+c'est l'équipe de france qui joue.	4248
+quel drapeau est-ce qu'on agite pour elle?	6437
+pour l'équipe de france, on agite le drapeau bleu, blanc, rouge.	11676
+quelle couleur n'est pas sur le drapeau de la france?	8826
+il n'y a pas de vert sur le drapeau de la france,	8993
+il est bleu, blanc, rouge.	3824
+sur le drapeau de la france, quelle couleur est au milieu?	10006
+le blanc est au milieu, entre le bleu et le rouge.	8769
+sur le drapeau de la france, quelle couleur vient en premier, tout à gauche?	13647
+le bleu vient en premier, puis le blanc, et enfin le rouge.	10393
+non, c'est au clair de la lune.	6660
+c'est l'heure du goûter.	2587
+qu'est-ce qu'on peut croquer?	2490
+on croque une pomme,	2633
+les fruits sont bons pour la santé.	5747
+c'est l'hiver, et il fait très froid.	4949
+qu'est-ce qu'on met pour sortir?	3840
+en hiver, il fait froid,	3706
+on met un manteau.	2858
+c'est l'été, et le soleil tape fort.	4965
+en été, on met une casquette pour se protéger du soleil.	10637
+c'est l'hiver, et tout est blanc.	4363
+en hiver, il neige parfois,	4760
+tout devient blanc.	2355
+c'est l'hiver, et il y a de la neige.	4626
+sur quoi est-ce qu'on glisse?	3554
+en hiver, on glisse sur la neige avec une luge.	8469
+c'est l'automne.	1942
+qu'est-ce qui tombe des arbres?	3630
+en automne, les feuilles tombent des arbres.	7591
+c'est le printemps.	2104
+qu'est-ce qui pousse dans le jardin?	4921
+au printemps, les fleurs poussent dans le jardin.	8647
+où est-ce qu'on saute dans les vagues?	5107
+où est-ce qu'on fait du ski?	3365
+où est-ce que le fermier a ses champs?	5720
+où est-ce qu'il y a beaucoup de rues et d'immeubles?	7333
+voici le cheval et la poule.	4124
+qui est à gauche?	2245
+le cheval est à gauche, du côté de ta main gauche.	8649
+quelle flèche va à droite?	3470
+cette flèche va à droite, du côté de ta main droite.	8919
+quelle flèche va à gauche?	3477
+cette flèche va à gauche, du côté de ta main gauche.	8916
+voici le chat et le lapin.	3999
+qui est à droite?	2115
+le lapin est à droite, du côté de ta main droite.	8046
+le chat est à gauche, du côté de ta main gauche.	8099
+voici la vache et le mouton.	4097
+la vache est à gauche, du côté de ta main gauche.	8267
+le mouton est à droite, du côté de ta main droite.	8715
+la poule est à droite, du côté de ta main droite.	8169

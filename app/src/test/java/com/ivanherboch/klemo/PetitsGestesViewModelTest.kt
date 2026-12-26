@@ -9,6 +9,7 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.familiar
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SkillProgress
@@ -326,16 +327,19 @@ class PetitsGestesViewModelTest {
         backgroundScope.launch { vm.state.collect() }
         settings.updateProgramme(1L) { it.copy(skills = setOf(Skill.SHAPE), active = true) }
         advanceUntilIdle()
-        fun played(mode: SessionMode): Set<Skill> {
+        fun played(mode: SessionMode): List<Skill> {
             vm.startSession(mode, step = 1)
             testScheduler.runCurrent()
-            return vm.sessionNow().queue.map { it.practises }.toSet()
+            return vm.sessionNow().queue.map { it.practises }
         }
-        assertEquals(setOf(Skill.SHAPE), played(SessionMode.GUIDED))
+        val chosen = played(SessionMode.GUIDED)
+        assertEquals("La séance s'ouvre sur la leçon choisie", Skill.SHAPE, chosen.first())
+        assertTrue("$chosen", chosen.count { it == Skill.SHAPE } >= chosen.size / 2)
+        assertTrue("Le reste révise ce qu'il connaît : $chosen", (chosen - Skill.SHAPE).all { it in SchoolLevel.CP.familiar })
         assertTrue(Skill.LETTER in played(SessionMode.LETTERS))
         settings.updateProgramme(1L) { it.copy(active = false) }
         advanceUntilIdle()
-        assertTrue(played(SessionMode.GUIDED).size > 5)
+        assertTrue(played(SessionMode.GUIDED).toSet().size > 5)
     }
 
     @Test

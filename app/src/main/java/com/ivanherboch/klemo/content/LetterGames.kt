@@ -8,8 +8,8 @@ internal class LetterGames(private val setup: GameSetup) {
     private val name = setup.firstName.trim().ifEmpty { LEO }
     private val letters = spelledLetters(name).map { it.letter }
     private val alphabet = AlphabetContent.letters.map { it.letter }
-    private val named = setup.deck(alphabet)
-    private val twinned = setup.deck(alphabet)
+    private val named = setup.deck(Skill.LETTER, alphabet)
+    private val twinned = setup.deck(Skill.LETTER_TWINS, alphabet)
 
     fun firstName(id: String): Exercise = if (letters.size >= 3 && rng.nextBoolean()) missingLetter(id) else label(id)
 

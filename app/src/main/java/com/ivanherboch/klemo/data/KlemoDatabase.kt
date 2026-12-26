@@ -135,6 +135,9 @@ data class PlayedGame(
     val mistaken: String = "",
 )
 
+/** Combien de fois un savoir-faire est au journal, leçons comprises ([times]) ou jeux jugés seulement ([judged]). */
+data class GameCount(val skillId: String, val judged: Int, val times: Int)
+
 @Dao
 interface ProfileDao {
     @Query("SELECT * FROM child_profiles ORDER BY createdAt ASC, id ASC")
@@ -175,6 +178,9 @@ interface ProgressDao {
 
     @Query("SELECT * FROM played_games WHERE profileId = :profileId AND playedAt >= :sinceMs ORDER BY playedAt ASC, id ASC")
     fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>>
+
+    @Query("SELECT skillId, SUM(outcome != '') AS judged, COUNT(*) AS times FROM played_games WHERE profileId = :profileId GROUP BY skillId")
+    suspend fun countGames(profileId: Long): List<GameCount>
 
     @Query("SELECT * FROM played_games ORDER BY playedAt ASC, id ASC")
     suspend fun allGames(): List<PlayedGame>

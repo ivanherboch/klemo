@@ -24,9 +24,10 @@ enum class Noise(val spoken: String, val face: Face, private val kin: Kin) {
     BRIEF("court", Face.Drawing(Sketch.BRIEF), Kin.NUANCES),
     HELD("long", Face.Drawing(Sketch.HELD), Kin.NUANCES),
 
-    // Deux airs, au CP.
+    // Trois airs, au CP.
     MARSEILLAISE("La Marseillaise", Face.Drawing(Sketch.ANTHEM), Kin.TUNES),
     FRERE_JACQUES("Frère Jacques", Face.Drawing(Sketch.SONG_SHEET), Kin.TUNES),
+    CLAIR_DE_LUNE("Au clair de la lune", Face.Drawing(Sketch.SONG_SHEET), Kin.TUNES),
     ;
 
     /** « C'est le tambour », « Ce sont les maracas », « C'est fort ». */

@@ -10,10 +10,11 @@ internal class WorldGames(private val setup: GameSetup) {
     private val rng = setup.rng
     private val young = setup.young
     private val youngest = setup.youngest
-    private val factsLeft = FACTS.filter { it.from <= setup.level }.groupBy { it.skill }.mapValues { (_, facts) -> setup.deck(facts) }
-    private val moments = setup.deck(MOMENTS)
-    private val bodyParts = setup.deck(BODY_PARTS)
-    private val tales = Tale.entries.filter { !youngest || it.daily }.groupBy { it.skill }.mapValues { (_, tales) -> setup.deck(tales) }
+    private val factsLeft = FACTS.filter { it.from <= setup.level }.groupBy { it.skill }.mapValues { (skill, facts) -> setup.deck(skill, facts) }
+    private val moments = setup.deck(Skill.TIME, MOMENTS.filter { if (youngest) it.from == SchoolLevel.PETITE else it.from in SchoolLevel.MOYENNE..setup.level })
+    private val pairs = setup.deck(Skill.LEFT_RIGHT, PAIRS.flatMap { pair -> listOf(pair to Heading.LEFT, pair to Heading.RIGHT) })
+    private val bodyParts = setup.deck(Skill.BODY, BODY_PARTS)
+    private val tales = Tale.entries.filter { !youngest || it.daily }.groupBy { it.skill }.mapValues { (skill, tales) -> setup.deck(skill, tales) }
 
     /** Une question dont la réponse est une photo, tirée de [FACTS]. */
     fun fact(id: String, skill: Skill): Exercise = ask(id, factsLeft.getValue(skill).next())
@@ -34,18 +35,38 @@ internal class WorldGames(private val setup: GameSetup) {
      * en haut, en bas et entre deux arbres à partir de la moyenne.
      */
     fun place(id: String): Exercise {
-        val family = if (setup.skills.isEasy(Skill.PLACE) || !setup.skills.isKnown(Skill.PLACE)) PlaceFamily.TABLE else (FIRST_PLACES + if (youngest) emptyList() else LATER_PLACES).random(rng)
-        return ball(id, Skill.PLACE, family) { "La balle est ${it.spoken}." }
+        val families = if (setup.skills.isEasy(Skill.PLACE) || !setup.skills.isKnown(Skill.PLACE)) listOf(PlaceFamily.TABLE) else FIRST_PLACES + if (youngest) emptyList() else LATER_PLACES
+        return ball(id, Skill.PLACE, families) { "La balle est ${it.spoken}." }
     }
 
-    fun leftRight(id: String): Exercise = ball(id, Skill.LEFT_RIGHT, PlaceFamily.SIDES) {
-        "La balle est ${it.spoken}, du côté de ta main ${if (it == Place.LEFT) "gauche" else "droite"}."
+    /** La balle, une flèche, ou deux photos côte à côte : toujours la gauche et la droite de l'enfant, face à l'écran. */
+    fun leftRight(id: String): Exercise = when (rng.nextInt(3)) {
+        0 -> ball(id, Skill.LEFT_RIGHT, listOf(PlaceFamily.SIDES)) { "La balle est ${it.spoken}, ${sideOf(if (it == Place.LEFT) Heading.LEFT else Heading.RIGHT)}." }
+        1 -> {
+            val side = setup.draw(Skill.LEFT_RIGHT, SIDES, Heading::spoken)
+            sides(id, "Quelle flèche va ${side.spoken} ?", "Cette flèche va ${side.spoken}, ${sideOf(side)}.", side) { Face.Arrows(listOf(it)) }
+        }
+        else -> {
+            val (pair, side) = pairs.next()
+            val shown = pair.toList()
+            fun at(side: Heading) = shown[SIDES.indexOf(side)]
+            sides(
+                id, "Voici ${shown.joinToString(" et ") { entry(it).spokenWithThe }}. Qui est ${side.spoken} ?", "${entry(at(side)).spokenWithThe.capitalized()} est ${side.spoken}, ${sideOf(side)}.", side,
+                stage = Face.Crowd(shown),
+            ) { Face.Photo(at(it)) }
+        }
     }
 
-    private fun ball(id: String, skill: Skill, family: PlaceFamily, answer: (Place) -> String): Exercise {
-        val places = Place.entries.filter { it.family == family }.shuffled(rng)
-        val right = places.first()
-        return setup.pick(id, skill, "Où la balle est-elle ${right.spoken} ?", answer(right), right, places.drop(1)) { Face.BallAt(it) }
+    /** Ce qui est à gauche reste sur la carte de gauche : sinon, l'autre carte serait une bonne réponse aussi. */
+    private fun sides(id: String, question: String, answer: String, right: Heading, stage: Face? = null, card: (Heading) -> Face) =
+        Exercise.PickCard(id, Skill.LEFT_RIGHT, question, answer, SIDES.map(card), right = SIDES.indexOf(right), stage = stage)
+
+    private fun sideOf(side: Heading) = "du côté de ta main ${if (side == Heading.LEFT) "gauche" else "droite"}"
+
+    private fun ball(id: String, skill: Skill, families: List<PlaceFamily>, answer: (Place) -> String): Exercise {
+        val right = setup.draw(skill, Place.entries.filter { it.family in families }, Place::spoken)
+        val others = Place.entries.filter { it.family == right.family && it != right }.shuffled(rng)
+        return setup.pick(id, skill, "Où la balle est-elle ${right.spoken} ?", answer(right), right, others) { Face.BallAt(it) }
     }
 
     /** Deux ou trois flèches, sur un quadrillage de trois cases de côté ; l'autre carte ne passe jamais par la maison. */
@@ -71,23 +92,22 @@ internal class WorldGames(private val setup: GameSetup) {
     }
 
     fun landscape(id: String): Exercise {
-        val (right, others) = Landscape.entries.shuffled(rng).let { it.first() to it.drop(1) }
-        return setup.pick(id, Skill.LANDSCAPE, right.asked, right.explained, right, others) { Face.Land(it) }
+        val right = setup.draw(Skill.LANDSCAPE, Landscape.entries, Landscape::label)
+        return setup.pick(id, Skill.LANDSCAPE, if (rng.nextBoolean()) right.asked else right.guessed, right.explained, right, (Landscape.entries - right).shuffled(rng)) { Face.Land(it) }
     }
 
     // ---- Temps ----
 
-    /** Le jour et la nuit, puis l'été et l'hiver, qui s'opposent franchement ; les quatre saisons à partir de la grande section. */
+    /** Le jour et la nuit, puis l'été et l'hiver, qui s'opposent franchement ; les quatre saisons à partir de la grande section. Une fois sur deux, ce que l'on fait à ce moment-là. */
     fun moment(id: String): Exercise {
-        if (youngest && rng.nextBoolean()) return ask(id, moments.next())
-        val family = when {
-            youngest -> listOf(Moment.DAY, Moment.NIGHT)
-            !young && !setup.skills.isEasy(Skill.TIME) -> SEASONS
-            rng.nextBoolean() -> listOf(Moment.DAY, Moment.NIGHT)
-            else -> listOf(Moment.SUMMER, Moment.WINTER)
-        }.shuffled(rng)
-        val right = family.first()
-        return setup.pick(id, Skill.TIME, right.asked, right.explained, right, family.drop(1)) { Face.Scene(it) }
+        if (rng.nextBoolean()) return ask(id, moments.next())
+        val families = when {
+            youngest -> listOf(DAY_AND_NIGHT)
+            !young && !setup.skills.isEasy(Skill.TIME) -> listOf(SEASONS)
+            else -> listOf(DAY_AND_NIGHT, listOf(Moment.SUMMER, Moment.WINTER))
+        }
+        val right = setup.draw(Skill.TIME, families.flatten(), Moment::label)
+        return setup.pick(id, Skill.TIME, right.asked, right.explained, right, (families.first { right in it } - right).shuffled(rng)) { Face.Scene(it) }
     }
 
     /** Le début ou la fin d'une petite histoire ; quand l'enfant est à l'aise, ce qui vient juste après une image. */
@@ -137,6 +157,9 @@ internal class WorldGames(private val setup: GameSetup) {
     private companion object {
         val FIRST_PLACES = listOf(PlaceFamily.TABLE, PlaceFamily.BOX, PlaceFamily.DISTANCE)
         val LATER_PLACES = listOf(PlaceFamily.HEIGHT, PlaceFamily.ROW)
+        val SIDES = listOf(Heading.LEFT, Heading.RIGHT)
+        val PAIRS = listOf("chat" to "lapin", "vache" to "mouton", "cheval" to "poule")
+        val DAY_AND_NIGHT = listOf(Moment.DAY, Moment.NIGHT)
         val SEASONS = listOf(Moment.SPRING, Moment.SUMMER, Moment.AUTUMN, Moment.WINTER)
 
         /** Photos où l'on ne voit rien d'autre du corps : les seules à servir de piège. Sur celle du nez, il y a aussi une main et des oreilles. */
@@ -177,13 +200,19 @@ internal class Fact(
 
 private val FURRY = listOf("chien", "cheval", "lapin", "vache", "mouton")
 
-/** Petite section : « le matin et le soir, le jour et la nuit », avec ce que l'on fait chaque jour. */
+/** Petite section : « le matin et le soir, le jour et la nuit », avec ce que l'on fait chaque jour. Ensuite, l'été et l'hiver, puis l'automne et le printemps. */
 internal val MOMENTS: List<Fact> = listOf(
     Fact(Skill.TIME, "C'est la nuit. Qu'est-ce qu'on voit dans le ciel ?", "lune", "La nuit, on voit la lune dans le ciel.", listOf("soleil", "papillon")),
     Fact(Skill.TIME, "C'est le jour. Qu'est-ce qui brille dans le ciel ?", "soleil", "Le jour, le soleil brille dans le ciel.", listOf("lune", "etoile")),
     Fact(Skill.TIME, "C'est le soir. Qu'est-ce qu'on met pour dormir ?", "pyjama", "Le soir, on met son pyjama pour dormir.", listOf("manteau", "botte", "casquette")),
     Fact(Skill.TIME, "C'est le soir. Où est-ce qu'on va dormir ?", "lit", "Le soir, on va dormir dans son lit.", listOf("table", "voiture", "banc")),
     Fact(Skill.TIME, "C'est le matin. Qu'est-ce qu'on met pour aller à l'école ?", "pantalon", "Le matin, on s'habille : on met un pantalon.", listOf("pyjama", "nappe")),
+    Fact(Skill.TIME, "C'est l'hiver, et il fait très froid. Qu'est-ce qu'on met pour sortir ?", "manteau", "En hiver, il fait froid : on met un manteau.", listOf("pyjama", "jupe"), SchoolLevel.MOYENNE),
+    Fact(Skill.TIME, "C'est l'été, et le soleil tape fort. Qu'est-ce qu'on met pour sortir ?", "casquette", "En été, on met une casquette pour se protéger du soleil.", listOf("bonnet", "gant", "manteau"), SchoolLevel.MOYENNE),
+    Fact(Skill.TIME, "C'est l'hiver, et tout est blanc. Qu'est-ce qui est tombé ?", "neige", "En hiver, il neige parfois : tout devient blanc.", listOf("feuille", "pomme"), SchoolLevel.MOYENNE),
+    Fact(Skill.TIME, "C'est l'hiver, et il y a de la neige. Sur quoi est-ce qu'on glisse ?", "luge", "En hiver, on glisse sur la neige avec une luge.", listOf("velo", "bateau"), SchoolLevel.MOYENNE),
+    Fact(Skill.TIME, "C'est l'automne. Qu'est-ce qui tombe des arbres ?", "feuille", "En automne, les feuilles tombent des arbres.", listOf("rocher", "chaussette"), SchoolLevel.GRANDE),
+    Fact(Skill.TIME, "C'est le printemps. Qu'est-ce qui pousse dans le jardin ?", "iris", "Au printemps, les fleurs poussent dans le jardin.", listOf("rocher", "chaise"), SchoolLevel.GRANDE),
 )
 
 internal val FACTS: List<Fact> = listOf(
@@ -220,6 +249,7 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.SENSES, "Qu'est-ce qui a un goût acide ?", "citron", "Le citron est acide : il pique la langue.", listOf("banane", "pain", "gateau"), SchoolLevel.GRANDE),
 
     Fact(Skill.HEALTH, "Qu'est-ce qu'on brosse après le repas ?", "dent", "On se brosse les dents après le repas.", listOf("oreille", "jambe", "dos", "main")),
+    Fact(Skill.HEALTH, "C'est l'heure du goûter. Qu'est-ce qu'on peut croquer ?", "pomme", "On croque une pomme : les fruits sont bons pour la santé.", listOf("bille", "gomme", "colle")),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on lave avant de manger ?", "main", "On se lave les mains avant de manger.", listOf("dos", "jambe", "oreille")),
     Fact(Skill.HEALTH, "Où est-ce qu'on se repose la nuit ?", "lit", "La nuit, on dort dans son lit pour grandir et être en forme.", listOf("table", "voiture", "banc")),
     Fact(Skill.HEALTH, "Qu'est-ce qu'on met sur la tête quand le soleil tape fort ?", "casquette", "La casquette protège la tête du soleil.", listOf("gant", "chaussette", "botte")),

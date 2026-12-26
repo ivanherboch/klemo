@@ -6,6 +6,7 @@ import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.CustomProgramme
+import com.ivanherboch.klemo.data.GameCount
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
@@ -55,6 +56,8 @@ internal class FakeProgress : ProgressRepository {
     override fun observeWords(profileId: Long): Flow<List<WordProgress>> = words.map { l -> l.filter { it.profileId == profileId } }
     override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> = skills.map { l -> l.filter { it.profileId == profileId } }
     override fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>> = games.map { l -> l.filter { it.profileId == profileId && it.playedAt >= sinceMs } }
+    override suspend fun timesPlayed(profileId: Long): List<GameCount> =
+        games.value.filter { it.profileId == profileId }.groupBy { it.skillId }.map { (skill, played) -> GameCount(skill, played.count { it.outcome.isNotEmpty() }, played.size) }
     override suspend fun saveGame(game: PlayedGame) { games.value += game }
     override suspend fun saveSkill(progress: SkillProgress) {
         skills.value = skills.value.filterNot {

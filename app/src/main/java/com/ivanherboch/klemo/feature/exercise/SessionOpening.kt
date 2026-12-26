@@ -20,6 +20,7 @@ import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.acquiredBefore
+import com.ivanherboch.klemo.data.bySkill
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toStates
 import com.ivanherboch.klemo.data.toTraces
@@ -45,6 +46,7 @@ internal class SessionOpening(
         val rows = child.read(progressRepo::observeSkills)
         val player = seat(child, step, rows)
         val games = child.read { progressRepo.observeGames(it, now - JOURNAL_DAYS * SpacedReview.DAY_MS) }
+        val played = child.active?.let { progressRepo.timesPlayed(it.id) }.orEmpty().bySkill()
         val lesson = if (mode.hasLessons) Lessons.at(mode, step, lessonNumber) else null
         val exercises = withContext(work) {
             fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, step, child)
@@ -59,7 +61,7 @@ internal class SessionOpening(
                 words = lessonFor(SessionMode.WORDS),
                 level = child.level,
                 firstName = child.active?.name.orEmpty(),
-                skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level)),
+                skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played),
                 programme = child.programme,
             )
         }

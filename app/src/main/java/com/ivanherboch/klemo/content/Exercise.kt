@@ -81,6 +81,9 @@ sealed interface Exercise {
     /** Le même exercice sous un autre identifiant : il revient plus tard dans la séance. */
     fun withId(newId: String): Exercise
 
+    /** Ce qui est demandé, quels que soient les pièges et l'ordre des cartes : deux exercices qui demandent la même chose sont une redite. */
+    val asks: Any get() = (answers?.let { keeping(setOf(it.first)) } ?: this).withId("")
+
     /** [withSound] : une fois la lettre trouvée, Léo dit aussi le son qu'elle fait. */
     data class LetterListenChoose(
         override val id: String,
@@ -159,6 +162,7 @@ sealed interface Exercise {
         override val targetGraphemeIds: List<String> get() = listOf(target.consonantId, target.vowelId)
         override val expectedTiles get() = listOf(target.consonantId, target.vowelId).map { Progression.displayToken(it).lowercase() }
         override val item get() = target.written
+        override val asks: Any get() = copy(id = "", tilePool = emptyList())
         override fun keeping(ids: Set<String>) = copy(tilePool = tilePool.filter { it.lowercase() in ids })
         override fun withId(newId: String) = copy(id = newId)
     }
@@ -174,6 +178,7 @@ sealed interface Exercise {
         override val expectedTiles get() = entry(wordId).syllables.map { it.lowercase() }
         override val photoWordIds get() = listOf(wordId)
         override val item get() = entry(wordId).written
+        override val asks: Any get() = copy(id = "", tilePool = emptyList())
         override fun keeping(ids: Set<String>) = copy(tilePool = tilePool.filter { it.lowercase() in ids })
         override fun withId(newId: String) = copy(id = newId)
     }
@@ -391,6 +396,9 @@ sealed interface Exercise {
         override val skill get() = arranged.takeUnless { it.isGesture }
         override val faces get() = pieces.map { it.face }
         override val photoWordIds get() = super.photoWordIds + (board as? Board.Share)?.guests.orEmpty() + listOfNotNull((board as? Board.Line)?.wordId)
+
+        /** Une seule pièce : ce qui est demandé, c'est sa place. */
+        override val asks: Any get() = Triple(arranged, board.asks, pieces.singleOrNull()?.fits)
         override fun withId(newId: String) = copy(id = newId)
 
         /** Pièces à poser pour finir. Il reste des voyageurs sur le quai : on en prend juste ce qu'il faut. */

@@ -55,9 +55,10 @@ import org.junit.Test
 /** Tous les savoir-faire du programme : chacun a sa leçon et ses jeux, dans les limites de la classe, et les parents peuvent choisir. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavoirFaireTest {
-    /** Une séance qui ne fait travailler que [skill], comme quand les parents le choisissent. */
+    /** Les jeux de [skill] dans la séance que les parents obtiennent en ne choisissant que lui ; le reste est de la révision. */
     private fun only(skill: Skill, level: SchoolLevel, seed: Int, difficulty: Difficulty = Difficulty.NORMAL, minutes: Int = 10, firstName: String = "Lina") =
         StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(seed), level = level, firstName = firstName, skills = allSkillsAt(difficulty), programme = setOf(skill))
+            .filter { it.practises == skill || skill == Skill.WRITE_SYLLABLE && it is Exercise.SyllableSlideBlend }
 
     private fun picks(skill: Skill, level: SchoolLevel): List<Exercise.PickCard> =
         if (skill !in level.skills) emptyList() else Difficulty.entries.flatMap { difficulty -> (0 until 25).flatMap { only(skill, level, it, difficulty) } }.filterIsInstance<Exercise.PickCard>()
@@ -145,7 +146,8 @@ class SavoirFaireTest {
     @Test
     fun theClassAlwaysLimitsTheProgramme() {
         val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), 0L, Random(1), level = SchoolLevel.MOYENNE, programme = setOf(Skill.WORD, Skill.RHYME, Skill.SHAPE))
-        assertEquals(setOf(Skill.SHAPE), session.map { it.practises }.toSet())
+        assertEquals(Skill.SHAPE, session.first().practises)
+        assertTrue(session.count { it.practises == Skill.SHAPE } >= session.size / 2 && session.all { it.practises in SchoolLevel.MOYENNE.skills })
         val nothingLeft = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), 0L, Random(1), level = SchoolLevel.MOYENNE, programme = setOf(Skill.WORD))
         assertTrue("Rien de sa classe : le programme habituel", nothingLeft.any { it is Exercise.SyllableDrum })
     }
@@ -171,6 +173,16 @@ class SavoirFaireTest {
             assertEquals("$level : jamais rencontrés", emptySet<Skill>(), level.skills.toSet() - met.keys)
             assertTrue("$level : $sessions séances", sessions <= level.skills.size)
         }
+    }
+
+    /** « Qui est à gauche ? » : la carte de gauche montre ce qui est à gauche, sinon deux cartes seraient justes. */
+    @Test
+    fun leftStaysOnTheLeft() {
+        val games = listOf(SchoolLevel.GRANDE, SchoolLevel.CP).flatMap { picks(Skill.LEFT_RIGHT, it) }.filter { ex -> ex.cards.none { it is Face.BallAt } }
+        assertEquals(setOf("à gauche", "à droite"), games.map { if ("à gauche" in it.question) "à gauche" else "à droite" }.toSet())
+        assertTrue(games.any { it.stage is Face.Crowd } && games.any { it.stage == null })
+        for (ex in games) assertEquals("$ex", if ("à gauche" in ex.question) 0 else 1, ex.right)
+        for (ex in games) (ex.stage as? Face.Crowd)?.let { stage -> assertEquals("$ex", stage.wordIds.map(Face::Photo), ex.cards) }
     }
 
     private fun succeeded(before: SkillState?, skill: Skill, now: Long) =

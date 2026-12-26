@@ -5,7 +5,7 @@ import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Noise
 
 /**
- * Le son de chaque bruit à reconnaître, en petite section, et des deux airs du CP, fabriqués par `scripts/gen_noises.py`.
+ * Le son de chaque bruit à reconnaître, en petite section, et des trois airs du CP, fabriqués par `scripts/gen_noises.py`.
  * Nommés un par un : R8 (`isShrinkResources = true`) les garde, et un bruit sans son ne se compile pas.
  */
 @get:RawRes
@@ -29,4 +29,5 @@ val Noise.sound: Int
         Noise.HELD -> R.raw.noise_held
         Noise.MARSEILLAISE -> R.raw.noise_marseillaise
         Noise.FRERE_JACQUES -> R.raw.noise_frere_jacques
+        Noise.CLAIR_DE_LUNE -> R.raw.noise_clair_de_lune
     }

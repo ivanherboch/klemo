@@ -19,6 +19,9 @@ sealed interface Board {
     /** L'enfant trouve en comparant la pièce à sa place : elles ont donc la même taille. Sinon, une pièce qui attend s'agrandit. */
     val isCompared: Boolean get() = false
 
+    /** Ce que ce plateau fait faire, quels que soient l'ordre des places et les couleurs ; voir [Exercise.asks]. */
+    val asks: Any get() = this
+
     /** Ce que Léo dit d'une place où la pièce n'allait pas. */
     fun wrongSpot(spot: Int): String = ""
 
@@ -26,6 +29,7 @@ sealed interface Board {
     data class Holes(val forms: List<Form>) : Board {
         override val spots get() = forms.size
         override val isCompared get() = true
+        override val asks: Any get() = forms.sorted()
         override fun wrongSpot(spot: Int) = "Ce trou, c'est un ${forms[spot].spoken}."
     }
 
@@ -36,12 +40,14 @@ sealed interface Board {
     data class Picture(val model: Face.Assembly, val plain: Boolean = false) : Board {
         override val spots get() = model.model.pieces
         override val isCompared get() = true
+        override val asks: Any get() = model.model
     }
 
     /** Deux ou trois endroits où ranger. */
     data class Sorting(val homes: List<Home>) : Board {
         override val spots get() = homes.size
         override val isShared get() = true
+        override val asks: Any get() = homes.toSet()
         override fun wrongSpot(spot: Int) = "${homes[spot].inside.capitalized()}, on range ${homes[spot].holds}."
     }
 

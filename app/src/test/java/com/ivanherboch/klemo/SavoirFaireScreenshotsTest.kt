@@ -50,7 +50,7 @@ class SavoirFaireScreenshotsTest {
             val session = StepGenerator.buildSession(
                 1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(3), level = level, firstName = "Alexandre", skills = allSkillsAt(Difficulty.HARD), programme = setOf(skill),
             )
-            listOf("skill_${skill.id}_$suffix" to session.last()) + (session.first() as? Exercise.Look)?.let { "skill_${skill.id}_look_$suffix" to it }.let(::listOfNotNull)
+            listOf("skill_${skill.id}_$suffix" to session.last { it.practises == skill }) + (session.first() as? Exercise.Look)?.let { "skill_${skill.id}_look_$suffix" to it }.let(::listOfNotNull)
         }
         var shown by mutableStateOf(games.first().second)
         rule.prepare(device) {

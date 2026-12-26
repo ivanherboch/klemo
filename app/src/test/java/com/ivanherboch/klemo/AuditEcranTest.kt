@@ -49,7 +49,7 @@ class AuditEcranTest {
     /** Le premier jeu de [skill] qui remplit la condition, quel que soit le tirage. */
     private fun find(skill: Skill, level: SchoolLevel, wanted: (Exercise) -> Boolean): Exercise = Difficulty.entries.reversed().asSequence().flatMap { difficulty ->
         (0 until 80).asSequence().flatMap {
-            StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(difficulty), programme = setOf(skill))
+            StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(difficulty), programme = setOf(skill)).filter { it.practises == skill }
         }
     }.first(wanted)
 
@@ -67,6 +67,11 @@ class AuditEcranTest {
         "lettre" to ask(Skill.LETTER, SchoolLevel.GRANDE) { "Où est la lettre" in it.question },
         "lettre_cursive" to ask(Skill.LETTER_TWINS, SchoolLevel.MOYENNE) { ex -> ex.cards.any { (it as? Face.Letter)?.writing?.name == "CURSIVE" } },
         "marseillaise" to ask(Skill.FRANCE, SchoolLevel.CP) { it.noise == Noise.MARSEILLAISE },
+        "drapeau_couleur" to ask(Skill.FRANCE, SchoolLevel.CP) { "au milieu" in it.question },
+        "cote_photos" to ask(Skill.LEFT_RIGHT, SchoolLevel.GRANDE) { it.stage is Face.Crowd },
+        "cote_fleches" to ask(Skill.LEFT_RIGHT, SchoolLevel.GRANDE) { it.cards.first() is Face.Arrows },
+        "robinet" to ask(Skill.WATER, SchoolLevel.PETITE) { "robinet" in it.question },
+        "verre_vide" to ask(Skill.WATER, SchoolLevel.PETITE) { "Quel verre" in it.question },
         "yeux" to ask(Skill.SENSES, SchoolLevel.MOYENNE) { "ferme" in it.question },
         "arbre" to ask(Skill.PLANTS, SchoolLevel.PETITE) { ex -> ex.cards.any { (it as? Face.Plant)?.part?.ofTree == true } },
         "verbe" to ask(Skill.SENTENCE, SchoolLevel.CP) { "Quel mot est le verbe" in it.question },
