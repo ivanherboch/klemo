@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,14 +24,15 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.Rim
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.framed
 import com.ivanherboch.klemo.ui.rememberFlash
 import kotlinx.coroutines.delay
 
@@ -51,7 +51,7 @@ internal fun WordMatchLayout(
     modifier: Modifier = Modifier,
 ) {
     val word = WordCatalog.byId[ex.wordId] ?: return
-    val leo: @Composable () -> Unit = { GameLeo(actions.onRepeat, showsSuccess = false) }
+    val leo: @Composable () -> Unit = { GameLeo(actions.onRepeat) }
     val wordCard: @Composable () -> Unit = {
         WordToReadCard(
             modifier = Modifier.arrives(),
@@ -131,7 +131,7 @@ private fun WordToReadCard(
     Box(
         modifier
             .fillMaxWidth()
-            .card(if (solved) KlemoSuccessBg else Color.White, ring = c.green.takeIf { solved })
+            .then(if (solved) Modifier.framed(Rim.FOUND) else Modifier.card())
             .clickable(enabled = open && (!syllablesSpeak || solved), role = Role.Button) {
                 if (solved) {
                     onPlayWord()

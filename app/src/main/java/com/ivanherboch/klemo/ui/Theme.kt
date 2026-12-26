@@ -172,10 +172,6 @@ val KlemoPillDisabledInk = Color(0xFF555E85)
 
 // Teintes de la zone enfant : une couleur garde le même sens d'un écran à l'autre.
 
-/** Réponse trouvée : fond et encre de la carte. */
-val KlemoSuccessBg = Color(0xFFD9F1E3)
-val KlemoSuccessInk = Color(0xFF12482B)
-
 /** Ce que la séance a travaillé, à toucher pour l'écouter encore. */
 val KlemoGoldBg = Color(0xFFFFE08A)
 
@@ -188,9 +184,6 @@ val KlemoVowelInk = Color(0xFF234CB0)
 
 /** Consonne à glisser. */
 val KlemoConsonant = Color(0xFFF07A24)
-
-/** Morceaux à revoir. */
-val KlemoPeachBg = Color(0xFFFFE3CF)
 
 /** Voile bleu nuit derrière une question posée par-dessus l'écran. */
 val KlemoVeil = Color(0x99232A4D)

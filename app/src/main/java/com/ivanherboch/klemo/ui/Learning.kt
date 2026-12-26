@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.icons.VolumeUp
@@ -103,19 +101,5 @@ fun SpeakerBadge(
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = KlemoBlue, modifier = Modifier.size(iconSize))
-    }
-}
-
-/** Coche verte posée sur la bonne réponse : jamais la couleur seule. */
-@Composable
-fun CheckBadge(modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(KlemoGreen),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }

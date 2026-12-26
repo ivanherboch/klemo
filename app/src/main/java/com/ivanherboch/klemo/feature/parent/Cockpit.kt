@@ -50,6 +50,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillReport
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.InfoPill
 import com.ivanherboch.klemo.ui.KlemoColors
@@ -248,18 +249,42 @@ internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String
     }
 }
 
-/** Où en est chaque lettre et chaque son. */
+/** Où en est chaque lettre et chaque son. En petite section, on n'apprend que le nom des lettres : rien n'y parle de sons. */
 @Composable
 private fun SoundsFold(state: ParentAreaState) {
     val c = LocalKlemo.current
     val sounds = state.sounds
     if (sounds.known.isEmpty() && sounds.learning.isEmpty()) return
-    Fold("Lettres et sons", note = "${sounds.known.size} acquis") {
-        Pills("Acquis", sounds.known, c.green)
-        Pills("En cours", sounds.learning, c.blue)
-        Pills("À revoir maintenant", sounds.due, c.gold)
-        Caption("Une lettre ou un son est acquis après ${SpacedReview.MASTER_DAYS} jours de réussite.")
+    val lettersOnly = state.settings.levelOf(state.activeProfile) == SchoolLevel.PETITE
+    Fold(if (lettersOnly) "Lettres" else "Lettres et sons", note = "${sounds.known.size} sur ${sounds.known.size + sounds.learning.size}") {
+        Caption(if (lettersOnly) "Les lettres que votre enfant a déjà rencontrées, une par une." else "Les lettres et les sons que votre enfant a déjà rencontrés, un par un.")
+        LetterTiles(if (lettersOnly) "Acquises" else "Acquis", sounds.known, c.green)
+        LetterTiles("En cours", sounds.learning, c.blue)
+        LetterTiles("À revoir maintenant", sounds.due, c.gold)
+        Caption(if (lettersOnly) "Une lettre est acquise après ${SpacedReview.MASTER_DAYS} jours de réussite." else "Une lettre ou un son est acquis après ${SpacedReview.MASTER_DAYS} jours de réussite.")
         if (state.wordsReadCount > 0) Caption("Mots écoutés dans l'imagier et les jeux : ${state.wordsReadCount}.")
+    }
+}
+
+/** Chaque lettre dans sa case, bien à part de sa voisine : côte à côte, on croirait lire un mot. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LetterTiles(title: String, letters: List<String>, accent: Color) {
+    if (letters.isEmpty()) return
+    val role = LocalKlemo.current.role(accent)
+    val shape = RoundedCornerShape(10.dp)
+    SectionTitle("$title : ${letters.size}")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (letter in letters) {
+            Text(
+                letter,
+                color = role.text,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.background(role.fill.copy(alpha = 0.10f), shape).border(1.5.dp, role.fill.copy(alpha = 0.55f), shape).widthIn(min = 42.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+        }
     }
 }
 

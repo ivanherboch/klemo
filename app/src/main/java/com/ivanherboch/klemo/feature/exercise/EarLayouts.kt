@@ -22,12 +22,9 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
-import com.ivanherboch.klemo.ui.CheckBadge
 import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.HandHint
-import com.ivanherboch.klemo.ui.KlemoSuccessBg
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
-import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.SyllableDots
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
@@ -128,17 +125,9 @@ internal fun SyllableCountLayout(
 
 @Composable
 private fun DotsCard(count: Int, status: ChoiceStatus, onClick: () -> Unit, modifier: Modifier) {
-    ToyKey(
-        contentDescription = if (count == 1) "1 syllabe" else "$count syllabes",
-        color = if (status.highlighted) KlemoSuccessBg else Color.White,
-        ring = LocalKlemo.current.green.takeIf { status.highlighted },
-        enabled = status.enabled,
-        onClick = onClick,
-        modifier = modifier.answer(status),
-    ) {
+    AnswerKey(if (count == 1) "1 syllabe" else "$count syllabes", status, onClick, modifier) {
         // Même taille de rond partout : seul leur nombre change d'une carte à l'autre.
         val dot = adaptive(phone = 46.dp, compact = 38.dp, tablet = 64.dp)
         SyllableDots(count, size = dot, gap = dot * 0.5f)
-        if (status.highlighted) CheckBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
     }
 }

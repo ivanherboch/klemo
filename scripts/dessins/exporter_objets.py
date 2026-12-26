@@ -27,6 +27,11 @@ def soft_edges(im, width=0.045):
 
 
 def export(name):
+    if name.startswith('avatar_'):
+        # Un portrait remplit son médaillon : rien à adoucir, et il ne se voit jamais en grand.
+        target = f'{RES}/drawable-nodpi/{name}.webp'
+        Image.open(f'{SOURCE}/{name}.png').convert('RGBA').resize((256, 256), Image.LANCZOS).save(target, 'WEBP', quality=88, alpha_quality=92, method=6)
+        return os.path.getsize(target)
     target = f'{RES}/drawable-nodpi/dessin_{name}.webp'
     soft_edges(Image.open(f'{SOURCE}/{name}.png').convert('RGBA')).save(target, 'WEBP', quality=86, alpha_quality=92, method=6)
     return os.path.getsize(target)

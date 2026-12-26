@@ -292,7 +292,7 @@ private fun ExerciseBody(
             correctId = ex.graphemeId,
             session = session,
             style = style,
-            cardHeight = adaptive(phone = 164.dp, tablet = 240.dp),
+            cardHeight = adaptive(phone = 150.dp, tablet = 230.dp),
             onLeoClick = actions.onRepeat,
             onChoice = actions.onChoiceSelected,
             modifier = modifier,
@@ -302,7 +302,7 @@ private fun ExerciseBody(
             correctId = ex.target.id,
             session = session,
             style = style,
-            cardHeight = adaptive(phone = 164.dp, tablet = 240.dp),
+            cardHeight = adaptive(phone = 150.dp, tablet = 230.dp),
             onLeoClick = actions.onRepeat,
             onChoice = actions.onChoiceSelected,
             modifier = modifier,
@@ -416,9 +416,9 @@ private fun ExerciseBody(
 private fun letterChoice(graphemeId: String): TextChoice {
     val text = Progression.graphemeById[graphemeId]?.display ?: Progression.displayToken(graphemeId)
     val fontSize = when (text.length) {
-        0, 1 -> 54
-        2 -> 44
-        3 -> 38
+        0, 1 -> 64
+        2 -> 48
+        3 -> 40
         else -> 32
     }
     return TextChoice(graphemeId, text, description = "Son $text", fontSize = fontSize)

@@ -51,16 +51,19 @@ private const val SOFT_LAYERS = 7
 private const val SOFT_VEIL = 0.019f
 
 /** Épaisseur d'une touche ou d'une carte, vue par-dessous, et son ombre douce au sol. Elles débordent un peu : la mise en page ne change pas. */
-internal fun Modifier.thick(shape: Shape, depth: Dp, edge: Color): Modifier = drawWithCache {
+internal fun Modifier.thick(shape: Shape, depth: Dp, edge: Color): Modifier = thick(shape, depth, soft = edge.alpha == 1f) { edge }
+
+/** La même, dont la couleur [edge] peut changer sans rien recomposer. [soft] : avec son ombre au sol. */
+internal fun Modifier.thick(shape: Shape, depth: Dp, soft: Boolean = true, edge: () -> Color): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val thick = depth.toPx()
-    val veils = if (edge.alpha < 1f) emptyList() else List(SOFT_LAYERS) { layer ->
+    val veils = if (!soft) emptyList() else List(SOFT_LAYERS) { layer ->
         val spread = thick * (0.05f + 0.21f * layer)
         spread to shape.createOutline(Size(size.width + 2f * spread, size.height + 2f * spread), layoutDirection, this)
     }
     onDrawBehind {
         for ((spread, veil) in veils) translate(-spread, thick * 1.75f - spread) { drawOutline(veil, Shade, alpha = SOFT_VEIL) }
-        translate(top = thick) { drawOutline(outline, edge) }
+        translate(top = thick) { drawOutline(outline, edge()) }
     }
 }
 

@@ -5,66 +5,68 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.content.AVATAR_IDS
-import com.ivanherboch.klemo.content.AVATAR_RES
+import com.ivanherboch.klemo.content.PROFILE_PICTURE
+import com.ivanherboch.klemo.content.PROFILE_PICTURES
+import com.ivanherboch.klemo.content.ProfilePicture
 
-/** Compagnon d'un enfant, en médaillon ; rien si l'image n'existe pas. */
+/** Image de profil d'un enfant, en médaillon ; rien si elle n'existe pas. */
 @Composable
-fun Avatar(avatarId: String, size: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    val picture = AVATAR_RES[avatarId] ?: return
-    Image(
-        rememberPhoto(picture),
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(Color.White)
-            .border(1.5.dp, LocalKlemo.current.outline, CircleShape),
-    )
+fun Avatar(avatarId: String, size: Dp, modifier: Modifier = Modifier) {
+    PROFILE_PICTURE[avatarId]?.let { Portrait(it, modifier.size(size)) }
 }
 
-/** Choix du compagnon d'un enfant. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Un personnage sur son fond de couleur. */
 @Composable
-fun AvatarPicker(selectedId: String, onSelect: (String) -> Unit, size: Dp) {
-    val c = LocalKlemo.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (id in AVATAR_IDS) {
-            val picture = AVATAR_RES[id] ?: continue
-            val isSelected = id == selectedId
-            Box(
-                Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(if (isSelected) 4.dp else 2.dp, if (isSelected) c.select else c.outline, CircleShape)
-                    .clickable(role = Role.RadioButton) { onSelect(id) }
-                    .semantics {
-                        selected = isSelected
-                        contentDescription = id.removePrefix("avatar_").replaceFirstChar { it.uppercase() }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(rememberPhoto(picture), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+private fun Portrait(who: ProfilePicture, modifier: Modifier) =
+    Image(rememberPhoto(who.picture), contentDescription = null, modifier = modifier.clip(CircleShape).background(Color(who.paper)))
+
+/** Une image par personnage, toutes visibles d'un coup. */
+private const val PER_ROW = 5
+
+/** Choix de l'image de profil d'un enfant. */
+@Composable
+fun AvatarPicker(selectedId: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier.fillMaxWidth()) {
+    val gap = 8.dp
+    val columns = if (maxWidth >= 520.dp) 2 * PER_ROW else PER_ROW
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        for (row in PROFILE_PICTURES.chunked(columns)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (who in row) {
+                    val isSelected = who.id == selectedId
+                    Portrait(
+                        who,
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            // L'anneau entoure le médaillon sans le recouvrir.
+                            .border(3.dp, if (isSelected) LocalKlemo.current.select else Color.Transparent, CircleShape)
+                            .padding(5.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.RadioButton) { onSelect(who.id) }
+                            .semantics {
+                                selected = isSelected
+                                contentDescription = who.label
+                            },
+                    )
+                }
             }
         }
     }

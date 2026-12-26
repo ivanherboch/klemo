@@ -46,7 +46,6 @@ fun PlayfulLeo(mood: LeoMood, size: Dp, modifier: Modifier = Modifier, onTrick: 
             transformOrigin = TransformOrigin(0.5f, 0.95f)
             if (time.isRunning) perform(trick, time.value)
         },
-        showsSuccess = false,
         contentDescription = "Léo le renardeau, touche pour jouer avec lui",
         onClick = {
             // Un tour se termine avant que le suivant commence.

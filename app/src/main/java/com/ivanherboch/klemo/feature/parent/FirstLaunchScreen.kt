@@ -26,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.content.AVATAR_IDS
+import com.ivanherboch.klemo.content.PROFILE_PICTURES
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.ui.AvatarPicker
 import com.ivanherboch.klemo.ui.KlemoBlue
@@ -52,7 +52,7 @@ fun FirstLaunchScreen(
 ) {
     val c = LocalKlemo.current
     var name by remember { mutableStateOf("") }
-    var avatarId by remember { mutableStateOf(AVATAR_IDS.first()) }
+    var avatarId by remember { mutableStateOf(PROFILE_PICTURES.first().id) }
     var level by remember { mutableStateOf(SchoolLevel.MOYENNE) }
     var leftHanded by remember { mutableStateOf(false) }
 
@@ -103,12 +103,12 @@ fun FirstLaunchScreen(
                 HandChoice(leftHanded, onSelect = { leftHanded = it })
             }
             Text(
-                "Choisissez un compagnon",
+                "Son image de profil",
                 color = c.muted,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.fillMaxWidth(),
             )
-            AvatarPicker(avatarId, onSelect = { avatarId = it }, size = 62.dp)
+            AvatarPicker(avatarId, onSelect = { avatarId = it })
             KlemoPillButton(
                 label = "Commencer",
                 color = if (name.isNotBlank()) KlemoGreen else KlemoBlue,
