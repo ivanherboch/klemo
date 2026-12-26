@@ -310,12 +310,27 @@ class PlayTimeViewModel(
         if (!stateFlow.value.lampOn && !voice.speaking.value) askWhileAsleep()
     }
 
-    /** Les parents laissent rejouer tout de suite : le compteur repart de zéro. */
+    /** Les parents laissent rejouer tout de suite : le compteur repart de zéro, et les autres appareils le sauront. */
     fun letPlay() {
-        time = PlayTime()
+        time = PlayTime(lastAt = clockMs())
         freshStart()
         refresh()
         viewModelScope.launch { save() }
+    }
+
+    /** Un autre appareil a peut-être compté du temps de jeu, couché Léo ou l'a réveillé : c'est le plus récent des deux qui dit vrai. */
+    fun catchUp() {
+        val id = profileId ?: return
+        viewModelScope.launch {
+            val stored = settingsRepo.playTime(id)
+            if (id != profileId) return@launch
+            val newer = if (time.isResting) stored.lastAt > time.restFrom || stored.restUntil > time.restUntil else stored.isResting || stored.lastAt > time.lastAt
+            if (!newer) return@launch save()
+            val woken = stored.isResting != time.isResting
+            time = stored
+            if (woken) freshStart()
+            refresh()
+        }
     }
 
     private fun say(words: String, id: String) = talk.again(id) { talk.say(words) }

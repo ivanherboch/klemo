@@ -1,0 +1,70 @@
+# La synchronisation entre appareils
+
+Depuis la 0.47.0. Deux parties : la déclaration chez Google, à faire une fois par l'auteur, puis le fonctionnement, pour qui touche au code.
+
+## 1. Déclarer Klémo chez Google (une seule fois)
+
+Google refuse la connexion à une application qu'il ne connaît pas. La déclaration est gratuite, ne demande aucune carte bancaire et sert à tous ceux qui installent l'APK officiel. D'ici là, Klémo marche comme avant, et « Se connecter avec Google » répond que la synchronisation n'est pas encore ouverte.
+
+Avant de commencer : créez une adresse Gmail réservée à Klémo, et faites tout avec ce compte. L'adresse d'assistance est visible de ceux qui se connectent, autant que ce ne soit pas la vôtre.
+
+La console est peut-être en français chez vous ; les noms anglais sont entre parenthèses.
+
+| | Page | À faire |
+|---|---|---|
+| 1 | [Nouveau projet](https://console.cloud.google.com/projectcreate) | Nom du projet : `Klemo`. « Créer » (*Create*). Vérifiez ensuite, en haut de chaque page, que le projet `Klemo` est bien choisi. |
+| 2 | [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) | « Activer » (*Enable*). |
+| 3 | [Google Auth Platform](https://console.cloud.google.com/auth/overview) | « Commencer » (*Get started*). Nom de l'application : `Klémo`. Adresse d'assistance : celle de Klémo. Audience : **Externe** (*External*). Coordonnées : la même adresse. Acceptez les conditions, « Créer ». |
+| 4 | [Branding](https://console.cloud.google.com/auth/branding) | Page d'accueil (*Application home page*) : `https://github.com/ivanherboch/klemo`<br>Règles de confidentialité (*Privacy policy link*) : `https://github.com/ivanherboch/klemo/blob/main/docs/confidentialite.md`<br>Domaine autorisé (*Authorized domains*), s'il est demandé : `github.com`<br>**Pas de logo** : il déclencherait une vérification. « Enregistrer ». |
+| 5 | [Accès aux données](https://console.cloud.google.com/auth/scopes) (*Data Access*) | « Ajouter ou supprimer des champs d'application » (*Add or remove scopes*). Dans la case du bas (*Manually add scopes*), collez `https://www.googleapis.com/auth/drive.appdata`, puis « Ajouter au tableau », « Mettre à jour » (*Update*), « Enregistrer ». Il doit se ranger parmi les champs **non sensibles**. |
+| 6 | [Clients](https://console.cloud.google.com/auth/clients) | « Créer un client » (*Create client*). Type : **Android**. Nom : `Klémo Android`<br>Nom du package : `com.ivanherboch.klemo`<br>Empreinte SHA-1 : `DA:51:9C:F8:63:F1:FA:BC:89:80:51:04:AD:FF:E4:E1:E1:25:D2:B7`<br>« Créer ». L'identifiant affiché ensuite ne sert à rien : Klémo n'en a pas besoin. |
+| 7 | [Audience](https://console.cloud.google.com/auth/audience) | « Publier l'application » (*Publish app*), puis confirmez. L'état devient « En production ». Sans cela, seuls des testeurs inscrits un par un peuvent se connecter, et il faut recommencer tous les sept jours. |
+
+Rien de tout cela n'est secret, et rien n'est à renvoyer : l'empreinte SHA-1 est celle du certificat public, lisible dans chaque APK. Google peut mettre un peu de temps à prendre la déclaration en compte.
+
+**Vérifier** : sur un appareil, Espace parents, « Réglages », « Synchronisation », « Se connecter avec Google ». Puis sur l'autre, le même geste, ou « J'ai déjà Klémo sur un autre appareil » au premier lancement. Tant que la marque n'est pas vérifiée par Google, sa page peut montrer un nom de domaine à la place de « Klémo ».
+
+| Ce que dit Klémo | Ce qu'il faut regarder |
+|---|---|
+| « La synchronisation n'est pas encore ouverte », détail « Google 10 » ou « 28444 » | L'étape 6 : nom du package et empreinte, au caractère près. |
+| « La synchronisation n'est pas encore ouverte », détail « Drive 403 » | L'étape 2 : l'API Google Drive n'est pas activée dans ce projet. |
+| « Google demande de nouveau votre accord », tous les sept jours | L'étape 7 : le projet est resté en test. |
+| « La synchronisation n'a pas marché » | Le détail technique affiché dessous. Il ne contient rien de personnel. |
+
+Google supprime un client que personne n'utilise pendant six mois.
+
+## 2. Comment cela marche
+
+- **Chaque appareil n'écrit que son propre fichier** (`klemo-….gz`) dans le dossier caché du compte des parents (`appDataFolder`), et lit ceux des autres. Personne n'efface donc le travail de personne, et les deux appareils n'ont pas besoin d'être allumés en même temps. Pas de serveur.
+- **Quand** : à l'ouverture, en quittant Klémo, à la fin d'un jeu, en entrant et en sortant de l'Espace parents. Sans réseau, on réessaie toutes les minutes tant que Klémo est à l'écran. Rien ne tourne en arrière-plan.
+- **Jamais sous un jeu** : pendant une séance, l'appareil envoie ce qu'il sait, mais ce qui arrive attend la fin. Si l'enfant commence pendant l'addition, elle s'annule tout entière et se refait après.
+- **Un enfant se reconnaît à la date de création de son profil**, jamais à son prénom. Quand chaque appareil a un enfant que l'autre ne connaît pas, l'adulte répond à « Est-ce le même enfant ? » ; le profil le plus ancien reste, avec les progrès des deux.
+
+### L'addition (`Shared.with`)
+
+Le même résultat quel que soit l'ordre, et ajouter deux fois ne change rien. `SynchroTest` le vérifie en faisant jouer deux et trois appareils simulés, avec des jours sans réseau.
+
+| Quoi | Règle |
+|---|---|
+| Journal des jeux | Tous les jeux des deux côtés, une fois chacun. |
+| Savoir-faire | Si un journal contient l'autre, sa ligne est la bonne ; sinon les jeux manquants sont rejoués sur la plus ancienne. |
+| Sons et mots | Le meilleur des deux ; un jour de réussite de plus si chacun a le sien. |
+| Prénom, classe, main, programme, réglages | Le dernier choix des parents. Un appareil qui rejoint la famille suit ses réglages. |
+| Étape de lecture | Le dernier choix, ou la plus haute à la réunion ; elle avance si les deux moitiés sont finies. |
+| Leçons faites | L'union des deux. |
+| Pause de Léo | Elle suit l'enfant. Réveiller Léo le réveille partout ; une pause finie d'elle-même ne dit rien. |
+| Enfant supprimé | Supprimé partout. Une sauvegarde le ramène. |
+
+Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibrations et l'icône endormie.
+
+### Deux versions différentes
+
+- Ce qu'une ancienne version ne connaît pas (une leçon, une étape, une classe) la traverse sans s'abîmer. **Ne jamais jeter un identifiant ou un choix inconnu.**
+- `SyncFile.VERSION` ne change que si le format ne peut plus se lire autrement. L'appareil en retard continue alors d'envoyer ses progrès, ne lit plus ceux des autres, et demande la mise à jour.
+- Un appareil plus récent dans le dossier fait apparaître « Nouvelle version de Klémo » sur les autres.
+
+### Où c'est écrit
+
+`data/sync/` : `Shared.kt` (l'addition), `Household.kt` (la base et les réglages de l'appareil), `SharedSettings.kt`, `SyncFile.kt` (le fichier), `SyncMemory.kt` (ce qui se retient d'une fois à l'autre), `DriveFolder.kt` (Google Drive), `GoogleAccess.kt` (l'accord des parents), `Sync.kt` (l'échange). L'écran est dans `feature/parent/SyncCard.kt`. L'importation d'une sauvegarde passe par la même addition.
+
+La vraie connexion ne se teste pas sans compte Google : `DriveFolderTest` joue les demandes contre un serveur local, et `SynchroTest` remplace Google.

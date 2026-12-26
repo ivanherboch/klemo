@@ -6,6 +6,7 @@ import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
@@ -56,10 +57,10 @@ private val shotDir: File? = System.getenv("SHOT_DIR")?.takeIf { it.isNotBlank()
 private const val SHRINK = 8
 
 /** Dessine l'écran et vérifie qu'il n'est pas vide ; avec `SHOT_DIR=dossier`, l'enregistre en taille réelle pour le comparer à une version précédente. */
-internal fun ComposeContentTestRule.capture(name: String) {
+internal fun ComposeContentTestRule.capture(name: String, window: SemanticsNodeInteraction = onRoot()) {
     waitForIdle()
     if (shotDir != null) {
-        onRoot().captureRoboImage(File(shotDir, "$name.png"))
+        window.captureRoboImage(File(shotDir, "$name.png"))
         return
     }
     // Un menu ou une question s'ouvre dans sa propre fenêtre, par-dessus l'écran.

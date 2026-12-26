@@ -1,0 +1,663 @@
+package com.ivanherboch.klemo
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SpacedReview.DAY_MS
+import com.ivanherboch.klemo.data.PlayedGame
+import com.ivanherboch.klemo.data.SettingName
+import com.ivanherboch.klemo.data.SkillProgress
+import com.ivanherboch.klemo.data.sync.DataStoreSyncMemory
+import com.ivanherboch.klemo.data.sync.GameStartedException
+import com.ivanherboch.klemo.data.sync.OtherDevice
+import com.ivanherboch.klemo.data.sync.PlayServicesAccess
+import com.ivanherboch.klemo.data.sync.SameChild
+import com.ivanherboch.klemo.data.sync.SharedChild
+import com.ivanherboch.klemo.data.sync.SyncException
+import com.ivanherboch.klemo.data.sync.SyncLink
+import com.ivanherboch.klemo.data.sync.SyncProblem
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Les mêmes progrès sur tous les appareils d'une famille : rien ne se perd, rien ne compte deux fois, et l'enfant n'est jamais dérangé. */
+@RunWith(AndroidJUnit4::class)
+class SynchroTest {
+    private val scope = CoroutineScope(Dispatchers.Default + Job())
+    private val drive = FakeDrive()
+    private val opened = mutableListOf<FamilyDevice>()
+    private fun device(name: String, version: String = "0.47.0", on: FakeDrive = drive) = FamilyDevice(name, on, scope, version).also { opened += it }
+
+    @After
+    fun close() {
+        scope.cancel()
+        opened.forEach { it.db.close() }
+    }
+
+    private suspend fun problemOf(device: FamilyDevice) = device.sync.state.first().problem
+
+    // ---- Les progrès ----
+
+    /** Un appareil neuf reçoit tout, et la suite se joue tantôt sur l'un, tantôt sur l'autre, comme sur un seul. */
+    @Test
+    fun deuxAppareilsQuiSeRelaientFontCommeUnSeul() = runBlocking {
+        val phone = device("telephone")
+        val tablet = device("tablette")
+        val alone = device("seul", on = FakeDrive())
+        val random = Random(1)
+        val here = mapOf(phone to phone.child("Lina", T0), alone to alone.child("Lina", T0))
+        phone.connect(T0 + 1)
+        tablet.connect(T0 + 2)
+        assertEquals(listOf("Lina"), tablet.names())
+        val ids = here + (tablet to tablet.db.profiles().all().single().id)
+        for (session in 1..40) {
+            val player = if (random.nextBoolean()) phone else tablet
+            val start = T0 + session * DAY_MS / 2
+            player.meet(start)
+            repeat(6) { game ->
+                val at = start + (game + 1) * 60_000L
+                val skill = SKILLS.random(random)
+                val outcome = if (skill.isGesture) null else OUTCOMES.random(random)
+                val sound = SOUNDS.random(random)
+                for (device in listOf(player, alone)) device.plays(ids.getValue(device), skill, outcome, at, sound)
+            }
+            player.meet(start + 600_000L)
+        }
+        val end = T0 + 30 * DAY_MS
+        for (device in listOf(phone, tablet, phone, alone)) device.meet(end)
+        val expected = alone.knows().children.getValue(T0)
+        for (device in listOf(phone, tablet)) {
+            val child = device.knows().children.getValue(T0)
+            assertEquals("${device.name} : savoir-faire", expected.skills, child.skills)
+            assertEquals("${device.name} : sons", expected.sounds, child.sounds)
+            assertEquals("${device.name} : journal", expected.games, child.games)
+        }
+    }
+
+    /** Chacun de son côté, parfois plusieurs jours sans réseau : une fois tous passés, ils savent exactement la même chose, et aucun jeu n'a disparu. */
+    @Test
+    fun sansReseauToutSAdditionneEnsuite() = runBlocking {
+        for (seed in 1..12) {
+            val family = FakeDrive()
+            val devices = List(3) { device("appareil$seed-$it", on = family) }
+            val random = Random(seed)
+            devices[0].child("Lina", T0)
+            devices.forEach { it.connect(T0 + 1) }
+            val played = HashMap<Skill, Int>()
+            for (day in 1..12) {
+                for ((index, device) in devices.withIndex()) {
+                    device.online = random.nextInt(3) > 0
+                    val start = T0 + day * DAY_MS + index * 7_200_000L
+                    device.meet(start)
+                    val id = device.db.profiles().all().single().id
+                    repeat(random.nextInt(5)) { game ->
+                        val skill = SKILLS.random(random)
+                        played.merge(skill, 1, Int::plus)
+                        device.plays(id, skill, if (skill.isGesture) null else OUTCOMES.random(random), start + (game + 1) * 60_000L, SOUNDS.random(random))
+                    }
+                    device.meet(start + 600_000L)
+                }
+            }
+            val end = T0 + 20 * DAY_MS
+            devices.forEach { it.online = true }
+            repeat(3) { devices.forEach { it.meet(end) } }
+            val first = devices[0].knows()
+            for (other in devices.drop(1)) assertEquals("graine $seed, ${other.name}", first, other.knows())
+            assertEquals("graine $seed", played.mapKeys { it.key.id }, first.children.getValue(T0).games.values.groupingBy { it.skillId }.eachCount())
+            val sent = family.uploads
+            devices.forEach { it.meet(end + 1) }
+            assertEquals("graine $seed : plus rien à dire", sent, family.uploads)
+        }
+    }
+
+    /** Deux jours de réussite sur l'un, un troisième sur l'autre, sans s'être vus : le son est acquis. */
+    @Test
+    fun lesJoursDeReussiteSAdditionnent() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.plays(p, SKILLS.first(), Outcome.ALONE, T0 + DAY_MS, "m")
+        phone.meet()
+        tablet.meet(T0 + DAY_MS + 1)
+        phone.plays(p, SKILLS.first(), Outcome.ALONE, T0 + 2 * DAY_MS, "m")
+        tablet.plays(t, SKILLS.first(), Outcome.ALONE, T0 + 3 * DAY_MS, "m")
+        phone.meet()
+        tablet.meet()
+        phone.meet(T0 + 3 * DAY_MS + 1)
+        for (device in listOf(phone, tablet)) {
+            val sound = device.db.progress().allGraphemes().single()
+            assertEquals(3, sound.successDays)
+            assertTrue("acquis sur ${device.name}", sound.masteredAt > 0L)
+            assertEquals(3, device.db.progress().allSkills().single().successDays)
+        }
+    }
+
+    /** Les derniers sons de l'étape, appris moitié ici, moitié là : l'étape suivante s'ouvre. */
+    @Test
+    fun uneEtapeFinieADeuxOuvreLaSuivante() = runBlocking {
+        val (phone, tablet) = linked(SchoolLevel.CP)
+        val sounds = Progression.stepOf(1).graphemeIds.toList()
+        val half = sounds.size / 2
+        for ((device, share) in listOf(phone to sounds.take(half), tablet to sounds.drop(half))) {
+            val id = device.db.profiles().all().single().id
+            for (day in 1..3) for (sound in share) device.plays(id, SKILLS.first(), Outcome.ALONE, T0 + day * DAY_MS + sounds.indexOf(sound) * 1_000L, sound, SchoolLevel.CP)
+        }
+        repeat(2) { listOf(phone, tablet).forEach { it.meet(T0 + 4 * DAY_MS) } }
+        assertEquals(listOf(2, 2), listOf(phone, tablet).map { it.db.profiles().all().single().unlockedUpToStep })
+    }
+
+    /** Ce qui était acquis avant que le journal n'existe ne s'oublie pas parce que la tablette vient d'y jouer une fois. */
+    @Test
+    fun lesProgresDAvantLeJournalRestent() = runBlocking {
+        val phone = device("telephone")
+        val id = phone.child("Lina", T0)
+        phone.db.progress().upsertSkill(SkillProgress(id, "ms", Skill.SHAPE.id, difficulty = 2, streak = 3, lastPlayedAt = T0 + 5, successDays = 4, lastSuccessDay = 3, acquiredAt = T0 + 4, reviewStage = 2))
+        val tablet = device("tablette")
+        val other = tablet.child("Lina", T0 + 100)
+        tablet.plays(other, Skill.SHAPE, Outcome.ALONE, T0 + 9 * DAY_MS)
+        phone.connect(T0 + 10 * DAY_MS)
+        answering(tablet) { it.others.single().key }
+        tablet.connect(T0 + 10 * DAY_MS)
+        val row = tablet.db.progress().allSkills().single()
+        assertEquals(T0 + 4, row.acquiredAt)
+        assertEquals(T0 + 9 * DAY_MS, row.lastPlayedAt)
+    }
+
+    // ---- Les choix des parents ----
+
+    @Test
+    fun leDernierChoixDesParentsLEmporte() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.db.profiles().edit(p, "Lina-Rose", "avatar_lapin", leftHanded = true)
+        phone.line(SettingName.SCHOOL_LEVELS, p, "gs")
+        phone.prefs.values[SettingName.PLAY_MINUTES] = 10
+        phone.meet(T0 + 100)
+        tablet.line(SettingName.SCHOOL_LEVELS, t, "cp")
+        tablet.meet(T0 + 200)
+        phone.meet(T0 + 300)
+        for (device in listOf(phone, tablet)) {
+            val child = device.db.profiles().all().single()
+            assertEquals("Lina-Rose", child.name)
+            assertTrue(child.leftHanded)
+            assertEquals("${child.id}:cp", device.prefs.values[SettingName.SCHOOL_LEVELS])
+            assertEquals(10, device.prefs.values[SettingName.PLAY_MINUTES])
+        }
+    }
+
+    /** Une tablette neuve, aux réglages d'origine, n'efface pas ceux que les parents ont choisis sur le téléphone. */
+    @Test
+    fun lAppareilQuiArriveSuitLesReglagesDeLaFamille() = runBlocking {
+        val phone = device("telephone")
+        phone.child("Lina", T0)
+        phone.prefs.values[SettingName.PLAY_MINUTES] = 10
+        phone.connect(T0 + 1)
+        val tablet = device("tablette")
+        tablet.prefs.values[SettingName.PLAY_MINUTES] = 30
+        tablet.prefs.values["sound_effects"] = false
+        tablet.connect(T0 + DAY_MS)
+        phone.meet(T0 + DAY_MS + 1)
+        assertEquals(listOf(10, 10), listOf(phone, tablet).map { it.prefs.values[SettingName.PLAY_MINUTES] })
+        assertEquals("le son reste propre à chaque appareil", null, phone.prefs.values["sound_effects"])
+    }
+
+    @Test
+    fun lesLeconsFaitesDesDeuxCotesRestentFaites() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.prefs.values[SettingName.LESSONS_DONE] = "$p:SYLLABLES:1=0.1"
+        tablet.prefs.values[SettingName.LESSONS_DONE] = "$t:SYLLABLES:1=2,$t:WORDS:1=0"
+        phone.meet(T0 + 100)
+        tablet.meet(T0 + 200)
+        phone.meet(T0 + 300)
+        assertEquals("$p:SYLLABLES:1=0.1.2,$p:WORDS:1=0", phone.prefs.values[SettingName.LESSONS_DONE])
+        assertEquals("$t:SYLLABLES:1=0.1.2,$t:WORDS:1=0", tablet.prefs.values[SettingName.LESSONS_DONE].toString().split(",").sorted().joinToString(","))
+    }
+
+    // ---- La pause ----
+
+    @Test
+    fun laPauseSuitLEnfantDUnAppareilALAutre() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        val hour = 3_600_000L
+        val rest = PlayTime(restFrom = T0 + hour, restUntil = T0 + 2 * hour)
+        phone.prefs.times[p] = rest
+        phone.meet(T0 + hour + 1)
+        // Sans l'avoir vue, l'enfant joue encore deux minutes sur la tablette : la pause l'y rejoint quand même.
+        tablet.prefs.times[t] = PlayTime(playedMs = 120_000L, lastAt = T0 + hour + 300_000L)
+        tablet.meet(T0 + hour + 300_001L)
+        assertEquals(rest, tablet.prefs.times[t])
+        // Les parents réveillent Léo sur la tablette : il se réveille partout.
+        val awake = PlayTime(lastAt = T0 + hour + 600_000L)
+        tablet.prefs.times[t] = awake
+        tablet.meet(T0 + hour + 600_001L)
+        phone.meet(T0 + hour + 600_002L)
+        assertEquals(awake, phone.prefs.times[p])
+    }
+
+    /** Une pause finie toute seule ne réveille pas Léo sur l'appareil où il vient de s'endormir. */
+    @Test
+    fun unePauseFinieNeLevePasLaSuivante() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.prefs.times[p] = PlayTime(restFrom = T0 + 100, restUntil = T0 + 1_000)
+        phone.meet(T0 + 101)
+        tablet.meet(T0 + 102)
+        val second = PlayTime(restFrom = T0 + 5_000, restUntil = T0 + 9_000)
+        tablet.prefs.times[t] = second
+        tablet.meet(T0 + 5_001)
+        phone.prefs.times[p] = PlayTime()
+        phone.meet(T0 + 6_000)
+        tablet.meet(T0 + 6_001)
+        assertEquals(second, phone.prefs.times[p])
+        assertEquals(second, tablet.prefs.times[t])
+    }
+
+    /** Dix minutes sur le téléphone comptent dans le quart d'heure de la tablette. */
+    @Test
+    fun leTempsDejaJoueCompteAilleurs() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.prefs.times[p] = PlayTime(playedMs = 600_000L, lastAt = T0 + 700_000L)
+        phone.meet(T0 + 700_001L)
+        tablet.meet(T0 + 700_002L)
+        assertEquals(PlayTime(playedMs = 600_000L, lastAt = T0 + 700_000L), tablet.prefs.times[t])
+    }
+
+    // ---- Les enfants ----
+
+    /** Le même enfant, créé deux fois : les parents le disent, et ses progrès se réunissent sous le profil le plus ancien. */
+    @Test
+    fun lesParentsReunissentLeMemeEnfant() = runBlocking {
+        val phone = device("telephone")
+        val p = phone.child("Lina", T0)
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + 1_000)
+        phone.connect(T0 + 2_000)
+        val tablet = device("tablette")
+        val t = tablet.child("Lina", T0 - 500)
+        tablet.db.profiles().setUnlockedStep(t, 3)
+        tablet.prefs.values[SettingName.ACTIVE_PROFILE] = t
+        tablet.plays(t, Skill.SHAPE, Outcome.ALONE, T0 + 3_000)
+        tablet.plays(t, Skill.WEEK, Outcome.ALONE, T0 + 4_000)
+        val asked = answering(tablet) { it.others.single().key }
+        tablet.connect(T0 + 5_000)
+        phone.meet(T0 + 6_000)
+        tablet.meet(T0 + 7_000)
+        assertEquals(listOf("Lina"), asked.map { it.mine.name })
+        for ((device, id) in listOf(phone to p, tablet to t)) {
+            val child = device.db.profiles().all().single()
+            assertEquals("garde son numéro sur ${device.name}", id, child.id)
+            assertEquals(T0 - 500, child.createdAt)
+            assertEquals("la plus haute étape atteinte", 3, child.unlockedUpToStep)
+            assertEquals(3, device.db.progress().allGames().size)
+            assertEquals(listOf(Skill.SHAPE.id, Skill.WEEK.id).toSet(), device.db.progress().allSkills().map { it.skillId }.toSet())
+        }
+        assertEquals(phone.knows(), tablet.knows())
+    }
+
+    /** Deux cousins du même prénom : les parents disent non, et ils restent deux. */
+    @Test
+    fun deuxCousinsDuMemePrenomRestentDeux() = runBlocking {
+        val phone = device("telephone")
+        phone.child("Sacha", T0)
+        phone.connect(T0 + 1)
+        val tablet = device("tablette")
+        tablet.child("Sacha", T0 + 50)
+        val asked = answering(tablet) { null }
+        tablet.connect(T0 + 100)
+        phone.meet(T0 + 200)
+        assertEquals(1, asked.size)
+        assertEquals(listOf("Sacha", "Sacha"), phone.names())
+        assertEquals(listOf("Sacha", "Sacha"), tablet.names())
+        tablet.meet(T0 + 300)
+        assertEquals("la question ne revient pas", 1, asked.size)
+    }
+
+    /** Un enfant ajouté ensuite arrive tout seul sur l'autre appareil, sans question ; supprimé, il disparaît des deux. */
+    @Test
+    fun unEnfantAjouteOuSupprimeLEstPartout() = runBlocking {
+        val (phone, tablet) = linked()
+        val sacha = phone.child("Sacha", T0 + 500)
+        phone.meet(T0 + 501)
+        tablet.meet(T0 + 502)
+        assertEquals(listOf("Lina", "Sacha"), tablet.names())
+        val saved = phone.backup.exportJson("0.47.0")
+        phone.profiles.delete(sacha)
+        phone.meet(T0 + 600)
+        tablet.meet(T0 + 601)
+        assertEquals(listOf("Lina"), tablet.names())
+        // Supprimé par erreur : la sauvegarde le ramène, partout.
+        tablet.backup.importJson(saved, now = T0 + 700)
+        tablet.meet(T0 + 701)
+        phone.meet(T0 + 702)
+        assertEquals(listOf("Lina", "Sacha"), tablet.names())
+        assertEquals(listOf("Lina", "Sacha"), phone.names())
+    }
+
+    // ---- Les versions ----
+
+    /** Une leçon et une étape que l'ancienne version ne connaît pas la traversent sans s'abîmer. */
+    @Test
+    fun uneVersionAncienneTransmetCeQuElleNeConnaitPas() = runBlocking {
+        val (new, old) = linked(SchoolLevel.CP)
+        val id = new.db.profiles().all().single().id
+        val future = SkillProgress(id, "ce1", "future.skill", difficulty = 2, streak = 1, lastPlayedAt = T0 + 5, recent = "a")
+        new.db.progress().upsertSkill(future)
+        new.db.progress().insertGames(listOf(PlayedGame(profileId = id, schoolLevel = "ce1", skillId = "future.skill", playedAt = T0 + 5, seconds = 9, outcome = "a")))
+        new.line(SettingName.PROGRAMMES, id, "on:future.skill.shape")
+        new.db.profiles().setUnlockedStep(id, 99)
+        new.meet(T0 + 100)
+        old.meet(T0 + 200)
+        old.meet(T0 + 300)
+        assertEquals("ce que l'ancienne sait faire", Progression.safeStep(99), old.db.profiles().all().single().unlockedUpToStep)
+        val o = old.db.profiles().all().single().id
+        old.plays(o, Skill.SHAPE, Outcome.ALONE, T0 + 400, level = SchoolLevel.CP)
+        old.meet()
+        // La nouvelle a tout perdu, et le retrouve chez l'ancienne.
+        new.db.openHelper.writableDatabase.execSQL("DELETE FROM skill_progress")
+        new.meet(T0 + 500)
+        assertEquals(99, new.knows().children.getValue(T0).choices[SharedChild.STEP]?.value?.toInt())
+        assertTrue(new.db.progress().allSkills().any { it.copy(profileId = id) == future })
+        assertEquals("$id:on:future.skill.shape", new.prefs.values[SettingName.PROGRAMMES])
+        assertEquals(2, new.db.progress().allGames().size)
+    }
+
+    /** Un fichier que cette version ne sait pas lire : on le dit, on joue, et tout s'additionne après la mise à jour. */
+    @Test
+    fun unFormatTropRecentMetLesEchangesEnPauseSansRienPerdre() = runBlocking {
+        val (phone, tablet) = linked()
+        val t = tablet.db.profiles().all().single().id
+        val file = drive.files.getValue("klemo-telephone").second
+        val future = String(GZIPInputStream(file.inputStream()).readBytes()).replace("\"version\":1", "\"version\":2")
+        drive.put("klemo-telephone", ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(future.toByteArray()) } }.toByteArray())
+        tablet.plays(t, Skill.SHAPE, Outcome.ALONE, T0 + 1_000)
+        tablet.meet()
+        assertEquals(SyncProblem.TOO_OLD, problemOf(tablet))
+        assertNotNull(tablet.sync.state.first().news)
+        assertEquals(1, tablet.db.progress().allGames().size)
+        // L'autre, plus récent, lit toujours l'ancien.
+        phone.meet(T0 + 2_000)
+        assertEquals(1, phone.db.progress().allGames().size)
+        drive.put("klemo-telephone", file)
+        tablet.meet(T0 + 3_000)
+        assertEquals(null, problemOf(tablet))
+    }
+
+    @Test
+    fun unAppareilPlusRecentAnnonceLaMiseAJour() = runBlocking {
+        val phone = device("telephone", version = "0.48.0")
+        phone.child("Lina", T0)
+        phone.connect(T0 + 1)
+        val tablet = device("tablette", version = "0.47.0")
+        tablet.connect(T0 + 2)
+        phone.meet(T0 + 3)
+        assertEquals("0.48.0", tablet.settings.settings.value.updateAvailable)
+        assertEquals("", phone.settings.settings.value.updateAvailable)
+        assertEquals(listOf("telephone" to "0.48.0"), tablet.link().devices.map { it.name to it.version })
+    }
+
+    // ---- L'échange ----
+
+    /** On ne télécharge que ce qui a changé, et on n'envoie rien si rien n'a bougé. */
+    @Test
+    fun rienNeVoyagePourRien() = runBlocking {
+        val (phone, tablet) = linked()
+        repeat(2) { listOf(phone, tablet).forEach { it.meet(T0 + 1_000) } }
+        drive.downloads = 0
+        drive.uploads = 0
+        repeat(3) { listOf(phone, tablet).forEach { it.meet(T0 + 2_000 + it.hashCode() % 7) } }
+        assertEquals(0 to 0, drive.downloads to drive.uploads)
+    }
+
+    /** Un fichier abîmé n'arrête pas les autres. */
+    @Test
+    fun unFichierAbimeNArretePasLesAutres() = runBlocking {
+        val (phone, tablet) = linked()
+        drive.put("klemo-casse", ByteArray(50) { 7 })
+        drive.put("autre-chose", ByteArray(5))
+        val p = phone.db.profiles().all().single().id
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + 1_000)
+        phone.meet()
+        tablet.meet(T0 + 1_001)
+        assertEquals(null, problemOf(tablet))
+        assertEquals(1, tablet.db.progress().allGames().size)
+    }
+
+    @Test
+    fun unJetonPerimeSeRenouvelleSansRienDemander() = runBlocking {
+        val (phone, _) = linked()
+        phone.stale = setOf("jeton-1")
+        phone.meet(T0 + 1_000)
+        assertEquals(listOf("jeton-1"), phone.google.forgotten)
+        assertEquals(null, problemOf(phone))
+        assertEquals(T0 + 1_000, phone.link().lastAt)
+    }
+
+    /** L'adulte répond à la question des heures plus tard : l'accord d'alors est périmé, et rien ne s'affiche. */
+    @Test
+    fun repondreLongtempsApresMarcheAussi() = runBlocking {
+        val phone = device("telephone")
+        phone.child("Lina", T0)
+        phone.connect(T0 + 1)
+        val tablet = device("tablette")
+        tablet.child("Lina", T0 + 50)
+        answering(tablet) { question ->
+            tablet.stale = setOf("jeton-1")
+            question.others.single().key
+        }
+        tablet.connect(T0 + 100)
+        assertNull(problemOf(tablet))
+        assertEquals(listOf("jeton-1"), tablet.google.forgotten)
+        phone.meet(T0 + 200)
+        assertEquals(phone.knows(), tablet.knows())
+    }
+
+    /** L'horloge de la tablette retarde d'une heure : ce que les parents y changent après coup l'emporte quand même. */
+    @Test
+    fun uneHorlogeEnRetardNAnnulePasLesChoix() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.line(SettingName.SCHOOL_LEVELS, p, "gs")
+        phone.meet(T0 + 7_200_000L)
+        tablet.meet(T0 + 7_200_001L)
+        tablet.line(SettingName.SCHOOL_LEVELS, t, "cp")
+        tablet.meet(T0 + 3_600_000L)
+        phone.meet(T0 + 7_200_002L)
+        assertEquals("$p:cp", phone.prefs.values[SettingName.SCHOOL_LEVELS])
+    }
+
+    @Test
+    fun chaquePanneSeDitSimplement() = runBlocking {
+        val (phone, _) = linked()
+        phone.online = false
+        phone.meet(T0 + 1_000)
+        assertEquals(SyncProblem.OFFLINE, problemOf(phone))
+        assertNull("sans réseau, rien à demander aux parents", phone.sync.state.first().news)
+        assertTrue("toujours connecté", phone.link().connected)
+        phone.online = true
+        phone.google.next = { throw SyncException(SyncProblem.RECONNECT) }
+        phone.meet(T0 + 2_000)
+        assertEquals(SyncProblem.RECONNECT, problemOf(phone))
+        assertNotNull(phone.sync.state.first().news)
+        phone.google.next = null
+        phone.meet(T0 + 3_000)
+        assertEquals(null, problemOf(phone))
+    }
+
+    /** Klémo pas encore déclaré chez Google : on l'apprend tout de suite, et rien d'autre ne change. */
+    @Test
+    fun tantQueKlemoNEstPasDeclareRienNeChange() = runBlocking {
+        val phone = device("telephone")
+        phone.child("Lina", T0)
+        phone.google.next = { throw SyncException(SyncProblem.NOT_DECLARED, "Google 10") }
+        phone.connect(T0 + 1)
+        assertEquals(SyncProblem.NOT_DECLARED, problemOf(phone))
+        assertFalse(phone.link().connected)
+        assertEquals(listOf("Lina"), phone.names())
+    }
+
+    /** Ce qui arrive attend la fin du jeu en cours ; ce qui est déjà joué ici part sans attendre. */
+    @Test
+    fun unJeuCommenceNEstPasDerange() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + 1_000)
+        phone.meet()
+        tablet.sync.playing.value = true
+        tablet.plays(t, Skill.WEEK, Outcome.ALONE, T0 + 1_500)
+        val before = tablet.sync.received.value
+        tablet.meet(T0 + 2_000)
+        assertEquals("rien n'a bougé sous le jeu", listOf(Skill.WEEK.id), tablet.db.progress().allGames().map { it.skillId })
+        phone.meet(T0 + 2_001)
+        assertEquals("le jeu déjà fini est arrivé", 2, phone.db.progress().allGames().size)
+        // Le jeu se ferme : l'échange se fait de lui-même.
+        tablet.sync.playing.value = false
+        withTimeout(10_000) { tablet.sync.received.first { it > before } }
+        assertEquals(2, tablet.db.progress().allGames().size)
+    }
+
+    /** L'enfant touche « Jouer » pendant que l'addition s'écrit : elle s'annule tout entière. */
+    @Test
+    fun unJeuQuiCommencePendantLAdditionLAnnule() = runBlocking {
+        val (phone, tablet) = linked()
+        val p = phone.db.profiles().all().single().id
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + 1_000)
+        val before = tablet.knows()
+        val thrown = runCatching { tablet.household.add(listOf(phone.knows()), T0 + 2_000, playing = { true }) }.exceptionOrNull()
+        assertTrue("$thrown", thrown is GameStartedException)
+        assertEquals(before, tablet.knows())
+    }
+
+    /** Arrêter garde tout ici, et l'autre appareil continue. Se reconnecter ne crée pas d'enfant en double. */
+    @Test
+    fun arreterPuisReprendre() = runBlocking {
+        val (phone, tablet) = linked()
+        tablet.sync.stop()
+        withTimeout(10_000) { tablet.memory.link.first { !it.connected } }
+        assertEquals(listOf("Lina"), tablet.names())
+        val p = phone.db.profiles().all().single().id
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + 1_000)
+        phone.meet()
+        tablet.meet(T0 + 2_000)
+        assertEquals("plus rien n'arrive", 0, tablet.db.progress().allGames().size)
+        tablet.connect(T0 + 3_000)
+        assertEquals(listOf("Lina"), tablet.names())
+        assertEquals(1, tablet.db.progress().allGames().size)
+    }
+
+    /** Une sauvegarde s'ajoute à ce que l'appareil sait ; l'importer deux fois ne compte pas double. */
+    @Test
+    fun uneSauvegardeSAjoute() = runBlocking {
+        val phone = device("telephone")
+        val p = phone.child("Lina", T0)
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + 1_000, "m")
+        phone.prefs.values[SettingName.PLAY_MINUTES] = 20
+        phone.prefs.values[SettingName.REST_MINUTES] = 90
+        val saved = phone.backup.exportJson("0.47.0")
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + DAY_MS, "m")
+        phone.child("Sacha", T0 + 5)
+        val before = phone.knows()
+        repeat(2) { phone.backup.importJson(saved, now = phone.now) }
+        assertEquals(before, phone.knows())
+        val tablet = device("tablette")
+        tablet.child("Lina", T0 + 900)
+        tablet.prefs.values[SettingName.REST_MINUTES] = 45
+        val asked = mutableListOf<String>()
+        tablet.backup.importJson(saved, now = T0 + 2 * DAY_MS) { asked += it.mine.name; it.others.single().key }
+        assertEquals(listOf("Lina"), asked)
+        assertEquals(listOf(T0), tablet.db.profiles().all().map { it.createdAt })
+        assertEquals("un réglage jamais touché ici suit la sauvegarde, un réglage choisi ici reste", 20 to 45, tablet.prefs.values[SettingName.PLAY_MINUTES] to tablet.prefs.values[SettingName.REST_MINUTES])
+        assertEquals(1, tablet.db.progress().allGames().size)
+    }
+
+    /** La vraie bibliothèque de Google, sur un appareil qui n'a pas ses services : une phrase claire, et rien d'autre ne change. */
+    @Test
+    fun sansServicesGoogleKlemoLeDit() = runBlocking {
+        val google = PlayServicesAccess(ApplicationProvider.getApplicationContext())
+        for (choose in listOf(true, false)) {
+            val refusal = runCatching { withContext(Dispatchers.Default) { withTimeout(20_000) { google.ask("parent@exemple.fr", choose) } } }.exceptionOrNull()
+            assertEquals("$refusal", SyncProblem.NO_GOOGLE, (refusal as? SyncException)?.problem)
+        }
+        assertNull("l'adulte est revenu en arrière", google.answer(null))
+    }
+
+    /** Ce que l'appareil retient vraiment, sur le disque : relu tel quel, et sans les progrès, qui sont dans la base. */
+    @Test
+    fun laMemoireDeLaSynchronisationSeRelit() = runBlocking {
+        val (phone, _) = linked()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val memory = DataStoreSyncMemory(context)
+        val link = SyncLink(connected = true, account = "parent@exemple.fr", joined = true, lastAt = 7L, devices = listOf(OtherDevice("f", "Tablette « du salon »", "0.47.0", 5L)))
+        memory.update { link }
+        val total = phone.household.shared(T0 + 5).copy(gone = mapOf(5L to 3L, 9L to 0L))
+        memory.remember(total, phone.memory.here())
+        memory.setSeen(mapOf("id" to "abc"))
+        val again = DataStoreSyncMemory(context)
+        assertEquals(link, again.link.first())
+        assertEquals(total.settings, again.known().settings)
+        assertEquals(total.gone, again.known().gone)
+        assertEquals(total.children.mapValues { it.value.choices }, again.known().children.mapValues { it.value.choices })
+        assertEquals(phone.memory.here(), again.here())
+        assertEquals(mapOf("id" to "abc"), again.seen())
+        assertEquals("le même nom pour toujours", memory.fileName(), again.fileName())
+        assertTrue(memory.fileName().startsWith("klemo-"))
+        memory.update { SyncLink() }
+        assertEquals(SyncLink(), again.link.first())
+    }
+
+    // ---- Petits outils ----
+
+    /** Un téléphone et une tablette déjà reliés, avec Lina. */
+    private suspend fun linked(level: SchoolLevel = SchoolLevel.MOYENNE): Pair<FamilyDevice, FamilyDevice> {
+        val phone = device("telephone")
+        phone.child("Lina", T0, level)
+        phone.connect(T0 + 1)
+        val tablet = device("tablette")
+        tablet.connect(T0 + 2)
+        assertNotNull(tablet.db.profiles().all().singleOrNull())
+        return phone to tablet
+    }
+
+    /** Les parents répondent aux questions de [device] ; rend celles qui ont été posées. */
+    private fun answering(device: FamilyDevice, answer: (SameChild) -> Long?): List<SameChild> {
+        val asked = mutableListOf<SameChild>()
+        scope.launch {
+            device.sync.state.collect { state ->
+                val question = state.question ?: return@collect
+                if (asked.lastOrNull() != question) asked += question
+                device.sync.reply(answer(question))
+            }
+        }
+        return asked
+    }
+
+    private companion object {
+        const val T0 = 1_760_000_000_000L
+        val SKILLS = listOf(Skill.SHAPE, Skill.WEEK, Skill.entries.first { it.isGesture }, Skill.DIGIT)
+        val OUTCOMES = listOf(Outcome.ALONE, Outcome.ALONE, Outcome.ALONE, Outcome.HELPED, Outcome.SHOWN)
+        val SOUNDS = listOf("a", "m", "l")
+    }
+}

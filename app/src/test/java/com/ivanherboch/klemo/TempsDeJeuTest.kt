@@ -268,12 +268,48 @@ class TempsDeJeuViewModelTest {
         vm.letPlay()
         runCurrent()
         assertFalse(vm.state.value.resting)
-        assertEquals(PlayTime(), settings.playTimes.getValue(1L))
+        assertEquals("les autres appareils sauront quand", PlayTime(lastAt = 1_700_000_000_000L), settings.playTimes.getValue(1L))
         settings.setPlayRule(PlayRule(playMinutes = PlayRule.NO_LIMIT))
         runCurrent()
         play(vm, 60.0)
         assertNull(vm.state.value.notice)
         assertFalse(vm.state.value.resting)
+        close()
+    }
+
+    /** Ce qui s'est passé sur un autre appareil : la pause suit l'enfant, le réveil aussi, et le compteur le plus récent l'emporte. */
+    @Test
+    fun anotherDeviceIsCaughtUp() = runTest(dispatcher) {
+        val start = 1_700_000_000_000L
+        val vm = open()
+        play(vm, 2.0)
+        val now = start + testScheduler.currentTime
+        settings.playTimes[1L] = PlayTime(playedMs = 9 * MINUTE, lastAt = now - HOUR)
+        vm.catchUp()
+        runCurrent()
+        assertEquals("plus ancien que ce qui vient d'être joué ici", 2 * MINUTE, settings.playTimes.getValue(1L).playedMs)
+        settings.playTimes[1L] = PlayTime(restFrom = now - 1L, restUntil = now + HOUR)
+        vm.catchUp()
+        runCurrent()
+        assertTrue("Léo dort déjà ailleurs", vm.state.value.resting)
+        assertFalse(vm.state.value.lampOn)
+        settings.playTimes[1L] = PlayTime(lastAt = now)
+        vm.catchUp()
+        runCurrent()
+        assertFalse("réveillé ailleurs", vm.state.value.resting)
+        close()
+    }
+
+    /** L'échange a lu les réglages juste avant que Léo ne s'endorme ici : sa pause ne s'efface pas. */
+    @Test
+    fun aPauseJustStartedIsNotLost() = runTest(dispatcher) {
+        settings.playTimes[1L] = PlayTime(restFrom = 1_700_000_000_000L - MINUTE, restUntil = 1_700_000_000_000L + HOUR)
+        val vm = open()
+        settings.playTimes[1L] = PlayTime(playedMs = 14 * MINUTE, lastAt = 1_700_000_000_000L - 2 * MINUTE)
+        vm.catchUp()
+        runCurrent()
+        assertTrue(vm.state.value.resting)
+        assertTrue(settings.playTimes.getValue(1L).isResting)
         close()
     }
 

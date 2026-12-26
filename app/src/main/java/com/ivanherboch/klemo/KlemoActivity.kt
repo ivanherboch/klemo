@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo
 
 import android.content.Intent
+import android.content.IntentSender
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
@@ -61,10 +62,14 @@ class KlemoActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         container.launcherIcon.onShown()
+        container.sync.onShown(true)
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) container.launcherIcon.onLeft()
+        if (!isChangingConfigurations) {
+            container.launcherIcon.onLeft()
+            container.sync.onShown(false)
+        }
         super.onStop()
     }
 
@@ -73,6 +78,14 @@ class KlemoActivity : ComponentActivity() {
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         @Suppress("DEPRECATION")
         super.startActivityForResult(intent, requestCode, options)
+        container.parentDoor.onDetour()
+    }
+
+    /** L'écran où Google demande l'accord des parents. */
+    @Deprecated("Remplacé par registerForActivityResult, qui passe lui aussi par ici")
+    override fun startIntentSenderForResult(intent: IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?) {
+        @Suppress("DEPRECATION")
+        super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
         container.parentDoor.onDetour()
     }
 

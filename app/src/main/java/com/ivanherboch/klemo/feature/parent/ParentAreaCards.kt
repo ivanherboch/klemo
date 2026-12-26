@@ -311,7 +311,7 @@ internal fun PlayTogetherCard(level: SchoolLevel) {
 internal fun BackupCard(message: String?, onExport: () -> Unit, onImport: () -> Unit) {
     val c = LocalKlemo.current
     ParentCard("Sauvegarde") {
-        Caption("Exportez ou restaurez les profils et la progression dans un fichier JSON local.")
+        Caption("Gardez les profils et les progrès dans un fichier. L'importer les ajoute à ceux de cet appareil, sans rien effacer.")
         EqualRow {
             KlemoButton("Exporter", onExport, Modifier.weight(1f), accent = c.green, variant = ButtonVariant.PRIMARY, icon = Icons.Rounded.Download)
             KlemoButton("Importer", onImport, Modifier.weight(1f), accent = c.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Upload)
@@ -329,7 +329,7 @@ internal fun AboutCard() {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
-        Caption("Confidentialité : aucune publicité, aucun compte, aucun suivi, aucun microphone. Toutes les données restent sur cet appareil.")
+        Caption("Confidentialité : aucune publicité, aucun suivi, aucun microphone. Les profils et les progrès restent chez vous : sur cet appareil et, si vous activez la synchronisation, dans votre propre Google Drive.")
         Fold("Licences") {
             Caption(
                 "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +

@@ -22,8 +22,8 @@ android {
         applicationId = "com.ivanherboch.klemo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 61
-        versionName = "0.46.0"
+        versionCode = 62
+        versionName = "0.47.0"
     }
 
     val storePath = secret("KLEMO_STORE_FILE")
@@ -130,6 +130,9 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.coroutines.android)
+    // Connexion Google, pour la synchronisation entre les appareils d'une famille.
+    implementation(libs.play.services.auth)
+    implementation(libs.coroutines.play.services)
 
     testImplementation(libs.junit)
     testImplementation(libs.room.testing)

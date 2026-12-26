@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Seul accès réseau : la recherche et le téléchargement de mise à jour lancés manuellement depuis GitHub Releases. -->
+    <!-- Deux accès réseau : la mise à jour depuis GitHub Releases, lancée par les parents, et leur Google Drive, s'ils ont activé la synchronisation. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Permet de lancer l'installeur Android après un téléchargement manuel de mise à jour depuis le dépôt GitHub. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

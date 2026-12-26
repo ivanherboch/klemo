@@ -15,7 +15,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Des leçons choisies comme en cours particulier** : celle de la dernière fois revient d'abord, puis ce qui bloque, et une nouvelle ne s'ajoute que s'il y a de la place. La classe suivante n'est conseillée que quand tout le programme est solide.
 - **Un temps de jeu limité, sans coupure** : Léo prévient, laisse finir le jeu commencé, puis dort jusqu'à ce que la lune rejoigne le soleil, et l'icône de l'application dort avec lui. Les durées se règlent.
 - **Une boîte à jouets dans chaque classe** : encastrer, ranger, construire, enfiler des perles, puis partager, ordonner une histoire ou compléter la suite des nombres.
-- **Écrire et dessiner au doigt** : une lettre, un nombre ou une forme dans les séances, son prénom sur l'ardoise magique. La cursive se trace aussi, sur les lignes du cahier, à partir de la grande section. Léo reconnaît les capitales, les minuscules et la cursive ([comment ça marche](docs/ardoise-magique.md)). Rien ne quitte l'appareil.
+- **Écrire et dessiner au doigt** : une lettre, un nombre ou une forme dans les séances, son prénom sur l'ardoise magique. La cursive se trace aussi, sur les lignes du cahier, à partir de la grande section. Léo reconnaît les capitales, les minuscules et la cursive ([comment ça marche](docs/ardoise-magique.md)). Aucun dessin ne quitte l'appareil.
 - **Une seule chose à toucher sur l'accueil** : une grande flèche verte, qui choisit pour l'enfant. Les activités (cinq à sept cartes selon la classe, chacune avec son nom, que Léo sait aussi dire) sont à un glissement du doigt, dans un sens ou dans l'autre, sans menu intermédiaire ni défilement.
 - **Des dessins modelés en 3D** : Léo en peluche dans un paysage qui suit la saison, le jour et la nuit, et plus de 200 objets des exercices, faits pour se reconnaître au premier regard ([comment ils sont faits](scripts/dessins/README.md)).
 - **Un pays par activité** : la plage des lettres, la jungle des mots, les cerisiers des nombres… Léo y avance d'un pas à chaque jeu, puis plus rien ne bouge pendant que l'enfant réfléchit.
@@ -25,6 +25,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
 - **Gaucher ou droitier** : chaque enfant a son réglage. Ce qu'il touche passe du côté de sa main, ce qu'il regarde reste visible ; on lit et on écrit toujours de gauche à droite.
 - **Les gestes maladroits sont acceptés** : paume posée, doigt qui glisse, appuis répétés (Léo ne redit pas dix fois la même lettre).
+- **Les mêmes progrès sur tous les appareils**, si les parents le veulent : une connexion Google par appareil, et les profils se retrouvent partout, rangés dans leur propre Google Drive. Ni serveur, ni publicité, ni suivi ([confidentialité](docs/confidentialite.md), [comment ça marche](docs/synchronisation.md)).
 - **Les réglages sont pour les parents** : un appui sur le cadenas, un nombre écrit en lettres à taper en chiffres, puis trois pages courtes (« Suivi », « Leçons », « Réglages »). Elles se referment dès que l'écran s'éteint.
 
 Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-notes.md).
@@ -36,7 +37,7 @@ Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-not
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 776 tests, 1 190 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 907 tests, 1 248 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

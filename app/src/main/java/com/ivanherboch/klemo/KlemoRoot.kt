@@ -33,6 +33,7 @@ import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.data.KlemoSettings
+import com.ivanherboch.klemo.data.sync.SyncState
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
@@ -53,6 +54,7 @@ import com.ivanherboch.klemo.feature.parent.ParentDoor
 import com.ivanherboch.klemo.feature.parent.ParentGateDialog
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
+import com.ivanherboch.klemo.feature.parent.rememberSyncActions
 import com.ivanherboch.klemo.feature.parent.rememberUpdateActions
 import com.ivanherboch.klemo.feature.rest.PlayPlace
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
@@ -95,6 +97,9 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
     var parentCode by remember { mutableStateOf<ParentCode?>(null) }
 
+    val sync by container.sync.state.collectAsStateWithLifecycle(SyncState())
+    val received by container.sync.received.collectAsStateWithLifecycle()
+
     FeedbackSettings(container.feedback, childState.settings)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { childVm.refreshVoiceStatus() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { childVm.onAppPaused() }
@@ -112,7 +117,14 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     CountPlayTime(playVm, active = inChildZone && parentCode == null)
     if (play.resting) PutEverythingAway(childVm)
     val nothingOpen = inChildZone && parentCode == null && (play.resting || childState.place == PlayPlace.MENU)
-    SideEffect { container.launcherIcon.busy = !nothingOpen }
+    val playing = inChildZone && !play.resting && childState.place == PlayPlace.GAME
+    SideEffect {
+        container.launcherIcon.busy = !nothingOpen
+        container.sync.playing.value = playing
+    }
+    // Un choix des parents ou une pause vient peut-être d'être enregistré.
+    LaunchedEffect(screen, play.resting) { container.sync.exchange() }
+    LaunchedEffect(received) { playVm.catchUp() }
 
     // Les écrans de l'enfant se rangent pour sa main ; ceux des parents ne changent pas.
     CompositionLocalProvider(LocalLeftHanded provides (childState.activeProfile?.leftHanded == true), LocalPlaying provides container.voice.playing.collectAsStateWithLifecycle()) {
@@ -122,7 +134,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     Box(Modifier.fillMaxSize().background(KlemoPage))
                     LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
                 }
-                childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile)
+                childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile, sync = sync, syncActions = rememberSyncActions(container.sync))
                 screen == RootScreen.VOICE_LAB -> VoiceLabScreen(
                     vm = viewModel(factory = KlemoViewModels.Factory),
                     onBack = { screen = RootScreen.PARENT },
@@ -131,6 +143,8 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     vm = parentVm,
                     backup = container.backup,
                     updates = updates,
+                    sync = container.sync,
+                    syncState = sync,
                     restUntilMs = play.restUntilMs.takeIf { play.resting },
                     onLetPlay = playVm::letPlay,
                     tab = parentTab,
@@ -155,7 +169,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                         vm = childVm,
                         playVm = playVm,
                         state = childState,
-                        parentNews = parentState.news,
+                        parentNews = listOfNotNull(parentState.news, sync.news).joinToString(", ").ifEmpty { null },
                         onOpenParents = { parentCode = ParentGate.pick() },
                         onIdleReminder = {
                             // Un parent est peut-être à la porte de son espace, ou Léo en train de prévenir : il ne dit rien d'autre.

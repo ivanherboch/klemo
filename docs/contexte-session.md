@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.46.0` (`versionCode = 61`), publiée en release GitHub `v0.46.0`.
+- **Version actuelle du code** : `0.47.0` (`versionCode = 62`), publiée en release GitHub `v0.47.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -205,6 +205,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Skill.kt` — savoir-faire, difficulté, aisance et ce qui revient (`SkillState`, `Ease`, `SkillBook`) ; `Journal.kt` — les jeux joués et ce qui fait hésiter ; `ChildReport.kt` — le bilan ; `Guidance.kt` — le conseil aux parents ; `PlayTime.kt` — temps de jeu et pause (`PlayRule`, `PlayTime`).
   - `InkReader.kt` — réseau de neurones qui lit un tracé ; `MagicSlate.kt` — ce que Léo en dit (`SlateReading`), lettres du prénom à écrire.
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
+- `data/sync/` — les mêmes progrès sur tous les appareils d'une famille, par le Google Drive des parents : fichiers, règles et déclaration chez Google dans [`synchronisation.md`](synchronisation.md).
 - `data/` — `KlemoDatabase.kt` (Room v5 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (le nom d'une lettre, un morceau de mot), `Talk.kt` (la parole d'un écran), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
@@ -219,7 +220,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
     partagés avec les exercices.
   - `lesson/` : `LessonViewModel.kt`, `LessonScreen.kt` (`LessonActions`), `LessonPages.kt` (page d'une syllabe ou d'un mot), `LessonGrid.kt` (touche du haut et choix d'une leçon).
   - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`, `ParentTab` : les trois onglets), `ParentAreaCards.kt` (une carte par rubrique, `Fold` pour les détails), `ProgrammeCard.kt` (choix des leçons), `GuidanceCards.kt` (conseil, listes, temps de jeu, pause en cours), `ProfileEditorSheet.kt`,
-    `BackupFiles.kt` (lecture et écriture hors du fil de l'écran, taille limitée), `ParentDoor.kt` (l'absence de l'adulte), `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`).
+    `BackupFiles.kt` (lecture et écriture hors du fil de l'écran, taille limitée), `ParentDoor.kt` (l'absence de l'adulte), `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`), `SyncCard.kt` (`SyncActions`, « Est-ce le même enfant ? »).
   - `rest/` : `PlayTimeViewModel.kt` (compte le temps, prévient, endort Léo entre deux jeux ; `TimeLeft` pour les séances), `RestScreen.kt` (la lampe, la nuit, l'annonce), `LauncherIcon.kt` (l'icône du téléphone et son alarme).
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `SeriesBoard.kt` (la série à juger), `SoundSearch.kt` (chercher un son, dire ce qui ne va pas), `ExportReportSheet.kt`.
 - `ui/` — briques communes :
@@ -244,6 +245,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   Les vraies images ne sont faites qu'avec `SHOT_DIR` ; les comparer à celles de la version précédente avant de publier un changement visuel.
 - Un seul Android simulé pour tous (`robolectric.properties`, `robolectric.graphicsMode` dans `app/build.gradle.kts`) : ne pas fixer `sdk` ni `@GraphicsMode` dans un test.
 - Les tests tournent dans plusieurs processus à la fois : aucun ne doit dépendre d'un autre, ni d'un fichier partagé.
+- `FamilyDevices.kt` simule les appareils d'une famille, chacun avec sa base, et leur dossier commun : tout nouveau progrès ou choix enregistré doit y voyager (`SynchroTest`).
 - Les faux enfants, progrès, réglages et la fausse voix sont dans `Fakes.kt`, communs à tous les tests ; `FakeVoice.heard` garde ce que Léo a dit.
 - Une attente en temps réel est presque toujours une erreur : faire avancer l'horloge simulée.
 
@@ -257,6 +259,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Ce que l'enfant déplace suit son doigt dans un `graphicsLayer`, sans ressort ni recomposition. `FluiditeTest` surveille ces trois règles.
 - `AppContainer.warmUp` ouvre la base et charge le contenu sur un autre fil pendant que l'écran s'installe : deux objets de `content/` ou de `ui/` ne doivent jamais avoir besoin l'un de l'autre en se créant,
   sinon les deux fils s'attendraient pour toujours. L'écran de lancement reste jusqu'au premier écran, deux secondes au plus.
+- **Un nouvel enregistrement doit s'additionner** : une table, une colonne ou un réglage par enfant ajouté sans règle dans `data/sync/` se perdrait à la première synchronisation.
 - Un calcul sur tout le journal (séance, bilan) se fait dans `work`, donné par `KlemoViewModels` ; dans les tests, il reste sur place.
 - Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
 - **Ce qui change avec la voix est à part** (`Spoken.kt`) : pendant un jeu, `LocalAnswersOpen`, `LocalLeoSpeaks`, `LocalNamed`, `LocalReadSyllable` et `GameLeo` se lisent là où on s'en sert, jamais en paramètre d'un écran entier. Une phrase ne refait que Léo,
@@ -315,8 +318,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 856 tests, 1 235 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 235 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 907 tests, 1 248 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 248 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 
@@ -341,5 +344,6 @@ Rien de cela ne se vérifie avec les tests.
 3. **Sur téléphone et tablette**
    - Voix : bilan du banc d'écoute, en commençant par « D'abord », où le contrôle automatique hésite (« poids », « queue », « foin », « gneau »…). Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
    - Bruits : les dix-huit sont fabriqués par calcul et n'ont jamais été écoutés par une personne. Sont-ils reconnaissables ?
+   - Synchronisation : la vraie connexion Google n'a jamais été essayée, faute de compte dans les tests. Une fois Klémo déclaré ([`synchronisation.md`](synchronisation.md)), relier les deux appareils, jouer sur l'un, ouvrir l'autre ; puis recommencer en mode avion.
    - Fluidité sur un appareil modeste : ouverture de l'accueil, paysage qui défile entre deux jeux, images des exercices.
    - Icône endormie, sur Samsung : le raccourci reste-t-il à sa place ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`.

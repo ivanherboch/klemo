@@ -1,0 +1,45 @@
+package com.ivanherboch.klemo.data.sync
+
+import com.ivanherboch.klemo.data.SettingName
+
+/*
+ * Les réglages, d'un appareil à l'autre. Ils voyagent en texte, tels qu'ils sont écrits : une version plus ancienne transmet sans l'abîmer une leçon qu'elle ne connaît pas.
+ * Le son, les vibrations, l'icône et l'enfant qui joue restent propres à chaque appareil.
+ */
+
+/** Réglages communs à la famille, et comment les relire. */
+private val FAMILY_SETTINGS: Map<String, (String) -> Any?> = mapOf(
+    SettingName.LETTER_STYLE to String::toString,
+    SettingName.SPEECH_RATE to String::toFloatOrNull,
+    SettingName.SESSION_MINUTES to String::toIntOrNull,
+    SettingName.PLAY_MINUTES to String::toIntOrNull,
+    SettingName.REST_MINUTES to String::toIntOrNull,
+)
+
+/** Réglages de chaque enfant, une entrée par enfant sur la même ligne : `1:ms,2:cp`. */
+private val CHILD_SETTINGS = mapOf(SettingName.SCHOOL_LEVELS to SharedChild.LEVEL, SettingName.PROGRAMMES to SharedChild.PROGRAMME)
+
+internal fun sharedSettings(settings: Map<String, Any>): Map<String, String> = settings.filterKeys { it in FAMILY_SETTINGS }.mapValues { it.value.toString() }
+
+/** Les choix de chaque enfant, par numéro de profil. */
+internal fun childChoices(settings: Map<String, Any>): Map<Long, Map<String, String>> {
+    val choices = HashMap<Long, MutableMap<String, String>>()
+    fun add(child: String, key: String, value: String) {
+        choices.getOrPut(child.toLongOrNull() ?: return) { mutableMapOf() }[key] = value
+    }
+    for ((setting, key) in CHILD_SETTINGS) entries(settings[setting]) { add(it.substringBefore(":"), key, it.substringAfter(":")) }
+    // `1:SYLLABLES:1=0.1.2` : l'enfant, le mode, l'étape, puis les leçons.
+    entries(settings[SettingName.LESSONS_DONE]) { add(it.substringBefore(":"), SharedChild.LESSONS + it.substringAfter(":").substringBefore("="), it.substringAfter("=")) }
+    return choices
+}
+
+private inline fun entries(line: Any?, each: (String) -> Unit) = (line as? String).orEmpty().split(",").filter { ":" in it }.forEach(each)
+
+/** Le chemin inverse : les réglages à écrire sur cet appareil, où l'enfant de clé `k` porte le numéro `ids[k]`. */
+internal fun settingsOf(total: Shared, ids: Map<Long, Long>): Map<String, Any> {
+    fun line(entry: (id: Long, choices: Map<String, Choice>) -> List<String>) = total.children.entries.flatMap { (key, child) -> entry(ids.getValue(key), child.choices) }.joinToString(",")
+    val family = FAMILY_SETTINGS.mapNotNull { (name, read) -> total.settings[name]?.let { read(it.value) }?.let { name to it } }
+    val children = CHILD_SETTINGS.map { (name, key) -> name to line { id, choices -> listOfNotNull(choices[key]?.let { "$id:${it.value}" }) } }
+    val lessons = line { id, choices -> choices.filterKeys { it.startsWith(SharedChild.LESSONS) }.map { (key, lessons) -> "$id:${key.removePrefix(SharedChild.LESSONS)}=${lessons.value}" } }
+    return (family + children + (SettingName.LESSONS_DONE to lessons)).toMap()
+}

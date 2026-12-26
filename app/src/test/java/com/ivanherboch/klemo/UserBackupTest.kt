@@ -23,6 +23,7 @@ import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.data.WordProgress
 import com.ivanherboch.klemo.data.sturdyStore
+import com.ivanherboch.klemo.data.sync.Household
 import com.ivanherboch.klemo.feature.parent.MOST_BACKUP_BYTES
 import com.ivanherboch.klemo.feature.parent.exportTo
 import com.ivanherboch.klemo.feature.parent.importFrom
@@ -54,7 +55,7 @@ class UserBackupTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(ctx, KlemoDatabase::class.java).allowMainThreadQueries().build()
         prefs = Prefs(ctx)
-        backup = UserBackup(db, prefs)
+        backup = UserBackup(Household(db, prefs, FakeSyncMemory("klemo-test")))
     }
 
     @After
@@ -96,12 +97,13 @@ class UserBackupTest {
         assertTrue("Sa main suit", db.profiles().all().single().leftHanded)
         assertEquals(1, db.progress().allGraphemes().size)
         assertEquals(1, db.progress().allWords().size)
-        assertEquals(listOf(skill), db.progress().allSkills())
-        assertEquals("Le journal suit l'enfant", games, db.progress().allGames().mapIndexed { index, game -> game.copy(id = index + 1L) })
+        val back = db.profiles().all().single().id
+        assertEquals(listOf(skill.copy(profileId = back)), db.progress().allSkills())
+        assertEquals("Le journal suit l'enfant", games.map { it.copy(profileId = back) }, db.progress().allGames().mapIndexed { index, game -> game.copy(id = index + 1L) })
         // Les réglages sont communs à tous les tests : seul le programme de Sacha compte ici.
-        assertEquals(programme, prefs.settings.first().programmes[pid])
-        assertEquals("Les règles du temps de jeu suivent", rule, prefs.settings.first().playRule)
-        assertEquals("Le temps déjà joué, non", PlayTime(), prefs.playTime(pid))
+        assertEquals(programme, prefs.settings.first().programmes[back])
+        assertEquals("Les règles que les parents ont changées depuis restent", PlayRule(), prefs.settings.first().playRule)
+        assertEquals("Le temps déjà joué, non", PlayTime(), prefs.playTime(back))
 
         // Un fichier invalide doit échouer sans rien effacer.
         var threw = false
@@ -122,12 +124,14 @@ class UserBackupTest {
         db.profiles().deleteById(42L)
         db.profiles().insert(ChildProfile(id = 7L, name = "Lina", avatarId = "avatar_renard", createdAt = 600L))
         val full = object : SettingsBackup by prefs {
-            override suspend fun restore(values: Map<String, Any>) = throw IOException("plus de place")
+            override suspend fun restore(values: Map<String, Any>, playTimes: Map<Long, PlayTime>) = throw IOException("plus de place")
         }
-        assertEquals("Impossible d'importer ce fichier.", importFrom(UserBackup(db, full)) { json.byteInputStream() })
+        assertEquals("Impossible d'importer ce fichier.", importFrom(UserBackup(Household(db, full, FakeSyncMemory("klemo-test")))) { json.byteInputStream() })
         assertEquals(listOf("Lina"), db.profiles().all().map { it.name })
-        assertEquals("Sauvegarde restaurée (1 profil, 0 son, 0 mot).", importFrom(backup) { json.byteInputStream() })
-        assertEquals(listOf("Sacha"), db.profiles().all().map { it.name })
+        assertEquals("Importation annulée : rien n'a changé.", importFrom(backup, same = { throw BackupFormatException("Importation annulée : rien n'a changé.") }) { json.byteInputStream() })
+        assertEquals(listOf("Lina"), db.profiles().all().map { it.name })
+        assertEquals("Sauvegarde ajoutée (1 profil, 0 son, 0 mot).", importFrom(backup) { json.byteInputStream() })
+        assertEquals("Lina reste là", listOf("Sacha", "Lina"), db.profiles().all().sortedBy { it.createdAt }.map { it.name })
     }
 
     /** « Sauvegarde enregistrée. » n'est dit que si elle l'est ; et le fichier, peut-être lointain, ne fige pas l'écran. */
@@ -181,8 +185,9 @@ class UserBackupTest {
             for (i in 0 until skills.length()) for (key in listOf("recent", "successDays", "lastSuccessDay", "acquiredAt", "reviewStage")) skills.getJSONObject(i).remove(key)
         }
 
+        db.profiles().deleteById(pid)
         backup.importJson(old.toString())
-        assertEquals(listOf(skill), db.progress().allSkills())
+        assertEquals(listOf(skill.copy(profileId = db.profiles().all().single().id)), db.progress().allSkills())
         assertEquals(emptyList<PlayedGame>(), db.progress().allGames())
     }
 
@@ -197,6 +202,7 @@ class UserBackupTest {
             getJSONArray("profiles").getJSONObject(0).remove("leftHanded")
         }.toString()
 
+        db.profiles().deleteById(pid)
         backup.importJson(old)
         assertEquals("Sacha", db.profiles().all().single().name)
         assertFalse(db.profiles().all().single().leftHanded)

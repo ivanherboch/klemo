@@ -1,3 +1,16 @@
+## Klémo 0.47.0 — Les mêmes progrès sur tous vos appareils
+
+Votre enfant commence sur le téléphone et continue sur la tablette : profils, progrès et réglages se retrouvent des deux côtés.
+
+- **Une touche par appareil, une seule fois** : Espace parents, « Réglages », « Se connecter avec Google », puis votre compte. Aucun code à taper.
+- **Sur un appareil neuf**, touchez « J'ai déjà Klémo sur un autre appareil » : les profils arrivent tout seuls.
+- **Partout où il y a Internet**, en Wi-Fi ou en 5G, et sans que les deux appareils soient allumés en même temps. Sans réseau, votre enfant joue comme d'habitude, et tout s'additionne ensuite.
+- **Rien ne se perd, rien ne compte deux fois.** La pause de Léo suit aussi votre enfant d'un appareil à l'autre. Un jeu commencé n'est jamais dérangé.
+- **Vos données restent à vous** : dans un dossier caché de votre propre Google Drive, sans serveur de Klémo. Une autre famille, avec son compte, a ses propres enfants. [Tout est expliqué ici](https://github.com/ivanherboch/klemo/blob/main/docs/confidentialite.md).
+- **Une sauvegarde importée s'ajoute** maintenant à ce que l'appareil sait déjà, au lieu de tout remplacer.
+
+La connexion s'ouvrira quand Klémo sera déclaré chez Google. D'ici là, la touche le dit, et tout le reste marche comme avant. Les jeux et les leçons ne changent pas, et votre enfant ne voit rien de tout cela.
+
 ## Klémo 0.46.0 — Le suivi expliqué aux parents
 
 Dans l'Espace parents, la page « Suivi » dit maintenant avec des mots de tous les jours ce que votre enfant apprend, et ce qui reste à travailler.

@@ -30,7 +30,8 @@ interface ProgressRepository {
     suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long = System.currentTimeMillis())
 }
 
-class RoomProfileRepository(private val db: KlemoDatabase) : ProfileRepository {
+/** [onDeleted] : l'enfant, reconnu par la date de création de son profil, s'efface aussi des autres appareils. */
+class RoomProfileRepository(private val db: KlemoDatabase, private val onDeleted: suspend (createdAt: Long) -> Unit = {}) : ProfileRepository {
     override val profiles: Flow<List<ChildProfile>> = db.profiles().observeAll()
 
     override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long =
@@ -42,7 +43,11 @@ class RoomProfileRepository(private val db: KlemoDatabase) : ProfileRepository {
     override suspend fun setUnlockedStep(id: Long, step: Int) =
         db.profiles().setUnlockedStep(id, Progression.safeStep(step))
 
-    override suspend fun delete(id: Long) = db.profiles().deleteById(id)
+    override suspend fun delete(id: Long) {
+        val child = db.profiles().all().firstOrNull { it.id == id } ?: return
+        onDeleted(child.createdAt)
+        db.profiles().deleteById(id)
+    }
 }
 
 class RoomProgressRepository(private val db: KlemoDatabase) : ProgressRepository {
