@@ -53,6 +53,7 @@ enum class Sketch(val spoken: String) {
     POSTER("une affiche"),
     SHOPPING_LIST("une liste de courses"),
     SONG_SHEET("une chanson"),
+    ANTHEM("La Marseillaise"),
     CALENDAR("un calendrier"),
     NEWSPAPER("un journal"),
     ENCYCLOPEDIA("un livre sur les animaux"),
@@ -116,6 +117,8 @@ enum class Sketch(val spoken: String) {
     MEAT("de la viande"),
     CARROT("une carotte"),
     HONEY("du miel"),
+    BUTTER("du beurre"),
+    SALT("du sel"),
     WHEAT("du blé"),
     LOG("du bois"),
     WOOL("une pelote de laine"),
@@ -134,8 +137,8 @@ enum class Sketch(val spoken: String) {
     PINWHEEL("un moulin à vent"),
     ICE_CUBE("un glaçon"),
     PUDDLE("une flaque d'eau"),
-    STEAM("de l'eau qui bout"),
     RAIN("la pluie"),
+    GLACIER("un glacier"),
 
     // Environnement
     PLASTIC_BOTTLE("une bouteille en plastique"),
@@ -171,11 +174,9 @@ enum class Sketch(val spoken: String) {
     NO("non"),
     RAISED_HAND("une main levée"),
 
-    // La Terre et la France
+    // La Terre et le corps
     EARTH("la Terre"),
-    MARIANNE("Marianne"),
-    EIFFEL_TOWER("la tour Eiffel"),
-    FIREWORKS("un feu d'artifice"),
+    EYES("les yeux"),
 
     // Objets qui ont la forme d'un solide, puis les solides eux-mêmes, au CP
     DIE("un dé"),

@@ -324,7 +324,6 @@ avec quoi est-ce qu'on peut faire de la terre pour le jardin?	9364
 avec quoi est-ce qu'on s'éclairait?	4352
 avec quoi est-ce qu'on se coiffe?	4131
 avec quoi est-ce qu'on sent les odeurs?	5135
-avec quoi est-ce qu'on touche?	3533
 avec quoi est-ce qu'on tricote un bonnet?	5592
 avec quoi est-ce qu'on écrit?	3798
 avec quoi est-ce qu'un oiseau peut voler?	5510
@@ -459,7 +458,6 @@ bol.	2851
 bon.	2329
 bonjour!	1939
 bonjour,	1899
-bonjour, merci, au revoir.	4049
 bonne nuit, léo!	2622
 bonnet.	4096
 botte.	2739
@@ -627,7 +625,6 @@ c'est la cheville,	2416
 c'est la clochette.	2413
 c'est la colle,	1977
 c'est la dent.	1728
-c'est la devise de la france.	3994
 c'est la feuille d'un arbre.	3573
 c'est la feuille,	2148
 c'est la feuille.	2073
@@ -822,7 +819,6 @@ c'est le chou.	2007
 c'est le cinquième jeton.	3252
 c'est le citron,	2237
 c'est le contraire de lent.	3532
-c'est le coq,	1889
 c'est le cou.	1817
 c'est le coude,	1956
 c'est le crayon le plus court.	4228
@@ -861,8 +857,6 @@ c'est le manteau,	2220
 c'est le manteau.	2628
 c'est le matin,	1965
 c'est le matin.	2123
-c'est le mot dort.	2932
-c'est le mot noir.	2877
 c'est le mouton,	2254
 c'est le mouton.	2315
 c'est le même collier.	2759
@@ -923,7 +917,6 @@ c'est lui qui court.	2620
 c'est lui qui sera grand plus tard.	5042
 c'est ma bouche.	2172
 c'est maison,	1974
-c'est marianne,	2022
 c'est moins que,	2324
 c'est mon nez.	1682
 c'est mon ventre.	2057
@@ -1017,7 +1010,6 @@ c'est une pièce de puzzle.	3678
 c'est une poire.	2266
 c'est une pomme.	2526
 c'est une poule.	2418
-c'est une promenade à cheval.	3914
 c'est une robe.	2430
 c'est une vache.	2479
 c'est écrit bol.	2476
@@ -1653,7 +1645,6 @@ comment laisse-t-on la lampe?	4012
 compare avec les autres,	3851
 compote.	1445
 compte avec moi,	2686
-compte avec moi, de cinq en cinq, de cinq à cinquante.	9185
 compte avec moi, de cinq à quatorze.	5376
 compte avec moi, de deux en deux, de deux à vingt.	9204
 compte avec moi, de dix en dix, de dix à cent.	9900
@@ -1785,7 +1776,6 @@ dans cette boîte, on range les triangles.	6380
 dans chapeau, j'enlève peau.	4346
 dans chapeau, si j'enlève peau, il reste chat.	8705
 dans chaque colonne, c'est la même couleur.	6240
-dans chevauchée, on entend presque cheval,	7501
 dans citronnier, on entend citron.	5675
 dans dentiste, on entend dent,	4802
 dans enneigé, on entend neige,	5201
@@ -1852,7 +1842,6 @@ dans quel morceau est-ce que tu entends ou?	6725
 dans quel morceau est-ce que tu entends é?	6442
 dans quel pays est-ce que nous vivons?	5472
 dans quelle image est-ce que tu entends le même son?	6400
-dans quelle ville est la tour eiffel?	4304
 dans quoi est-ce qu'on ne met jamais les doigts?	7218
 dans sapin, j'enlève sa.	3971
 dans sapin, je change sa en la.	6024
@@ -2290,8 +2279,6 @@ elle n'est pas dessous,	3305
 elle ne grandit pas.	2474
 elle ne s'y attendait pas.	2926
 elle peint sa main en vert.	3718
-elle porte un bonnet rouge, et on la voit dans toutes les mairies.	11890
-elle représente la république.	4073
 elle roule dans tous les sens.	4668
 elle s'endort.	2289
 elle va presque d'un pôle à l'autre.	4577
@@ -2376,7 +2363,6 @@ est plus grand que,	2596
 est plus petit que,	3034
 est égal à,	1695
 est-ce en centimètres, ou en mètres?	5426
-est-ce en france, en italie ou au japon?	6940
 est-ce qu'il est vivant?	2927
 est-ce que c'est bien?	2697
 est-il aigu, ou grave?	3365
@@ -2389,7 +2375,6 @@ estéban!	1484
 esteban!
 et après le soir vient la nuit.	5103
 et après?	1713
-et avec les yeux, tu vois!	4604
 et cent?	2051
 et cinq bananes,	2418
 et cinq billes,	2217
@@ -3060,7 +3045,6 @@ il coule.	2066
 il court dehors faire un bonhomme.	5776
 il crache du feu et il garde un trésor.	7406
 il dit tout ce qu'on peut manger.	4366
-il donne des forces pour longtemps.	5446
 il donne des nouvelles.	3139
 il dort bien.	1982
 il dort?	1666
@@ -3121,7 +3105,6 @@ il fait nuit,	1738
 il fait nuit.	2012
 il fait très chaud,	2429
 il fait très froid,	2533
-il faut manger des légumes et des fruits chaque jour.	9529
 il ferme le robinet,	3308
 il fronce les sourcils.	3332
 il gonfle le ballon, et il fait tourner le moulin.	8712
@@ -3743,11 +3726,9 @@ l'avant-dernier, c'est le lapin.	4463
 l'avant-dernier, c'est le mouton.	4816
 l'avion vole dans le ciel.	3913
 l'avion.	1598
-l'eau bout dans la casserole.	4362
 l'eau gèle à zéro degré.	3438
 l'eau gèle,	1592
 l'eau qui coule.	2235
-l'eau très chaude s'envole en vapeur.	4810
 l'enfant.	3791
 l'escargot est lent.	2535
 l'escargot porte sa coquille sur son dos.	6091
@@ -3827,7 +3808,6 @@ la banane, c'est un fruit.	3631
 la banane, dans le panier.	4806
 la banane.	2148
 la barre de la pomme monte jusqu'à quatre.	6357
-la bille de verre coule.	3535
 la bille est en verre.	3208
 la bille.	1587
 la botte.	1661
@@ -3950,7 +3930,6 @@ la lettre ène.	2360
 la lettre.	1570
 la luge.	1861
 la lune.	1540
-la main touche.	2484
 la main.	1459
 la maison brûle.	2635
 la maison.	1784
@@ -4064,7 +4043,6 @@ la terre est une boule.	3537
 la terre tourne sur elle-même.	5092
 la tige porte les feuilles et la fleur.	5492
 la tige.	1956
-la tour eiffel est à paris, la capitale de la france.	9890
 la trousse coûte,	2750
 la trousse, c'est un objet de l'école.	5676
 la trousse.	1922
@@ -4140,13 +4118,11 @@ laïla!	2110
 laila!
 laïna!	1744
 laina!
-le 14 juillet, c'est la fête nationale.	7090
 le bain plein de mousse.	3455
 le banc.	1329
 le bateau est sur l'océan atlantique.	5566
 le bateau est sur l'océan indien.	5017
 le bateau est sur l'océan pacifique.	5118
-le bateau flotte sur l'eau.	3964
 le bateau.	1856
 le blanc.	1755
 le bleu.	1604
@@ -4233,13 +4209,11 @@ le cheval est sur le troisième siège.	6150
 le cheval.	2468
 le chien a déjà,	3090
 le chien a vu le train.	3394
-le chien est suivi par le chat.	5071
 le chien est sur le cinquième siège.	6210
 le chien est sur le deuxième siège.	6019
 le chien est sur le premier siège.	5361
 le chien est sur le quatrième siège.	5487
 le chien est sur le troisième siège.	6691
-le chien marche devant, et le chat le suit.	7266
 le chien, c'est un animal,	4170
 le chien, c'est un animal.	4168
 le chien, dans le pré.	3685
@@ -4493,7 +4467,6 @@ le rectangle a quatre sommets.	5030
 le rectangle.	2289
 le reste a été fabriqué par des hommes et des femmes.	9551
 le reste vient de la nature.	4553
-le rocher coule au fond de l'eau.	4503
 le rocher est naturel.	3708
 le rocher n'est pas vivant,	3648
 le rocher n'est pas vivant.	3766
@@ -4682,7 +4655,6 @@ les vêtements dans l'armoire, les fruits dans le panier et les animaux dans le 
 les vêtements dans l'armoire, les fruits dans le panier et les véhicules dans le garage.	16091
 les vêtements dans l'armoire, les véhicules dans le garage et les animaux dans le pré.	15888
 les vêtements dans l'armoire, les véhicules dans le garage et les fruits dans le panier.	16868
-les élèves votent pour choisir un jeu, et tout le monde accepte le résultat.	14142
 les épluchures deviennent de la terre,	6209
 les œufs, la farine et le beurre.	5091
 lewis!	1610
@@ -4694,8 +4666,6 @@ leila!
 li.	2497
 liam!	1821
 liana!	1988
-liberté, égalité, fraternité,	6334
-liberté, égalité, fraternité.	6638
 lien.	3057
 liham!	1624
 lila!	1524
@@ -5054,8 +5024,6 @@ maria!	1810
 mariam!	1899
 mariama!	1647
 mariame!	1840
-marianne!	2229
-marianne.	1863
 marie!	1703
 marilou!	1871
 marin!	1614
@@ -5314,7 +5282,6 @@ molly!	1877
 mon.	2381
 mona!	1415
 montagne.	1741
-montre le drapeau.	2771
 montre son drapeau.	3267
 montre son visage.	3817
 montre-les sur toi!	3160
@@ -5656,7 +5623,6 @@ on la met au début d'une phrase et d'un prénom.	7380
 on le jette à la poubelle, jamais par terre.	6945
 on le laisse aux adultes.	4051
 on le rend, ou on le donne à un adulte.	5741
-on le voit sur les maillots des sportifs.	7785
 on les achète à la pharmacie, avec sa croix verte.	9558
 on les envoie à la poste.	3435
 on les met au compost.	3448
@@ -5714,7 +5680,6 @@ on prend un livre d'histoires.	4461
 on recommence!	2682
 on recommencera un autre jour.	4809
 on regarde le calendrier.	4365
-on regarde le feu d'artifice.	4569
 on se brosse les dents après le repas.	6574
 on se brosse les dents.	3709
 on se coiffe avec une brosse.	4599
@@ -5725,7 +5690,6 @@ on sort de la chambre.	3292
 on suit la recette du gâteau.	4563
 on suit la recette,	3498
 on tape sur le clou avec un marteau.	5844
-on touche avec les mains.	4219
 on travaille pour toute la ville à la mairie.	7602
 on traverse sur le passage piéton, en donnant la main.	10674
 on tricote un bonnet avec de la laine.	5983
@@ -6133,7 +6097,6 @@ où vois-tu une pomme?	3196
 où vois-tu une poule?	3015
 où vois-tu une robe?	3056
 où vois-tu une vache?	3314
-où voit-on de la buée?	3261
 où y a-t-il autant de bananes que de billes?	6668
 où y a-t-il autant de bananes que de papillons?	7318
 où y a-t-il autant de bananes que de poires?	7000
@@ -6440,7 +6403,6 @@ qu'est-ce qu'elle fait en premier?	3824
 qu'est-ce qu'elle fait?	2554
 qu'est-ce qu'il devient?	2486
 qu'est-ce qu'il fait tourner aussi?	3842
-qu'est-ce qu'il faut manger chaque jour pour rester en bonne santé?	9649
 qu'est-ce qu'il veut?	2163
 qu'est-ce qu'il voit?	2372
 qu'est-ce qu'on a inventé pour cela?	4673
@@ -6463,7 +6425,6 @@ qu'est-ce qu'on ne prend jamais sans un adulte?	6227
 qu'est-ce qu'on peut manger tous les jours pour être en forme?	9035
 qu'est-ce qu'on porte au poignet pour lire l'heure?	6659
 qu'est-ce qu'on prend?	2288
-qu'est-ce qu'on regarde le soir?	3694
 qu'est-ce qu'on regarde?	3109
 qu'est-ce qu'on trouve dans une animalerie?	5586
 qu'est-ce qu'on verse dans un verre?	4175
@@ -6819,7 +6780,6 @@ quel animal nous donne du lait?	3606
 quel animal pond des œufs?	4016
 quel animal porte sa maison sur son dos?	6675
 quel animal rampe?	2555
-quel animal représente la france?	5315
 quel animal saute?	2984
 quel animal sort d'un œuf?	4015
 quel animal vit dans l'eau?	3795
@@ -6838,11 +6798,7 @@ quel jour est-ce que ce sera après-demain?	6453
 quel jour est-ce que ce sera demain?	4872
 quel jour sommes-nous?	3059
 quel livre est-ce qu'on ouvre?	3707
-quel monument est à paris?	3460
 quel mot a le plus de syllabes?	4590
-quel mot dit ce que fait le chat?	3889
-quel mot dit comment est le chat?	3965
-quel mot est le nom d'un animal?	4221
 quel mot est-ce que j'obtiens?	3424
 quel mot reste-t-il?	3112
 quel mot va après ils?	3538
@@ -6854,30 +6810,6 @@ quel nombre est le plus grand?	4668
 quel nombre est le plus petit?	4540
 quel nombre est-ce?	2084
 quel nombre manque?	2360
-quel petit mot met-on devant banane?	5589
-quel petit mot met-on devant bateau?	5241
-quel petit mot met-on devant camion?	5176
-quel petit mot met-on devant chat?	4862
-quel petit mot met-on devant cheval?	5614
-quel petit mot met-on devant dent?	5021
-quel petit mot met-on devant gomme?	6106
-quel petit mot met-on devant jupe?	4601
-quel petit mot met-on devant lampe?	5084
-quel petit mot met-on devant lapin?	5108
-quel petit mot met-on devant livre?	5008
-quel petit mot met-on devant maison?	5406
-quel petit mot met-on devant mouton?	5036
-quel petit mot met-on devant poire?	5334
-quel petit mot met-on devant pomme?	5391
-quel petit mot met-on devant poule?	5014
-quel petit mot met-on devant robe?	5116
-quel petit mot met-on devant rocher?	5413
-quel petit mot met-on devant sapin?	5538
-quel petit mot met-on devant table?	5269
-quel petit mot met-on devant train?	5496
-quel petit mot met-on devant vache?	5034
-quel petit mot met-on devant voiture?	5250
-quel petit mot met-on devant zèbre?	5151
 quel signe va entre deux et un?	4441
 quel signe va entre dix et onze?	6937
 quel signe va entre dix et un?	5918
@@ -6978,7 +6910,6 @@ qui est-ce qui deviendra un papillon?	5939
 qui est-ce qui dort?	1896
 qui est-ce qui fabrique le miel?	4085
 qui est-ce qui joue?	2352
-qui est-ce qui marche devant?	3936
 qui est-ce qui sort de l'œuf de la poule?	5854
 qui est-ce?	1977
 qui sera grand plus tard, dans le futur?	6783
@@ -7556,11 +7487,9 @@ sur la carte du monde, où est l'asie?	5508
 sur la carte du monde, où est l'europe?	5414
 sur la carte du monde, où est l'océanie?	6528
 sur la carte du monde, où est la france?	6542
-sur la mairie, on lit la devise de la france.	8111
 sur la mer, on voyage en bateau.	5067
 sur la table, il y a une belle pomme.	6044
 sur le dessus, elle pose des fraises.	6170
-sur quoi est-ce qu'elle monte?	4192
 sur un plan, on voit tout d'en haut, comme un oiseau.	8950
 sur un plan, tout est dessiné comme cela.	7059
 sur une carte, le nord est en haut.	5709
@@ -7868,7 +7797,6 @@ trace le chiffre six!	3679
 trace le chiffre trois!	3756
 trace le chiffre un!	3153
 trace le son.	2593
-trace un rond, comme le soleil!	5067
 trace.	3133
 train,	2644
 train.	2892
@@ -8026,7 +7954,6 @@ tu as tracé la lettre u!	4251
 tu as tracé la lettre vé!	4170
 tu as tracé la lettre zède!	4618
 tu as tracé la lettre ène!	4552
-tu as tracé un rond.	2923
 tu as un vélo.	2114
 tu as écrit ton prénom,	4000
 tu connais bien les nombres et les formes!	4995
@@ -8175,7 +8102,6 @@ un robot ne naît pas, et il ne grandit pas.	7221
 un robot parle et marche.	4158
 un rocher.	1779
 un roi.	1414
-un rond.	1538
 un sac.	1674
 un sapin.	1790
 un seul cube.	2412
@@ -8460,7 +8386,6 @@ voilà une jambe.	2654
 voilà, léo est tout propre.	4546
 voiture.	1777
 voix.	3049
-voter, c'est décider ensemble.	4332
 vous.	2679
 vreu.	3040
 vu.	2597
@@ -8574,7 +8499,6 @@ zoé entend un gros orage dans la nuit.	6844
 zoé met ses bottes, et elle saute dans l'eau.	7452
 zoé met ses bottes.	2843
 zoé met son manteau.	3229
-zoé part en chevauchée.	3597
 zoé prête son jouet à sami.	4918
 zoé!	1403
 zoe!
@@ -8916,3 +8840,252 @@ xylophone.	2210
 comme dans escargot.	3116
 usine.	5709
 yaourt.	1727
+sss,	4032
+fff,	5484
+zzz,	6753
+rrr,	7661
+mmm,	6222
+nnn,	6588
+lll,	6524
+il a,	1095
+combien de papillons est-ce que lina a?	6005
+combien de poissons est-ce que tom a?	5813
+combien de pommes est-ce que lina a?	5353
+combien de poires est-ce que tom a?	4682
+tom en a un de plus que lina.	4506
+lina en a un de moins que tom,	5025
+tom en a une de plus que lina,	4394
+il en a deux de plus que lina.	4981
+tom en a trois de plus que lina.	4586
+lina en a trois de moins que tom,	5334
+il y en a deux devant,	3119
+c'est la quatrième place.	3313
+il y en a cinq devant,	2905
+en partant de l'autre bout,	3451
+le sixième, c'est le lapin.	3870
+le sixième, c'est la poule.	3818
+le sixième, c'est l'ours.	3548
+combien d'animaux sont devant la vache?	6373
+combien d'animaux sont devant le cheval?	6165
+cette fois,	1543
+où est la lettre a?	2293
+où est la lettre bé?	2484
+où est la lettre cé?	2716
+où est la lettre eau?	2315
+où est la lettre gé?	2831
+où est la lettre i?	2345
+où est la lettre pé?	2342
+où est la lettre thé?	2595
+où est la lettre zède?	3223
+avec quoi est-ce qu'on voit?	3383
+bravo, tu as compté à l'envers jusqu'à onze!	6712
+on le trouve dans l'eau de mer.	4127
+compte avec moi, de deux en deux, de vingt et un à trente-neuf.	11970
+où est l'eau liquide?	2506
+il vend du poisson.	2906
+le gâteau, c'est pour les fêtes.	4200
+elle saute comme un lapin,	3694
+fabrique un château, comme sur le modèle!	6671
+c'est le verbe avoir.	2749
+c'est le verbe être.	2185
+elle coule.	1521
+le clou coule, même s'il est petit.	4947
+la niche, c'est la maison où dort le chien.	6479
+le bonnet est pour tom,	3409
+le feuillage, ce sont toutes les feuilles de l'arbre.	8784
+pendant ce temps, lina lit.	4080
+la grosse bûche est en bois.	4316
+les branches portent les feuilles.	4976
+les yeux voient.	2083
+pour qui est le bonnet?	2611
+ce livre est à tout le monde,	4280
+on compte à l'envers, de vingt à onze.	5629
+c'est un nom masculin.	2975
+c'est le toucher.	1999
+oui, c'est la marseillaise,	4152
+où est le feuillage?	2566
+pendant que le gâteau cuit, lina lit un livre.	7625
+qu'est-ce que vend un poissonnier?	4516
+qu'est-ce qui ne vient ni d'une plante, ni d'un animal?	7446
+quel déterminant met-on devant camion?	6051
+quel déterminant met-on devant dent?	5460
+quel déterminant met-on devant lampe?	5637
+quel déterminant met-on devant maison?	6070
+quel déterminant met-on devant pomme?	5530
+quel déterminant met-on devant sapin?	6314
+quel déterminant met-on devant vache?	6011
+quel mot est un nom?	2361
+tom arrache une page d'un livre de l'école.	6910
+tu as tracé un cercle.	3811
+voilà la fenêtre.	2635
+zoé saute comme un lapin.	3729
+c'est le verbe.	1972
+est-ce que c'est la marseillaise?	4405
+elle a,	1481
+combien de papillons est-ce que tom a?	5911
+combien de bananes est-ce que lina a?	6122
+combien de pommes est-ce que tom a?	5153
+combien de billes est-ce que lina a?	5485
+il en a un de plus que lina.	3824
+tom en a une de plus que lina.	4266
+lina en a une de moins que tom,	4800
+tom en a deux de plus que lina,	4960
+il en a trois de plus que lina.	4479
+il y en a un devant,	2981
+c'est la troisième place.	3328
+il y en a quatre devant,	3373
+c'est la sixième place.	3265
+le sixième,	2151
+le sixième, c'est la vache.	3682
+le sixième, c'est le cheval.	3892
+combien d'animaux sont devant le chien?	6135
+combien d'animaux sont devant le mouton?	6190
+combien d'animaux sont devant la girafe?	5801
+on compte dans l'autre sens,	3922
+où est la lettre aile?	2672
+où est la lettre cas?	2625
+où est la lettre double vé?	3723
+où est la lettre effe?	2172
+où est la lettre hache?	2835
+où est la lettre ixe?	2796
+où est la lettre r?	2247
+où est la lettre u?	2362
+où est la lettre ène?	2765
+bravo, tu as compté jusqu'à dix-neuf!	6300
+elle fait,	2022
+il est minéral, comme l'eau.	3748
+construire une maison, est-ce que c'est long ou court?	8546
+où est l'eau solide?	2514
+des légumes et des fruits,	4119
+dormir toute la nuit, est-ce que c'est long ou court?	7807
+c'est le lapin qu'elle imite.	3290
+c'est le singulier.	2467
+j'ai mis les morceaux d'un mot à l'envers,	6742
+l'eau de la mare est liquide, comme la pluie, la flaque et la mer.	11036
+la bûche flotte, même si elle est lourde,	6775
+la maison où dort le chien s'appelle une niche.	7242
+le bateau avance sur l'eau.	3750
+il n'aura pas froid.	2629
+quel mot est le verbe?	2851
+le glacier est de l'eau solide, comme la neige et le givre.	10318
+que fait lina pendant que le gâteau cuit?	6011
+laquelle de ces deux choses flotte?	5231
+les yeux fermés, on ne voit plus.	5359
+lina part en vacances, et laisse son chat tout seul.	9784
+non, c'est frère jacques.	3775
+on en prend soin.	2450
+lit est un nom masculin.	3570
+c'est un nom féminin.	2907
+on voit avec les yeux.	3035
+la chanson de la france.	3807
+où est le tronc?	1766
+presque tout ce que l'on mange vient des plantes ou des animaux.	10742
+qu'est-ce qui avance sur l'eau?	3721
+quel drapeau est-ce qu'on voit devant la mairie et devant l'école?	10328
+quel déterminant met-on devant chat?	5371
+quel déterminant met-on devant gomme?	5459
+quel déterminant met-on devant lapin?	5557
+quel déterminant met-on devant mouton?	5747
+quel déterminant met-on devant poule?	5712
+quel déterminant met-on devant table?	5702
+quel déterminant met-on devant voiture?	6388
+un nom, cela sert à nommer un animal, une chose ou une personne.	13068
+trace un cercle, comme le soleil!	5965
+voici les yeux.	2562
+voilà un toit.	2330
+quel animal est-ce qu'elle imite?	4094
+c'est l'adjectif.	2543
+éternuer, est-ce que c'est long ou court?	5966
+lina a,	1859
+combien de poissons est-ce que lina a?	6186
+combien de bananes est-ce que tom a?	5292
+combien de poires est-ce que lina a?	5595
+combien de billes est-ce que tom a?	4302
+tom en a un de plus que lina,	4370
+il en a une de plus que lina.	4049
+tom en a deux de plus que lina.	4848
+lina en a deux de moins que tom,	5194
+tom en a trois de plus que lina,	5006
+c'est la deuxième place.	3152
+il y en a trois devant,	3989
+c'est la cinquième place.	3004
+qui est le sixième?	2829
+le sixième, c'est le chien.	3636
+le sixième, c'est le mouton.	3737
+le sixième, c'est la girafe.	4300
+combien d'animaux sont devant le lapin?	5826
+combien d'animaux sont devant la poule?	5853
+combien d'animaux sont devant l'ours?	5313
+le premier est le plus loin du drapeau.	6205
+où est la lettre aime?	2786
+où est la lettre cul?	2553
+où est la lettre dé?	2476
+où est la lettre euh?	2497
+où est la lettre i grec?	3144
+où est la lettre j'y?	2596
+où est la lettre s?	2681
+où est la lettre vé?	2638
+avec quoi est-ce qu'on sent si c'est doux ou si cela pique?	9536
+bravo, tu as compté jusqu'à trente-neuf!	6245
+c'est le sel,	2107
+compte avec moi, de deux en deux, de un à dix-neuf.	9421
+dans la nature, l'eau est parfois liquide, et parfois solide.	11115
+dans poissonnier, on entend poisson,	6747
+on peut en manger à tous les repas.	5292
+elle dort.	1515
+et avec toute la peau, tu sens si c'est doux, chaud ou froid!	11938
+c'est le pluriel.	2192
+quel mot est-ce, à l'endroit?	3628
+elle est en bois.	1973
+où est-ce que le chien dort?	3721
+le beurre est une matière grasse, comme l'huile.	7285
+quel mot est l'adjectif?	3200
+le gâteau cuit dans le four.	4460
+le petit clou est en fer.	3547
+le tronc porte toutes les branches de l'arbre.	7050
+mais on entend toujours!	4234
+mamie tricote un bonnet pour que tom n'ait pas froid.	8306
+la marseillaise, elle, est la chanson de la france.	9119
+un animal a besoin de nous chaque jour.	5946
+maison est un nom féminin.	3940
+on le sent avec la peau, surtout celle des mains,	8781
+on y voit le drapeau de la france,	5838
+chacun a le droit d'être tranquille.	4857
+où sont les branches?	2866
+qu'est-ce qu'on peut manger à tous les repas?	5569
+qu'est-ce qui est une matière grasse?	4481
+quel déterminant met-on devant bateau?	6024
+quel déterminant met-on devant cheval?	6128
+quel déterminant met-on devant jupe?	5716
+quel déterminant met-on devant livre?	5746
+quel déterminant met-on devant poire?	5735
+quel déterminant met-on devant rocher?	6231
+quel déterminant met-on devant train?	5627
+quel déterminant met-on devant zèbre?	5726
+sami frappe à la porte des toilettes avant d'entrer.	9380
+tu as fabriqué un château.	3591
+qu'est-ce qu'on ne peut plus faire quand on les ferme?	7295
+voilà une tour.	1994
+c'est chapeau.	1919
+écoute cette musique.	2901
+une tour.	1633
+la fenêtre.	2059
+entendre.	1638
+la marseillaise.	2630
+le verbe dit ce que fait le chat.	4959
+un toit.	1275
+un cercle.	1857
+regarder dehors.	2562
+l'adjectif dit comment est le chat.	4756
+on compte à l'envers, de cinquante à quarante et un.	7830
+compte avec moi, de deux en deux, de douze à trente.	9601
+la cabine.	2127
+voilà la cabine.	2764
+tu as fabriqué un camion.	3830
+quel déterminant met-on devant banane?	6204
+bravo, tu as compté à l'envers jusqu'à quarante et un!	8826
+la remorque.	1980
+voilà la remorque.	2458
+voilà une roue.	1888
+fabrique un camion, comme sur le modèle!	6755
+quel déterminant met-on devant robe?	5761

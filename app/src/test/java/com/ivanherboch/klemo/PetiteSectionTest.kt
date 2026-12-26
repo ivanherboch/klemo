@@ -234,7 +234,7 @@ class PetiteSectionTest {
             sayPrompt(circle, reminder = false, onHighlight = {}, onSyllable = {})
             sayCorrect(circle) { "Bravo !" }
         }
-        assertEquals(listOf("Trace un rond, comme le soleil !", "Bravo !", "Tu as tracé un rond."), voice.plays.map { it.first.spoken })
+        assertEquals(listOf("Trace un cercle, comme le soleil !", "Bravo !", "Tu as tracé un cercle."), voice.plays.map { it.first.spoken })
     }
 
     // ---- Le choix des parents ----

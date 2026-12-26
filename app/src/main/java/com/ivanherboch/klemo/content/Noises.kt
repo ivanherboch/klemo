@@ -23,6 +23,10 @@ enum class Noise(val spoken: String, val face: Face, private val kin: Kin) {
     SLOW("lent", Face.Drawing(Sketch.SLOW), Kin.NUANCES),
     BRIEF("court", Face.Drawing(Sketch.BRIEF), Kin.NUANCES),
     HELD("long", Face.Drawing(Sketch.HELD), Kin.NUANCES),
+
+    // Deux airs, au CP.
+    MARSEILLAISE("La Marseillaise", Face.Drawing(Sketch.ANTHEM), Kin.TUNES),
+    FRERE_JACQUES("Frère Jacques", Face.Drawing(Sketch.SONG_SHEET), Kin.TUNES),
     ;
 
     /** Nom du son, dans `res/raw`. */
@@ -33,11 +37,11 @@ enum class Noise(val spoken: String, val face: Face, private val kin: Kin) {
 
     fun soundsLike(other: Noise): Boolean = kin == other.kin
 
-    private enum class Kin { KNOCKS, RINGS, RATTLES, HOOTS, NUANCES }
+    private enum class Kin { KNOCKS, RINGS, RATTLES, HOOTS, NUANCES, TUNES }
 
     companion object {
         /** Les bruits de tous les jours. */
-        val FAMILIAR = entries.filter { it.kin != Kin.NUANCES }
+        val FAMILIAR = entries.filter { it.kin != Kin.NUANCES && it.kin != Kin.TUNES }
         val INSTRUMENTS = listOf(DRUM, BELL, MARACAS)
 
         /** « Fort ou doux, aigu ou grave, lent ou rapide, bref ou tenu ». */

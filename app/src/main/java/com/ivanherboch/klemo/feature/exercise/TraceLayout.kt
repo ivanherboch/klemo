@@ -31,6 +31,7 @@ internal fun TraceLayout(
     modifier: Modifier = Modifier,
     display: String? = Progression.graphemeById[sign]?.display ?: sign,
     scenery: Line? = null,
+    cursive: Boolean = false,
 ) {
     val open = LocalAnswersOpen.current
     LeoStage(
@@ -47,6 +48,7 @@ internal fun TraceLayout(
                 completed = completed,
                 enabled = open,
                 scenery = scenery,
+                cursive = cursive,
                 onLetterCompleted = onLetterCompleted,
                 modifier = Modifier
                     .answer(open || completed)

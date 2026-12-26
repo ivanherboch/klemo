@@ -180,7 +180,7 @@ internal suspend fun SpeechSequence.sayMissed(ex: Exercise.WriteSign, reading: S
 /** Après plusieurs essais, on passe à la suite : l'essai compte, et rien n'est jugé. */
 internal suspend fun SpeechSequence.sayGoodTry() = say("Merci, tu as bien essayé ! On recommencera un autre jour.")
 
-private val Exercise.Recite.isCountdown: Boolean get() = marks.lastOrNull() == "1"
+private val Exercise.Recite.isCountdown: Boolean get() = marks.mapNotNull { it.toIntOrNull() }.let { it.size > 1 && it.first() > it.last() }
 
 /** « de deux en deux, » quand la comptine saute des nombres. */
 private val Exercise.Recite.stride: String
@@ -193,14 +193,18 @@ private val Exercise.Recite.stride: String
 private fun reciting(ex: Exercise.Recite): String = when (ex.recited) {
     Skill.WEEK -> "Dis avec moi les jours de la semaine."
     Skill.MONTHS -> "Dis avec moi les mois de l'année."
-    else -> if (ex.isCountdown) "On compte à l'envers, de ${ex.items.first()} à un." else "Compte avec moi, ${ex.stride}de ${ex.items.first()} à ${ex.items.last()}."
+    else -> if (ex.isCountdown) "On compte à l'envers, de ${ex.items.first()} à ${ex.items.last()}." else "Compte avec moi, ${ex.stride}de ${ex.items.first()} à ${ex.items.last()}."
 }
 
 /** Ce que Léo dit quand le train est complet, après le dernier wagon. */
 private fun recited(ex: Exercise.Recite): String = when (ex.recited) {
     Skill.WEEK -> "Et la semaine recommence !"
     Skill.MONTHS -> "Et l'année recommence !"
-    else -> if (ex.isCountdown) "Zéro ! Décollage !" else "Bravo, tu as compté jusqu'à ${ex.items.last()} !"
+    else -> when {
+        !ex.isCountdown -> "Bravo, tu as compté jusqu'à ${ex.items.last()} !"
+        ex.marks.last() == "1" -> "Zéro ! Décollage !"
+        else -> "Bravo, tu as compté à l'envers jusqu'à ${ex.items.last()} !"
+    }
 }
 
 /** Le mot tel qu'il est écrit, sans son article. */
@@ -290,6 +294,8 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
     }
     say(praise())
     when (ex) {
+        is Exercise.LetterListenChoose -> if (ex.withSound) sayHeard(ex.graphemeId)
+        is Exercise.LetterTrace -> if (ex.withSound) sayHeard(ex.graphemeId)
         is Exercise.WordMatchPicture -> sayWord(ex.wordId)
         is Exercise.WordListenChoose -> sayWord(ex.wordId)
         is Exercise.WordBuildSyllables -> sayWord(ex.wordId)
@@ -310,6 +316,11 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.TouchLeo -> say("${ex.part.shown}." + ex.part.yours?.let { " Et toi, montre $it !" }.orEmpty())
         else -> Unit
     }
+}
+
+/** Le son d'une lettre seule ; « ou » ou « ch » s'entendent déjà dans les mots de leurs jeux. */
+private suspend fun SpeechSequence.sayHeard(graphemeId: String) {
+    AlphabetContent.byLetter[graphemeId]?.let { say(it.heard) }
 }
 
 /** Rappel court de ce qu'il faut chercher, sans la consigne. */

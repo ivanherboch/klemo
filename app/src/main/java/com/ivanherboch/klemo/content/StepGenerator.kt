@@ -221,7 +221,7 @@ private class SessionComposer(
             Skill.HEAR_SOUND -> sounds.hearSound(id(), ordered)
             Skill.LOCATE_SOUND -> sounds.locateSound(id())
             Skill.FIRST_NAME -> letters.firstName(id())
-            Skill.LETTER -> listenToLetter(fewLetters.next())
+            Skill.LETTER -> if (!setup.young && rng.nextBoolean()) letters.byName(id()) else listenToLetter(fewLetters.next())
             Skill.LETTER_TWINS -> letters.twins(id(), ordered)
             Skill.TRACE_LINES -> Exercise.LineTrace(id(), lines.next())
             Skill.TRACE_LETTER -> traceLetter(tracedLetters.next())
@@ -284,8 +284,8 @@ private class SessionComposer(
             Skill.PLANTS -> world.plant(id())
             Skill.COLORS -> world.color(id())
             Skill.BODY -> world.body(id())
-            Skill.ANIMALS, Skill.SENSES, Skill.HEALTH, Skill.THINGS, Skill.MATTER -> world.fact(id(), skill)
-            Skill.SAFETY -> if (rng.nextBoolean()) quizzes.ask(id(), skill) else world.fact(id(), skill)
+            Skill.ANIMALS, Skill.HEALTH, Skill.THINGS, Skill.MATTER -> world.fact(id(), skill)
+            Skill.SENSES, Skill.SAFETY -> if (rng.nextBoolean()) quizzes.ask(id(), skill) else world.fact(id(), skill)
         }
     }
 
@@ -379,7 +379,8 @@ private class SessionComposer(
         val moyenne = level == SchoolLevel.MOYENNE
         var heard = 0
         val hear = { if (moyenne) firstVowel() else matchLetterToPicture(ordered[heard++ % ordered.size]) }
-        val find = { game(Skill.LETTER) }
+        // La lettre à revoir passe la première ; les vingt-six viennent après elle.
+        val find = { if (used.add(Skill.LETTER)) listenToLetter(fewLetters.next()) else game(Skill.LETTER) }
         val trace = { game(Skill.TRACE_LETTER) }
         val write = { game(Skill.WRITE_LETTER) }
         val games = Turns(if (moyenne) listOf(find, trace, write, hear) else listOf(find, hear, trace, write))
@@ -502,7 +503,9 @@ private class SessionComposer(
             { listOf(listenToSyllable(syllable)) },
             { turn(Domain.SHAPES) },
         ).take((count - 7).coerceAtLeast(0)).flatMap { it() }
-        return listOf(listenToLetter(letter)) + letterAgain + ear + number + found + around + more
+        // Un jour la lettre de l'étape, un jour l'une des vingt-six, si la première revient dans la séance : leur nom à toutes se sait avant le CP.
+        val named = if (letterAgain.isNotEmpty() && rng.nextBoolean()) letters.byName(id()) else listenToLetter(letter)
+        return listOf(named) + letterAgain + ear + number + found + around + more
     }
 
     /** Premier tour : on fabrique chaque syllabe en la glissant, puis on la reconnaît. Ensuite, on la reconnaît et on l'écrit. */
@@ -605,7 +608,7 @@ private class SessionComposer(
         val audible = if (gid == Progression.SILENT_H && !setup.young) {
             Progression.stepOf(step).graphemeIds.firstOrNull { it != Progression.SILENT_H } ?: "a"
         } else gid
-        return Exercise.LetterListenChoose(id(), audible, letterChoices(audible, known))
+        return Exercise.LetterListenChoose(id(), audible, letterChoices(audible, known), withSound = !setup.young)
     }
 
     /**
@@ -708,8 +711,11 @@ private class SessionComposer(
     private fun pictureMatch(gid: String, isInitial: Boolean, correct: String, distractors: List<String>, reference: String? = null) =
         Exercise.LetterPictureMatch(id(), gid, isInitial, correct, (listOf(correct) + distractors).shuffled(rng), reference)
 
-    private fun traceLetter(gid: String): Exercise =
-        if (LetterStrokes.isTraceable(gid)) Exercise.LetterTrace(id(), gid) else listenToLetter(gid)
+    private fun traceLetter(gid: String): Exercise = if (LetterStrokes.isTraceable(gid)) {
+        Exercise.LetterTrace(id(), gid, withSound = !setup.young, cursive = CursiveStrokes.has(gid) && setup.cursive(Skill.TRACE_LETTER))
+    } else {
+        listenToLetter(gid)
+    }
 
     private fun writeLetter(gid: String): Exercise = AlphabetContent.byLetter[gid]?.let { letters.write(id(), it) } ?: traceLetter(gid)
 

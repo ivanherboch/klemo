@@ -137,14 +137,14 @@ private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolea
 /** Ce que l'enfant fait dans Klémo selon sa classe. */
 private val SchoolLevel.summary: String
     get() = when (this) {
-        SchoolLevel.PETITE -> "Des mots et de petites histoires, son prénom, les syllabes frappées dans les mains, des traits et des ronds, les quantités jusqu'à 3 puis 4, " +
+        SchoolLevel.PETITE -> "Des mots et de petites histoires, son prénom, les syllabes frappées dans les mains, des traits et des cercles, les quantités jusqu'à 3 puis 4, " +
             "les formes, le jour et la nuit, et le monde. Deux images au choix, des séances plus courtes, et rien à lire."
         SchoolLevel.MOYENNE -> "Les lettres du prénom et les voyelles, les syllabes à l'oreille, les quantités et les chiffres jusqu'à 6, les formes, " +
             "le vocabulaire, le temps, l'espace et le monde. Rien à lire : à cet âge, c'est normal."
         SchoolLevel.GRANDE -> "La même chose, puis les rimes, les sons qui durent (l, m, r, s, f, ch, v…), les premières syllabes écrites, les nombres et les chiffres jusqu'à 10, " +
-            "la gauche et la droite, les saisons et les mois. Lire des mots s'apprend au CP."
+            "la gauche et la droite, les saisons et les mois, et des lettres à tracer en cursive. Lire des mots s'apprend au CP."
         SchoolLevel.CP -> "Lire des syllabes, puis des mots dont toutes les lettres sont déjà apprises, étape par étape. " +
-            "Les nombres jusqu'à 10 et le monde sont une révision de la maternelle."
+            "L'écriture en cursive, les nombres jusqu'à 100, les calculs, l'heure et la monnaie, la phrase et les accords, et le monde."
     }
 
 /** La classe de l'enfant, qui décide du contenu de l'accueil et des séances. */
@@ -215,7 +215,7 @@ internal fun ClassCard(state: ParentAreaState, onSetSchoolLevel: (SchoolLevel) -
 @Composable
 internal fun LetterStyleCard(style: LetterStyle, onSelect: (LetterStyle) -> Unit) {
     ParentCard("Style des lettres") {
-        Caption("Comme en classe : majuscules d'abord, script dès la moyenne section, cursive en grande section. On trace toujours en majuscules.")
+        Caption("Comme en classe : majuscules d'abord, script dès la moyenne section, cursive en grande section. Pour tracer, Klémo suit la classe : majuscules en moyenne section, cursive aussi en grande section, puis toujours au CP.")
         ChipRow(LetterStyle.entries, isSelected = { it == style }, label = { it.label }, onSelect = onSelect)
         Box(
             Modifier
@@ -286,7 +286,7 @@ private val OFF_SCREEN = listOf(
     "Créer" to "dessiner, modeler, découper, chanter, jouer d'un instrument.",
     "Compter pour de vrai" to "mettre la table, distribuer les parts, jouer au dé et aux petits chevaux.",
     "Manipuler les solides" to "toucher et empiler des cubes, des boules et des boîtes. Klémo les montre, la main les fait comprendre.",
-    "Écrire en cursive" to "le geste s'apprend avec l'enseignant, sur une feuille.",
+    "Écrire au crayon" to "Klémo montre le chemin de chaque lettre ; tenir le crayon et écrire des mots en cursive s'apprend avec l'enseignant, sur une feuille.",
     "Toucher et essayer" to "cuisiner, transvaser de l'eau, faire fondre un glaçon, planter une graine.",
     "Se repérer" to "nommer le jour chaque matin, raconter sa journée dans l'ordre.",
 )

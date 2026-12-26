@@ -564,46 +564,6 @@ def draw_planisphere(path):
     im.filter(ImageFilter.GaussianBlur(1.5)).save(path)
 
 
-@drawing(tilt=8)
-def eiffel_tower():
-    """La tour Eiffel : quatre pieds en dentelle qui se rejoignent."""
-    m, d = paint_mat('A9744A', rough=0.5), paint_mat('8C5C38', rough=0.5)
-    half = lambda z: 0.86 * math.exp(-1.45 * (z + 1.5) / 1.5) + 0.03
-    zs = np.linspace(-1.5, 1.15, 13)
-    with placed(rot=(0, 0, 24)):
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                wide = lambda z: 0.40 * half(z) if z < -0.45 else half(z)
-                pipe([(sx * half(z), sy * half(z), z) for z in zs], [0.055 - 0.011 * (z + 1.5) for z in zs], m)
-                low = [z for z in zs if z < -0.30]
-                pipe([(sx * (half(z) - 0.30 * (1 - (z + 1.5) / 1.3)), sy * half(z), z) for z in low], 0.035, m)
-                pipe([(sx * half(z), sy * (half(z) - 0.30 * (1 - (z + 1.5) / 1.3)), z) for z in low], 0.035, m)
-                for a, b in zip(low, low[1:]):
-                    ia, ib = half(a) - 0.30 * (1 - (a + 1.5) / 1.3), half(b) - 0.30 * (1 - (b + 1.5) / 1.3)
-                    pipe([(sx * half(a), sy * half(a), a), (sx * ib, sy * half(b), b)], 0.018, d, n=10)
-                    pipe([(sx * ia, sy * half(a), a), (sx * half(b), sy * half(b), b)], 0.018, d, n=10)
-                    pipe([(sx * half(a), sy * half(a), a), (sx * half(b), sy * ib, b)], 0.018, d, n=10)
-                    pipe([(sx * half(a), sy * ia, a), (sx * half(b), sy * half(b), b)], 0.018, d, n=10)
-        high = [z for z in np.linspace(-0.30, 1.15, 12)]
-        for a, b in zip(high, high[1:]):
-            for s in (-1, 1):
-                for t in (-1, 1):
-                    pipe([(s * half(a), t * half(a), a), (-s * half(b), t * half(b), b)], 0.014, d, n=10)
-                    pipe([(t * half(a), s * half(a), a), (t * half(b), -s * half(b), b)], 0.014, d, n=10)
-        for z, k in ((-0.92, 0.13), (-0.30, 0.09), (1.15, 0.05)):
-            h = half(z)
-            box((0, 0, z), (2 * h + k * 2, 2 * h + k * 2, 0.09), m, 0.02)
-            box((0, 0, z + 0.065), (2 * h + k * 1.4, 2 * h + k * 1.4, 0.05), d, 0.01)
-        w = half(-1.2)
-        for s in (-1, 1):
-            arch = [((w * 0.62) * math.cos(t), -1.38 + 0.40 * math.sin(t)) for t in np.linspace(0, math.pi, 16)]
-            pipe([(x, s * half(-1.15) * 0.98, z) for x, z in arch], 0.032, m, smooth=False)
-            pipe([(s * half(-1.15) * 0.98, x, z) for x, z in arch], 0.032, m, smooth=False)
-            for t in (-1, 1):
-                box((0.86 * s * 0.92, 0.86 * t * 0.92, -1.52), (0.46, 0.46, 0.10), matte('C9CED9'), 0.02)
-        cyl((0, 0, 1.15), (0, 0, 1.62), 0.035, m, r2=0.012)
-
-
 # ---- Les solides, et ce qui leur ressemble ----
 
 def pips(face_, spots, m, r=0.155):
@@ -625,15 +585,15 @@ def die():
 
 @drawing(tilt=20)
 def gift():
-    """Un cadeau et son gros nœud."""
+    """Un cadeau et son gros nœud. C'est un cube : aussi haut que large."""
     with placed(rot=(0, 0, -26)):
-        box((0, 0, -0.35), (1.70, 1.70, 1.15), BLUE, 0.03)
-        box((0, 0, 0.32), (1.86, 1.86, 0.34), paint_mat('5B90F2'), 0.03)
+        box((0, 0, -0.50), (1.72, 1.72, 1.46), BLUE, 0.03)
+        box((0, 0, 0.32), (1.82, 1.82, 0.34), paint_mat('5B90F2'), 0.03)
         y = paint_mat(YELLOW, rough=0.3)
-        box((0, 0, -0.35), (0.34, 1.73, 1.16), y, 0.01)
-        box((0, 0, -0.35), (1.73, 0.34, 1.16), y, 0.01)
-        box((0, 0, 0.325), (0.34, 1.89, 0.35), y, 0.01)
-        box((0, 0, 0.327), (1.89, 0.34, 0.35), y, 0.01)
+        box((0, 0, -0.50), (0.34, 1.75, 1.47), y, 0.01)
+        box((0, 0, -0.50), (1.75, 0.34, 1.47), y, 0.01)
+        box((0, 0, 0.325), (0.34, 1.85, 0.35), y, 0.01)
+        box((0, 0, 0.327), (1.85, 0.34, 0.35), y, 0.01)
     for s in (-1, 1):
         ribbon_ = [(0, -0.05, 0.52), (0.30 * s, -0.12, 0.98), (0.80 * s, -0.10, 1.02), (0.72 * s, -0.05, 0.66), (0, -0.05, 0.54)]
         from objets_nature import ribbon

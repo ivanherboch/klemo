@@ -16,7 +16,7 @@ internal class NumberGames(private val setup: GameSetup) {
     private val cp = setup.level == SchoolLevel.CP
 
     /** Quatre pièces au plus en petite section. */
-    private val knownModels = Model.entries.filter { !youngest || it.pieces <= 4 }
+    private val knownModels = Model.of(setup.level)
     private val models = setup.deck(knownModels)
     private val weights = setup.deck(WEIGHTS)
     private val animals = setup.deck(QUEUE_ANIMALS)
@@ -183,14 +183,15 @@ internal class NumberGames(private val setup: GameSetup) {
 
     /**
      * La comptine jusqu'à six en petite section, jusqu'à douze en moyenne section ; ensuite jusqu'à trente, par morceaux, à partir d'un autre nombre que un,
-     * à rebours et de deux en deux. Au CP, les dizaines difficiles à dire, et de dix en dix jusqu'à cent.
+     * à rebours et de deux en deux, en partant de un ou de deux. Au CP, les dizaines difficiles à dire, de deux en deux et à rebours à partir d'un nombre quelconque,
+     * et de dix en dix jusqu'à cent ; de cinq en cinq, c'est au CE1.
      */
     fun counting(id: String): Exercise {
         val stretches = when {
             youngest -> listOf(1..6)
             young -> listOf(1..6, 1..10, 1..12)
-            cp -> listOf(21..30, 60..69, 70..79, 80..89, 90..100, 10..100 step 10, 5..50 step 5, 2..20 step 2, 10 downTo 1)
-            else -> listOf(1..10, 5..14, 11..20, 21..30, 10 downTo 1, 2..20 step 2)
+            cp -> listOf(21..30, 60..69, 70..79, 80..89, 90..100, 10..100 step 10, 12..30 step 2, 21..39 step 2, 20 downTo 11, 50 downTo 41)
+            else -> listOf(1..10, 5..14, 11..20, 21..30, 10 downTo 1, 2..20 step 2, 1..19 step 2)
         }
         val numbers = stretches.random(rng).toList()
         return Exercise.Recite(id, Skill.COUNTING, numbers.map(::numberWord), numbers.map { it.toString() })
@@ -254,17 +255,33 @@ internal class NumberGames(private val setup: GameSetup) {
         )
     }
 
-    /** Une file d'animaux : trois ou quatre en moyenne section, jusqu'à cinq ensuite, puis une longue file de jetons : jusqu'à dix, et jusqu'à vingt au CP. */
+    /**
+     * Une file d'animaux, jusqu'à six dès la moyenne section, puis une longue file de jetons : jusqu'à dix, et jusqu'à vingt au CP.
+     * À partir de la grande section, on compte aussi depuis l'autre bout ; au CP, on dit combien sont devant.
+     */
     fun rank(id: String): Exercise {
         if (!young && !skills.isEasy(Skill.RANK) && rng.nextBoolean()) return longRank(id)
         val length = when (skills.difficulty(Skill.RANK)) {
             Difficulty.EASY -> 3
-            Difficulty.NORMAL -> if (young) 3 else 4
-            Difficulty.HARD -> if (young) 4 else 5
+            Difficulty.NORMAL -> if (young) 4 else 5
+            Difficulty.HARD -> 6
         }
         val queue = List(length) { animals.next() }.distinct().let { found -> found + (QUEUE_ANIMALS - found.toSet()).shuffled(rng).take(length - found.size) }
         val rank = (1..length).random(rng)
         val right = queue[rank - 1]
+        if (cp && rank > 1 && rng.nextInt(3) == 0) {
+            return setup.pick(
+                id, Skill.RANK, "Le premier est près du drapeau. Combien d'animaux sont devant ${entry(right).spokenWithThe} ?", "Il y en a ${numberWord(rank - 1)} devant : c'est la ${rankWord(rank)} place.",
+                rank - 1, listOf(rank, rank - 2, rank + 1).filter { it >= 0 }, stage = Face.Queue(queue), card = Face::Digit,
+            )
+        }
+        if (!young && !skills.isEasy(Skill.RANK) && rank < length && rng.nextInt(3) == 0) {
+            val backwards = length + 1 - rank
+            return setup.photos(
+                id, Skill.RANK, "Cette fois, on compte dans l'autre sens : le premier est le plus loin du drapeau. Qui est le ${rankWord(backwards)} ?", "En partant de l'autre bout, le ${rankWord(backwards)}, c'est ${entry(right).spokenWithThe}.",
+                right, queue - right, stage = Face.Queue(queue),
+            )
+        }
         // « Le dernier » en moyenne section, « l'avant-dernier » ensuite : ces mots-là aussi disent un rang.
         val fromEnd = if (rank == length) "dernier" else if (rank == length - 1 && !young) "avant-dernier" else null
         if (fromEnd != null && rng.nextBoolean()) {

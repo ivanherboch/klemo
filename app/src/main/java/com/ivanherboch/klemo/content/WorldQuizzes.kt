@@ -74,9 +74,11 @@ private val FOOD = listOf(
     food("Avec quoi est-ce qu'on fait la compote ?", seen("pomme"), "On fait la compote avec des pommes cuites.", listOf(drawn(Sketch.MILK), seen("fromage"))),
     food("Qu'est-ce qui est un légume ?", drawn(Sketch.CARROT), "La carotte est un légume.", listOf(seen("fromage"), drawn(Sketch.MEAT))),
     food("Qu'est-ce qui est un produit laitier ?", seen("fromage"), "Le fromage est un produit laitier : il est fait avec du lait.", seen("pain", "pomme")),
-    food("Qu'est-ce qui est un féculent ?", seen("pain"), "Le pain est un féculent, comme les pâtes et le riz : il donne des forces pour longtemps.", listOf(seen("fraise"), drawn(Sketch.MEAT))),
+    food("Qu'est-ce qui est un féculent ?", seen("pain"), "Le pain est un féculent, comme les pâtes et le riz.", listOf(seen("fraise"), drawn(Sketch.MEAT))),
     food("Qu'est-ce qui est une boisson ?", seen("jus"), "Le jus est une boisson. Mais la meilleure, c'est l'eau !", seen("pain", "fromage")),
-    food("Qu'est-ce qu'il faut manger chaque jour pour rester en bonne santé ?", drawn(Sketch.CARROT), "Il faut manger des légumes et des fruits chaque jour.", listOf(seen("gateau"), drawn(Sketch.HONEY))),
+    food("Qu'est-ce qui est une matière grasse ?", drawn(Sketch.BUTTER), "Le beurre est une matière grasse, comme l'huile.", listOf(seen("pomme"), drawn(Sketch.CARROT))),
+    food("Qu'est-ce qui ne vient ni d'une plante, ni d'un animal ?", drawn(Sketch.SALT), "C'est le sel : on le trouve dans l'eau de mer. Il est minéral, comme l'eau.", listOf(drawn(Sketch.EGG), seen("pain"))),
+    food("Qu'est-ce qu'on peut manger à tous les repas ?", drawn(Sketch.CARROT), "Des légumes et des fruits : on peut en manger à tous les repas. Le gâteau, c'est pour les fêtes.", listOf(seen("gateau"))),
 )
 
 private fun tool(question: String, right: Sketch, answer: String, vararg wrong: Sketch, from: SchoolLevel = SchoolLevel.PETITE) = Quiz(Skill.TOOLS, question, drawn(right), answer, wrong.map { drawn(it) }, from = from)
@@ -112,11 +114,12 @@ private fun water(question: String, right: Face, answer: String, wrong: List<Fac
 private val WATER = listOf(
     water("Qu'est-ce qui est très froid quand on le touche ?", drawn(Sketch.ICE_CUBE), "Le glaçon est très froid : c'est de l'eau gelée.", listOf(seen("pull"), drawn(Sketch.SPONGE))),
     water("Je mélange de la farine et de l'eau. Qu'est-ce que j'obtiens ?", drawn(Sketch.DOUGH), "La farine et l'eau font une pâte.", drawn(Sketch.CARROT, Sketch.EGG)),
-    water("Je mets de l'eau au congélateur. Qu'est-ce que j'obtiens ?", drawn(Sketch.ICE_CUBE), "L'eau gèle : elle devient de la glace.", drawn(Sketch.STEAM, Sketch.PUDDLE)),
-    water("Je laisse le glaçon au soleil. Qu'est-ce qu'il devient ?", drawn(Sketch.PUDDLE), "Le glaçon fond : il redevient de l'eau.", listOf(drawn(Sketch.STEAM)), drawn(Sketch.ICE_CUBE)),
-    water("Qu'est-ce qui tombe des nuages quand il fait doux ?", drawn(Sketch.RAIN), "C'est la pluie : de l'eau liquide.", drawn(Sketch.ICE_CUBE, Sketch.STEAM), from = MS),
+    water("Je mets de l'eau au congélateur. Qu'est-ce que j'obtiens ?", drawn(Sketch.ICE_CUBE), "L'eau gèle : elle devient de la glace.", drawn(Sketch.RAIN, Sketch.PUDDLE)),
+    water("Je laisse le glaçon au soleil. Qu'est-ce qu'il devient ?", drawn(Sketch.PUDDLE), "Le glaçon fond : il redevient de l'eau.", seen("neige", "rocher"), drawn(Sketch.ICE_CUBE)),
+    water("Qu'est-ce qui tombe des nuages quand il fait doux ?", drawn(Sketch.RAIN), "C'est la pluie : de l'eau liquide.", drawn(Sketch.ICE_CUBE, Sketch.PUDDLE), from = MS),
     water("Qu'est-ce qui tombe des nuages quand il fait très froid ?", seen("neige"), "C'est la neige : de l'eau gelée.", listOf(drawn(Sketch.RAIN)), from = MS),
-    water("L'eau bout dans la casserole. Où voit-on de la buée ?", drawn(Sketch.STEAM), "L'eau très chaude s'envole en vapeur. On ne touche pas : cela brûle !", drawn(Sketch.ICE_CUBE, Sketch.PUDDLE), from = GS),
+    water("Dans la nature, l'eau est parfois liquide, et parfois solide. Où est l'eau solide ?", drawn(Sketch.GLACIER), "Le glacier est de l'eau solide, comme la neige et le givre.", drawn(Sketch.RAIN, Sketch.PUDDLE), from = GS),
+    water("Dans la nature, l'eau est parfois liquide, et parfois solide. Où est l'eau liquide ?", seen("mare"), "L'eau de la mare est liquide, comme la pluie, la flaque et la mer.", listOf(drawn(Sketch.GLACIER), seen("neige")), from = GS),
     water("Quel thermomètre montre qu'il fait très chaud ?", Face.Thermometer(Heat.HOT), "Il fait très chaud : le trait rouge monte tout en haut.", listOf(Face.Thermometer(Heat.COLD), Face.Thermometer(Heat.MILD)), from = CP),
     water("Il gèle dehors. Quel thermomètre est-ce que je vois ?", Face.Thermometer(Heat.COLD), "Il fait très froid : le trait rouge est tout en bas.", listOf(Face.Thermometer(Heat.HOT), Face.Thermometer(Heat.MILD)), from = CP),
     water("À quelle température est-ce que l'eau gèle ? Quel thermomètre est-ce ?", Face.Thermometer(Heat.COLD), "L'eau gèle à zéro degré.", listOf(Face.Thermometer(Heat.HOT), Face.Thermometer(Heat.MILD)), drawn(Sketch.ICE_CUBE), from = CP),
@@ -131,8 +134,9 @@ private val EXPERIMENTS = listOf(
     experiment("À travers quoi est-ce qu'on peut voir ?", drawn(Sketch.WINDOW), "La vitre est transparente : on voit à travers.", listOf(drawn(Sketch.CARTON), seen("livre"))),
     experiment("Qu'est-ce qui disparaît quand on le remue dans l'eau ?", drawn(Sketch.SUGAR), "Le sucre se dissout dans l'eau : on ne le voit plus, mais l'eau est sucrée.", listOf(seen("bille"), drawn(Sketch.CORK))),
     experiment("Qu'est-ce qui boit l'eau quand on le pose dans une flaque ?", drawn(Sketch.SPONGE), "L'éponge absorbe l'eau.", listOf(seen("bille"), drawn(Sketch.SPOON))),
-    experiment("Qu'est-ce qui flotte sur l'eau ?", drawn(Sketch.CORK), "Le bouchon de liège flotte.", listOf(drawn(Sketch.NAIL), seen("bille"), drawn(Sketch.KEY)), from = GS),
-    experiment("Qu'est-ce qui coule au fond de l'eau ?", seen("bille"), "La bille de verre coule.", listOf(drawn(Sketch.CORK), seen("bateau"), drawn(Sketch.LOG)), from = GS),
+    experiment("Qu'est-ce qui flotte sur l'eau ?", drawn(Sketch.CORK), "Le bouchon de liège flotte.", listOf(drawn(Sketch.NAIL), seen("bille"), seen("rocher")), from = GS),
+    experiment("Qu'est-ce qui coule au fond de l'eau ?", seen("bille"), "La bille est en verre : elle coule.", drawn(Sketch.CORK, Sketch.LOG), from = GS),
+    experiment("Le petit clou est en fer. La grosse bûche est en bois. Laquelle de ces deux choses flotte ?", drawn(Sketch.LOG), "La bûche flotte, même si elle est lourde : elle est en bois. Le clou coule, même s'il est petit.", listOf(drawn(Sketch.NAIL)), from = GS),
     experiment("On ne le voit pas, mais il gonfle le ballon. Qu'est-ce qu'il fait tourner aussi ?", drawn(Sketch.PINWHEEL), "C'est l'air : il gonfle le ballon, et il fait tourner le moulin.", listOf(seen("rocher"), drawn(Sketch.NAIL)), drawn(Sketch.BALLOON), GS),
 )
 
@@ -162,7 +166,9 @@ private val RULES = listOf(
     rule("Un grand embête un petit dans la cour. Tu vas le dire à un adulte.", true, "Oui. Demander de l'aide, c'est courageux.", GS),
     rule("Tom dit que les filles ne jouent pas au ballon.", false, "Non. Les filles et les garçons peuvent jouer à tout.", GS),
     Quiz(Skill.RULES, "La maison brûle. Qui est-ce qu'on appelle ?", drawn(Sketch.FIRE_STATION), "On appelle les pompiers.", drawn(Sketch.BAKERY, Sketch.LIBRARY), from = GS),
-    rule("Les élèves votent pour choisir un jeu, et tout le monde accepte le résultat.", true, "Oui. Voter, c'est décider ensemble.", CP),
+    rule("Tom arrache une page d'un livre de l'école.", false, "Non. Ce livre est à tout le monde : on en prend soin.", CP),
+    rule("Sami frappe à la porte des toilettes avant d'entrer.", true, "Oui. Chacun a le droit d'être tranquille.", CP),
+    rule("Lina part en vacances, et laisse son chat tout seul.", false, "Non. Un animal a besoin de nous chaque jour.", CP),
     rule("Un enfant n'a pas le droit d'aller à l'école.", false, "Non. Tous les enfants ont le droit d'aller à l'école.", CP),
     rule("On trouve un portefeuille, et on le garde.", false, "Non. On le rend, ou on le donne à un adulte.", CP),
 )
@@ -177,16 +183,23 @@ private val PICTURES = listOf(
     }
 }
 
+private fun anthem(played: Noise, isAnthem: Boolean, answer: String) = Quiz(
+    Skill.FRANCE, "Écoute cette musique. Est-ce que c'est La Marseillaise ?", drawn(if (isAnthem) Sketch.YES else Sketch.NO), answer, listOf(drawn(if (isAnthem) Sketch.NO else Sketch.YES)),
+    names = if (isAnthem) listOf("oui", "non") else listOf("non", "oui"), noise = played,
+)
+
+/** « Identifier le drapeau français ; reconnaitre La Marseillaise ». La devise s'apprend au CE1, Marianne et le 14 juillet au CM2. */
 private val FRANCE = listOf(
     Quiz(Skill.FRANCE, "Où est le drapeau de la France ?", Face.Flag(Country.FRANCE), "Le drapeau de la France est bleu, blanc, rouge.", listOf(Face.Flag(Country.ITALY), Face.Flag(Country.GERMANY))),
-    Quiz(Skill.FRANCE, "Elle porte un bonnet rouge, et on la voit dans toutes les mairies. Qui est-ce ?", drawn(Sketch.MARIANNE), "C'est Marianne : elle représente la République.", listOf(drawn(Sketch.PRINCESS), drawn(Sketch.FAIRY))),
-    Quiz(Skill.FRANCE, "Quel animal représente la France ?", drawn(Sketch.ROOSTER), "C'est le coq : on le voit sur les maillots des sportifs.", seen("ours", "lapin")),
-    Quiz(Skill.FRANCE, "Le 14 juillet, c'est la fête nationale. Qu'est-ce qu'on regarde le soir ?", drawn(Sketch.FIREWORKS), "On regarde le feu d'artifice.", listOf(drawn(Sketch.RAIN), seen("neige"))),
-    Quiz(Skill.FRANCE, "Quel monument est à Paris ?", drawn(Sketch.EIFFEL_TOWER), "La tour Eiffel est à Paris, la capitale de la France.", drawn(Sketch.PYRAMID, Sketch.CASTLE)),
-    Quiz(
-        Skill.FRANCE, "Sur la mairie, on lit la devise de la France. Laquelle est-ce ?", Face.Written("Liberté, Égalité, Fraternité"), "Liberté, Égalité, Fraternité : c'est la devise de la France.",
-        listOf(Face.Written("Bonjour, merci, au revoir")), drawn(Sketch.TOWN_HALL), names = listOf("Liberté, Égalité, Fraternité", "Bonjour, merci, au revoir"),
-    ),
+    Quiz(Skill.FRANCE, "Quel drapeau est-ce qu'on voit devant la mairie et devant l'école ?", Face.Flag(Country.FRANCE), "On y voit le drapeau de la France : bleu, blanc, rouge.", listOf(Face.Flag(Country.SPAIN), Face.Flag(Country.JAPAN)), drawn(Sketch.TOWN_HALL)),
+    anthem(Noise.MARSEILLAISE, true, "Oui, c'est La Marseillaise : la chanson de la France."),
+    anthem(Noise.FRERE_JACQUES, false, "Non, c'est « Frère Jacques ». La Marseillaise, elle, est la chanson de la France."),
+)
+
+/** La vue, que les photos de [FACTS] ne montrent pas. */
+private val SENSES = listOf(
+    Quiz(Skill.SENSES, "Avec quoi est-ce qu'on voit ?", drawn(Sketch.EYES), "On voit avec les yeux.", seen("oreille", "nez", "main"), from = MS),
+    Quiz(Skill.SENSES, "Voici les yeux. Qu'est-ce qu'on ne peut plus faire quand on les ferme ?", drawn(Sketch.WINDOW), "Les yeux fermés, on ne voit plus. Mais on entend toujours !", listOf(seen("oreille")), drawn(Sketch.EYES), MS, listOf("regarder dehors", "entendre")),
 )
 
 /** Ce que la photo ne montre pas : les dessins des dangers, et le numéro qui sauve. Ils s'ajoutent à [FACTS]. */
@@ -201,7 +214,7 @@ private val SAFETY = listOf(
 )
 
 internal val WORLD_QUIZZES: List<Quiz> =
-    YOUNG_ANIMALS + ANIMAL_LIFE + LIFE_CYCLE + LIVING + JOINTS + FOOD + TOOLS + MAKING + WATER + EXPERIMENTS + ENVIRONMENT + RULES + PICTURES + FRANCE + SAFETY
+    YOUNG_ANIMALS + ANIMAL_LIFE + LIFE_CYCLE + LIVING + JOINTS + FOOD + TOOLS + MAKING + WATER + EXPERIMENTS + ENVIRONMENT + RULES + PICTURES + FRANCE + SENSES + SAFETY
 
 /** « du chien », « de la poule », « de l'ours ». */
 internal fun of(theThing: String): String = if (theThing.startsWith("le ")) "du ${theThing.drop(3)}" else "de $theThing"

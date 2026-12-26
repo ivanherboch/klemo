@@ -39,11 +39,15 @@ data class SlateUiState(
     val page: Int = 0,
     /** Change chaque fois que Léo montre comment s'écrit la prochaine lettre. */
     val shows: Int = 0,
+    /** « Écrire son prénom en cursive », à partir de la grande section. */
+    val cursive: Boolean = false,
     val speaking: Boolean = false,
     val mediaVolumeZero: Boolean = false,
 ) {
     /** La prochaine lettre du prénom. */
     val next: NameLetter? get() = name.getOrNull(written.size)
+    /** Un prénom commence par une majuscule : elle reste en capitale, qu'on écrit bien avant les majuscules cursives. */
+    val nextCursive: Boolean get() = cursive && next?.let { written.isNotEmpty() && name[written.lastIndex].part == it.part } == true
     val nextSign: InkSign? get() = next?.let { InkSign.Letter(it.letter) }
     val nameDone: Boolean get() = name.isNotEmpty() && next == null
 }
@@ -78,7 +82,7 @@ class SlateViewModel(
         turnedAt = -1
         // Le programme demande de copier son prénom à partir de 4 ans : avant, on écrit ce qu'on veut.
         val name = if (profile.level == SchoolLevel.PETITE) emptyList() else nameToWrite(firstName)
-        slate.update { SlateUiState(name = name, page = it.page) }
+        slate.update { SlateUiState(name = name, page = it.page, cursive = profile.level >= SchoolLevel.GRANDE) }
         val first = slate.value.next?.letter?.spokenName
         say("L'ardoise magique ! $INVITATION" + if (first == null) "" else " Pour ton prénom, commence par la lettre $first !")
         // Le lecteur se prépare pendant que Léo parle.

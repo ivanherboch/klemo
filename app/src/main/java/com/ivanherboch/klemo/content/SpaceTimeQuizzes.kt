@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.content
 
+private val MS = SchoolLevel.MOYENNE
 private val GS = SchoolLevel.GRANDE
 private val CP = SchoolLevel.CP
 
@@ -10,22 +11,32 @@ private val DAY_MOMENTS = listOf(
 )
 
 /** Deux choses dont la durée se compare sans montre : l'une se compte en instants, l'autre en heures ou en années. */
-private fun longer(right: Pair<String, String>, wrong: Pair<String, String>, answer: String, from: SchoolLevel = SchoolLevel.MOYENNE) =
-    Quiz(Skill.DURATION, "Qu'est-ce qui dure le plus longtemps ?", seen(right.first), answer, listOf(seen(wrong.first)), from = from, names = listOf(right.second, wrong.second))
+private fun longer(right: Pair<String, String>, wrong: Pair<String, String>, answer: String) =
+    Quiz(Skill.DURATION, "Qu'est-ce qui dure le plus longtemps ?", seen(right.first), answer, listOf(seen(wrong.first)), from = GS, names = listOf(right.second, wrong.second))
 
-private fun shorter(right: Pair<String, String>, wrong: Pair<String, String>, answer: String, from: SchoolLevel = SchoolLevel.MOYENNE) =
-    Quiz(Skill.DURATION, "Qu'est-ce qui dure le moins longtemps ?", seen(right.first), answer, listOf(seen(wrong.first)), from = from, names = listOf(right.second, wrong.second))
+private fun shorter(right: Pair<String, String>, wrong: Pair<String, String>, answer: String) =
+    Quiz(Skill.DURATION, "Qu'est-ce qui dure le moins longtemps ?", seen(right.first), answer, listOf(seen(wrong.first)), from = GS, names = listOf(right.second, wrong.second))
+
+/** En moyenne section, on ne compare pas encore deux durées : on dit d'une seule qu'elle est longue ou courte. */
+private fun lasts(what: String, stage: String, isLong: Boolean, answer: String) = Quiz(
+    Skill.DURATION, "$what, est-ce que c'est long ou court ?", drawn(if (isLong) Sketch.HELD else Sketch.BRIEF), answer, listOf(drawn(if (isLong) Sketch.BRIEF else Sketch.HELD)), seen(stage), MS,
+    if (isLong) listOf("long", "court") else listOf("court", "long"),
+)
 
 private fun howMany(what: String, right: Int, answer: String, vararg wrong: Int) = Quiz(Skill.DURATION, "Combien $what ?", Face.Digit(right), answer, wrong.map { Face.Digit(it) }, from = CP)
 
 private val DURATIONS = listOf(
+    lasts("Dormir toute la nuit", "lit", true, "Dormir toute la nuit, c'est très long."),
+    lasts("Éternuer", "nez", false, "Éternuer, c'est très court : atchoum, et c'est fini."),
+    lasts("Construire une maison", "maison", true, "Construire une maison, c'est très long."),
+    Quiz(Skill.DURATION, "Le gâteau cuit dans le four. Pendant ce temps, Lina lit. Que fait Lina pendant que le gâteau cuit ?", seen("livre"), "Pendant que le gâteau cuit, Lina lit un livre.", listOf(Face.Ball, seen("lit")), from = MS, names = listOf("Elle lit.", "Elle joue.", "Elle dort.")),
     longer("lit" to "dormir toute la nuit", "main" to "se laver les mains", "Dormir toute la nuit, c'est très long. Se laver les mains, c'est court."),
     longer("gateau" to "préparer un gâteau", "pomme" to "croquer dans une pomme", "Préparer un gâteau, c'est plus long que croquer dans une pomme."),
     shorter("nez" to "éternuer", "lit" to "dormir toute la nuit", "Éternuer, c'est très court : atchoum, et c'est fini."),
     shorter("botte" to "mettre ses bottes", "maison" to "construire une maison", "Mettre ses bottes, c'est vite fait. Construire une maison, c'est très long."),
     Quiz(Skill.DURATION, "Quand tout le sable est tombé, c'est fini. Qu'est-ce que c'est ?", drawn(Sketch.HOURGLASS), "C'est un sablier : il montre combien de temps il reste.", drawn(Sketch.WATCH, Sketch.ALARM_CLOCK)),
-    longer("sapin" to "devenir un grand arbre", "bebe" to "faire la sieste", "Un arbre met des années à grandir. La sieste ne dure qu'un moment.", GS),
-    shorter("dent" to "se brosser les dents", "train" to "faire un long voyage en train", "Se brosser les dents, c'est plus court qu'un long voyage.", GS),
+    longer("sapin" to "devenir un grand arbre", "bebe" to "faire la sieste", "Un arbre met des années à grandir. La sieste ne dure qu'un moment."),
+    shorter("dent" to "se brosser les dents", "train" to "faire un long voyage en train", "Se brosser les dents, c'est plus court qu'un long voyage."),
     howMany("de jours y a-t-il dans une semaine", 7, "Une semaine a sept jours, de lundi à dimanche.", 5, 12),
     howMany("de mois y a-t-il dans une année", 12, "Une année a douze mois, de janvier à décembre.", 7, 24),
     howMany("d'heures y a-t-il dans un jour entier, avec la nuit", 24, "Un jour entier a vingt-quatre heures.", 12, 7),
@@ -125,15 +136,14 @@ private val GLOBE = listOf(
     continent(Continent.AMERICA, Continent.ASIA, Continent.AFRICA, from = CP),
     continent(Continent.OCEANIA, Continent.EUROPE, Continent.AFRICA, from = CP),
     continent(Continent.ANTARCTICA, Continent.EUROPE, Continent.AMERICA, from = CP),
-    Quiz(Skill.GLOBE, "Dans quelle ville est la tour Eiffel ? Est-ce en France, en Italie ou au Japon ? Montre le drapeau. Lequel est-ce ?", Face.Flag(Country.FRANCE), "La tour Eiffel est à Paris, la capitale de la France.", listOf(Face.Flag(Country.ITALY), Face.Flag(Country.JAPAN)), drawn(Sketch.EIFFEL_TOWER), from = CP),
 )
 
 internal val SPACE_TIME_QUIZZES: List<Quiz> = DAY_MOMENTS + DURATIONS + PAST + TOWN + PLANS + GLOBE
 
 private fun shapeOf(question: String, right: Sketch, answer: String, vararg wrong: Sketch, from: SchoolLevel = SchoolLevel.MOYENNE) = Quiz(Skill.SOLIDS, question, drawn(right), answer, wrong.map { drawn(it) }, from = from)
 
-private fun print(thing: String, stage: Sketch, right: Form, answer: String, vararg wrong: Form) = Quiz(
-    Skill.SOLIDS, "Je trempe $thing dans la peinture, et j'appuie sur la feuille. Quelle trace est-ce que je vois ?", Face.Figure(right, Hue.BLUE), answer, wrong.map { Face.Figure(it, Hue.BLUE) }, drawn(stage), from = GS,
+private fun print(thing: String, stage: Sketch, right: Form, answer: String, vararg wrong: Form, from: SchoolLevel = MS) = Quiz(
+    Skill.SOLIDS, "Je trempe $thing dans la peinture, et j'appuie sur la feuille. Quelle trace est-ce que je vois ?", Face.Figure(right, Hue.BLUE), answer, wrong.map { Face.Figure(it, Hue.BLUE) }, drawn(stage), from = from,
 )
 
 /** En maternelle, les solides sont des objets que l'on a eus en main ; on ne les dessine en perspective et sans décor qu'au CP. */
@@ -145,7 +155,7 @@ internal val SOLID_QUIZZES: List<Quiz> = listOf(
     shapeOf("Qu'est-ce qui finit par une pointe ?", Sketch.PYRAMID, "La pyramide finit par une pointe.", Sketch.DIE, Sketch.CAN),
     print("un dé", Sketch.DIE, Form.SQUARE, "Le dé laisse un carré : toutes ses faces sont des carrés.", Form.DISC, Form.TRIANGLE),
     print("une boîte de conserve", Sketch.CAN, Form.DISC, "La boîte de conserve laisse un disque.", Form.SQUARE, Form.TRIANGLE),
-    print("le grand côté de la brique", Sketch.BRICK, Form.RECTANGLE, "La brique laisse un rectangle.", Form.DISC, Form.TRIANGLE),
+    print("le grand côté de la brique", Sketch.BRICK, Form.RECTANGLE, "La brique laisse un rectangle.", Form.DISC, Form.TRIANGLE, from = GS),
     shapeOf("Qu'est-ce qui a la forme d'un cône ?", Sketch.PARTY_HAT, "Le chapeau pointu est un cône : un disque en bas, une pointe en haut.", Sketch.DIE, Sketch.CAN, from = GS),
     shapeOf("Où est le cube ?", Sketch.SOLID_CUBE, "C'est un cube : il a six faces carrées.", Sketch.SOLID_CYLINDER, Sketch.SOLID_BOX, from = CP),
     shapeOf("Où est le cylindre ?", Sketch.SOLID_CYLINDER, "C'est un cylindre : il a deux disques, et il roule.", Sketch.SOLID_CONE, Sketch.SOLID_CUBE, from = CP),

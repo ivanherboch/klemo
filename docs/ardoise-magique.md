@@ -6,6 +6,7 @@ L'enfant écrit ou dessine sur une ardoise vide. Léo reconnaît la lettre, le c
 
 - **L'ardoise magique**, depuis l'accueil à partir de la moyenne section : l'enfant écrit ou dessine ce qu'il veut, ou son prénom. Son bouton vert lance une séance d'écriture (`SessionMode.WRITING`).
 - **Dans les séances**, à partir de la moyenne section : une lettre, un nombre qu'on vient de compter ou une forme (`Exercise.WriteSign`).
+- **Le modèle de Léo suit la classe** : une capitale en moyenne section, une cursive sur la réglure du cahier (`CursiveStrokes.kt`) à partir de la grande section. L'initiale du prénom reste une capitale. L'enfant, lui, écrit comme il veut.
 
 ## Le lecteur
 

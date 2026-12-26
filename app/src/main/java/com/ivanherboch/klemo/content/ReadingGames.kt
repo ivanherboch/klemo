@@ -53,7 +53,7 @@ internal class ReadingGames(private val setup: GameSetup, private val step: Int)
         if (rng.nextBoolean()) {
             val word = gendered.next()
             return setup.pick(
-                id, Skill.AGREEMENT, "Quel petit mot met-on devant ${word.spoken} ?", "On dit ${word.spokenWithArticle}.", word.article, GENDERS - word.article, Face.Photo(word.id), name = { it },
+                id, Skill.AGREEMENT, "Quel déterminant met-on devant ${word.spoken} ?", "On dit ${word.spokenWithArticle} : c'est un nom ${if (word.article == "une") "féminin" else "masculin"}.", word.article, GENDERS - word.article, Face.Photo(word.id), name = { it },
             ) { Face.Written(it) }
         }
         val thing = listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA, Countable.MARBLE, Countable.FISH, Countable.BUTTERFLY).random(rng)
@@ -62,7 +62,7 @@ internal class ReadingGames(private val setup: GameSetup, private val step: Int)
         val many = "les ${entry.written}s"
         val several = rng.nextBoolean()
         return setup.pick(
-            id, Skill.AGREEMENT, "Quelle étiquette va avec l'image ?", if (several) "Il y en a plusieurs : on écrit un s à la fin." else "Il n'y en a qu'un seul : on n'écrit pas de s.".takeIf { entry.article == "un" } ?: "Il n'y en a qu'une seule : on n'écrit pas de s.",
+            id, Skill.AGREEMENT, "Quelle étiquette va avec l'image ?", if (several) "Il y en a plusieurs : c'est le pluriel. On écrit un s à la fin." else "Il n'y en a ${if (entry.article == "un") "qu'un seul" else "qu'une seule"} : c'est le singulier. On n'écrit pas de s.",
             if (several) many else one, listOf(if (several) one else many), Face.Group(if (several) 3 else 1, thing, Spread.ROWS),
         ) { Face.Written(it) }
     }

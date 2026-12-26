@@ -39,10 +39,12 @@ sealed interface Exercise {
     val targetGraphemeIds: List<String>
     val targetWordId: String?
 
+    /** [withSound] : une fois la lettre trouvée, Léo dit aussi le son qu'elle fait. */
     data class LetterListenChoose(
         override val id: String,
         val graphemeId: String,
         val choices: List<String>,
+        val withSound: Boolean = false,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = listOf(graphemeId)
         override val targetWordId: String? = null
@@ -61,9 +63,12 @@ sealed interface Exercise {
         override val targetWordId: String? = null
     }
 
+    /** [withSound] : voir [LetterListenChoose]. [cursive] : en écriture cursive, voir [CursiveStrokes] ; sinon en capitales. */
     data class LetterTrace(
         override val id: String,
         val graphemeId: String,
+        val withSound: Boolean = false,
+        val cursive: Boolean = false,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = listOf(graphemeId)
         override val targetWordId: String? = null
@@ -246,6 +251,7 @@ sealed interface Exercise {
         val answer: String,
         val shown: Boolean,
         val stage: Face? = null,
+        val cursive: Boolean = false,
     ) : Exercise {
         override val targetGraphemeIds: List<String> = emptyList()
         override val targetWordId: String? = null

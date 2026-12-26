@@ -323,6 +323,7 @@ private fun ExerciseBody(
         is Exercise.LetterTrace -> TraceLayout(
             sign = ex.graphemeId,
             name = "la lettre ${Progression.graphemeById[ex.graphemeId]?.display ?: ex.graphemeId}",
+            cursive = ex.cursive,
             mood = mood,
             completed = solved,
             style = style,

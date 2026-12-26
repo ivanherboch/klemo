@@ -230,25 +230,37 @@ def shopping_list():
 @drawing(tilt=10)
 def song_sheet():
     """Une chanson : les notes sur leurs portées, les paroles dessous."""
+    score('Frère Jacques', (('Frè', 're', 'Jac', 'ques'), ('dor', 'mez', 'vous')), ((0, 1, 2, 0), (2, 3, 4)))
+
+
+@drawing(tilt=10)
+def anthem():
+    """L'hymne national : les deux premières mesures de La Marseillaise, en sol."""
+    score('La Marseillaise', (('Al', 'lons', 'en', 'fants'), ('de', 'la', 'Pa', 'tri', 'e')), ((1, 1, 1, 4), (4, 5, 5, 8, 6)))
+
+
+def score(title, words, pitch):
+    """Une feuille de musique. [pitch] : la hauteur de chaque note, en degrés au-dessus du do."""
     p = Page(1000, 1080, '#FFFEFA')
-    p.text(500, 95, 'Frère Jacques', 96, '#6A3FB5')
-    words = (('Frè', 're', 'Jac', 'ques'), ('dor', 'mez', 'vous'))
-    pitch = ((0, 1, 2, 0), (2, 3, 4))
+    p.text(500, 95, title, 96, '#6A3FB5')
     for k in range(2):
         top = 230 + 410 * k
         for i in range(5):
             p.d.line((50, top + 36 * i, 950, top + 36 * i), fill='#6B7AA8', width=5)
         for i, (w, n) in enumerate(zip(words[k], pitch[k])):
-            x, y = 235 + (205 if k == 0 else 260) * i, top + 180 - 18 * n
+            x, y = (235 if len(words[k]) < 5 else 150) + {3: 260, 4: 205, 5: 178}[len(words[k])] * i, top + 180 - 18 * n
             note = Image.new('RGBA', (90, 70), (0, 0, 0, 0))
             ImageDraw.Draw(note).ellipse((6, 8, 84, 62), fill=INK)
             note = note.rotate(18, resample=Image.BICUBIC)
             p.im.paste(note, (x - 45, y - 35), note)
-            p.d.line((x + 34, y - 6, x + 34, y - 132), fill=INK, width=10)
+            if n < 6:
+                p.d.line((x + 34, y - 6, x + 34, y - 132), fill=INK, width=10)
+            else:  # à partir du si, la hampe descend
+                p.d.line((x - 34, y + 6, x - 34, y + 132), fill=INK, width=10)
             if n == 0:
                 p.d.line((x - 62, y, x + 62, y), fill='#6B7AA8', width=5)
             p.text(x, top + 262, w, 62, '#D8322A')
-    leaf(1.90, 2.05, p.paper('chanson'), (0, 0, 0), (-5, 0, -10), curl=0.24, R=0.12)
+    leaf(1.90, 2.05, p.paper(title), (0, 0, 0), (-5, 0, -10), curl=0.24, R=0.12)
     for x, z, c, k in ((-1.12, 0.52, RED, 1.0), (1.10, 0.30, BLUE, 1.15), (1.16, -0.62, GREEN, 0.9)):
         tune((x, -0.35, z), c, k)
 

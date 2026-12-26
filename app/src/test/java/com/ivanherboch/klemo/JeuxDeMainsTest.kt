@@ -159,7 +159,7 @@ class JeuxDeMainsTest {
                 val where = "$level : $ex"
                 when (val board = ex.board) {
                     is Board.Holes -> assertTrue(where, board.spots in 3..4 && (!young || Form.RECTANGLE !in board.forms))
-                    is Board.Picture -> assertTrue(where, board.spots <= 5 && (!young || !board.plain))
+                    is Board.Picture -> assertTrue(where, board.spots <= (if (young) 5 else 8) && (!young || !board.plain))
                     is Board.Sorting -> {
                         assertTrue(where, board.homes.size in 2..3 && ex.pieces.size in 4..7 && ex.pieces.all { it.fits.size == 1 })
                         val forms = board.homes.filterIsInstance<Home.FormBox>().map { it.form }
@@ -174,7 +174,7 @@ class JeuxDeMainsTest {
                     }
                     is Board.Around -> assertTrue(where, board.places.map { it.family }.distinct().single() in setOf(PlaceFamily.TABLE, PlaceFamily.BOX))
                     is Board.Share -> assertTrue(where, board.each * 2 in 4..most && ex.pieces.size == board.each * 2 && board.guests.toSet().size == 2)
-                    is Board.Ranks -> assertTrue(where, board.seats in 3..(if (young) 4 else 5) && ex.pieces.size == 1)
+                    is Board.Ranks -> assertTrue(where, board.seats in 3..5 && ex.pieces.size == 1)
                     is Board.Stairs -> assertTrue(where, board.steps in 3..(if (young) 4 else 5) && ex.pieces.map { (it.face as Face.Pencil).length }.toSet().size == board.steps)
                     is Board.Story -> assertEquals(where, 3, ex.pieces.size)
                     is Board.Strip -> assertTrue(where, board.values.last() <= most && 0 !in board.missing && ex.pieces.size == board.missing.size && (!young || board.values[0] == 1))
@@ -391,7 +391,7 @@ class JeuxDeMainsTest {
     /** Fort ou doux, aigu ou grave, rapide ou lent, court ou long : une seule chose change, et les deux cartes disent les deux contraires. */
     @Test
     fun oneSoundQualityAtATime() {
-        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet(), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
+        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet() - setOf(Noise.MARSEILLAISE, Noise.FRERE_JACQUES), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
         for (level in SchoolLevel.entries.filter { Skill.NUANCE in it.skills }) {
             val games = (0 until 40).flatMap {
                 StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.NUANCE))

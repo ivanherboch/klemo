@@ -36,6 +36,11 @@ python voix.py manque   # ce qui reste à enregistrer
 python voix.py faire
 ```
 
+## Un son tenu
+
+« Elle fait : sss » : Clara ne sait pas dire une consonne seule. Le son est pris au milieu d'un mot, prolongé, puis rangé tel quel : `python voix.py poser "sss," son.wav 0.45` (le dernier nombre est le volume).
+Dans `liste.tsv`, sa deuxième colonne vaut « (son tenu) » : ne pas le refaire. V et J ne donnent rien de sûr ; ils ne se disent que dans un mot.
+
 ## Les liaisons
 
 Un mot que Léo cite ne se lie pas à celui d'avant : « comme dans… avion », jamais « dans z-avion ». Un nom au singulier non plus : « en quel mois est-ce que ».

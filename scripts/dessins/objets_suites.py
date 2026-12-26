@@ -151,6 +151,23 @@ def plant(part):
     petals((0, -0.06, 0.92), 0.62, None, on('flower', paint_mat('FFC933', rough=0.4)), m=on('flower', paint_mat(RED, rough=0.35)))
 
 
+@each(3, 'tree_part', tilt=8, floor=False, window=(0.0, 0.0, 3.3))
+def tree_part(part):
+    """Un arbre entier : seuls son tronc, ses branches ou son feuillage sont en couleurs."""
+    faint = matte('D3D9E4')
+    on = lambda k, m: m if part == k else faint
+    trunk, twig, green = on(0, matte('8F5E38')), on(1, matte('A66A3C')), on(2, matte('3FA653'))
+    lathe([(0, -1.50), (0.40, -1.50), (0.27, -1.32), (0.21, -0.90), (0.17, -0.30), (0.15, 0.10), (0, 0.16)], trunk, r=0.06)
+    for line, r in ((((0, 0, 0.02), (-0.42, -0.05, 0.38), (-0.98, -0.05, 0.62)), 0.095), (((0, 0, 0.02), (0.42, -0.05, 0.42), (1.00, -0.05, 0.58)), 0.095), (((0, 0, 0.05), (-0.10, 0, 0.60), (-0.38, 0, 1.18)), 0.090),
+                    (((0, 0, 0.05), (0.14, 0, 0.62), (0.42, 0, 1.14)), 0.090), (((-0.46, -0.05, 0.40), (-0.62, -0.05, 0.70), (-0.72, -0.05, 0.98)), 0.055), (((0.46, -0.05, 0.43), (0.66, -0.05, 0.72), (0.76, -0.05, 0.94)), 0.055)):
+        pipe(line, [r, r * 0.75, r * 0.35], twig, n=24)
+    for x, z, r in ((-1.10, 0.66, 0.30), (1.12, 0.62, 0.30), (-0.80, 1.08, 0.29), (0.84, 1.04, 0.29), (-0.40, 1.30, 0.29), (0.44, 1.27, 0.29), (0.02, 1.12, 0.24)):
+        for k in range(7):
+            t = 2 * math.pi * k / 7
+            orb((x + 0.55 * r * math.cos(t), 0.10 + 0.05 * math.sin(3 * t), z + 0.55 * r * math.sin(t)), (r * 0.50, r * 0.38, r * 0.50), green, n=20)
+        orb((x, 0.05, z), (r * 0.6, r * 0.45, r * 0.6), green, n=20)
+
+
 # ---- La pomme ----
 
 @each(3, 'apple', tilt=12, window=(0.0, 0.06, 2.55))

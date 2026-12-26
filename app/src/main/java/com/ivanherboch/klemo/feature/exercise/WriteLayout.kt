@@ -52,6 +52,7 @@ internal fun WriteLayout(
             ink = ink,
             description = "Ardoise : écris avec ton doigt",
             model = ex.sign.model,
+            cursive = ex.cursive,
             shows = slate.shows,
             read = slate.read,
             onWriting = onWriting,

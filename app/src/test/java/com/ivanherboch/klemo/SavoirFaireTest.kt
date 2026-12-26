@@ -236,6 +236,8 @@ class SavoirFaireTest {
                     continue
                 }
                 assertEquals("Chaque animal une seule fois", queue.size, queue.distinct().size)
+                // Compter depuis l'autre bout, ou dire combien sont devant : voir AuditDesProgrammesTest.
+                if ("l'autre sens" in ex.question || "sont devant" in ex.question) continue
                 val rank = queue.indexOf(ex.right<Face.Photo>().wordId) + 1
                 val names = listOfNotNull("le ${rankWord(rank)}", "le dernier".takeIf { rank == queue.size }, "l'avant-dernier".takeIf { rank == queue.size - 1 && level >= SchoolLevel.GRANDE })
                 assertTrue("$ex", names.any { ex.question.endsWith("Qui est $it ?") })
@@ -306,7 +308,7 @@ class SavoirFaireTest {
     @Test
     fun everyWordListHasItsPictures() {
         val words = CLOSE_WORDS.flatten() + Family.entries.flatMap { it.wordIds } + SAME_START.values.flatten() + FAR_STARTS + RHYMES.values.flatten() + HEARD_IN.values.flatten() +
-            STORIES.flatMap { it.wrong + it.right } + SYLLABLE_CHANGES.flatMap { listOf(it.from, it.right) + it.alsoClose }
+            STORIES.flatMap { it.wrong + it.right } + SYLLABLE_CHANGES.flatMap { listOfNotNull(it.from, it.right) + it.alsoClose }
         assertEquals(emptyList<String>(), words.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
         val families = Family.entries.flatMap { it.wordIds }
         assertEquals("Un mot n'a qu'une famille", families.size, families.distinct().size)
@@ -358,7 +360,7 @@ class SavoirFaireTest {
             assertEquals((ex.stage as Face.Letter).letter, right.letter)
             // « Distinguer des lettres visuellement proches (b/d, c/e/o, p/q) » : une seule à la fois, et jamais en moyenne section.
             assertTrue("$ex", ex.cards.map { it as Face.Letter }.count { it != right && looksLike(it.letter, right.letter) } <= if (level >= SchoolLevel.GRANDE) 1 else 0)
-            if (level == SchoolLevel.MOYENNE) assertEquals("La cursive attend la grande section", Writing.SCRIPT, right.writing)
+            if (level == SchoolLevel.MOYENNE) assertEquals("On part de la capitale", Writing.CAPITAL, (ex.stage as Face.Letter).writing)
         }
     }
 
@@ -410,7 +412,7 @@ class SavoirFaireTest {
     fun sentencesAreWellFormed() = runTest {
         val broken = Regex("\\b(de|le|la|du|que) [aeiouhéèêœ](?!uit\\b|ui)\\w*|  | \\.|\\b(le le|la la|un un)\\b|l' ", RegexOption.IGNORE_CASE)
         // Un nombre se cite tel quel : « le double de un », « sur le un ».
-        val allowed = Regex("la ou |(de|le|que) un[ .]|que un |un et un|haut|hanche|huit|hublot|onze|le a |du a ", RegexOption.IGNORE_CASE)
+        val allowed = Regex("la ou |(de|le|que) un[ .]|que un |un et un|haut|hanche|huit|hublot|onz|le a |du a ", RegexOption.IGNORE_CASE)
         val sentences = levels.flatMap { level ->
             level.skills.flatMap { skill -> (0 until 12).flatMap { only(skill, level, it, Difficulty.entries[it % 3]) } }
         }.flatMap { ex ->

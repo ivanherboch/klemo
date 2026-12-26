@@ -114,9 +114,10 @@ internal class WorldGames(private val setup: GameSetup) {
     /** Les parties d'une plante, et ce qu'il lui faut pour pousser. */
     fun plant(id: String): Exercise {
         if (rng.nextInt(3) == 0) return fact(id, Skill.PLANTS)
-        val known = PlantPart.entries.filter { !young || !it.later }.shuffled(rng)
+        val ofTree = rng.nextBoolean()
+        val known = PlantPart.entries.filter { it.ofTree == ofTree }.shuffled(rng)
         val right = known.first()
-        return setup.pick(id, Skill.PLANTS, "Où est ${right.spoken} ?", right.explained, right, known.drop(1)) { Face.Plant(it) }
+        return setup.pick(id, Skill.PLANTS, "Où ${if (right == PlantPart.BRANCHES) "sont" else "est"} ${right.spoken} ?", right.explained, right, known.drop(1)) { Face.Plant(it) }
     }
 
     /** Nommer une couleur, l'une des quatre plus franches en petite section ; à partir de la grande section, deviner aussi celle que donne un mélange. */
@@ -198,8 +199,8 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.ANIMALS, "Quel animal nous donne du lait ?", "vache", "La vache nous donne du lait.", listOf("poule", "poisson", "papillon", "pigeon"), SchoolLevel.MOYENNE),
     Fact(Skill.ANIMALS, "Quel animal nous donne de la laine ?", "mouton", "Le mouton nous donne de la laine.", listOf("poule", "vache", "poisson", "cheval"), SchoolLevel.MOYENNE),
     Fact(Skill.ANIMALS, "Quel animal vit à la ferme ?", "vache", "La vache vit à la ferme.", listOf("girafe", "zebre", "koala", "ours"), SchoolLevel.MOYENNE),
-    Fact(Skill.ANIMALS, "Quel animal pond des œufs ?", "poule", "La poule pond des œufs.", FURRY, SchoolLevel.GRANDE),
-    Fact(Skill.ANIMALS, "Quel animal a des écailles ?", "poisson", "Le poisson a des écailles.", FURRY, SchoolLevel.GRANDE),
+    Fact(Skill.ANIMALS, "Quel animal pond des œufs ?", "poule", "La poule pond des œufs.", FURRY, SchoolLevel.MOYENNE),
+    Fact(Skill.ANIMALS, "Quel animal a des écailles ?", "poisson", "Le poisson a des écailles.", FURRY),
     Fact(Skill.ANIMALS, "Quel animal grimpe aux arbres ?", "koala", "Le koala grimpe aux arbres.", listOf("vache", "cheval", "mouton", "poisson"), SchoolLevel.GRANDE),
 
     Fact(Skill.BODY, "Avec quoi est-ce qu'on attrape une balle ?", "main", "On attrape une balle avec les mains.", listOf("oreille", "dos", "ventre", "nez"), SchoolLevel.MOYENNE),
@@ -213,7 +214,7 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.SENSES, "Avec quoi est-ce qu'on entend ?", "oreille", "On entend avec les oreilles.", listOf("main", "jambe", "dos", "ventre"), SchoolLevel.MOYENNE),
     Fact(Skill.SENSES, "Avec quoi est-ce qu'on sent les odeurs ?", "nez", "On sent les odeurs avec le nez.", listOf("main", "jambe", "dos", "oreille"), SchoolLevel.MOYENNE),
     Fact(Skill.SENSES, "Avec quoi est-ce qu'on goûte ?", "langue", "On goûte avec la langue.", listOf("main", "jambe", "dos", "oreille"), SchoolLevel.MOYENNE),
-    Fact(Skill.SENSES, "Avec quoi est-ce qu'on touche ?", "main", "On touche avec les mains.", listOf("oreille", "nez", "dent"), SchoolLevel.MOYENNE),
+    Fact(Skill.SENSES, "Avec quoi est-ce qu'on sent si c'est doux ou si cela pique ?", "main", "On le sent avec la peau, surtout celle des mains : c'est le toucher.", listOf("oreille", "nez", "dent"), SchoolLevel.MOYENNE),
     Fact(Skill.SENSES, "Qu'est-ce que tu peux sentir avec ton nez ?", "iris", "Le nez sent le parfum de la fleur.", listOf("rocher", "table", "lune"), SchoolLevel.GRANDE),
     Fact(Skill.SENSES, "Qu'est-ce qui est doux quand on le touche ?", "mouton", "Le mouton est doux : il a de la laine.", listOf("rocher", "table", "velo"), SchoolLevel.MOYENNE),
     Fact(Skill.SENSES, "Qu'est-ce qui a un goût acide ?", "citron", "Le citron est acide : il pique la langue.", listOf("banane", "pain", "gateau"), SchoolLevel.GRANDE),
@@ -233,7 +234,7 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.THINGS, "Avec quoi est-ce qu'on se coiffe ?", "brosse", "On se coiffe avec une brosse.", listOf("stylo", "colle", "bille")),
     Fact(Skill.THINGS, "Avec quoi est-ce qu'on écrit ?", "stylo", "On écrit avec un stylo.", listOf("gomme", "brosse", "bille")),
     Fact(Skill.THINGS, "Qu'est-ce qui se mange ?", "pomme", "La pomme se mange.", listOf("bille", "gomme", "colle")),
-    Fact(Skill.THINGS, "Qu'est-ce qui flotte sur l'eau ?", "bateau", "Le bateau flotte sur l'eau.", listOf("velo", "voiture", "camion")),
+    Fact(Skill.THINGS, "Qu'est-ce qui avance sur l'eau ?", "bateau", "Le bateau avance sur l'eau.", listOf("velo", "voiture", "camion")),
     Fact(Skill.THINGS, "Qu'est-ce qui vole dans le ciel ?", "avion", "L'avion vole dans le ciel.", listOf("velo", "train", "bateau")),
     Fact(Skill.THINGS, "Qu'est-ce qui roule sur des rails ?", "train", "Le train roule sur des rails.", listOf("velo", "voiture", "bus")),
     Fact(Skill.THINGS, "Qu'est-ce qui est vivant ?", "chat", "Le chat est vivant : il mange et il grandit.", listOf("voiture", "table", "livre"), SchoolLevel.GRANDE),
@@ -247,7 +248,6 @@ internal val FACTS: List<Fact> = listOf(
     Fact(Skill.MATTER, "Qu'est-ce qui fond au soleil ?", "neige", "La neige fond au soleil : elle devient de l'eau.", listOf("rocher", "table", "pull")),
     Fact(Skill.MATTER, "Qu'est-ce qu'on verse dans un verre ?", "jus", "On verse le jus : il coule.", listOf("pomme", "pain", "chaussette")),
     Fact(Skill.MATTER, "Qu'est-ce que le vent fait voler ?", "feuille", "Le vent fait voler la feuille : c'est de l'air qui bouge.", listOf("rocher", "table", "camion")),
-    Fact(Skill.MATTER, "Qu'est-ce qui coule au fond de l'eau ?", "rocher", "Le rocher coule au fond de l'eau.", listOf("bateau", "feuille", "kayak"), SchoolLevel.GRANDE),
 
     Fact(Skill.SAFETY, "Qu'est-ce qui protège la tête à vélo ?", "casque", "Le casque protège la tête à vélo.", listOf("chaussette", "gant", "jupe"), SchoolLevel.MOYENNE),
     Fact(Skill.SAFETY, "Qu'est-ce qui brûle, et qu'on ne touche pas ?", "four", "Le four brûle : on ne le touche pas.", listOf("lit", "chaise", "livre"), SchoolLevel.MOYENNE),

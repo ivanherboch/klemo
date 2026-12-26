@@ -72,7 +72,7 @@ class EcritureTest {
         ).filterIsInstance<Exercise.WriteSign>()
     }
 
-    /** Écrire commence à 4 ans, en moyenne section ; avant, on trace des points, des traits et des ronds. */
+    /** Écrire commence à 4 ans, en moyenne section ; avant, on trace des points, des traits et des cercles. */
     @Test
     fun writingWaitsForMoyenneSection() {
         val writes = listOf(Skill.WRITE_LETTER, Skill.WRITE_NUMBER, Skill.DRAW_SHAPE)

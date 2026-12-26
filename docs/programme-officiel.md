@@ -2,7 +2,7 @@
 
 Chaque ligne est un point du programme de l'Éducation nationale, avec la page où il se trouve et la leçon de Klémo qui le travaille. Les formulations sont raccourcies ; le texte complet est dans les [sources](#sources).
 
-**207 points, 186 travaillés dans Klémo, 21 entièrement hors de l'écran.** Beaucoup de points ne sont travaillés qu'en partie : la troisième colonne dit alors ce qui reste à faire en vrai.
+**208 points, 187 travaillés dans Klémo, 21 entièrement hors de l'écran.** Beaucoup de points ne sont travaillés qu'en partie : la troisième colonne dit alors ce qui reste à faire en vrai.
 
 « Hors de l'écran » veut dire que Klémo ne le fait pas, et pourquoi. **Aucune application ne remplace l'école** : parler, bouger, manipuler, chanter, écrire dans un cahier et lire un livre avec quelqu'un restent la plus grande partie du programme.
 
@@ -27,7 +27,7 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Écouter des chants et des histoires en langue étrangère | 15 | Hors de l'écran : Klémo ne parle que français ; une chanson ou une histoire à la maison |
 | Reconnaitre quelques écrits de la classe | 16 | Savoir à quoi sert un écrit |
 | Reconnaitre un personnage, comprendre une histoire proche de sa vie | 16 | Comprendre une petite histoire |
-| Guider son geste par le regard, se repérer sur le support pour tracer | 17 | Tracer des traits, des ronds et des boucles · Hors de l'écran : la peinture et le crayon d'abord |
+| Guider son geste par le regard, se repérer sur le support pour tracer | 17 | Tracer des traits, des cercles et des boucles · Hors de l'écran : la peinture et le crayon d'abord |
 | Percevoir que l'écrit encode l'oral, imiter les gestes d'écriture | 19 | Savoir à quoi sert un écrit · Reconnaître son prénom · Hors de l'écran : le geste s'apprend sur papier, avec l'enseignant |
 
 ### Les activités physiques et artistiques
@@ -35,7 +35,7 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Ce que demande le programme | Page | Dans Klémo |
 |---|---|---|
 | Lancer, courir, sauter, garder l'équilibre, danser, jouer ensemble | 22-25 | Hors de l'écran : il faut un corps, de la place et les autres |
-| Dessiner, peindre, modeler, observer des œuvres | 27-30 | Tracer des traits, des ronds et des boucles · Connaître les couleurs · Hors de l'écran : il faut de vrais objets et des mains |
+| Dessiner, peindre, modeler, observer des œuvres | 27-30 | Tracer des traits, des cercles et des boucles · Connaître les couleurs · Hors de l'écran : il faut de vrais objets et des mains |
 | Chanter, jouer avec sa voix et son corps, écouter de la musique | 31-32 | Reconnaître un bruit ou un instrument · Hors de l'écran : chanter et bouger se fait en vrai |
 | Jouer un rôle, découvrir des spectacles | 33-34 | Hors de l'écran : il faut un corps, de la place et les autres |
 
@@ -93,14 +93,14 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Distinguer é/in, a/an, o/on ; articuler f/v, s/z, p/b | 10 | Distinguer deux mots proches · Hors de l'écran : il faut parler à quelqu'un ; Klémo n'écoute pas l'enfant |
 | Dire ce qu'on va faire et comment, participer à un échange | 11 | Hors de l'écran : il faut parler à quelqu'un ; Klémo n'écoute pas l'enfant |
 | Expérimenter différents sons avec sa voix ; discriminer des sons | 13 | Fort ou doux, aigu ou grave, lent ou rapide · Entendre le début d'un mot · Hors de l'écran : il faut parler à quelqu'un ; Klémo n'écoute pas l'enfant |
-| Scander et manipuler les syllabes : ajouter, enlever, fusionner, remplacer | 13 | Compter les syllabes · Réunir des syllabes · Entendre la même première syllabe · Enlever ou changer une syllabe |
+| Scander et manipuler les syllabes : ajouter, enlever, permuter, fusionner, remplacer | 13 | Compter les syllabes · Réunir des syllabes · Entendre la même première syllabe · Enlever ou changer une syllabe |
 | Nommer les lettres de son prénom et de mots connus | 13 | Reconnaître une lettre · Reconnaître son prénom |
 | Relier capitales, minuscules scriptes et cursives | 13 | Relier une lettre dans plusieurs écritures |
 | Donner le son de quelques lettres | 13 | Reconnaître une lettre · Entendre le début d'un mot |
 | Jouer dans une autre langue | 15 | Hors de l'écran : Klémo ne parle que français |
 | Nommer différents écrits, savoir à quoi et à qui ils servent | 16 | Savoir à quoi sert un écrit |
 | Identifier les personnages, comprendre une histoire à structure répétitive | 16 | Comprendre une petite histoire |
-| Tracer des lettres capitales | 18 | Tracer les lettres · Écrire une lettre sans tracé à suivre · Hors de l'écran : la tenue du crayon et la cursive se travaillent sur papier |
+| Tracer des lettres capitales, s'initier à la cursive | 18 | Tracer les lettres · Écrire une lettre sans tracé à suivre · Relier une lettre dans plusieurs écritures · Hors de l'écran : la tenue du crayon se travaille sur papier ; à cet âge, la cursive se lit dans Klémo, elle ne s'y trace pas encore |
 | Comprendre que l'écrit code des sons, dicter à l'adulte, écrire à partir d'un modèle | 19 | Remettre les lettres d'un mot dans l'ordre · Hors de l'écran : dicter un message demande un adulte |
 
 ### Les activités physiques et artistiques
@@ -182,7 +182,7 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Discriminer des mots proches | 14 | Distinguer deux mots proches |
 | Différencier les types d'écrits | 16 | Savoir à quoi sert un écrit |
 | Connaitre les personnages types, leurs émotions et leurs intentions | 17 | Les personnages des contes · Comprendre une petite histoire · Reconnaître les émotions |
-| Tracer des lettres en cursive, les enchainer | 18 | Tracer les lettres · Écrire une lettre sans tracé à suivre · Hors de l'écran : la cursive s'apprend sur papier ; l'ardoise accepte celle de l'enfant |
+| Tracer des lettres en cursive, les enchainer | 18 | Tracer les lettres · Écrire une lettre sans tracé à suivre · Hors de l'écran : Klémo fait suivre du doigt le trajet de chaque lettre en cursive ; la tenue du crayon et les mots entiers s'apprennent sur papier |
 | Segmenter une phrase en mots, un mot en syllabes | 19 | Comprendre qui fait quoi, quand et pourquoi · Compter les syllabes |
 | Encoder des syllabes et des mots transparents | 20 | Reconnaître une syllabe écrite · Écrire une syllabe · Remettre les lettres d'un mot dans l'ordre |
 
@@ -205,8 +205,9 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Composer et décomposer les nombres jusqu'à dix | 40 | Trouver ce qui est caché · Les doubles et les moitiés |
 | Parcourir la suite des nombres jusqu'à trente, à partir de n'importe lequel | 40 | Réciter les nombres · Suivre la suite des nombres |
 | Lire et écrire les chiffres | 40 | Lire les chiffres · Tracer les chiffres · Écrire un nombre en chiffres |
-| Comprendre et utiliser le rang | 42 | Premier, deuxième, troisième |
+| Comprendre et utiliser le rang, changer de point de départ ou de sens | 42 | Premier, deuxième, troisième |
 | Trouver le tout ou une partie, à deux puis trois parties | 45 | Résoudre un petit problème · Ajouter et enlever |
+| Trouver une collection à partir d'une autre et de l'écart, même quand l'énoncé dit « de plus » pour un nombre plus petit | 45 | Résoudre un petit problème |
 | Trouver ce qui a été ajouté ou retiré | 45 | Résoudre un petit problème · Un de plus, un de moins |
 | Trouver la case de départ ou d'arrivée | 45 | Avancer et reculer sur une piste |
 | Réunir des groupes égaux, trouver la valeur d'une part | 45 | Compter par paquets · Partager en parts égales |
@@ -255,7 +256,7 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Lire à voix haute avec aisance | 5 | Hors de l'écran : il faut parler à quelqu'un ; Klémo n'écoute pas l'enfant |
 | Comprendre une phrase, un texte : de qui on parle, ce qui n'est pas dit | 5 | Lire une phrase · Comprendre qui fait quoi, quand et pourquoi · Comprendre une petite histoire · Hors de l'écran : les textes longs et les livres se lisent avec un adulte |
 | Connaitre des personnages et des récits | 5 | Les personnages des contes · Hors de l'écran : les œuvres se lisent en entier, en classe ou le soir |
-| Écrire en cursive, copier, écrire sous la dictée | 9 | Écrire une lettre sans tracé à suivre · Écrire une syllabe · Écrire un mot · Hors de l'écran : le cahier reste indispensable |
+| Écrire en cursive, copier, écrire sous la dictée | 9 | Tracer les lettres · Écrire une lettre sans tracé à suivre · Écrire une syllabe · Écrire un mot · Hors de l'écran : le cahier reste indispensable |
 | Rédiger une phrase | 9 | Remettre les mots d'une phrase dans l'ordre · Hors de l'écran : l'enfant range les mots ; inventer sa phrase se fait sur papier |
 | Écouter, dire, échanger | 13 | Hors de l'écran : il faut parler à quelqu'un ; Klémo n'écoute pas l'enfant |
 | Enrichir son vocabulaire ; synonymes, contraires, familles de mots, sens d'un mot | 16 | Deux mots pour la même chose · Trouver le contraire · Deviner un mot grâce à un autre · Un mot, plusieurs sens · Ranger les mots par famille |
@@ -322,8 +323,8 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Ce que demande le programme | Page | Dans Klémo |
 |---|---|---|
 | Reconnaitre ses émotions et celles des autres | EMC | Reconnaître les émotions |
-| Connaitre les règles, les droits, les dangers | EMC | Vivre ensemble · Éviter les dangers |
-| Connaitre les symboles de la République | EMC | Les symboles de la France |
+| Connaitre les règles, les biens communs, l'intimité, les droits, le soin des animaux | EMC | Vivre ensemble · Éviter les dangers |
+| Identifier le drapeau français, reconnaitre La Marseillaise | EMC | Les symboles de la France |
 | Arts plastiques, musique, éducation physique | cycle 2 | Portrait, paysage ou nature morte · Connaître les couleurs · Hors de l'écran : créer, chanter et bouger se fait en vrai |
 | Langue vivante étrangère | cycle 2 | Hors de l'écran : Klémo ne parle que français |
 

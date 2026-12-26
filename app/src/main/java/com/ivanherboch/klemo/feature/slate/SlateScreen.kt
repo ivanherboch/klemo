@@ -132,6 +132,7 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
                 ink = ink,
                 description = "Ardoise magique : écris une lettre avec ton doigt",
                 model = state.next?.model,
+                cursive = state.nextCursive,
                 shows = state.shows,
                 read = state.read is SlateReading.Sign,
                 onWriting = actions.onWriting,

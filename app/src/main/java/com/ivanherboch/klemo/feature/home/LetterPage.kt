@@ -60,13 +60,14 @@ private val LOW_CARD = 120.dp
 /**
  * Une lettre, tout entière sur une page : sa carte ([LetterCard]) et, dès la moyenne section ([traced]), la même à suivre du doigt.
  * En portrait, on trace dessous ; en paysage, du côté de la main de l'enfant : elle ne cache jamais la photo.
- * [canTurn] : Léo a nommé la lettre, on peut la tracer ou passer à la suivante. [buttons] : la rangée du bas.
+ * [cursive] : au CP, on la trace en cursive. [canTurn] : Léo a nommé la lettre, on peut la tracer ou passer à la suivante. [buttons] : la rangée du bas.
  */
 @Composable
 internal fun LetterPage(
     entry: AlphabetLetter,
     style: LetterStyle,
     traced: Boolean,
+    cursive: Boolean,
     canTurn: Boolean,
     actions: AlphabetActions,
     modifier: Modifier = Modifier,
@@ -75,7 +76,7 @@ internal fun LetterPage(
     PreloadPhotos(AlphabetContent.letters.run { neighbours(indexOf(entry)) }.map { it.exampleWordId })
     val gap = adaptive(phone = 12.dp, compact = 8.dp, tablet = 16.dp)
     val card: @Composable (Modifier) -> Unit = { LetterCard(entry, style, actions, it) }
-    val toTrace: @Composable (Modifier) -> Unit = { LetterToTrace(entry, style, enabled = canTurn, actions, it) }
+    val toTrace: @Composable (Modifier) -> Unit = { LetterToTrace(entry, style, cursive, enabled = canTurn, actions, it) }
     if (traced && LocalIsTwoPane.current) {
         BoxWithConstraints(modifier) {
             val side = min(min(maxHeight, maxWidth / 2), 640.dp)
@@ -163,7 +164,7 @@ private fun LetterCard(entry: AlphabetLetter, style: LetterStyle, actions: Alpha
 
 /** La même lettre à suivre du doigt, dès que Léo l'a nommée ([enabled]). Une fois finie, une petite touche bleue l'efface pour recommencer. */
 @Composable
-private fun LetterToTrace(entry: AlphabetLetter, style: LetterStyle, enabled: Boolean, actions: AlphabetActions, modifier: Modifier) {
+private fun LetterToTrace(entry: AlphabetLetter, style: LetterStyle, cursive: Boolean, enabled: Boolean, actions: AlphabetActions, modifier: Modifier) {
     // Change à chaque nouvel essai : les traits déjà faits s'effacent.
     var attempt by remember(entry) { mutableIntStateOf(0) }
     var completed by remember(entry, attempt) { mutableStateOf(false) }
@@ -182,6 +183,7 @@ private fun LetterToTrace(entry: AlphabetLetter, style: LetterStyle, enabled: Bo
                 enabled = enabled,
                 // La carte montre déjà la lettre dans ses trois écritures.
                 showModel = false,
+                cursive = cursive,
             )
         }
         if (completed) {

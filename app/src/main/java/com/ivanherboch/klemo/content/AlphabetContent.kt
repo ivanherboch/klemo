@@ -16,6 +16,15 @@ data class AlphabetLetter(
     /** « comme dans lapin » ; le H, muet, garde l'article qu'il laisse élider. */
     val spokenExample: String
         get() = if (soundId == null) "comme dans l'${WordCatalog.byId.getValue(exampleWordId).spoken}" else "comme dans ${WordCatalog.byId.getValue(exampleWordId).spoken}"
+
+    /**
+     * Le lien entre le nom et le son, à partir de la grande section : « Elle fait : sss, comme dans sac ».
+     * Un son qui claque ne se dit pas seul (« be » n'est pas le son du B) : on ne l'entend que dans un mot. Une voyelle, elle, dit son nom.
+     */
+    val soundAndExample: String get() = AlphabetContent.heldSounds[letter]?.let { "Elle fait : $it, $spokenExample" } ?: spokenExample
+
+    /** La même chose après une bonne réponse, en redisant le nom quand la lettre n'a pas de son à tenir. */
+    val heard: String get() = if (letter in AlphabetContent.heldSounds) "$soundAndExample." else "C'est la lettre $spokenName, $spokenExample !"
 }
 
 /** Abécédaire complet de Klémo (les 26 lettres de `a` à `z`). */
@@ -50,6 +59,12 @@ object AlphabetContent {
     )
 
     val byLetter: Map<String, AlphabetLetter> = letters.associateBy { it.letter }
+
+    /**
+     * « La valeur sonore des lettres, hormis les occlusives » : les sons que l'on peut prolonger, tels que la voix les tient.
+     * V et J manquent : enregistrés seuls, ils ressemblaient trop à M et à CH. Mieux vaut un bon mot qu'un son faux.
+     */
+    val heldSounds: Map<String, String> = mapOf("f" to "fff", "l" to "lll", "m" to "mmm", "n" to "nnn", "r" to "rrr", "s" to "sss", "z" to "zzz")
 
     /** Consonnes écrites autrement qu'une lettre seule : Léo les épelle comme on les voit, « deux l », « p, h ». */
     val spelled: Map<String, String> = mapOf(

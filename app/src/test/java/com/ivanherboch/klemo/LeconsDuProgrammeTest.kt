@@ -50,10 +50,10 @@ class LeconsDuProgrammeTest {
             assertTrue("$where : posée avant sa leçon", quiz.from in quiz.skill.from..quiz.skill.until)
             for (face in quiz.wrong + quiz.right + listOfNotNull(quiz.stage)) for (id in photos(face)) assertTrue("$where : pas de photo de $id", WordCatalog.byId[id]?.pictureKey in PICTURE_RES)
             assertNotEquals("$where : l'image du haut donne la réponse", quiz.stage, quiz.right)
-            val alsoRight = QUIZZES.filter { it.question == quiz.question && it.stage == quiz.stage }.map { it.right }
+            val alsoRight = QUIZZES.filter { it.question == quiz.question && it.stage == quiz.stage && it.noise == quiz.noise }.map { it.right }
             assertTrue("$where : une autre bonne réponse parmi les pièges", quiz.wrong.none { it in alsoRight })
         }
-        assertEquals("Deux fois la même question", QUIZZES.size, QUIZZES.distinctBy { listOf(it.question, it.stage, it.right) }.size)
+        assertEquals("Deux fois la même question", QUIZZES.size, QUIZZES.distinctBy { listOf(it.question, it.stage, it.right, it.noise) }.size)
     }
 
     private fun photos(face: Face): List<String> = when (face) {
@@ -68,8 +68,8 @@ class LeconsDuProgrammeTest {
     fun aLessonNeverAsksTheSameThingAgainAndAgain() {
         for (level in SchoolLevel.entries) for ((skill, quizzes) in QUIZZES.groupBy { it.skill }) {
             if (skill !in level.skills) continue
-            // Ces trois-là ont surtout d'autres jeux : des images à remettre dans l'ordre, ou le matin, le midi et le soir à reconnaître.
-            val enough = if (skill in setOf(Skill.LIFE_CYCLE, Skill.MAKING, Skill.DAY_MOMENTS)) 2 else 3
+            // Ceux-là ont surtout d'autres jeux : des images à remettre dans l'ordre, le matin, le midi et le soir à reconnaître, ou l'oreille, le nez et la langue.
+            val enough = if (skill in setOf(Skill.LIFE_CYCLE, Skill.MAKING, Skill.DAY_MOMENTS, Skill.SENSES)) 2 else 3
             assertTrue("$level, $skill : ${quizzes.count { it.from <= level }} questions", quizzes.count { it.from <= level } >= enough)
         }
     }
@@ -159,6 +159,8 @@ class LeconsDuProgrammeTest {
                 val expected = when {
                     // Ce qui a changé entre le matin et le soir : ce qui attend à part, ou ce qui s'efface.
                     "Ce matin" in ex.question -> (stage as Face.Group).run { maxOf(added, removed) }
+                    // Une collection et l'écart avec l'autre : voir AuditDesProgrammesTest.
+                    "de plus que Lina" in ex.question -> continue
                     stage is Face.Group -> stage.count + stage.added - stage.removed
                     "en plus" in ex.question -> (stage as Face.Shares).plates.let { it[0] - it[1] }
                     else -> (stage as Face.Shares).plates.sum()

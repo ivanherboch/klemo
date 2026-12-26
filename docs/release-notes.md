@@ -1,3 +1,36 @@
+## Klémo 0.39.0 — Au plus près de la classe
+
+À votre demande, chaque leçon a été relue face aux programmes en vigueur à la rentrée 2026, de la petite section au CP. 28 écarts ont été corrigés. L'[audit complet](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) donne pour chacun le texte officiel, ce que Klémo faisait avant, et ce qu'il fait maintenant.
+
+**Lettres et écriture**
+
+- **La cursive se trace au doigt**, sur les lignes du cahier : une fois sur deux en grande section, toujours au CP. Chaque lettre se fait d'un seul geste, et deux lettres s'attachent (`ch`, `ou`). En moyenne section, on trace toujours des capitales.
+- **Les 26 lettres se nomment** à partir de la grande section, en capitale, en script et en cursive, avec les pièges de la classe : b et d, p et q, c, e et o.
+- **Le son des lettres s'entend** quand il peut durer : « Elle fait : sss, comme dans sac ». C'est le cas de F, L, M, N, R, S et Z. Léo ne dit jamais « be » ou « te », qui ne sont pas des sons.
+- **Un jeu d'oreille de plus en moyenne section** : remettre à l'endroit les deux morceaux d'un mot, « pain », « la ».
+
+**Nombres et formes**
+
+- **Des problèmes où il faut réfléchir** : « Tom a cinq billes. Il en a deux de plus que Lina. Combien de billes est-ce que Lina a ? »
+- **Compter comme à l'école** : de deux en deux à partir de un aussi. De cinq en cinq est retiré du CP, car cela s'apprend au CE1.
+- **La file d'animaux** en compte six ; on change parfois de sens, et au CP on dit combien sont devant.
+- **Un camion et un château** à construire, en six et sept pièces, à partir de la grande section.
+
+**Le monde et la langue**
+
+- **La France au CP** : le drapeau, et La Marseillaise à reconnaître à l'écoute. La devise, Marianne et le 14 juillet s'apprennent plus tard, et ont été retirés.
+- **Les durées** : en moyenne section, on dit d'une chose qu'elle est longue ou courte ; on compare deux durées en grande section.
+- **Les plantes** : la fleur et l'arbre ont chacun leur dessin, avec la racine, le tronc et les branches dès la petite section.
+- **La grammaire du CP** emploie les mots de la classe : nom, verbe, adjectif, déterminant, féminin, masculin, singulier, pluriel.
+
+**Ce qui reste à faire en vrai** : tenir un crayon et écrire des mots en cursive, manipuler des objets, parler, chanter, courir. L'audit dit aussi ce qu'un enseignant pourrait encore nous reprocher, comme les cubes dessinés en relief.
+
+**À savoir** : chaque école a son modèle de cursive. Si celui du cahier est différent, c'est le cahier qui a raison.
+
+**Ce qui ne change pas** : l'accueil, les cartes et les boutons. Tout ce que l'enfant a déjà appris est conservé, et l'application ne demande aucune autorisation de plus.
+
+**Vérifications** : **776 tests sur 776 réussis**, 1 190 écrans dessinés et contrôlés. Les nouvelles phrases de Clara ont été contrôlées par deux programmes d'écoute. Pas encore essayé sur un appareil réel, ni par un enfant, ni relu par un enseignant.
+
 ## Klémo 0.38.0 — Plus facile à comprendre
 
 À votre demande : les clés à gagner disparaissent, et chaque carte d'activité dit ce qu'elle ouvre.
