@@ -28,8 +28,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.PROFILE_PICTURES
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.data.sync.SyncState
 import com.ivanherboch.klemo.ui.AvatarPicker
+import com.ivanherboch.klemo.ui.ButtonVariant
+import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.KlemoBlue
+import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoTextField
@@ -38,16 +42,17 @@ import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.icons.Play
-import kotlinx.coroutines.flow.first
 
 /** Longueur maximale d'un prénom : il doit tenir dans la barre haute de l'enfant. */
 internal const val MAX_NAME_LENGTH = 20
 
 /**
- * Premier lancement (parent) : crée le premier profil enfant.
+ * Premier lancement (parent) : crée le premier profil enfant, ou va le chercher là où il existe déjà.
  */
 @Composable
 fun FirstLaunchScreen(
+    sync: SyncState = SyncState(),
+    syncActions: SyncActions = SyncActions(),
     onCreateProfile: (name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) -> Unit,
 ) {
     val c = LocalKlemo.current
@@ -83,11 +88,12 @@ fun FirstLaunchScreen(
                 textAlign = TextAlign.Center,
             )
             Text(
-                "Tout reste sur cet appareil : aucune publicité, aucun compte, aucun suivi. Créez le premier profil enfant pour commencer.",
+                "Aucune publicité, aucun suivi. Créez le premier profil enfant pour commencer.",
                 color = c.muted,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
+            AlreadyHere(sync, onConnect = { syncActions.onConnect(true) })
             KlemoTextField(
                 value = name,
                 onValueChange = { name = it.take(MAX_NAME_LENGTH) },
@@ -119,5 +125,27 @@ fun FirstLaunchScreen(
                 icon = Icons.Rounded.Play,
             )
         }
+    }
+}
+
+/** Klémo est déjà sur un autre appareil de la famille : ses profils arrivent, et l'accueil s'ouvre tout seul. */
+@Composable
+private fun AlreadyHere(sync: SyncState, onConnect: () -> Unit) {
+    val c = LocalKlemo.current
+    KlemoButton(
+        if (sync.working) "Recherche des profils…" else "J'ai déjà Klémo sur un autre appareil",
+        onConnect,
+        Modifier.fillMaxWidth(),
+        enabled = !sync.working,
+        accent = c.blue,
+        variant = ButtonVariant.OUTLINED,
+    )
+    when {
+        sync.working -> Unit
+        sync.problem != null -> Problem(sync.problem, sync.detail)
+        sync.link.joined -> Caption(
+            "Aucun profil dans ce compte Google. Sur l'autre appareil, ouvrez l'Espace parents, « Réglages », puis « Synchronisation », et connectez-vous avec le même compte. Revenez ensuite toucher ce bouton.",
+            color = c.blueText,
+        )
     }
 }

@@ -2,6 +2,8 @@ package com.ivanherboch.klemo
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
@@ -18,6 +20,10 @@ import com.ivanherboch.klemo.data.RoomProfileRepository
 import com.ivanherboch.klemo.data.RoomProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UserBackup
+import com.ivanherboch.klemo.data.sync.DataStoreSyncMemory
+import com.ivanherboch.klemo.data.sync.Household
+import com.ivanherboch.klemo.data.sync.PlayServicesAccess
+import com.ivanherboch.klemo.data.sync.Sync
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
@@ -52,9 +58,16 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val db: KlemoDatabase by lazy { KlemoDatabase.create(appContext) }
     val prefs: Prefs by lazy { Prefs(appContext) }
     val settings: SettingsRepository get() = prefs
-    val profiles: ProfileRepository by lazy { RoomProfileRepository(db) }
+    private val syncMemory by lazy { DataStoreSyncMemory(appContext) }
+    private val household by lazy { Household(db, prefs, syncMemory) }
+    val profiles: ProfileRepository by lazy { RoomProfileRepository(db, onDeleted = household::forget) }
     val progress: ProgressRepository by lazy { RoomProgressRepository(db) }
-    val backup: UserBackup by lazy { UserBackup(db, prefs) }
+    val backup: UserBackup by lazy { UserBackup(household) }
+    /** Les mêmes progrès sur tous les appareils de la famille. */
+    val sync: Sync by lazy {
+        val device = Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
+        Sync(household, syncMemory, PlayServicesAccess(appContext), settings, device, BuildConfig.VERSION_NAME, scope)
+    }
     val updates: AppUpdates by lazy {
         AppUpdates(runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty())
     }

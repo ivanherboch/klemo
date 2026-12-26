@@ -1,0 +1,130 @@
+package com.ivanherboch.klemo
+
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.sync.ChildCard
+import com.ivanherboch.klemo.data.sync.OtherDevice
+import com.ivanherboch.klemo.data.sync.SameChild
+import com.ivanherboch.klemo.data.sync.SyncLink
+import com.ivanherboch.klemo.data.sync.SyncProblem
+import com.ivanherboch.klemo.data.sync.SyncState
+import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
+import com.ivanherboch.klemo.feature.parent.ParentAreaActions
+import com.ivanherboch.klemo.feature.parent.ParentAreaContent
+import com.ivanherboch.klemo.feature.parent.ParentAreaState
+import com.ivanherboch.klemo.feature.parent.ParentTab
+import com.ivanherboch.klemo.feature.parent.SameChildDialog
+import com.ivanherboch.klemo.feature.parent.SyncActions
+import com.ivanherboch.klemo.feature.parent.SyncCard
+import java.time.LocalDateTime
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** La synchronisation vue par les parents : une touche pour l'activer, une phrase pour savoir où elle en est. */
+@RunWith(AndroidJUnit4::class)
+class SynchroEcranTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val now = LocalDateTime.of(2026, 12, 26, 18, 30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private val linked = SyncState(
+        SyncLink(connected = true, account = "parent@exemple.fr", joined = true, lastAt = now - 1_500_000L, devices = listOf(OtherDevice("f", "Tablette du salon", "0.47.0", now - 86_400_000L))),
+    )
+    private val question = SameChild(ChildCard(1L, "Lina", "avatar_renard"), listOf(ChildCard(2L, "Lina", "avatar_lapin")))
+
+    private fun card(name: String, state: SyncState, actions: SyncActions = SyncActions()) {
+        rule.prepare(Device.PHONE) { SyncCard(state, actions, onUpdate = {}, nowMs = now) }
+        rule.capture(name)
+    }
+
+    private fun touch(label: String) = rule.onNode(hasText(label) and hasClickAction()).performClick()
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteAvant() {
+        val log = mutableListOf<Any>()
+        card("sync_off_phone", SyncState(), SyncActions(onConnect = { log += it }))
+        touch("Se connecter avec Google")
+        rule.runOnIdle { assertEquals(listOf<Any>(true), log) }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteReliee() {
+        var stopped = 0
+        card("sync_on_phone", linked, SyncActions(onStop = { stopped++ }))
+        rule.onNode(hasText("Synchronisé aujourd'hui à 18 h 05")).assertExists()
+        rule.onNode(hasText("dernier échange hier à 18 h 30", substring = true)).assertExists()
+        touch("Arrêter la synchronisation")
+        rule.runOnIdle { assertEquals(1, stopped) }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteSeule() = card("sync_alone_phone", linked.copy(link = linked.link.copy(devices = emptyList())))
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteSansReseau() = card("sync_offline_phone", linked.copy(problem = SyncProblem.OFFLINE))
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteAReconnecter() {
+        val log = mutableListOf<Any>()
+        card("sync_reconnect_phone", linked.copy(problem = SyncProblem.RECONNECT), SyncActions(onConnect = { log += it }))
+        touch("Se reconnecter")
+        rule.runOnIdle { assertEquals("le même compte", listOf<Any>(false), log) }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteTropAncienne() = card("sync_too_old_phone", linked.copy(problem = SyncProblem.TOO_OLD))
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteNonDeclaree() = card("sync_not_declared_phone", SyncState(problem = SyncProblem.NOT_DECLARED, detail = "Google 10"))
+
+    @Test @Config(qualifiers = PHONE)
+    fun carteAvecQuestion() = card("sync_question_card_phone", linked.copy(question = question))
+
+    /** La question se pose une fois ; chaque réponse a sa touche. */
+    @Test @Config(qualifiers = PHONE)
+    fun leMemeEnfant() {
+        val log = mutableListOf<Any?>()
+        rule.prepare(Device.PHONE) { SameChildDialog(question, laterLabel = "Plus tard", onReply = { log += it }, onLater = { log += "plus tard" }) }
+        rule.capture("sync_same_child_phone", rule.onNode(isRoot() and hasAnyDescendant(hasText("Est-ce le même enfant ?"))))
+        for (label in listOf("Oui, c'est Lina", "Non, c'est un autre enfant", "Plus tard")) rule.onNode(hasText(label) and hasClickAction()).performClick()
+        rule.runOnIdle { assertEquals(listOf(2L, null, "plus tard"), log) }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun plusieursEnfants() {
+        val several = question.copy(others = question.others + ChildCard(3L, "Sacha", "avatar_chat"))
+        rule.prepare(Device.PHONE) { SameChildDialog(several, laterLabel = "Annuler l'importation", onReply = {}, onLater = {}) }
+        rule.capture("sync_which_child_phone", rule.onNode(isRoot() and hasAnyDescendant(hasText("Qui est Lina ?"))))
+        rule.onNode(hasText("C'est Sacha") and hasClickAction()).assertExists()
+    }
+
+    private fun first(name: String, state: SyncState) = rule.shoot(name, Device.PHONE) { FirstLaunchScreen(onCreateProfile = { _, _, _, _ -> }, sync = state) }
+
+    @Test @Config(qualifiers = PHONE)
+    fun premierLancementEnRecherche() = first("first_launch_searching_phone", SyncState(SyncLink(connected = true), working = true))
+
+    @Test @Config(qualifiers = PHONE)
+    fun premierLancementSansProfil() = first("first_launch_nobody_phone", SyncState(SyncLink(connected = true, joined = true, lastAt = now)))
+
+    /** Ce qui attend les parents se voit dès « Suivi », et y mène. */
+    @Test @Config(qualifiers = PHONE)
+    fun uneQuestionSeVoitDansLeSuivi() {
+        val tabs = mutableListOf<ParentTab>()
+        val lina = ChildProfile(1L, "Lina", "avatar_renard", 1_000L)
+        rule.prepare(Device.PHONE) {
+            ParentAreaContent(ParentAreaState(profiles = listOf(lina), activeProfile = lina), ParentAreaActions(), onTab = { tabs += it }, sync = linked.copy(problem = SyncProblem.TOO_OLD))
+        }
+        touch("Voir pourquoi")
+        rule.runOnIdle { assertEquals(listOf(ParentTab.SETTINGS), tabs) }
+    }
+}

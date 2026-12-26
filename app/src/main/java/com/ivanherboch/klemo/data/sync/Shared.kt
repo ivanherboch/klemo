@@ -1,0 +1,212 @@
+package com.ivanherboch.klemo.data.sync
+
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.data.GraphemeProgress
+import com.ivanherboch.klemo.data.PlayedGame
+import com.ivanherboch.klemo.data.SkillProgress
+import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.data.knowsStep
+import com.ivanherboch.klemo.data.skillsFor
+import com.ivanherboch.klemo.data.toProgress
+import com.ivanherboch.klemo.data.toTraces
+
+/** Un choix (un prénom, une classe, un réglage) et le moment où il a été fait : entre deux appareils, le plus récent l'emporte. */
+data class Choice(val value: String, val at: Long) : Comparable<Choice> {
+    override fun compareTo(other: Choice): Int = compareValuesBy(this, other, Choice::at, Choice::value)
+
+    companion object {
+        /** Fait avant que les appareils ne soient reliés : rien ne dit quand, et tout choix daté passe devant. */
+        const val LONG_AGO = 0L
+    }
+}
+
+/** Un jeu du journal, reconnaissable d'un appareil à l'autre : un enfant n'en finit jamais deux à la même milliseconde. */
+data class GameKey(val playedAt: Long, val skillId: String)
+
+/**
+ * Tout ce qu'un appareil sait d'un enfant. Les lignes ne portent pas le numéro que l'appareil donne à l'enfant (`profileId` vaut zéro) : il change d'un appareil
+ * à l'autre.
+ */
+data class SharedChild(
+    val choices: Map<String, Choice> = emptyMap(),
+    val sounds: Map<String, GraphemeProgress> = emptyMap(),
+    val words: Map<String, WordProgress> = emptyMap(),
+    /** Par classe et savoir-faire. */
+    val skills: Map<Pair<String, String>, SkillProgress> = emptyMap(),
+    val games: Map<GameKey, PlayedGame> = emptyMap(),
+) {
+    val name: String get() = choices[NAME]?.value.orEmpty()
+    val avatarId: String get() = choices[AVATAR]?.value.orEmpty()
+
+    companion object {
+        const val NAME = "name"
+        const val AVATAR = "avatar"
+        const val LEFT_HANDED = "left_handed"
+        const val STEP = "step"
+        const val LEVEL = "level"
+        const val PROGRAMME = "programme"
+
+        /** Suivi du mode et de l'étape : les leçons faites, de la plus ancienne à la plus récente. */
+        const val LESSONS = "lessons:"
+
+        /** Le temps joué, daté du dernier instant de jeu ; et la pause de Léo, vide s'il est réveillé. */
+        const val PLAYED = "played"
+        const val REST = "rest"
+    }
+}
+
+/**
+ * Ce qu'un appareil sait de la famille, de quoi l'additionner à ce que sait un autre ([with]). Un enfant y porte la date de création de son profil, à la milliseconde :
+ * deux cousins du même prénom restent deux enfants, et un profil restauré sur un second appareil reste le même.
+ */
+data class Shared(
+    val children: Map<Long, SharedChild> = emptyMap(),
+    val settings: Map<String, Choice> = emptyMap(),
+    /** Les profils qui n'existent plus : réunis à un autre, plus ancien, ou supprimés ([DELETED]). */
+    val gone: Map<Long, Long> = emptyMap(),
+    /** Le journal est plein, et a pu oublier ce qui est plus ancien ; zéro s'il est complet. */
+    val since: Long = 0L,
+) {
+    /** Le profil où se trouve maintenant l'enfant [key] ; nul s'il a été supprimé. */
+    fun homeOf(key: Long): Long? {
+        var home = key
+        while (home in gone) home = gone.getValue(home)
+        return home.takeIf { it != DELETED }
+    }
+
+    /**
+     * Additionne les deux, sans rien perdre ni compter deux fois : dans un sens ou dans l'autre, une fois ou dix, le résultat est le même.
+     */
+    fun with(other: Shared): Shared {
+        // Un enfant réuni à un autre sur un appareil et supprimé sur le second : ses progrès comptent plus que le ménage.
+        val gone = join(gone, other.gone) { _, a, b -> if (a == DELETED || b == DELETED) maxOf(a, b) else minOf(a, b) }
+        val all = copy(gone = gone, since = maxOf(since, other.since))
+        val children = (children.entries + other.children.entries)
+            .mapNotNull { (key, child) -> all.homeOf(key)?.let { it to child } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, same) -> same.reduce { a, b -> a.with(b, all.since) } }
+        return all.copy(children = children, settings = join(settings, other.settings) { _, a, b -> maxOf(a, b) })
+    }
+
+    companion object {
+        const val DELETED = 0L
+    }
+}
+
+private fun SharedChild.with(other: SharedChild, since: Long): SharedChild {
+    if (this == other) return this
+    val sounds = join(sounds, other.sounds) { _, a, b -> sumSounds(a, b) }
+    val here = Played(this, since)
+    val there = Played(other, since)
+    return SharedChild(
+        choices = openingStep(join(choices, other.choices, ::newest), sounds, this.sounds, other.sounds),
+        sounds = sounds,
+        words = join(words, other.words) { _, a, b -> a.copy(readCount = maxOf(a.readCount, b.readCount), lastReadAt = maxOf(a.lastReadAt, b.lastReadAt)) },
+        skills = join(skills, other.skills) { _, a, b -> sumSkills(a, b, here, there) },
+        games = join(games, other.games) { _, a, _ -> a },
+    )
+}
+
+private inline fun <K, V> join(a: Map<K, V>, b: Map<K, V>, both: (K, V, V) -> V): Map<K, V> {
+    val sum = LinkedHashMap(a)
+    for ((key, value) in b) sum[key] = sum[key]?.let { if (it == value) it else both(key, it, value) } ?: value
+    return sum
+}
+
+private fun newest(key: String, a: Choice, b: Choice): Choice {
+    val newer = maxOf(a, b)
+    return when {
+        key.startsWith(SharedChild.LESSONS) -> sumLessons(a, b)
+        // Rien ne dit quelle étape est la plus récente : la plus haute est celle que l'enfant a atteinte.
+        key == SharedChild.STEP && minOf(a.at, b.at) == Choice.LONG_AGO -> {
+            val highest = maxOf(a, b, compareBy { it.value.toIntOrNull() ?: 0 })
+            if (highest.value == newer.value) newer else Choice(highest.value, newer.at + 1)
+        }
+        else -> newer
+    }
+}
+
+/** Les leçons faites de chaque côté ; celles du dernier qui a joué restent les plus récentes. */
+private fun sumLessons(a: Choice, b: Choice): Choice {
+    val (older, newer) = listOf(a, b).sortedWith(compareBy({ it.at }, { it.value.length }, { it.value }))
+    val last = newer.value.split(".")
+    return newer.copy(value = (older.value.split(".") - last.toSet() + last).filter { it.isNotEmpty() }.joinToString("."))
+}
+
+/** Un son revu des deux côtés. Autant de jours de réussite, mais pas le même dernier jour : chacun en a un que l'autre n'a pas vu. */
+private fun sumSounds(a: GraphemeProgress, b: GraphemeProgress): GraphemeProgress {
+    val last = maxOf(a, b, compareBy({ it.lastReviewedAt }, { it.srsStage }, { it.nextReviewAt }))
+    val days = if (a.successDays == b.successDays && a.lastSuccessDay != b.lastSuccessDay && a.successDays > 0) a.successDays + 1 else maxOf(a.successDays, b.successDays)
+    val mastered = listOf(a.masteredAt, b.masteredAt).filter { it > 0L }.minOrNull()
+    return last.copy(
+        successDays = days,
+        lastSuccessDay = maxOf(a.lastSuccessDay, b.lastSuccessDay),
+        masteredAt = mastered ?: if (days >= SpacedReview.MASTER_DAYS) last.lastReviewedAt else 0L,
+    )
+}
+
+/** Une moitié des sons de l'étape acquise sur chaque appareil : ensemble, elle est finie, et la suivante s'ouvre comme pendant un jeu. */
+private fun openingStep(choices: Map<String, Choice>, sounds: Map<String, GraphemeProgress>, a: Map<String, GraphemeProgress>, b: Map<String, GraphemeProgress>): Map<String, Choice> {
+    val now = choices[SharedChild.STEP] ?: return choices
+    val step = now.value.toIntOrNull() ?: return choices
+    val level = SchoolLevel.of(choices[SharedChild.LEVEL]?.value) ?: SchoolLevel.suggestedFor(step)
+    val finishedTogether = step < level.maxStep && sounds.values.toList().knowsStep(step) && !a.values.toList().knowsStep(step) && !b.values.toList().knowsStep(step)
+    return if (finishedTogether) choices + (SharedChild.STEP to Choice("${step + 1}", now.at + 1)) else choices
+}
+
+/** Le journal d'un enfant sur un appareil, à partir du moment où les deux le connaissent. */
+private class Played(child: SharedChild, private val since: Long) {
+    private val games = child.games
+    private val bySkill by lazy { games.values.groupBy { it.schoolLevel to it.skillId } }
+
+    fun of(row: SkillProgress): List<PlayedGame> = bySkill[row.schoolLevel to row.skillId].orEmpty()
+
+    /** Les jeux de [other] que celui-ci n'a pas vus. */
+    fun missing(row: SkillProgress, other: Played): List<PlayedGame> = other.of(row).filter { it.playedAt > since && it.key !in games }
+}
+
+internal val PlayedGame.key: GameKey get() = GameKey(playedAt, skillId)
+
+/**
+ * Un savoir-faire travaillé des deux côtés. Le plus souvent, l'un a déjà tout vu : c'est lui. Sinon, on repart du plus ancien et on lui fait rejouer, dans l'ordre,
+ * les jeux du journal qu'il n'a pas vus : c'est ce qu'un seul appareil aurait retenu.
+ */
+private fun sumSkills(a: SkillProgress, b: SkillProgress, playedA: Played, playedB: Played): SkillProgress {
+    val missedByA = playedA.missing(a, playedB)
+    val missedByB = playedB.missing(b, playedA)
+    val early = minOf(a, b, OLDEST)
+    val late = maxOf(a, b, OLDEST)
+    // Ce qui vient d'avant le journal (0.27.0) n'y est pas : la ligne la plus récente a pu l'ignorer.
+    val untold = early.lastPlayedAt > 0L && (if (early === a) playedA else playedB).of(early).isEmpty()
+    return when {
+        missedByA.isEmpty() && missedByB.isEmpty() -> late
+        missedByB.isEmpty() && !(untold && early === a) -> b
+        missedByA.isEmpty() && !(untold && early === b) -> a
+        else -> {
+            val both = early.replaying(if (early === a) missedByA else missedByB).let { it.copy(lastPlayedAt = maxOf(it.lastPlayedAt, late.lastPlayedAt)) }
+            // Acquis avant que le journal ne commence : ses jeux ne suffisent pas à le prouver, mais il l'est.
+            if (late.acquiredAt > 0L && both.acquiredAt == 0L) late else both
+        }
+    }
+}
+
+private val OLDEST = compareBy<SkillProgress>({ it.lastPlayedAt }, { it.acquiredAt }, { it.successDays }, { it.difficulty }, { it.streak }, { it.reviewStage }, { it.toString() })
+
+private fun SkillProgress.replaying(missed: List<PlayedGame>): SkillProgress {
+    // Un savoir-faire d'une version plus récente : on garde ce qui est écrit, sans savoir le rejouer.
+    val level = SchoolLevel.of(schoolLevel) ?: return this
+    val skill = Skill.of(skillId) ?: return this
+    val before = listOf(this).skillsFor(level)[skill] ?: return this
+    return missed.sortedBy { it.playedAt }.toTraces().fold(before) { state, game ->
+        val outcome = game.outcome
+        val next = when {
+            outcome != null -> state.after(outcome, game.playedAt)
+            skill.isGesture -> state.practised(game.playedAt)
+            else -> state
+        }
+        // Un jeu plus ancien que le dernier connu ne fait pas reculer le calendrier.
+        next.copy(lastPlayedAt = maxOf(next.lastPlayedAt, state.lastPlayedAt), lastSuccessDay = maxOf(next.lastSuccessDay, state.lastSuccessDay))
+    }.toProgress(profileId = 0L, level)
+}

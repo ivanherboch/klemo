@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +55,9 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
+import com.ivanherboch.klemo.data.sync.SameChild
+import com.ivanherboch.klemo.data.sync.Sync
+import com.ivanherboch.klemo.data.sync.SyncState
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.ChipRow
 import com.ivanherboch.klemo.ui.ConfirmDialog
@@ -98,6 +102,7 @@ class ParentAreaActions(
     val onShareReport: (String) -> Unit = {},
     val onReadSchoolGuide: () -> Unit = {},
     val updates: UpdateActions = UpdateActions(),
+    val sync: SyncActions = SyncActions(),
 )
 
 /** Profil en cours de modification ; [profile] nul pour en créer un. */
@@ -112,13 +117,15 @@ enum class ParentTab(val label: String, internal val icon: ImageVector) {
 
 /**
  * Espace parents (vouvoiement, calme, accessible), en trois pages : le suivi (le tableau de bord, expliqué en phrases, et de quoi aider à la maison), les leçons (classe, programme, écriture)
- * et les réglages (temps de jeu, profils, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
+ * et les réglages (temps de jeu, profils, synchronisation, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
  */
 @Composable
 fun ParentAreaScreen(
     vm: ParentViewModel,
     backup: UserBackup,
     updates: UpdateActions,
+    sync: Sync,
+    syncState: SyncState,
     /** Fin de la pause de Léo, s'il dort. */
     restUntilMs: Long?,
     onLetPlay: () -> Unit,
@@ -131,7 +138,10 @@ fun ParentAreaScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val report by vm.report.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val backupFiles = rememberBackupFiles(backup, onMessage = vm::setBackupMessage)
+    val importing = remember { ChildQuestion() }
+    DisposableEffect(importing) { onDispose(importing::cancel) }
+    val backupFiles = rememberBackupFiles(backup, importing::ask, onMessage = vm::setBackupMessage)
+    var later by remember { mutableStateOf<SameChild?>(null) }
     var edit by remember { mutableStateOf<ProfileEdit?>(null) }
     // Le conseil est dans « Suivi » : le cadenas n'a plus à le signaler.
     LaunchedEffect(tab, state.advice) { if (tab == ParentTab.CHILD) vm.markAdviceSeen() }
@@ -167,13 +177,17 @@ fun ParentAreaScreen(
             onShareReport = { shareReport(context, it) },
             onReadSchoolGuide = { readSchoolGuide(context) },
             updates = updates,
+            sync = rememberSyncActions(sync, onAnswer = { later = null }),
         ),
         tab = tab,
         onTab = onTab,
         restUntilMs = restUntilMs,
         report = report,
+        sync = syncState,
     )
 
+    importing.asked?.let { SameChildDialog(it, laterLabel = "Annuler l'importation", onReply = importing::reply, onLater = importing::cancel) }
+    syncState.question?.takeIf { it != later }?.let { SameChildDialog(it, laterLabel = "Plus tard", onReply = sync::reply, onLater = { later = it }) }
     edit?.let { (profile) ->
         ProfileEditorSheet(
             profile = profile,
@@ -188,7 +202,7 @@ fun ParentAreaScreen(
     deleteCandidate?.let { profile ->
         ConfirmDialog(
             title = "Supprimer le profil de ${profile.name} ?",
-            text = "Sa progression sur cet appareil sera effacée définitivement.",
+            text = if (syncState.link.joined) "Sa progression sera effacée définitivement, sur tous vos appareils synchronisés." else "Sa progression sur cet appareil sera effacée définitivement.",
             confirmLabel = "Supprimer",
             onConfirm = {
                 deleteCandidate = null
@@ -209,6 +223,7 @@ fun ParentAreaContent(
     restUntilMs: Long? = null,
     /** Le tableau de bord de l'enfant ; nul tant qu'il n'est pas lu. */
     report: ChildReport? = null,
+    sync: SyncState = SyncState(),
 ) {
     val c = LocalKlemo.current
     var opened by rememberSaveable { mutableStateOf<Skill?>(null) }
@@ -241,7 +256,7 @@ fun ParentAreaContent(
                     Column(page.padding(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         when (tab) {
                             ParentTab.CHILD -> {
-                                Notices(state, actions, openSettings = { onTab(ParentTab.SETTINGS) })
+                                Notices(state, sync, actions, openSettings = { onTab(ParentTab.SETTINGS) })
                                 restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, actions.onLetPlay) }
                                 if (state.profiles.size > 1) ChipRow(state.profiles, isSelected = { it.id == state.activeProfile?.id }, label = { it.name }, onSelect = { actions.onSelectProfile(it.id) })
                                 Cockpit(state, report, actions, onOpen = { opened = it }, wide = wide)
@@ -255,6 +270,7 @@ fun ParentAreaContent(
                             ParentTab.SETTINGS -> {
                                 PlayTimeCard(state, actions)
                                 ProfilesCard(state, actions)
+                                SyncCard(sync, actions.sync, onUpdate = actions.updates.onCheck)
                                 VoiceCard(state, actions)
                                 EffectsCard(state, actions)
                                 ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
@@ -311,9 +327,9 @@ private fun readSchoolGuide(context: Context) {
 
 private val TWO_COLUMNS = 900.dp
 
-/** Ce qui demande une action, et seulement alors : une version plus récente. */
+/** Ce qui demande une action, et seulement alors : une version plus récente, une synchronisation arrêtée. */
 @Composable
-private fun Notices(state: ParentAreaState, actions: ParentAreaActions, openSettings: () -> Unit) {
+private fun Notices(state: ParentAreaState, sync: SyncState, actions: ParentAreaActions, openSettings: () -> Unit) {
     val c = LocalKlemo.current
     if (state.hasUpdate) {
         ParentCard("Nouvelle version de Klémo") {
@@ -330,4 +346,5 @@ private fun Notices(state: ParentAreaState, actions: ParentAreaActions, openSett
             )
         }
     }
+    if (sync.news != null) ParentCard("Synchronisation en attente") { KlemoButton("Voir pourquoi", openSettings, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY) }
 }

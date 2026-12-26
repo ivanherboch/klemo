@@ -1,0 +1,175 @@
+package com.ivanherboch.klemo
+
+import android.content.Context
+import android.content.Intent
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GraphemeProgress
+import com.ivanherboch.klemo.data.KlemoDatabase
+import com.ivanherboch.klemo.data.PlayedGame
+import com.ivanherboch.klemo.data.RoomProfileRepository
+import com.ivanherboch.klemo.data.RoomProgressRepository
+import com.ivanherboch.klemo.data.SettingName
+import com.ivanherboch.klemo.data.SettingsBackup
+import com.ivanherboch.klemo.data.UserBackup
+import com.ivanherboch.klemo.data.skillsFor
+import com.ivanherboch.klemo.data.sync.Choices
+import com.ivanherboch.klemo.data.sync.CommonFile
+import com.ivanherboch.klemo.data.sync.CommonFolder
+import com.ivanherboch.klemo.data.sync.GoogleAccess
+import com.ivanherboch.klemo.data.sync.Household
+import com.ivanherboch.klemo.data.sync.Permission
+import com.ivanherboch.klemo.data.sync.Shared
+import com.ivanherboch.klemo.data.sync.SharedChild
+import com.ivanherboch.klemo.data.sync.StaleTokenException
+import com.ivanherboch.klemo.data.sync.Sync
+import com.ivanherboch.klemo.data.sync.SyncLink
+import com.ivanherboch.klemo.data.sync.SyncMemory
+import com.ivanherboch.klemo.data.toProgress
+import com.ivanherboch.klemo.data.toState
+import java.io.IOException
+import java.security.MessageDigest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+
+/** Le dossier commun d'une famille, en mémoire. Il compte ce qui voyage. */
+internal class FakeDrive {
+    val files = LinkedHashMap<String, Pair<CommonFile, ByteArray>>()
+    var clock = 0L
+    var downloads = 0
+    var uploads = 0
+
+    fun folder(online: () -> Boolean, stale: (String) -> Boolean, token: String) = object : CommonFolder {
+        private fun reach() {
+            if (!online()) throw IOException("avion")
+            if (stale(token)) throw StaleTokenException()
+        }
+
+        override suspend fun list(): List<CommonFile> = reach().let { files.values.map { it.first } }
+        override suspend fun read(file: CommonFile): ByteArray = reach().let { downloads++; files.getValue(file.name).second }
+        override suspend fun write(name: String, old: CommonFile?, bytes: ByteArray) {
+            reach()
+            uploads++
+            put(name, bytes)
+        }
+        override suspend fun owner(): String? = reach().let { "parent@exemple.fr" }
+    }
+
+    fun put(name: String, bytes: ByteArray) {
+        val print = MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
+        files[name] = CommonFile("id-$name", name, print, clock) to bytes
+    }
+}
+
+/** Google, qui dit toujours oui. */
+internal class FakeGoogle : GoogleAccess {
+    /** Ce que répond Google à la prochaine demande, à la place de oui. */
+    var next: (() -> Permission)? = null
+    var token = "jeton-1"
+    val forgotten = mutableListOf<String>()
+    override suspend fun ask(account: String?, choose: Boolean): Permission = next?.invoke() ?: Permission.Granted(token)
+    override fun answer(data: Intent?): Permission.Granted? = data?.let { Permission.Granted(token) }
+    override suspend fun forget(token: String) {
+        forgotten += token
+        this.token = "jeton-${forgotten.size + 1}"
+    }
+}
+
+internal class FakeSyncMemory(private val file: String) : SyncMemory {
+    override val link = MutableStateFlow(SyncLink())
+    private var known = Shared()
+    private var here = Choices()
+    private var seen = emptyMap<String, String>()
+    override suspend fun update(change: (SyncLink) -> SyncLink) { link.value = change(link.value) }
+    override suspend fun known(): Shared = known
+    override suspend fun here(): Choices = here
+    override suspend fun remember(total: Shared, here: Choices) {
+        // Seuls les choix se retiennent : les progrès sont dans la base.
+        known = Shared(total.children.mapValues { SharedChild(it.value.choices) }, total.settings, total.gone)
+        this.here = here
+    }
+    override suspend fun seen(): Map<String, String> = seen
+    override suspend fun setSeen(files: Map<String, String>) { seen = files }
+    override suspend fun fileName(): String = file
+}
+
+/** Les réglages d'un appareil : les vrais sont communs à tout le processus des tests. */
+internal class FakeSettingsBackup : SettingsBackup {
+    val values = LinkedHashMap<String, Any>()
+    val times = LinkedHashMap<Long, PlayTime>()
+    override suspend fun snapshot(): Map<String, Any> = values.toMap()
+    override suspend fun playTimes(): Map<Long, PlayTime> = times.toMap()
+    override suspend fun restore(values: Map<String, Any>, playTimes: Map<Long, PlayTime>) {
+        this.values += values
+        times.clear()
+        times += playTimes
+    }
+}
+
+/** Un téléphone ou une tablette, avec sa propre base et ses réglages, relié ou non au dossier commun [drive]. */
+internal class FamilyDevice(val name: String, private val drive: FakeDrive, scope: CoroutineScope, version: String = "0.47.0") {
+    val db: KlemoDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), KlemoDatabase::class.java).allowMainThreadQueries().build()
+    val prefs = FakeSettingsBackup()
+    val settings = FakeSettings()
+    val memory = FakeSyncMemory("klemo-$name")
+    val household = Household(db, prefs, memory)
+    val backup = UserBackup(household)
+    val google = FakeGoogle()
+    val profiles = RoomProfileRepository(db, household::forget)
+    private val progress = RoomProgressRepository(db)
+    var online = true
+    var stale = emptySet<String>()
+    var now = 0L
+    val sync = Sync(household, memory, google, settings, name, version, scope, clockMs = { now }, folder = { drive.folder({ online }, { it in stale }, it) })
+
+    suspend fun child(name: String, createdAt: Long, level: SchoolLevel = SchoolLevel.MOYENNE): Long {
+        val id = db.profiles().insert(ChildProfile(name = name, avatarId = "avatar_renard", createdAt = createdAt))
+        line(SettingName.SCHOOL_LEVELS, id, level.id)
+        return id
+    }
+
+    /** Un réglage par enfant, comme `Prefs` l'écrit. */
+    fun line(setting: String, id: Long, value: String) {
+        val others = (prefs.values[setting] as? String).orEmpty().split(",").filter { it.isNotEmpty() && it.substringBefore(":") != "$id" }
+        prefs.values[setting] = (others + "$id:$value").joinToString(",")
+    }
+
+    suspend fun connect(at: Long = now) {
+        now = at
+        drive.clock = at
+        sync.connect()
+        sync.exchangeNow()
+    }
+
+    suspend fun meet(at: Long = now) {
+        now = at
+        drive.clock = at
+        sync.exchangeNow()
+    }
+
+    /** Un jeu, comme `Player` l'enregistre : le savoir-faire, le journal, et le son qu'il travaille. */
+    suspend fun plays(id: Long, skill: Skill, outcome: Outcome?, at: Long, sound: String? = null, level: SchoolLevel = SchoolLevel.MOYENNE) {
+        now = at
+        val before = db.progress().allSkills().filter { it.profileId == id }.skillsFor(level)[skill] ?: SkillState(skill)
+        progress.saveSkill((if (outcome == null) before.practised(at) else before.after(outcome, at)).toProgress(id, level))
+        val sign = when (outcome) { Outcome.ALONE -> "a"; Outcome.HELPED -> "h"; Outcome.SHOWN -> "s"; null -> "" }
+        progress.saveGame(PlayedGame(profileId = id, schoolLevel = level.id, skillId = skill.id, playedAt = at, seconds = 20, outcome = sign))
+        if (sound != null) {
+            val old = db.progress().allGraphemes().firstOrNull { it.profileId == id && it.graphemeId == sound }?.toState() ?: GraphemeProgress(id, sound).toState()
+            progress.saveGrapheme((if (outcome == Outcome.ALONE) SpacedReview.recordSuccess(old, at) else SpacedReview.recordNeedsPractice(old, at)).toProgress(id))
+        }
+    }
+
+    /** Ce que l'appareil sait, sans ce qui ne regarde que lui. */
+    suspend fun knows(): Shared = household.shared(now).let { it.copy(gone = emptyMap()) }
+    suspend fun names(): List<String> = db.profiles().all().map { it.name }
+    suspend fun link(): SyncLink = memory.link.first()
+}

@@ -204,26 +204,42 @@ interface SettingsRepository {
     suspend fun setPlayTime(profileId: Long, time: PlayTime)
 }
 
-/** Les réglages, tels qu'une sauvegarde les emporte et les remet. */
+/** Les réglages qu'une sauvegarde emporte ou que deux appareils partagent, par leur nom : il ne change jamais. */
+internal object SettingName {
+    const val ACTIVE_PROFILE = "active_profile_id"
+    const val LETTER_STYLE = "letter_style"
+    const val SPEECH_RATE = "speech_rate"
+    const val SESSION_MINUTES = "session_minutes"
+    const val LESSONS_DONE = "lessons_done"
+    const val SCHOOL_LEVELS = "school_levels"
+    const val PROGRAMMES = "programmes"
+    const val PLAY_MINUTES = "play_minutes"
+    const val REST_MINUTES = "rest_minutes"
+}
+
+/** Les réglages, tels qu'une sauvegarde ou un autre appareil les lit et les complète. */
 interface SettingsBackup {
     suspend fun snapshot(): Map<String, Any>
-    suspend fun restore(values: Map<String, Any>)
+    suspend fun playTimes(): Map<Long, PlayTime>
+
+    /** Remplace les réglages donnés, et eux seuls ; une clé inconnue est ignorée. */
+    suspend fun restore(values: Map<String, Any>, playTimes: Map<Long, PlayTime>)
 }
 
 /** Implémentation DataStore Preferences de [SettingsRepository] avec export/import pour la sauvegarde. */
 class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
-    private val kActiveProfile = longPreferencesKey("active_profile_id")
-    private val kLetterStyle = stringPreferencesKey("letter_style")
-    private val kSpeechRate = floatPreferencesKey("speech_rate")
-    private val kSessionMinutes = intPreferencesKey("session_minutes")
+    private val kActiveProfile = longPreferencesKey(SettingName.ACTIVE_PROFILE)
+    private val kLetterStyle = stringPreferencesKey(SettingName.LETTER_STYLE)
+    private val kSpeechRate = floatPreferencesKey(SettingName.SPEECH_RATE)
+    private val kSessionMinutes = intPreferencesKey(SettingName.SESSION_MINUTES)
     private val kSoundEffects = booleanPreferencesKey("sound_effects")
     private val kHaptics = booleanPreferencesKey("haptics_enabled")
     private val kUpdateAvailable = stringPreferencesKey("update_available")
-    private val kLessonsDone = stringPreferencesKey("lessons_done")
-    private val kSchoolLevels = stringPreferencesKey("school_levels")
-    private val kProgrammes = stringPreferencesKey("programmes")
-    private val kPlayMinutes = intPreferencesKey("play_minutes")
-    private val kRestMinutes = intPreferencesKey("rest_minutes")
+    private val kLessonsDone = stringPreferencesKey(SettingName.LESSONS_DONE)
+    private val kSchoolLevels = stringPreferencesKey(SettingName.SCHOOL_LEVELS)
+    private val kProgrammes = stringPreferencesKey(SettingName.PROGRAMMES)
+    private val kPlayMinutes = intPreferencesKey(SettingName.PLAY_MINUTES)
+    private val kRestMinutes = intPreferencesKey(SettingName.REST_MINUTES)
     private val kIconSleeps = booleanPreferencesKey("icon_sleeps")
     private val kAdviceSeen = stringPreferencesKey("advice_seen")
 
@@ -307,48 +323,40 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
         context.klemoSettingsStore.edit { it[kAdviceSeen] = mark }
     }
 
-    override suspend fun playTime(profileId: Long): PlayTime =
-        PlayTimesFormat.read(context.playTimesStore.data.first()[kPlayTimes])[profileId] ?: PlayTime()
+    override suspend fun playTime(profileId: Long): PlayTime = playTimes()[profileId] ?: PlayTime()
 
+    /** Une pause venue d'un autre appareil pendant que l'enfant jouait ici reste : il n'a pas fini de jouer, il ne l'a pas encore vue. */
     override suspend fun setPlayTime(profileId: Long, time: PlayTime) {
-        context.playTimesStore.edit { it[kPlayTimes] = PlayTimesFormat.write(PlayTimesFormat.read(it[kPlayTimes]) + (profileId to time)) }
+        context.playTimesStore.edit {
+            val times = PlayTimesFormat.read(it[kPlayTimes])
+            val unseen = !time.isResting && time.playedMs > 0L && (times[profileId]?.restUntil ?: 0L) > time.lastAt
+            if (!unseen) it[kPlayTimes] = PlayTimesFormat.write(times + (profileId to time))
+        }
     }
 
-    /** Instantané typé des réglages pour `UserBackup` ; le temps de jeu du moment reste sur l'appareil. */
+    override suspend fun playTimes(): Map<Long, PlayTime> = PlayTimesFormat.read(context.playTimesStore.data.first()[kPlayTimes])
+
+    /** Instantané typé des réglages ; le temps de jeu du moment est à part. */
     override suspend fun snapshot(): Map<String, Any> {
         val p = context.klemoSettingsStore.data.first()
-        val map = LinkedHashMap<String, Any>()
-        p[kActiveProfile]?.let { map[kActiveProfile.name] = it }
-        p[kLetterStyle]?.let { map[kLetterStyle.name] = it }
-        p[kSpeechRate]?.let { map[kSpeechRate.name] = it }
-        p[kSessionMinutes]?.let { map[kSessionMinutes.name] = it }
-        p[kSoundEffects]?.let { map[kSoundEffects.name] = it }
-        p[kHaptics]?.let { map[kHaptics.name] = it }
-        p[kLessonsDone]?.let { map[kLessonsDone.name] = it }
-        p[kSchoolLevels]?.let { map[kSchoolLevels.name] = it }
-        p[kProgrammes]?.let { map[kProgrammes.name] = it }
-        p[kPlayMinutes]?.let { map[kPlayMinutes.name] = it }
-        p[kRestMinutes]?.let { map[kRestMinutes.name] = it }
-        return map
+        val saved = listOf(
+            kActiveProfile, kLetterStyle, kSpeechRate, kSessionMinutes, kSoundEffects, kHaptics, kLessonsDone, kSchoolLevels, kProgrammes, kPlayMinutes, kRestMinutes,
+        )
+        return saved.mapNotNull { key -> p[key]?.let { key.name to it } }.toMap()
     }
 
-    /** Restaure les réglages sauvegardés (en ignorant toute clé inconnue). */
-    override suspend fun restore(values: Map<String, Any>) {
+    override suspend fun restore(values: Map<String, Any>, playTimes: Map<Long, PlayTime>) {
         context.klemoSettingsStore.edit { p ->
             (values[kActiveProfile.name] as? Long)?.let { p[kActiveProfile] = it }
             (values[kLetterStyle.name] as? String)?.let { p[kLetterStyle] = it }
             (values[kSpeechRate.name] as? Float)?.let { p[kSpeechRate] = it.coerceIn(0.5f, 1.5f) }
             (values[kSessionMinutes.name] as? Int)?.let { p[kSessionMinutes] = it.coerceIn(3, 15) }
-            (values[kSoundEffects.name] as? Boolean)?.let { p[kSoundEffects] = it }
-            (values[kHaptics.name] as? Boolean)?.let { p[kHaptics] = it }
-            // Une ancienne sauvegarde n'a ni leçons, ni classes, ni programmes : ceux de l'appareil ne correspondent plus aux profils restaurés.
-            p[kLessonsDone] = (values[kLessonsDone.name] as? String).orEmpty()
-            p[kSchoolLevels] = (values[kSchoolLevels.name] as? String).orEmpty()
-            p[kProgrammes] = (values[kProgrammes.name] as? String).orEmpty()
+            (values[kLessonsDone.name] as? String)?.let { p[kLessonsDone] = it }
+            (values[kSchoolLevels.name] as? String)?.let { p[kSchoolLevels] = it }
+            (values[kProgrammes.name] as? String)?.let { p[kProgrammes] = it }
             (values[kPlayMinutes.name] as? Int)?.takeIf { it in PlayRule.PLAY_CHOICES }?.let { p[kPlayMinutes] = it }
             (values[kRestMinutes.name] as? Int)?.takeIf { it in PlayRule.REST_CHOICES }?.let { p[kRestMinutes] = it }
-            p.remove(kAdviceSeen)
         }
-        context.playTimesStore.edit { it.clear() }
+        context.playTimesStore.edit { it[kPlayTimes] = PlayTimesFormat.write(playTimes) }
     }
 }

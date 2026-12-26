@@ -3,15 +3,20 @@ package com.ivanherboch.klemo.feature.parent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.data.BackupFormatException
 import com.ivanherboch.klemo.data.UserBackup
-import java.io.ByteArrayOutputStream
+import com.ivanherboch.klemo.data.readUpTo
+import com.ivanherboch.klemo.data.sync.SameChild
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -25,16 +30,41 @@ internal const val MOST_BACKUP_BYTES = 10 * 1024 * 1024
 /** Sauvegarde et restauration dans un fichier choisi par les parents. */
 internal class BackupFiles(val export: () -> Unit, val import: () -> Unit)
 
+/** « Est-ce le même enfant ? », posée pendant une importation. Sans réponse, rien n'est importé. */
+internal class ChildQuestion {
+    var asked by mutableStateOf<SameChild?>(null)
+        private set
+    private var answer: CompletableDeferred<Long?>? = null
+
+    suspend fun ask(question: SameChild): Long? {
+        val reply = CompletableDeferred<Long?>().also { answer = it }
+        asked = question
+        return try {
+            reply.await()
+        } finally {
+            asked = null
+        }
+    }
+
+    fun reply(twin: Long?) {
+        answer?.complete(twin)
+    }
+
+    fun cancel() {
+        answer?.completeExceptionally(BackupFormatException("Importation annulée : rien n'a changé."))
+    }
+}
+
 /** Relie [backup] au sélecteur de fichiers d'Android ; [onMessage] reçoit le résultat, en clair. */
 @Composable
-internal fun rememberBackupFiles(backup: UserBackup, onMessage: (String) -> Unit): BackupFiles {
+internal fun rememberBackupFiles(backup: UserBackup, same: suspend (SameChild) -> Long?, onMessage: (String) -> Unit): BackupFiles {
     val files = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch { onMessage(exportTo(backup) { files.openOutputStream(uri) }) }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch { onMessage(importFrom(backup) { files.openInputStream(uri) }) }
+        if (uri != null) scope.launch { onMessage(importFrom(backup, same) { files.openInputStream(uri) }) }
     }
     return BackupFiles(
         export = { create.launch(BACKUP_FILE_NAME) },
@@ -57,24 +87,13 @@ internal suspend fun exportTo(backup: UserBackup, open: () -> OutputStream?): St
     )
 }
 
-internal suspend fun importFrom(backup: UserBackup, open: () -> InputStream?): String = inBackground {
+internal suspend fun importFrom(backup: UserBackup, same: suspend (SameChild) -> Long? = { null }, open: () -> InputStream?): String = inBackground {
     try {
         val file = open() ?: throw BackupFormatException("Impossible de lire ce fichier.")
-        "Sauvegarde restaurée (${backup.importJson(file.use(::readBackup)).summary()})."
+        "Sauvegarde ajoutée (${backup.importJson(file.use { String(it.readUpTo(MOST_BACKUP_BYTES)) }, same = same).summary()})."
     } catch (e: BackupFormatException) {
         e.message ?: "Sauvegarde refusée."
     } catch (_: Exception) {
         "Impossible d'importer ce fichier."
-    }
-}
-
-private fun readBackup(file: InputStream): String {
-    val read = ByteArrayOutputStream()
-    val buffer = ByteArray(64 * 1024)
-    while (true) {
-        val count = file.read(buffer)
-        if (count < 0) return read.toString(Charsets.UTF_8.name())
-        read.write(buffer, 0, count)
-        if (read.size() > MOST_BACKUP_BYTES) throw BackupFormatException("Ce fichier n'est pas une sauvegarde Klémo.")
     }
 }

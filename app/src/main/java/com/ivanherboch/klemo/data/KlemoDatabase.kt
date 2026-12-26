@@ -14,9 +14,11 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-/** Profil enfant stocké uniquement sur l'appareil (aucun compte ni cloud). */
+/** Profil d'un enfant. [createdAt] le reconnaît d'un appareil à l'autre ; voir `Shared`. */
 @Entity(tableName = "child_profiles")
 data class ChildProfile(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -149,8 +151,16 @@ interface ProfileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(profile: ChildProfile): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(profiles: List<ChildProfile>)
+    /** Ajoute l'enfant s'il est nouveau, ou met son profil à jour sans toucher à ses progrès, et rend son numéro. */
+    @Transaction
+    suspend fun save(profile: ChildProfile): Long {
+        if (profile.id == 0L) return insert(profile)
+        update(profile)
+        return profile.id
+    }
+
+    @Update
+    suspend fun update(profile: ChildProfile)
 
     @Query("UPDATE child_profiles SET name = :name, avatarId = :avatarId, leftHanded = :leftHanded WHERE id = :id")
     suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean)
@@ -160,9 +170,6 @@ interface ProfileDao {
 
     @Query("DELETE FROM child_profiles WHERE id = :id")
     suspend fun deleteById(id: Long)
-
-    @Query("DELETE FROM child_profiles")
-    suspend fun clear()
 }
 
 @Dao
@@ -191,8 +198,8 @@ interface ProgressDao {
     @Insert
     suspend fun insertGames(items: List<PlayedGame>)
 
-    /** Compté en jeux et non en jours : une tablette dont la date avance trop ne fait rien oublier. */
-    @Query("DELETE FROM played_games WHERE id <= (SELECT MAX(id) FROM played_games) - :keep")
+    /** Compté en jeux et non en jours : une tablette dont la date avance trop ne fait rien oublier. Les plus anciens partent d'abord, même arrivés hier d'un autre appareil. */
+    @Query("DELETE FROM played_games WHERE playedAt <= (SELECT playedAt FROM played_games ORDER BY playedAt DESC LIMIT 1 OFFSET :keep)")
     suspend fun forgetGames(keep: Int)
 
     @Query("SELECT * FROM grapheme_progress")
@@ -224,18 +231,6 @@ interface ProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSkills(items: List<SkillProgress>)
-
-    @Query("DELETE FROM grapheme_progress")
-    suspend fun clearGraphemes()
-
-    @Query("DELETE FROM word_progress")
-    suspend fun clearWords()
-
-    @Query("DELETE FROM skill_progress")
-    suspend fun clearSkills()
-
-    @Query("DELETE FROM played_games")
-    suspend fun clearGames()
 }
 
 /**
