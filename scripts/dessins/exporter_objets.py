@@ -40,7 +40,7 @@ def export(name):
 
 
 if __name__ == '__main__':
-    names = sorted(f[:-4] for f in os.listdir(SOURCE) if f.endswith('.png'))
+    names = sorted(f[:-4] for f in os.listdir(SOURCE) if f.endswith('.png') and not f.startswith('icon_'))
     with Pool() as pool:
         sizes = pool.map(export, names)
     print(len(names), 'images,', round(sum(sizes) / 1e6, 2), 'Mo ; les plus lourdes :', sorted(zip(sizes, names))[-5:])

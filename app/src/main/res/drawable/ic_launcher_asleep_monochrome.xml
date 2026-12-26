@@ -1,22 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Version monochrome de Léo endormi (icônes thématiques Android 13+) : yeux clos, couverture et « Zz ». -->
+<!-- Version monochrome de Léo endormi (icônes thématiques Android 13+) : la lune, deux « z », la tête penchée, les yeux clos et la couette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="0.275"
-        android:scaleY="0.275"
-        android:translateX="21.0"
-        android:translateY="33.5">
-        <clip-path android:pathData="M0,0h240v138.5h-240z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M56,68C52,45 54,26 62,17C67,12 74,14 80,19C90,27.5 99,36 105,45L88,46C75,50 64,57 56,68ZM184,68C188,45 186,26 178,17C173,12 166,14 160,19C150,27.5 141,36 135,45L152,46C165,50 176,57 184,68Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M120,40C76,40 44,64 44,98C44,130 80,153 120,153C160,153 196,130 196,98C196,64 164,40 120,40ZM72,97C77,113 99,113 104,97C100,94.5 97.5,97 96.5,99C93,103 83,103 79.5,99C78.5,97 76,94.5 72,97ZM136,97C141,113 163,113 168,97C164,94.5 161.5,97 160.5,99C157,103 147,103 143.5,99C142.5,97 140,94.5 136,97ZM108,118C108,112.5 132,112.5 132,118C132,124 124,130 120,130C116,130 108,124 108,118Z" />
+    <group>
+        <clip-path android:pathData="M0,0h108v71.4h-108z" />
+        <group
+            android:pivotX="120"
+            android:pivotY="120"
+            android:rotation="-7"
+            android:scaleX="0.31"
+            android:scaleY="0.31"
+            android:translateX="-67.5"
+            android:translateY="-54.2">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M56,68C52,45 54,26 62,17C67,12 74,14 80,19C90,27.5 99,36 105,45L88,46C75,50 64,57 56,68ZM184,68C188,45 186,26 178,17C173,12 166,14 160,19C150,27.5 141,36 135,45L152,46C165,50 176,57 184,68Z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M120,40C76,40 44,64 44,98C44,130 80,153 120,153C160,153 196,130 196,98C196,64 164,40 120,40ZM72,97C77,113 99,113 104,97C100,94.5 97.5,97 96.5,99C93,103 83,103 79.5,99C78.5,97 76,94.5 72,97ZM136,97C141,113 163,113 168,97C164,94.5 161.5,97 160.5,99C157,103 147,103 143.5,99C142.5,97 140,94.5 136,97ZM108,118C108,112.5 132,112.5 132,118C132,124 124,130 120,130C116,130 108,124 108,118Z" />
+        </group>
     </group>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M0,74.6h108v33.4h-108z" />
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54.5,34.6h4.6l-4.6,5.8h4.6M62.6,23.4h7.8l-7.8,9.2h7.8" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0,73.2h108v4.8h-108z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M0,79.6h108v28.4h-108zM54.0,80.5L55.3,82.9L58.0,83.4L56.1,85.4L56.5,88.1L54.0,86.9L51.5,88.1L51.9,85.4L50.0,83.4L52.7,82.9Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M43.6,21A6.7,6.7 0,1 1,35.6 29A6.4,6.4 0,0 0,43.6 21Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M56.6,24.6h4.8l-4.8,5.4h4.8M65.4,22.4h3.4l-3.4,4h3.4" />
 </vector>

@@ -139,6 +139,17 @@ def night_toy():
 
 # ---- Le lit ----
 
+def pillow(a, h):
+    """Un oreiller bien gonflé, aux coins pincés, avec son liseré. `a`, `h` : la moitié de sa largeur et de sa hauteur."""
+    def puffy(p):
+        q = (np.abs(p[..., 0] / a) ** 2.8 + np.abs(p[..., 2] / h) ** 2.8) ** (1 / 2.8)
+        thick = 0.34 * np.sqrt(np.clip(1 - q ** 2.4, 0, 1))
+        return np.where(q < 1, np.abs(p[..., 1]) - thick - 0.02, 0.04 + (q - 1) * 0.5)
+    clay(puffy, (-a - 0.18, -0.5, -h - 0.18), (a + 0.18, 0.5, h + 0.18), matte('FFFFFF', sheen=0.3), step=0.022)
+    round_ = lambda v: np.sign(v) * abs(v) ** (2 / 2.8)
+    pipe([(a * round_(math.cos(t)), 0, h * round_(math.sin(t))) for t in np.linspace(0, 2 * math.pi, 90, endpoint=False)], 0.05, matte('C9B8F0'), closed=True, smooth=False)
+
+
 def bed_back():
     """La tête de lit, le matelas et l'oreiller : ce qui est derrière Léo."""
     top = [(1.62 * math.cos(a), 1.98 + 0.52 * math.sin(a)) for a in np.linspace(0, math.pi, 40)]
@@ -149,16 +160,8 @@ def bed_back():
         cyl((1.70 * s, 1.58, 0.05), (1.70 * s, 1.58, 2.10), 0.115, wood(WOOD, WOOD_DARK), bevel=0.04)
         orb((1.70 * s, 1.58, 2.22), 0.17, wood(WOOD, WOOD_DARK))
     box((0, 0.1, 0.72), (3.3, 2.8, 0.5), matte('FBF7FF'), 0.14)
-    # L'oreiller, bien gonflé, aux coins pincés.
-    a, h = 1.22, 0.62
-    def pillow(p):
-        q = (np.abs(p[..., 0] / a) ** 2.8 + np.abs(p[..., 2] / h) ** 2.8) ** (1 / 2.8)
-        thick = 0.34 * np.sqrt(np.clip(1 - q ** 2.4, 0, 1))
-        return np.where(q < 1, np.abs(p[..., 1]) - thick - 0.02, 0.04 + (q - 1) * 0.5)
     with placed((-0.08, 1.12, 1.70), (-16, 0, 0)):
-        clay(pillow, (-1.4, -0.5, -0.8), (1.4, 0.5, 0.8), matte('FFFFFF', sheen=0.3), step=0.022)
-        rim = [(a * 1.0 * np.sign(math.cos(t)) * abs(math.cos(t)) ** (2 / 2.8), 0, h * np.sign(math.sin(t)) * abs(math.sin(t)) ** (2 / 2.8)) for t in np.linspace(0, 2 * math.pi, 90, endpoint=False)]
-        pipe(rim, 0.05, matte('C9B8F0'), closed=True, smooth=False)
+        pillow(1.22, 0.62)
 
 
 def bed_front():
@@ -273,3 +276,35 @@ def night_hills():
         o.matrix_world = small @ o.matrix_basis
         if o.name.startswith('maison_vitre'):
             o.data.materials[0] = glow('FFC64A', 1.1)
+
+
+# ---- L'icône du téléphone, pendant la pause : assemblée par `icone.py` ----
+
+@drawing(tilt=0, window=(0, 0, 3.0), floor=False)
+def icon_pillow():
+    """L'oreiller vu de face, avec l'ombre de la tête."""
+    pillow(1.20, 0.74)
+    head = orb((0, -1.0, -0.08), (0.80, 0.24, 0.52), matte('CFC4E2'))
+    head.visible_camera = False
+
+
+@drawing(tilt=6, window=(0, -1.0, 4.32), floor=False)
+def icon_quilt():
+    """Le bord de la couette en gros plan. Il dépasse de tous les côtés : certains lanceurs font glisser l'icône."""
+    cell = 0.70
+    def quilt(p):
+        puff = np.abs(np.cos(math.pi * p[..., 0] / cell)) * np.abs(np.cos(math.pi * (p[..., 2] + 0.40) / cell))
+        return rbox(p, (0, 0, -1.70), (2.9, 0.42, 1.65), 0.36) - 0.12 * puff ** 0.55
+    clay(quilt, (-2.4, -0.7, -3.3), (2.4, 0.7, 0.1), matte(COVER, sheen=0.35), step=0.02)
+    for x in (-2 * cell, 0, 2 * cell):
+        flat(star_outline((0, 0), 0.19, 0.107), 0.07, matte(COVER_STARS, sheen=0.2), at=(x, -0.54, -0.37), r=0.016, corner=0.05)
+    fold = clay(lambda p: rbox(p, (0, -0.30, 0.0), (2.9, 0.24, 0.115), 0.115) - 0.02 * np.sin(p[..., 0] * 5.0) * np.sin(p[..., 1] * 6 + 1), (-2.4, -0.8, -0.4), (2.4, 0.4, 0.4), matte(SHEET), step=0.03)
+    plush('mouton', fold, 90_000, 0.05, SHEET, stand=0.75, wild=0.5, shine=0.22)
+
+
+@drawing(tilt=0, floor=False)
+def icon_z():
+    """Un « Z » dodu."""
+    a, b, c, d = (-0.36, 0, 0.42), (0.36, 0, 0.42), (-0.36, 0, -0.42), (0.36, 0, -0.42)
+    bar = lambda p, u, v: round_cone(p, u, v, 0.15, 0.15)
+    clay(lambda p: union(union(bar(p, a, b), bar(p, b, c), 0.03), bar(p, c, d), 0.03), (-0.6, -0.25, -0.65), (0.6, 0.25, 0.65), paint_mat('FFD257', rough=0.35, coat=0.5, emit=srgb('FFC23A'), power=0.18), step=0.015)

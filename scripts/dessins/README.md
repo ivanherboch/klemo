@@ -13,7 +13,7 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `pays.py` | Les pays des jeux, un par activité : une longue bande qui boucle, en deux plans, le lointain (`loin`) et la colline de Léo (`pres`). |
 | `exporter_pays.py` | Les range dans l'application (`pays_*.webp`) et donne la couleur du sol de chacun, à recopier dans `Land.kt`. |
 | `cartes.py` | Les objets des cartes d'activités, sans les lettres : l'application les écrit dans l'écriture de l'enfant. |
-| `icone.py` | L'icône de l'application, éveillée et endormie. |
+| `icone.py` | L'icône de l'application, éveillée et endormie. Le lit de l'icône endormie (`icon_pillow`, `icon_quilt`, `icon_z`) est dans `objets_chambre.py` ; il ne va pas dans l'application tel quel. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
 | `etabli.py` | De quoi modeler vite un objet d'exercice : boîtes, tubes, plaques, pâte, matières, cadrage, ombre au sol. |
 | `objets.py` | Rend les objets d'exercice, rangés par famille dans `objets_outils`, `_choses`, `_nature`, `_betes`, `_gens`, `_ville`, `_ecrits`, `_bruits`, `_suites`, `_paysages`, `_humeurs`, `_rangements`, `_chambre` (la lampe, le lit, le doudou et la fenêtre de Léo), `_portraits` (images de profil : les mêmes personnages cadrés sur leur tête, à rendre en 320). |
@@ -40,7 +40,8 @@ $P cartes.py out/cartes 56 1.25                             # échantillons, agr
 for c in nuage1 nuage2 soleil lune etoile; do $P ciel.py $c out/ciel/$c.png 72; done
 for m in jour nuit; do for s in printemps ete automne hiver; do $P decor.py out/decor/${s}_$m.png 1600 20 $s $m; done; done
 $P exporter.py out $R                                       # imprime les lignes de LeoPiece à recopier dans LeoDrawing.kt
-$P icone.py out/leo $R
+$P objets.py out/icone 1080 32 icon_pillow icon_quilt icon_z   # le lit de l'icône endormie
+$P icone.py out/leo out/icone $R
 ```
 
 Les objets des exercices, tous ou quelques-uns :
