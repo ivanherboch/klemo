@@ -1,3 +1,12 @@
+## Klémo 0.45.1 — L'icône qui dort
+
+Pendant la pause, l'icône de Klémo sur le téléphone montre maintenant Léo dans le lit de sa nouvelle chambre.
+
+- **Léo est plus grand**, la tête penchée sur son oreiller, bordé dans sa couette verte à étoile.
+- **La lune et les deux « z »** ne sont plus coupés par les icônes rondes.
+- **Le fond passe du bleu nuit au violet** : impossible de la confondre avec l'icône de tous les jours, bleu ciel, qui ne change pas.
+- **Les icônes d'une seule couleur** (Android 13 et plus) suivent le même dessin.
+
 ## Klémo 0.45.0 — La chambre de Léo
 
 Tout l'écran où Léo s'endort est redessiné, dans le même style peluche que le reste.
