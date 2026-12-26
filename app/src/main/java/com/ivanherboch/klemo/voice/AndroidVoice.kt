@@ -13,6 +13,7 @@ import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.accessibility.AccessibilityManager
@@ -53,6 +54,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private val _speaking = MutableStateFlow(false)
     override val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
+    private val _playing = MutableStateFlow<Playing?>(null)
+    override val playing: StateFlow<Playing?> = _playing.asStateFlow()
+
     private var speechRate = Voice.DEFAULT_SPEECH_RATE
 
     private val audioAttrs = AudioAttributes.Builder()
@@ -72,6 +76,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private var pendingTts: Pair<Int, String>? = null
     private var delayedStart: Runnable? = null
 
+    /** Les lèvres de ce que dit la voix de l'appareil. */
+    private var spelled: Lips? = null
+
     /** La dernière phrase redonnée à un moteur neuf : une seule fois, pour ne pas tourner en rond. */
     private var retried = 0
     private var volumeReceiverRegistered = false
@@ -86,7 +93,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         private fun finished(id: String?) {
             mainHandler.post { if (id == current.toString()) finishPlayback() }
         }
-        override fun onStart(id: String?) = Unit
+        override fun onStart(id: String?) {
+            mainHandler.post { if (id == current.toString()) spelled?.let { _playing.value = Playing(lips = it, clock = secondsHand(speechRate)) } }
+        }
         override fun onDone(id: String?) = finished(id)
         @Deprecated("Remplacé par onError(String, Int)", ReplaceWith("finished(id)"))
         override fun onError(id: String?) = finished(id)
@@ -211,11 +220,11 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     }
 
     override fun say(text: String) = begin { token ->
-        val sound = recordings.get().sound(text)
-        if (sound != null) playSpeech(token, sound, text) else startTts(token, text)
+        val speech = recordings.get().speech(text)
+        if (speech != null) playSpeech(token, speech, text) else startTts(token, text)
     }
 
-    override fun play(noise: Noise) = begin { token -> playNoise(token, noise.sound) }
+    override fun play(noise: Noise) = begin { token -> playNoise(token, noise) }
 
     /** Ce qu'on entendait s'arrête, et [start] fait entendre la suite. */
     private fun begin(start: (token: Int) -> Unit) {
@@ -233,15 +242,20 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         }
     }
 
-    private fun playNoise(token: Int, noise: Int) = playWith(token, onFailure = ::finishPlayback) { player ->
-        appContext.resources.openRawResourceFd(noise).use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+    private fun playNoise(token: Int, noise: Noise) = playWith(token, onFailure = ::finishPlayback, heard = { Playing(noise = noise, clock = it) }) { player ->
+        appContext.resources.openRawResourceFd(noise.sound).use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
     }
 
     /** Si l'appareil ne sait pas lire l'enregistrement, sa propre voix prend le relais : l'enfant entend toujours la consigne. */
-    private fun playSpeech(token: Int, sound: ByteArray, spoken: String) =
-        playWith(token, speed = speechRate / Voice.DEFAULT_SPEECH_RATE, onFailure = { startTts(token, spoken) }) { it.setDataSource(SoundInMemory(sound)) }
+    private fun playSpeech(token: Int, speech: Speech, spoken: String) = playWith(
+        token,
+        speed = speechRate / Voice.DEFAULT_SPEECH_RATE,
+        onFailure = { startTts(token, spoken) },
+        heard = { Playing(lips = speech.lips, clock = it) },
+    ) { it.setDataSource(SoundInMemory(speech.sound)) }
 
-    private fun playWith(token: Int, speed: Float = 1f, onFailure: () -> Unit, open: (MediaPlayer) -> Unit) {
+    /** [heard] : ce que Léo mime pendant ce temps, à l'heure du son. */
+    private fun playWith(token: Int, speed: Float = 1f, onFailure: () -> Unit, heard: (clock: () -> Long) -> Playing, open: (MediaPlayer) -> Unit) {
         val failed = {
             if (token == current) {
                 releasePlayer()
@@ -265,7 +279,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
                 if (token == current) {
                     // Plus lent ou plus vite, la voix garde sa hauteur ; un appareil qui ne sait pas le faire parle à la vitesse normale.
                     if (speed != 1f) runCatching { player.playbackParams = PlaybackParams().setSpeed(speed) }
-                    runCatching { player.start() }.onFailure { failed() }
+                    runCatching { player.start() }.onSuccess { _playing.value = heard(positionOf(player, speed)) }.onFailure { failed() }
                 }
             }
             // Le décodeur se prépare de son côté : l'écran, lui, continue de bouger.
@@ -292,6 +306,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
 
     private fun speakWithEngine(engine: TextToSpeech, token: Int, spoken: String) {
         requestFocus()
+        spelled = Lips.spelling(spoken)
         runCatching { engine.setSpeechRate(speechRate) }
         val result = runCatching {
             engine.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, token.toString())
@@ -323,6 +338,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     }
 
     private fun releasePlayer() {
+        _playing.value = null
         val p = mediaPlayer
         mediaPlayer = null
         if (p != null) {
@@ -356,6 +372,32 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     companion object {
         private const val TALKBACK_DELAY_MS = 250L
 
+        /** Demander sa position au lecteur coûte un aller-retour : entre deux fois, elle se calcule. */
+        private const val ASK_EVERY_MS = 150L
+
+        /** Où en est le son de [player], joué à la vitesse [speed]. L'heure ne recule jamais, et n'avance pas tant que rien ne s'entend. */
+        private fun positionOf(player: MediaPlayer, speed: Float): () -> Long {
+            var askedAt = 0L
+            var position = 0L
+            var latest = 0L
+            return {
+                val now = SystemClock.uptimeMillis()
+                if (position == 0L || now - askedAt >= ASK_EVERY_MS) {
+                    // Le lecteur vient peut-être d'être rendu : on garde alors la dernière heure connue.
+                    runCatching { player.currentPosition }.onSuccess { position = it.toLong() }
+                    askedAt = now
+                }
+                if (position > 0L) latest = maxOf(latest, position + ((now - askedAt) * speed).toLong())
+                latest
+            }
+        }
+
+        /** Pour la voix de l'appareil, qui ne dit pas où elle en est : le temps passé depuis son premier mot. */
+        private fun secondsHand(speed: Float): () -> Long {
+            val start = SystemClock.uptimeMillis()
+            return { ((SystemClock.uptimeMillis() - start) * speed).toLong() }
+        }
+
         /** Volume rétabli depuis le bouton corail : audible, sans surprendre. */
         private const val UNMUTE_FRACTION = 0.4f
 
@@ -374,9 +416,10 @@ class AndroidVoice(context: Context) : Voice, Closeable {
 /** Les enregistrements : la liste des textes se lit une fois, les sons à la demande, dans le fichier resté dans l'APK. */
 private fun AssetManager.openRecordings(): Recordings {
     val index = open(Recordings.INDEX_FILE).bufferedReader().useLines(Recordings::parseIndex)
+    val tracks = LipTracks(open(LipTracks.FILE).use { it.readBytes() })
     val sounds = openFd(Recordings.SOUNDS_FILE)
     val channel = FileInputStream(sounds.fileDescriptor).channel
-    return Recordings(index) { recording ->
+    return Recordings(index, tracks) { recording ->
         val bytes = ByteBuffer.allocate(recording.size)
         while (bytes.hasRemaining()) if (channel.read(bytes, sounds.startOffset + recording.start + bytes.position()) < 0) break
         bytes.array()

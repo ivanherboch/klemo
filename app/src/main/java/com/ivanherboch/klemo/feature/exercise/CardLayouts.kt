@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,7 +26,9 @@ import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalMystery
 import com.ivanherboch.klemo.ui.Rim
+import com.ivanherboch.klemo.ui.SoundingArt
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.TrainArt
 import com.ivanherboch.klemo.ui.adaptive
@@ -54,7 +57,7 @@ internal fun PickCardLayout(
     val game: @Composable (Modifier) -> Unit = { m ->
         val stage = ex.stage
         when {
-            stage != null -> StageAndCards(stage, ex.cards.size, m, ex.noise?.let { { onNoise(it) } }, stacked = ex.cards.any { it.isStrip }, card)
+            stage != null -> StageAndCards(stage, ex.cards.size, m, ex.noise, onNoise, stacked = ex.cards.any { it.isStrip }, card)
             // Des longueurs se comparent côte à côte, posées sur la même ligne.
             ex.cards.first() is Face.Pencil -> CardRow(ex.cards.size, Modifier.heightIn(max = adaptive(phone = 380.dp, tablet = 560.dp)).then(m), card)
             // Sur un téléphone couché, trois partages ou trois planisphères l'un sous l'autre seraient minuscules.
@@ -63,8 +66,10 @@ internal fun PickCardLayout(
             else -> ChoiceGrid(ex.cards.size, m, card)
         }
     }
-    // Sur un téléphone couché, la grande image prend la place de Léo ; le haut-parleur reste en haut à droite.
-    if (ex.stage != null && LocalCompactHeight.current) game(modifier.arrives()) else PictureStage(onListen, modifier, game)
+    CompositionLocalProvider(LocalMystery provides (ex.stage == Face.NoiseBox)) {
+        // Sur un téléphone couché, la grande image prend la place de Léo ; le haut-parleur reste en haut à droite.
+        if (ex.stage != null && LocalCompactHeight.current) game(modifier.arrives()) else PictureStage(onListen, modifier, game)
+    }
 }
 
 /** Une carte plus large que haute : mise au carré, elle deviendrait minuscule. */
@@ -133,16 +138,27 @@ internal fun LookLayout(
 
 /**
  * La grande image, puis les cartes : côte à côte en paysage, l'une au-dessus des autres en portrait, ou sur une tablette pour un long dessin.
- * [onStage] : ce que fait l'image quand on la touche, si elle fait quelque chose. [stacked] : des cartes en longueur, l'une sous l'autre.
+ * [noise] : ce qu'on entend en touchant l'image, s'il y a quelque chose à entendre. [stacked] : des cartes en longueur, l'une sous l'autre.
  */
 @Composable
-private fun StageAndCards(stage: Face, cards: Int, modifier: Modifier, onStage: (() -> Unit)?, stacked: Boolean = false, card: @Composable (Int, Modifier) -> Unit) {
+private fun StageAndCards(
+    stage: Face,
+    cards: Int,
+    modifier: Modifier,
+    noise: Noise?,
+    onNoise: (Noise) -> Unit,
+    stacked: Boolean = false,
+    card: @Composable (Int, Modifier) -> Unit,
+) {
     val picture: @Composable (Modifier) -> Unit = { m ->
-        val art: @Composable () -> Unit = { FaceArt(stage, Modifier.fillMaxSize().padding(adaptive(phone = 14.dp, compact = 12.dp, tablet = 28.dp))) }
-        if (onStage == null) {
-            Box(m.card()) { art() }
+        val inside = Modifier.fillMaxSize().padding(adaptive(phone = 14.dp, compact = 12.dp, tablet = 28.dp))
+        if (noise == null) {
+            Box(m.card()) { FaceArt(stage, inside) }
         } else {
-            ToyKey("Réécouter le bruit", onStage, m.answer(), enabled = LocalAnswersOpen.current, contentPadding = 0.dp) { art() }
+            ToyKey("Réécouter le bruit", { onNoise(noise) }, m, enabled = LocalAnswersOpen.current, contentPadding = 0.dp) {
+                // Les notes sortent de la boîte à bruits, ou de l'instrument quand Léo n'est pas là pour en jouer.
+                SoundingArt(stage, noise, notes = LocalMystery.current || LocalCompactHeight.current, inside)
+            }
         }
     }
     val cardHeight = adaptive(phone = 132.dp, tablet = 210.dp)

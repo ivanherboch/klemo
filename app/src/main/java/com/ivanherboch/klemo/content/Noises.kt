@@ -35,6 +35,18 @@ enum class Noise(val spoken: String, val face: Face, private val kin: Kin) {
 
     fun soundsLike(other: Noise): Boolean = kin == other.kin
 
+    /** L'instrument sur lequel Léo le joue, ou null s'il ne sait que l'écouter. */
+    val instrument: Sounding?
+        get() = when (this) {
+            DRUM -> Sounding.DRUM
+            BELL -> Sounding.BELL
+            MARACAS -> Sounding.MARACAS
+            LOUD, SOFT, QUICK, SLOW -> Sounding.WOOD_BLOCK
+            HIGH, LOW, BRIEF, HELD -> Sounding.FLUTE
+            MARSEILLAISE, FRERE_JACQUES, CLAIR_DE_LUNE -> Sounding.TRUMPET
+            XYLOPHONE, TELEPHONE, CLOCK, TRAIN, CAR -> null
+        }
+
     private enum class Kin { KNOCKS, RINGS, RATTLES, HOOTS, NUANCES, TUNES }
 
     companion object {
@@ -48,4 +60,4 @@ enum class Noise(val spoken: String, val face: Face, private val kin: Kin) {
 }
 
 /** Ce qui fait du bruit et n'a pas de photo : dessiné comme un jouet. */
-enum class Sounding { DRUM, BELL, MARACAS, XYLOPHONE, CLOCK }
+enum class Sounding { DRUM, BELL, MARACAS, XYLOPHONE, CLOCK, WOOD_BLOCK, FLUTE, TRUMPET }

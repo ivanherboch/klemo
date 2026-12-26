@@ -4,13 +4,9 @@ from PIL import Image
 d=sys.argv[1]; out=sys.argv[2]; side=int(sys.argv[3])
 L=lambda n: Image.open(f'{d}/{n}.png').convert('RGBA')
 from PIL import ImageDraw, ImageChops
-def pose(body='corps',boots=False,eyes='yeux',opened=1.0,mouth=0.0):
+def pose(body='corps',boots=False,eyes='yeux',opened=1.0):
     n=L('queue').width; im=Image.new('RGBA',(n,n),(196,228,240,255)); u=n/240
-    def put(name,sy=1.0,py=0):
-        a=L(name)
-        if sy!=1.0:
-            h=round(n*sy); b=Image.new('RGBA',(n,n),(0,0,0,0)); b.paste(a.resize((n,h),Image.LANCZOS),(0,round(py*u*(1-sy)))); a=b
-        im.alpha_composite(a)
+    def put(name): im.alpha_composite(L(name))
     put('queue'); put(body)
     if boots: put('bottes')
     if eyes=='yeux' and opened==1: put('tete'); put('yeux')
@@ -26,10 +22,9 @@ def pose(body='corps',boots=False,eyes='yeux',opened=1.0,mouth=0.0):
             ImageDraw.Draw(ink).line(lash,fill=(53,35,46,255),width=round(3.2*U),joint='curve')
         lay.putalpha(ImageChops.multiply(lay.getchannel('A'),m.resize((n,n),Image.LANCZOS))); im.alpha_composite(lay); im.alpha_composite(ink.resize((n,n),Image.LANCZOS))
     else: put('tete_paupieres'); put(eyes)
-    if mouth>0.15: put('bouche',mouth,132)
-    else: put('sourire')
+    put('sourire')
     return im.convert('RGB').resize((side,side),Image.LANCZOS)
-P=[pose(),pose('corps_fete',eyes='yeux_rient',mouth=1),pose('corps_pyjama',opened=.4,mouth=.7),pose('corps_pyjama',eyes='yeux_dorment'),pose('corps_fete',True,'yeux_rient',mouth=1),pose(boots=True)]
+P=[pose(),pose('corps_fete',eyes='yeux_rient'),pose('corps_pyjama',opened=.4),pose('corps_pyjama',eyes='yeux_dorment'),pose('corps_fete',True,'yeux_rient'),pose(boots=True)]
 w=Image.new('RGB',(side*3+16,side*2+8),'white')
 for i,p in enumerate(P): w.paste(p,((side+8)*(i%3),(side+8)*(i//3)))
 w.save(out)

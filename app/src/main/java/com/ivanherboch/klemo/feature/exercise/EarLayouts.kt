@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,13 +25,15 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
-import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.HandHint
+import com.ivanherboch.klemo.ui.LeoDrum
+import com.ivanherboch.klemo.ui.LeoDrumPaw
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.SyllableDots
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.rememberDrumPaw
 import com.ivanherboch.klemo.ui.rememberIdle
 
 /** Silence devant le tambour avant que la main ne montre où taper. */
@@ -78,21 +83,24 @@ internal fun DrumLayout(
         Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(dotSize * 1.9f), contentAlignment = Alignment.Center) { SyllableDots(dots, dotSize, gap = dotSize * 0.6f) }
             Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                ToyKey(
-                    contentDescription = "Tambour : tape une fois par syllabe",
-                    onClick = onBeat,
-                    color = Color.Transparent,
-                    shape = RoundedCornerShape(adaptive(phone = 48.dp, tablet = 72.dp)),
-                    enabled = LocalAnswersOpen.current,
-                    rippleColor = Color.White,
-                    contentPadding = 6.dp,
-                    modifier = Modifier
-                        .answer()
-                        .widthIn(max = adaptive(phone = 340.dp, tablet = 520.dp))
-                        .aspectRatio(1.2f, matchHeightConstraintsFirst = LocalIsTwoPane.current),
-                ) {
-                    DrumArt(Modifier.fillMaxSize())
-                    if (showHand) HandHint(size = adaptive(phone = 78.dp, tablet = 110.dp))
+                val paw = rememberDrumPaw(LocalReadSyllable.current)
+                val showing by remember(paw) { derivedStateOf { paw.there.value > 0f } }
+                Box(Modifier.widthIn(max = adaptive(phone = 340.dp, tablet = 520.dp)).aspectRatio(1.2f, matchHeightConstraintsFirst = LocalIsTwoPane.current)) {
+                    ToyKey(
+                        contentDescription = "Tambour : tape une fois par syllabe",
+                        onClick = onBeat,
+                        color = Color.Transparent,
+                        shape = RoundedCornerShape(adaptive(phone = 48.dp, tablet = 72.dp)),
+                        enabled = LocalAnswersOpen.current,
+                        rippleColor = Color.White,
+                        contentPadding = 6.dp,
+                        // Bien visible aussi pendant que Léo tape.
+                        modifier = Modifier.fillMaxSize().answer(LocalAnswersOpen.current || showing),
+                    ) {
+                        LeoDrum(paw, Modifier.fillMaxSize())
+                        if (showHand) HandHint(size = adaptive(phone = 78.dp, tablet = 110.dp))
+                    }
+                    LeoDrumPaw(paw, Modifier.fillMaxSize().padding(6.dp))
                 }
             }
         }

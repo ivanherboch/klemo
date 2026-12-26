@@ -26,7 +26,7 @@ internal class SoundGames(private val setup: GameSetup) {
     fun nuance(id: String): Exercise {
         val pair = contrasts.next().toList()
         val (right, wrong) = pair.shuffled(rng)
-        return setup.pick(id, Skill.NUANCE, "Écoute bien ce son. Est-il ${pair[0].spoken}, ou ${pair[1].spoken} ?", "${right.told}.", right, listOf(wrong), stage = Face.NoiseBox, name = Noise::spoken) { it.face }.copy(noise = right)
+        return setup.pick(id, Skill.NUANCE, "Écoute bien ce son. Est-il ${pair[0].spoken}, ou ${pair[1].spoken} ?", "${right.told}.", right, listOf(wrong), stage = right.instrument?.let { Face.Instrument(it) }, name = Noise::spoken) { it.face }.copy(noise = right)
     }
 
     /** « Coder » un son : dans quel morceau du mot l'entend-on ? */

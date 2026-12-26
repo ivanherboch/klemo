@@ -200,7 +200,12 @@ private fun Square.home(plan: BoardPlan, index: Int) = Square(scope, side * home
 
 /** Ce qui passe devant les pièces posées : le bord d'un panier, une barrière, le flanc du wagon. [filled] : les places déjà prises. */
 @Composable
-internal fun BoardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: Collection<Int>, modifier: Modifier) = Canvas(modifier) {
+internal fun BoardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: Collection<Int>, modifier: Modifier) = Box(modifier) {
+    if (ex.board is Board.Wagon || ex.board is Board.Ranks) TrainSteam(x = 0.939f, y = 0.365f, Modifier.fillMaxSize())
+    Canvas(Modifier.fillMaxSize()) { boardFront(ex, plan, filled) }
+}
+
+private fun DrawScope.boardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: Collection<Int>) {
     val sheet = Square(this, size.width, Offset.Zero)
     when (val board = ex.board) {
         is Board.Sorting -> board.homes.forEachIndexed { index, home -> sheet.home(plan, index).homeFront(home) }

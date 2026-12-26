@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.feature.slate
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.inset
@@ -30,15 +33,22 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.CursiveStrokes
 import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.content.StrokeTrack
+import com.ivanherboch.klemo.ui.LivelyCanvas
+import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.SlateGold
 import com.ivanherboch.klemo.ui.SlateInk
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.drawInk
+import com.ivanherboch.klemo.ui.drawPaw
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberIdle
 import com.ivanherboch.klemo.ui.woodenSlate
 import com.ivanherboch.klemo.ui.writeFreely
+import kotlin.math.PI
+import kotlin.math.hypot
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 private const val MODEL_STAYS_MS = 1_600L
@@ -114,12 +124,12 @@ internal fun SlatePad(
 private fun Model(sign: String, cursive: Boolean, key: Any, visible: Boolean, stays: Boolean) {
     val animate = rememberAnimationsEnabled()
     val tracks = remember(sign, cursive) { (if (cursive) CursiveStrokes.modelFor(sign).strokes else LetterStrokes.strokesFor(sign)).map(::StrokeTrack) }
-    val length = remember(tracks) { tracks.sumOf { it.length.toDouble() }.toFloat() }
+    val route = remember(tracks) { ChalkRoute(tracks) }
     val drawn = remember(tracks, key) { Animatable(0f) }
     val chalk = remember(tracks, key) { Animatable(if (visible) 1f else 0f) }
     LaunchedEffect(tracks, key) {
         if (!visible) return@LaunchedEffect
-        if (animate) drawn.animateTo(length, tween((length * 900).toInt())) else drawn.snapTo(length)
+        if (animate) drawn.animateTo(route.length, tween((route.length * 900).toInt())) else drawn.snapTo(route.length)
         if (stays) return@LaunchedEffect
         delay(MODEL_STAYS_MS)
         if (animate) chalk.animateTo(0f, tween(600)) else chalk.snapTo(0f)
@@ -130,12 +140,47 @@ private fun Model(sign: String, cursive: Boolean, key: Any, visible: Boolean, st
         if (drawn.value == 0f) return@Canvas
         val side = size.minDimension
         inset((size.width - side) / 2f, (size.height - side) / 2f) {
-            var left = drawn.value
-            for (track in tracks) {
-                if (left <= 0f) break
-                drawInk(path, track, left.coerceAtMost(track.length), Color.White, width = if (cursive) 14.dp else 22.dp)
-                left -= track.length
+            tracks.forEachIndexed { index, track ->
+                val done = (drawn.value - route.starts[index]).coerceAtMost(track.length)
+                if (done > 0f) drawInk(path, track, done, Color.White, width = if (cursive) 14.dp else 22.dp)
             }
         }
+    }
+    // Sa patte tient la craie, puis se retire : on voit que c'est lui qui écrit.
+    val leftHanded = LocalLeftHanded.current
+    val writes by remember(drawn) { derivedStateOf { drawn.value > 0f && drawn.value < route.length } }
+    val paw = animateFloatAsState(if (writes) 1f else 0f, tween(180), label = "leoWrites")
+    LivelyCanvas(Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = paw.value }) {
+        if (paw.value == 0f) return@LivelyCanvas
+        val side = size.minDimension
+        val (tip, lifted) = route.at(drawn.value)
+        drawPaw(Offset((size.width - side) / 2f + tip.x * side, (size.height - side) / 2f + tip.y * side), side = side * 1.05f, leftHanded, chalk = true, lifted = 0.4f * lifted)
+    }
+}
+
+/** Le chemin de la craie de Léo : ses traits l'un après l'autre et, entre deux, le temps de la porter au départ du suivant. */
+private class ChalkRoute(private val tracks: List<StrokeTrack>) {
+    /** Où commence chaque trait, le long du chemin. */
+    val starts: List<Float> = tracks.indices.runningFold(0f) { start, index -> start + tracks[index].length + hop(index) }
+
+    val length: Float get() = starts.last()
+
+    private fun hop(index: Int): Float {
+        val from = tracks[index].points.last()
+        val to = tracks.getOrNull(index + 1)?.points?.first() ?: return 0f
+        return 0.05f + 0.5f * hypot(to.x - from.x, to.y - from.y)
+    }
+
+    /** Où est la craie à cette [distance], et à quel point elle est levée, de 0 à 1. */
+    fun at(distance: Float): Pair<StrokePoint, Float> {
+        val index = starts.indexOfLast { it <= distance }.coerceIn(tracks.indices)
+        val track = tracks[index]
+        val beyond = distance - starts[index] - track.length
+        val next = tracks.getOrNull(index + 1)
+        if (beyond <= 0f || next == null) return track.at(distance - starts[index]) to 0f
+        val part = (beyond / hop(index)).coerceIn(0f, 1f)
+        val from = track.points.last()
+        val to = next.points.first()
+        return StrokePoint(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part) to sin(part * PI.toFloat())
     }
 }

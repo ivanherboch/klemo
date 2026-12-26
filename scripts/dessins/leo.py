@@ -92,7 +92,7 @@ def build():
     fur('meche_poil', t, 9_000, lambda p, n: np.full(len(p), 0.045), lambda p, n: blend(ORANGE, DEEP, step(1.92, 1.85, p[:, 2]) * 0.4),
         lambda p, n: np.tile([0.25, -0.1, 1.0], (len(p), 1)), m_fur, stand=0.25)
 
-    # ---- Truffe, yeux, bouche ----
+    # ---- Truffe, yeux, sourire. La bouche qui parle est dessinée par l'application (LeoMouth.kt) ----
     m_nose = material('truffe', srgb('35232E'), rough=0.28, coat=0.6)
     ball('tete_truffe', (0, -0.725, 1.235), (0.098, 0.07, 0.072), m_nose)
     m_eye = material('oeil', rough=0.06, coat=1.0, attribute='teinte')
@@ -123,10 +123,6 @@ def build():
     strokes('gai_yeux', [([(s * 33 - 12, -52, 137), (s * 33 - 6, -58, 145.5), (s * 33 + 6, -58, 145.5), (s * 33 + 12, -52, 137)], [0.7, 1, 1, 0.7]) for s in (-1, 1)], m_line, 2.6)
     strokes('dort_yeux', [([(s * 33 - 13, -53, 143), (s * 33 - 6, -60, 135.5), (s * 33 + 6, -60, 135.5), (s * 33 + 13, -53, 143)], [0.7, 1, 1, 0.7]) for s in (-1, 1)], m_line, 2.3)
     strokes('sourire', [([(-13, -67, 107), (-8, -70, 101.5), (0, -72, 107.5)], [0.6, 1, 0.9]), ([(13, -67, 107), (8, -70, 101.5), (0, -72, 107.5)], [0.6, 1, 0.9]), ([(0, -73, 107.5), (0, -75, 116)], [0.9, 0.7])], m_line, 1.7)
-    m_mouth = material('bouche', srgb('5A1F2C'), rough=0.6)
-    m_tongue = material('langue', srgb('F27C7C'), rough=0.35, sss=0.3)
-    ball('bavarde_fond', (0, -0.665, 1.005), (0.125, 0.045, 0.085), m_mouth)
-    ball('bavarde_langue', (0, -0.695, 0.965), (0.078, 0.03, 0.042), m_tongue)
 
     # ---- Corps ----
     def body(p):
@@ -302,7 +298,7 @@ def lights():
 
 
 # Chaque calque : ce que la caméra voit, puis ce qui n'existe pas du tout (ni ombre ni reflet) dans cette prise.
-FACES = ['yeux_', 'gai_', 'dort_', 'sourire', 'bavarde_']
+FACES = ['yeux_', 'gai_', 'dort_', 'sourire']
 HEAD = ['tete_', 'oreilles_', 'meche_']
 DRESS = ['pyjama_', 'mainspyjama', 'bottes']
 LAYERS = {
@@ -311,13 +307,12 @@ LAYERS = {
     'corps_fete': (['corps_', 'pieds_', 'brashaut', 'collier', 'cle'], FACES + DRESS + ['brasbas']),
     'corps_pyjama': (['pyjama_', 'mainspyjama', 'pieds_', 'collier', 'cle'], FACES + ['bottes', 'corps_', 'brashaut', 'brasbas']),
     'bottes': (['bottes'], FACES + ['pyjama_', 'mainspyjama', 'pieds_', 'brashaut', 'corps_', 'brasbas']),
-    'tete': (HEAD, ['gai_', 'dort_', 'bavarde_'] + DRESS + ['brashaut']),
+    'tete': (HEAD, ['gai_', 'dort_'] + DRESS + ['brashaut']),
     'tete_paupieres': (HEAD, FACES + DRESS + ['brashaut']),
-    'yeux': (['yeux_'], ['gai_', 'dort_', 'bavarde_'] + DRESS + ['brashaut']),
-    'yeux_rient': (['gai_'], ['yeux_', 'dort_', 'bavarde_'] + DRESS + ['brashaut']),
-    'yeux_dorment': (['dort_'], ['yeux_', 'gai_', 'bavarde_'] + DRESS + ['brashaut']),
-    'sourire': (['sourire'], ['gai_', 'dort_', 'bavarde_'] + DRESS + ['brashaut']),
-    'bouche': (['bavarde_'], ['gai_', 'dort_', 'sourire'] + DRESS + ['brashaut']),
+    'yeux': (['yeux_'], ['gai_', 'dort_'] + DRESS + ['brashaut']),
+    'yeux_rient': (['gai_'], ['yeux_', 'dort_'] + DRESS + ['brashaut']),
+    'yeux_dorment': (['dort_'], ['yeux_', 'gai_'] + DRESS + ['brashaut']),
+    'sourire': (['sourire'], ['gai_', 'dort_'] + DRESS + ['brashaut']),
 }
 
 if __name__ == '__main__':

@@ -1,3 +1,13 @@
+## Klémo 0.43.0 — Léo parle et joue
+
+- **Les lèvres de Léo suivent ce qu'il dit.** Elles se ferment sur « m », s'arrondissent sur « ou », s'étirent sur « i » et s'ouvrent sur « a », au moment où le son s'entend. Avant, sa bouche s'ouvrait et se fermait au hasard.
+- **Quand on entend un instrument, Léo en joue**, en rythme : tambour, clochette, maracas, bloc de bois, flûte, et trompette pour La Marseillaise et les comptines. Des notes s'envolent.
+- **Dans « Qu'est-ce qui fait ce bruit ? »**, il ne joue pas : il écoute, une patte à l'oreille. Montrer l'instrument donnerait la réponse.
+- **Sa patte tape sur le grand tambour** quand il montre les syllabes, et **elle tient la craie** quand il écrit une lettre sur l'ardoise. Elle vient de la gauche pour un gaucher.
+- **La locomotive fume** quand elle siffle.
+
+La voix, les leçons et les progrès ne changent pas.
+
 ## Klémo 0.42.0 — Sans redite
 
 Certaines leçons reposaient sans cesse les mêmes questions : pour la France, quatre questions tournaient sur douze jeux.
