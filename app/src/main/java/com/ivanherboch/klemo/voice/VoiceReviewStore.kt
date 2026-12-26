@@ -19,9 +19,8 @@ private val Context.voiceLabStore: DataStore<Preferences> by sturdyStore("klemo_
 interface VoiceReviewStore {
     val reviews: StateFlow<Map<String, ItemReview>>
 
-    /** [change] part toujours du dernier avis enregistré : deux appuis rapides comptent tous les deux. */
-    suspend fun updateReview(id: String, change: (ItemReview) -> ItemReview)
-    suspend fun clearAll()
+    /** [change] part toujours des derniers avis enregistrés : deux appuis rapides comptent tous les deux. Un avis vide n'est pas gardé. */
+    suspend fun update(change: (Map<String, ItemReview>) -> Map<String, ItemReview>)
 }
 
 class DataStoreVoiceReviewStore(
@@ -36,22 +35,9 @@ class DataStoreVoiceReviewStore(
             .map { prefs -> decodeReviews(prefs[reviewsKey].orEmpty()) }
             .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
-    override suspend fun updateReview(id: String, change: (ItemReview) -> ItemReview) {
+    override suspend fun update(change: (Map<String, ItemReview>) -> Map<String, ItemReview>) {
         context.voiceLabStore.edit { prefs ->
-            val map = decodeReviews(prefs[reviewsKey].orEmpty()).toMutableMap()
-            val review = change(map[id] ?: ItemReview())
-            if (review.verdict == Verdict.UNRATED && review.comment.isBlank()) {
-                map.remove(id)
-            } else {
-                map[id] = review
-            }
-            prefs[reviewsKey] = encodeReviews(map)
-        }
-    }
-
-    override suspend fun clearAll() {
-        context.voiceLabStore.edit { prefs ->
-            prefs.remove(reviewsKey)
+            prefs[reviewsKey] = encodeReviews(change(decodeReviews(prefs[reviewsKey].orEmpty())).filterValues { !it.isEmpty })
         }
     }
 
@@ -62,6 +48,8 @@ class DataStoreVoiceReviewStore(
                 val o = JSONObject()
                 o.put("verdict", r.verdict.name)
                 if (r.comment.isNotEmpty()) o.put("comment", r.comment)
+                if (r.flaws.isNotEmpty()) o.put("flaws", r.flaws.joinToString(" ") { it.name })
+                if (r.sound != null) o.put("sound", r.sound)
                 root.put(id, o)
             }
             return root.toString()
@@ -77,8 +65,8 @@ class DataStoreVoiceReviewStore(
                     val id = keys.next()
                     val o = root.getJSONObject(id)
                     val verdict = runCatching { Verdict.valueOf(o.optString("verdict")) }.getOrDefault(Verdict.UNRATED)
-                    val comment = o.optString("comment", "")
-                    out[id] = ItemReview(verdict, comment)
+                    val flaws = o.optString("flaws").split(' ').mapNotNull { name -> Flaw.entries.firstOrNull { it.name == name } }.toSet()
+                    out[id] = ItemReview(verdict, o.optString("comment", ""), flaws, if (o.has("sound")) o.getInt("sound") else null)
                 }
                 out
             }.getOrDefault(emptyMap())

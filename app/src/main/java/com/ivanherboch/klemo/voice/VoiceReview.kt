@@ -2,15 +2,36 @@ package com.ivanherboch.klemo.voice
 
 import java.util.Locale
 
-/** Avis laissé lors de l'écoute sur téléphone. */
+/** Avis donné sur un son au banc d'écoute. */
 enum class Verdict(val label: String) {
     UNRATED("À écouter"),
     GOOD("Bon"),
     BAD("Mauvais"),
 }
 
-/** Avis des parents sur un élément vocal. */
-data class ItemReview(val verdict: Verdict = Verdict.UNRATED, val comment: String = "")
+/** Ce qu'on reproche le plus souvent à un son : un appui, au lieu d'une phrase à écrire. */
+enum class Flaw(val label: String) {
+    OTHER_SOUND("Autre son"),
+    CUT("Coupé"),
+    HEAVY_END("Fin trop marquée"),
+    UNNATURAL("Pas naturel"),
+}
+
+/** Avis sur un élément vocal. [sound] : l'empreinte de l'enregistrement jugé. */
+data class ItemReview(
+    val verdict: Verdict = Verdict.UNRATED,
+    val comment: String = "",
+    val flaws: Set<Flaw> = emptySet(),
+    val sound: Int? = null,
+) {
+    /** Les reproches, puis ce qui est écrit : « fin trop marquée, on entend è ». */
+    val remark: String get() = (Flaw.entries.filter { it in flaws }.map { it.label.lowercase() } + comment.trim()).filter { it.isNotEmpty() }.joinToString(", ")
+
+    val isEmpty: Boolean get() = verdict == Verdict.UNRATED && remark.isEmpty()
+
+    /** L'enregistrement a été refait depuis : cet avis ne dit rien du nouveau, dont l'empreinte est [current]. */
+    fun isOutdated(current: Int?): Boolean = sound != null && current != null && sound != current
+}
 
 /** Statistiques d'évaluation pour un ensemble d'éléments. */
 data class ReviewCounts(
@@ -22,66 +43,49 @@ data class ReviewCounts(
     val unrated: Int get() = (total - rated).coerceAtLeast(0)
 }
 
-/** Formatage du bilan exportable (partage ou presse-papiers) sans dépendance Android. */
+/** Le bilan à envoyer (partage ou presse-papiers), sans dépendance Android : ce qui est à refaire d'abord, le reste en une ligne par liste. */
 object VoiceReport {
-    fun counts(items: List<VoiceItem>, reviews: Map<String, ItemReview>): ReviewCounts {
-        var good = 0
-        var bad = 0
-        for (item in items) {
-            when (reviews[item.id]?.verdict) {
-                Verdict.GOOD -> good++
-                Verdict.BAD -> bad++
-                else -> Unit
-            }
-        }
-        return ReviewCounts(total = items.size, good = good, bad = bad)
+    fun counts(sounds: List<BenchSound>, reviews: Map<String, ItemReview>): ReviewCounts {
+        val verdicts = sounds.groupingBy { reviews[it.id]?.verdict }.eachCount()
+        return ReviewCounts(total = sounds.size, good = verdicts[Verdict.GOOD] ?: 0, bad = verdicts[Verdict.BAD] ?: 0)
     }
 
     fun formatMarkdown(
-        items: List<VoiceItem>,
+        sounds: List<BenchSound>,
         reviews: Map<String, ItemReview>,
         engineInfo: VoiceEngineInfo,
         speechRate: Float,
         deviceInfo: String,
         appVersion: String,
     ): String = buildString {
-        val global = counts(items, reviews)
+        val global = counts(sounds, reviews)
         appendLine("# Klémo — Bilan d'écoute voix (v$appVersion)")
         appendLine()
         appendLine("- **Appareil** : $deviceInfo")
         appendLine("- **Voix** : ${Recordings.VOICE_NAME}, vitesse ${String.format(Locale.FRANCE, "%.2f", speechRate)}×")
-        engineInfo.voiceName?.let { appendLine("- **Voix de l'appareil, pour les prénoms rares** : $it") }
-        appendLine("- **TalkBack actif** : ${if (engineInfo.talkBackActive) "oui" else "non"}")
-        appendLine("- **Volume média à zéro** : ${if (engineInfo.mediaVolumeZero) "oui" else "non"}")
-        appendLine("- **Progression** : ${global.rated}/${global.total} évalués (Bons : ${global.good}, Mauvais : ${global.bad}, À écouter : ${global.unrated})")
+        if (engineInfo.talkBackActive) appendLine("- **TalkBack** : actif")
+        appendLine("- **Jugés** : ${global.rated} sons sur ${global.total} (${global.good} bons, ${global.bad} mauvais)")
+
+        val flagged = sounds.filter { sound -> reviews[sound.id].let { it != null && (it.verdict == Verdict.BAD || it.remark.isNotEmpty()) } }
         appendLine()
-        appendLine("## Résumé par catégorie")
-        appendLine("| Catégorie | Total | Bons | Mauvais | À écouter |")
-        appendLine("|---|---:|---:|---:|---:|")
-        for (cat in VoiceCategory.entries) {
-            val c = counts(items.filter { it.category == cat }, reviews)
-            appendLine("| ${cat.label} | ${c.total} | ${c.good} | ${c.bad} | ${c.unrated} |")
+        appendLine("## À corriger (${flagged.size})")
+        if (flagged.isEmpty()) appendLine("Rien pour l'instant.")
+        for (sound in flagged) {
+            val review = reviews.getValue(sound.id)
+            appendLine("- [${review.verdict.label}] **${sound.written().joinToString(", ")}** (`${sound.id}`) → « ${sound.spoken} »" + review.remark.let { if (it.isEmpty()) "" else " — $it" })
         }
 
-        val flagged = items.filter { item -> reviews[item.id].let { it != null && (it.verdict == Verdict.BAD || it.comment.isNotBlank()) } }
-        if (flagged.isNotEmpty()) {
+        for (verdict in listOf(Verdict.GOOD, Verdict.UNRATED)) {
+            val said = (sounds - flagged.toSet()).filter { (reviews[it.id]?.verdict ?: Verdict.UNRATED) == verdict }
+            if (said.isEmpty()) continue
             appendLine()
-            appendLine("## Points à corriger (${flagged.size})")
-            for (item in flagged) appendLine(line(item, reviews, detailed = true))
-        }
-
-        appendLine()
-        appendLine("## Liste complète")
-        for (cat in VoiceCategory.entries) {
-            appendLine()
-            appendLine("### ${cat.label}")
-            for (item in items.filter { it.category == cat }) appendLine(line(item, reviews, detailed = false))
+            appendLine("## ${if (verdict == Verdict.GOOD) "Bons" else "Pas encore écoutés"} (${said.size})")
+            for ((category, list) in said.groupBy { it.items.first().category }) {
+                appendLine("- ${category.label} (${list.size}) : ${if (verdict == Verdict.UNRATED && list.size > MANY) "à écouter" else list.joinToString(", ") { it.written().first() }}")
+            }
         }
     }
 
-    private fun line(item: VoiceItem, reviews: Map<String, ItemReview>, detailed: Boolean): String {
-        val review = reviews[item.id] ?: ItemReview()
-        val name = if (detailed) "**${item.written}** (`${item.id}`, ${item.category.label})" else item.written
-        return "- [${review.verdict.label}] $name → « ${item.spoken} »" + review.comment.trim().let { if (it.isEmpty()) "" else " — $it" }
-    }
+    /** Au-delà, la liste de ce qui n'est pas écouté n'apprend rien : son nombre suffit. */
+    private const val MANY = 20
 }

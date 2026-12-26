@@ -6,24 +6,26 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -33,40 +35,50 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.ui.ConfirmDialog
 import com.ivanherboch.klemo.ui.EmptyState
-import com.ivanherboch.klemo.ui.LocalCompactHeight
+import com.ivanherboch.klemo.ui.KeepScreenOn
+import com.ivanherboch.klemo.ui.KlemoIconButton
+import com.ivanherboch.klemo.ui.KlemoTabs
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
-import com.ivanherboch.klemo.ui.icons.Hearing
-import com.ivanherboch.klemo.voice.ItemReview
+import com.ivanherboch.klemo.ui.icons.DeleteOutline
+import com.ivanherboch.klemo.ui.icons.ThumbUp
+import com.ivanherboch.klemo.voice.BenchSound
+import com.ivanherboch.klemo.voice.Flaw
 import com.ivanherboch.klemo.voice.Verdict
-import com.ivanherboch.klemo.voice.VoiceCategory
-import com.ivanherboch.klemo.voice.VoiceItem
 
-/** Tout ce qu'on peut faire au banc d'écoute ; sans [onBack], l'en-tête montre le logo à la place de la flèche. */
+/** Tout ce qu'on peut faire au banc d'écoute. */
 @Immutable
 class VoiceLabActions(
-    val onPlay: (VoiceItem) -> Unit = {},
-    val onTogglePlayAll: () -> Unit = {},
-    val onStop: () -> Unit = {},
-    val onSelectCategory: (VoiceCategory?) -> Unit = {},
+    val onBack: () -> Unit = {},
+    val onSelectPage: (LabPage) -> Unit = {},
+    val onUnmute: () -> Unit = {},
+    val onStartOrPause: () -> Unit = {},
+    val onReplaySeries: () -> Unit = {},
+    val onTouch: (BenchSound) -> Unit = {},
+    val onValidate: () -> Unit = {},
+    val onGoBack: () -> Unit = {},
+    val onPlay: (BenchSound) -> Unit = {},
+    val onSetVerdict: (BenchSound, Verdict) -> Unit = { _, _ -> },
+    val onToggleFlaw: (BenchSound, Flaw) -> Unit = { _, _ -> },
+    val onOpenRemark: (BenchSound) -> Unit = {},
+    val onSearch: (String) -> Unit = {},
     val onSelectFilter: (ReviewFilter) -> Unit = {},
-    val onSetVerdict: (itemId: String, verdict: Verdict) -> Unit = { _, _ -> },
-    val onToggleEdit: (itemId: String) -> Unit = {},
-    val onUpdateComment: (itemId: String, comment: String) -> Unit = { _, _ -> },
-    val onSetSpeechRate: (Float) -> Unit = {},
     val onOpenExport: () -> Unit = {},
     val onAskClear: () -> Unit = {},
-    val onBack: (() -> Unit)? = null,
 )
 
 /**
- * Banc d'écoute, réservé aux adultes : écouter chaque lettre, syllabe et mot comme l'enfant l'entend, noter Bon ou Mauvais, et exporter le bilan.
+ * Banc d'écoute, réservé aux adultes : les sons s'enchaînent par séries, on ne touche que ceux qui ne vont pas, et le bilan dit lesquels refaire.
  */
 @Composable
 fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
@@ -74,45 +86,63 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     var showExport by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var remarkOn by remember { mutableStateOf<BenchSound?>(null) }
 
     // Revérifie le volume multimédia au retour des réglages Android.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshVoiceStatus() }
-    // « Tout écouter » s'arrête avec l'écran : sinon la liste continuerait par-dessus les jeux de l'enfant.
+    // La série s'arrête avec l'écran : sinon elle continuerait par-dessus les jeux de l'enfant.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stop() }
     DisposableEffect(vm) { onDispose { vm.stop() } }
+    KeepScreenOn(state.running)
 
     VoiceLabContent(
         state = state,
         isTwoPane = LocalIsTwoPane.current,
-        compactHeight = LocalCompactHeight.current,
         actions = remember(vm, onBack) {
             VoiceLabActions(
-                onPlay = vm::play,
-                onTogglePlayAll = vm::startPlayAll,
-                onStop = vm::stop,
-                onSelectCategory = vm::setCategory,
-                onSelectFilter = vm::setFilter,
-                onSetVerdict = vm::setVerdict,
-                onToggleEdit = vm::toggleEdit,
-                onUpdateComment = vm::updateComment,
-                onSetSpeechRate = vm::setSpeechRate,
-                onOpenExport = { showExport = true },
-                onAskClear = { confirmClear = true },
                 onBack = onBack,
+                onSelectPage = vm::setPage,
+                onUnmute = vm::unmute,
+                onStartOrPause = vm::startOrPause,
+                onReplaySeries = vm::replaySeries,
+                onTouch = vm::touch,
+                onValidate = vm::validate,
+                onGoBack = vm::goBack,
+                onPlay = vm::play,
+                onSetVerdict = vm::setVerdict,
+                onToggleFlaw = vm::toggleFlaw,
+                onOpenRemark = { remarkOn = it },
+                onSearch = vm::setQuery,
+                onSelectFilter = vm::setFilter,
+                onOpenExport = {
+                    vm.stop()
+                    showExport = true
+                },
+                onAskClear = { confirmClear = true },
             )
         },
     )
 
+    remarkOn?.let { sound ->
+        RemarkSheet(
+            sound = sound,
+            review = state.reviewOf(sound),
+            onPlay = { vm.play(sound) },
+            onToggleFlaw = { vm.toggleFlaw(sound, it) },
+            onComment = { vm.setComment(sound, it) },
+            onClose = { remarkOn = null },
+        )
+    }
     if (showExport) {
         ExportReportSheet(
-            report = remember(state.reviews, state.engineInfo, state.speechRate) { vm.buildReport(deviceInfo()) },
+            report = remember(state.reviews, state.engineInfo) { vm.buildReport(deviceInfo()) },
             onClose = { showExport = false },
         )
     }
     if (confirmClear) {
         ConfirmDialog(
-            title = "Réinitialiser les avis ?",
-            text = "Tous les verdicts (Bon / Mauvais) et les remarques seront effacés.",
+            title = "Effacer tous les avis ?",
+            text = "Les sons déjà jugés et les remarques seront oubliés : il faudra tout réécouter.",
             confirmLabel = "Tout effacer",
             onConfirm = {
                 confirmClear = false
@@ -128,102 +158,114 @@ private fun deviceInfo() =
 
 /** Version sans état du banc d'écoute, directement testable sous Robolectric / Roborazzi. */
 @Composable
-fun VoiceLabContent(state: VoiceLabState, isTwoPane: Boolean, compactHeight: Boolean, actions: VoiceLabActions) {
+fun VoiceLabContent(state: VoiceLabState, isTwoPane: Boolean, actions: VoiceLabActions) {
     Box(
         Modifier
             .fillMaxSize()
             .background(LocalKlemo.current.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        if (isTwoPane) TwoPaneLab(state, compactHeight, actions) else SinglePaneLab(state, actions)
-    }
-}
-
-/** Réglages à gauche, éléments à droite. */
-@Composable
-private fun TwoPaneLab(state: VoiceLabState, compactHeight: Boolean, actions: VoiceLabActions) {
-    Row(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(
-            Modifier
-                .width(if (compactHeight) 300.dp else 360.dp)
-                .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            HeaderCard(state, compact = compactHeight, actions)
-            if (state.engineInfo.mediaVolumeZero) MutedCard()
-            ControlsCard(state, actions)
-        }
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            FiltersBlock(state, actions)
-            Spacer(Modifier.height(8.dp))
-            val visible = state.visibleItems
-            if (visible.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    EmptyState(
-                        icon = Icons.Rounded.Hearing,
-                        title = EMPTY_TITLE,
-                        message = "Changez de catégorie ou de filtre d'avis pour afficher les éléments.",
-                    )
+        if (isTwoPane) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.width(320.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Header(state, actions)
+                    Tabs(state, actions)
+                    when {
+                        state.page == LabPage.SEARCH -> SearchControls(state, actions)
+                        state.series != null -> {
+                            SeriesHint(state, actions)
+                            BadSounds(state, actions, Modifier.weight(1f))
+                            SeriesButton(state, actions)
+                        }
+                    }
                 }
-            } else {
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    voiceItems(visible, state, actions)
-                }
-            }
-        }
-    }
-}
-
-/** Tout dans une seule liste défilante. */
-@Composable
-private fun SinglePaneLab(state: VoiceLabState, actions: VoiceLabActions) {
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item(key = "header") { HeaderCard(state, compact = false, actions) }
-        if (state.engineInfo.mediaVolumeZero) item(key = "alerts") { MutedCard() }
-        item(key = "controls") { ControlsCard(state, actions) }
-        item(key = "filters") { FiltersBlock(state, actions) }
-        val visible = state.visibleItems
-        if (visible.isEmpty()) {
-            item(key = "empty") {
-                EmptyState(
-                    icon = Icons.Rounded.Hearing,
-                    title = EMPTY_TITLE,
-                    message = "Changez de catégorie ou de filtre d'avis pour afficher les lettres, syllabes ou mots.",
-                    actionLabel = "Tout afficher",
-                    onAction = {
-                        actions.onSelectCategory(null)
-                        actions.onSelectFilter(ReviewFilter.ALL)
-                    },
-                )
+                Box(Modifier.weight(1f).fillMaxHeight()) { Sounds(state, columns = 6, actions, Modifier.fillMaxSize()) }
             }
         } else {
-            voiceItems(visible, state, actions)
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Header(state, actions)
+                Tabs(state, actions)
+                if (state.page == LabPage.SEARCH) SearchControls(state, actions) else if (state.series != null) SeriesHint(state, actions)
+                Sounds(state, columns = 3, actions, Modifier.weight(1f).fillMaxWidth())
+                if (state.page != LabPage.SEARCH && state.series != null) {
+                    if (state.askingWhy) BadSounds(state, actions, Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp / 5).dp))
+                    SeriesButton(state, actions)
+                }
+            }
         }
     }
 }
 
-private const val EMPTY_TITLE = "Aucun élément dans ce filtre"
+/** Ce qu'on juge : la série, la liste où chercher, ou plus rien. */
+@Composable
+private fun Sounds(state: VoiceLabState, columns: Int, actions: VoiceLabActions, modifier: Modifier) {
+    val series = state.series
+    when {
+        state.sounds.isEmpty() -> Spacer(modifier)
+        state.page == LabPage.SEARCH -> SearchResults(state, actions, modifier)
+        series != null -> SeriesBoard(series, columns, state, actions.onTouch, modifier)
+        else -> Box(modifier, contentAlignment = Alignment.Center) {
+            val next = state.nextPage
+            EmptyState(
+                icon = Icons.Rounded.ThumbUp,
+                title = "Tout est jugé ici",
+                message = if (next != null) "Il reste des sons à écouter dans « ${next.label} »." else "Vous avez écouté tous les sons. Il ne reste qu'à envoyer le bilan.",
+                actionLabel = if (next != null) "Continuer" else "Voir le bilan",
+                onAction = { if (next != null) actions.onSelectPage(next) else actions.onOpenExport() },
+            )
+        }
+    }
+}
 
-private fun LazyListScope.voiceItems(visible: List<VoiceItem>, state: VoiceLabState, actions: VoiceLabActions) {
-    items(visible, key = { it.id }) { item ->
-        VoiceItemCard(
-            item = item,
-            review = state.reviews[item.id] ?: ItemReview(),
-            playing = state.playingId == item.id,
-            editing = state.editingItemId == item.id,
-            actions = actions,
+/** Le retour, l'avancée et le bilan, sur une seule ligne. */
+@Composable
+private fun Header(state: VoiceLabState, actions: VoiceLabActions) {
+    val c = LocalKlemo.current
+    val counts = state.counts
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", actions.onBack, accent = c.blue)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Banc d'écoute",
+                    color = c.text,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    if (state.sounds.isEmpty()) "Ouverture des sons…" else "${counts.rated} sur ${counts.total}, ${counts.bad} mauvais",
+                    color = c.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                )
+            }
+            if (state.page == LabPage.SEARCH && counts.rated > 0) {
+                KlemoIconButton(Icons.Rounded.DeleteOutline, "Effacer tous les avis", actions.onAskClear, accent = c.red)
+            }
+            KlemoIconButton(Icons.Rounded.Share, "Envoyer le bilan", actions.onOpenExport, accent = c.green)
+        }
+        LinearProgressIndicator(
+            progress = { if (counts.total == 0) 0f else counts.rated.toFloat() / counts.total },
+            modifier = Modifier.fillMaxWidth(),
+            color = c.green,
+            trackColor = c.surfaceHi,
+            drawStopIndicator = {},
         )
+    }
+}
+
+/** Les pages, avec ce qui reste à juger dans chacune. */
+@Composable
+private fun Tabs(state: VoiceLabState, actions: VoiceLabActions) {
+    val left = remember(state.sounds, state.doubtful, state.reviews, state.outdated) { LabPage.entries.associateWith { state.left(it).size } }
+    KlemoTabs(LabPage.entries, state.page, actions.onSelectPage, label = { it.label }) { page, ink ->
+        val count = left.getValue(page)
+        when {
+            page == LabPage.SEARCH -> Icon(Icons.Rounded.Search, contentDescription = null, tint = ink)
+            count == 0 && state.sounds.isNotEmpty() -> Icon(Icons.Rounded.Check, contentDescription = "Tout est jugé", tint = ink)
+            else -> Text("$count", color = ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }

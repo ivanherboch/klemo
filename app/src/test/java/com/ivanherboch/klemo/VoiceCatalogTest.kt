@@ -4,9 +4,11 @@ import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.voice.BenchSound
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.spokenName
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,6 +36,36 @@ class VoiceCatalogTest {
         assertTrue("Klémo doit figurer dans les mots", VoiceCatalog.words.any { it.written == "Klémo" && it.spoken == "Clémo" })
         assertTrue("pull doit se prononcer à la française (pule)", VoiceCatalog.words.any { it.id == "mot_pull" && it.spoken == "pule" })
         assertTrue("Les sons doivent être de catégorie SOUND", VoiceCatalog.sounds.all { it.category == VoiceCategory.SOUND })
+    }
+
+    /** Ce que dit chaque son du banc et le nom de son enregistrement, un par ligne, pour `scripts/voix/douteux.py` : BANC=/un/fichier. */
+    @Test
+    fun writeTheListForTheAutomaticCheck() {
+        val file = System.getenv("BANC") ?: return
+        File(file).writeText(benchSounds.joinToString("\n") { sound -> sound.spoken + "\t" + RecordedVoice.index.entries.first { it.value == RecordedVoice.recordings.cut(sound.spoken)!!.single().recording }.key })
+    }
+
+    private val benchSounds = BenchSound.of(VoiceCatalog.all, RecordedVoice.recordings::print)
+
+    /** Un enregistrement ne se juge qu'une fois : « so », « sau » et « seau » ne font qu'un. */
+    @Test
+    fun theSameSoundIsJudgedOnlyOnce() {
+        assertTrue(benchSounds.size < VoiceCatalog.all.size)
+        assertEquals("Rien ne se perd", VoiceCatalog.all.toSet(), benchSounds.flatMap { it.items }.toSet())
+        assertEquals("Un son, une empreinte", benchSounds.size, benchSounds.mapNotNull { it.print }.toSet().size)
+        assertEquals(listOf("so", "sau", "seau", "ço"), benchSounds.single { it.spoken == "seau" }.written())
+        val chat = benchSounds.single { "chat" in it.written() }
+        assertEquals("Dans les mots, le mot d'abord", listOf("chat", "cha"), chat.written(VoiceCategory.WORD))
+        assertEquals(listOf("cha", "chat"), chat.written(VoiceCategory.SYLLABLE))
+    }
+
+    /** La liste des sons douteux est refaite avec `scripts/voix/douteux.py` : chacun doit encore exister. */
+    @Test
+    fun everyDoubtfulSoundIsInTheBench() {
+        val doubtful = RecordedVoice.doubtful
+        assertTrue(doubtful.isNotEmpty())
+        assertEquals(doubtful.size, doubtful.toSet().size)
+        doubtful.forEach { text -> assertTrue("« $text » n'est pas au banc d'écoute", benchSounds.any { sound -> sound.spoken == text }) }
     }
 
     /** Le « e » final de ces mots, jugé trop marqué sur un Galaxy S24+, ne se rallonge pas. */

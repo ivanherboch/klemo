@@ -204,6 +204,8 @@ class AndroidVoice(context: Context) : Voice, Closeable {
 
     override fun knows(name: String): Boolean = recordings.get().has("$name !")
 
+    override fun print(text: String): Int? = recordings.get().print(text)
+
     override fun unmute() {
         val am = audioManager ?: return
         runCatching {

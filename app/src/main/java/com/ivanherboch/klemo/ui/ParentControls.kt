@@ -2,14 +2,21 @@ package com.ivanherboch.klemo.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -24,18 +31,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.voice.Voice
 import java.util.Locale
 import kotlin.math.abs
 
 /** Pastille de filtre Material 3 : cible tactile 48 dp, état annoncé par TalkBack. */
 @Composable
-private fun KlemoChip(
+internal fun KlemoChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -98,6 +108,42 @@ fun SpeechRateChips(rate: Float, onSelect: (Float) -> Unit) {
         label = { String.format(Locale.FRANCE, "%.2f×", it) },
         onSelect = onSelect,
     )
+}
+
+/** Des onglets d'égale largeur, toujours en vue. [top] : ce qui est au-dessus du nom, dans la couleur donnée. */
+@Composable
+fun <T> KlemoTabs(tabs: List<T>, selected: T, onSelect: (T) -> Unit, label: (T) -> String, top: @Composable (T, Color) -> Unit) {
+    val c = LocalKlemo.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(KlemoRadius.L)).background(c.surfaceHi).padding(4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (tab in tabs) {
+            val on = tab == selected
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(KlemoRadius.M))
+                    .background(if (on) c.blue else Color.Transparent)
+                    .selectable(on, role = Role.Tab) { onSelect(tab) }
+                    .heightIn(min = 52.dp)
+                    .padding(vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                val ink = if (on) Color.White else c.text
+                Box(Modifier.heightIn(min = 22.dp), contentAlignment = Alignment.Center) { top(tab, ink) }
+                // Un mot sur une ligne, même avec la plus grande police d'Android.
+                BasicText(
+                    label(tab),
+                    style = MaterialTheme.typography.labelLarge.copy(color = ink, textAlign = TextAlign.Center),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp),
+                )
+            }
+        }
+    }
 }
 
 /** Rangée de boutons de largeur égale. */

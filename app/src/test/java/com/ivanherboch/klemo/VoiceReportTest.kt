@@ -1,42 +1,70 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.voice.BenchSound
+import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
+import com.ivanherboch.klemo.voice.Flaw
 import com.ivanherboch.klemo.voice.ItemReview
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCatalog
+import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
+import com.ivanherboch.klemo.voice.VoiceItem
 import com.ivanherboch.klemo.voice.VoiceReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+/** Le bilan qu'on envoie, et ce qui en est gardé sur l'appareil. */
+@RunWith(RobolectricTestRunner::class)
 class VoiceReportTest {
+    private fun report(sounds: List<BenchSound>, reviews: Map<String, ItemReview>) =
+        VoiceReport.formatMarkdown(sounds, reviews, VoiceEngineInfo(), speechRate = 0.85f, deviceInfo = "Test Device", appVersion = "9.8.7")
+
     @Test
-    fun reportComputesCountsAndHighlightsFlaggedItems() {
+    fun whatIsWrongComesFirst() {
+        val sounds = BenchSound.of(VoiceCatalog.all, RecordedVoice.recordings::print)
         val reviews = mapOf(
             "lettre_a" to ItemReview(Verdict.GOOD),
-            "lettre_e" to ItemReview(Verdict.BAD, comment = "on entend è"),
+            "lettre_e" to ItemReview(Verdict.BAD, comment = "on entend è", flaws = setOf(Flaw.HEAVY_END, Flaw.OTHER_SOUND)),
             "mot_klemo" to ItemReview(Verdict.GOOD, comment = "un peu court"),
         )
-        val counts = VoiceReport.counts(VoiceCatalog.all, reviews)
-        assertEquals(VoiceCatalog.all.size, counts.total)
+        val counts = VoiceReport.counts(sounds, reviews)
+        assertEquals(sounds.size, counts.total)
         assertEquals(2, counts.good)
         assertEquals(1, counts.bad)
-        assertEquals(VoiceCatalog.all.size - 3, counts.unrated)
+        assertEquals(sounds.size - 3, counts.unrated)
 
-        val md = VoiceReport.formatMarkdown(
-            items = VoiceCatalog.all,
-            reviews = reviews,
-            engineInfo = VoiceEngineInfo(),
-            speechRate = 0.85f,
-            deviceInfo = "Test Device",
-            appVersion = "9.8.7",
-        )
+        val md = report(sounds, reviews)
         assertTrue("Le bilan doit nommer la version écoutée", md.startsWith("# Klémo — Bilan d'écoute voix (v9.8.7)"))
         assertTrue("Le bilan doit nommer la voix", md.contains("Clara, vitesse 0,85×"))
-        assertTrue(md.contains("## Points à corriger (2)"))
-        assertTrue(md.contains("- [Mauvais] **e** (`lettre_e`, Lettres et sons) → « euh » — on entend è"))
-        assertTrue(md.contains("- [Bon] **Klémo** (`mot_klemo`, Mots) → « Clémo » — un peu court"))
-        assertFalse("Rien ne parle plus de l'ancienne voix", md.contains("TTS"))
+        assertTrue(md.contains("## À corriger (2)"))
+        assertTrue(md, md.contains("(`lettre_e`) → « euh » — autre son, fin trop marquée, on entend è"))
+        assertTrue(md, md.contains("- [Bon] **Klémo** (`mot_klemo`) → « Clémo » — un peu court"))
+        assertTrue(md, md.contains("- Lettres et sons (1) : a"))
+        assertTrue("Ce qui n'est pas écouté tient en une ligne par liste : $md", md.length < 1_500)
+    }
+
+    @Test
+    fun aFewSoundsLeftAreNamed() {
+        val sounds = listOf("so", "sa").map { BenchSound(listOf(VoiceItem("syl_$it", VoiceCategory.SYLLABLE, it, it)), it.hashCode()) }
+        val md = report(sounds, mapOf("syl_so" to ItemReview(Verdict.GOOD)))
+        assertTrue(md, md.contains("## Bons (1)\n- Syllabes (1) : so"))
+        assertTrue(md, md.contains("## Pas encore écoutés (1)\n- Syllabes (1) : sa"))
+        assertTrue(md, md.contains("Rien pour l'instant."))
+    }
+
+    /** Les avis déjà donnés se relisent après la mise à jour, et ce qui s'y ajoute se garde. */
+    @Test
+    fun reviewsSurviveTheUpdate() {
+        val old = """{"lettre_a":{"verdict":"GOOD"},"syl_so":{"verdict":"BAD","comment":"trop court"}}"""
+        val read = DataStoreVoiceReviewStore.decodeReviews(old)
+        assertEquals(mapOf("lettre_a" to ItemReview(Verdict.GOOD), "syl_so" to ItemReview(Verdict.BAD, "trop court")), read)
+
+        val full = read + ("mot_seau" to ItemReview(Verdict.BAD, "", setOf(Flaw.CUT, Flaw.UNNATURAL), sound = -12))
+        assertEquals(full, DataStoreVoiceReviewStore.decodeReviews(DataStoreVoiceReviewStore.encodeReviews(full)))
+        assertFalse(DataStoreVoiceReviewStore.encodeReviews(read).contains("sound"))
     }
 }

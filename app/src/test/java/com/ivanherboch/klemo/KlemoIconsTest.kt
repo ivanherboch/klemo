@@ -7,6 +7,7 @@ import com.ivanherboch.klemo.ui.icons.DeleteOutline as GenDeleteOutline
 import com.ivanherboch.klemo.ui.icons.Download as GenDownload
 import com.ivanherboch.klemo.ui.icons.GraphicEq as GenGraphicEq
 import com.ivanherboch.klemo.ui.icons.Hearing as GenHearing
+import com.ivanherboch.klemo.ui.icons.Pause as GenPause
 import com.ivanherboch.klemo.ui.icons.RecordVoiceOver as GenRecordVoiceOver
 import com.ivanherboch.klemo.ui.icons.RestartAlt as GenRestartAlt
 import com.ivanherboch.klemo.ui.icons.Stop as GenStop
@@ -39,6 +40,7 @@ class KlemoIconsTest {
         check("Download", Icons.Rounded.GenDownload, "rounded", "Download", Icons.Rounded)
         check("GraphicEq", Icons.Rounded.GenGraphicEq, "rounded", "GraphicEq", Icons.Rounded)
         check("Hearing", Icons.Rounded.GenHearing, "rounded", "Hearing", Icons.Rounded)
+        check("Pause", Icons.Rounded.GenPause, "rounded", "Pause", Icons.Rounded)
         check("RecordVoiceOver", Icons.Rounded.GenRecordVoiceOver, "rounded", "RecordVoiceOver", Icons.Rounded)
         check("RestartAlt", Icons.Rounded.GenRestartAlt, "rounded", "RestartAlt", Icons.Rounded)
         check("Stop", Icons.Rounded.GenStop, "rounded", "Stop", Icons.Rounded)

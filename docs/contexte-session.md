@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.43.0` (`versionCode = 57`), publiée en release GitHub `v0.43.0`.
+- **Version actuelle du code** : `0.44.0` (`versionCode = 58`), publiée en release GitHub `v0.44.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -206,7 +206,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `data/` — `KlemoDatabase.kt` (Room v5 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (le nom d'une lettre, un morceau de mot), `Talk.kt` (la parole d'un écran), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
-  `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute), `NoiseResources.kt` (le son de chaque bruit), `VoiceReview.kt`, `VoiceReviewStore.kt`.
+  `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute, rangés par enregistrement : `BenchSound`), `NoiseResources.kt` (le son de chaque bruit), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt` (les réponses de l'enfant et ce qui s'ensuit), `SessionOpening.kt` (préparer la séance), `Pace.kt` (délais et relances), `SessionSlate.kt` (l'ardoise d'un exercice), `AskedSounds.kt` (les petits sons demandés), `Spoken.kt` (ce qui change quand Léo parle), `Player.kt` (l'enfant qui joue, ce qu'il sait et ce qu'il apprend), `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
@@ -219,7 +219,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `parent/` : `ParentViewModel.kt`, `ParentAreaScreen.kt` (`ParentAreaActions`, `ParentTab` : les trois onglets), `ParentAreaCards.kt` (une carte par rubrique, `Fold` pour les détails), `ProgrammeCard.kt` (choix des leçons), `GuidanceCards.kt` (conseil, listes, temps de jeu, pause en cours), `ProfileEditorSheet.kt`,
     `BackupFiles.kt` (lecture et écriture hors du fil de l'écran, taille limitée), `ParentDoor.kt` (l'absence de l'adulte), `FirstLaunchScreen.kt`, `ParentGateDialog.kt`, `GitHubUpdateBlock.kt` (`UpdateActions`).
   - `rest/` : `PlayTimeViewModel.kt` (compte le temps, prévient, endort Léo entre deux jeux ; `TimeLeft` pour les séances), `RestScreen.kt` (la lampe, la nuit, l'annonce), `LauncherIcon.kt` (l'icône du téléphone et son alarme).
-  - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `VoiceLabPanels.kt`, `VoiceItemCard.kt`, `ExportReportSheet.kt`.
+  - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `SeriesBoard.kt` (la série à juger), `SoundSearch.kt` (chercher un son, dire ce qui ne va pas), `ExportReportSheet.kt`.
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
   - Zone enfant : `ChildZone.kt`, `ChildScreen.kt` (cadre d'écran), `FitInside.kt`, `LeoMascot.kt` (humeurs, animations), `LeoPlay.kt` (ses tours), `LeoMouth.kt` (la bouche qui articule), `LeoMusic.kt` (ce qu'il joue, les notes), `LeoPaws.kt` (sa patte sur le grand tambour et l'ardoise, la vapeur du train) et `LeoDrawing.kt` (assemblage des calques), `Renders.kt` (images 3D en mémoire, `Drawing`), `Drawings.kt` (l'image de chaque `Face`), `HomeScenery.kt`, `Land.kt` (les pays des jeux et la marche de Léo), `CardArt.kt` (objets des cartes), `HandHint.kt`, `Confetti.kt`, `Bubbles.kt`,
@@ -263,6 +263,9 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Un `state` de ViewModel garde sa dernière valeur quand plus personne ne le regarde : pour composer une séance, relire l'enfant à la source (`activeProfile.first()`).
 - **Faire parler Léo** : chaque écran de l'enfant a son `Talk` (`voice/Talk.kt`), jamais son propre `Job` ni son propre `Echo`. `talk.say(texte)` pour une phrase, `talk.tell { say(…) ; pause() }` pour plusieurs, `talk.again(quoi) { … }` quand l'enfant touche,
   `onHush` pour ce qui s'éteint. C'est le texte lui-même qui retrouve l'enregistrement : aucun identifiant à inventer.
+- **Au banc d'écoute, on ne touche que ce qui ne va pas** (demande de l'auteur, 0.44.0 : aller plus vite). Une série de 18 sons s'enchaîne sur un seul écran, un appui dit que les autres sont bons, et la suite démarre. Rien n'est validé sans avoir été entendu.
+  Un enregistrement ne se juge qu'une fois, même s'il sert à plusieurs écritures. Chaque avis garde l'empreinte du son jugé (`Voice.print`) : un son refait revient en premier, avec l'ancien reproche.
+  « D'abord » vient de `assets/voix/douteux.txt`, écrit par `scripts/voix/douteux.py`.
 - **La vitesse de la voix** est dans les réglages, et seul `ChildHomeViewModel` la donne à la voix : ni l'Espace parents ni le banc d'écoute n'en ont une autre.
 - **L'enfant qui joue** (`feature/exercise/Player.kt`) est fixé à l'ouverture de la séance : progrès, journal, leçon finie et étape suivante passent par lui, jamais par `state`.
 - **Les lèvres et les gestes suivent `Voice.playing`** (`LocalPlaying`) : ce qui s'entend, et depuis combien de millisecondes, vitesse comprise. On ne le lit qu'en dessinant, jamais en composant. `Lips.kt` lit les lèvres de chaque enregistrement (`assets/voix/levres.bin`, un pas = un paquet Opus de 20 ms) ; un prénom dit par l'appareil est épelé des lèvres.
@@ -310,8 +313,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 823 tests, 1 224 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 224 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 845 tests, 1 232 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 232 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 
@@ -334,7 +337,7 @@ Rien de cela ne se vérifie avec les tests.
    - Après une dizaine de séances, le suivi et le conseil correspondent-ils à ce que vous voyez ? Trois jours pour « acquis », est-ce trop sévère ?
    - Un enseignant relit-il l'audit sans rien trouver à redire ? La cursive de Klémo ressemble-t-elle à celle de la classe ?
 3. **Sur téléphone et tablette**
-   - Voix : bilan du banc d'écoute, surtout les lettres seules (« e », « o », « c », « q »), les syllabes courtes et les mots `yaourt`, `clé`, `coin`, `foin`, `nain`, `fée`. Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
+   - Voix : bilan du banc d'écoute, en commençant par « D'abord », où le contrôle automatique hésite (« poids », « queue », « foin », « gneau »…). Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
    - Bruits : les dix-huit sont fabriqués par calcul et n'ont jamais été écoutés par une personne. Sont-ils reconnaissables ?
    - Fluidité sur un appareil modeste : ouverture de l'accueil, paysage qui défile entre deux jeux, images des exercices.
    - Icône endormie, sur Samsung : le raccourci reste-t-il à sa place ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`.

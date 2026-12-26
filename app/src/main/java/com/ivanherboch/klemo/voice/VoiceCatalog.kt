@@ -24,6 +24,27 @@ data class VoiceItem(
     val note: String = "",
 )
 
+/**
+ * Un enregistrement à juger, avec tout ce qu'il sert à dire : « so », « sau » et « seau » s'entendent pareil, un seul avis suffit.
+ * [print] : son empreinte, qui change quand il est refait.
+ */
+data class BenchSound(val items: List<VoiceItem>, val print: Int? = null) {
+    val id: String get() = items.first().id
+    val spoken: String get() = items.first().spoken
+
+    /** Ce qu'il faut écrire dans la liste [category], puis les autres écritures du même son. */
+    fun written(category: VoiceCategory? = null): List<String> =
+        items.sortedBy { if (it.category == category) 0 else 1 }.map { it.written }.distinctBy { it.lowercase() }
+
+    operator fun contains(category: VoiceCategory): Boolean = items.any { it.category == category }
+
+    companion object {
+        /** [items] rangés par enregistrement ; [print] donne l'empreinte de ce qui se dit. */
+        fun of(items: List<VoiceItem>, print: (String) -> Int?): List<BenchSound> =
+            items.groupBy { print(it.spoken) ?: it.spoken }.map { (key, same) -> BenchSound(same, key as? Int) }
+    }
+}
+
 /** Ce qu'on peut juger au banc d'écoute : chaque lettre, son, syllabe et mot, exactement comme l'enfant l'entend. */
 object VoiceCatalog {
     /** Les 26 lettres par leur nom, puis les groupes de lettres : un seul de ceux qui s'entendent pareil. */

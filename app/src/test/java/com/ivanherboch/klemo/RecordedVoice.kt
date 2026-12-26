@@ -11,6 +11,7 @@ internal object RecordedVoice {
     val index = File(folder, Recordings.INDEX_FILE).useLines { Recordings.parseIndex(it) }
     val sounds: ByteArray by lazy { File(folder, Recordings.SOUNDS_FILE).readBytes() }
     val tracks by lazy { LipTracks(File(folder, LipTracks.FILE).readBytes()) }
+    val doubtful by lazy { File(folder, Recordings.DOUBTFUL_FILE).readLines() }
     val recordings by lazy { Recordings(index, tracks) { sounds.copyOfRange(it.start, it.start + it.size) } }
 
     fun check(text: String) = assertTrue("${Recordings.VOICE_NAME} n'a pas enregistré « $text »", recordings.has(text))

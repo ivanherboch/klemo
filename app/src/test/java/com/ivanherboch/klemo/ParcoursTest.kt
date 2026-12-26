@@ -90,8 +90,9 @@ class ParcoursTest {
         await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
         tab("Réglages")
         tapInPage("Banc d'écoute")
-        await(hasText("Vitesse de lecture"))
-        tap(described("Écouter a"))
+        tap(hasText("Remettre le son")) // L'appareil des tests démarre sans volume.
+        tap(hasText("Écouter les", substring = true))
+        await(hasText("Pause"))
         tap(described("Retour à l'Espace parents"))
         await(hasText("Tester la voix")) // On retrouve la page que l'on avait quittée.
         tap(described("Retour"))

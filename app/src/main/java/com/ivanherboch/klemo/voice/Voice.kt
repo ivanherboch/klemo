@@ -38,6 +38,9 @@ interface Voice {
     /** Vrai si le prénom [name] est enregistré ; sinon, c'est la voix de l'appareil qui le dit. */
     fun knows(name: String): Boolean = true
 
+    /** L'empreinte de l'enregistrement de [text] : elle change quand il est refait. Null s'il n'y en a pas. */
+    fun print(text: String): Int? = null
+
     /** Règle la vitesse de parole ; à [DEFAULT_SPEECH_RATE], elle parle comme elle a été enregistrée. */
     fun setSpeechRate(rate: Float)
 

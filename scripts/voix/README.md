@@ -28,6 +28,19 @@ Les modèles se téléchargent au premier lancement (environ 2 Go), hors du dép
 2. `python voix.py refaire "bille."` enregistre plusieurs prises de chaque essai, garde la plus juste et la range dans l'application.
 3. `python voix.py ecouter "bille." bille.ogg` sort le son, pour l'écouter ou l'envoyer à l'auteur.
 
+L'auteur n'a rien à noter : dans la nouvelle version, ce son revient tout seul en tête du banc d'écoute, dans « D'abord ».
+
+## Ce que le banc d'écoute propose « D'abord »
+
+`douteux.py` fait réécouter par les deux auditeurs les sons du banc, tels qu'ils sont dans l'application, et range ceux où ils hésitent dans `app/src/main/assets/voix/douteux.txt`.
+À refaire quand plusieurs sons ont changé ; les trois parts se lancent en même temps.
+
+```bash
+BANC=/tmp/banc.txt ./gradlew :app:testDebugUnitTest --tests '*VoiceCatalogTest'
+for i in 0 1 2; do python douteux.py ecouter /tmp/banc.txt notes $i 3 & done; wait
+python douteux.py ranger /tmp/banc.txt notes
+```
+
 ## Une phrase change ou s'ajoute
 
 `ToutEstEnregistreTest` et les tests des écrans disent quels textes manquent. Ajouter chacun à `liste.tsv` (en minuscules, la dernière ponctuation collée), puis :

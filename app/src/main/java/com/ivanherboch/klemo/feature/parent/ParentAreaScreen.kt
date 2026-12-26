@@ -9,18 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -41,17 +35,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.ChildReport
@@ -66,7 +55,7 @@ import com.ivanherboch.klemo.ui.ChipRow
 import com.ivanherboch.klemo.ui.ConfirmDialog
 import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoIconButton
-import com.ivanherboch.klemo.ui.KlemoRadius
+import com.ivanherboch.klemo.ui.KlemoTabs
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
@@ -232,7 +221,7 @@ fun ParentAreaContent(
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                 }
-                TabRow(tab, onTab)
+                KlemoTabs(ParentTab.entries, tab, onTab, label = { it.label }) { item, ink -> Icon(item.icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp)) }
             }
             // Chaque page s'ouvre en haut.
             key(tab) {
@@ -315,42 +304,6 @@ private fun Notices(state: ParentAreaState, actions: ParentAreaActions, openSett
                 variant = ButtonVariant.PRIMARY,
                 icon = Icons.Rounded.SystemUpdate,
             )
-        }
-    }
-}
-
-/** Trois onglets d'égale largeur, toujours en vue. */
-@Composable
-private fun TabRow(selected: ParentTab, onSelect: (ParentTab) -> Unit) {
-    val c = LocalKlemo.current
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(KlemoRadius.L)).background(c.surfaceHi).padding(4.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for (tab in ParentTab.entries) {
-            val on = tab == selected
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(KlemoRadius.M))
-                    .background(if (on) c.blue else Color.Transparent)
-                    .selectable(on, role = Role.Tab) { onSelect(tab) }
-                    .heightIn(min = 52.dp)
-                    .padding(vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val ink = if (on) Color.White else c.text
-                Icon(tab.icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-                // Trois mots sur une ligne, même avec la plus grande police d'Android.
-                BasicText(
-                    tab.label,
-                    style = MaterialTheme.typography.labelLarge.copy(color = ink, textAlign = TextAlign.Center),
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp),
-                )
-            }
         }
     }
 }

@@ -1,3 +1,17 @@
+## Klémo 0.44.0 — Le banc d'écoute va plus vite
+
+Il fallait trois appuis pour juger un seul son. Il en faut maintenant un ou deux pour une série de 18, plus un par son mauvais.
+
+- **Les sons s'enchaînent, 18 par écran.** Touchez seulement ceux qui ne vont pas, même un peu après. Puis « Les 16 autres sont bons », et la série suivante démarre.
+- **Moins de sons à écouter** : « so », « sau » et « seau » sont le même enregistrement, il ne se juge qu'une fois. Il en reste 346 au lieu de 429.
+- **« D'abord »** réunit les sons où le contrôle automatique hésite. Un son enregistré de nouveau y revient aussi, avec votre ancienne remarque.
+- **Dire ce qui ne va pas en un appui** : autre son, coupé, fin trop marquée, pas naturel. Vous pouvez aussi l'écrire.
+- **Un doute après coup ?** « Série d'avant » permet de corriger.
+- **« Chercher »** retrouve une lettre, une syllabe ou un mot, et montre les avis déjà donnés.
+- **Le bilan est court** : les sons à corriger d'abord, puis les bons en une ligne par liste.
+
+Vos avis déjà donnés sont gardés. La vitesse de lecture se règle dans l'Espace parents, juste au-dessus du bouton du banc d'écoute.
+
 ## Klémo 0.43.0 — Léo parle et joue
 
 - **Les lèvres de Léo suivent ce qu'il dit.** Elles se ferment sur « m », s'arrondissent sur « ou », s'étirent sur « i » et s'ouvrent sur « a », au moment où le son s'entend. Avant, sa bouche s'ouvrait et se fermait au hasard.
