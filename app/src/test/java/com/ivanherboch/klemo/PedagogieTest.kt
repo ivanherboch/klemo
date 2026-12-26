@@ -16,7 +16,6 @@ import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordTileAudio
-import com.ivanherboch.klemo.content.isEarGame
 import com.ivanherboch.klemo.content.lettersOfName
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.KlemoSettings

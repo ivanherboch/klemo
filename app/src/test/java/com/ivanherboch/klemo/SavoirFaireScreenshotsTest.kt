@@ -22,7 +22,6 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
-import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.CustomProgramme
@@ -59,7 +58,7 @@ class SavoirFaireScreenshotsTest {
                 Box(Modifier.fillMaxSize()) {
                     key(shown) {
                         // Les gestes sont montrés en cours de route.
-                        val session = ExerciseSessionState(SessionMode.GUIDED, listOf(shown), totalPlanned = 6, assembledTiles = if (shown.skill == null) SessionEngine.expectedTiles(shown)?.take(3).orEmpty() else emptyList())
+                        val session = ExerciseSessionState(SessionMode.GUIDED, listOf(shown), totalPlanned = 6, assembledTiles = if (shown.skill == null) shown.expectedTiles?.take(3).orEmpty() else emptyList())
                         StepExerciseScreen(StepUiState(session = session, level = level), session, ExerciseActions())
                     }
                 }

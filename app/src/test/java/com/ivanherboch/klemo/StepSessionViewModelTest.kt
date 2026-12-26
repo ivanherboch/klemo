@@ -144,7 +144,7 @@ class StepSessionViewModelTest {
         vm.startSession(SessionMode.LETTERS, step = 3)
         advanceUntilIdle()
         val ex = vm.state.value.session!!.current!!
-        vm.onChoiceSelected(SessionEngine.choiceSpec(ex)!!.first)
+        vm.onChoiceSelected(ex.answers!!.first)
         advanceUntilIdle()
         assertTrue("la réponse compte", progress.graphemes.value.any { it.lastSuccessDay == 120L })
         assertEquals(3, profiles.list.value.first().unlockedUpToStep)
@@ -214,7 +214,7 @@ class StepSessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        vm.playLetterName("h")
+        vm.sounds.letterName("h")
         advanceUntilIdle()
         assertTrue("La voix doit expliquer le h muet", voice.heard.isNotEmpty())
         assertEquals("hache, la lettre muette", voice.heard.last())
@@ -359,7 +359,7 @@ class StepSessionViewModelTest {
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
-        vm.playWordSyllable("maison", "son")
+        vm.sounds.wordSyllable("maison", "son")
         advanceUntilIdle()
         assertEquals("zon", voice.heard.last())
         collectJob.cancel()

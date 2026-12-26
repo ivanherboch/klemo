@@ -45,7 +45,7 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
     fun write(id: String, skill: Skill, sign: InkSign, question: String, showing: String, answer: String, stage: Face? = null) =
         Exercise.WriteSign(id, sign, skill, question, showing, answer, shown = young || !skills.isKnown(skill), stage = stage, cursive = sign is InkSign.Letter && cursive(skill))
 
-    /** Tire une bonne réponse au sort : une fois sur deux, parmi ce qui fait encore hésiter l'enfant. [name] : son nom dans le journal, voir [item]. */
+    /** Tire une bonne réponse au sort : une fois sur deux, parmi ce qui fait encore hésiter l'enfant. [name] : son nom dans le journal, voir [Exercise.item]. */
     fun <T> draw(skill: Skill, from: Iterable<T>, name: (T) -> String): T {
         val shaky = from.filter { name(it) in skills.hesitationsIn(skill) }
         return (if (shaky.isNotEmpty() && rng.nextBoolean()) shaky else from.toList()).random(rng)
@@ -62,6 +62,13 @@ internal class Deck<T>(private val cards: List<T>, private val rng: Random) {
         if (left.isEmpty()) left += cards.shuffled(rng)
         return left.removeAt(0)
     }
+}
+
+/** Les mêmes choses à tour de rôle, sans fin. */
+internal class Turns<T>(private val items: List<T>) {
+    private var at = 0
+
+    fun next(): T = items[at++ % items.size]
 }
 
 internal fun entry(wordId: String): WordEntry = WordCatalog.byId.getValue(wordId)

@@ -26,8 +26,6 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.StepGenerator
-import com.ivanherboch.klemo.content.practises
-import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.feature.exercise.LEO_SPOTS
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel

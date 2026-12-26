@@ -8,8 +8,6 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
-import com.ivanherboch.klemo.content.practises
-import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.data.ActiveProfile
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.ProfileRepository

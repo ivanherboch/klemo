@@ -29,27 +29,10 @@ private val NAMED = setOf(
 )
 private val NAMED_BY_PHOTO = setOf(Skill.VOCABULARY, Skill.CLOSE_WORDS, Skill.COLORS, Skill.HEAR_NOISE)
 
-/** Ce que l'enfant devait reconnaître, en un mot ; nul quand il n'y a rien à nommer. */
-val Exercise.item: String?
-    get() = when (this) {
-        is Exercise.LetterPictureMatch -> letterLabel(graphemeId)
-        is Exercise.SyllableBuild -> target.written
-        is Exercise.WordBuildSyllables -> entry(wordId).written
-        else -> SessionEngine.choiceSpec(this)?.first?.let(::named)
-    }
+/** Le nom de cette carte dans un jeu de [skill] ; nul s'il ne dirait rien aux parents. */
+internal fun Face.nameIn(skill: Skill): String? = name.takeIf { skill in if (this is Face.Photo) NAMED_BY_PHOTO else NAMED }
 
-/** Le nom de la carte [choiceId], s'il se compare à [item]. */
-fun Exercise.named(choiceId: String): String? = when (this) {
-    is Exercise.LetterListenChoose -> letterLabel(choiceId)
-    is Exercise.SyllableListenChoose -> choiceId
-    is Exercise.WordMatchPicture, is Exercise.WordListenChoose -> entry(choiceId).written
-    is Exercise.SyllableCount -> if (choiceId == "1") "1 syllabe" else "$choiceId syllabes"
-    is Exercise.TouchLeo -> LeoPart.valueOf(choiceId).spoken.substringAfter(' ')
-    is Exercise.PickCard -> cards.getOrNull(choiceId.toInt())?.takeIf { if (it is Face.Photo) skill in NAMED_BY_PHOTO else skill in NAMED }?.name
-    else -> null
-}
-
-private fun letterLabel(graphemeId: String) = Progression.displayToken(graphemeId).uppercase()
+internal fun letterLabel(graphemeId: String) = Progression.displayToken(graphemeId).uppercase()
 
 private val Face.name: String?
     get() = when (this) {

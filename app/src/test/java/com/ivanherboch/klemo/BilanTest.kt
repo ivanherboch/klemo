@@ -17,10 +17,7 @@ import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.buildsOn
 import com.ivanherboch.klemo.content.hesitationsOf
-import com.ivanherboch.klemo.content.item
-import com.ivanherboch.klemo.content.named
 import com.ivanherboch.klemo.content.reportOf
-import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.playedGame
 import com.ivanherboch.klemo.data.toTraces
@@ -73,7 +70,7 @@ class BilanTest {
             val item = ex.item ?: continue
             named += ex.skill!!
             assertTrue("« $item » dans $ex", item.isNotBlank() && '_' !in item && item == item.trim())
-            val (right, choices) = SessionEngine.choiceSpec(ex) ?: continue
+            val (right, choices) = ex.answers ?: continue
             if (ex is Exercise.LetterPictureMatch) continue
             assertEquals("$ex", item, ex.named(right))
             for (choice in choices - right) assertTrue("$choice porte le même nom que la bonne réponse : $ex", ex.named(choice) != item)

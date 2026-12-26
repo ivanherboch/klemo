@@ -8,9 +8,6 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
-import com.ivanherboch.klemo.content.item
-import com.ivanherboch.klemo.content.named
-import com.ivanherboch.klemo.content.practises
 
 /** Savoir-faire déjà rencontrés dans la classe [level] ; une ligne d'un jeu qui n'existe plus est ignorée. */
 fun List<SkillProgress>.skillsFor(level: SchoolLevel): Map<Skill, SkillState> = filter { it.schoolLevel == level.id }.mapNotNull { row ->

@@ -14,8 +14,6 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.adviceFor
 import com.ivanherboch.klemo.content.buildsOn
-import com.ivanherboch.klemo.content.practises
-import com.ivanherboch.klemo.content.skill
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.skillsFor
 import com.ivanherboch.klemo.data.toProgress
