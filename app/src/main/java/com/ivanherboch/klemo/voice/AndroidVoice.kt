@@ -17,6 +17,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.accessibility.AccessibilityManager
 import androidx.core.content.ContextCompat
+import com.ivanherboch.klemo.content.Noise
 import java.io.Closeable
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -52,14 +53,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     private val _speaking = MutableStateFlow(false)
     override val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
-    private val _activeItemId = MutableStateFlow<String?>(null)
-    override val activeItemId: StateFlow<String?> = _activeItemId.asStateFlow()
-
-    private val _lastSource = MutableStateFlow(VoiceSource.NONE)
-    override val lastSource: StateFlow<VoiceSource> = _lastSource.asStateFlow()
-
-    private val _speechRate = MutableStateFlow(Voice.DEFAULT_SPEECH_RATE)
-    override val speechRate: StateFlow<Float> = _speechRate.asStateFlow()
+    private var speechRate = Voice.DEFAULT_SPEECH_RATE
 
     private val audioAttrs = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -213,37 +207,29 @@ class AndroidVoice(context: Context) : Voice, Closeable {
     }
 
     override fun setSpeechRate(rate: Float) {
-        _speechRate.value = rate.coerceIn(0.5f, 1.5f)
+        speechRate = rate.coerceIn(0.5f, 1.5f)
     }
 
-    override fun play(item: VoiceItem, mode: PlaybackMode) {
+    override fun say(text: String) = begin { token ->
+        val sound = recordings.get().sound(text)
+        if (sound != null) playSpeech(token, sound, text) else startTts(token, text)
+    }
+
+    override fun play(noise: Noise) = begin { token -> playNoise(token, noise.sound) }
+
+    /** Ce qu'on entendait s'arrête, et [start] fait entendre la suite. */
+    private fun begin(start: (token: Int) -> Unit) {
         stopInternal()
         refreshEnvironmentOnly()
         val token = current
-        val start: () -> Unit
-        when (mode) {
-            PlaybackMode.NOISE -> {
-                val noise = NOISE_RES[item.clipKey]
-                _lastSource.value = if (noise != null) VoiceSource.NOISE else VoiceSource.NONE
-                if (noise == null) return
-                start = { playNoise(token, noise) }
-            }
-            PlaybackMode.SPEECH -> {
-                val sound = recordings.get().sound(item.spoken)
-                _lastSource.value = if (sound != null) VoiceSource.RECORDED else VoiceSource.DEVICE
-                start = { if (sound != null) playSpeech(token, sound, item.spoken) else startTts(token, item.spoken) }
-            }
-        }
-        _activeItemId.value = item.id
         _speaking.value = true
-
         if (_engineInfo.value.talkBackActive) {
             // Laisse TalkBack finir l'amorce de son annonce sans couper la voix pédagogique.
-            val delayed = Runnable { if (token == current) start() }
+            val delayed = Runnable { if (token == current) start(token) }
             delayedStart = delayed
             mainHandler.postDelayed(delayed, TALKBACK_DELAY_MS)
         } else {
-            start()
+            start(token)
         }
     }
 
@@ -253,7 +239,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
 
     /** Si l'appareil ne sait pas lire l'enregistrement, sa propre voix prend le relais : l'enfant entend toujours la consigne. */
     private fun playSpeech(token: Int, sound: ByteArray, spoken: String) =
-        playWith(token, speed = _speechRate.value / Voice.DEFAULT_SPEECH_RATE, onFailure = { startTts(token, spoken) }) { it.setDataSource(SoundInMemory(sound)) }
+        playWith(token, speed = speechRate / Voice.DEFAULT_SPEECH_RATE, onFailure = { startTts(token, spoken) }) { it.setDataSource(SoundInMemory(sound)) }
 
     private fun playWith(token: Int, speed: Float = 1f, onFailure: () -> Unit, open: (MediaPlayer) -> Unit) {
         val failed = {
@@ -301,7 +287,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
 
     private fun speakWithEngine(engine: TextToSpeech, token: Int, spoken: String) {
         requestFocus()
-        runCatching { engine.setSpeechRate(_speechRate.value) }
+        runCatching { engine.setSpeechRate(speechRate) }
         val result = runCatching {
             engine.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, token.toString())
         }.getOrDefault(TextToSpeech.ERROR)
@@ -329,7 +315,6 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         releasePlayer()
         abandonFocus()
         _speaking.value = false
-        _activeItemId.value = null
     }
 
     private fun releasePlayer() {
@@ -350,7 +335,6 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         runCatching { tts?.stop() }
         abandonFocus()
         _speaking.value = false
-        _activeItemId.value = null
     }
 
     override fun stop() = stopInternal()
@@ -370,7 +354,7 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         /** Volume rétabli depuis le bouton corail : audible, sans surprendre. */
         private const val UNMUTE_FRACTION = 0.4f
 
-        /** Ouvre l'écran Android d'installation d'une voix TTS (repli sur les réglages de synthèse). */
+        /** Ouvre l'écran d'Android qui installe une voix, ou à défaut ses réglages de synthèse vocale. */
         fun openInstallFrenchVoice(context: Context): Boolean {
             val install = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

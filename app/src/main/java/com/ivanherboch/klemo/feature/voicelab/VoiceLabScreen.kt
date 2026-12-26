@@ -221,7 +221,7 @@ private fun LazyListScope.voiceItems(visible: List<VoiceItem>, state: VoiceLabSt
         VoiceItemCard(
             item = item,
             review = state.reviews[item.id] ?: ItemReview(),
-            playing = state.lastSource.takeIf { state.speaking && state.activeItemId == item.id },
+            playing = state.playingId == item.id,
             editing = state.editingItemId == item.id,
             actions = actions,
         )

@@ -656,18 +656,18 @@ private class SessionComposer(
         if (gid == "u") {
             val correct = Step1Content.containsSoundWords.getValue("u").random(rng)
             val distractors = Step1Content.noUSoundDistractors
-                .filter { !Step1Content.wordContainsGrapheme(it, "u") }
                 .shuffled(rng)
                 .take(if (skills.isEasy(Skill.FIRST_SOUND)) 1 else 2)
             return pictureMatch(gid, isInitial = false, correct, distractors)
         }
         val candidates = Step1Content.initialSoundWords[gid] ?: Step1Content.initialSoundWords.getValue("l")
         val (correct, reference) = targetAndReference(gid, candidates) ?: return listenToLetter(gid)
+        val soundId = Progression.graphemeById[gid]?.soundId
         val distractors = Step1Content.initialSoundWords
             .filterKeys { it != gid }
             .values.flatten()
             .distinct()
-            .filter { it != correct && Step1Content.wordInitialSound(it) != gid && it in WordCatalog.byId }
+            .filter { it != correct && StepContent.wordInitialSoundId(it) != soundId && it in WordCatalog.byId }
             .shuffled(rng)
             .take(setup.cards(Skill.FIRST_SOUND) - 1)
         return pictureMatch(gid, isInitial = true, correct, distractors, reference)

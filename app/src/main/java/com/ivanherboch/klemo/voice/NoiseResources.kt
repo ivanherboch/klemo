@@ -1,28 +1,32 @@
 package com.ivanherboch.klemo.voice
 
+import androidx.annotation.RawRes
 import com.ivanherboch.klemo.R
+import com.ivanherboch.klemo.content.Noise
 
 /**
- * Les bruits à reconnaître en petite section et les deux airs du CP, fabriqués par `scripts/gen_noises.py`, et leur ressource `res/raw`.
- * Cette liaison explicite garantit que R8 (`isShrinkResources = true`) les conserve.
+ * Le son de chaque bruit à reconnaître, en petite section, et des deux airs du CP, fabriqués par `scripts/gen_noises.py`.
+ * Nommés un par un : R8 (`isShrinkResources = true`) les garde, et un bruit sans son ne se compile pas.
  */
-val NOISE_RES: Map<String, Int> = mapOf(
-    "noise_drum" to R.raw.noise_drum,
-    "noise_bell" to R.raw.noise_bell,
-    "noise_maracas" to R.raw.noise_maracas,
-    "noise_xylophone" to R.raw.noise_xylophone,
-    "noise_telephone" to R.raw.noise_telephone,
-    "noise_clock" to R.raw.noise_clock,
-    "noise_train" to R.raw.noise_train,
-    "noise_car" to R.raw.noise_car,
-    "noise_loud" to R.raw.noise_loud,
-    "noise_soft" to R.raw.noise_soft,
-    "noise_high" to R.raw.noise_high,
-    "noise_low" to R.raw.noise_low,
-    "noise_quick" to R.raw.noise_quick,
-    "noise_slow" to R.raw.noise_slow,
-    "noise_brief" to R.raw.noise_brief,
-    "noise_held" to R.raw.noise_held,
-    "noise_marseillaise" to R.raw.noise_marseillaise,
-    "noise_frere_jacques" to R.raw.noise_frere_jacques,
-)
+@get:RawRes
+val Noise.sound: Int
+    get() = when (this) {
+        Noise.DRUM -> R.raw.noise_drum
+        Noise.BELL -> R.raw.noise_bell
+        Noise.MARACAS -> R.raw.noise_maracas
+        Noise.XYLOPHONE -> R.raw.noise_xylophone
+        Noise.TELEPHONE -> R.raw.noise_telephone
+        Noise.CLOCK -> R.raw.noise_clock
+        Noise.TRAIN -> R.raw.noise_train
+        Noise.CAR -> R.raw.noise_car
+        Noise.LOUD -> R.raw.noise_loud
+        Noise.SOFT -> R.raw.noise_soft
+        Noise.HIGH -> R.raw.noise_high
+        Noise.LOW -> R.raw.noise_low
+        Noise.QUICK -> R.raw.noise_quick
+        Noise.SLOW -> R.raw.noise_slow
+        Noise.BRIEF -> R.raw.noise_brief
+        Noise.HELD -> R.raw.noise_held
+        Noise.MARSEILLAISE -> R.raw.noise_marseillaise
+        Noise.FRERE_JACQUES -> R.raw.noise_frere_jacques
+    }

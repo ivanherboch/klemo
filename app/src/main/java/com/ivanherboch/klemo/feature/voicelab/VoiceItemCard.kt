@@ -39,16 +39,16 @@ import com.ivanherboch.klemo.ui.icons.ThumbDown
 import com.ivanherboch.klemo.ui.icons.ThumbUp
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.voice.ItemReview
+import com.ivanherboch.klemo.voice.Recordings
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceItem
-import com.ivanherboch.klemo.voice.VoiceSource
 
-/** Un son, une syllabe ou un mot à juger. [playing] : source entendue en ce moment, nulle si l'élément se tait. */
+/** Un son, une syllabe ou un mot à juger. [playing] : on l'entend en ce moment. */
 @Composable
-internal fun VoiceItemCard(item: VoiceItem, review: ItemReview, playing: VoiceSource?, editing: Boolean, actions: VoiceLabActions) {
+internal fun VoiceItemCard(item: VoiceItem, review: ItemReview, playing: Boolean, editing: Boolean, actions: VoiceLabActions) {
     val c = LocalKlemo.current
     val ring = when {
-        playing != null -> c.select
+        playing -> c.select
         review.verdict == Verdict.GOOD -> c.green
         review.verdict == Verdict.BAD -> c.red
         else -> null
@@ -87,7 +87,7 @@ internal fun VoiceItemCard(item: VoiceItem, review: ItemReview, playing: VoiceSo
 /** Texte affiché en grand (`written`), catégorie et bouton de remarque. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ItemHeading(item: VoiceItem, playing: VoiceSource?, editing: Boolean, onToggleEdit: () -> Unit) {
+private fun ItemHeading(item: VoiceItem, playing: Boolean, editing: Boolean, onToggleEdit: () -> Unit) {
     val c = LocalKlemo.current
     Row(
         Modifier.fillMaxWidth(),
@@ -102,7 +102,7 @@ private fun ItemHeading(item: VoiceItem, playing: VoiceSource?, editing: Boolean
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 InfoPill(item.category.label)
-                if (playing != null) InfoPill(playing.label, icon = Icons.Rounded.GraphicEq, accent = c.blue)
+                if (playing) InfoPill(Recordings.VOICE_NAME, icon = Icons.Rounded.GraphicEq, accent = c.blue)
             }
         }
         KlemoIconButton(

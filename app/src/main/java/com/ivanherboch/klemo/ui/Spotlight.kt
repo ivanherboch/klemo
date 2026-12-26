@@ -42,10 +42,6 @@ class SyllableSpotlight internal constructor(tapped: MutableState<Int?>, reading
         wave = null
         tapped = index
     }
-
-    fun stopWave() {
-        wave = null
-    }
 }
 
 /**

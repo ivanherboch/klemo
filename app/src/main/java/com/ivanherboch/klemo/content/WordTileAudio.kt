@@ -1,31 +1,38 @@
 package com.ivanherboch.klemo.content
 
-/** Source audio résolue explicitement pour une tuile de construction de mot. */
+/** Comment se dit un morceau de mot. */
 sealed interface TileAudio {
-    data class Clip(val graphemeId: String) : TileAudio
-    data class Tts(val spoken: String) : TileAudio
+    val spoken: String
+
+    /** Le son d'un graphème, seul : « i » pour î. */
+    data class Sound(val graphemeId: String) : TileAudio {
+        override val spoken: String get() = Progression.graphemeById.getValue(graphemeId).spoken
+    }
+
+    /** Ce qu'il faut dire pour bien l'entendre : « zon » dans « maison ». */
+    data class Said(override val spoken: String) : TileAudio
 }
 
 /** Ce que Léo dit quand l'enfant touche un morceau de mot : règles vérifiées à la main, du cas le plus précis au plus général. */
 object WordTileAudio {
     /** Surcharges contextuelles (mot, tuile) pour les syllabes dont le son change selon le mot. */
     private val contextualWordTileOverrides: Map<Pair<String, String>, TileAudio> = mapOf(
-        ("wagon" to "wa") to TileAudio.Tts("va"),
-        ("maison" to "son") to TileAudio.Tts("zon"),
-        ("chaise" to "se") to TileAudio.Tts("zeu"),
-        ("fraise" to "se") to TileAudio.Tts("zeu"),
-        ("chemise" to "se") to TileAudio.Tts("zeu"),
-        ("rose" to "se") to TileAudio.Tts("zeu"),
-        ("rocher" to "cher") to TileAudio.Tts("chez"),
-        ("cahier" to "hier") to TileAudio.Tts("yé"),
-        ("fusee" to "sée") to TileAudio.Tts("zé"),
-        ("bille" to "bil") to TileAudio.Tts("bille"),
-        ("fille" to "fil") to TileAudio.Tts("fille"),
-        ("papillon" to "pil") to TileAudio.Tts("pille"),
-        ("famille" to "mil") to TileAudio.Tts("miille"),
+        ("wagon" to "wa") to TileAudio.Said("va"),
+        ("maison" to "son") to TileAudio.Said("zon"),
+        ("chaise" to "se") to TileAudio.Said("zeu"),
+        ("fraise" to "se") to TileAudio.Said("zeu"),
+        ("chemise" to "se") to TileAudio.Said("zeu"),
+        ("rose" to "se") to TileAudio.Said("zeu"),
+        ("rocher" to "cher") to TileAudio.Said("chez"),
+        ("cahier" to "hier") to TileAudio.Said("yé"),
+        ("fusee" to "sée") to TileAudio.Said("zé"),
+        ("bille" to "bil") to TileAudio.Said("bille"),
+        ("fille" to "fil") to TileAudio.Said("fille"),
+        ("papillon" to "pil") to TileAudio.Said("pille"),
+        ("famille" to "mil") to TileAudio.Said("miille"),
     )
 
-    /** Prononciations explicites TTS pour toutes les tuiles de mots absentes de [StepContent.syllableByWritten]. */
+    /** Prononciations explicites pour toutes les tuiles de mots absentes de [StepContent.syllableByWritten]. */
     private val wordTileSpoken: Map<String, String> = mapOf(
         "be" to "beu",
         "pe" to "peu",
@@ -100,17 +107,17 @@ object WordTileAudio {
         "mil" to "miille",
     )
 
-    /** Source audio vérifiée d'une tuile ; à défaut de règle, la synthèse lit la tuile telle quelle. */
-    fun of(wordId: String?, tile: String): TileAudio = explicitRule(wordId, tile) ?: TileAudio.Tts(tile)
+    /** Source audio vérifiée d'une tuile ; à défaut de règle, la tuile se dit telle quelle. */
+    fun of(wordId: String?, tile: String): TileAudio = explicitRule(wordId, tile) ?: TileAudio.Said(tile)
 
     /** Règle audio vérifiée de la tuile ; nulle si elle n'en a pas. */
     internal fun explicitRule(wordId: String?, tile: String): TileAudio? {
         val lower = tile.lowercase()
         if (wordId != null) contextualWordTileOverrides[wordId to lower]?.let { return it }
-        // Une voyelle accentuée seule joue le son pur : sans cela, la synthèse dirait « i accent circonflexe ».
-        Progression.accentedVowelBase[lower]?.let { return TileAudio.Clip(it) }
-        StepContent.syllableByWritten[lower]?.let { return TileAudio.Tts(it.spoken) }
-        wordTileSpoken[lower]?.let { return TileAudio.Tts(it) }
-        return if (lower in Progression.graphemeById) TileAudio.Clip(lower) else null
+        // Une voyelle accentuée seule joue le son pur : sans cela, on entendrait « i accent circonflexe ».
+        Progression.accentedVowelBase[lower]?.let { return TileAudio.Sound(it) }
+        StepContent.syllableByWritten[lower]?.let { return TileAudio.Said(it.spoken) }
+        wordTileSpoken[lower]?.let { return TileAudio.Said(it) }
+        return if (lower in Progression.graphemeById) TileAudio.Sound(lower) else null
     }
 }

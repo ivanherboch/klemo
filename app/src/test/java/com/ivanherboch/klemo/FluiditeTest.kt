@@ -145,7 +145,7 @@ class FluiditeTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val behind = StandardTestDispatcher(testScheduler)
-            val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), S1RecordingVoice(), SLATE, work = behind)
+            val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), FakeSettings(), FakeVoice(), SLATE, work = behind)
             backgroundScope.launch { vm.state.collect {} }
             vm.startSession(SessionMode.GUIDED, step = 1)
             assertNull("la séance se compose encore", vm.state.value.session)

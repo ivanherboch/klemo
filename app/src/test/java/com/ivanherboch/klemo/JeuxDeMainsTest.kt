@@ -35,8 +35,7 @@ import com.ivanherboch.klemo.feature.exercise.Tabletop
 import com.ivanherboch.klemo.feature.exercise.leoPartAt
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
 import com.ivanherboch.klemo.ui.partsOf
-import com.ivanherboch.klemo.voice.NOISE_RES
-import com.ivanherboch.klemo.voice.PlaybackMode
+import com.ivanherboch.klemo.voice.sound
 import com.ivanherboch.klemo.voice.SpeechSequence
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -372,8 +371,7 @@ class JeuxDeMainsTest {
 
     @Test
     fun noisesAreAllRecordedAndNeverMistakenForOneAnother() {
-        assertEquals(Noise.entries.map { it.clipKey }.toSet(), NOISE_RES.keys)
-        assertEquals("Un fichier par bruit", NOISE_RES.size, NOISE_RES.values.toSet().size)
+        assertEquals("Un fichier par bruit", Noise.entries.size, Noise.entries.map { it.sound }.toSet().size)
         for (difficulty in Difficulty.entries) {
             val games = (0 until 60).flatMap {
                 StepGenerator.buildSession(1, SessionMode.EARS, 10, emptyMap(), 0L, Random(it), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(difficulty))
@@ -427,23 +425,23 @@ class JeuxDeMainsTest {
     // ---- La séance ----
 
     private val dispatcher = StandardTestDispatcher()
-    private val voice = S1RecordingVoice()
+    private val voice = FakeVoice()
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
 
     private fun TestScope.play(vararg exercises: Exercise): StepSessionViewModel {
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice, SLATE)
+        val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         vm.startSessionForTest(SessionMode.TOYS, exercises.toList())
         testScheduler.advanceTimeBy(5_000L)
         testScheduler.runCurrent()
-        voice.plays.clear()
+        voice.heard.clear()
         return vm
     }
 
-    private fun spoken() = voice.plays.map { it.first.spoken }
+    private fun spoken() = voice.heard.toList()
 
     private val last = Exercise.LetterListenChoose("fin", "m", listOf("m", "a"))
 
@@ -458,7 +456,7 @@ class JeuxDeMainsTest {
         assertEquals("Ce trou, c'est un carré.", spoken().first())
         testScheduler.advanceTimeBy(4_000L)
         assertEquals(listOf("Ce trou, c'est un carré.", "Cherche le trou tout rond !"), spoken())
-        voice.plays.clear()
+        voice.heard.clear()
         vm.onPiecePlaced(0, 0)
         testScheduler.runCurrent()
         assertEquals(listOf("le rond"), spoken().map { it.replace("disque", "rond") })
@@ -481,7 +479,7 @@ class JeuxDeMainsTest {
         vm.onPiecePlaced(1, 1)
         testScheduler.advanceTimeBy(3_000L)
         assertEquals(listOf("un voyageur", "deux voyageurs"), spoken().filter { it.endsWith("voyageur") || it == "deux voyageurs" })
-        assertTrue(voice.plays.any { (item, mode) -> item.clipKey == Noise.TRAIN.clipKey && mode == PlaybackMode.NOISE })
+        assertTrue("♪ TRAIN" in voice.heard)
         assertEquals("Deux sièges, deux voyageurs : le train peut partir !", spoken().last { "sièges" in it })
     }
 
@@ -491,7 +489,7 @@ class JeuxDeMainsTest {
         vm.onChoiceSelected(LeoPart.NOSE.name)
         testScheduler.advanceTimeBy(4_000L)
         assertEquals("Ici, c'est mon nez.", spoken().first())
-        voice.plays.clear()
+        voice.heard.clear()
         vm.onChoiceSelected(LeoPart.EARS.name)
         testScheduler.advanceTimeBy(4_000L)
         assertTrue("${spoken()}", "Ce sont mes oreilles. Et toi, montre tes oreilles !" in spoken())
@@ -507,7 +505,7 @@ class JeuxDeMainsTest {
             assertEquals(page, vm.state.value.session!!.page)
             assertEquals(Book.BATH.told[page], spoken().last())
         }
-        voice.plays.clear()
+        voice.heard.clear()
         vm.onInteractiveCompleted()
         testScheduler.advanceTimeBy(4_000L)
         val now = vm.state.value.session!!
@@ -525,8 +523,8 @@ class JeuxDeMainsTest {
             sayPrompt(game, reminder = false, onHighlight = {}, onSyllable = {})
         }
         assertEquals(
-            listOf("C'est le tambour.", "noise_drum", "C'est la clochette.", "noise_bell", "Ce sont les maracas.", "noise_maracas", "Écoute !", "Touche la flèche verte pour jouer !", "l'horloge", "la clochette", "Écoute bien !", "noise_bell", "Qu'est-ce qui fait ce bruit ?"),
-            voice.plays.map { it.first.clipKey ?: it.first.spoken },
+            listOf("C'est le tambour.", "♪ DRUM", "C'est la clochette.", "♪ BELL", "Ce sont les maracas.", "♪ MARACAS", "Écoute !", "Touche la flèche verte pour jouer !", "l'horloge", "la clochette", "Écoute bien !", "♪ BELL", "Qu'est-ce qui fait ce bruit ?"),
+            voice.heard,
         )
     }
 

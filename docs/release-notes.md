@@ -1,3 +1,13 @@
+## Klémo 0.39.1 — Grand ménage
+
+Première des quatre étapes du rangement du code. Rien ne change pour l'enfant : les mêmes jeux, les mêmes phrases, les mêmes écrans.
+
+- **Une façon plus simple de faire parler Léo** dans le code : il suffit de donner la phrase. Les anciens identifiants, hérités de la première voix, sont partis.
+- **Une seule règle pour le premier son d'un mot**, au lieu de deux qui disaient la même chose.
+- **Les restes sont retirés** : morceaux de code qui ne servaient plus, premier circuit de publication, ancien APK de 4 Mo gardé dans le projet.
+- **Les notes du projet** sont allégées d'un tiers et ne disent plus que ce qui est encore vrai.
+- **Pour les parents**, deux textes mis à jour : le partage du bilan d'écoute et les licences.
+
 ## Klémo 0.39.0 — Au plus près de la classe
 
 À votre demande, chaque leçon a été relue face aux programmes en vigueur à la rentrée 2026, de la petite section au CP. 28 écarts ont été corrigés. L'[audit complet](https://github.com/ivanherboch/klemo/blob/main/docs/audit-pedagogique.md) donne pour chacun le texte officiel, ce que Klémo faisait avant, et ce qu'il fait maintenant.

@@ -27,9 +27,7 @@ import com.ivanherboch.klemo.voice.Again
 import com.ivanherboch.klemo.voice.Echo
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.speak
-import com.ivanherboch.klemo.voice.speakWordTile
-import com.ivanherboch.klemo.voice.toVoiceItem
+import com.ivanherboch.klemo.voice.sayTile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -190,7 +188,7 @@ class ChildHomeViewModel(
         if (greeted) return
         greeted = true
         val name = state.value.activeProfile?.name?.trim().orEmpty()
-        voice.speakInstruction(if (sayable(name)) "Bonjour $name ! $PLAY_INVITATION" else "Bonjour ! $PLAY_INVITATION", "greet")
+        voice.say(if (sayable(name)) "Bonjour $name ! $PLAY_INVITATION" else "Bonjour ! $PLAY_INVITATION")
     }
 
     /** Un prénom jamais enregistré reste hors des phrases : l'accueil garde sa voix. */
@@ -203,21 +201,21 @@ class ChildHomeViewModel(
             hush()
             speechJob = viewModelScope.launch {
                 for (letter in spelledLetters(name)) {
-                    voice.speakInstruction(letter.spokenName, "name_${letter.letter}")
+                    voice.say(letter.spokenName)
                     pauseAfterSpeech()
                 }
-                voice.speakInstruction("$name !", "name_whole")
+                voice.say("$name !")
             }
         }
     }
 
     /** L'enfant hésite sur l'accueil : Léo lui montre une fois la flèche verte. */
     fun remindPlay() {
-        voice.speakInstruction(PLAY_INVITATION, "remind_play")
+        voice.say(PLAY_INVITATION)
     }
 
     /** L'enfant a tapé au hasard à la porte des parents : réponse claire, sans rien ouvrir. */
-    fun sayParentsOnly() = again("parents") { voice.speakInstruction("Ça, c'est pour les grands !", "parents_only") }
+    fun sayParentsOnly() = again("parents") { voice.say("Ça, c'est pour les grands !") }
 
     /** L'enfant touche Léo sur l'accueil : il fait un tour, et le dit. */
     fun playWithLeo(trick: LeoTrick) {
@@ -225,7 +223,7 @@ class ChildHomeViewModel(
         if (echo.isSaying("leo", voice.speaking.value)) return
         echo.said("leo")
         hush()
-        voice.speakInstruction(trick.words, "leo_${trick.name}")
+        voice.say(trick.words)
     }
 
     private fun backToTheArrow() = nav.update { it.copy(atGames = false) }
@@ -247,9 +245,9 @@ class ChildHomeViewModel(
         when {
             s.openAlphabet -> repeatAlphabet()
             s.openRoom != null && word != null -> speakWordBySyllables(word)
-            s.openImagier -> again(IMAGIER_INVITATION) { voice.speakInstruction(IMAGIER_INVITATION, "repeat_imagier") }
+            s.openImagier -> again(IMAGIER_INVITATION) { voice.say(IMAGIER_INVITATION) }
             s.atGames -> nameGames()
-            else -> again("menu") { voice.speakInstruction(PLAY_INVITATION, "repeat_menu") }
+            else -> again("menu") { voice.say(PLAY_INVITATION) }
         }
     }
 
@@ -263,7 +261,7 @@ class ChildHomeViewModel(
             Again.MOVE_ON -> if (moveOn != null) {
                 hush()
                 pointsNext.value = true
-                voice.speakInstruction(moveOn, "move_on")
+                voice.say(moveOn)
             }
             Again.HUSH -> Unit
         }
@@ -284,7 +282,7 @@ class ChildHomeViewModel(
     fun turnHomeTo(games: Boolean) {
         nav.update { it.copy(atGames = games) }
         if (games) {
-            again("games") { voice.speakInstruction(CHOOSE_GAME, "games") }
+            again("games") { voice.say(CHOOSE_GAME) }
         } else if (namedGame.value != null) {
             hush()
             voice.stop()
@@ -295,11 +293,11 @@ class ChildHomeViewModel(
     private fun nameGames() = again("games_names") {
         hush()
         speechJob = viewModelScope.launch {
-            voice.speakInstruction(CHOOSE_GAME, "games")
+            voice.say(CHOOSE_GAME)
             pauseAfterSpeech()
             for (mode in state.value.games) {
                 namedGame.value = mode
-                voice.speakInstruction("${mode.spokenTitle} !", "game_${mode.name}")
+                voice.say("${mode.spokenTitle} !")
                 pauseAfterSpeech()
             }
             namedGame.value = null
@@ -310,7 +308,7 @@ class ChildHomeViewModel(
     fun openImagier() {
         navigate { copy(openImagier = true) }
         echo.said(IMAGIER_INVITATION)
-        voice.speakInstruction(IMAGIER_INVITATION, "imagier")
+        voice.say(IMAGIER_INVITATION)
     }
 
     fun closeImagier() {
@@ -326,7 +324,7 @@ class ChildHomeViewModel(
             where.openImagier -> "Te voilà à l'imagier !"
             else -> "Te voilà au grand menu !"
         }
-        voice.speakInstruction(message, "where")
+        voice.say(message)
     }
 
     /** Ouvre les leçons de syllabes ou de mots de l'étape active : on apprend d'abord, on joue ensuite. */
@@ -377,7 +375,7 @@ class ChildHomeViewModel(
 
     fun closeRoom() {
         navigate { copy(openRoom = null, roomIndex = 0) }
-        voice.speakInstruction("Touche une autre image !", "room_close")
+        voice.say("Touche une autre image !")
     }
 
     fun prevWord() = turnPage(-1)
@@ -429,7 +427,7 @@ class ChildHomeViewModel(
     fun showAllLetters() {
         navigate { copy(allLetters = true) }
         echo.said(CHOOSE_LETTER)
-        voice.speakInstruction(CHOOSE_LETTER, "alphabet_all")
+        voice.say(CHOOSE_LETTER)
     }
 
     /** L'ardoise magique. Elle parle d'elle-même. */
@@ -457,13 +455,13 @@ class ChildHomeViewModel(
     fun praiseTrace() {
         hush()
         val letter = shownLetter()
-        voice.speakInstruction("Bravo ! Tu as tracé la lettre ${letter.spokenName} !", "trace_done_${letter.letter}")
+        voice.say("Bravo ! Tu as tracé la lettre ${letter.spokenName} !")
     }
 
     private fun shownLetter(): AlphabetLetter = nav.value.alphabetLetter ?: state.value.alphabetLetter
 
     private fun repeatAlphabet() {
-        if (nav.value.allLetters) return again(CHOOSE_LETTER) { voice.speakInstruction(CHOOSE_LETTER, "alphabet_all") }
+        if (nav.value.allLetters) return again(CHOOSE_LETTER) { voice.say(CHOOSE_LETTER) }
         againLetter { sayLetter(after = if (state.value.writes) "$TRACE_LETTER $NEXT_LETTER" else NEXT_LETTER) }
     }
 
@@ -482,23 +480,23 @@ class ChildHomeViewModel(
         val letter = shownLetter()
         speechJob = viewModelScope.launch {
             if (before != null) {
-                voice.speakInstruction(before, "alphabet_open")
+                voice.say(before)
                 pauseAfterSpeech()
             }
             if (letter.soundId == null) {
-                voice.speakInstruction("$SILENT_H_SPOKEN, ${letter.spokenExample}", "alpha_h")
+                voice.say("$SILENT_H_SPOKEN, ${letter.spokenExample}")
                 voice.awaitIdle(NAMING_MOST_MS)
                 naming.value = false
             } else {
-                voice.speak(letter.toVoiceItem("alpha_sound_${letter.letter}"))
+                voice.say(letter.spokenName)
                 voice.awaitIdle(NAMING_MOST_MS)
                 delay(EXAMPLE_PAUSE_MS)
                 naming.value = false
-                voice.speakInstruction(if (state.value.level >= SchoolLevel.GRANDE) letter.soundAndExample else letter.spokenExample, "alpha_ex_${letter.letter}")
+                voice.say(if (state.value.level >= SchoolLevel.GRANDE) letter.soundAndExample else letter.spokenExample)
             }
             if (after != null) {
                 pauseAfterSpeech()
-                voice.speakInstruction(after, "repeat_alphabet")
+                voice.say(after)
             }
         }
     }
@@ -512,7 +510,7 @@ class ChildHomeViewModel(
 
     fun speakWord(word: WordEntry) = again(word.id, NEXT_PICTURE) {
         hush()
-        voice.speakInstruction(word.spokenWithArticle, "word_${word.id}")
+        voice.say(word.spokenWithArticle)
         markRead(word)
     }
 
@@ -521,7 +519,7 @@ class ChildHomeViewModel(
         echo.said(word.id)
         naming.value = true
         speechJob = viewModelScope.launch {
-            voice.speakInstruction(before + word.spokenWithArticle, "word_${word.id}")
+            voice.say(before + word.spokenWithArticle)
             voice.awaitIdle(NAMING_MOST_MS)
             naming.value = false
         }
@@ -541,12 +539,12 @@ class ChildHomeViewModel(
                 // D'une seule syllabe, le mot se dit d'un coup.
                 if (word.syllables.size > 1) word.syllables.forEachIndexed { index, syllable ->
                     readingSyllableIndex.value = index
-                    voice.speakWordTile(word, syllable, clipId = "syl_seq_${word.id}_$index")
+                    voice.sayTile(word, syllable)
                     voice.awaitIdle()
                     delay(SYLLABLE_PAUSE_MS)
                 }
                 readingSyllableIndex.value = WHOLE_WORD
-                voice.speakInstruction(word.spokenWithArticle, "word_seq_${word.id}")
+                voice.say(word.spokenWithArticle)
                 voice.awaitIdle()
                 delay(WHOLE_WORD_PAUSE_MS)
                 if (profileId != null) progressRepo.markWordRead(profileId, word.id)
@@ -559,8 +557,7 @@ class ChildHomeViewModel(
     /** Prononce une syllabe isolée d'un mot de l'imagier en respectant le contexte phonétique. */
     fun speakWordSyllable(word: WordEntry, syllable: String) = again(word.id to syllable, NEXT_PICTURE) {
         hush()
-        val lower = syllable.lowercase()
-        voice.speakWordTile(word, syllable, clipId = "syl_clip_${word.id}_$lower", ttsId = "syl_${word.id}_$lower")
+        voice.sayTile(word, syllable)
     }
 
     fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) {
@@ -572,7 +569,7 @@ class ChildHomeViewModel(
             val id = profileRepo.create(clean, avatarId, leftHanded)
             settingsRepo.setSchoolLevel(id, level)
             settingsRepo.setActiveProfileId(id)
-            voice.speakInstruction(if (sayable(clean)) "Bienvenue dans Clémo, $clean ! $PLAY_INVITATION" else "Bienvenue dans Clémo ! $PLAY_INVITATION", "welcome")
+            voice.say(if (sayable(clean)) "Bienvenue dans Clémo, $clean ! $PLAY_INVITATION" else "Bienvenue dans Clémo ! $PLAY_INVITATION")
         }
     }
 

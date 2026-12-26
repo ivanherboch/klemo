@@ -13,108 +13,32 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.39.0` (`versionCode = 49`), publiée en release GitHub `v0.39.0`.
+- **Version actuelle du code** : `0.39.1` (`versionCode = 50`), publiée en release GitHub `v0.39.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
-- **Réutilisation depuis `ChessNote`** : uniquement le thème, les atomes UI, le bouton 3D `KlemoPillButton`,
-  les feuilles, le retour haptique, `ContrastTest`, `IconGeneratorTool` et le workflow de release.
-  Zéro référence aux échecs ni aux composants « Duck… ».
 
 ---
 
-## 2. Feuille de route (§12 du cahier des charges)
+## 2. Ce que l'auteur a décidé (à ne pas remettre en cause)
 
-1. **[LIVRÉ v0.1.0 — rapport 50/50 reçu]** Prototype voix testé sur Samsung SM-S926B (Android 17, API 37,
-   `com.google.android.tts`, `fr-fr-x-frc-local`, vitesse `0,85×`). Corrections `spoken` intégrées.
-   Reste à préciser quels clips Piper exacts devront être réenregistrés à la voix humaine.
-2. **[VALIDÉ]** Progression Éduscol CP (6 étapes, `ou` en étape 2, `e` muet final en fin d'étape 1)
-   et lexique de **150 mots thématiques + Klémo = 151 mots** (0 homophone vérifié via Piper).
-3. **[CHOISI]** Léo le renardeau, icône clé dorée 3D inclinée sans texte, deux espaces simples
-   (*Parcours des 6 portes* + *Maison des 10 pièces*).
-4. **[LIVRÉ v0.2.0 / v0.2.1]** Squelette complet + refonte visuelle photo type Montessori (**121/167**
-   approuvés par l'auteur : 10/10 pièces, 6/6 avatars, 12 tablettes couleur en bois, 7 thèmes complets).
-5. **[LIVRÉ v0.3.0]** Tranche complète jouable de l'**étape 1**.
-6. **[LIVRÉ v0.3.1]** Revue UI/UX complète 4–5 ans (12 points appliqués).
-7. **[LIVRÉ v0.4.0]** **Abécédaire parlant et tactile complet (A–Z)** + **les 6 portes jouables (étapes 1 à 6)**.
-8. **[LIVRÉ v0.4.1]** **Corrections systématiques de synthèse vocale** (35 sons TTS, syllabes 1–6, 71 tuiles de mots, `pull → pule`, `h → hache`, `Clémo`).
-9. **[LIVRÉ v0.5.0]** **Grand menu graphique** + **menu `☰` avec mise à jour directe depuis GitHub Releases** (téléchargement avec barre de progression, vérification ZIP/APK, installeur Android).
-10. **[LIVRÉ v0.6.0]** **Refonte ludique et ultra-simple de l'accueil enfant** : décor ensoleillé illustré (`SunnyMeadowBackdrop`), Léo libre en héros + bouton vert 3D Jouer, **4 grandes cartes-jouets 3D illustrées** (`menu_*.webp` : Lettres, Syllabes, Mots, Maison), bouton doré des 6 portes dans la barre haute, raccourci `▶` dans l'abécédaire et alerte volume muet douce.
-11. **[LIVRÉ v0.7.0]** **Apprentissage par défaut en majuscules d'imprimerie (`A, B, C…`)** : ordre pédagogique `Majuscules → Script → Cursive`, 30 tracés scolaires capitales (`A..Z`, `É, È, Ê, Ç` + digrammes), ligne médiane douce, désactivation des repères anti-miroir en majuscules et ajustements typographiques adaptatifs.
-12. **[LIVRÉ v0.8.0]** **Méthodes Éducation nationale (BO oct. 2024 Cycle 1 GS / Cycle 2 CP 2025–2026 & Guide Éduscol CP), monde 3D unifié et imagier 100 % photo Montessori (`167/167`)** : ordre étape 1 `a, l, i, m, o, r, u, é, s`, syllabes inverses `VC` + `our/oul/ouf`, micro-progression intra-étape (`StepGenerator`), consigne explicite sur `WordOddOneOut`, « doigt de lecture » et étayage 1re syllabe sur `WordMatchPicture`, toucher syllabique dans l'abécédaire/imagier, double graphie (`B b`) et voyelles/consonnes, mini-photos mot-repère sur les clés contextuelles, menu `☰` protégé par `ParentGateDialog`, `ui/ChildWorld.kt` unifié, `HouseSpace` zéro défilement, paysage 2 colonnes sans rognage, **78/78 tests** (31 captures Roborazzi).
-13. **[LIVRÉ v0.8.1]** **Prononciation claire des consonnes, voix TTS unifiée `PlaybackMode.TTS_PLAIN` et 35 clips WAV régénérés** : `spokenName` sur les 26 lettres, `spoken` / `isSingleLetter` sur les 65 graphèmes, `scripts/gen_sound_clips.py` réécrit avec `voice.phonemize`.
-14. **[LIVRÉ v0.9.0]** **Logo renardeau Pixar 3D, touches-syllabes 3D tactiles, Samsung Galaxy Tab S11+, Q/S et suppression des « 6 portes des clés »** : `ic_launcher_foreground.webp` (`512×512`) issu de `art/klemo_logo_pixar.jpg`, suppression complète de `StepHubScreen`/`ChildSpace.DOORS`/`SessionMode.REVIEW`/`DOOR_COLORS`, `Q → cul` & `S → ès` (+ `clip_son_s.wav` régénéré), `SyllableKeyButton` 3D avec onde visuelle de découverte et bouton « Lire syllabe par syllabe », `LocalIsTablet` + `PhotoChoicesGrid` anti-rognage sur Tab S11+ portrait/paysage, **87/87 tests** (52 captures Roborazzi).
-15. **[LIVRÉ v0.10.0]** **Autonomie à 4–5 ans** : gestes pardonnés, mains guides, relances vocales limitées, cadenas parental à appui long, confirmation de sortie en images, `ChildZone`, confettis et effets sonores.
-16. **[LIVRÉ v0.10.1]** **Refactoring complet, sans changement visible** : code rangé par domaine (`feature/exercise`, `home`, `parent`, `voicelab`), écrans découpés, composants communs dans `ui/`.
-17. **[LIVRÉ v0.11.0]** **Abécédaire simplifié et voix corrigée** : une lettre et sa photo par page, flèches de l'imagier, 26 lettres derrière la touche « abc » ;
-    5 mots dont la consonne finale était avalée, `r`, `s`, `os` et `y` selon le bilan d'écoute complet (206/206) sur SM-S926B.
-18. **[LIVRÉ v0.12.0]** **Refonte graphique « papiers de couleur »** : une couleur par univers, aplats sans décor ni relief, Léo vectoriel animé, icône assortie,
-    police Outfit, mosaïque de photos à la place de la maison ; variantes de prononciation à comparer dans le banc d'écoute.
-19. **[LIVRÉ v0.13.0]** **Leçons de syllabes et de mots** (retour de l'enfant de l'auteur : ces deux modes interrogeaient avant d'apprendre) : 2 ou 3 éléments par leçon,
-    un par page, puis un jeu à 2 choix sur ces seuls éléments ; leçons faites retenues par enfant ; noms des catégories de l'imagier pour les adultes.
-20. **[LIVRÉ v0.14.0]** **Audit pédagogique** (`docs/audit-pedagogique.md`) : plus de nom de consonne avant une syllabe, « commence comme lapin », premiers mots transparents,
-    trois écritures dans l'abécédaire, tracé toujours en capitales, cursive à boucles.
-21. **[LIVRÉ v0.15.0]** **Second audit, à partir des textes officiels** : classe de l'enfant (`SchoolLevel`), jeux d'oreille (tambour, ronds, robot), lettres du prénom,
-    mots déchiffrables à chaque étape, séances de maternelle plus courtes, conseils du ministère sur les écrans ; `sty`, `gne`, `gni`, `xi`, `xa` ne sont plus épelés.
-22. **[LIVRÉ v0.16.0]** **Tous les domaines du programme de maternelle** : jeux de nombres et de formes (`NumberGames`), jeux du monde depuis l'imagier (`WorldGames`),
-    séance guidée qui mélange les domaines ; prénom de l'enfant à la place de « Klémo » dans le menu ; idées hors écran dans l'Espace parents.
-23. **[LIVRÉ v0.16.1]** **Corrections et fluidité, sans changement visible** : voix au démarrage et à la réouverture, changement d'enfant, banc d'écoute ;
-    photos gardées en mémoire, animations lues au dessin, profil de démarrage ; code mort retiré.
-24. **[LIVRÉ v0.17.0]** **Difficulté qui suit l'enfant** (choix de l'auteur parmi cinq propositions) : 19 savoir-faire suivis par enfant et par classe (`Skill.kt`),
-    base Room v2, listes « acquis / en cours / à reprendre » dans l'Espace parents ; **les réponses attendent que Léo ait fini de parler**.
-25. **[LIVRÉ v0.18.0]** **Tout le programme de maternelle qui se prête à un écran** : 57 savoir-faire en 7 domaines, chacun avec sa petite leçon (`Looks.kt`) et ses jeux ;
-    **programme personnalisé** par enfant dans l'Espace parents (`ProgrammeCard.kt`) ; tableau savoir-faire ↔ page du programme dans l'audit.
-26. **[LIVRÉ v0.19.0]** **La petite section** (objectifs « à aborder avant 4 ans ») : `SchoolLevel.PETITE`, 31 savoir-faire, deux gestes qui lui sont réservés (frapper les syllabes,
-    tracer des traits et des cercles) ; `PetiteSectionTest` vérifie ses limites.
-27. **[LIVRÉ v0.19.1]** **Des tracés fluides** (demande de l'auteur) : l'encre suit le doigt en continu (`StrokeTrack`, `Tracing`), courbes rondes, un calque par élément qui bouge.
-28. **[LIVRÉ v0.20.0]** **L'ardoise magique** (choix de l'auteur parmi cinq propositions) : l'enfant écrit sans modèle, Léo lit la lettre ; un petit réseau de neurones entraîné pour Klémo
-    (`docs/ardoise-magique.md`), 37 ko, sans bibliothèque ni réseau ; les lettres du prénom se rangent dans leurs cases.
-29. **[LIVRÉ v0.20.1]** **Tests rapides** (demande de l'auteur), sans changement visible : les mêmes 430 tests en 35 s environ au lieu de 2 min 40, sur la même machine.
-30. **[LIVRÉ v0.21.0]** **Écrire et dessiner dans les séances** (demande de l'auteur) : le lecteur reconnaît aussi le script, la cursive et les formes ; écrire une lettre, un nombre compté ou une forme
-    devient un exercice des séances ; 62 savoir-faire, aucun écran ni bouton de plus à l'accueil.
-31. **[LIVRÉ v0.22.0]** **Le grand rangement** (demandes de l'auteur : rendre l'ardoise visible, refaire les dessins, épurer l'application, qu'elle plaise à son fils) : quatre cartes à l'accueil dont l'ardoise,
-    étagère des lettres, espace parents en trois onglets sans menu intermédiaire, relief commun à tous les dessins, Léo qui joue, paysage selon la saison et l'heure, bulles de fin de séance.
-32. **[LIVRÉ v0.23.0]** **Une petite section qu'on fait avec ses mains** (demande de l'auteur : « un peu basique ») : boîte à jouets, bruits, albums, tracés avec un décor ; 64 savoir-faire, 33 en petite section.
-    Les autres classes ne changent pas.
-33. **[LIVRÉ v0.24.0]** **Une boîte à jouets pour chaque classe** (demande de l'auteur) : dix savoir-faire à faire avec les mains de la moyenne section au CP ; « Donne-moi » donne l'objet touché, et non le premier de la rangée.
-34. **[LIVRÉ v0.25.0]** **Léo sait s'arrêter** (demandes de l'auteur : suivre ce qui est réussi ou non et le proposer aux parents, faire découvrir du nouveau, ne plus entendre « G, G, G, G », limiter le temps de jeu sans drame) :
-    suivi et conseils, découverte à chaque séance, flèche verte seule, garde anti-répétition, pause de Léo.
-35. **[LIVRÉ v0.26.0]** **L'icône dort aussi** (demande de l'auteur : pendant la pause, l'icône dort et ne se confond pas avec l'icône normale) : deux icônes, échangées en l'absence de l'enfant.
-36. **[LIVRÉ v0.27.0]** **Le tableau de bord des parents** (demande de l'auteur : une analyse très complète des compétences, une interface simple comme un cockpit, un meilleur réglage des leçons) :
-    journal des jeux, bilan et fiche par compétence, « acquis » sur trois jours, révisions espacées, marches d'en dessous, répit après deux jeux difficiles.
-37. **[LIVRÉ v0.27.1]** **Une grande relecture** (demande de l'auteur : corriger les 21 défauts trouvés par une revue du code) : voix relancée, leçons jamais coupées, jours comptés à l'heure locale,
-    sauvegardes sûres, Espace parents refermé derrière l'adulte. Chaque défaut a son test, sauf le cadre vide de la fête, vérifié sur ses captures (`JoursDeReussiteTest`, `RetourDansKlemoTest`, et les fichiers du domaine concerné).
-38. **[LIVRÉ v0.27.2]** **Klémo plus léger** (demande de l'auteur : optimiser les performances), sans changement visible : mouvements lents à une trentaine d'images par seconde, dessins animés dans leur calque,
-    lettre collée au doigt dans « glisser pour fusionner », démarrage préparé en arrière-plan sous l'écran de lancement, séances et tableau de bord calculés hors du fil de l'écran (`FluiditeTest`).
-39. **[LIVRÉ v0.28.0]** **Le programme, point par point** (demande de l'auteur : couvrir de manière exhaustive les points du programme pour la PS, la MS, la GS et le CP) : 49 savoir-faire de plus (113), `docs/programme-officiel.md`
-    relit chaque objectif et `ProgrammeOfficielTest` le vérifie ; le CP suit les programmes d'histoire-géographie et de sciences de la rentrée 2026.
-40. **[LIVRÉ v0.29.0]** **Trois voix à comparer** (demande de l'auteur : une voix plus adaptée que la synthèse actuelle, trois propositions à tester dans le banc d'écoute) : page « Nouvelles voix », Estelle, Clara et Alice
-    disent 25 échantillons enregistrés d'avance (`VoiceSamples.kt`, `assets/voix`, `VoiceSamplesTest`). L'auteur a choisi Alice.
-41. **[LIVRÉ v0.30.0]** **Alice est la voix de Léo** (demandes de l'auteur : Alice partout ; pouvoir juger lettres, syllabes et mots dans le banc d'écoute et envoyer son avis ; corriger ce qu'elle prononce mal, comme « e ») :
-    toutes les phrases sont enregistrées d'avance (`Recordings.kt`, `assets/voix`, `ToutEstEnregistreTest`), chaque son contrôlé par deux auditeurs automatiques, avec une orthographe qui se lit juste (`scripts/voix/`). Un prénom rare reste dit par l'appareil.
-42. **[LIVRÉ v0.31.0]** **À la main de l'enfant** (demandes de l'auteur : choisir gaucher ou droitier pour chaque enfant et adapter l'ergonomie ; rendre moins pénible l'entrée de l'Espace parents) :
-    `ChildProfile.leftHanded` (base v5), `ui/Handed.kt`, `MainGaucheTest` ; un appui sur le cadenas, puis un nombre écrit en lettres à taper (`ParentGate`), à la place des deux secondes d'appui et du questionnaire.
-43. **[LIVRÉ v0.32.0]** **Clara est la voix de Léo** (demande de l'auteur, qui a changé d'avis après Alice) : tout est réenregistré et contrôlé avec Clara (Supertonic 3, voix `F2`), `assets/voix/leo.*` ;
-    le nom de la voix n'est écrit qu'à un endroit (`Recordings.VOICE_NAME`), et le banc d'écoute repart de zéro avec lui.
-44. **[LIVRÉ v0.33.0]** **Tout à une touche de l'accueil** (demande de l'auteur : une interface plus simple, sans fonctionnalité à plusieurs niveaux de clic) : une carte par activité, plus d'étagères des lettres ni des nombres ;
-    la lettre se trace sur sa propre page et son jeu est en haut ; plus d'ardoise au bout de l'abécédaire. Repère : des touches de 2 cm au moins pour de jeunes enfants ([NN/g](https://www.nngroup.com/articles/children-ux-physical-development/)).
-45. **[LIVRÉ v0.34.0]** **La flèche verte seule sur l'accueil** (demande de l'auteur : l'accueil de la 0.33.0 était « trop complexe », son fils ne touche presque que la flèche) : les cartes passent sur une deuxième page, à un glissement dans un sens ou dans l'autre ;
-    fausses liaisons réenregistrées (« comme dans avion ») ; un mot-repère qui commence toujours par la lettre, avec cinq photos nouvelles.
-46. **[LIVRÉ v0.35.0]** **L'accueil en 3D** (demande de l'auteur : les dessins vectoriels de l'accueil sont « un peu grossiers ») : Léo en peluche, un paysage par saison, de jour et de nuit, les objets des cartes et l'icône, modelés en 3D ;
-    `scripts/dessins/`, `Renders.kt`, `CardArt.kt`, `PaysageTest`.
-47. **[LIVRÉ v0.36.0]** **Les dessins des exercices en 3D** (demande de l'auteur : les rendre « plus clairs », le pinceau et son trait bleu étant « très difficile à comprendre ») : plus de 200 images `dessin_*.webp` (objets, scènes, humeurs, positions de la balle, rangements, fêtes, instruments) ;
-    `ui/Drawings.kt` dit quelle image va à quel `Face`, `scripts/dessins/objets*.py` les fabriquent. Restent vectoriels : ce qui se compte, se mesure ou se lit (tableaux, dizaines, monnaie, règles, horloge, thermomètre, cartes, drapeaux), les panneaux de danger, les oui / non, le train et les boîtes peintes, les pages des albums.
-48. **[LIVRÉ v0.37.0]** **Les écrans de jeu refaits** (demande de l'auteur : des « écrans de jeu moches » gâchaient les dessins 3D, mais « tout doit rester simple et non surchargé ») : un pays en 3D par activité (`ui/Land.kt`, `scripts/dessins/pays.py`), Léo les pieds sur la colline et toujours au même endroit,
-    une marche de 700 ms d'un jeu au suivant (`Walk`), des cartes épaisses à l'ombre douce, des boutons bombés (`Modifier.glossy`), une barre de progression continue, la bonne carte qui bondit, et seulement la carte fausse qui dit non (`lastWrongId`).
-49. **[LIVRÉ v0.38.0]** **Plus de clés à gagner** (demande de l'auteur : « Je ne comprends pas ce que c'est. Simplifie cela ») : fin de séance, abécédaire, imagier, Espace parents et phrases de Léo n'en parlent plus. Un son « acquis » (`SpacedReview.isMastered`, 3 jours de réussite)
-    ne se montre qu'aux parents ; il règle toujours les révisions et l'ouverture de l'étape suivante. Ne pas réintroduire de récompense à gagner.
-50. **[LIVRÉ v0.38.0]** **Des cartes d'activités qui disent leur nom** (demande de l'auteur : « écrire ce à quoi correspondent les catégories de jeu, et/ou modifier les cartes pour les rendre plus claires ») : le nom est écrit pour l'adulte et dit ce qu'on y fait (`HomeDoors.kt`) ; une oreille et « 1 2 3 »
-    remplacent le tambour et le dé ; le haut-parleur nomme les cartes une à une (`ChildHomeViewModel.nameGames`, avec `SessionMode.spokenTitle`), l'anneau orange montrant celle dont Léo parle.
-51. **[LIVRÉ v0.39.0]** **Audit complet face aux programmes de la rentrée 2026** (demande de l'auteur : « éviter que des instituteurs me disent que les leçons ne sont pas adaptées ») : 28 écarts corrigés, un tableau « avant / maintenant » dans `docs/audit-pedagogique.md`, une règle par test dans `AuditDesProgrammesTest`.
-    La cursive se trace (`CursiveStrokes`, contrôlée par `scripts/lecteur/cursive.py`) : une fois sur deux en grande section, toujours au CP (`GameSetup.cursive`). Le son de F, L, M, N, R, S, Z se dit seul (`AlphabetContent.heldSounds`) ; V et J, mal prononcés par Clara, seulement dans un mot.
+L'historique de chaque version est dans `docs/release-notes.md` ; les raisons pédagogiques, dans `docs/audit-pedagogique.md`. Ce qui en reste vrai aujourd'hui :
+
+- **Coller à l'école** : « éviter que des instituteurs me disent que les leçons ne sont pas adaptées ». Programmes de la petite section au CP, rentrée 2026.
+- **Apprendre avant d'être interrogé** : une leçon, puis un jeu sur ce qu'elle vient de montrer. L'enfant de l'auteur trouvait les syllabes et les mots trop durs sans cela.
+- **Rester simple** : « tout doit rester simple et non surchargé car c'est pour des jeunes enfants ». L'enfant n'utilise presque que la flèche verte : elle est seule sur l'accueil.
+  Rien n'est caché derrière plusieurs touches, et les activités portent un nom écrit pour l'adulte.
+- **Joli, moderne, pas kitsch, enfantin** : Léo, les paysages et les objets sont modelés en 3D. Les originaux dessinés par l'auteur restent dans `art/`.
+- **Ni clé, ni récompense à gagner** (« Je ne comprends pas ce que c'est »). Un son « acquis » ne se montre qu'aux parents.
+- **Écouter d'abord** : les réponses ne s'ouvrent qu'une fois la consigne finie.
+- **Léo ne bégaie pas** : jamais « G, G, G, G, G… ».
+- **S'arrêter sans drame** : le temps de jeu est limité, l'enfant est prévenu, et un jeu ou une leçon commencés ne s'interrompent jamais. L'icône du téléphone dort pendant la pause.
+- **Une seule voix, Clara**, partout ; seul un prénom rare est dit par l'appareil. On dit « bâton vertical », jamais « bâton debout ».
+- **Les parents voient tout** : suivi des compétences, conseils, choix des leçons, droitier ou gaucher ; on y entre vite (cadenas, puis un nombre à taper).
+- **L'accueil porte le prénom de l'enfant.**
 
 ---
 
-## 3. Architecture actuelle (`v0.39.0`)
+## 3. Architecture actuelle
 
 ### Règles pédagogiques (l'enfant est à l'école en France : ne jamais contredire la classe)
 - Les sources et les raisons sont dans `docs/audit-pedagogique.md` ; `PedagogieTest` vérifie ces règles.
@@ -243,7 +167,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 - `HandHint`, `ConfettiBurst`, `PlayfulLeo` et `BubblePlay` respectent le réglage Android « Supprimer les animations ».
 - Les tests `PetitsGestesEcranTest` et `PetitsGestesViewModelTest` rejouent ces gestes maladroits : les compléter avec chaque nouveau geste.
 
-
+### Où se trouve quoi
 Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 
 - `KlemoApp.kt` — `AppContainer` (une instance de chaque service) et `KlemoViewModels.Factory`.
@@ -263,10 +187,10 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Skill.kt` — savoir-faire, difficulté, aisance et ce qui revient (`SkillState`, `Ease`, `SkillBook`) ; `Journal.kt` — les jeux joués et ce qui fait hésiter ; `ChildReport.kt` — le bilan ; `Guidance.kt` — le conseil aux parents ; `PlayTime.kt` — temps de jeu et pause (`PlayRule`, `PlayTime`).
   - `InkReader.kt` — réseau de neurones qui lit un tracé ; `MagicSlate.kt` — ce que Léo en dit (`SlateReading`), lettres du prénom à écrire.
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
-- `data/` — `KlemoDatabase.kt` (Room v4 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
+- `data/` — `KlemoDatabase.kt` (Room v5 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
-- `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (faire dire une lettre, une syllabe, un mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
-  `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute), `NoiseResources.kt` (8 bruits), `VoiceReview.kt`, `VoiceReviewStore.kt`.
+- `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (le nom d'une lettre, un morceau de mot), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
+  `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute), `NoiseResources.kt` (le son de chaque bruit), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
   - `exercise/` : `StepSessionViewModel.kt`, `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
@@ -302,6 +226,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   Les vraies images ne sont faites qu'avec `SHOT_DIR` ; les comparer à celles de la version précédente avant de publier un changement visuel.
 - Un seul Android simulé pour tous (`robolectric.properties`, `robolectric.graphicsMode` dans `app/build.gradle.kts`) : ne pas fixer `sdk` ni `@GraphicsMode` dans un test.
 - Les tests tournent dans plusieurs processus à la fois : aucun ne doit dépendre d'un autre, ni d'un fichier partagé.
+- Les faux enfants, progrès, réglages et la fausse voix sont dans `Fakes.kt`, communs à tous les tests ; `FakeVoice.heard` garde ce que Léo a dit.
 - Une attente en temps réel est presque toujours une erreur : faire avancer l'horloge simulée.
 
 ### Fluidité et état (à garder)
@@ -317,6 +242,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Un calcul sur tout le journal (séance, bilan) se fait dans `work`, donné par `KlemoViewModels` ; dans les tests, il reste sur place.
 - Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
 - Un `state` de ViewModel garde sa dernière valeur quand plus personne ne le regarde : pour composer une séance, relire l'enfant à la source (`activeProfile.first()`).
+- **Faire parler Léo** : `voice.say(texte)`, `voice.play(bruit)`. C'est le texte lui-même qui retrouve l'enregistrement : aucun identifiant à inventer.
 - `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qui n'est pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
 - Changer un mot d'une phrase de Léo la rend introuvable parmi les enregistrements : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
 - `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.
@@ -327,7 +253,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Clara, contrôle des sons, fabrication de `assets/voix`. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
-- `scripts/gen_noises.py` — 8 bruits et instruments synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
+- `scripts/gen_noises.py` — 18 bruits, instruments et airs synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 
@@ -357,7 +283,6 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 - Secret manquant, clé debug ou autre clé : le workflow échoue avec un message clair et rien n'est publié.
 - Lancement manuel (onglet Actions → « Compiler et publier la release (tag) » → *Run workflow*) ou tag `vX.Y.Z` : même chaîne, mais les APK et les notes
   d'une release existante sont remplacés.
-- `release.yml` (ancien mode : APK signé à la main et déposé dans `releases/`) reste en place, mais n'est plus nécessaire. Ne plus déposer d'APK dans `releases/`.
 
 Commandes :
 ```bash
@@ -368,53 +293,24 @@ SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enr
 
 ---
 
-## 5. Suite et points à vérifier après v0.4.0
+## 5. Ce qui reste à voir avec un enfant, sur de vrais appareils
 
-1. **Test réel avec un enfant** :
-   - **Programmes v0.39.0** : un enseignant relit-il l'audit sans rien trouver à redire ? La cursive de Klémo ressemble-t-elle à celle de sa classe ? L'enfant arrive-t-il à suivre une lettre en cursive sans lever le doigt ? Comprend-il « Elle fait : sss » ? Reconnaît-il La Marseillaise, jouée par une boîte à musique calculée ?
-   - **Cartes d'activités v0.38.0** : l'oreille et « 1 2 3 » lui parlent-ils ? Écoute-t-il Léo nommer les cartes jusqu'au bout, ou touche-t-il avant ?
-   - **Écrans de jeu v0.37.0** : regarde-t-il d'abord les cartes, ou le décor ? La marche de Léo lui plaît-elle à la dixième fois ? Comprend-il que la barre du haut mène à l'étoile ? Le paysage défile-t-il sans à-coups sur un appareil modeste ?
-   - **Dessins v0.36.0** : nomme-t-il chaque objet sans aide, surtout le pinceau, l'éponge, la lampe à huile et le bouchon de liège ? Reconnaît-il la peur et le dégoût ? Les images des exercices s'affichent-elles tout de suite sur un appareil modeste ?
-   - **Dessins v0.35.0** : reconnaît-il toujours Léo, et l'aime-t-il en peluche ? Sur un appareil modeste, l'accueil s'ouvre-t-il et glisse-t-il sans à-coups ? La flèche verte ressort-elle bien sur l'herbe, surtout en été ?
-   - **Accueil v0.34.0** : trouve-t-il les activités en glissant ? Glisse-t-il sans le vouloir en visant la flèche verte ? Sur la page d'une lettre, comprend-il qu'il peut tracer la lettre sur sa page, ou passe-t-il à la suivante sans la tracer ?
-   - **Gaucher ou droitier v0.31.0** : pour un enfant gaucher, le bras laisse-t-il bien voir Léo et le modèle ? Retrouve-t-il la flèche de retour, passée à droite ?
-   - **Porte des parents v0.31.0** : assez rapide pour vous ? L'enfant y va-t-il par jeu ? Au CP, un enfant qui lit « quarante-deux » peut entrer.
-   - **Icône endormie v0.26.0** : sur Samsung (téléphone et tablette), le raccourci reste-t-il à sa place quand l'icône s'endort, puis se réveille ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`. L'enfant comprend-il l'icône de nuit ?
-   - **Pause v0.25.0** : comprend-il qu'il faut attendre, éteint-il la lampe volontiers, réclame-t-il ensuite ? Quinze minutes, est-ce trop court ou trop long ? Le chemin de la lune est-il compris sans aide ?
-   - **Répétitions v0.25.0** : accepte-t-il que la flèche verte attende Léo, ou s'impatiente-t-il ? Sait-il revenir en arrière en glissant le doigt ?
-   - **Tableau de bord v0.27.0** : après une dizaine de séances, les états, les hésitations et le conseil correspondent-ils à ce que vous voyez ? Trois jours pour « acquis », est-ce trop sévère ? Le répit après deux jeux difficiles se remarque-t-il ?
-   - **Boîte à jouets v0.24.0** : le partage, l'escalier de crayons et la bande des nombres sont-ils compris sans aide ? Sur un petit téléphone, les cinq sièges du train et les perles d'un long collier sont-ils assez gros ?
-   - **Boîte à jouets v0.23.0** : l'enfant glisse-t-il les pièces, ou touche-t-il la pièce puis sa place ? Les huit bruits, fabriqués par calcul et jamais écoutés par une personne, sont-ils reconnaissables sur le téléphone ?
-     Tourne-t-il seul les pages d'un album ?
-   - **Ardoise magique v0.20.0** : Léo lit-il l'écriture de l'enfant, combien de fois se tait-il ou se trompe-t-il, et sur quelles lettres ? Attend-il assez entre deux traits, ou trop ? La gomme est-elle comprise ?
-   - **Tracés v0.19.1** : l'encre colle-t-elle au doigt sur le téléphone et sur la tablette, au doigt comme au stylet ? Un doigt qui s'écarte beaucoup se remet-il facilement sur le trait ?
-   - **Gestes v0.10.0** : tracé avec la paume posée, main guide comprise ou non, délai de relance (12 s), volume des effets sonores.
-   - **Abécédaire A–Z** : cartes mots-repères, tracés, et effet des deux petites écritures sous la lettre (gênantes ou non).
-   - **Portes 2 à 6** : enchaînement des séances, niveau de difficulté, et célébration **« Klémo »** à la porte 3.
-   - **Petite section v0.19.0** : à essayer avec un enfant de 3 ans, à deux. Le tambour et les traits sont-ils compris sans aide, deux images suffisent-elles, 5 minutes est-ce trop long ?
-   - **Nouveaux jeux v0.18.0** : lesquels sont compris sans aide, lesquels lassent ; gauche et droite, chemins fléchés, objets cachés et syllabe enlevée sont les plus difficiles.
-     Une leçon regardée avant le jeu aide-t-elle, ou l'enfant veut-il la passer ?
-   - **Programme personnalisé v0.18.0** : retrouvez-vous facilement les leçons voulues, la séance vous paraît-elle assez variée avec deux ou trois leçons ?
-   - **Attente de la voix v0.17.0** : l'enfant comprend-il que les cartes pâles attendent, les consignes longues (trois images nommées) l'impatientent-elles ?
-   - **Difficulté v0.17.0** : après une dizaine de séances, les listes de l'Espace parents correspondent-elles à ce que vous voyez, les jeux simplifiés suffisent-ils ?
-   - **Nombres et monde v0.16.0** : le jeu « donne-moi trois pommes » est-il compris sans aide, dix objets en vrac trop difficiles ou non, dessins des saisons reconnus ou non,
-     prénom lisible et reconnu.
-   - **Jeux d'oreille v0.15.0** : le tambour est-il compris sans aide, le robot assez lent, trois ronds trop difficiles ou non.
-   - **Leçons v0.13.0** : longueur d'une leçon (2 ou 3 pages), envie de recommencer, passage au second tour (3 choix, lecture sans aide).
-2. **Écoute sur téléphone** :
-   - **v0.32.0** : bilan du banc d'écoute sur la voix Clara, surtout les lettres seules (« e », « o », « c », « q ») et les syllabes courtes. Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
-   - **v0.20.0** : « C'est la lettre … ! », « Maintenant, la lettre … ! », « Mais elle regarde de l'autre côté. »
-   - **v0.19.0** : « Trace un rond, comme le soleil ! », « Où est la main ? », les quatre histoires du quotidien.
-   - **v0.18.0** : syllabes dites seules (« commence pareil », syllabe enlevée), rimes, jours, mois et nombres récités, petites histoires.
-   - **v0.16.0** : prénom épelé, « une pomme, deux pommes », questions sur le monde (liaisons, intonation).
-   - **v0.15.0** : `stylo`, `montagne`, `taxi`, les syllabes du tambour et du robot (surtout « pa, pi, yon »).
-   - **v0.14.0** : enchaînement « a », « ma », « comme dans maman » ; « Touche l'image qui commence comme lapin » ; lettres doubles (« deux aile »).
-   - **v0.13.0** : lecture d'un mot syllabe par syllabe (rythme, pauses).
-3. **Terminer les 46 derniers visuels Montessori (6 planches après réinitialisation du quota `generate_image`)** :
-   - **Transports (17)** : `rue`, `rame`, `roue`, `velo`, `moto`, `bus`, `bateau`, `voiture`,
-     `avion`, `camion`, `fusee`, `casque`, `luge`, `train`, `taxi`, `wagon`, `kayak`.
-   - **Nature (16)** : `iris`, `ile`, `mare`, `lune`, `foret`, `sapin`, `etoile`, `tempete`,
-     `vague`, `neige`, `rocher`, `montagne`, `soleil`, `feuille`, `herbe`, `foin`.
-   - **Famille (13)** : `ami`, `mamie`, `papa`, `papi`, `bebe`, `frere`, `maman`, `tante`,
-     `oncle`, `roi`, `soeur`, `garcon`, `fille`.
-   - Retouche optionnelle : `pic_cou` ; puis retirer `OpenMoji-LICENSE.txt`, `fetch_pictures.py` et la mention OpenMoji.
+Rien de cela ne se vérifie avec les tests.
+
+1. **Avec un enfant**
+   - Accueil : trouve-t-il les activités en glissant ? Glisse-t-il sans le vouloir en visant la flèche verte ? Écoute-t-il Léo nommer les cartes ?
+   - Dessins : nomme-t-il chaque objet sans aide, surtout le pinceau, l'éponge, la lampe à huile et le bouchon de liège ? Reconnaît-il la peur et le dégoût, l'oreille et « 1 2 3 » sur les cartes ?
+   - Jeux : le tambour, le robot, « donne-moi trois pommes », le partage, l'escalier de crayons et la bande des nombres sont-ils compris sans aide ? Gauche et droite, chemins fléchés, objets cachés et syllabe enlevée sont les plus difficiles.
+   - Leçons et séances : sont-elles trop longues ? Une leçon regardée avant le jeu l'aide-t-elle, ou veut-il la passer ? Les consignes à trois images l'impatientent-elles ?
+   - Écrire : Léo lit-il son écriture ? Arrive-t-il à suivre une lettre en cursive sans lever le doigt ? L'encre colle-t-elle au doigt et au stylet ?
+   - Pause : comprend-il qu'il faut attendre, éteint-il la lampe volontiers ? Quinze minutes, est-ce trop court ou trop long ?
+   - Petite section : à essayer avec un enfant de 3 ans, à deux.
+   - Gaucher : le bras laisse-t-il voir Léo et le modèle ? Retrouve-t-il la flèche de retour, passée à droite ?
+2. **Avec les parents, ou un enseignant**
+   - Après une dizaine de séances, le suivi et le conseil correspondent-ils à ce que vous voyez ? Trois jours pour « acquis », est-ce trop sévère ?
+   - Un enseignant relit-il l'audit sans rien trouver à redire ? La cursive de Klémo ressemble-t-elle à celle de la classe ?
+3. **Sur téléphone et tablette**
+   - Voix : bilan du banc d'écoute, surtout les lettres seules (« e », « o », « c », « q »), les syllabes courtes et les mots `yaourt`, `clé`, `coin`, `foin`, `nain`, `fée`. Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
+   - Bruits : les dix-huit sont fabriqués par calcul et n'ont jamais été écoutés par une personne. Sont-ils reconnaissables ?
+   - Fluidité sur un appareil modeste : ouverture de l'accueil, paysage qui défile entre deux jeux, images des exercices.
+   - Icône endormie, sur Samsung : le raccourci reste-t-il à sa place ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`.

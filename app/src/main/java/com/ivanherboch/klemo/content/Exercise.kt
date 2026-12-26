@@ -23,7 +23,7 @@ enum class SessionMode(val spokenTitle: String) {
     TOYS("La boîte à jouets"),
 }
 
-/** Syllabe avec son texte affiché, sa prononciation TTS corrigée et les deux graphèmes qu'elle assemble. */
+/** Syllabe avec son texte affiché, ce que Léo dit pour bien la prononcer et les deux graphèmes qu'elle assemble. */
 data class SyllableOption(
     val written: String,
     val spoken: String,

@@ -30,7 +30,6 @@ import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -226,12 +225,12 @@ class ProgrammeTest {
         assertEquals("Le merci redit le compte", listOf("une pomme", "deux pommes", ""), said)
         assertEquals("Celles que l'enfant a prises, et pas d'autres", setOf(4, 1, 2), state.placed.keys)
 
-        val voice = S1RecordingVoice()
+        val voice = FakeVoice()
         with(SpeechSequence(voice)) {
             sayPrompt(give, reminder = false, onHighlight = {}, onSyllable = {})
             sayCorrect(give) { "Bravo !" }
         }
-        assertEquals(listOf("Donne-moi trois pommes !", "Touche les pommes.", "trois pommes, merci !"), voice.plays.map { it.first.spoken })
+        assertEquals(listOf("Donne-moi trois pommes !", "Touche les pommes.", "trois pommes, merci !"), voice.heard.toList())
     }
 
     @Test
@@ -243,9 +242,9 @@ class ProgrammeTest {
         assertEquals("Avec deux cartes, la réponse est montrée tout de suite", FeedbackKind.SHOW_ANSWER, second.feedback)
         assertTrue(second.state.queue.size == 2 && second.state.practicedGraphemes.isEmpty())
 
-        val voice = S1RecordingVoice()
+        val voice = FakeVoice()
         with(SpeechSequence(voice)) { sayAnswer(ex) }
-        assertEquals("La poule a des plumes.", voice.plays.last().first.spoken)
+        assertEquals("La poule a des plumes.", voice.heard.last())
     }
 
     /** Le bouton vert touche à tout, dans toutes les classes et dès la séance la plus courte. */

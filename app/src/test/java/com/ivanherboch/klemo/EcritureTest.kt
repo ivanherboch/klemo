@@ -57,8 +57,8 @@ private fun writing(sign: String, shown: Boolean = false, id: String = "w") = in
 @OptIn(ExperimentalCoroutinesApi::class)
 class EcritureTest {
     private val dispatcher = StandardTestDispatcher()
-    private val voice = S1RecordingVoice()
-    private val progress = S1FakeProgress()
+    private val voice = FakeVoice()
+    private val progress = FakeProgress()
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
@@ -167,7 +167,7 @@ class EcritureTest {
     // ---- Dans la séance ----
 
     private fun TestScope.session(vararg exercises: Exercise): StepSessionViewModel {
-        val vm = StepSessionViewModel(S1FakeProfiles(), progress, S1FakeSettings(), voice, SLATE)
+        val vm = StepSessionViewModel(FakeProfiles(), progress, FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         vm.startSessionForTest(SessionMode.GUIDED, exercises.toList())
@@ -182,10 +182,10 @@ class EcritureTest {
 
     /** L'enfant écrit, puis attend que Léo commence à répondre. */
     private fun TestScope.write(vm: StepSessionViewModel, ink: Ink) {
-        val before = voice.plays.size
+        val before = voice.heard.size
         vm.onWriting()
         vm.onWritten(ink)
-        repeat((PatientReader.LONGEST_REST_MS / STEP_MS + 1).toInt()) { if (voice.plays.size == before) advanceTimeBy(STEP_MS) }
+        repeat((PatientReader.LONGEST_REST_MS / STEP_MS + 1).toInt()) { if (voice.heard.size == before) advanceTimeBy(STEP_MS) }
         testScheduler.runCurrent()
     }
 
@@ -194,7 +194,7 @@ class EcritureTest {
 
     private fun drawn(sign: String): Ink = LetterStrokes.strokesFor(sign)
 
-    private fun spoken() = voice.plays.map { it.first.spoken }
+    private fun spoken() = voice.heard.toList()
 
     @Test
     fun theRightSignIsCelebrated() = runTest {

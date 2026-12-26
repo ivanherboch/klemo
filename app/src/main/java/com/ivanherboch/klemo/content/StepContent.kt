@@ -1,6 +1,6 @@
 package com.ivanherboch.klemo.content
 
-/** Aperçus visuels propres à chaque étape (1 à 6) sur les cartes du grand menu. */
+/** Ce que montrent les cartes de l'accueil à une étape : deux lettres à fusionner et un mot. */
 data class StepPreview(
     val slideConsonant: String,
     val slideVowel: String,
@@ -8,8 +8,7 @@ data class StepPreview(
 )
 
 /**
- * Contenu pédagogique complet et vérifié pour les 6 étapes de Klémo.
- * Pur Kotlin, zéro dépendance Android.
+ * Syllabes, mots et sons de chacune des 6 étapes.
  */
 object StepContent {
     private val previews: Map<Int, StepPreview> = mapOf(

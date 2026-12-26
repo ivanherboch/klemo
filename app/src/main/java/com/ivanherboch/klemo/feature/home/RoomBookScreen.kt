@@ -56,7 +56,6 @@ import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberSyllableSpotlight
-import com.ivanherboch.klemo.voice.speak
 import kotlinx.coroutines.launch
 
 private const val TAPPED_SYLLABLE_MS = 750L

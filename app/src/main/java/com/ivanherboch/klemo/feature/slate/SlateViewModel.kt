@@ -194,7 +194,7 @@ class SlateViewModel(
 
     private fun clean(show: Boolean = false) = slate.update { it.copy(page = it.page + 1, shows = if (show) it.shows + 1 else it.shows) }
 
-    private fun say(text: String) = voice.speakInstruction(text, "slate")
+    private fun say(text: String) = voice.say(text)
 
     /** Dit la phrase jusqu'au bout. */
     private suspend fun tell(text: String) {

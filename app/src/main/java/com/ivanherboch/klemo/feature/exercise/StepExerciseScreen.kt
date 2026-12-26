@@ -111,7 +111,7 @@ class ExerciseActions(
 )
 
 /**
- * Écran d'exercice unifié pour les 6 étapes (zéro texte d'interface, zéro défilement).
+ * L'écran de tous les jeux : aucun texte à lire, rien à faire défiler.
  * Léo se promène dans le pays du jeu choisi ([Land]), les cartes blanches sont posées devant lui ; mise en page tablette/paysage dédiée.
  * Un appui sur « retour » en pleine séance demande d'abord confirmation, en images et à voix haute.
  */

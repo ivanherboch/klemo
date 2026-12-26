@@ -8,9 +8,7 @@ import com.ivanherboch.klemo.R
 val WordEntry.photo: Int? get() = PICTURE_RES[pictureKey]
 
 /**
- * Liaisons explicites vers les images WebP : 172 visuels originaux Klémo, photographies studio type
- * Montessori et tablettes de couleur en bois.
- * Garantit que R8 (`isShrinkResources = true`) conserve l'ensemble de la banque visuelle.
+ * La photo de chaque mot, les tablettes de couleur et les avatars. Nommés un par un, pour que R8 (`isShrinkResources = true`) les garde.
  */
 val PICTURE_RES: Map<String, Int> = mapOf(
     "pic_ami" to R.drawable.pic_ami,

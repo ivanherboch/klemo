@@ -320,7 +320,7 @@ class PlayTimeViewModel(
     }
 
     private fun say(words: String, id: String) {
-        if (echo.ask(id, voice.speaking.value) == Again.SAY) voice.speakInstruction(words, id)
+        if (echo.ask(id, voice.speaking.value) == Again.SAY) voice.say(words)
     }
 
     companion object {
