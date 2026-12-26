@@ -86,14 +86,14 @@ class TempsDeJeuTest {
 @OptIn(ExperimentalCoroutinesApi::class)
 class TempsDeJeuViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val voice = S1RecordingVoice()
-    private val settings = S1FakeSettings()
+    private val voice = FakeVoice()
+    private val settings = FakeSettings()
     private var counting: Job? = null
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
 
-    private fun said() = voice.plays.map { it.first.spoken }
+    private fun said() = voice.heard.toList()
 
     /** L'enfant joue, et touche l'écran de temps en temps. */
     private fun TestScope.play(vm: PlayTimeViewModel, minutes: Double) {
@@ -109,7 +109,7 @@ class TempsDeJeuViewModelTest {
 
     private fun TestScope.open(): PlayTimeViewModel {
         val start = 1_700_000_000_000L
-        val vm = PlayTimeViewModel(S1FakeProfiles(), settings, voice, clockMs = { start + testScheduler.currentTime }, zone = PARIS)
+        val vm = PlayTimeViewModel(FakeProfiles(), settings, voice, clockMs = { start + testScheduler.currentTime }, zone = PARIS)
         runCurrent()
         assertTrue(vm.state.value.loaded)
         counting = launch { vm.count() }
@@ -287,12 +287,12 @@ class TempsDeJeuViewModelTest {
             override fun takeWarning() = warn.also { warn = false }
             override fun isLastGame() = true
         }
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice, SLATE)
+        val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
         val watching = launch { vm.state.collect {} }
         vm.startSession(SessionMode.GUIDED, 1, timeLeft = time)
         runCurrent()
         vm.startSessionForTest(SessionMode.LETTERS, List(2) { Exercise.LineTrace("t$it", Line.LOOPS) })
-        voice.plays.clear()
+        voice.heard.clear()
         warn = true
         vm.onInteractiveCompleted()
         advanceTimeBy(5_000L)

@@ -31,12 +31,12 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RepetitionTest {
     private val dispatcher = StandardTestDispatcher()
-    private val voice = S1RecordingVoice()
+    private val voice = FakeVoice()
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
 
-    private fun said() = voice.plays.map { it.first.spoken }
+    private fun said() = voice.heard.toList()
 
     @Test
     fun echoSaysAThingThreeTimesThenMovesOn() {
@@ -57,7 +57,7 @@ class RepetitionTest {
     }
 
     private fun TestScope.home(): ChildHomeViewModel {
-        val vm = ChildHomeViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice, clockMs = { testScheduler.currentTime })
+        val vm = ChildHomeViewModel(FakeProfiles(), FakeProgress(), FakeSettings(), voice, clockMs = { testScheduler.currentTime })
         backgroundScope.launch { vm.state.collect {} }
         runCurrent()
         return vm
@@ -76,14 +76,14 @@ class RepetitionTest {
         vm.openAlphabet()
         vm.showLetter(AlphabetContent.byLetter.getValue("g"))
         runCurrent()
-        voice.plays.clear()
+        voice.heard.clear()
         repeat(10) {
             vm.speakLetter()
             runCurrent()
         }
         assertEquals("Léo finit d'abord", emptyList<String>(), said())
         leoFinishes()
-        voice.plays.clear()
+        voice.heard.clear()
         voice.holdsSpeech = false
         repeat(20) {
             vm.speakLetter()
@@ -162,7 +162,7 @@ class RepetitionTest {
         runCurrent()
         assertEquals(1, vm.state.value.roomIndex)
         leoFinishes()
-        voice.plays.clear()
+        voice.heard.clear()
         voice.holdsSpeech = false
         val word = vm.state.value.currentWord!!
         repeat(10) {
@@ -175,7 +175,7 @@ class RepetitionTest {
 
     @Test
     fun aLessonPageIsReadBeforeItTurns() = runTest(dispatcher) {
-        val vm = LessonViewModel(S1FakeProfiles(), S1FakeSettings(), voice, clockMs = { testScheduler.currentTime })
+        val vm = LessonViewModel(FakeProfiles(), FakeSettings(), voice, clockMs = { testScheduler.currentTime })
         backgroundScope.launch { vm.state.collect {} }
         voice.holdsSpeech = true
         vm.open(SessionMode.SYLLABLES, 1)
@@ -195,7 +195,7 @@ class RepetitionTest {
     /** Dans un exercice, redemander sans fin la consigne ou la syllabe ne la répète pas sans fin ; tracer ne redit plus la lettre à chaque trait. */
     @Test
     fun exercisesDoNotStutterEither() = runTest(dispatcher) {
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice, SLATE, clockMs = { testScheduler.currentTime })
+        val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), FakeSettings(), voice, SLATE, clockMs = { testScheduler.currentTime })
         backgroundScope.launch { vm.state.collect {} }
         vm.startSessionForTest(SessionMode.LETTERS, listOf(Exercise.LetterTrace("t", "l")))
         runCurrent()

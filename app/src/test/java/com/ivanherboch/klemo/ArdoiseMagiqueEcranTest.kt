@@ -12,12 +12,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.guess
 import com.ivanherboch.klemo.content.nameToWrite
-import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.slate.SlateActions
 import com.ivanherboch.klemo.feature.slate.SlateScreen
 import com.ivanherboch.klemo.feature.slate.SlateUiState

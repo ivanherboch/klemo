@@ -75,7 +75,7 @@ class PedagogieTest {
                     is Exercise.SyllableBuild -> ex.target.spoken
                     else -> continue
                 }
-                val voice = S1RecordingVoice()
+                val voice = FakeVoice()
                 with(SpeechSequence(voice)) {
                     sayPrompt(ex, reminder = false, onHighlight = {}, onSyllable = {})
                     sayTryAgain(ex)
@@ -83,7 +83,7 @@ class PedagogieTest {
                     sayAnswer(ex)
                     sayCorrect(ex) { "Bravo !" }
                 }
-                val said = voice.plays.map { it.first.spoken }
+                val said = voice.heard.toList()
                 assertTrue("Nom de lettre dans $ex : $said", said.none { it in consonantNames && it != asked })
             }
         }
@@ -205,9 +205,9 @@ class PedagogieTest {
     fun earGamesSayTheWordAloneAndNeverGiveTheAnswer() = runTest {
         for (ex in nurserySessions(SchoolLevel.GRANDE).flatten().filter { it.isEarGame }.distinctBy { it.withoutId() }) {
             val word = WordCatalog.byId.getValue(ex.targetWordId!!)
-            val voice = S1RecordingVoice()
+            val voice = FakeVoice()
             with(SpeechSequence(voice)) { sayPrompt(ex, reminder = false, onHighlight = {}, onSyllable = {}) }
-            val said = voice.plays.map { it.first.spoken }
+            val said = voice.heard.toList()
             assertFalse("$said", word.spokenWithArticle in said)
             if (ex is Exercise.SyllableCount) assertEquals(listOf("Combien de syllabes dans ${word.spoken} ?"), said)
             if (ex is Exercise.RobotWord) {
@@ -253,8 +253,8 @@ class PedagogieTest {
     /** Une syllabe que la voix ne reconnaît pas comme un mot est épelée : « stie » donnait « esse-té-i ». */
     @Test
     fun syllablesTheVoiceSpelledOutAreRewritten() {
-        assertEquals(TileAudio.Tts("sthie"), WordTileAudio.of("stylo", "sty"))
-        assertEquals(TileAudio.Tts("gneux"), WordTileAudio.of("montagne", "gne"))
+        assertEquals(TileAudio.Said("sthie"), WordTileAudio.of("stylo", "sty"))
+        assertEquals(TileAudio.Said("gneux"), WordTileAudio.of("montagne", "gne"))
         assertEquals("ksie", StepContent.syllableByWritten.getValue("xi").spoken)
         assertEquals("gnie", StepContent.syllableByWritten.getValue("gni").spoken)
     }

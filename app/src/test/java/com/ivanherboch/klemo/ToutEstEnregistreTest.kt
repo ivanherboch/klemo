@@ -18,15 +18,13 @@ class ToutEstEnregistreTest {
     private inner class Listener(val where: String) : Voice {
         override val engineInfo = MutableStateFlow(VoiceEngineInfo())
         override val speaking = MutableStateFlow(false)
-        override val activeItemId = MutableStateFlow<String?>(null)
-        override val lastSource = MutableStateFlow(VoiceSource.NONE)
-        override val speechRate = MutableStateFlow(Voice.DEFAULT_SPEECH_RATE)
         override fun prepare() = Unit
         override fun refreshStatus() = Unit
         override fun setSpeechRate(rate: Float) = Unit
         override fun stop() = Unit
-        override fun play(item: VoiceItem, mode: PlaybackMode) {
-            if (mode == PlaybackMode.SPEECH && !RecordedVoice.recordings.has(item.spoken)) missing.putIfAbsent(item.spoken, where)
+        override fun play(noise: Noise) = Unit
+        override fun say(text: String) {
+            if (!RecordedVoice.recordings.has(text)) missing.putIfAbsent(text, where)
         }
     }
 
@@ -58,7 +56,7 @@ class ToutEstEnregistreTest {
             is Exercise.SyllableDrum -> OralWords.syllables(ex.wordId).forEach { s.say(it) }
             else -> Unit
         }
-        ex.targetWordId?.let { WordCatalog.byId[it] }?.let { w -> w.syllables.forEach { voice.speakWordTile(w, it, "x") } }
+        ex.targetWordId?.let { WordCatalog.byId[it] }?.let { w -> w.syllables.forEach { voice.sayTile(w, it) } }
     }
 
     /** Le même jeu selon les progrès de l'enfant : mot lu par Léo ou non, modèle montré ou non. */
@@ -87,14 +85,14 @@ class ToutEstEnregistreTest {
     @Test
     fun everyLetterSyllableAndWord() {
         val voice = Listener("mots")
-        VoiceCatalog.all.forEach { voice.speak(it) }
-        AlphabetContent.letters.forEach { voice.speakInstruction(it.spokenExample); voice.speakInstruction(it.heard) }
-        AlphabetContent.letters.filter { it.letter in AlphabetContent.heldSounds }.forEach { voice.speakInstruction(it.soundAndExample) }
+        VoiceCatalog.all.forEach { voice.say(it.spoken) }
+        AlphabetContent.letters.forEach { voice.say(it.spokenExample); voice.say(it.heard) }
+        AlphabetContent.letters.filter { it.letter in AlphabetContent.heldSounds }.forEach { voice.say(it.soundAndExample) }
         for (word in WordCatalog.all) {
-            voice.speakInstruction(word.spokenWithArticle)
-            word.syllables.forEach { voice.speakWordTile(word, it, "x") }
+            voice.say(word.spokenWithArticle)
+            word.syllables.forEach { voice.sayTile(word, it) }
         }
-        NAMES.filter { it.isNotEmpty() }.forEach { voice.speakInstruction("Bonjour $it !") }
+        NAMES.filter { it.isNotEmpty() }.forEach { voice.say("Bonjour $it !") }
         assertNothingIsMissing()
     }
 

@@ -38,7 +38,7 @@ data class RoomColors(val tile: Color, val page: Color, val accent: Color)
 /**
  * Palette sémantique Klémo.
  * Les couleurs de base [gold], [green], [blue], [red] servent aux éléments graphiques ;
- * tout texte d'accent passe par [goldText], [greenText]… ou par [role], qui garantissent le contraste WCAG AA.
+ * tout texte d'accent passe par [greenText], [blueText]… ou par [role], qui garantissent le contraste WCAG AA.
  */
 data class KlemoColors(
     val bg: Color,
@@ -61,7 +61,6 @@ data class KlemoColors(
     val blueRole: AccentRole,
     val redRole: AccentRole,
 ) {
-    val goldText get() = goldRole.text
     val greenText get() = greenRole.text
     val blueText get() = blueRole.text
     val redText get() = redRole.text

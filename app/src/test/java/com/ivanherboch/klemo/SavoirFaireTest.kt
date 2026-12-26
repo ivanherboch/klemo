@@ -2,7 +2,6 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Cell
 import com.ivanherboch.klemo.content.CLOSE_WORDS
-import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Domain
 import com.ivanherboch.klemo.content.Emotion
@@ -429,9 +428,9 @@ class SavoirFaireTest {
     }
 
     private suspend fun said(what: suspend SpeechSequence.() -> Unit): List<String> {
-        val voice = S1RecordingVoice()
+        val voice = FakeVoice()
         with(SpeechSequence(voice)) { what() }
-        return voice.plays.map { it.first.spoken }
+        return voice.heard.toList()
     }
 
     // ---- Choix des parents ----

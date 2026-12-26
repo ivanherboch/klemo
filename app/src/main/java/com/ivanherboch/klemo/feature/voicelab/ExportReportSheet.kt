@@ -42,7 +42,7 @@ internal fun ExportReportSheet(report: String, onClose: () -> Unit) {
     val shape = RoundedCornerShape(KlemoRadius.M)
     KlemoSheet(title = "Bilan d'écoute voix", onClose = onClose) {
         Text(
-            "Partagez ou copiez ce rapport pour décider quels sons utiliseront des clips ou la synthèse vocale.",
+            "Partagez ou copiez ce bilan : il dit quels sons sont à enregistrer de nouveau.",
             color = c.muted,
             style = MaterialTheme.typography.bodyMedium,
         )

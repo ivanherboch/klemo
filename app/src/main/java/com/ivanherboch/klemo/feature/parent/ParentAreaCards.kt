@@ -350,7 +350,7 @@ internal fun AboutCard() {
         Fold("Licences") {
             Caption(
                 "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +
-                    "• Imagier photographique Montessori (151 mots, 10 pièces, 6 avatars) & mascotte Léo : visuels originaux Klémo\n" +
+                    "• Photos, dessins et mascotte Léo : visuels originaux Klémo\n" +
                     "• Voix de Léo : « ${Recordings.VOICE_NAME} », voix de synthèse, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
                     "• Prénoms : fichier des prénoms de l'Insee (Licence Ouverte)\n" +
                     "• Icônes Material (Apache 2.0)",

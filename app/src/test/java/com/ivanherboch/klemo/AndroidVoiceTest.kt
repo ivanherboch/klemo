@@ -9,7 +9,6 @@ import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.voice.AndroidVoice
-import com.ivanherboch.klemo.voice.VoiceSource
 import java.time.Duration
 import java.util.Locale
 import kotlin.concurrent.thread
@@ -50,7 +49,7 @@ class AndroidVoiceTest {
 
     /** Un prénom rare a déjà réveillé le moteur, qui a une voix française. */
     private fun startEngine() {
-        voice.speakInstruction("Zorglub !")
+        voice.say("Zorglub !")
         frenchIsInstalled()
         engineAnswers()
     }
@@ -62,9 +61,8 @@ class AndroidVoiceTest {
     fun recordingsPlayWithoutTheEngine() {
         val before = ShadowTextToSpeech.getLastTextToSpeechInstance()
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(800, 0) }
-        voice.speakInstruction("Bravo !")
+        voice.say("Bravo !")
         assertTrue(voice.speaking.value)
-        assertEquals(VoiceSource.RECORDED, voice.lastSource.value)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         assertFalse("L'enregistrement est fini", voice.speaking.value)
         assertSame("Le moteur n'a pas démarré", before, ShadowTextToSpeech.getLastTextToSpeechInstance())
@@ -76,7 +74,7 @@ class AndroidVoiceTest {
     @Test
     fun anUnreadableRecordingIsSaidByTheEngine() {
         ShadowMediaPlayer.setMediaInfoProvider { throw IllegalStateException() }
-        voice.speakInstruction("Bravo !")
+        voice.say("Bravo !")
         frenchIsInstalled()
         engineAnswers()
         assertEquals("Bravo !", engine.lastSpokenText)
@@ -85,7 +83,7 @@ class AndroidVoiceTest {
     /** L'écran revérifie la voix avant que le moteur n'ait répondu : la phrase ne doit pas se perdre. */
     @Test
     fun theSentenceWaitsForTheEngine() {
-        voice.speakInstruction("Bonjour Zorglub !")
+        voice.say("Bonjour Zorglub !")
         voice.refreshStatus()
         assertNull("Rien n'est encore su des voix", voice.engineInfo.value.offlineFrenchAvailable)
         assertTrue(voice.speaking.value)
@@ -99,7 +97,7 @@ class AndroidVoiceTest {
 
     @Test
     fun aFailingEngineIsReportedAndNobodyWaitsForIt() {
-        voice.speakInstruction("Bonjour Zorglub !")
+        voice.say("Bonjour Zorglub !")
         engineAnswers(TextToSpeech.ERROR)
         assertEquals(false, voice.engineInfo.value.offlineFrenchAvailable)
         assertFalse(voice.speaking.value)
@@ -109,7 +107,7 @@ class AndroidVoiceTest {
     @Test
     @Config(shadows = [NoEngine::class])
     fun aPhoneWithoutEngineIsReportedToo() {
-        voice.speakInstruction("Bonjour Zorglub !")
+        voice.say("Bonjour Zorglub !")
         assertEquals(false, voice.engineInfo.value.offlineFrenchAvailable)
         assertFalse(voice.speaking.value)
     }
@@ -121,7 +119,7 @@ class AndroidVoiceTest {
         val first = engine
         voice.close()
         voice.prepare()
-        voice.speakInstruction("Bonjour Zorglub !")
+        voice.say("Bonjour Zorglub !")
         assertNotSame(first, engine)
         assertNull("Le nouveau moteur n'est pas prêt", engine.lastSpokenText)
         engineAnswers()
@@ -136,8 +134,8 @@ class AndroidVoiceTest {
     /** Le moteur répond depuis son propre fil : la fin d'une phrase coupée n'arrête pas la suivante. */
     @Test
     fun aLateAnswerDoesNotCutTheNextSentence() {
-        voice.speakInstruction("Bonjour Zorglub !")
-        voice.speakInstruction("Bravo Zorglub !")
+        voice.say("Bonjour Zorglub !")
+        voice.say("Bravo Zorglub !")
         frenchIsInstalled()
         engineAnswers()
         val listener = engine.utteranceProgressListener
@@ -154,7 +152,7 @@ class AndroidVoiceTest {
         startEngine()
         val first = engine
         FragileEngine.stopped += first
-        voice.speakInstruction("Où est Zorglub ?")
+        voice.say("Où est Zorglub ?")
         assertNotSame(first, engine)
         assertTrue("Léo n'a pas fini", voice.speaking.value)
         engineAnswers()
@@ -163,7 +161,7 @@ class AndroidVoiceTest {
         // Le neuf ne répond pas non plus : une seule fois, puis le jeu continue sans la voix.
         val second = engine
         FragileEngine.stopped += second
-        voice.speakInstruction("Zorglub !")
+        voice.say("Zorglub !")
         val third = engine
         FragileEngine.stopped += third
         engineAnswers()

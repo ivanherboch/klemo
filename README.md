@@ -4,7 +4,7 @@
 
 Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode enfant » de **ChessDuck** (`ivanherboch/ChessNote`).
 
-## État actuel : v0.39.0 — Au plus près de la classe
+## Ce que fait Klémo
 
 Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant et les programmes de la rentrée 2026, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
@@ -28,14 +28,6 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Les réglages sont pour les parents** : un appui sur le cadenas, un nombre écrit en lettres à taper en chiffres, puis trois pages courtes (« Suivi », « Leçons », « Réglages »). Elles se referment dès que l'écran s'éteint.
 
 Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-notes.md).
-
-## Historique : v0.3.0 — Tranche complète jouable de l'étape 1
-
-La **porte 1 (« Premières clés » : `a, i, l, o, r, u, m, é, s` et `e` muet final)** est entièrement jouable hors-ligne, prête pour un essai avec un enfant :
-- **Hub porte 1 & 9 exercices** : zéro texte d'interface, trousseau interactif des 9 sons, tracé de lettre guidé (glisser ou simple appui), **glisser-fusionner** les syllabes (`m → a`), écoute/choix et construction de syllabes et de mots, lecture anti-divulgation (`un mor se`) et intrus sonore.
-- **Pédagogie bienveillante** : étayage en 3 essais (réessayer → moins de choix → réponse montrée + rappel plus tard), sans chrono ni vies ni classement, révision espacée (`SpacedReview` : clé gagnée après 3 jours, jamais reprise) et déblocage automatique de la porte 2.
-- **Identité & visuels** : mascotte **Léo le renardeau**, icône **clé dorée 3D**, deux espaces (*6 portes* / *10 pièces*), et **121/167 photographies studio type Montessori** (10/10 pièces, 6/6 avatars, 12 tablettes couleur en bois, 7 thèmes complets) ; 46 mots restent temporairement en OpenMoji.
-- **Données & espace parents** : profils Room v1, sauvegarde/restauration JSON atomique, cadenas **3 s** + question écrite jamais lue à voix haute, `VoiceLab` (206 éléments), et vérification **manuelle** des mises à jour.
 
 ## Téléchargement
 

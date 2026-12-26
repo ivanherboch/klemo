@@ -100,7 +100,7 @@ class ContentIntegrityTest {
                 assertNull("La lettre muette h ne doit pas avoir de soundId", item.soundId)
             } else {
                 assertNotNull("soundId manquant pour ${item.letter}", item.soundId)
-                assertTrue("soundId ${item.soundId} inconnu", item.soundId in Progression.soundIds)
+                assertTrue("soundId ${item.soundId} inconnu", Progression.graphemes.any { it.soundId == item.soundId })
             }
         }
         assertEquals("Un mot-repère ne sert qu'une fois", letters.size, letters.map { it.exampleWordId }.toSet().size)

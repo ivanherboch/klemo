@@ -228,13 +228,13 @@ class PetiteSectionTest {
 
     @Test
     fun leoSaysWhatToTrace() = runTest {
-        val voice = S1RecordingVoice()
+        val voice = FakeVoice()
         val circle = Exercise.LineTrace("l", Line.CIRCLE)
         with(SpeechSequence(voice)) {
             sayPrompt(circle, reminder = false, onHighlight = {}, onSyllable = {})
             sayCorrect(circle) { "Bravo !" }
         }
-        assertEquals(listOf("Trace un cercle, comme le soleil !", "Bravo !", "Tu as tracé un cercle."), voice.plays.map { it.first.spoken })
+        assertEquals(listOf("Trace un cercle, comme le soleil !", "Bravo !", "Tu as tracé un cercle."), voice.heard.toList())
     }
 
     // ---- Le choix des parents ----

@@ -85,8 +85,8 @@ internal fun handwritten(sign: String, tilt: Float = 0.06f): Ink = LetterStrokes
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArdoiseMagiqueTest {
     private val dispatcher = StandardTestDispatcher()
-    private val voice = S1RecordingVoice()
-    private val profiles = S1FakeProfiles()
+    private val voice = FakeVoice()
+    private val profiles = FakeProfiles()
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
@@ -227,15 +227,15 @@ class ArdoiseMagiqueTest {
         assertEquals(listOf("l", "e", "o"), spelledLetters("Léo").map { it.letter })
     }
 
-    private fun spoken() = voice.plays.map { it.first.spoken }
+    private fun spoken() = voice.heard.toList()
 
     private fun TestScope.slate(name: String = "Lina"): SlateViewModel {
         profiles.list.value = listOf(ChildProfile(1L, name, "avatar_renard", 1000L, unlockedUpToStep = 1))
-        val vm = SlateViewModel(profiles, S1FakeSettings(), voice, SLATE)
+        val vm = SlateViewModel(profiles, FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect {} }
         vm.open()
         advanceUntilIdle()
-        voice.plays.clear()
+        voice.heard.clear()
         return vm
     }
 
@@ -247,7 +247,7 @@ class ArdoiseMagiqueTest {
 
     @Test
     fun openingInvitesToWriteAndNamesTheFirstLetter() = runTest {
-        val vm = SlateViewModel(profiles, S1FakeSettings(), voice, SLATE)
+        val vm = SlateViewModel(profiles, FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect {} }
         vm.open()
         advanceUntilIdle()
@@ -257,7 +257,7 @@ class ArdoiseMagiqueTest {
 
     @Test
     fun aThreeYearOldWritesFreelyWithoutHavingToCopyAName() = runTest {
-        val settings = S1FakeSettings().apply { setSchoolLevel(1L, SchoolLevel.PETITE) }
+        val settings = FakeSettings().apply { setSchoolLevel(1L, SchoolLevel.PETITE) }
         val vm = SlateViewModel(profiles, settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect {} }
         vm.open()

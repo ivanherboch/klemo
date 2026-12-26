@@ -6,7 +6,7 @@ import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
-import com.ivanherboch.klemo.voice.toNameItem
+import com.ivanherboch.klemo.voice.spokenName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,7 +18,7 @@ class VoiceCatalogTest {
     fun everyLetterSoundSyllableAndWordCanBeJudged() {
         val offered = VoiceCatalog.all.map { it.spoken }.toSet()
         AlphabetContent.letters.forEach { assertTrue("lettre ${it.letter}", it.spokenName in offered) }
-        Progression.graphemes.forEach { assertTrue("son ${it.id}", it.toNameItem("x").spoken in offered) }
+        Progression.graphemes.forEach { assertTrue("son ${it.id}", it.spokenName in offered) }
         StepContent.syllableByWritten.values.forEach { assertTrue("syllabe ${it.written}", it.spoken in offered) }
         assertEquals((WordCatalog.all + WordCatalog.alphabetWords).map { it.spoken }, VoiceCatalog.words.map { it.spoken })
         assertEquals("Le même son deux fois", VoiceCatalog.sounds.size, VoiceCatalog.sounds.map { it.spoken }.toSet().size)

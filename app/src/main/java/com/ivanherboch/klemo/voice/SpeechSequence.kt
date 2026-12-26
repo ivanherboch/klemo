@@ -24,7 +24,7 @@ internal class SpeechSequence(private val voice: Voice) {
 
     suspend fun say(text: String) {
         pauseBetween()
-        voice.speakInstruction(text, "s_tts_${text.hashCode()}")
+        voice.say(text)
     }
 
     /**
@@ -34,30 +34,30 @@ internal class SpeechSequence(private val voice: Voice) {
     suspend fun saySound(graphemeId: String) {
         val def = Progression.graphemeById[graphemeId]?.takeUnless { it.isConsonant } ?: return
         pauseBetween()
-        voice.speak(def.toVoiceItem("s_clip_$graphemeId"))
+        voice.say(def.spoken)
     }
 
     /** Le nom de la lettre, comme dans l'abécédaire : « aime », « i grec ». */
     suspend fun sayName(graphemeId: String) {
         if (graphemeId == Progression.SILENT_H) {
             pauseBetween()
-            voice.speakInstruction(SILENT_H_SPOKEN, SILENT_H_ID)
+            voice.say(SILENT_H_SPOKEN)
             return
         }
         val def = Progression.graphemeById[graphemeId] ?: return
         pauseBetween()
-        voice.speak(def.toNameItem("s_clip_$graphemeId"))
+        voice.say(def.spokenName)
     }
 
     suspend fun saySyllable(syllable: SyllableOption) {
         pauseBetween()
-        voice.speak(syllable.toVoiceItem(syllableVoiceId(syllable)))
+        voice.say(syllable.spoken)
     }
 
     suspend fun sayWordTile(wordId: String, tile: String) {
         when (val audio = WordTileAudio.of(wordId, tile)) {
-            is TileAudio.Clip -> saySound(audio.graphemeId)
-            is TileAudio.Tts -> say(audio.spoken)
+            is TileAudio.Sound -> saySound(audio.graphemeId)
+            is TileAudio.Said -> say(audio.spoken)
         }
     }
 
@@ -75,8 +75,7 @@ internal class SpeechSequence(private val voice: Voice) {
             word.syllables.forEachIndexed { index, syllable ->
                 pauseBetween(SYLLABLE_PAUSE_MS)
                 onSyllable(index)
-                val id = "s_read_${word.id}_$index"
-                if (word.syllables.size == 1) voice.speakInstruction(word.spokenWithArticle, id) else voice.speakWordTile(word, syllable, clipId = id)
+                if (word.syllables.size == 1) voice.say(word.spokenWithArticle) else voice.sayTile(word, syllable)
                 voice.awaitIdle()
             }
         } finally {
@@ -90,7 +89,7 @@ internal class SpeechSequence(private val voice: Voice) {
             OralWords.syllables(wordId).forEachIndexed { index, syllable ->
                 pauseBetween(ROBOT_PAUSE_MS)
                 onSyllable(index)
-                voice.speakInstruction(syllable, "s_oral_${wordId}_$index")
+                voice.say(syllable)
                 voice.awaitIdle()
             }
         } finally {
@@ -123,7 +122,7 @@ internal class SpeechSequence(private val voice: Voice) {
             stops.forEachIndexed { index, (id, name) ->
                 pauseBetween(PICTURE_PAUSE_MS)
                 onHighlight(id)
-                voice.speakInstruction(name, "s_tour_$id")
+                voice.say(name)
                 voice.awaitIdle()
                 noises.getOrNull(index)?.let {
                     playNoise(it)
@@ -136,14 +135,11 @@ internal class SpeechSequence(private val voice: Voice) {
     }
 
     companion object {
-        const val SILENT_H_ID = "s_silent_h"
         private const val SENTENCE_PAUSE_MS = 180L
         private const val PICTURE_PAUSE_MS = 150L
         private const val SYLLABLE_PAUSE_MS = 260L
 
         /** Assez long pour bien séparer les syllabes, assez court pour qu'un enfant les réunisse. */
         private const val ROBOT_PAUSE_MS = 320L
-
-        fun syllableVoiceId(syllable: SyllableOption): String = "s_syl_${syllable.written}"
     }
 }

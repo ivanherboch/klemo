@@ -58,11 +58,11 @@ private const val MINUTE = 60_000L
 @RunWith(AndroidJUnit4::class)
 class IconeQuiDortTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val settings = S1FakeSettings()
+    private val settings = FakeSettings()
     private val rule = PlayRule(playMinutes = 15, restMinutes = 60)
     private val zone = ZoneId.of("Europe/Paris")
 
-    private fun TestScope.icon() = LauncherIcon(context, S1FakeProfiles(), settings, backgroundScope, { START + testScheduler.currentTime }, zone)
+    private fun TestScope.icon() = LauncherIcon(context, FakeProfiles(), settings, backgroundScope, { START + testScheduler.currentTime }, zone)
 
     private fun leoSleeps() {
         settings.playTimes[1L] = PlayTime().resting(START, rule, zone)
@@ -149,7 +149,7 @@ class IconeQuiDortTest {
         val slow = object : SettingsRepository by settings {
             override suspend fun playTime(profileId: Long): PlayTime = this@IconeQuiDortTest.settings.playTime(profileId).also { icon.onShown() }
         }
-        icon = LauncherIcon(context, S1FakeProfiles(), slow, backgroundScope, { START + testScheduler.currentTime }, zone)
+        icon = LauncherIcon(context, FakeProfiles(), slow, backgroundScope, { START + testScheduler.currentTime }, zone)
         leave(icon)
         assertEquals(listOf(IconFace.AWAKE), launchable())
     }

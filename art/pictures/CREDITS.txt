@@ -1,29 +1,15 @@
-Klémo — Crédits visuels (v0.2.1)
-==================================
+Klémo — Crédits visuels
+=======================
 
-1. Photographies studio type Montessori (109 images WebP 320×320) :
-   - Visuels originaux créés pour Klémo sur fond blanc pur #FFFFFF :
-     - 10 cartes de pièces (room_animaux, room_maison, room_nourriture, room_corps,
-       room_vetements, room_ecole, room_transports, room_nature, room_famille, room_couleurs)
-     - 6 portraits d'avatars (avatar_renard, avatar_chat, avatar_lapin, avatar_ours,
-       avatar_panda, avatar_koala)
-     - Mot jalon pic_klemo (clé dorée 3D) et pic_famille (copie de room_famille)
-     - 100 % des mots des thèmes Animaux (16), Maison (15), Nourriture (15), Corps (15),
-       Vêtements (15) et École (15) — incluant les 13 mots de l'étape 1 hors rue/rame/île/mare/iris.
+1. Photographies de mots, d'avatars et de familles de l'imagier (WebP 320×320) :
+   - Visuels originaux créés pour Klémo, sur fond blanc pur #FFFFFF.
    - Découpe et nettoyage : scripts/slice_montessori_sheet.py (Python 3 + Pillow).
+   - L'escargot, la quille, l'usine, le xylophone et le yaourt sont des images de synthèse
+     (SDXL-Lightning, licence OpenRAIL++).
 
-2. Tablettes de couleur en bois type Montessori (12 images WebP 320×320) :
-   - Visuels originaux générés localement par scripts/gen_color_tablets.py :
-     pic_or, pic_gris, pic_noir, pic_jaune, pic_blanc, pic_brun,
-     pic_rouge, pic_bleu, pic_vert, pic_rose, pic_orange, pic_violet.
+2. Tablettes de couleur en bois (12 images) :
+   - Visuels originaux fabriqués par scripts/gen_color_tablets.py.
 
-3. Mascotte Léo le renardeau :
-   - Dessin vectoriel original Klémo (ui/LeoDrawing.kt et drawable/ic_launcher_foreground.xml).
-   - Anciennes illustrations conservées : art/leo_reference.jpg et art/klemo_logo_pixar.jpg.
-
-4. Illustrations OpenMoji transitoires (46 mots restants dans Transports, Nature et Famille) :
-   - Source : OpenMoji (https://openmoji.org/), licence CC BY-SA 4.0.
-   - Texte de licence complet : art/pictures/OpenMoji-LICENSE.txt.
-   - Script d'origine : scripts/fetch_pictures.py.
-   - Ces 46 visuels provisoires seront remplacés par des photographies studio type Montessori
-     cohérentes dès réinitialisation du quota de génération d'images.
+3. Léo le renardeau, paysages et objets des jeux :
+   - Modelés en 3D pour Klémo : scripts/dessins/.
+   - Premières illustrations, conservées : art/leo_reference.jpg, art/klemo_logo_pixar.jpg et art/menu/.

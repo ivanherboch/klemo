@@ -27,7 +27,6 @@ import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
-import com.ivanherboch.klemo.voice.VoiceSource
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -72,19 +71,19 @@ class VoiceLabRobolectricTest {
     /** « Tout écouter » ne continue pas une fois l'écran quitté : la liste parlerait par-dessus les jeux de l'enfant. */
     @Test
     fun leavingTheScreenStopsTheList() {
-        val voice = S1RecordingVoice().apply { holdsSpeech = true }
+        val voice = FakeVoice().apply { holdsSpeech = true }
         val vm = VoiceLabViewModel(voice, FakeReviewStore())
         var shown by mutableStateOf(true)
         rule.setContent { KlemoTheme { if (shown) VoiceLabScreen(vm, onBack = {}) } }
         rule.runOnIdle { vm.startPlayAll() }
         rule.waitForIdle()
-        assertEquals(1, voice.plays.size)
+        assertEquals(1, voice.heard.size)
 
         shown = false
         rule.waitForIdle()
         voice.speakingState.value = false
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
-        assertEquals("La liste a continué toute seule", 1, voice.plays.size)
+        assertEquals("La liste a continué toute seule", 1, voice.heard.size)
     }
 
     @Test
@@ -96,8 +95,7 @@ class VoiceLabRobolectricTest {
                 reviews = sampleReviews,
                 engineInfo = readyEngine,
                 speaking = true,
-                activeItemId = "lettre_a",
-                lastSource = VoiceSource.RECORDED,
+                playingId = "lettre_a",
             ),
         )
         rule.capture("phone_portrait_sounds")

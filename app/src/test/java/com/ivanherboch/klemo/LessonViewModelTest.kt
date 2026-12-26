@@ -34,16 +34,16 @@ import org.junit.Test
 /** Ce que Léo dit et montre pendant une leçon, puis la séance qui la suit. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LessonViewModelTest {
-    private val settings = S1FakeSettings()
-    private val voice = S1RecordingVoice()
+    private val settings = FakeSettings()
+    private val voice = FakeVoice()
 
     @Before fun setUp() { Dispatchers.setMain(StandardTestDispatcher()) }
     @After fun tearDown() { Dispatchers.resetMain() }
 
-    private val spoken: List<String> get() = voice.plays.map { it.first.spoken }
+    private val spoken: List<String> get() = voice.heard.toList()
 
     private fun TestScope.opened(mode: SessionMode): LessonViewModel {
-        val vm = LessonViewModel(S1FakeProfiles(), settings, voice)
+        val vm = LessonViewModel(FakeProfiles(), settings, voice)
         backgroundScope.launch { vm.state.collect() }
         vm.open(mode, step = 1)
         advanceUntilIdle()
@@ -56,7 +56,7 @@ class LessonViewModelTest {
         assertEquals(listOf("On apprend des syllabes !", "a", "ma", "comme dans maman", "Touche la flèche verte !"), spoken)
         assertNull("Plus rien n'est éclairé une fois que Léo se tait", vm.state.value!!.spokenPiece)
 
-        voice.plays.clear()
+        voice.heard.clear()
         repeat(2) {
             vm.nextPage()
             advanceUntilIdle()
@@ -72,17 +72,17 @@ class LessonViewModelTest {
     fun wordPageReadsWholeThenSyllablesThenWhole() = runTest {
         val vm = opened(SessionMode.WORDS)
         vm.nextPage()
-        voice.plays.clear()
+        voice.heard.clear()
         advanceUntilIdle()
         assertEquals(listOf("un mur"), spoken)
 
         vm.nextPage()
         vm.selectLesson(Lessons.at(SessionMode.WORDS, 1, 1))
-        voice.plays.clear()
+        voice.heard.clear()
         advanceUntilIdle()
         assertEquals(listOf("du salami", "sa", "la", "mi", "du salami"), spoken.take(5))
 
-        voice.plays.clear()
+        voice.heard.clear()
         vm.playPiece(1)
         advanceUntilIdle()
         assertEquals(listOf("la"), spoken)
@@ -128,7 +128,7 @@ class LessonViewModelTest {
 
     @Test
     fun playingALessonToTheEndRecordsIt() = runTest {
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice, SLATE)
+        val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.WORDS, step = 1, lessonNumber = 0)
         advanceUntilIdle()
@@ -152,9 +152,9 @@ class LessonViewModelTest {
     /** Un autre enfant joue après une pause : sa séance suit sa classe et son prénom, pas ceux de l'enfant d'avant. */
     @Test
     fun theSessionIsMadeForTheChildWhoPlaysNow() = runTest {
-        val profiles = S1FakeProfiles().apply { list.value += ChildProfile(2L, "Tom", "avatar_ours", 2000L) }
+        val profiles = FakeProfiles().apply { list.value += ChildProfile(2L, "Tom", "avatar_ours", 2000L) }
         settings.setSchoolLevel(2L, SchoolLevel.MOYENNE)
-        val vm = StepSessionViewModel(profiles, S1FakeProgress(), settings, voice, SLATE)
+        val vm = StepSessionViewModel(profiles, FakeProgress(), settings, voice, SLATE)
         val screen = backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.LETTERS, step = 1)
         advanceUntilIdle()
@@ -178,7 +178,7 @@ class LessonViewModelTest {
     @Test
     fun theFirstSessionWaitsForTheChildsProgress() = runTest {
         settings.setSessionMinutes(10)
-        val vm = StepSessionViewModel(S1FakeProfiles(), S1FakeProgress(), settings, voice, SLATE)
+        val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.GUIDED, step = 1)
         advanceUntilIdle()

@@ -14,8 +14,6 @@ import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
 import com.ivanherboch.klemo.voice.VoiceReport
 import com.ivanherboch.klemo.voice.VoiceReviewStore
-import com.ivanherboch.klemo.voice.VoiceSource
-import com.ivanherboch.klemo.voice.speak
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,8 +41,8 @@ data class VoiceLabState(
     val reviews: Map<String, ItemReview> = emptyMap(),
     val engineInfo: VoiceEngineInfo = VoiceEngineInfo(),
     val speaking: Boolean = false,
-    val activeItemId: String? = null,
-    val lastSource: VoiceSource = VoiceSource.NONE,
+    /** Ce qu'on entend en ce moment. */
+    val playingId: String? = null,
     val speechRate: Float = Voice.DEFAULT_SPEECH_RATE,
     val autoPlayRunning: Boolean = false,
     val editingItemId: String? = null,
@@ -67,6 +65,8 @@ data class VoiceLabState(
 }
 
 private data class LocalUiState(
+    /** Le dernier élément écouté. */
+    val playedId: String? = null,
     val selectedCategory: VoiceCategory? = null,
     val selectedFilter: ReviewFilter = ReviewFilter.ALL,
     val autoPlayRunning: Boolean = false,
@@ -89,20 +89,18 @@ class VoiceLabViewModel(
         ui,
         store.reviews,
         voice.engineInfo,
-        combine(voice.speaking, voice.activeItemId, voice.lastSource, store.speechRate) { sp, act, src, rate ->
-            PlaybackSnapshot(sp, act, src, rate)
-        },
-    ) { local, reviews, info, pb ->
+        voice.speaking,
+        store.speechRate,
+    ) { local, reviews, info, speaking, speechRate ->
         VoiceLabState(
             selectedCategory = local.selectedCategory,
             selectedFilter = local.selectedFilter,
             allItems = items,
             reviews = reviews,
             engineInfo = info,
-            speaking = pb.speaking,
-            activeItemId = pb.activeItemId,
-            lastSource = pb.lastSource,
-            speechRate = pb.speechRate,
+            speaking = speaking,
+            playingId = local.playedId.takeIf { speaking },
+            speechRate = speechRate,
             autoPlayRunning = local.autoPlayRunning,
             editingItemId = local.editingItemId,
         )
@@ -142,7 +140,8 @@ class VoiceLabViewModel(
 
     private fun playNow(item: VoiceItem) {
         voice.setSpeechRate(store.speechRate.value)
-        voice.speak(item)
+        ui.update { it.copy(playedId = item.id) }
+        voice.say(item.spoken)
     }
 
     /** Lit à la suite tout ce qui est affiché ; un second appui l'arrête. */
@@ -217,10 +216,3 @@ class VoiceLabViewModel(
         super.onCleared()
     }
 }
-
-private data class PlaybackSnapshot(
-    val speaking: Boolean,
-    val activeItemId: String?,
-    val lastSource: VoiceSource,
-    val speechRate: Float,
-)

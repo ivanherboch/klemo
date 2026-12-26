@@ -29,9 +29,6 @@ enum class Noise(val spoken: String, val face: Face, private val kin: Kin) {
     FRERE_JACQUES("Frère Jacques", Face.Drawing(Sketch.SONG_SHEET), Kin.TUNES),
     ;
 
-    /** Nom du son, dans `res/raw`. */
-    val clipKey: String get() = "noise_${name.lowercase()}"
-
     /** « C'est le tambour », « Ce sont les maracas », « C'est fort ». */
     val told: String get() = "${if (spoken.startsWith("les ")) "Ce sont" else "C'est"} $spoken"
 

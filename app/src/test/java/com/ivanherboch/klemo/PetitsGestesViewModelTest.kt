@@ -41,7 +41,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PetitsGestesViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val voice = S1RecordingVoice()
+    private val voice = FakeVoice()
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
@@ -52,10 +52,10 @@ class PetitsGestesViewModelTest {
         Exercise.LetterListenChoose("e3", "s", listOf("m", "a", "s")),
     )
 
-    private val progress = S1FakeProgress()
+    private val progress = FakeProgress()
 
     private fun TestScope.session(exercises: List<Exercise> = this@PetitsGestesViewModelTest.exercises): StepSessionViewModel {
-        val vm = StepSessionViewModel(S1FakeProfiles(), progress, S1FakeSettings(), voice, SLATE)
+        val vm = StepSessionViewModel(FakeProfiles(), progress, FakeSettings(), voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         vm.startSessionForTest(SessionMode.LETTERS, exercises)
@@ -71,18 +71,18 @@ class PetitsGestesViewModelTest {
         testScheduler.runCurrent()
     }
 
-    private fun spoken() = voice.plays.map { it.first.spoken }
+    private fun spoken() = voice.heard.toList()
 
     @Test
     fun tappingAgainAfterSuccessNeverDelaysTheNextExercise() = runTest {
         val vm = session()
         tap(vm, "m")
-        val playsAfterSuccess = voice.plays.size
+        val playsAfterSuccess = voice.heard.size
         // L'enfant ravi tape encore dix fois sur la bonne réponse.
         repeat(10) {
             tap(vm, "m")
         }
-        assertEquals("« Bravo » ne doit pas être relancé", playsAfterSuccess, voice.plays.size)
+        assertEquals("« Bravo » ne doit pas être relancé", playsAfterSuccess, voice.heard.size)
         repeat(20) {
             if (vm.sessionNow().index == 0) {
                 testScheduler.advanceTimeBy(300L)
@@ -216,16 +216,16 @@ class PetitsGestesViewModelTest {
     fun touchingLeoWhileHeSpeaksDoesNotStartAllOver() = runTest {
         val vm = session()
         leoSpeaks(vm::repeatCurrent)
-        val before = voice.plays.size
+        val before = voice.heard.size
         vm.repeatCurrent()
         vm.playWordHint("lama")
         vm.encourageReading()
         testScheduler.runCurrent()
-        assertEquals(before, voice.plays.size)
+        assertEquals(before, voice.heard.size)
         leoFinishes(vm)
         vm.repeatCurrent()
         testScheduler.runCurrent()
-        assertTrue(voice.plays.size > before)
+        assertTrue(voice.heard.size > before)
     }
 
     /** Tablette sans voix : rien n'est dit, rien n'attend. Voix bloquée : la séance se rouvre quand même. */
@@ -297,7 +297,7 @@ class PetitsGestesViewModelTest {
         testScheduler.advanceTimeBy(1_000L)
         assertEquals("Léo n'a pas fini", 0, vm.sessionNow().index)
         leoFinishes(vm)
-        voice.plays.clear()
+        voice.heard.clear()
         vm.onInteractiveCompleted()
         testScheduler.runCurrent()
         assertEquals(1, vm.sessionNow().index)
@@ -322,8 +322,8 @@ class PetitsGestesViewModelTest {
     /** Le programme des parents ne change que le bouton « Jouer » ; les autres jeux restent entiers. */
     @Test
     fun thePlayButtonFollowsTheParentsChoice() = runTest {
-        val settings = S1FakeSettings()
-        val vm = StepSessionViewModel(S1FakeProfiles(), progress, settings, voice, SLATE)
+        val settings = FakeSettings()
+        val vm = StepSessionViewModel(FakeProfiles(), progress, settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         settings.updateProgramme(1L) { it.copy(skills = setOf(Skill.SHAPE), active = true) }
         advanceUntilIdle()
@@ -344,11 +344,11 @@ class PetitsGestesViewModelTest {
         val vm = session()
         vm.repeatCurrent()
         testScheduler.advanceTimeBy(1_000L)
-        val once = voice.plays.size
+        val once = voice.heard.size
         assertFalse(vm.state.value.resting)
         advanceUntilIdle()
-        assertTrue("Léo doit relancer la consigne", voice.plays.size > once)
-        assertEquals("Deux relances, pas une de plus", once * (1 + StepSessionViewModel.IDLE_REMINDERS), voice.plays.size)
+        assertTrue("Léo doit relancer la consigne", voice.heard.size > once)
+        assertEquals("Deux relances, pas une de plus", once * (1 + StepSessionViewModel.IDLE_REMINDERS), voice.heard.size)
         assertTrue(vm.state.value.resting)
 
         vm.onChildActivity()
@@ -374,12 +374,12 @@ class PetitsGestesViewModelTest {
     fun returningToTheAppRepeatsTheInstruction() = runTest {
         val vm = session()
         vm.onAppPaused()
-        val before = voice.plays.size
+        val before = voice.heard.size
         advanceUntilIdle()
-        assertEquals("Silence en arrière-plan", before, voice.plays.size)
+        assertEquals("Silence en arrière-plan", before, voice.heard.size)
         vm.onAppResumed()
         testScheduler.advanceTimeBy(1_000L)
-        assertTrue("La consigne est redite au retour", voice.plays.size > before)
+        assertTrue("La consigne est redite au retour", voice.heard.size > before)
     }
 
     @Test
@@ -388,7 +388,7 @@ class PetitsGestesViewModelTest {
         vm.askLeave()
         testScheduler.runCurrent()
         vm.onAppPaused()
-        val before = voice.plays.size
+        val before = voice.heard.size
         vm.onAppResumed()
         testScheduler.advanceTimeBy(1_000L)
         assertTrue("Léo redit la question affichée, pas la consigne", spoken().drop(before).single().contains("arrêter"))
@@ -396,7 +396,7 @@ class PetitsGestesViewModelTest {
 
     @Test
     fun homeGreetsOnceAndPointsToTheGreenButton() = runTest {
-        val vm = ChildHomeViewModel(S1FakeProfiles(), S1FakeProgress(), S1FakeSettings(), voice)
+        val vm = ChildHomeViewModel(FakeProfiles(), FakeProgress(), FakeSettings(), voice)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         vm.greet()
@@ -410,7 +410,7 @@ class PetitsGestesViewModelTest {
     @Test
     fun aRareNameIsLeftOutOfTheGreeting() = runTest {
         voice.unknownNames = setOf("Zorglub")
-        val vm = home(S1FakeProfiles().apply { list.value = listOf(ChildProfile(1L, "Zorglub", "avatar_ours", 1000L)) })
+        val vm = home(FakeProfiles().apply { list.value = listOf(ChildProfile(1L, "Zorglub", "avatar_ours", 1000L)) })
         assertTrue(said(vm::greet).single().startsWith("Bonjour ! "))
         vm.createFirstProfile("Zorglub", "avatar_ours", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
@@ -420,7 +420,7 @@ class PetitsGestesViewModelTest {
     /** Le profil à peine créé, l'accueil s'affiche et veut dire bonjour : la bienvenue suffit. */
     @Test
     fun aNewChildIsWelcomedOnlyOnce() = runTest {
-        val list = S1FakeProfiles().apply { list.value = emptyList() }
+        val list = FakeProfiles().apply { list.value = emptyList() }
         val profiles = object : ProfileRepository by list {
             override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long {
                 list.list.value = listOf(ChildProfile(1L, name, avatarId, nowMs))
@@ -429,7 +429,7 @@ class PetitsGestesViewModelTest {
                 return 1L
             }
         }
-        val vm = ChildHomeViewModel(profiles, S1FakeProgress(), S1FakeSettings(), voice)
+        val vm = ChildHomeViewModel(profiles, FakeProgress(), FakeSettings(), voice)
         backgroundScope.launch {
             vm.state.first { it.profiles.isNotEmpty() }
             vm.greet()
@@ -442,8 +442,8 @@ class PetitsGestesViewModelTest {
     /** Les parents changent d'enfant : Léo salue le nouveau, et l'abécédaire oublie la lettre du précédent. */
     @Test
     fun anotherChildIsGreetedAndGetsTheirOwnLetter() = runTest {
-        val profiles = S1FakeProfiles().apply { list.value += ChildProfile(2L, "Tom", "avatar_ours", 2000L) }
-        val settings = S1FakeSettings()
+        val profiles = FakeProfiles().apply { list.value += ChildProfile(2L, "Tom", "avatar_ours", 2000L) }
+        val settings = FakeSettings()
         val vm = home(profiles, settings)
         said(vm::greet)
         said(vm::openAlphabet)
@@ -456,8 +456,8 @@ class PetitsGestesViewModelTest {
         assertEquals("thé", said(vm::openAlphabet)[1])
     }
 
-    private fun TestScope.home(profiles: S1FakeProfiles = S1FakeProfiles(), settings: S1FakeSettings = S1FakeSettings()): ChildHomeViewModel {
-        val vm = ChildHomeViewModel(profiles, S1FakeProgress(), settings, voice)
+    private fun TestScope.home(profiles: FakeProfiles = FakeProfiles(), settings: FakeSettings = FakeSettings()): ChildHomeViewModel {
+        val vm = ChildHomeViewModel(profiles, FakeProgress(), settings, voice)
         backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         return vm
@@ -465,7 +465,7 @@ class PetitsGestesViewModelTest {
 
     /** Ce que Léo dit pendant [action], une fois qu'il a fini de parler. */
     private fun TestScope.said(action: () -> Unit): List<String> {
-        val before = voice.plays.size
+        val before = voice.heard.size
         action()
         advanceUntilIdle()
         return spoken().drop(before)
@@ -542,13 +542,13 @@ class PetitsGestesViewModelTest {
         for (leave in listOf<(ChildHomeViewModel) -> Unit>({ it.openDirectMode(SessionMode.NUMBERS) }, { it.turnHomeTo(false) })) {
             val vm = home()
             said { vm.turnHomeTo(true) }
-            val before = voice.plays.size
+            val before = voice.heard.size
             vm.repeatInstruction()
             while (vm.state.value.namedGame == null) testScheduler.advanceTimeBy(100L)
             leave(vm)
             advanceUntilIdle()
             assertNull(vm.state.value.namedGame)
-            assertTrue("Léo nomme encore les cartes", voice.plays.size - before <= 3)
+            assertTrue("Léo nomme encore les cartes", voice.heard.size - before <= 3)
         }
     }
 
@@ -601,7 +601,7 @@ class PetitsGestesViewModelTest {
     /** « Le nom des lettres et leur valeur sonore, hormis les occlusives », à partir de la grande section : le son se tient, « be » ne se dit jamais. */
     @Test
     fun theAlphabetSaysTheSoundThatLasts() = runTest {
-        val settings = S1FakeSettings()
+        val settings = FakeSettings()
         val vm = home(settings = settings)
         said(vm::openAlphabet)
         val s = AlphabetContent.byLetter.getValue("s")
@@ -626,7 +626,7 @@ class PetitsGestesViewModelTest {
         voice.speakingState.value = false
         testScheduler.advanceTimeBy(400L)
         assertEquals("le nom est dit, le mot se dit encore", "comme dans banane", spoken().last())
-        val before = voice.plays.size
+        val before = voice.heard.size
         voice.holdsSpeech = false
         vm.nextLetter()
         voice.speakingState.value = false

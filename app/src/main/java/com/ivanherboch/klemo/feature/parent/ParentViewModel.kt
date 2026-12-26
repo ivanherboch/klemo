@@ -275,13 +275,13 @@ class ParentViewModel(
 
     fun testVoice() {
         restoreSpeechRate()
-        voice.speakInstruction("Bonjour ! Je m'appelle Clémo. Bienvenue avec Léo le renardeau.", "parent_test")
+        voice.say("Bonjour ! Je m'appelle Clémo. Bienvenue avec Léo le renardeau.")
     }
 
     fun sayName() {
         val name = state.value.activeProfile?.name ?: return
         restoreSpeechRate()
-        voice.speakInstruction("$name !", "parent_name")
+        voice.say("$name !")
     }
 
     fun setBackupMessage(message: String?) {

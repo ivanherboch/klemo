@@ -215,8 +215,6 @@ object Progression {
         "x" to 6,
     )
 
-    val soundIds: List<String> = graphemes.map { it.soundId }.distinct()
-
     /** Ramène un numéro d'étape dans les étapes existantes. */
     fun safeStep(step: Int): Int = step.coerceIn(1, LAST_STEP)
 

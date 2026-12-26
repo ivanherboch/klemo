@@ -27,7 +27,7 @@ import kotlin.random.Random
 import org.junit.Assert.assertNotNull
 
 /** Tests JVM purs du contenu, du générateur (étapes 1 à 6) et du moteur d'étayage. */
-class Step1ExercisesTest {
+class StepExercisesTest {
     @Test
     fun strokesAndSyllablesAreValid() {
         assertEquals(9, Progression.stepOf(1).graphemeIds.size)
@@ -53,7 +53,10 @@ class Step1ExercisesTest {
         assertEquals("seau", StepContent.syllableByWritten.getValue("so").spoken)
 
         for (wid in Step1Content.noUSoundDistractors) {
-            assertFalse("Distracteur sans u contient u : $wid", Step1Content.wordContainsGrapheme(wid, "u"))
+            assertFalse("On entend « u » dans $wid", "son_u" in StepContent.wordSoundIds(wid))
+        }
+        for (wid in Step1Content.containsSoundWords.getValue("u")) {
+            assertTrue("On n'entend pas « u » dans $wid", "son_u" in StepContent.wordSoundIds(wid))
         }
     }
 
@@ -280,7 +283,7 @@ class Step1ExercisesTest {
     }
 
     @Test
-    fun syllableAndWordTileTtsAudioAreExplicitAndSafe() {
+    fun everySyllableAndWordPieceIsSaidOnPurpose() {
         val bannedSpoken = setOf(
             "gnu", "guet", "dos", "vi", "chu", "fu", "ca", "ka", "ku",
             "gi", "ji", "se", "me", "ru", "mu", "be", "her", "ksa", "ksi", "kssa", "kssi", "gni", "gneu", "stie",
@@ -303,17 +306,17 @@ class Step1ExercisesTest {
         }
 
         // Surcharges contextuelles et tuiles problématiques
-        assertEquals(TileAudio.Tts("va"), WordTileAudio.of("wagon", "wa"))
-        assertEquals(TileAudio.Tts("zon"), WordTileAudio.of("maison", "son"))
-        assertEquals(TileAudio.Tts("zeu"), WordTileAudio.of("chaise", "se"))
-        assertEquals(TileAudio.Tts("chez"), WordTileAudio.of("rocher", "cher"))
-        assertEquals(TileAudio.Tts("yé"), WordTileAudio.of("cahier", "hier"))
-        assertEquals(TileAudio.Tts("zé"), WordTileAudio.of("fusee", "sée"))
-        assertEquals(TileAudio.Clip("i"), WordTileAudio.of("ile", "î"))
-        assertEquals(TileAudio.Tts("air"), WordTileAudio.of("herbe", "her"))
-        assertEquals(TileAudio.Tts("beu"), WordTileAudio.of("jambe", "be"))
-        assertEquals(TileAudio.Tts("miille"), WordTileAudio.of("famille", "mil"))
-        assertEquals(TileAudio.Tts("quête"), WordTileAudio.of("casquette", "quet"))
+        assertEquals(TileAudio.Said("va"), WordTileAudio.of("wagon", "wa"))
+        assertEquals(TileAudio.Said("zon"), WordTileAudio.of("maison", "son"))
+        assertEquals(TileAudio.Said("zeu"), WordTileAudio.of("chaise", "se"))
+        assertEquals(TileAudio.Said("chez"), WordTileAudio.of("rocher", "cher"))
+        assertEquals(TileAudio.Said("yé"), WordTileAudio.of("cahier", "hier"))
+        assertEquals(TileAudio.Said("zé"), WordTileAudio.of("fusee", "sée"))
+        assertEquals(TileAudio.Sound("i"), WordTileAudio.of("ile", "î"))
+        assertEquals(TileAudio.Said("air"), WordTileAudio.of("herbe", "her"))
+        assertEquals(TileAudio.Said("beu"), WordTileAudio.of("jambe", "be"))
+        assertEquals(TileAudio.Said("miille"), WordTileAudio.of("famille", "mil"))
+        assertEquals(TileAudio.Said("quête"), WordTileAudio.of("casquette", "quet"))
     }
 
     @Test

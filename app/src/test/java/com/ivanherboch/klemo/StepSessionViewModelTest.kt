@@ -1,42 +1,18 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Exercise
-import com.ivanherboch.klemo.content.PlayRule
-import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.Progression
-import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
-import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.data.ChildProfile
-import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GraphemeProgress
-import com.ivanherboch.klemo.data.KlemoSettings
-import com.ivanherboch.klemo.data.LessonTrack
-import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.PlayedGame
-import com.ivanherboch.klemo.data.ProfileRepository
-import com.ivanherboch.klemo.data.ProgressRepository
-import com.ivanherboch.klemo.data.SettingsRepository
-import com.ivanherboch.klemo.data.SkillProgress
-import com.ivanherboch.klemo.data.WordProgress
-import com.ivanherboch.klemo.data.finishing
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
-import com.ivanherboch.klemo.voice.PlaybackMode
-import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.VoiceEngineInfo
-import com.ivanherboch.klemo.voice.VoiceItem
-import com.ivanherboch.klemo.voice.VoiceSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -51,100 +27,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-internal class S1FakeProfiles : ProfileRepository {
-    val list = MutableStateFlow(listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 1)))
-    override val profiles: Flow<List<ChildProfile>> = list
-    override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long = 2L
-    override suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean) = Unit
-    override suspend fun setUnlockedStep(id: Long, step: Int) {
-        list.value = list.value.map { if (it.id == id) it.copy(unlockedUpToStep = step) else it }
-    }
-    override suspend fun delete(id: Long) = Unit
-}
-
-internal class S1FakeProgress : ProgressRepository {
-    val graphemes = MutableStateFlow<List<GraphemeProgress>>(emptyList())
-    val words = MutableStateFlow<List<WordProgress>>(emptyList())
-    override fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>> =
-        graphemes.map { l -> l.filter { it.profileId == profileId } }
-    override fun observeWords(profileId: Long): Flow<List<WordProgress>> =
-        words.map { l -> l.filter { it.profileId == profileId } }
-    val skills = MutableStateFlow<List<SkillProgress>>(emptyList())
-    val games = MutableStateFlow<List<PlayedGame>>(emptyList())
-    override fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>> = games.map { l -> l.filter { it.profileId == profileId && it.playedAt >= sinceMs } }
-    override suspend fun saveGame(game: PlayedGame) { games.value += game }
-    override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> =
-        skills.map { l -> l.filter { it.profileId == profileId } }
-    override suspend fun saveSkill(progress: SkillProgress) {
-        skills.value = skills.value.filterNot {
-            it.profileId == progress.profileId && it.schoolLevel == progress.schoolLevel && it.skillId == progress.skillId
-        } + progress
-    }
-    override suspend fun saveGrapheme(progress: GraphemeProgress) {
-        graphemes.value = graphemes.value.filterNot {
-            it.profileId == progress.profileId && it.graphemeId == progress.graphemeId
-        } + progress
-    }
-    override suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long) {
-        words.value = words.value + WordProgress(profileId, wordId, 1, nowMs)
-    }
-}
-
-internal class S1FakeSettings : SettingsRepository {
-    private val s = MutableStateFlow(KlemoSettings(activeProfileId = 1L, sessionMinutes = 5, schoolLevels = mapOf(1L to SchoolLevel.CP)))
-    override val settings: StateFlow<KlemoSettings> = s
-    override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
-    override suspend fun setLetterStyle(style: LetterStyle) { s.value = s.value.copy(letterStyle = style) }
-    override suspend fun setSpeechRate(rate: Float) { s.value = s.value.copy(speechRate = rate) }
-    override suspend fun setSessionMinutes(minutes: Int) { s.value = s.value.copy(sessionMinutes = minutes) }
-    override suspend fun setSoundEffectsEnabled(enabled: Boolean) = Unit
-    override suspend fun setHapticsEnabled(enabled: Boolean) = Unit
-    override suspend fun setUpdateAvailable(version: String) = Unit
-    override suspend fun finishLesson(track: LessonTrack, number: Int) {
-        s.value = s.value.copy(lessonsDone = s.value.lessonsDone.finishing(track, number))
-    }
-    override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
-        s.value = s.value.copy(schoolLevels = s.value.schoolLevels + (profileId to level))
-    }
-    override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
-        s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
-    }
-    override suspend fun setPlayRule(rule: PlayRule) { s.value = s.value.copy(playRule = rule) }
-    override suspend fun setIconSleeps(sleeps: Boolean) { s.value = s.value.copy(iconSleeps = sleeps) }
-    override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = mark) }
-    val playTimes = mutableMapOf<Long, PlayTime>()
-    override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()
-    override suspend fun setPlayTime(profileId: Long, time: PlayTime) { playTimes[profileId] = time }
-}
-
-internal class S1RecordingVoice : Voice {
-    override val engineInfo: StateFlow<VoiceEngineInfo> =
-        MutableStateFlow(VoiceEngineInfo()).asStateFlow()
-    val speakingState = MutableStateFlow(false)
-    override val speaking: StateFlow<Boolean> = speakingState.asStateFlow()
-    override val activeItemId: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
-    override val lastSource: StateFlow<VoiceSource> = MutableStateFlow(VoiceSource.NONE).asStateFlow()
-    override val speechRate: StateFlow<Float> = MutableStateFlow(0.85f).asStateFlow()
-    val plays = mutableListOf<Pair<VoiceItem, PlaybackMode>>()
-
-    /** Vrai : chaque phrase dure jusqu'à ce que le test remette [speakingState] à faux. */
-    var holdsSpeech = false
-    var unknownNames = emptySet<String>()
-    override fun knows(name: String): Boolean = name !in unknownNames
-    override fun prepare() = Unit
-    override fun refreshStatus() = Unit
-    override fun setSpeechRate(rate: Float) = Unit
-    override fun play(item: VoiceItem, mode: PlaybackMode) {
-        plays.add(item to mode)
-        if (holdsSpeech) speakingState.value = true
-        // En dernier : un test qui attend la parole ne doit pas attendre sans fin.
-        if (mode == PlaybackMode.SPEECH) RecordedVoice.check(item.spoken)
-    }
-    override fun stop() = Unit
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
-class Step1SessionViewModelTest {
+class StepSessionViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
@@ -152,10 +36,10 @@ class Step1SessionViewModelTest {
 
     @Test
     fun knowingAllNineSoundsOpensStep2AndTheyStayKnown() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
 
         val now = 100L * SpacedReview.DAY_MS
         // Les 8 premiers sons sont acquis, + 's' à 2 jours sur 3
@@ -192,7 +76,7 @@ class Step1SessionViewModelTest {
 
         vm.startSession(SessionMode.LETTERS, step = 1)
         advanceUntilIdle()
-        assertTrue("La voix doit jouer une consigne", voice.plays.isNotEmpty())
+        assertTrue("La voix doit jouer une consigne", voice.heard.isNotEmpty())
         val first = vm.state.value.session!!.current!!
         assertEquals(listOf("s"), first.targetGraphemeIds)
 
@@ -215,10 +99,10 @@ class Step1SessionViewModelTest {
     /** Chaque jeu quitté entre une fois au journal : le temps passé, ce qu'il fallait trouver et ce que l'enfant a touché d'abord. */
     @Test
     fun everyGameEntersTheJournalOnce() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
         var now = 100L * SpacedReview.DAY_MS
-        val vm = StepSessionViewModel(profiles, progress, S1FakeSettings(), S1RecordingVoice(), SLATE, clockMs = { now })
+        val vm = StepSessionViewModel(profiles, progress, FakeSettings(), FakeVoice(), SLATE, clockMs = { now })
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
         vm.startSession(SessionMode.LETTERS, step = 1)
@@ -251,11 +135,11 @@ class Step1SessionViewModelTest {
     /** Les parents reviennent à une étape dont tous les sons sont acquis : une bonne réponse ne défait pas leur choix. */
     @Test
     fun theStepChosenByTheParentsHolds() = runTest {
-        val profiles = S1FakeProfiles()
+        val profiles = FakeProfiles()
         profiles.list.value = listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 3))
-        val progress = S1FakeProgress()
+        val progress = FakeProgress()
         for (step in 1..3) for (id in Progression.stepOf(step).graphemeIds) progress.saveGrapheme(GraphemeProgress(1L, id, successDays = 3, lastSuccessDay = 118L, masteredAt = 1L))
-        val vm = StepSessionViewModel(profiles, progress, S1FakeSettings(), S1RecordingVoice(), SLATE, clockMs = { 120L * SpacedReview.DAY_MS })
+        val vm = StepSessionViewModel(profiles, progress, FakeSettings(), FakeVoice(), SLATE, clockMs = { 120L * SpacedReview.DAY_MS })
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.LETTERS, step = 3)
         advanceUntilIdle()
@@ -268,11 +152,11 @@ class Step1SessionViewModelTest {
 
     @Test
     fun masteringAllStep3KeysUnlocksDoor4() = runTest {
-        val profiles = S1FakeProfiles()
+        val profiles = FakeProfiles()
         profiles.list.value = listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 3))
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
         val now = 120L * SpacedReview.DAY_MS
 
         val step3Gids = Progression.stepOf(3).graphemeIds
@@ -321,30 +205,28 @@ class Step1SessionViewModelTest {
     }
 
     @Test
-    fun silentHPlaysTtsExplanationNotClipOnly() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+    fun silentHIsExplained() = runTest {
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
         val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
         vm.playLetterName("h")
         advanceUntilIdle()
-        assertTrue("La voix doit expliquer le h muet", voice.plays.isNotEmpty())
-        val (item, mode) = voice.plays.last()
-        assertEquals(PlaybackMode.SPEECH, mode)
-        assertTrue("Le texte doit mentionner hache et la lettre muette : ${item.spoken}", item.spoken.contains("hache") && item.spoken.contains("muette"))
+        assertTrue("La voix doit expliquer le h muet", voice.heard.isNotEmpty())
+        assertEquals("hache, la lettre muette", voice.heard.last())
         collectJob.cancel()
     }
 
     @Test
     fun contextualTileTapResolvesGraphemeAndWordOverrides() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
         val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
@@ -356,10 +238,10 @@ class Step1SessionViewModelTest {
             listOf(Exercise.SyllableBuild("sb_ci", sylCi, listOf("c", "i", "m", "a"))),
             step = 5,
         )
-        voice.plays.clear()
+        voice.heard.clear()
         vm.onTileTapped("c")
         runCurrent()
-        assertTrue("${voice.plays}", voice.plays.isEmpty())
+        assertTrue("${voice.heard}", voice.heard.isEmpty())
 
         // SyllableBuild : ez de "nez" -> « hé »
         val sylNez = StepContent.syllableByWritten.getValue("nez")
@@ -370,8 +252,7 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("ez")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
-        assertEquals("hé", voice.plays.last().first.spoken)
+        assertEquals("hé", voice.heard.last())
 
         // WordBuildSyllables : wa de "wagon" -> TTS "va"
         vm.startSessionForTest(
@@ -381,8 +262,7 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("wa")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
-        assertEquals("va", voice.plays.last().first.spoken)
+        assertEquals("va", voice.heard.last())
 
         // WordBuildSyllables : î de "ile" -> « i »
         vm.startSessionForTest(
@@ -392,17 +272,16 @@ class Step1SessionViewModelTest {
         )
         vm.onTileTapped("î")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
-        assertEquals("i", voice.plays.last().first.spoken)
+        assertEquals("i", voice.heard.last())
         collectJob.cancel()
     }
 
     @Test
     fun autoAdvanceWaitsForVoiceCompletion() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
         val now = 50L * SpacedReview.DAY_MS
 
         val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE, clockMs = { now })
@@ -429,10 +308,10 @@ class Step1SessionViewModelTest {
 
     @Test
     fun oddOneOutPromptNeverNamesTheLetter() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
         val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
@@ -442,7 +321,7 @@ class Step1SessionViewModelTest {
         vm.repeatCurrent()
         advanceUntilIdle()
 
-        val spoken = voice.plays.map { it.first.spoken }
+        val spoken = voice.heard.toList()
         val expected = listOf("lapin", "lit", "pomme", "Deux mots commencent pareil.", "Touche l'image qui ne commence pas pareil !")
         assertTrue("Les mots sans article, puis la question : $spoken", spoken.windowed(expected.size).any { it == expected })
         assertFalse("« Lapin » ne commence pas par « aile »", "aile" in spoken)
@@ -451,10 +330,10 @@ class Step1SessionViewModelTest {
 
     @Test
     fun wordMatchFirstMistakeScaffoldsFirstSyllableOnly() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
         val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
@@ -464,7 +343,7 @@ class Step1SessionViewModelTest {
         vm.onChoiceSelected("ami")
         advanceUntilIdle()
 
-        val spoken = voice.plays.map { it.first.spoken }
+        val spoken = voice.heard.toList()
         assertTrue("Doit donner la première syllabe 'la' : $spoken", spoken.any { it.equals("la", ignoreCase = true) })
         assertTrue("Ne doit pas révéler le mot entier 'lama' : $spoken", spoken.none { it.contains("lama", ignoreCase = true) })
         collectJob.cancel()
@@ -472,18 +351,17 @@ class Step1SessionViewModelTest {
 
     @Test
     fun playWordSyllableResolvesContextualOverride() = runTest {
-        val profiles = S1FakeProfiles()
-        val progress = S1FakeProgress()
-        val settings = S1FakeSettings()
-        val voice = S1RecordingVoice()
+        val profiles = FakeProfiles()
+        val progress = FakeProgress()
+        val settings = FakeSettings()
+        val voice = FakeVoice()
         val vm = StepSessionViewModel(profiles, progress, settings, voice, SLATE)
         val collectJob = backgroundScope.launch { vm.state.collect() }
         advanceUntilIdle()
 
         vm.playWordSyllable("maison", "son")
         advanceUntilIdle()
-        assertEquals(PlaybackMode.SPEECH, voice.plays.last().second)
-        assertEquals("zon", voice.plays.last().first.spoken)
+        assertEquals("zon", voice.heard.last())
         collectJob.cancel()
     }
 }

@@ -26,12 +26,7 @@ object OralWords {
     fun count(wordId: String): Int = counts.getValue(wordId)
 
     /** Ce que la voix dit pour chaque syllabe, telle qu'on l'entend dans le mot entier. */
-    fun syllables(wordId: String): List<String> = heard[wordId] ?: WordCatalog.byId.getValue(wordId).syllables.map { tile ->
-        when (val audio = WordTileAudio.of(wordId, tile)) {
-            is TileAudio.Clip -> Progression.graphemeById.getValue(audio.graphemeId).spoken
-            is TileAudio.Tts -> audio.spoken
-        }
-    }
+    fun syllables(wordId: String): List<String> = heard[wordId] ?: WordCatalog.byId.getValue(wordId).syllables.map { WordTileAudio.of(wordId, it).spoken }
 
     /** Mots que l'on coupe autrement à l'oreille qu'à l'écrit : on écrit pa-pil-lon, on entend « pa, pi, yon ». */
     private val heard: Map<String, List<String>> = mapOf("papillon" to listOf("pas", "pie", "yon"))

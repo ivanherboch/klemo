@@ -18,7 +18,7 @@ import com.ivanherboch.klemo.voice.Again
 import com.ivanherboch.klemo.voice.Echo
 import com.ivanherboch.klemo.voice.SpeechSequence
 import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.speakWordTile
+import com.ivanherboch.klemo.voice.sayTile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +48,6 @@ data class LessonUiState(
     val mediaVolumeZero: Boolean = false,
 ) {
     val card: LessonCard get() = lesson.cards[page]
-    val isFirstPage: Boolean get() = page == 0
     val isLastPage: Boolean get() = page == lesson.cards.lastIndex
 
     companion object {
@@ -185,7 +184,7 @@ class LessonViewModel(
                 light(index) {
                     when (card) {
                         is LessonCard.Syllable -> sayPiece(if (index == 0) card.syllable.consonantId else card.syllable.vowelId)
-                        is LessonCard.Word -> card.word.syllables.getOrNull(index)?.let { voice.speakWordTile(card.word, it, clipId = "s_piece_$index") }
+                        is LessonCard.Word -> card.word.syllables.getOrNull(index)?.let { voice.sayTile(card.word, it) }
                     }
                 }
             }

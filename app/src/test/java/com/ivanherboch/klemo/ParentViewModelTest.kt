@@ -2,40 +2,22 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.PlayRule
-import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.data.AppUpdates
-import com.ivanherboch.klemo.data.ChildProfile
-import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
-import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.PlayedGame
-import com.ivanherboch.klemo.data.ProfileRepository
-import com.ivanherboch.klemo.data.ProgressRepository
-import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.SkillProgress
-import com.ivanherboch.klemo.data.WordProgress
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
-import com.ivanherboch.klemo.voice.PlaybackMode
-import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.VoiceEngineInfo
-import com.ivanherboch.klemo.voice.VoiceItem
-import com.ivanherboch.klemo.voice.VoiceSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -49,87 +31,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-private class FakeProfileRepo : ProfileRepository {
-    private var nextId = 1L
-    private val list = MutableStateFlow<List<ChildProfile>>(emptyList())
-    override val profiles: Flow<List<ChildProfile>> = list
-    override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long {
-        val id = nextId++
-        list.value = list.value + ChildProfile(id, name, avatarId, nowMs, leftHanded = leftHanded)
-        return id
-    }
-    override suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean) {
-        list.value = list.value.map { if (it.id == id) it.copy(name = name, avatarId = avatarId, leftHanded = leftHanded) else it }
-    }
-    override suspend fun setUnlockedStep(id: Long, step: Int) {
-        list.value = list.value.map { if (it.id == id) it.copy(unlockedUpToStep = step) else it }
-    }
-    override suspend fun delete(id: Long) {
-        list.value = list.value.filterNot { it.id == id }
-    }
-}
-
-private class FakeProgressRepo : ProgressRepository {
-    private val g = MutableStateFlow<List<GraphemeProgress>>(emptyList())
-    private val w = MutableStateFlow<List<WordProgress>>(emptyList())
-    override fun observeGraphemes(profileId: Long): Flow<List<GraphemeProgress>> = g.map { l -> l.filter { it.profileId == profileId } }
-    override fun observeWords(profileId: Long): Flow<List<WordProgress>> = w.map { l -> l.filter { it.profileId == profileId } }
-    val s = MutableStateFlow<List<SkillProgress>>(emptyList())
-    val games = MutableStateFlow<List<PlayedGame>>(emptyList())
-    override fun observeGames(profileId: Long, sinceMs: Long): Flow<List<PlayedGame>> = games.map { l -> l.filter { it.profileId == profileId && it.playedAt >= sinceMs } }
-    override suspend fun saveGame(game: PlayedGame) { games.value += game }
-    override fun observeSkills(profileId: Long): Flow<List<SkillProgress>> = s.map { l -> l.filter { it.profileId == profileId } }
-    override suspend fun saveSkill(progress: SkillProgress) { s.value = s.value + progress }
-    override suspend fun saveGrapheme(progress: GraphemeProgress) { g.value = g.value + progress }
-    override suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long) {
-        w.value = w.value + WordProgress(profileId, wordId, 1, nowMs)
-    }
-}
-
-private class FakeSettingsRepo : SettingsRepository {
-    private val s = MutableStateFlow(KlemoSettings())
-    override val settings: Flow<KlemoSettings> = s
-    override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
-    override suspend fun setLetterStyle(style: LetterStyle) { s.value = s.value.copy(letterStyle = style) }
-    override suspend fun setSpeechRate(rate: Float) { s.value = s.value.copy(speechRate = rate) }
-    override suspend fun setSessionMinutes(minutes: Int) { s.value = s.value.copy(sessionMinutes = minutes) }
-    override suspend fun setSoundEffectsEnabled(enabled: Boolean) { s.value = s.value.copy(soundEffectsEnabled = enabled) }
-    override suspend fun setHapticsEnabled(enabled: Boolean) { s.value = s.value.copy(hapticsEnabled = enabled) }
-    override suspend fun setUpdateAvailable(version: String) {
-        s.value = s.value.copy(updateAvailable = version)
-    }
-    override suspend fun finishLesson(track: LessonTrack, number: Int) = Unit
-    override suspend fun setSchoolLevel(profileId: Long, level: SchoolLevel) {
-        s.value = s.value.copy(schoolLevels = s.value.schoolLevels + (profileId to level))
-    }
-    override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
-        s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
-    }
-    override suspend fun setPlayRule(rule: PlayRule) { s.value = s.value.copy(playRule = rule) }
-    override suspend fun setIconSleeps(sleeps: Boolean) { s.value = s.value.copy(iconSleeps = sleeps) }
-    override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = mark) }
-    val playTimes = mutableMapOf<Long, PlayTime>()
-    override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()
-    override suspend fun setPlayTime(profileId: Long, time: PlayTime) { playTimes[profileId] = time }
-}
-
-private class DummyVoice : Voice {
-    override val engineInfo: StateFlow<VoiceEngineInfo> = MutableStateFlow(VoiceEngineInfo()).asStateFlow()
-    override val speaking: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
-    override val activeItemId: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
-    override val lastSource: StateFlow<VoiceSource> = MutableStateFlow(VoiceSource.NONE).asStateFlow()
-    override val speechRate: StateFlow<Float> = MutableStateFlow(0.85f).asStateFlow()
-    val spoken = mutableListOf<String>()
-    override fun prepare() = Unit
-    override fun refreshStatus() = Unit
-    var rate = 0f
-    override fun setSpeechRate(rate: Float) { this.rate = rate }
-    override fun play(item: VoiceItem, mode: PlaybackMode) {
-        spoken.add(item.spoken)
-    }
-    override fun stop() = Unit
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 @org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 class ParentViewModelTest {
@@ -140,10 +41,10 @@ class ParentViewModelTest {
 
     @Test
     fun profileSettingsAndManualUpdateCheckWork() = runTest {
-        val profiles = FakeProfileRepo()
-        val progress = FakeProgressRepo()
-        val settings = FakeSettingsRepo()
-        val voice = DummyVoice()
+        val profiles = FakeProfiles(emptyList())
+        val progress = FakeProgress()
+        val settings = FakeSettings(KlemoSettings())
+        val voice = FakeVoice()
         val updates = AppUpdates("0.2.0") {
             """{"tag_name":"v0.3.0","body":"","assets":[{"name":"Klemo-0.3.0.apk","browser_download_url":"https://x/k.apk"}]}"""
         }
@@ -164,7 +65,7 @@ class ParentViewModelTest {
         assertEquals(3, vm.state.value.activeProfile?.unlockedUpToStep)
         assertEquals(LetterStyle.CURSIVE, vm.state.value.settings.letterStyle)
         assertEquals(10, vm.state.value.settings.sessionMinutes)
-        assertTrue(voice.spoken.isNotEmpty())
+        assertTrue(voice.heard.isNotEmpty())
         assertEquals("Version 0.3.0 disponible.", vm.state.value.updateStatus)
         assertEquals("0.3.0", settings.settings.first().updateAvailable)
 
@@ -182,14 +83,14 @@ class ParentViewModelTest {
     /** Un conseil se signale une fois sur le cadenas, ne change rien de lui-même, et se suit d'un appui. */
     @Test
     fun adviceIsShownOnceAndOnlyParentsApplyIt() = runTest {
-        val progress = FakeProgressRepo()
-        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        val progress = FakeProgress()
+        val vm = ParentViewModel(FakeProfiles(emptyList()), progress, FakeSettings(KlemoSettings()), FakeVoice(), AppUpdates("0.2.0") { "" })
         backgroundScope.launch { vm.state.collect() }
         vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
         assertEquals(null, vm.state.value.news)
 
-        progress.s.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 0, recent = "ss"))
+        progress.skills.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 0, recent = "ss"))
         advanceUntilIdle()
         val advice = Advice.Focus(listOf(Skill.COMPARE))
         assertEquals(advice, vm.state.value.advice)
@@ -205,7 +106,7 @@ class ParentViewModelTest {
         advanceUntilIdle()
         assertEquals(setOf(Skill.COMPARE), vm.programme())
 
-        progress.s.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 2, recent = "aaaa", acquiredAt = 5L))
+        progress.skills.value = listOf(SkillProgress(1L, "ms", Skill.COMPARE.id, difficulty = 2, recent = "aaaa", acquiredAt = 5L))
         advanceUntilIdle()
         assertEquals(Advice.FullProgramme, vm.state.value.advice)
         vm.follow(Advice.FullProgramme)
@@ -222,9 +123,9 @@ class ParentViewModelTest {
     /** Les parents voient ce qui concerne la classe actuelle de l'enfant, et rien d'un jeu disparu. */
     @Test
     fun parentsSeeWhatIsAcquiredInTheCurrentClass() = runTest {
-        val progress = FakeProgressRepo()
+        val progress = FakeProgress()
         val now = 100 * SpacedReview.DAY_MS
-        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" }, clockMs = { now })
+        val vm = ParentViewModel(FakeProfiles(emptyList()), progress, FakeSettings(KlemoSettings()), FakeVoice(), AppUpdates("0.2.0") { "" }, clockMs = { now })
         backgroundScope.launch { vm.state.collect() }
         backgroundScope.launch { vm.report.collect() }
         vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
@@ -252,8 +153,8 @@ class ParentViewModelTest {
     /** En grande section, l'étape 3 attend le CP : si les sons sont tous acquis, elle s'ouvre en y entrant, et une seule fois. */
     @Test
     fun aNewClassOpensTheStepItWasHoldingBack() = runTest {
-        val progress = FakeProgressRepo()
-        val vm = ParentViewModel(FakeProfileRepo(), progress, FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        val progress = FakeProgress()
+        val vm = ParentViewModel(FakeProfiles(emptyList()), progress, FakeSettings(KlemoSettings()), FakeVoice(), AppUpdates("0.2.0") { "" })
         backgroundScope.launch { vm.state.collect() }
         vm.addProfile("Lina", "avatar_renard", SchoolLevel.GRANDE, leftHanded = false)
         advanceUntilIdle()
@@ -281,7 +182,7 @@ class ParentViewModelTest {
     /** Les leçons choisies restent notées quand on revient au programme de la classe, et chaque enfant a les siennes. */
     @Test
     fun parentsChooseTheLessonsOfEachChild() = runTest {
-        val vm = ParentViewModel(FakeProfileRepo(), FakeProgressRepo(), FakeSettingsRepo(), DummyVoice(), AppUpdates("0.2.0") { "" })
+        val vm = ParentViewModel(FakeProfiles(emptyList()), FakeProgress(), FakeSettings(KlemoSettings()), FakeVoice(), AppUpdates("0.2.0") { "" })
         backgroundScope.launch { vm.state.collect() }
         vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
         advanceUntilIdle()
@@ -311,10 +212,10 @@ class ParentViewModelTest {
 
     @Test
     fun downloadUpdateWorksAndReportsProgress() = runTest {
-        val profiles = FakeProfileRepo()
-        val progress = FakeProgressRepo()
-        val settings = FakeSettingsRepo()
-        val voice = DummyVoice()
+        val profiles = FakeProfiles(emptyList())
+        val progress = FakeProgress()
+        val settings = FakeSettings(KlemoSettings())
+        val voice = FakeVoice()
         val updates = AppUpdates("0.4.1") {
             """{"tag_name":"v0.5.0","html_url":"https://github.com/ivanherboch/klemo/releases/tag/v0.5.0","body":"## Klémo 0.5.0\n- Grand menu graphique","assets":[{"name":"Klemo-0.5.0.apk","browser_download_url":"https://github.com/ivanherboch/klemo/releases/download/v0.5.0/Klemo-0.5.0.apk"}]}"""
         }

@@ -5,7 +5,7 @@ object Step1Content {
     val vowels: List<String> = listOf("a", "i", "o", "u", "é")
     val consonants: List<String> = listOf("l", "r", "m", "s")
 
-    /** Les 20 syllabes CV de l'étape 1 (avec corrections TTS pour éviter « lo → elle-oh », etc.). */
+    /** Les 20 syllabes de l'étape 1 qui commencent par une consonne. « lo » se dit « lot » : lu tel quel, on entendrait « elle-oh ». */
     val syllables: List<SyllableOption> = listOf(
         SyllableOption("la", "la", "l", "a"),
         SyllableOption("li", "li", "l", "i"),
@@ -30,9 +30,7 @@ object Step1Content {
     )
 
     /**
-     * Syllabes inverses (VC) de l'étape 1 (attendu Éduscol CP période 1 : combiner CV et VC tôt
-     * pour éviter la lecture inversée `or` → `ro` ou `il` → `li`). Séparées de [syllables] afin de
-     * préserver les 20 syllabes CV de référence du `VoiceCatalog`.
+     * Celles qui commencent par une voyelle (attendu Éduscol, CP, période 1 : lire les deux tôt évite de lire « ro » pour `or`, ou « li » pour `il`).
      */
     val vcSyllables: List<SyllableOption> = listOf(
         SyllableOption("al", "alle", "a", "l"),
@@ -72,46 +70,17 @@ object Step1Content {
         "s" to listOf("sac", "stylo", "salami", "sol"),
     )
 
-    /** Mots illustrés en photo Montessori contenant le son [y] (« u »). */
+    /** Mots où l'on entend le son [y] (« u »). */
     val containsSoundWords: Map<String, List<String>> = mapOf(
         "u" to listOf("mur", "jupe", "jus", "pull"),
     )
 
-    /** Distracteurs photo Montessori garantis sans lettre « u » ni son [y]. */
+    /** Mots sans lettre « u » ni son [y], pour les mauvaises réponses. */
     val noUSoundDistractors: List<String> = listOf(
         "chat", "pomme", "table", "bol", "banane", "chien",
         "lit", "sac", "poule", "vache", "robe", "lama",
     )
 
-    /** Sons disposant d'au moins 4 mots photo Montessori pour l'exercice « Trouve l'intrus ». */
+    /** Sons qui commencent au moins 4 mots, assez pour « Trouve l'intrus ». */
     val oddOneOutSounds: List<String> = listOf("l", "m", "s", "o")
-
-    /**
-     * Retourne le graphème initial phonétique d'un mot (simplifié et exact pour le catalogue Klémo).
-     * Utilisé par le générateur et les tests anti-ambiguïté.
-     */
-    fun wordInitialSound(wordId: String): String? {
-        val w = WordCatalog.byId[wordId] ?: return null
-        val first = w.graphemes.firstOrNull { !it.startsWith("~") } ?: return null
-        return when (first) {
-            "î" -> "i"
-            "e:è" -> "è"
-            "c:s" -> "s"
-            "g:j" -> "j"
-            "s:z" -> "z"
-            "w:v" -> "v"
-            else -> first
-        }
-    }
-
-    /** Vrai si le mot contient le graphème (ou variante directe `î`/`i`, `u` prononcé [y]). */
-    fun wordContainsGrapheme(wordId: String, gid: String): Boolean {
-        val w = WordCatalog.byId[wordId] ?: return false
-        if (gid == "u") {
-            return w.graphemes.any { it == "u" }
-        }
-        return w.graphemes.any { tok ->
-            !tok.startsWith("~") && (tok == gid || (gid == "i" && tok == "î"))
-        }
-    }
 }
