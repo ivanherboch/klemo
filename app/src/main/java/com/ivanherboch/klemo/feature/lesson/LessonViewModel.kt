@@ -14,11 +14,10 @@ import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
-import com.ivanherboch.klemo.voice.Again
-import com.ivanherboch.klemo.voice.Echo
 import com.ivanherboch.klemo.voice.SpeechSequence
+import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.sayTile
+import com.ivanherboch.klemo.voice.spokenTile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +38,7 @@ data class LessonUiState(
     /** Leçons déjà faites, dorées dans le choix. */
     val done: Set<Int> = emptySet(),
     val letterStyle: LetterStyle = LetterStyle.UPPERCASE,
-    /** Morceau qu'on entend : son rang, ou [WHOLE] quand Léo dit la syllabe ou le mot en entier. */
+    /** Morceau qu'on entend : son rang, ou [SpeechSequence.WHOLE] quand Léo dit la syllabe ou le mot en entier. */
     val spokenPiece: Int? = null,
     /** Faux tant que Léo n'a pas lu la syllabe ou le mot de la page qui vient de s'ouvrir : la flèche verte attend. */
     val canTurn: Boolean = true,
@@ -49,10 +48,6 @@ data class LessonUiState(
 ) {
     val card: LessonCard get() = lesson.cards[page]
     val isLastPage: Boolean get() = page == lesson.cards.lastIndex
-
-    companion object {
-        const val WHOLE = -1
-    }
 }
 
 /**
@@ -70,11 +65,18 @@ class LessonViewModel(
     /** Léo lit la page qui vient de s'ouvrir. */
     private val reading = MutableStateFlow(false)
     private val pointsNext = MutableStateFlow(false)
-    private val echo = Echo(clockMs)
     private val spokenPiece = MutableStateFlow<Int?>(null)
     private var openJob: Job? = null
     private var opened: Int? = null
-    private var speechJob: Job? = null
+    private var patience: Job? = null
+
+    /** Quand Léo passe à autre chose, le morceau éclairé s'éteint et la page peut se tourner. */
+    private val talk = Talk(voice, viewModelScope, clockMs, onHush = {
+        spokenPiece.value = null
+        reading.value = false
+        patience?.cancel()
+        pointsNext.value = false
+    })
 
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
 
@@ -111,14 +113,13 @@ class LessonViewModel(
     fun close() {
         opened = null
         openJob?.cancel()
-        hush()
+        talk.hush()
         nav.value = null
     }
 
     /** L'application passe à l'arrière-plan : Léo se tait. */
     fun onAppPaused() {
-        hush()
-        voice.stop()
+        talk.stop()
     }
 
     // ---- Pages ----
@@ -137,8 +138,8 @@ class LessonViewModel(
 
     fun chooseLesson() {
         nav.update { it?.copy(choosing = true) }
-        echo.said(CHOOSE)
-        speak { say(CHOOSE) }
+        talk.said(CHOOSE)
+        talk.say(CHOOSE)
     }
 
     fun selectLesson(lesson: Lesson) {
@@ -157,34 +158,32 @@ class LessonViewModel(
     // ---- Léo parle ----
 
     fun repeat() {
-        if (voice.engineInfo.value.mediaVolumeZero) {
-            voice.unmute()
-            echo.forget()
-        }
-        if (nav.value?.choosing == true) again(CHOOSE) { speak { say(CHOOSE) } } else again(PAGE) { readPage() }
+        talk.unmute()
+        if (nav.value?.choosing == true) again(CHOOSE) { talk.say(CHOOSE) } else again(PAGE) { readPage() }
     }
 
-    /** Commencé, Léo finit ; dit plusieurs fois, il montre la flèche verte, puis se tait ([Echo]). */
-    private inline fun again(what: Any, say: () -> Unit) {
-        when (echo.ask(what, speaking = speechJob?.isActive == true || voice.speaking.value)) {
-            Again.SAY -> say()
-            Again.MOVE_ON -> if (nav.value?.choosing != true) {
-                speak { say(if (nav.value?.let { it.page == it.lesson.cards.lastIndex } == true) "Touche le bouton vert !" else "Touche la flèche verte !") }
+    /** L'enfant touche encore [what] : Léo le redit, puis montre la flèche verte, puis se tait ([Talk.again]). */
+    private fun again(what: Any, say: () -> Unit) = talk.again(
+        what,
+        moveOn = {
+            val open = nav.value
+            if (open?.choosing != true) {
+                talk.say(if (open != null && open.page == open.lesson.cards.lastIndex) "Touche le bouton vert !" else "Touche la flèche verte !")
                 pointsNext.value = true
             }
-            Again.HUSH -> Unit
-        }
-    }
+        },
+        say = say,
+    )
 
     /** L'enfant touche un morceau : une lettre de la syllabe, ou une syllabe du mot. */
     fun playPiece(index: Int) {
         val card = currentCard() ?: return
         again(index) {
-            speak {
+            talk.tell {
                 light(index) {
                     when (card) {
                         is LessonCard.Syllable -> sayPiece(if (index == 0) card.syllable.consonantId else card.syllable.vowelId)
-                        is LessonCard.Word -> card.word.syllables.getOrNull(index)?.let { voice.sayTile(card.word, it) }
+                        is LessonCard.Word -> card.word.syllables.getOrNull(index)?.let { say(card.word.spokenTile(it)) }
                     }
                 }
             }
@@ -194,8 +193,8 @@ class LessonViewModel(
     /** L'enfant touche la photo : le mot, en entier. */
     fun playWord() {
         when (val card = currentCard()) {
-            is LessonCard.Syllable -> card.example?.let { again(WORD) { speak { say(it.spokenWithArticle) } } }
-            is LessonCard.Word -> again(WORD) { speak { sayWhole(card.word) } }
+            is LessonCard.Syllable -> card.example?.let { again(WORD) { talk.say(it.spokenWithArticle) } }
+            is LessonCard.Word -> again(WORD) { talk.tell { sayWhole(card.word) } }
             null -> Unit
         }
     }
@@ -212,7 +211,7 @@ class LessonViewModel(
 
     /** Une page s'ouvre : on n'en change pas avant que Léo l'ait lue. */
     private fun openPage(before: String? = null) {
-        echo.said(PAGE)
+        talk.said(PAGE)
         readPage(before, opening = true)
     }
 
@@ -220,7 +219,7 @@ class LessonViewModel(
     private fun readPage(before: String? = null, opening: Boolean = false) {
         val current = nav.value ?: return
         val card = current.lesson.cards[current.page]
-        speak(opening) {
+        talk.tell(prepare = { if (opening) startReading() }) {
             if (before != null) say(before)
             when (card) {
                 is LessonCard.Syllable -> {
@@ -228,7 +227,7 @@ class LessonViewModel(
                     listOf(card.syllable.consonantId, card.syllable.vowelId).forEachIndexed { index, id ->
                         if (!Progression.graphemeById.getValue(id).isConsonant) light(index) { saySound(id) }
                     }
-                    light(LessonUiState.WHOLE) { saySyllable(card.syllable) }
+                    light(SpeechSequence.WHOLE) { saySyllable(card.syllable) }
                     reading.value = false
                     card.example?.let { say("comme dans ${it.spoken}") }
                 }
@@ -250,7 +249,7 @@ class LessonViewModel(
         }
     }
 
-    private suspend fun SpeechSequence.sayWhole(word: WordEntry) = light(LessonUiState.WHOLE) { sayWord(word.id) }
+    private suspend fun SpeechSequence.sayWhole(word: WordEntry) = light(SpeechSequence.WHOLE) { sayWord(word.id) }
 
     /** Éclaire le morceau [piece] tant qu'on l'entend. */
     private suspend fun SpeechSequence.light(piece: Int, say: suspend () -> Unit) {
@@ -261,23 +260,14 @@ class LessonViewModel(
         spokenPiece.value = null
     }
 
-    private fun speak(opening: Boolean = false, block: suspend SpeechSequence.() -> Unit) {
-        hush()
-        reading.value = opening
-        speechJob = viewModelScope.launch {
-            // Même si Android ne dit jamais que la voix a fini, la flèche verte ne reste pas fermée.
-            val patience = if (opening) launch { delay(READING_MOST_MS); reading.value = false } else null
-            SpeechSequence(voice).block()
-            patience?.cancel()
+    /** La flèche verte attend la fin de la lecture, mais pas toujours : Android ne dit pas à coup sûr que la voix a fini. */
+    private fun startReading() {
+        reading.value = true
+        patience?.cancel()
+        patience = viewModelScope.launch {
+            delay(READING_MOST_MS)
+            reading.value = false
         }
-    }
-
-    private fun hush() {
-        speechJob?.cancel()
-        speechJob = null
-        spokenPiece.value = null
-        reading.value = false
-        pointsNext.value = false
     }
 
     private data class Nav(val lesson: Lesson, val done: Set<Int>, val page: Int = 0, val choosing: Boolean = false)
@@ -286,7 +276,7 @@ class LessonViewModel(
         const val CHOOSE = "Que veux-tu apprendre ?"
         const val READING_MOST_MS = 15_000L
 
-        // Ce que l'enfant peut faire redire, voir [Echo] ; un morceau est désigné par son rang.
+        // Ce que l'enfant peut faire redire, voir [Talk.again] ; un morceau est désigné par son rang.
         const val PAGE = "page"
         const val WORD = "word"
     }

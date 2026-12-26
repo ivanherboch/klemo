@@ -110,6 +110,12 @@ object WordTileAudio {
     /** Source audio vérifiée d'une tuile ; à défaut de règle, la tuile se dit telle quelle. */
     fun of(wordId: String?, tile: String): TileAudio = explicitRule(wordId, tile) ?: TileAudio.Said(tile)
 
+    /** Ce qu'on entend quand l'enfant touche la tuile ; nul pour une consonne seule ([soundAlone]). */
+    fun heard(wordId: String?, tile: String): String? = when (val audio = of(wordId, tile)) {
+        is TileAudio.Sound -> soundAlone(audio.graphemeId)
+        is TileAudio.Said -> audio.spoken
+    }
+
     /** Règle audio vérifiée de la tuile ; nulle si elle n'en a pas. */
     internal fun explicitRule(wordId: String?, tile: String): TileAudio? {
         val lower = tile.lowercase()

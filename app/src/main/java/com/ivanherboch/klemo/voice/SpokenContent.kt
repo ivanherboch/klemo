@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.voice
 
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.GraphemeDef
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.WordTileAudio
 
@@ -14,5 +15,8 @@ const val SILENT_H_SPOKEN = "hache, la lettre muette"
  */
 val GraphemeDef.spokenName: String get() = AlphabetContent.spelled[id] ?: AlphabetContent.byLetter[id]?.spokenName ?: spoken
 
-/** Prononce un morceau de [word] comme il s'entend dans ce mot. */
-fun Voice.sayTile(word: WordEntry, tile: String) = say(WordTileAudio.of(word.id, tile).spoken)
+/** Ce que Léo dit pour nommer le graphème [id], « h » compris. */
+fun nameOf(id: String): String? = if (id == Progression.SILENT_H) SILENT_H_SPOKEN else Progression.graphemeById[id]?.spokenName
+
+/** Un morceau du mot, comme il s'y entend : « zon » dans « maison ». */
+fun WordEntry.spokenTile(tile: String): String = WordTileAudio.of(id, tile).spoken

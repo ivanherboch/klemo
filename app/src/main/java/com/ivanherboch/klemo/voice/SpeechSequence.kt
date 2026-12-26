@@ -2,16 +2,15 @@ package com.ivanherboch.klemo.voice
 
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.OralWords
-import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
-import com.ivanherboch.klemo.content.TileAudio
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.WordTileAudio
+import com.ivanherboch.klemo.content.soundAlone
 import kotlinx.coroutines.delay
 
 /** Suite de phrases et de sons dits l'un après l'autre, sans que Léo ne se coupe la parole. */
-internal class SpeechSequence(private val voice: Voice) {
+class SpeechSequence(private val voice: Voice) {
     private var first = true
 
     private suspend fun pauseBetween(ms: Long = SENTENCE_PAUSE_MS) {
@@ -27,38 +26,20 @@ internal class SpeechSequence(private val voice: Voice) {
         voice.say(text)
     }
 
-    /**
-     * Le son d'une voyelle. Une consonne n'a pas de son qu'on puisse dire seul : Léo ne dit rien,
-     * car entendre « aime, a » avant « ma » ferait croire à l'enfant que M et A se lisent « aima ».
-     */
+    /** Le son d'une voyelle ; d'une consonne, Léo ne dit rien ([soundAlone]). */
     suspend fun saySound(graphemeId: String) {
-        val def = Progression.graphemeById[graphemeId]?.takeUnless { it.isConsonant } ?: return
-        pauseBetween()
-        voice.say(def.spoken)
+        soundAlone(graphemeId)?.let { say(it) }
     }
 
     /** Le nom de la lettre, comme dans l'abécédaire : « aime », « i grec ». */
     suspend fun sayName(graphemeId: String) {
-        if (graphemeId == Progression.SILENT_H) {
-            pauseBetween()
-            voice.say(SILENT_H_SPOKEN)
-            return
-        }
-        val def = Progression.graphemeById[graphemeId] ?: return
-        pauseBetween()
-        voice.say(def.spokenName)
+        nameOf(graphemeId)?.let { say(it) }
     }
 
-    suspend fun saySyllable(syllable: SyllableOption) {
-        pauseBetween()
-        voice.say(syllable.spoken)
-    }
+    suspend fun saySyllable(syllable: SyllableOption) = say(syllable.spoken)
 
     suspend fun sayWordTile(wordId: String, tile: String) {
-        when (val audio = WordTileAudio.of(wordId, tile)) {
-            is TileAudio.Sound -> saySound(audio.graphemeId)
-            is TileAudio.Said -> say(audio.spoken)
-        }
+        WordTileAudio.heard(wordId, tile)?.let { say(it) }
     }
 
     /** Dit un mot avec son article, comme sur les images : « un lama ». */
@@ -75,11 +56,27 @@ internal class SpeechSequence(private val voice: Voice) {
             word.syllables.forEachIndexed { index, syllable ->
                 pauseBetween(SYLLABLE_PAUSE_MS)
                 onSyllable(index)
-                if (word.syllables.size == 1) voice.say(word.spokenWithArticle) else voice.sayTile(word, syllable)
+                voice.say(if (word.syllables.size == 1) word.spokenWithArticle else word.spokenTile(syllable))
                 voice.awaitIdle()
             }
         } finally {
             onSyllable(null)
+        }
+    }
+
+    /** Lit un mot syllabe par syllabe, puis en entier : [onPiece] reçoit la syllabe qu'on entend, puis [WHOLE], puis `null`. D'une seule syllabe, il se dit d'un coup. */
+    suspend fun readWord(word: WordEntry, onPiece: (Int?) -> Unit) {
+        try {
+            if (word.syllables.size > 1) word.syllables.forEachIndexed { index, syllable ->
+                onPiece(index)
+                say(word.spokenTile(syllable))
+                pause(SYLLABLE_PAUSE_MS)
+            }
+            onPiece(WHOLE)
+            say(word.spokenWithArticle)
+            pause(SYLLABLE_PAUSE_MS)
+        } finally {
+            onPiece(null)
         }
     }
 
@@ -105,6 +102,13 @@ internal class SpeechSequence(private val voice: Voice) {
 
     /** Attend la fin de ce qui vient d'être dit. */
     suspend fun finish() = voice.awaitIdle()
+
+    /** Finit ce qui vient d'être dit, au plus en [atMostMs], puis se tait [ms] : la suite se dit sans attendre davantage. */
+    suspend fun pause(ms: Long = SENTENCE_PAUSE_MS, atMostMs: Long = Voice.LONGEST_SPEECH_MS) {
+        voice.awaitIdle(atMostMs)
+        delay(ms)
+        first = true
+    }
 
     /**
      * Visite guidée : illumine chaque photo pendant que son nom est prononcé, sans article. Dans « un avion »,
@@ -135,6 +139,9 @@ internal class SpeechSequence(private val voice: Voice) {
     }
 
     companion object {
+        /** Le morceau qu'on entend, quand Léo dit la syllabe ou le mot en entier. */
+        const val WHOLE = -1
+
         private const val SENTENCE_PAUSE_MS = 180L
         private const val PICTURE_PAUSE_MS = 150L
         private const val SYLLABLE_PAUSE_MS = 260L

@@ -116,7 +116,7 @@ object KlemoViewModels {
         }
         initializer {
             val c = container()
-            VoiceLabViewModel(c.voice, c.reviewStore)
+            VoiceLabViewModel(c.voice, c.reviewStore, c.settings)
         }
         initializer {
             val c = container()

@@ -97,10 +97,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     FeedbackSettings(container.feedback, childState.settings)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { childVm.refreshVoiceStatus() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { childVm.onAppPaused() }
-    CloseBehindParents(container.parentDoor) {
-        if (screen == RootScreen.VOICE_LAB) parentVm.restoreSpeechRate()
-        screen = RootScreen.CHILD
-    }
+    CloseBehindParents(container.parentDoor) { screen = RootScreen.CHILD }
 
     val loaded = childState.loaded && play.loaded
     LaunchedEffect(loaded) { if (loaded) onReady() }
@@ -127,10 +124,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                 childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile)
                 screen == RootScreen.VOICE_LAB -> VoiceLabScreen(
                     vm = viewModel(factory = KlemoViewModels.Factory),
-                    onBack = {
-                        parentVm.restoreSpeechRate()
-                        screen = RootScreen.PARENT
-                    },
+                    onBack = { screen = RootScreen.PARENT },
                 )
                 screen == RootScreen.PARENT -> ParentAreaScreen(
                     vm = parentVm,

@@ -23,13 +23,10 @@ import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.masteredIds
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.ui.LeoTrick
-import com.ivanherboch.klemo.voice.Again
-import com.ivanherboch.klemo.voice.Echo
+import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
 import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.sayTile
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import com.ivanherboch.klemo.voice.spokenTile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -117,8 +114,14 @@ class ChildHomeViewModel(
     private val naming = MutableStateFlow(false)
     private val pointsNext = MutableStateFlow(false)
     private val namedGame = MutableStateFlow<SessionMode?>(null)
-    private val echo = Echo(clockMs)
-    private var speechJob: Job? = null
+
+    /** Quand Léo passe à autre chose, la syllabe éclairée s'éteint et la page peut se tourner. */
+    private val talk = Talk(voice, viewModelScope, clockMs, onHush = {
+        readingSyllableIndex.value = null
+        naming.value = false
+        pointsNext.value = false
+        namedGame.value = null
+    })
     private var greeted = false
 
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
@@ -160,7 +163,8 @@ class ChildHomeViewModel(
     init {
         voice.prepare()
         viewModelScope.launch {
-            settingsRepo.settings.collect { voice.setSpeechRate(it.speechRate) }
+            // La vitesse choisie par les parents vaut partout, banc d'écoute compris : elle ne se règle qu'ici.
+            settingsRepo.settings.map { it.speechRate }.distinctUntilChanged().collect(voice::setSpeechRate)
         }
         viewModelScope.launch { watchActiveChild() }
     }
@@ -188,7 +192,7 @@ class ChildHomeViewModel(
         if (greeted) return
         greeted = true
         val name = state.value.activeProfile?.name?.trim().orEmpty()
-        voice.say(if (sayable(name)) "Bonjour $name ! $PLAY_INVITATION" else "Bonjour ! $PLAY_INVITATION")
+        talk.say(if (sayable(name)) "Bonjour $name ! $PLAY_INVITATION" else "Bonjour ! $PLAY_INVITATION")
     }
 
     /** Un prénom jamais enregistré reste hors des phrases : l'accueil garde sa voix. */
@@ -198,32 +202,27 @@ class ChildHomeViewModel(
     fun spellName() {
         val name = state.value.activeProfile?.name?.trim()?.takeIf { it.isNotEmpty() } ?: return
         again("name") {
-            hush()
-            speechJob = viewModelScope.launch {
-                for (letter in spelledLetters(name)) {
-                    voice.say(letter.spokenName)
-                    pauseAfterSpeech()
-                }
-                voice.say("$name !")
+            talk.tell {
+                for (letter in spelledLetters(name)) say(letter.spokenName)
+                say("$name !")
             }
         }
     }
 
     /** L'enfant hésite sur l'accueil : Léo lui montre une fois la flèche verte. */
     fun remindPlay() {
-        voice.say(PLAY_INVITATION)
+        talk.say(PLAY_INVITATION)
     }
 
     /** L'enfant a tapé au hasard à la porte des parents : réponse claire, sans rien ouvrir. */
-    fun sayParentsOnly() = again("parents") { voice.say("Ça, c'est pour les grands !") }
+    fun sayParentsOnly() = again("parents") { talk.say("Ça, c'est pour les grands !") }
 
     /** L'enfant touche Léo sur l'accueil : il fait un tour, et le dit. */
     fun playWithLeo(trick: LeoTrick) {
         // Chaque tour a sa phrase, mais il la finit avant d'en commencer une autre.
-        if (echo.isSaying("leo", voice.speaking.value)) return
-        echo.said("leo")
-        hush()
-        voice.say(trick.words)
+        if (talk.isSaying("leo")) return
+        talk.said("leo")
+        talk.say(trick.words)
     }
 
     private fun backToTheArrow() = nav.update { it.copy(atGames = false) }
@@ -231,50 +230,33 @@ class ChildHomeViewModel(
     /** L'application passe à l'arrière-plan : la voix s'arrête, la page qu'elle nommait peut se tourner, et l'accueil se rouvrira sur la flèche verte. */
     fun onAppPaused() {
         backToTheArrow()
-        hush()
-        voice.stop()
+        talk.stop()
     }
 
     fun repeatInstruction() {
-        if (voice.engineInfo.value.mediaVolumeZero) {
-            voice.unmute()
-            echo.forget()
-        }
+        talk.unmute()
         val s = state.value
         val word = s.currentWord
         when {
             s.openAlphabet -> repeatAlphabet()
             s.openRoom != null && word != null -> speakWordBySyllables(word)
-            s.openImagier -> again(IMAGIER_INVITATION) { voice.say(IMAGIER_INVITATION) }
+            s.openImagier -> again(IMAGIER_INVITATION) { talk.say(IMAGIER_INVITATION) }
             s.atGames -> nameGames()
-            else -> again("menu") { voice.say(PLAY_INVITATION) }
+            else -> again("menu") { talk.say(PLAY_INVITATION) }
         }
     }
 
-    /**
-     * L'enfant touche encore [what] : commencé, Léo le finit ; dit plusieurs fois, il montre plutôt la suite ([moveOn]), puis se tait.
-     * Un doigt qui tape sans s'arrêter ne fait donc jamais « gé, gé, gé, gé ».
-     */
-    private inline fun again(what: Any, moveOn: String? = null, say: () -> Unit) {
-        when (echo.ask(what, speaking = speechJob?.isActive == true || voice.speaking.value)) {
-            Again.SAY -> say()
-            Again.MOVE_ON -> if (moveOn != null) {
-                hush()
+    /** L'enfant touche encore [what] : Léo le redit, puis montre la suite ([moveOn]), puis se tait ([Talk.again]). */
+    private fun again(what: Any, moveOn: String? = null, say: () -> Unit) = talk.again(
+        what,
+        moveOn = {
+            if (moveOn != null) {
+                talk.say(moveOn)
                 pointsNext.value = true
-                voice.say(moveOn)
             }
-            Again.HUSH -> Unit
-        }
-    }
-
-    /** Interrompt une lecture en plusieurs temps et éteint la syllabe illuminée. */
-    private fun hush() {
-        speechJob?.cancel()
-        readingSyllableIndex.value = null
-        naming.value = false
-        pointsNext.value = false
-        namedGame.value = null
-    }
+        },
+        say = say,
+    )
 
     // ---- Navigation ----
 
@@ -282,24 +264,22 @@ class ChildHomeViewModel(
     fun turnHomeTo(games: Boolean) {
         nav.update { it.copy(atGames = games) }
         if (games) {
-            again("games") { voice.say(CHOOSE_GAME) }
+            again("games") { talk.say(CHOOSE_GAME) }
         } else if (namedGame.value != null) {
-            hush()
-            voice.stop()
+            talk.stop()
         }
     }
 
     /** Le haut-parleur, devant les cartes : Léo les nomme l'une après l'autre, et chacune se redresse à son tour. Toucher une carte l'ouvre sans attendre la fin. */
     private fun nameGames() = again("games_names") {
-        hush()
-        speechJob = viewModelScope.launch {
-            voice.say(CHOOSE_GAME)
-            pauseAfterSpeech()
+        talk.tell {
+            say(CHOOSE_GAME)
             for (mode in state.value.games) {
+                pause()
                 namedGame.value = mode
-                voice.say("${mode.spokenTitle} !")
-                pauseAfterSpeech()
+                say("${mode.spokenTitle} !")
             }
+            pause()
             namedGame.value = null
         }
     }
@@ -307,8 +287,8 @@ class ChildHomeViewModel(
     /** L'imagier s'ouvre sur ses dix familles de mots. */
     fun openImagier() {
         navigate { copy(openImagier = true) }
-        echo.said(IMAGIER_INVITATION)
-        voice.say(IMAGIER_INVITATION)
+        talk.said(IMAGIER_INVITATION)
+        talk.say(IMAGIER_INVITATION)
     }
 
     fun closeImagier() {
@@ -324,7 +304,7 @@ class ChildHomeViewModel(
             where.openImagier -> "Te voilà à l'imagier !"
             else -> "Te voilà au grand menu !"
         }
-        voice.say(message)
+        talk.say(message)
     }
 
     /** Ouvre les leçons de syllabes ou de mots de l'étape active : on apprend d'abord, on joue ensuite. */
@@ -375,7 +355,7 @@ class ChildHomeViewModel(
 
     fun closeRoom() {
         navigate { copy(openRoom = null, roomIndex = 0) }
-        voice.say("Touche une autre image !")
+        talk.say("Touche une autre image !")
     }
 
     fun prevWord() = turnPage(-1)
@@ -394,7 +374,7 @@ class ChildHomeViewModel(
     }
 
     private fun navigate(change: NavState.() -> NavState) {
-        hush()
+        talk.hush()
         nav.update(change)
     }
 
@@ -426,8 +406,8 @@ class ChildHomeViewModel(
 
     fun showAllLetters() {
         navigate { copy(allLetters = true) }
-        echo.said(CHOOSE_LETTER)
-        voice.say(CHOOSE_LETTER)
+        talk.said(CHOOSE_LETTER)
+        talk.say(CHOOSE_LETTER)
     }
 
     /** L'ardoise magique. Elle parle d'elle-même. */
@@ -452,75 +432,55 @@ class ChildHomeViewModel(
     }
 
     /** Félicite l'enfant quand sa lettre est tracée. */
-    fun praiseTrace() {
-        hush()
-        val letter = shownLetter()
-        voice.say("Bravo ! Tu as tracé la lettre ${letter.spokenName} !")
-    }
+    fun praiseTrace() = talk.say("Bravo ! Tu as tracé la lettre ${shownLetter().spokenName} !")
 
     private fun shownLetter(): AlphabetLetter = nav.value.alphabetLetter ?: state.value.alphabetLetter
 
     private fun repeatAlphabet() {
-        if (nav.value.allLetters) return again(CHOOSE_LETTER) { voice.say(CHOOSE_LETTER) }
+        if (nav.value.allLetters) return again(CHOOSE_LETTER) { talk.say(CHOOSE_LETTER) }
         againLetter { sayLetter(after = if (state.value.writes) "$TRACE_LETTER $NEXT_LETTER" else NEXT_LETTER) }
     }
 
-    private inline fun againLetter(say: () -> Unit) = again(shownLetter(), moveOn = NEXT_LETTER, say)
+    private fun againLetter(say: () -> Unit) = again(shownLetter(), moveOn = NEXT_LETTER, say)
 
     /** La page s'ouvre : on n'en change pas avant que Léo ait dit le nom de la lettre. */
     private fun nameLetter(before: String? = null) {
-        echo.said(shownLetter())
+        talk.said(shownLetter())
         sayLetter(before, opening = true)
     }
 
     /** Dit le nom de la lettre affichée puis son mot-repère, comme en classe : « bé », « comme dans banane » ; à partir de la grande section, le son aussi s'il se tient. */
     private fun sayLetter(before: String? = null, after: String? = null, opening: Boolean = false) {
-        hush()
-        naming.value = opening
         val letter = shownLetter()
-        speechJob = viewModelScope.launch {
-            if (before != null) {
-                voice.say(before)
-                pauseAfterSpeech()
-            }
+        talk.tell(prepare = { naming.value = opening }) {
+            if (before != null) say(before)
             if (letter.soundId == null) {
-                voice.say("$SILENT_H_SPOKEN, ${letter.spokenExample}")
-                voice.awaitIdle(NAMING_MOST_MS)
+                say("$SILENT_H_SPOKEN, ${letter.spokenExample}")
+                pause(atMostMs = NAMING_MOST_MS)
                 naming.value = false
             } else {
-                voice.say(letter.spokenName)
-                voice.awaitIdle(NAMING_MOST_MS)
-                delay(EXAMPLE_PAUSE_MS)
+                say(letter.spokenName)
+                pause(atMostMs = NAMING_MOST_MS)
                 naming.value = false
-                voice.say(if (state.value.level >= SchoolLevel.GRANDE) letter.soundAndExample else letter.spokenExample)
+                say(if (state.value.level >= SchoolLevel.GRANDE) letter.soundAndExample else letter.spokenExample)
             }
-            if (after != null) {
-                pauseAfterSpeech()
-                voice.say(after)
-            }
+            if (after != null) say(after)
         }
-    }
-
-    private suspend fun pauseAfterSpeech() {
-        voice.awaitIdle()
-        delay(EXAMPLE_PAUSE_MS)
     }
 
     // ---- Mots et syllabes de l'imagier ----
 
     fun speakWord(word: WordEntry) = again(word.id, NEXT_PICTURE) {
-        hush()
-        voice.say(word.spokenWithArticle)
+        talk.say(word.spokenWithArticle)
         markRead(word)
     }
 
     /** La page s'ouvre : on n'en change pas avant que Léo ait dit son mot. */
     private fun nameWord(word: WordEntry, before: String = "") {
-        echo.said(word.id)
-        naming.value = true
-        speechJob = viewModelScope.launch {
-            voice.say(before + word.spokenWithArticle)
-            voice.awaitIdle(NAMING_MOST_MS)
+        talk.said(word.id)
+        talk.tell(prepare = { naming.value = true }) {
+            say(before + word.spokenWithArticle)
+            pause(ms = 0L, atMostMs = NAMING_MOST_MS)
             naming.value = false
         }
     }
@@ -532,32 +492,15 @@ class ChildHomeViewModel(
 
     /** Bouton « Réécouter » de l'imagier : lit chaque syllabe du mot en illuminant sa touche, puis le mot entier. */
     private fun speakWordBySyllables(word: WordEntry) = again(word.id, NEXT_PICTURE) {
-        hush()
-        val profileId = state.value.activeProfile?.id
-        speechJob = viewModelScope.launch {
-            try {
-                // D'une seule syllabe, le mot se dit d'un coup.
-                if (word.syllables.size > 1) word.syllables.forEachIndexed { index, syllable ->
-                    readingSyllableIndex.value = index
-                    voice.sayTile(word, syllable)
-                    voice.awaitIdle()
-                    delay(SYLLABLE_PAUSE_MS)
-                }
-                readingSyllableIndex.value = WHOLE_WORD
-                voice.say(word.spokenWithArticle)
-                voice.awaitIdle()
-                delay(WHOLE_WORD_PAUSE_MS)
-                if (profileId != null) progressRepo.markWordRead(profileId, word.id)
-            } finally {
-                readingSyllableIndex.value = null
-            }
+        talk.tell {
+            readWord(word) { readingSyllableIndex.value = it }
+            markRead(word)
         }
     }
 
     /** Prononce une syllabe isolée d'un mot de l'imagier en respectant le contexte phonétique. */
     fun speakWordSyllable(word: WordEntry, syllable: String) = again(word.id to syllable, NEXT_PICTURE) {
-        hush()
-        voice.sayTile(word, syllable)
+        talk.say(word.spokenTile(syllable))
     }
 
     fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) {
@@ -569,7 +512,7 @@ class ChildHomeViewModel(
             val id = profileRepo.create(clean, avatarId, leftHanded)
             settingsRepo.setSchoolLevel(id, level)
             settingsRepo.setActiveProfileId(id)
-            voice.say(if (sayable(clean)) "Bienvenue dans Clémo, $clean ! $PLAY_INVITATION" else "Bienvenue dans Clémo ! $PLAY_INVITATION")
+            talk.say(if (sayable(clean)) "Bienvenue dans Clémo, $clean ! $PLAY_INVITATION" else "Bienvenue dans Clémo ! $PLAY_INVITATION")
         }
     }
 
@@ -594,9 +537,6 @@ class ChildHomeViewModel(
     )
 
     companion object {
-        /** Valeur de `readingSyllableIndex` quand Léo lit le mot entier : toutes les syllabes s'illuminent. */
-        const val WHOLE_WORD = -1
-
         /** Une seule action à retenir, désignée par sa couleur et sa taille. */
         private const val PLAY_INVITATION = "Appuie sur le gros bouton vert pour jouer !"
         private const val IMAGIER_INVITATION = "Touche une image pour la regarder, ou le bouton vert pour jouer !"
@@ -608,8 +548,5 @@ class ChildHomeViewModel(
 
         /** Même si Android ne dit jamais que la voix a fini, la flèche verte n'attend pas plus longtemps. */
         private const val NAMING_MOST_MS = 5_000L
-        private const val EXAMPLE_PAUSE_MS = 180L
-        private const val SYLLABLE_PAUSE_MS = 260L
-        private const val WHOLE_WORD_PAUSE_MS = 300L
     }
 }

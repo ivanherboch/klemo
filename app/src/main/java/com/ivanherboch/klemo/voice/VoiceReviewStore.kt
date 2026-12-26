@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ivanherboch.klemo.data.sturdyStore
 import kotlinx.coroutines.CoroutineScope
@@ -16,35 +15,26 @@ import org.json.JSONObject
 
 private val Context.voiceLabStore: DataStore<Preferences> by sturdyStore("klemo_voice_lab")
 
-/** Stockage local des avis et réglages du banc d'écoute voix (testable avec un faux). */
+/** Les avis donnés au banc d'écoute, gardés sur l'appareil. */
 interface VoiceReviewStore {
     val reviews: StateFlow<Map<String, ItemReview>>
-    val speechRate: StateFlow<Float>
 
     /** [change] part toujours du dernier avis enregistré : deux appuis rapides comptent tous les deux. */
     suspend fun updateReview(id: String, change: (ItemReview) -> ItemReview)
-    suspend fun setSpeechRate(rate: Float)
     suspend fun clearAll()
 }
 
-/** Implémentation DataStore Preferences des avis du prototype voix. */
 class DataStoreVoiceReviewStore(
     private val context: Context,
     scope: CoroutineScope,
 ) : VoiceReviewStore {
     /** Les avis donnés sur une autre voix, rangés sous son nom, ne disent rien de celle-ci. */
     private val reviewsKey = stringPreferencesKey("reviews_${Recordings.VOICE_NAME.lowercase()}")
-    private val speechRateKey = floatPreferencesKey("speech_rate")
 
     override val reviews: StateFlow<Map<String, ItemReview>> =
         context.voiceLabStore.data
             .map { prefs -> decodeReviews(prefs[reviewsKey].orEmpty()) }
             .stateIn(scope, SharingStarted.Eagerly, emptyMap())
-
-    override val speechRate: StateFlow<Float> =
-        context.voiceLabStore.data
-            .map { prefs -> prefs[speechRateKey] ?: Voice.DEFAULT_SPEECH_RATE }
-            .stateIn(scope, SharingStarted.Eagerly, Voice.DEFAULT_SPEECH_RATE)
 
     override suspend fun updateReview(id: String, change: (ItemReview) -> ItemReview) {
         context.voiceLabStore.edit { prefs ->
@@ -56,12 +46,6 @@ class DataStoreVoiceReviewStore(
                 map[id] = review
             }
             prefs[reviewsKey] = encodeReviews(map)
-        }
-    }
-
-    override suspend fun setSpeechRate(rate: Float) {
-        context.voiceLabStore.edit { prefs ->
-            prefs[speechRateKey] = rate.coerceIn(0.5f, 1.5f)
         }
     }
 

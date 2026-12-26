@@ -246,7 +246,6 @@ class ParentViewModel(
     }
 
     fun setSpeechRate(rate: Float) {
-        voice.setSpeechRate(rate)
         viewModelScope.launch { settingsRepo.setSpeechRate(rate) }
     }
 
@@ -270,17 +269,10 @@ class ParentViewModel(
         viewModelScope.launch { settingsRepo.setHapticsEnabled(enabled) }
     }
 
-    /** Le banc d'écoute a sa propre vitesse : en le quittant, Léo reprend celle que les parents ont choisie. */
-    fun restoreSpeechRate() = voice.setSpeechRate(state.value.settings.speechRate)
-
-    fun testVoice() {
-        restoreSpeechRate()
-        voice.say("Bonjour ! Je m'appelle Clémo. Bienvenue avec Léo le renardeau.")
-    }
+    fun testVoice() = voice.say("Bonjour ! Je m'appelle Clémo. Bienvenue avec Léo le renardeau.")
 
     fun sayName() {
         val name = state.value.activeProfile?.name ?: return
-        restoreSpeechRate()
         voice.say("$name !")
     }
 

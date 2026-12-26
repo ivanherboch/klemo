@@ -456,6 +456,16 @@ class PetitsGestesViewModelTest {
         assertEquals("thé", said(vm::openAlphabet)[1])
     }
 
+    /** Réglages, jeux, banc d'écoute : la vitesse choisie par les parents vaut partout, sans que chaque écran ait à la rétablir. */
+    @Test
+    fun theChosenSpeedIsTheOnlyOne() = runTest {
+        val settings = FakeSettings()
+        home(settings = settings)
+        settings.setSpeechRate(1.15f)
+        advanceUntilIdle()
+        assertEquals(1.15f, voice.rate)
+    }
+
     private fun TestScope.home(profiles: FakeProfiles = FakeProfiles(), settings: FakeSettings = FakeSettings()): ChildHomeViewModel {
         val vm = ChildHomeViewModel(profiles, FakeProgress(), settings, voice)
         backgroundScope.launch { vm.state.collect() }
