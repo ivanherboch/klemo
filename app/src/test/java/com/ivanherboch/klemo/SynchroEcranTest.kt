@@ -97,7 +97,17 @@ class SynchroEcranTest {
         rule.onNode(hasText("Mon téléphone")).assertExists()
         rule.onAllNodes(hasText("Retirer")).assertCountEquals(2)
         touch("Arrêter la synchronisation")
+        rule.runOnIdle { assertEquals("on demande d'abord", 0, stopped) }
+        rule.onNode(hasText("Arrêter") and hasClickAction()).performClick()
         rule.runOnIdle { assertEquals(1, stopped) }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun onPeutSynchroniserToutDeSuite() {
+        var asked = 0
+        rule.prepare(Device.PHONE) { SyncCard(linked, SyncActions(onExchange = { asked++ }), onUpdate = {}, nowMs = now) }
+        touch("Synchroniser maintenant")
+        rule.runOnIdle { assertEquals(1, asked) }
     }
 
     /** Pendant un échange, on ne retire rien. */
@@ -137,7 +147,17 @@ class SynchroEcranTest {
     fun carteTropAncienne() = card("sync_too_old_phone", linked.copy(problem = SyncProblem.TOO_OLD))
 
     @Test @Config(qualifiers = PHONE)
-    fun carteNonDeclaree() = card("sync_not_declared_phone", SyncState(problem = SyncProblem.NOT_DECLARED, detail = "Google 10"))
+    fun carteNonDeclaree() {
+        var asked = 0
+        card("sync_not_declared_phone", SyncState(SyncLink(undeclared = true), problem = SyncProblem.NOT_DECLARED, detail = "Google 10"), SyncActions(onConnect = { asked++ }))
+        rule.onNode(hasText("Se connecter avec Google")).assertDoesNotExist()
+        touch("Vérifier de nouveau")
+        rule.runOnIdle { assertEquals(1, asked) }
+    }
+
+    /** Le lendemain, la panne est oubliée, mais pas la réponse de Google. */
+    @Test @Config(qualifiers = PHONE)
+    fun carteBientot() = card("sync_soon_phone", SyncState(SyncLink(undeclared = true)))
 
     @Test @Config(qualifiers = PHONE)
     fun carteAvecQuestion() = card("sync_question_card_phone", linked.copy(question = question))
@@ -178,6 +198,9 @@ class SynchroEcranTest {
     }
 
     private fun first(name: String, state: SyncState) = rule.shoot(name, Device.PHONE) { FirstLaunchScreen(onCreateProfile = { _, _, _, _ -> }, sync = state) }
+
+    @Test @Config(qualifiers = PHONE)
+    fun premierLancementBientot() = first("first_launch_soon_phone", SyncState(SyncLink(undeclared = true)))
 
     @Test @Config(qualifiers = PHONE)
     fun premierLancementEnRecherche() = first("first_launch_searching_phone", SyncState(SyncLink(connected = true), working = true))

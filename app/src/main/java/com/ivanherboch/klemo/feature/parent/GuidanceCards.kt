@@ -74,9 +74,14 @@ internal fun RestingCard(name: String, untilMs: Long, onLetPlay: () -> Unit) {
 
 /** Temps de jeu avant la pause, durée de la pause, et longueur d'une séance. */
 @Composable
-internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions) {
+internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions, together: Boolean) {
     val rule = state.settings.playRule
     ParentCard("Temps de jeu") {
+        ToggleRow("Nous jouons à deux", together, actions.onPlayTogether)
+        Caption(
+            "Les livres d'images, et les jeux d'oreille au CP, ne comptent alors plus dans son temps de jeu. Léo attend aussi plus longtemps avant de répéter. " +
+                "Cela s'arrête tout seul quand vous quittez Klémo.",
+        )
         SectionTitle("Jouer au plus")
         ChipRow(
             options = PlayRule.PLAY_CHOICES,

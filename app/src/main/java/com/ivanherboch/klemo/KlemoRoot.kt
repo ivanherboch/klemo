@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -28,8 +29,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.data.ChildProfile
@@ -64,6 +67,7 @@ import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.feature.rest.TimeLeft
+import com.ivanherboch.klemo.feature.rest.TogetherReminder
 import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.feature.slate.SlateActions
 import com.ivanherboch.klemo.feature.slate.SlateScreen
@@ -105,7 +109,10 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
 
     FeedbackSettings(container.feedback, childState.settings)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { childVm.refreshVoiceStatus() }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { childVm.onAppPaused() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        childVm.onAppPaused()
+        playVm.playTogether(false)
+    }
     CloseBehindParents(container.parentDoor) { screen = RootScreen.CHILD }
 
     val loaded = childState.loaded && play.loaded
@@ -152,6 +159,11 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     syncState = sync,
                     restUntilMs = play.restUntilMs.takeIf { play.resting },
                     onLetPlay = playVm::letPlay,
+                    together = play.together,
+                    onPlayTogether = {
+                        playVm.playTogether(it)
+                        if (it) screen = RootScreen.CHILD
+                    },
                     tab = parentTab,
                     onTab = { parentTab = it },
                     onBack = { screen = RootScreen.CHILD },
@@ -181,6 +193,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                             if (parentCode == null && play.notice == null) childVm.remindPlay()
                         },
                     )
+                    play.togetherMinutes?.let { TogetherReminder(it, Modifier.align(Alignment.BottomStart)) }
                     play.notice?.let { ChildZone { RestNoticeOverlay(it, onAccept = playVm::acceptNotice, onRepeat = playVm::repeatNotice) } }
                 }
             }
@@ -229,7 +242,7 @@ private val ChildHomeState.page: String
 @Composable
 private fun KeepHistory(history: GameHistory, child: ChildProfile, page: String) {
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(history, child.createdAt, page, owner) {
+    LaunchedEffect(history, child.id, page, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             val from = System.currentTimeMillis()
             try {
@@ -292,6 +305,7 @@ private fun ChildRoot(
     val openRoom = state.openRoom
     // À chaque ouverture aussi : après la fête d'un jeu, la leçon suivante est de nouveau un jeu commencé, qui va au bout.
     LaunchedEffect(state.place, state.sessionNonce) { playVm.onPlace(state.place) }
+    LaunchedEffect(state.sessionNonce, openMode, openRoom) { playVm.onShared(openRoom != null || openMode == SessionMode.EARS && state.level == SchoolLevel.CP) }
     when {
         openMode != null -> SessionRoot(
             mode = openMode,
@@ -299,6 +313,7 @@ private fun ChildRoot(
             lessonNumber = state.lessonNumber,
             nonce = state.sessionNonce,
             timeLeft = playVm,
+            onAlbum = { playVm.onShared(it) },
             onFinished = { playVm.onPlace(if (it) PlayPlace.PAGE else PlayPlace.GAME) },
             onClose = { finished, last -> if (playVm.closeGame(last)) vm.closeSession(finished) },
             onContinue = playVm::startGame,
@@ -466,7 +481,7 @@ private fun LessonRoot(
 /**
  * Séance d'exercices ; [nonce] change à chaque ouverture, pour repartir d'une séance neuve.
  * Après une leçon, « continuer » n'en rejoue pas une au hasard : [onNextLesson] apprend d'abord la suite.
- * [timeLeft] prévient l'enfant entre deux exercices ; [onFinished] : la fête commence, ou une autre séance ; [onContinue] vérifie qu'il reste du temps pour une autre séance.
+ * [timeLeft] prévient l'enfant entre deux exercices ; [onAlbum] : un petit livre s'ouvre, ou se ferme ; [onFinished] : la fête commence, ou une autre séance ; [onContinue] vérifie qu'il reste du temps pour une autre séance.
  */
 @Composable
 private fun SessionRoot(
@@ -475,6 +490,7 @@ private fun SessionRoot(
     lessonNumber: Int,
     nonce: Int,
     timeLeft: TimeLeft,
+    onAlbum: (Boolean) -> Unit,
     onFinished: (Boolean) -> Unit,
     onClose: (finished: Boolean, last: Boolean) -> Unit,
     onContinue: (begin: () -> Unit) -> Unit,
@@ -494,6 +510,10 @@ private fun SessionRoot(
         return
     }
     LaunchedEffect(session.finished) { onFinished(session.finished) }
+    if (session.current is Exercise.Album) DisposableEffect(Unit) {
+        onAlbum(true)
+        onDispose { onAlbum(false) }
+    }
     val close by rememberUpdatedState(onClose)
     val goOn by rememberUpdatedState(onContinue)
     val nextLesson by rememberUpdatedState(onNextLesson)

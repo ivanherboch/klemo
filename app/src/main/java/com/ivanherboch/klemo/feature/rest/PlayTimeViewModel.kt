@@ -50,6 +50,9 @@ interface TimeLeft {
 
     /** Il reste de quoi finir une autre séance avant que Léo ait sommeil. */
     fun hasTimeForMore(): Boolean
+
+    /** Un parent joue avec l'enfant. */
+    val isTogether: Boolean
 }
 
 @Immutable
@@ -64,12 +67,17 @@ data class PlayTimeState(
     /** Part de la nuit déjà passée, de 0 à 1. */
     val nightDone: Float = 0f,
     val restUntilMs: Long = 0L,
+    /** Un parent joue avec l'enfant : ce qu'ils lisent et écoutent ensemble ne compte pas. */
+    val together: Boolean = false,
+    /** Depuis combien de minutes, quand il est temps de le rappeler à l'adulte. */
+    val togetherMinutes: Int? = null,
 )
 
 /**
  * Compte le temps passé à jouer et met fin au jeu en douceur : Léo prévient, laisse toujours finir ce qui est commencé, puis demande à l'enfant
  * d'éteindre la lumière. Il dort jusqu'à ce que le soleil se lève, et le chemin de la lune montre où l'on en est.
- * Seul le temps où l'enfant est là compte ([count]) : ni l'Espace parents, ni un appareil oublié sur la table.
+ * Seul le temps où l'enfant est là compte ([count]) : ni l'Espace parents, ni un appareil oublié sur la table, ni les livres et les jeux d'oreille partagés avec un parent
+ * ([playTogether]).
  */
 class PlayTimeViewModel(
     profileRepo: ProfileRepository,
@@ -100,6 +108,14 @@ class PlayTimeViewModel(
     /** Le jeu en cours a été annoncé comme le dernier. */
     private var lastGame = false
 
+    /** Ce qui est ouvert se partage à voix haute : un livre d'images, ou un jeu d'oreille du CP. */
+    private var isShared = false
+    private var togetherMs = 0L
+    override val isTogether: Boolean get() = stateFlow.value.together
+
+    /** Ce moment à deux ne compte pas, et Léo n'y a pas sommeil. */
+    private val isFree: Boolean get() = isTogether && isShared
+
     /** Ce que l'enfant allait commencer quand Léo l'a prévenu. */
     private var afterNotice: (() -> Unit)? = null
     private val talk = Talk(voice, viewModelScope, clockMs)
@@ -108,7 +124,10 @@ class PlayTimeViewModel(
         viewModelScope.launch {
             activeProfileFlow(profileRepo, settingsRepo).map { Triple(it.active?.id, it.settings.playRule, it.settings.sessionMinutes) }.distinctUntilChanged().collect { (id, newRule, minutes) ->
                 val changed = id != profileId || newRule != rule
-                if (id != profileId) time = if (id == null) PlayTime() else settingsRepo.playTime(id)
+                if (id != profileId) {
+                    time = if (id == null) PlayTime() else settingsRepo.playTime(id)
+                    playTogether(false)
+                }
                 profileId = id
                 rule = newRule
                 sessionMs = minutes * 60_000L
@@ -136,7 +155,8 @@ class PlayTimeViewModel(
                 // Un appareil qui dort ou change d'heure ne fait pas perdre une heure de jeu.
                 val passed = (now - last).coerceIn(0L, 2 * TICK_MS)
                 last = now
-                if (!time.isResting && rule.isOn && now - touchedAt < AWAY_MS) {
+                if (isTogether) countTogether(passed)
+                if (!time.isResting && rule.isOn && !isFree && now - touchedAt < AWAY_MS) {
                     time = time.played(passed, now)
                     unsavedMs += passed
                 }
@@ -149,6 +169,14 @@ class PlayTimeViewModel(
         } finally {
             withContext(NonCancellable) { save() }
         }
+    }
+
+    /** Au bout de vingt minutes, puis toutes les dix, un petit rappel que seul l'adulte sait lire. */
+    private fun countTogether(passed: Long) {
+        togetherMs += passed
+        val late = togetherMs - TOGETHER_MS
+        val minutes = (togetherMs / 60_000L).toInt().takeIf { late >= 0L && late % TOGETHER_AGAIN_MS < TOGETHER_SHOWN_MS }
+        stateFlow.update { it.copy(togetherMinutes = minutes) }
     }
 
     private suspend fun save() {
@@ -181,12 +209,12 @@ class PlayTimeViewModel(
         tellInGame = false
         lastGame = false
         afterNotice = null
-        stateFlow.update { PlayTimeState(loaded = it.loaded, resting = time.isResting, lampOn = it.lampOn && time.isResting) }
+        stateFlow.update { PlayTimeState(loaded = it.loaded, resting = time.isResting, lampOn = it.lampOn && time.isResting, together = it.together) }
     }
 
     /** Prévient assez tôt, puis arrête à un moment où rien n'est commencé. */
     private fun followTime(now: Long) {
-        if (time.isResting) return
+        if (time.isResting || isFree) return
         val calm = !voice.speaking.value && now - touchedAt >= CALM_MS
         when {
             stateFlow.value.notice != null -> Unit
@@ -210,6 +238,11 @@ class PlayTimeViewModel(
         place = now
     }
 
+    /** Ce qui est ouvert se partage à voix haute, ou plus. */
+    fun onShared(now: Boolean) {
+        isShared = now
+    }
+
     /** L'enfant veut commencer un jeu ou une leçon : s'il ne reste de temps que pour celui-là, Léo le dit d'abord. */
     fun startGame(begin: () -> Unit) {
         when {
@@ -224,7 +257,7 @@ class PlayTimeViewModel(
 
     /** L'enfant tourne une page, ou quitte l'abécédaire, l'imagier ou l'ardoise : c'est là qu'on peut s'arrêter. */
     fun turnPage(go: () -> Unit) {
-        if (warned && leftMs <= 0L) rest() else go()
+        if (warned && leftMs <= 0L && !isFree) rest() else go()
     }
 
     /** Vrai une seule fois : la séance dit à l'enfant, entre deux jeux, que la fin approche. */
@@ -314,6 +347,12 @@ class PlayTimeViewModel(
         if (!stateFlow.value.lampOn && !voice.speaking.value) askWhileAsleep()
     }
 
+    /** Un parent s'installe à côté de l'enfant ; seul l'Espace parents le permet. Jamais enregistré : quitter Klémo y met fin. */
+    fun playTogether(together: Boolean) {
+        togetherMs = 0L
+        stateFlow.update { it.copy(together = together, togetherMinutes = null) }
+    }
+
     /** Les parents laissent rejouer tout de suite : le compteur repart de zéro, et les autres appareils le sauront. */
     fun letPlay() {
         time = PlayTime(lastAt = clockMs())
@@ -361,6 +400,9 @@ class PlayTimeViewModel(
         const val REST_AFTER_MS = 10_000L
         const val LATE_MS = 180_000L
         const val BEFORE_SPEECH_MS = 300L
+        const val TOGETHER_MS = 20 * 60_000L
+        const val TOGETHER_AGAIN_MS = 10 * 60_000L
+        const val TOGETHER_SHOWN_MS = 15_000L
 
         private const val GREEN_ARROW = "Touche la flèche verte !"
         private const val WAIT_FOR_SUN = "Quand la lune sera arrivée au soleil, tu pourras rejouer !"

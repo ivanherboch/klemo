@@ -51,14 +51,40 @@ class AnciennesVersionsTest {
         assertSameFor047(Klemo047.read(writtenBy("0.47.1")), Klemo047.read(fileOf(today)))
     }
 
+    /** Depuis la 0.52, chaque enfant a ses réglages : la 0.47 les transmet sans les comprendre, et garde ceux de la famille. */
+    @Test
+    fun la047NEstPasTroubleeParLesReglagesDeChaqueEnfant() = runBlocking {
+        val today = device("famille")
+        today.lives()
+        today.setsEachChild()
+        assertSameFor047(Klemo047.read(writtenBy("0.47.1")), Klemo047.read(fileOf(today)))
+    }
+
+    /** Ceux que la 0.52 a écrits se relisent, enfant par enfant. */
+    @Test
+    fun chaqueEnfantRetrouveSesReglages() = runBlocking {
+        drive.put("klemo-famille", writtenBy("0.52.0"))
+        val today = device("neuf")
+        today.connect(T0 + 6 * DAY_MS)
+        val id = today.db.profiles().all().associate { it.name to it.id }
+        for ((name, his, hers) in EACH_CHILD) assertEquals(name, setOf("${id["Sacha"]}:$his", "${id["Lina"]}:$hers"), today.prefs.values[name].toString().split(",").toSet())
+    }
+
+    private suspend fun FamilyDevice.setsEachChild() {
+        val (lina, sacha) = listOf("Lina", "Sacha").map { name -> db.profiles().all().first { it.name == name }.id }
+        for ((name, his, hers) in EACH_CHILD) prefs.values[name] = "$sacha:$his,$lina:$hers"
+        meet(T0 + 5 * DAY_MS)
+    }
+
     /** Un appareil d'aujourd'hui relit les fichiers d'hier en entier, et les transmet sans rien perdre. */
     @Test
     fun aucunFichierDHierNePerdRien() = runBlocking {
-        for ((version, deleted) in mapOf("0.47.1" to emptyList(), "0.48.0" to listOf("Tom"))) {
+        for ((version, deleted) in mapOf("0.47.1" to emptyList(), "0.48.0" to listOf("Tom"), "0.52.0" to emptyList())) {
             drive.files.clear()
             drive.put("klemo-famille", writtenBy(version))
             val today = device("neuf-$version")
-            today.connect(T0 + 3 * DAY_MS)
+            // Après le plus récent de ces fichiers : une date à venir serait ramenée à aujourd'hui.
+            today.connect(T0 + 6 * DAY_MS)
             assertNull(version, today.sync.state.first().problem)
             assertEquals(version, listOf("Lina", "Sacha"), today.names())
             assertEquals(version, deleted, today.deleted())
@@ -124,5 +150,11 @@ class AnciennesVersionsTest {
 
     private companion object {
         const val T0 = 1_760_000_000_000L
+
+        /** Ce qui se règle pour chaque enfant : pour Sacha, puis pour Lina. */
+        val EACH_CHILD = listOf(
+            Triple(SettingName.LETTER_STYLES, "cursive", "script"), Triple(SettingName.SPEECH_RATES, "0.85", "1.15"), Triple(SettingName.SESSIONS_MINUTES, "10", "5"),
+            Triple(SettingName.PLAYS_MINUTES, "30", "10"), Triple(SettingName.RESTS_MINUTES, "60", "120"),
+        )
     }
 }

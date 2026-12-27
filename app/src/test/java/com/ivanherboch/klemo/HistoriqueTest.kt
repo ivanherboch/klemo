@@ -57,14 +57,18 @@ class HistoriqueTest {
     private val progress = FakeProgress()
     private val lina get() = profiles.list.value.first()
     private val folder get() = File(files.root, "historique")
+    private var isKept = true
     private val history by lazy {
-        GameHistory(folder, scope) { UserBackup.Content(profiles.list.value, progress.graphemes.value, progress.words.value, progress.skills.value, progress.games.value, mapOf("session_minutes" to 7)) }
+        GameHistory(folder, scope, enabled = { isKept }) { UserBackup.Content(profiles.list.value, progress.graphemes.value, progress.words.value, progress.skills.value, progress.games.value, mapOf("session_minutes" to 7)) }
     }
 
     @After
     fun close() = scope.cancel()
 
     private suspend fun exported() = JSONObject(history.export("0.49.0", now = 5L))
+
+    /** Les fichiers des enfants, sans celui qui dit lequel est à qui. */
+    private fun kept() = folder.listFiles().orEmpty().filter { it.name != "noms.txt" }
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
     private fun JSONObject.lines(child: Int = 0) = getJSONArray("proposed").getJSONObject(child).getJSONArray("lines").objects()
 
@@ -193,7 +197,7 @@ class HistoriqueTest {
             assertTrue("$level : aucun jeu ne cite le prénom, l'essai ne prouve rien", named > 0)
             assertEquals("$level : ceux-là, et seulement ceux-là, sont abrégés", named, games.count { "(id=" !in it.getString("game") })
             met += games.map { it.getString("skill") }
-            history.forget(anouk.createdAt)
+            history.forget(anouk)
         }
         assertEquals("tous les savoir-faire sont passés", emptySet<String>(), Skill.entries.map { it.id }.toSet() - met)
     }
@@ -208,24 +212,72 @@ class HistoriqueTest {
         history.leaves(sacha, session, 5, null, emptyMap(), 2L)
         assertEquals(listOf(1L, 2L), exported().let { file -> listOf(0, 1).map { file.lines(it).single().getLong("leaves") } })
 
-        File(folder, "${lina.createdAt}.txt").appendText("{\"leaves\":3,\"ga\n")
+        fun fileOfLina() = kept().single { "\"leaves\":1," in it.readText() || "\"leaves\":7," in it.readText() }
+        fileOfLina().appendText("{\"leaves\":3,\"ga\n")
         history.leaves(lina, session, 5, null, emptyMap(), 4L)
         assertEquals(listOf(1L, 4L), exported().lines().map { it.getLong("leaves") })
 
-        history.forget(sacha.createdAt)
+        history.forget(sacha)
         assertEquals(emptyList<JSONObject>(), exported().lines(child = 1))
         history.leaves(sacha, session, 5, null, emptyMap(), 5L)
-        history.keepOnly(setOf(lina.createdAt))
-        assertEquals(listOf("${lina.createdAt}.txt"), folder.list()!!.toList())
+        assertEquals(1, exported().lines(child = 1).size)
+        history.tidy(listOf(lina), now = 6L)
+        assertEquals(listOf(fileOfLina()), kept())
 
         val line = "{\"leaves\":6,\"game\":\"${"x".repeat(1_000)}\"}\n"
-        File(folder, "${lina.createdAt}.txt").writeText(line.repeat((GameHistory.MOST_BYTES / line.length).toInt()))
+        val file = fileOfLina()
+        file.writeText(line.repeat((GameHistory.MOST_BYTES / line.length).toInt()))
         history.leaves(lina, session, 5, null, emptyMap(), 7L)
         history.leaves(lina, session, 5, null, emptyMap(), 8L)
         val kept = exported().lines()
         assertEquals("les derniers restent", listOf(7L, 8L), kept.takeLast(2).map { it.getLong("leaves") })
-        assertTrue("${kept.size} lignes", File(folder, "${lina.createdAt}.txt").length() < GameHistory.MOST_BYTES * 2 / 3)
-        assertEquals(1, folder.list()!!.size)
+        assertTrue("${kept.size} lignes", file.length() < GameHistory.MOST_BYTES * 2 / 3)
+        assertEquals(listOf(file), kept())
+    }
+
+    private fun leaves(now: Long) = history.leaves(lina, SessionEngine.start(SessionMode.GUIDED, listOf(Exercise.LetterListenChoose("s1_0", "a", listOf("a", "o")))), 5, null, emptyMap(), now)
+
+    /** Tant que les parents ne l'ont pas demandé, rien ne s'écrit, même quand ils exportent ou effacent. */
+    @Test
+    fun nothingIsKeptUnlessParentsAsk() = runBlocking {
+        isKept = false
+        leaves(1L)
+        history.visited(lina, "imagier", 20L, 2L)
+        assertEquals(emptyList<JSONObject>(), exported().lines())
+        assertTrue(history.isEmpty())
+        history.tidy(listOf(lina), now = 5L)
+        history.clear()
+        assertFalse("aucun fichier, aucun dossier", folder.exists())
+
+        isKept = true
+        leaves(3L)
+        assertEquals(listOf(3L), exported().lines().map { it.getLong("leaves") })
+        assertFalse(history.isEmpty())
+        isKept = false
+        leaves(4L)
+        assertEquals("ce qui était gardé reste, jusqu'à ce qu'on l'efface", listOf(3L), exported().lines().map { it.getLong("leaves") })
+        history.clear()
+        assertTrue(history.isEmpty())
+        assertFalse(folder.exists())
+    }
+
+    /** Une ligne ne reste pas plus de trente jours, et le nom du fichier ne dit pas quand l'enfant a été inscrit. */
+    @Test
+    fun whatIsKeptIsShortAndNameless() = runBlocking {
+        // Le fichier d'une version plus ancienne portait la date de création du profil.
+        folder.mkdirs()
+        File(folder, "${lina.createdAt}.txt").writeText("{\"leaves\":10}\n{\"visited\":20}\n")
+        leaves(30L)
+        assertEquals(3, exported().lines().size)
+        val file = kept().single()
+        assertTrue(file.name, Regex("[0-9a-f-]{36}\\.txt").matches(file.name))
+
+        val month = GameHistory.KEPT_DAYS * SpacedReview.DAY_MS
+        history.tidy(listOf(lina), now = month + 20L)
+        assertEquals(listOf("{\"visited\":20}"), file.readLines().take(1))
+        history.tidy(listOf(lina), now = month + 31L)
+        assertEquals(emptyList<File>(), kept())
+        assertTrue(history.isEmpty())
     }
 
     /** Un disque plein ne se voit pas en plein jeu ; mais le téléchargement, lui, n'annonce que ce qui est écrit. */

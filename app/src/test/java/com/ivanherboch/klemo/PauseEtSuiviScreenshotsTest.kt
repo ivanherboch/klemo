@@ -44,6 +44,7 @@ import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HomeActions
+import com.ivanherboch.klemo.feature.parent.HistoryState
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
@@ -276,20 +277,33 @@ class PauseEtSuiviScreenshotsTest {
     fun playTimeIsSetInOneTap() {
         val rules = mutableListOf<PlayRule>()
         val sleeps = mutableListOf<Boolean>()
-        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onSetPlayRule = { rules += it }, onSetIconSleeps = { sleeps += it }), ParentTab.SETTINGS) }
-        rule.onNode(hasText("20 min") and hasClickAction()).performClick()
-        rule.onNode(hasText("Jusqu'à demain") and hasClickAction()).performClick()
-        rule.onAllNodes(isToggleable()).onFirst().performScrollTo().performClick()
+        val together = mutableListOf<Boolean>()
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onSetPlayRule = { rules += it }, onSetIconSleeps = { sleeps += it }, onPlayTogether = { together += it }), ParentTab.SETTINGS) }
+        rule.onNode(hasText("20 min") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("Jusqu'à demain") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("Nous jouons à deux", substring = true) and isToggleable()).performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(listOf(true), together) }
+        rule.onNode(hasText("L'icône de Klémo", substring = true) and isToggleable()).performScrollTo().performClick()
         rule.runOnIdle { assertEquals("l'icône dort d'office, et s'éteint d'un appui", listOf(false), sleeps) }
         rule.runOnIdle { assertEquals(listOf(PlayRule(20, PlayRule.DEFAULT_REST), PlayRule(PlayRule.DEFAULT_PLAY, PlayRule.UNTIL_TOMORROW)), rules) }
     }
 
     @Test @Config(qualifiers = PHONE)
-    fun historyIsDownloadedInOneTap() {
-        val said = mutableStateOf<String?>(null)
-        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onDownloadHistory = { said.value = "Historique enregistré." }), ParentTab.SETTINGS, historyMessage = said.value) }
-        rule.onNode(hasText("Télécharger l'historique") and hasClickAction()).performScrollTo().performClick()
-        rule.onNodeWithText("Historique enregistré.").performScrollTo()
+    fun historyIsKeptOnlyIfParentsAsk() {
+        var history by mutableStateOf(HistoryState())
+        var state by mutableStateOf(parent(null))
+        val actions = ParentAreaActions(
+            onSetKeepsHistory = { state = state.copy(settings = state.settings.copy(keepsHistory = it)) },
+            onDownloadHistory = { history = HistoryState(isEmpty = false, message = "Historique enregistré.") },
+        )
+        rule.prepare(Device.PHONE) { ParentAreaContent(state, actions, ParentTab.SETTINGS, history = history) }
+        rule.onNode(hasText("Outils d'aide au développement") and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithText("Télécharger").assertDoesNotExist()
+        rule.onNode(hasText("Garder l'historique des jeux", substring = true) and isToggleable()).performScrollTo().performClick()
+        rule.onNode(hasText("Effacer") and hasClickAction()).performScrollTo().assertIsNotEnabled()
+        rule.onNode(hasText("Télécharger") and hasClickAction()).performClick()
+        rule.onNodeWithText("Historique enregistré.").assertExists()
+        rule.onNode(hasText("Aider Léo à mieux lire") and hasClickAction()).performScrollTo()
         rule.capture("parent_history_phone")
     }
 }

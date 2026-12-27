@@ -5,9 +5,11 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SkillBook
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.openLessons
 import java.io.File
 import java.time.ZoneId
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,12 +25,18 @@ import org.json.JSONObject
  * Le journal des jeux dit seulement ce qui a été joué, et s'il a fallu aider. Ici, une ligne par séance qui s'ouvre (son plan, et le besoin auquel répond chaque jeu), par exercice (sa
  * question, ses cartes, ce que l'enfant a fait, et s'il a attendu, touché trop tôt ou redemandé la consigne), par séance qui finit ou s'arrête en route, et par page visitée.
  *
- * Un fichier par enfant dans [folder], sur cet appareil seulement : ni la sauvegarde d'Android ni la synchronisation ne l'emportent. Le prénom n'y est jamais.
+ * Rien ne s'écrit tant que les parents ne l'ont pas demandé ([enabled]). Un fichier par enfant dans [folder], sous un nom tiré au hasard, sur cet appareil seulement : ni la
+ * sauvegarde d'Android ni la synchronisation ne l'emportent. Le prénom n'y est jamais, et chaque ligne s'efface au bout de [KEPT_DAYS] jours.
  * Rien de tout cela ne doit gêner un jeu : on écrit à part, et un disque plein ne se voit pas.
  *
- * Pour s'en passer : supprimer ce fichier, `HistoryCard`, `rememberHistoryFile` et ce que le compilateur réclame ensuite, puis le dossier sur les appareils.
+ * Pour s'en passer : supprimer ce fichier, `HistoryState`, `rememberHistoryFile` et ce que le compilateur réclame ensuite, puis le dossier sur les appareils.
  */
-class GameHistory(private val folder: File, private val scope: CoroutineScope, private val content: suspend () -> UserBackup.Content) {
+class GameHistory(
+    private val folder: File,
+    private val scope: CoroutineScope,
+    private val enabled: suspend () -> Boolean,
+    private val content: suspend () -> UserBackup.Content,
+) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val oneByOne = Dispatchers.IO.limitedParallelism(1)
 
@@ -64,7 +72,7 @@ class GameHistory(private val folder: File, private val scope: CoroutineScope, p
     }
 
     private fun note(child: ChildProfile, line: () -> JSONObject) {
-        scope.launch(oneByOne) { runCatching { fileOf(child.createdAt).add("${line()}\n") } }
+        scope.launch(oneByOne) { if (enabled()) runCatching { (fileOf(child) ?: newFileOf(child)).add("${line()}\n") } }
     }
 
     /**
@@ -72,6 +80,7 @@ class GameHistory(private val folder: File, private val scope: CoroutineScope, p
      */
     suspend fun export(appVersion: String, now: Long = System.currentTimeMillis()): String = withContext(oneByOne) {
         val all = content().present()
+        dropOld(now)
         val nameless = all.copy(profiles = all.profiles.mapIndexed { i, child -> child.copy(name = "Enfant ${i + 1}") })
         val proposed = all.profiles.map { child -> JSONObject().put("profileId", child.id).put("lines", JSONArray(linesOf(child))) }
         UserBackup.encode(nameless, appVersion, now).put("format", FORMAT).put("zone", ZoneId.systemDefault().id).put("proposed", JSONArray(proposed)).toString()
@@ -79,32 +88,83 @@ class GameHistory(private val folder: File, private val scope: CoroutineScope, p
 
     /** Une ligne coupée, parce que l'appareil s'est éteint, ne fait pas perdre les autres. */
     private fun linesOf(child: ChildProfile): List<JSONObject> =
-        fileOf(child.createdAt).takeIf { it.exists() }?.readLines().orEmpty().mapNotNull { runCatching { JSONObject(it) }.getOrNull() }
+        fileOf(child)?.readLines().orEmpty().mapNotNull { runCatching { JSONObject(it) }.getOrNull() }
 
-    /** Un enfant effacé, reconnu par la date de création de son profil, ne laisse rien ici. */
-    suspend fun forget(createdAt: Long) {
-        withContext(oneByOne) { fileOf(createdAt).delete() }
+    /** Un enfant effacé ne laisse rien ici. */
+    suspend fun forget(child: ChildProfile) {
+        withContext(oneByOne) { fileOf(child)?.delete() }
     }
 
-    /** Un enfant peut aussi avoir été effacé d'un autre appareil. */
-    suspend fun keepOnly(children: Set<Long>) = withContext(oneByOne) {
-        for (file in folder.listFiles().orEmpty()) if (file.nameWithoutExtension.toLongOrNull() !in children) file.delete()
+    /** Rien de trop vieux, et rien d'un enfant effacé d'un autre appareil. */
+    suspend fun tidy(children: List<ChildProfile>, now: Long) = withContext(oneByOne) {
+        if (!folder.exists()) return@withContext
+        val mine = children.mapNotNull(::fileOf).toSet()
+        for (file in folder.listFiles().orEmpty()) if (file != names && file !in mine) file.delete()
+        dropOld(now)
     }
 
-    private fun fileOf(createdAt: Long) = File(folder, "$createdAt.txt")
+    /** Il y a quelque chose à télécharger ou à effacer. */
+    suspend fun isEmpty(): Boolean = withContext(oneByOne) { files().isEmpty() }
+
+    /** Efface tout, pour tous les enfants. */
+    suspend fun clear() {
+        withContext(oneByOne) { folder.deleteRecursively() }
+    }
+
+    /** Quel fichier est à quel enfant, par identifiant de profil. */
+    private val names = File(folder, "noms.txt")
+
+    private fun knownNames(): Map<Long, String> = ByChildFormat.read(if (names.exists()) names.readText() else null)
+
+    private fun files(): List<File> = folder.listFiles().orEmpty().filter { it != names }
+
+    /** Nul s'il n'y a rien de cet enfant. Avant la 0.52, le nom du fichier était la date de création de son profil : ce fichier-là prend un nouveau nom. */
+    private fun fileOf(child: ChildProfile): File? {
+        knownNames()[child.id]?.let { File(folder, "$it.txt") }?.takeIf { it.exists() }?.let { return it }
+        val old = File(folder, "${child.createdAt}.txt").takeIf { it.exists() } ?: return null
+        return newFileOf(child).also(old::renameTo)
+    }
+
+    /** Un nom tiré au hasard : il ne dit rien de l'enfant. */
+    private fun newFileOf(child: ChildProfile): File {
+        val name = UUID.randomUUID().toString()
+        folder.mkdirs()
+        names.writeText(ByChildFormat.write(knownNames().filterValues { File(folder, "$it.txt").exists() } + (child.id to name)))
+        return File(folder, "$name.txt")
+    }
+
+    /** Les lignes se suivent dans l'ordre : tout ce qui précède la première assez récente s'en va. */
+    private fun dropOld(now: Long) {
+        val since = now - KEPT_DAYS * SpacedReview.DAY_MS
+        fun String.isRecent() = runCatching { JSONObject(this) }.getOrNull()?.let { line -> MOMENTS.any { line.optLong(it) >= since } } == true
+        for (file in files()) {
+            if (file.useLines { it.firstOrNull()?.isRecent() } == true) continue
+            val recent = file.readLines().dropWhile { !it.isRecent() }
+            if (recent.isEmpty()) file.delete() else file.replaceWith(recent)
+        }
+    }
 
     private fun File.add(line: String) {
         folder.mkdirs()
         appendText(line)
         if (length() <= MOST_BYTES) return
         val lines = readLines()
+        replaceWith(lines.drop(lines.size / 2))
+    }
+
+    private fun File.replaceWith(lines: List<String>) {
         val shorter = File(folder, "$name.new")
-        shorter.writeText(lines.drop(lines.size / 2).joinToString("\n", postfix = "\n"))
+        shorter.writeText(lines.joinToString("\n", postfix = "\n"))
         shorter.renameTo(this)
     }
 
     companion object {
         const val FORMAT = "klemo-historique"
+
+        const val KEPT_DAYS = 30
+
+        /** Le moment d'une ligne, selon ce qu'elle raconte. */
+        private val MOMENTS = listOf("opens", "leaves", "ends", "visited")
 
         /** Par enfant : plus d'un mois de jeu. Au-delà, la moitié la plus ancienne s'en va. */
         const val MOST_BYTES = 3L * 1024 * 1024

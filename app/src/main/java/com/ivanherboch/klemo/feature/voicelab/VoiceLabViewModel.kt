@@ -139,7 +139,7 @@ class VoiceLabViewModel(
 ) : ViewModel() {
     private val ui = MutableStateFlow(LocalUiState())
     private val bench = MutableStateFlow(Bench())
-    private val speechRate = settings.settings.map { it.speechRate }.stateIn(viewModelScope, SharingStarted.Eagerly, Voice.DEFAULT_SPEECH_RATE)
+    private val speechRate = settings.settings.map { it.forChild(it.activeProfileId).speechRate }.stateIn(viewModelScope, SharingStarted.Eagerly, Voice.DEFAULT_SPEECH_RATE)
     private var chain: Job? = null
 
     val state: StateFlow<VoiceLabState> = combine(ui, store.reviews, voice.engineInfo, voice.speaking, bench) { local, reviews, info, speaking, bench ->

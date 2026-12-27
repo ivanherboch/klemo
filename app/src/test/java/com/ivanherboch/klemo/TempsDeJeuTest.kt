@@ -9,6 +9,7 @@ import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.PlayTimesFormat
 import com.ivanherboch.klemo.data.PlayTimesLeaveSettings
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
@@ -387,6 +388,97 @@ class TempsDeJeuViewModelTest {
         close()
     }
 
+    /** Un livre lu avec un parent ne prend rien sur le temps de jeu ; le reste, si. */
+    @Test
+    fun aBookReadTogetherDoesNotCount() = runTest(dispatcher) {
+        val vm = open()
+        vm.playTogether(true)
+        vm.onPlace(PlayPlace.PAGE)
+        vm.onShared(true)
+        play(vm, 40.0)
+        assertNull("Léo n'a pas sommeil", vm.state.value.notice)
+        assertFalse(vm.state.value.resting)
+        var turned = 0
+        vm.turnPage { turned++ }
+        assertEquals(1, turned)
+        vm.onShared(false)
+        vm.onPlace(PlayPlace.MENU)
+        play(vm, 11.9)
+        assertNull("les quarante minutes n'ont pas compté", vm.state.value.notice)
+        play(vm, 0.2)
+        assertEquals("un jeu, même à deux, compte", RestNotice.SOON, vm.state.value.notice)
+        close()
+    }
+
+    /** Seul, l'enfant ne gagne rien à ouvrir un livre. */
+    @Test
+    fun aBookReadAloneCounts() = runTest(dispatcher) {
+        val vm = open()
+        vm.onPlace(PlayPlace.PAGE)
+        vm.onShared(true)
+        play(vm, 12.2)
+        assertEquals(RestNotice.SOON, vm.state.value.notice)
+        close()
+    }
+
+    /** À vingt minutes, puis toutes les dix, un petit mot pour l'adulte, qui s'en va tout seul. */
+    @Test
+    fun theAdultIsRemindedOfTheTime() = runTest(dispatcher) {
+        val vm = open()
+        vm.playTogether(true)
+        vm.onShared(true)
+        play(vm, 19.8)
+        assertNull(vm.state.value.togetherMinutes)
+        play(vm, 0.3)
+        assertEquals(20, vm.state.value.togetherMinutes)
+        play(vm, 0.4)
+        assertNull(vm.state.value.togetherMinutes)
+        play(vm, 9.6)
+        assertEquals(30, vm.state.value.togetherMinutes)
+        close()
+    }
+
+    /** Rien n'est retenu : une autre ouverture de Klémo, ou un autre enfant, et l'on joue seul. */
+    @Test
+    fun playingTogetherIsNeverRemembered() = runTest(dispatcher) {
+        val family = FakeProfiles(List(2) { ChildProfile(it + 1L, "Enfant $it", "avatar_renard", it.toLong()) })
+        fun opened() = PlayTimeViewModel(family, settings, voice, zone = PARIS).also { runCurrent() }
+        val vm = opened()
+        vm.playTogether(true)
+        assertTrue(vm.isTogether)
+        assertFalse(opened().isTogether)
+        settings.setActiveProfileId(2L)
+        runCurrent()
+        assertFalse(vm.isTogether)
+    }
+
+    /** Un parent à côté laisse le temps de chercher : Léo attend deux fois et demie plus longtemps avant de répéter. */
+    @Test
+    fun leoIsPatientWhenAParentPlays() = runTest(dispatcher) {
+        for (together in listOf(false, true)) {
+            val time = object : TimeLeft {
+                override fun takeWarning() = false
+                override fun isLastGame() = false
+                override fun hasTimeForMore() = true
+                override val isTogether = together
+            }
+            val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
+            val watching = launch { vm.state.collect {} }
+            vm.startSession(SessionMode.GUIDED, 1, timeLeft = time)
+            runCurrent()
+            vm.startSessionForTest(SessionMode.LETTERS, listOf(Exercise.LineTrace("t", Line.LOOPS)))
+            vm.repeatCurrent()
+            advanceTimeBy(StepSessionViewModel.IDLE_DELAY_MS / 2)
+            val before = said().size
+            advanceTimeBy(StepSessionViewModel.IDLE_DELAY_MS)
+            assertEquals(!together, said().size > before)
+            advanceTimeBy(StepSessionViewModel.TOGETHER_DELAY_MS)
+            assertTrue(said().size > before)
+            vm.closeAll()
+            watching.cancel()
+        }
+    }
+
     /** Dans une séance : dit une fois avant le jeu suivant ; à la fin, plus rien ne propose de rejouer. */
     @Test
     fun theSessionSaysItBetweenTwoGames() = runTest(dispatcher) {
@@ -395,6 +487,7 @@ class TempsDeJeuViewModelTest {
             override fun takeWarning() = warn.also { warn = false }
             override fun isLastGame() = true
             override fun hasTimeForMore() = true
+            override val isTogether = false
         }
         val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
         val watching = launch { vm.state.collect {} }

@@ -177,7 +177,7 @@ class LessonViewModelTest {
     /** La toute première séance après le lancement tient déjà compte des réglages et des progrès de l'enfant. */
     @Test
     fun theFirstSessionWaitsForTheChildsProgress() = runTest {
-        settings.setSessionMinutes(10)
+        settings.updateChild(1L) { it.copy(sessionMinutes = 10) }
         val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.GUIDED, step = 1)

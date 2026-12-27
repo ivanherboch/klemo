@@ -72,8 +72,37 @@ class ParentViewModelTest {
 
         vm.setSpeechRate(1.15f)
         advanceUntilIdle()
-        assertEquals(1.15f, settings.settings.first().speechRate)
+        assertEquals(1.15f, settings.settings.first().children.getValue(vm.state.value.activeProfile!!.id).speechRate)
         job.cancel()
+    }
+
+    /** Deux enfants de deux classes : ce qu'on règle pour l'un ne change rien pour l'autre. */
+    @Test
+    fun everyChildHasItsOwnSettings() = runTest {
+        val vm = ParentViewModel(FakeProfiles(emptyList()), FakeProgress(), FakeSettings(KlemoSettings()), FakeVoice(), AppUpdates("0.2.0") { error("pas d'internet") })
+        backgroundScope.launch { vm.state.collect() }
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.PETITE, leftHanded = false)
+        advanceUntilIdle()
+        val lina = vm.state.value.activeProfile!!.id
+        val before = vm.state.value.settings
+        vm.addProfile("Sacha", "avatar_ours", SchoolLevel.CP, leftHanded = false)
+        advanceUntilIdle()
+        vm.setLetterStyle(LetterStyle.CURSIVE)
+        vm.setSessionMinutes(15)
+        vm.setSpeechRate(1.15f)
+        vm.setPlayRule(PlayRule(playMinutes = 20, restMinutes = PlayRule.UNTIL_TOMORROW))
+        advanceUntilIdle()
+        fun shown() = vm.state.value.settings.let { listOf(it.letterStyle, it.sessionMinutes, it.speechRate, it.playRule) }
+        val sacha = shown()
+        assertEquals(listOf(LetterStyle.CURSIVE, 15, 1.15f, PlayRule(20, PlayRule.UNTIL_TOMORROW)), sacha)
+
+        val his = vm.state.value.activeProfile!!.id
+        vm.selectProfile(lina)
+        advanceUntilIdle()
+        assertEquals(before.let { listOf(it.letterStyle, it.sessionMinutes, it.speechRate, it.playRule) }, shown())
+        vm.selectProfile(his)
+        advanceUntilIdle()
+        assertEquals(sacha, shown())
     }
 
     /** Supprimer cache l'enfant, et un autre prend sa place ; le récupérer le ramène ; l'effacer est sans retour. */

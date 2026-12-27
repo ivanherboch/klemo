@@ -134,7 +134,7 @@ internal class FamilyDevice(val name: String, private val drive: FakeDrive, scop
     val household = Household(db, prefs, memory)
     val backup = UserBackup(household)
     val google = FakeGoogle()
-    val profiles = RoomProfileRepository(db, onErased = household::forget)
+    val profiles = RoomProfileRepository(db, onErased = { household.forget(it.createdAt) })
     private val progress = RoomProgressRepository(db)
     var online = true
     var stale = emptySet<String>()

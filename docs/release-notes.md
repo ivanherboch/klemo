@@ -1,3 +1,13 @@
+## Klémo 0.52.0 — Des réglages pour chaque enfant, et jouer à deux
+
+- **Chaque enfant a ses réglages** : écriture, vitesse de la voix, durée d'une séance, temps de jeu et pause. Vos réglages actuels restent, pour tous, jusqu'à ce que vous en changiez un. Le choix de l'enfant est maintenant en haut des trois pages de l'Espace parents.
+- **« Nous jouons à deux »**, en tête des « Réglages » : quand vous êtes à côté de votre enfant, les livres d'images ne comptent plus dans son temps de jeu, ni les jeux d'oreille au CP. Léo attend aussi plus longtemps avant de répéter. Un petit rappel vous dit quand vingt minutes sont passées, et tout s'arrête quand vous quittez Klémo.
+- **L'historique des jeux est éteint d'office.** Si vous l'utilisiez, rallumez-le : « Réglages », « Outils d'aide au développement », « Garder l'historique des jeux ». Il ne remonte pas à plus de trente jours, et il s'efface d'un bouton.
+- **« Aider Léo à mieux lire »** : votre enfant écrit quelques lettres, vous choisissez lesquelles emporter dans un fichier. Rien ne reste dans Klémo et rien ne part tout seul.
+- **Synchronisation** : un bouton « Synchroniser maintenant », et une question avant d'arrêter. Si Google ne connaît pas encore Klémo, l'application le dit simplement et propose « Exporter » et « Importer ».
+- **La page de confidentialité** s'ouvre depuis « À propos ».
+- **Corrigé** : avec deux enfants, le point qui annonce un nouveau conseil revenait à chaque changement d'enfant.
+
 ## Klémo 0.51.0 — Donner juste ce qu'il faut, et s'arrêter sans regret
 
 - **« Donne-moi trois pommes » demande enfin de savoir s'arrêter.** Avant, l'assiette se fermait toute seule au bon compte. Maintenant, votre enfant peut en mettre trop, en reprendre une en la touchant, puis dire qu'il a fini avec la flèche verte. Léo compte ce qui entre et ce qui sort. S'il y a une erreur, il dit combien il y en a, et rien ne s'efface.

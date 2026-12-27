@@ -94,7 +94,7 @@ internal suspend fun exportTo(history: GameHistory, open: () -> OutputStream?): 
     written(open, "Historique enregistré.", "Impossible d'enregistrer l'historique.") { history.export(BuildConfig.VERSION_NAME) }
 
 /** Écrit [text] dans le fichier choisi, et dit si c'est fait. */
-private suspend fun written(open: () -> OutputStream?, done: String, failed: String, text: suspend () -> String): String = inBackground {
+internal suspend fun written(open: () -> OutputStream?, done: String, failed: String, text: suspend () -> String): String = inBackground {
     runCatching {
         val bytes = text().toByteArray(Charsets.UTF_8)
         // Un fournisseur en panne peut ne rien ouvrir du tout, sans le dire.

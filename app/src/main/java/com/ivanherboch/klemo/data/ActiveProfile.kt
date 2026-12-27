@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-/** Enfants de l'appareil, enfant qui joue en ce moment et réglages, toujours cohérents entre eux. */
+/** Enfants de l'appareil, enfant qui joue en ce moment et réglages, toujours cohérents entre eux. [settings] : tels qu'ils valent pour lui. */
 data class ActiveProfile(
     val profiles: List<ChildProfile>,
     val active: ChildProfile?,
@@ -24,7 +24,7 @@ data class ActiveProfile(
 fun activeProfileFlow(profileRepo: ProfileRepository, settingsRepo: SettingsRepository): Flow<ActiveProfile> =
     combine(profileRepo.profiles, settingsRepo.settings) { profiles, settings ->
         val active = profiles.firstOrNull { it.id == settings.activeProfileId } ?: profiles.firstOrNull()
-        ActiveProfile(profiles, active, settings)
+        ActiveProfile(profiles, active, settings.forChild(active?.id))
     }
 
 /** Suit une donnée de l'enfant actif ; liste vide tant qu'aucun enfant n'existe. Un réglage qui change ne la fait pas relire. */

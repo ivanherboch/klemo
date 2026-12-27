@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -22,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +46,7 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ButtonVariant
@@ -288,10 +291,7 @@ internal fun VoiceCard(state: ParentAreaState, actions: ParentAreaActions) {
         }
         SectionTitle("Vitesse de lecture")
         SpeechRateChips(state.settings.speechRate, actions.onSetSpeechRate)
-        EqualRow {
-            KlemoButton("Tester la voix", actions.onTestVoice, Modifier.weight(1f), accent = c.blue, variant = ButtonVariant.PRIMARY, icon = Icons.AutoMirrored.Rounded.VolumeUp)
-            KlemoButton("Banc d'écoute", actions.onOpenVoiceLab, Modifier.weight(1f), accent = c.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Hearing)
-        }
+        KlemoButton("Tester la voix", actions.onTestVoice, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.PRIMARY, icon = Icons.AutoMirrored.Rounded.VolumeUp)
     }
 }
 
@@ -303,15 +303,16 @@ internal fun EffectsCard(state: ParentAreaState, actions: ParentAreaActions) {
     }
 }
 
+/** Toute la ligne se touche, et un lecteur d'écran dit le nom avec l'état. */
 @Composable
 internal fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = LocalKlemo.current.text, style = MaterialTheme.typography.bodyMedium)
-        Switch(checked = checked, onCheckedChange = onChange)
+        Text(label, color = LocalKlemo.current.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -356,19 +357,48 @@ internal fun BackupCard(message: String?, onExport: () -> Unit, onImport: () -> 
     }
 }
 
-/** Provisoire ; voir `GameHistory`. */
+/** Ce dont une famille n'a pas besoin pour jouer, mais qui aide à améliorer Klémo : juger la voix, garder l'historique des jeux, montrer comment écrit un enfant. */
 @Composable
-internal fun HistoryCard(message: String?, onDownload: () -> Unit) {
+internal fun HelpKlemoCard(state: ParentAreaState, history: HistoryState, actions: ParentAreaActions) {
     val c = LocalKlemo.current
-    ParentCard("Historique des jeux (provisoire)") {
-        Caption("Ce que votre enfant a joué et comment il a répondu, dans un fichier sans son prénom. L'analyser aide à améliorer ses jeux et son apprentissage.")
-        KlemoButton("Télécharger l'historique", onDownload, Modifier.fillMaxWidth(), accent = c.green, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Download)
-        if (message != null) Caption(message, color = c.blueText)
+    ParentCard("Aider à améliorer Klémo") {
+        if (history.message != null) Caption(history.message, color = c.blueText)
+        Fold("Outils d'aide au développement") {
+            SectionTitle("La voix")
+            Caption("Chaque lettre, syllabe et mot, à écouter et à juger.")
+            KlemoButton("Banc d'écoute", actions.onOpenVoiceLab, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Hearing)
+            SectionTitle("Les jeux")
+            ToggleRow("Garder l'historique des jeux", state.settings.keepsHistory, actions.onSetKeepsHistory)
+            Caption(
+                "Sur cet appareil seulement, ${GameHistory.KEPT_DAYS} jours au plus : les questions posées, les réponses et les erreurs, les pages ouvertes, l'heure et le fuseau horaire. " +
+                    "Le prénom n'y est pas, mais les premières lettres travaillées sont les siennes : on pourrait le deviner. Donnez ce fichier seulement à qui vous voulez.",
+            )
+            if (state.settings.keepsHistory || !history.isEmpty) EqualRow {
+                KlemoButton("Télécharger", actions.onDownloadHistory, Modifier.weight(1f), accent = c.green, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Download)
+                KlemoButton("Effacer", actions.onClearHistory, Modifier.weight(1f), enabled = !history.isEmpty, accent = c.red, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.DeleteOutline)
+            }
+            SectionTitle("L'écriture")
+            Caption("Quelques lettres écrites par votre enfant apprennent à Léo à lire les petites mains.")
+            KlemoButton("Aider Léo à mieux lire", actions.onOpenInkWorkshop, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
+        }
     }
 }
 
+/** Ce que l'historique contient, et ce qu'on vient d'en faire ; voir [GameHistory]. */
+@Immutable
+data class HistoryState(val isEmpty: Boolean = true, val message: String? = null)
+
 @Composable
-internal fun AboutCard() {
+internal fun ClearHistoryDialog(onClear: () -> Unit, onDismiss: () -> Unit, code: ParentCode = remember { ParentGate.pickLong() }) = ParentGateDialog(
+    first = code,
+    onSuccess = onClear,
+    onDismiss = onDismiss,
+    note = "Pour tous les enfants. Leurs progrès, eux, restent.",
+    title = "Effacer l'historique ?",
+)
+
+@Composable
+internal fun AboutCard(onReadPrivacy: () -> Unit) {
     ParentCard("À propos") {
         Text(
             "Klémo v${BuildConfig.VERSION_NAME} — © Ivan Herboch, 2026.",
@@ -377,6 +407,7 @@ internal fun AboutCard() {
             fontWeight = FontWeight.SemiBold,
         )
         Caption("Confidentialité : aucune publicité, aucun suivi, aucun microphone. Les profils et les progrès restent chez vous : sur cet appareil et, si vous activez la synchronisation, dans votre propre Google Drive.")
+        KlemoButton("Lire la page de confidentialité", onReadPrivacy, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED)
         Fold("Licences") {
             Caption(
                 "• Outfit, Playwrite France Traditionnelle et Google Sans (SIL OFL 1.1)\n" +

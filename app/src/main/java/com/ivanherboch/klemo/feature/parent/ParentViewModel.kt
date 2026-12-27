@@ -18,6 +18,7 @@ import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.ChildSettings
 import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
@@ -95,7 +96,7 @@ data class ParentAreaState(
     val news: String?
         get() = listOfNotNull(
             "mise à jour disponible".takeIf { hasUpdate },
-            "un conseil à lire".takeIf { adviceMark != null && adviceMark != settings.adviceSeen },
+            "un conseil à lire".takeIf { adviceMark != null && adviceMark !in settings.adviceSeen },
         ).joinToString(", ").ifEmpty { null }
 }
 
@@ -237,7 +238,7 @@ class ParentViewModel(
 
     fun markAdviceSeen() {
         val mark = state.value.adviceMark ?: return
-        if (mark != state.value.settings.adviceSeen) viewModelScope.launch { settingsRepo.setAdviceSeen(mark) }
+        if (mark !in state.value.settings.adviceSeen) viewModelScope.launch { settingsRepo.setAdviceSeen(mark) }
     }
 
     fun follow(advice: Advice) = when (advice) {
@@ -254,20 +255,22 @@ class ParentViewModel(
 
     // ---- Réglages ----
 
-    fun setLetterStyle(style: LetterStyle) {
-        viewModelScope.launch { settingsRepo.setLetterStyle(style) }
+    fun setLetterStyle(style: LetterStyle) = updateChild { it.copy(letterStyle = style) }
+
+    fun setSpeechRate(rate: Float) = updateChild { it.copy(speechRate = rate) }
+
+    fun setSessionMinutes(minutes: Int) = updateChild { it.copy(sessionMinutes = minutes) }
+
+    fun setPlayRule(rule: PlayRule) = updateChild { it.copy(playMinutes = rule.playMinutes, restMinutes = rule.restMinutes) }
+
+    /** Ces réglages sont ceux de l'enfant dont les parents regardent la page, et de lui seul. */
+    private fun updateChild(change: (ChildSettings) -> ChildSettings) {
+        val active = state.value.activeProfile ?: return
+        viewModelScope.launch { settingsRepo.updateChild(active.id, change) }
     }
 
-    fun setSpeechRate(rate: Float) {
-        viewModelScope.launch { settingsRepo.setSpeechRate(rate) }
-    }
-
-    fun setSessionMinutes(minutes: Int) {
-        viewModelScope.launch { settingsRepo.setSessionMinutes(minutes) }
-    }
-
-    fun setPlayRule(rule: PlayRule) {
-        viewModelScope.launch { settingsRepo.setPlayRule(rule) }
+    fun setKeepsHistory(keeps: Boolean) {
+        viewModelScope.launch { settingsRepo.setKeepsHistory(keeps) }
     }
 
     fun setIconSleeps(sleeps: Boolean) {

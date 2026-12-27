@@ -41,8 +41,8 @@ interface ProgressRepository {
     suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long = System.currentTimeMillis())
 }
 
-/** [onErased] : l'enfant, reconnu par la date de création de son profil, s'efface aussi des autres appareils. */
-class RoomProfileRepository(private val db: KlemoDatabase, private val onErased: suspend (createdAt: Long) -> Unit = {}) : ProfileRepository {
+/** [onErased] : l'enfant s'efface aussi des autres appareils, et de tout ce qui est rangé ailleurs que dans la base. */
+class RoomProfileRepository(private val db: KlemoDatabase, private val onErased: suspend (ChildProfile) -> Unit = {}) : ProfileRepository {
     override val profiles: Flow<List<ChildProfile>> = db.profiles().observeAll().map { all -> all.filterNot { it.isDeleted } }.distinctUntilChanged()
     override val deleted: Flow<List<ChildProfile>> = db.profiles().observeAll().map { all -> all.filter { it.isDeleted }.sortedByDescending { it.deletedAt } }.distinctUntilChanged()
 
@@ -61,7 +61,7 @@ class RoomProfileRepository(private val db: KlemoDatabase, private val onErased:
 
     override suspend fun erase(id: Long) {
         val child = db.profiles().all().firstOrNull { it.id == id && it.isDeleted } ?: return
-        onErased(child.createdAt)
+        onErased(child)
         db.profiles().deleteById(id)
     }
 }

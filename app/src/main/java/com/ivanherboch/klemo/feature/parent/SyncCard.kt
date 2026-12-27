@@ -19,8 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -81,7 +84,8 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
     ParentCard("Synchronisation") {
         if (!link.connected) {
             Caption("Retrouvez les mêmes profils et les mêmes progrès sur votre téléphone et votre tablette. Klémo les range dans votre propre Google Drive, dans un dossier à part que lui seul peut ouvrir.")
-            ConnectButton(state, actions.onConnect)
+            if (link.undeclared) ComingSoon("En attendant, « Exporter » et « Importer », plus bas dans « Sauvegarde », font passer les profils d'un appareil à l'autre.", state, actions.onConnect)
+            else ConnectButton(state, actions.onConnect)
             Problem(state)
             return@ParentCard
         }
@@ -99,7 +103,7 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
         link.account?.let { Caption("Compte Google : $it") }
         when {
             state.question != null -> KlemoButton("Répondre", actions.onAnswer, Modifier.fillMaxWidth(), accent = c.green, variant = ButtonVariant.PRIMARY)
-            state.problem == null -> Unit
+            state.problem == null -> KlemoButton("Synchroniser maintenant", actions.onExchange, Modifier.fillMaxWidth(), enabled = !state.working, accent = c.blue, icon = Icons.Rounded.Refresh)
             else -> {
                 Problem(state)
                 when (state.problem) {
@@ -117,7 +121,15 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
             for (device in link.devices) DeviceRow(device.name, "Dernier échange ${momentLabel(device.lastAt, nowMs)}", onRetire = { actions.onRetire(device) }, enabled = !state.working)
         }
         if (link.joined && link.devices.isEmpty()) Caption("Sur votre autre appareil, installez Klémo, puis touchez aussi « Se connecter avec Google » et choisissez ce même compte.")
-        KlemoButton("Arrêter la synchronisation", actions.onStop, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
+        var stopping by remember { mutableStateOf(false) }
+        KlemoButton("Arrêter la synchronisation", { stopping = true }, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
+        if (stopping) StopDialog(
+            onStop = {
+                stopping = false
+                actions.onStop()
+            },
+            onDismiss = { stopping = false },
+        )
         Fold("Arrêter, et effacer la copie") {
             Caption(
                 "Arrêter ne supprime rien : cet appareil garde les profils et les progrès, et les autres continuent entre eux.\n" +
@@ -154,6 +166,22 @@ internal fun RetireDialog(device: OtherDevice, onRetire: () -> Unit, onDismiss: 
     onConfirm = onRetire,
     onDismiss = onDismiss,
 )
+
+@Composable
+private fun StopDialog(onStop: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
+    title = "Arrêter la synchronisation ?",
+    text = "Cet appareil garde les profils et les progrès, mais n'en échange plus avec les autres. Vous pourrez le reconnecter quand vous voudrez.",
+    confirmLabel = "Arrêter",
+    onConfirm = onStop,
+    onDismiss = onDismiss,
+)
+
+/** Google ne connaît pas encore Klémo : on le dit, et l'on propose [instead]. Seul l'adulte qui sait que c'est fait a une raison de revérifier. */
+@Composable
+internal fun ComingSoon(instead: String, state: SyncState, onCheck: () -> Unit) {
+    Caption("Bientôt disponible. $instead", color = LocalKlemo.current.text)
+    KlemoButton(if (state.working) "Vérification…" else "Vérifier de nouveau", onCheck, Modifier.fillMaxWidth(), enabled = !state.working, accent = LocalKlemo.current.blue)
+}
 
 @Composable
 private fun ConnectButton(state: SyncState, onClick: () -> Unit) = GoogleButton(busy = if (state.working) "Connexion…" else null, onClick)

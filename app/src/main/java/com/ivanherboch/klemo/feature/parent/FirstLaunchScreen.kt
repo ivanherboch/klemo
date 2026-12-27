@@ -132,7 +132,8 @@ private fun AlreadyHere(sync: SyncState, onConnect: () -> Unit) {
     val c = LocalKlemo.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Déjà Klémo sur un autre appareil ?", color = c.muted, style = MaterialTheme.typography.labelLarge)
-        GoogleButton(busy = if (sync.working) "Recherche des profils…" else null, onConnect)
+        if (sync.link.undeclared) ComingSoon("En attendant, créez ici le profil, puis importez votre sauvegarde : Espace parents, « Réglages », « Sauvegarde ».", sync, onConnect)
+        else GoogleButton(busy = if (sync.working) "Recherche des profils…" else null, onConnect)
     }
     when {
         sync.working -> Unit

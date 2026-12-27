@@ -540,7 +540,37 @@ class SynchroTest {
         phone.connect(T0 + 1)
         assertEquals(SyncProblem.NOT_DECLARED, problemOf(phone))
         assertFalse(phone.link().connected)
+        assertTrue("on ne le propose plus comme si de rien n'était", phone.link().undeclared)
         assertEquals(listOf("Lina"), phone.names())
+        // Une panne d'internet n'apprend rien de plus ; la déclaration faite, tout marche, et on l'oublie.
+        phone.google.next = { throw SyncException(SyncProblem.OFFLINE) }
+        phone.connect(T0 + 2)
+        assertTrue(phone.link().undeclared)
+        phone.google.next = null
+        phone.connect(T0 + 3)
+        assertEquals(null, problemOf(phone))
+        assertTrue(phone.link().connected)
+        assertFalse(phone.link().undeclared)
+    }
+
+    /** Ce qu'on règle pour un enfant le suit d'un appareil à l'autre, et ne touche pas à sa sœur. */
+    @Test
+    fun lesReglagesDeChaqueEnfantLeSuivent() = runBlocking {
+        val (phone, tablet) = linked()
+        val sacha = phone.child("Sacha", T0 + 50, SchoolLevel.CP)
+        phone.line(SettingName.LETTER_STYLES, sacha, "cursive")
+        phone.line(SettingName.PLAYS_MINUTES, sacha, "20")
+        phone.meet(T0 + 100)
+        tablet.meet(T0 + 200)
+        val ids = tablet.db.profiles().all().associate { it.name to it.id }
+        assertEquals("${ids["Sacha"]}:cursive", tablet.prefs.values[SettingName.LETTER_STYLES])
+        assertEquals("${ids["Sacha"]}:20", tablet.prefs.values[SettingName.PLAYS_MINUTES])
+        tablet.line(SettingName.LETTER_STYLES, ids.getValue("Lina"), "majuscule")
+        tablet.prefs.values[SettingName.PLAYS_MINUTES] = "${ids["Sacha"]}:30"
+        tablet.meet(T0 + 300)
+        phone.meet(T0 + 400)
+        assertEquals("$sacha:30", phone.prefs.values[SettingName.PLAYS_MINUTES])
+        assertEquals(2, phone.prefs.values[SettingName.LETTER_STYLES].toString().split(",").size)
     }
 
     /** Ce qui arrive attend la fin du jeu en cours ; ce qui est déjà joué ici part sans attendre. */
@@ -634,7 +664,7 @@ class SynchroTest {
         val (phone, _) = linked()
         val context = ApplicationProvider.getApplicationContext<Context>()
         val memory = DataStoreSyncMemory(context)
-        val link = SyncLink(connected = true, account = "parent@exemple.fr", joined = true, lastAt = 7L, devices = listOf(OtherDevice("f", "Tablette « du salon »", "0.47.0", 5L)))
+        val link = SyncLink(connected = true, undeclared = true, account = "parent@exemple.fr", joined = true, lastAt = 7L, devices = listOf(OtherDevice("f", "Tablette « du salon »", "0.47.0", 5L)))
         memory.update { link }
         val total = phone.household.shared(T0 + 5).copy(gone = mapOf(5L to 3L, 9L to 0L))
         memory.remember(total, phone.memory.here())

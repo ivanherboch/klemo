@@ -5,12 +5,12 @@ import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.ChildSettings
 import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GameCount
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
-import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
@@ -80,9 +80,9 @@ internal class FakeSettings(
     private val s = MutableStateFlow(initial)
     override val settings: StateFlow<KlemoSettings> = s
     override suspend fun setActiveProfileId(id: Long) { s.value = s.value.copy(activeProfileId = id) }
-    override suspend fun setLetterStyle(style: LetterStyle) { s.value = s.value.copy(letterStyle = style) }
-    override suspend fun setSpeechRate(rate: Float) { s.value = s.value.copy(speechRate = rate) }
-    override suspend fun setSessionMinutes(minutes: Int) { s.value = s.value.copy(sessionMinutes = minutes) }
+    override suspend fun updateChild(profileId: Long, change: (ChildSettings) -> ChildSettings) {
+        s.value = s.value.copy(children = s.value.children + (profileId to change(s.value.children[profileId] ?: ChildSettings())))
+    }
     override suspend fun setSoundEffectsEnabled(enabled: Boolean) { s.value = s.value.copy(soundEffectsEnabled = enabled) }
     override suspend fun setHapticsEnabled(enabled: Boolean) { s.value = s.value.copy(hapticsEnabled = enabled) }
     override suspend fun setUpdateAvailable(version: String) { s.value = s.value.copy(updateAvailable = version) }
@@ -91,13 +91,16 @@ internal class FakeSettings(
     override suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme) {
         s.value = s.value.copy(programmes = s.value.programmes + (profileId to change(s.value.programmes[profileId] ?: CustomProgramme())))
     }
-    override suspend fun setPlayRule(rule: PlayRule) { s.value = s.value.copy(playRule = rule) }
     override suspend fun setIconSleeps(sleeps: Boolean) { s.value = s.value.copy(iconSleeps = sleeps) }
-    override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = mark) }
+    override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = s.value.adviceSeen + mark) }
+    override suspend fun setKeepsHistory(keeps: Boolean) { s.value = s.value.copy(keepsHistory = keeps) }
     val playTimes = mutableMapOf<Long, PlayTime>()
     override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()
     override suspend fun setPlayTime(profileId: Long, time: PlayTime) { playTimes[profileId] = time }
 }
+
+/** Le temps de jeu de l'enfant 1. */
+internal suspend fun SettingsRepository.setPlayRule(rule: PlayRule) = updateChild(1L) { it.copy(playMinutes = rule.playMinutes, restMinutes = rule.restMinutes) }
 
 /** Léo sans haut-parleur : retient ce qu'il aurait dit, et vérifie que tout est enregistré. */
 internal class FakeVoice : Voice {

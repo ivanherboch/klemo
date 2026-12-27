@@ -31,6 +31,8 @@ Rien de tout cela n'est secret, et rien n'est à renvoyer : l'empreinte SHA-1 es
 | « Google demande de nouveau votre accord », tous les sept jours | L'étape 7 : le projet est resté en test. |
 | « La synchronisation n'a pas marché » | Le détail technique affiché dessous. Il ne contient rien de personnel. |
 
+Tant que Google répond que Klémo n'est pas déclaré, l'application s'en souvient (`SyncLink.undeclared`) : au lieu du bouton de Google, elle écrit « Bientôt disponible » et propose « Vérifier de nouveau ». La déclaration faite, ce bouton suffit : rien à publier.
+
 Google supprime un client que personne n'utilise pendant six mois.
 
 ## 2. Comment cela marche
@@ -49,7 +51,7 @@ Le même résultat quel que soit l'ordre, et ajouter deux fois ne change rien. `
 | Journal des jeux | Tous les jeux des deux côtés, une fois chacun. |
 | Savoir-faire | Si un journal contient l'autre, sa ligne est la bonne ; sinon les jeux manquants sont rejoués sur la plus ancienne. |
 | Sons et mots | Le meilleur des deux ; un jour de réussite de plus si chacun a le sien. |
-| Prénom, classe, main, programme, réglages | Le dernier choix des parents. Un appareil qui rejoint la famille suit ses réglages. |
+| Prénom, classe, main, programme, réglages | Le dernier choix des parents. Depuis la 0.52, écriture, voix et durées sont à chaque enfant ; ceux d'avant (`letter_style`…) restent pour les anciennes versions et pour un enfant sans choix. Un appareil qui rejoint la famille suit ses réglages. |
 | Étape de lecture | Le dernier choix, ou la plus haute à la réunion ; elle avance si les deux moitiés sont finies. |
 | Leçons faites | L'union des deux. |
 | Pause de Léo | Elle suit l'enfant. Réveiller Léo le réveille partout ; une pause finie d'elle-même ne dit rien. |
@@ -60,7 +62,7 @@ Le même résultat quel que soit l'ordre, et ajouter deux fois ne change rien. `
 
 Une suppression faite avant de relier l'appareil ne regarde que lui : si la famille a toujours cet enfant, il revient.
 
-Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibrations et l'icône endormie.
+Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibrations, l'icône endormie et l'historique des jeux.
 
 ### Deux versions différentes
 
