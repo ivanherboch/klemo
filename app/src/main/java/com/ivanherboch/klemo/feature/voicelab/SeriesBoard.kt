@@ -114,7 +114,6 @@ private fun SoundTile(sound: BenchSound, state: VoiceLabState, heard: Boolean, o
             val usual = if (height > 120.dp) 40.sp else 26.sp
             fun linesUnder(size: TextUnit) = with(density) { ((height - 8.dp - size.toDp() * 1.2f) / (12.sp.toDp() * 1.3f)).toInt() }
             val biggest = if (expected == null || linesUnder(usual) > 0) usual else listOf(17.sp, 15.sp).firstOrNull { linesUnder(it) > 0 } ?: usual
-            var lines = linesUnder(biggest)
             BasicText(
                 written.first(),
                 style = MaterialTheme.typography.titleLarge.copy(color = ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
@@ -122,25 +121,25 @@ private fun SoundTile(sound: BenchSound, state: VoiceLabState, heard: Boolean, o
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = biggest, stepSize = 1.sp),
             )
+            val others = written.drop(1).joinToString(", ")
+            val under = listOfNotNull(
+                expected?.let { it.quoted to 1 },
+                expected?.let { it.why to 2 },
+                (if (sound.id in state.outdated) "refait" else if (expected == null || others.isEmpty()) others else "aussi $others") to 1,
+            )
             val style = MaterialTheme.typography.labelSmall.copy(color = ink, textAlign = TextAlign.Center)
-            @Composable
-            fun Under(text: String, most: Int) {
-                if (text.isEmpty() || lines < 1) return
+            var left = linesUnder(biggest)
+            for ((text, most) in under) {
+                if (text.isEmpty() || left < 1) continue
                 BasicText(
                     text,
                     style = style,
-                    maxLines = lines.coerceAtMost(most),
+                    maxLines = left.coerceAtMost(most),
                     overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
                 )
-                lines -= most
+                left -= most
             }
-            val others = written.drop(1).joinToString(", ")
-            if (expected != null) {
-                Under(expected.quoted, 1)
-                Under(expected.why, 2)
-            }
-            Under(if (sound.id in state.outdated) "refait" else if (expected == null || others.isEmpty()) others else "aussi $others", 1)
         }
         val icon = if (playing) Icons.Rounded.GraphicEq else if (bad) Icons.Rounded.ThumbDown else null
         if (icon != null) Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.align(Alignment.TopEnd).size(16.dp))
