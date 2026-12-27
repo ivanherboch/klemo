@@ -129,9 +129,9 @@ class TempsDeJeuViewModelTest {
         runCurrent()
     }
 
-    private fun TestScope.open(): PlayTimeViewModel {
+    private fun TestScope.open(profiles: FakeProfiles = FakeProfiles()): PlayTimeViewModel {
         val start = 1_700_000_000_000L
-        val vm = PlayTimeViewModel(FakeProfiles(), settings, voice, clockMs = { start + testScheduler.currentTime }, zone = PARIS)
+        val vm = PlayTimeViewModel(profiles, settings, voice, clockMs = { start + testScheduler.currentTime }, zone = PARIS)
         runCurrent()
         assertTrue(vm.state.value.loaded)
         counting = launch { vm.count() }
@@ -321,11 +321,55 @@ class TempsDeJeuViewModelTest {
         runCurrent()
         assertFalse(vm.state.value.resting)
         assertEquals("les autres appareils sauront quand", PlayTime(lastAt = 1_700_000_000_000L), settings.playTimes.getValue(1L))
+        vm.letPlay()
+        runCurrent()
+        assertEquals("une pause levée se note, une seule fois", mapOf(1L to listOf(1_700_000_000_000L)), settings.settings.value.pausesLifted)
         settings.setPlayRule(PlayRule(playMinutes = PlayRule.NO_LIMIT))
         runCurrent()
         play(vm, 60.0)
         assertNull(vm.state.value.notice)
         assertFalse(vm.state.value.resting)
+        close()
+    }
+
+    /** Le relais entre frères et sœurs : celui dont Léo dort encore ne peut pas prendre la place, et personne n'échappe ainsi à sa propre pause. */
+    @Test
+    fun onlyAnAwakeChildTakesOver() = runTest(dispatcher) {
+        val start = 1_700_000_000_000L
+        val family = listOf("Lina", "Sacha", "Noé").mapIndexed { i, name -> ChildProfile(i + 1L, name, "avatar_renard", 1000L) }
+        settings.playTimes[2L] = PlayTime(restFrom = start - MINUTE, restUntil = start + HOUR)
+        val vm = open(FakeProfiles(family))
+        play(vm, 3.0)
+        vm.askWhoPlays()
+        runCurrent()
+        val asked = checkNotNull(vm.state.value.whoPlays)
+        assertEquals(listOf(false, true, false), asked.map { it.isResting })
+        vm.plays(asked[1])
+        runCurrent()
+        assertEquals("Sacha se repose", 1L, settings.settings.value.activeProfileId)
+        assertNull("la question se referme", vm.state.value.whoPlays)
+        vm.plays(asked[2])
+        runCurrent()
+        assertEquals(3L, settings.settings.value.activeProfileId)
+        assertEquals("le temps de Lina est gardé", 3 * MINUTE, settings.playTimes.getValue(1L).playedMs)
+        play(vm, 12.2)
+        assertEquals("Noé a tout son temps", RestNotice.SOON, vm.state.value.notice)
+        vm.acceptNotice()
+        play(vm, 4.0)
+        assertTrue(vm.state.value.resting)
+        vm.askWhoPlays()
+        runCurrent()
+        assertNull("pendant la pause, il faut passer par les parents", vm.state.value.whoPlays)
+        assertEquals(listOf("Lina"), vm.family().filter { !it.isResting }.map { it.child.name })
+        close()
+    }
+
+    @Test
+    fun anOnlyChildIsNeverAskedWhoPlays() = runTest(dispatcher) {
+        val vm = open()
+        vm.askWhoPlays()
+        runCurrent()
+        assertNull(vm.state.value.whoPlays)
         close()
     }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
@@ -16,8 +17,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -55,6 +56,10 @@ interface TimeLeft {
     val isTogether: Boolean
 }
 
+/** Un enfant de la famille, et si Léo dort pour lui. */
+@Immutable
+data class Sibling(val child: ChildProfile, val isResting: Boolean)
+
 @Immutable
 data class PlayTimeState(
     /** Faux tant qu'on ne sait pas si Léo dort. */
@@ -71,6 +76,8 @@ data class PlayTimeState(
     val together: Boolean = false,
     /** Depuis combien de minutes, quand il est temps de le rappeler à l'adulte. */
     val togetherMinutes: Int? = null,
+    /** Les enfants entre qui choisir, tant que l'accueil le demande. */
+    val whoPlays: List<Sibling>? = null,
 )
 
 /**
@@ -80,7 +87,7 @@ data class PlayTimeState(
  * ([playTogether]).
  */
 class PlayTimeViewModel(
-    profileRepo: ProfileRepository,
+    private val profileRepo: ProfileRepository,
     private val settingsRepo: SettingsRepository,
     private val voice: Voice,
     private val clockMs: () -> Long = System::currentTimeMillis,
@@ -122,15 +129,18 @@ class PlayTimeViewModel(
 
     init {
         viewModelScope.launch {
-            activeProfileFlow(profileRepo, settingsRepo).map { Triple(it.active?.id, it.settings.playRule, it.settings.sessionMinutes) }.distinctUntilChanged().collect { (id, newRule, minutes) ->
+            activeProfileFlow(profileRepo, settingsRepo).distinctUntilChangedBy { Triple(it.active?.id, it.settings.playRule, it.settings.sessionMinutes) }.collect {
+                val id = it.active?.id
+                val newRule = it.settings.playRule
                 val changed = id != profileId || newRule != rule
                 if (id != profileId) {
+                    if (profileId != null && it.profiles.any { child -> child.id == profileId }) save()
                     time = if (id == null) PlayTime() else settingsRepo.playTime(id)
                     playTogether(false)
                 }
                 profileId = id
                 rule = newRule
-                sessionMs = minutes * 60_000L
+                sessionMs = it.settings.sessionMinutes * 60_000L
                 if (changed) freshStart()
                 refresh()
                 stateFlow.update { it.copy(loaded = true) }
@@ -347,6 +357,28 @@ class PlayTimeViewModel(
         if (!stateFlow.value.lampOn && !voice.speaking.value) askWhileAsleep()
     }
 
+    // ---- Entre frères et sœurs ----
+
+    /** Toute la famille ; un enfant dont la pause n'est pas finie ne peut pas jouer. */
+    suspend fun family(): List<Sibling> {
+        val settings = settingsRepo.settings.first()
+        return profileRepo.profiles.first().map { child -> Sibling(child, settingsRepo.playTime(child.id).at(clockMs(), settings.forChild(child.id).playRule, zone).isResting) }
+    }
+
+    /** L'étiquette du prénom reste sous le doigt : qui joue maintenant ? Jamais pendant une pause : il faut alors passer par les parents. */
+    fun askWhoPlays() {
+        viewModelScope.launch {
+            val family = family()
+            if (family.size > 1 && !time.isResting) stateFlow.update { it.copy(whoPlays = family) }
+        }
+    }
+
+    /** [who] joue ; nul : on reste comme avant. */
+    fun plays(who: Sibling?) {
+        stateFlow.update { it.copy(whoPlays = null) }
+        if (who != null && !who.isResting) viewModelScope.launch { settingsRepo.setActiveProfileId(who.child.id) }
+    }
+
     /** Un parent s'installe à côté de l'enfant ; seul l'Espace parents le permet. Jamais enregistré : quitter Klémo y met fin. */
     fun playTogether(together: Boolean) {
         togetherMs = 0L
@@ -355,10 +387,14 @@ class PlayTimeViewModel(
 
     /** Les parents laissent rejouer tout de suite : le compteur repart de zéro, et les autres appareils le sauront. */
     fun letPlay() {
+        val lifted = profileId.takeIf { time.isResting }
         time = PlayTime(lastAt = clockMs())
         freshStart()
         refresh()
-        viewModelScope.launch { save() }
+        viewModelScope.launch {
+            save()
+            if (lifted != null) settingsRepo.notePauseLifted(lifted, clockMs())
+        }
     }
 
     /** Un autre appareil a peut-être compté du temps de jeu, couché Léo ou l'a réveillé : c'est le plus récent des deux qui dit vrai. */

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
@@ -63,12 +64,13 @@ private fun FollowButton(label: String, onClick: () -> Unit) = KlemoButton(label
 
 private val SchoolLevel.article: String get() = if (this == SchoolLevel.CP) "le CP" else "la ${label.lowercase()}"
 
-/** Léo dort : les parents savent jusqu'à quand, et peuvent le réveiller. */
+/** Léo dort : les parents savent jusqu'à quand, passent l'écran à un frère ou une sœur ([siblings]), ou le réveillent. */
 @Composable
-internal fun RestingCard(name: String, untilMs: Long, onLetPlay: () -> Unit) {
+internal fun RestingCard(name: String, untilMs: Long, siblings: List<ChildProfile>, actions: ParentAreaActions) {
     ParentCard("Léo dort jusqu'à ${clockTime(untilMs)}") {
+        for (child in siblings) KlemoButton("Passer au profil de ${child.name}", { actions.onPlayAs(child) }, Modifier.fillMaxWidth(), accent = LocalKlemo.current.green, variant = ButtonVariant.PRIMARY)
         Caption("$name a joué le temps prévu. Pour que la pause garde son sens, mieux vaut ne la raccourcir qu'exceptionnellement.", color = LocalKlemo.current.text)
-        KlemoButton("Laisser rejouer maintenant", onLetPlay, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED)
+        KlemoButton("Laisser rejouer maintenant", actions.onLetPlay, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED)
     }
 }
 
@@ -89,6 +91,7 @@ internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions, to
             label = { if (it == PlayRule.NO_LIMIT) "Sans limite" else "$it min" },
             onSelect = { actions.onSetPlayRule(rule.copy(playMinutes = it)) },
         )
+        if (!rule.isOn) Caption(state.settings.levelOf(state.activeProfile).screenAdvice, color = LocalKlemo.current.text)
         if (rule.isOn) {
             SectionTitle("Puis une pause")
             ChipRow(

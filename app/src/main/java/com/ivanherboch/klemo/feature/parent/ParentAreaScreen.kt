@@ -99,6 +99,8 @@ class ParentAreaActions(
     /** Suivre le conseil du moment. */
     val onFollowAdvice: (Advice) -> Unit = {},
     /** Réveiller Léo avant la fin de sa pause. */
+    /** Cet enfant prend l'écran, tout de suite. */
+    val onPlayAs: (ChildProfile) -> Unit = {},
     val onLetPlay: () -> Unit = {},
     val onSetSoundEffects: (Boolean) -> Unit = {},
     val onSetHaptics: (Boolean) -> Unit = {},
@@ -146,6 +148,8 @@ fun ParentAreaScreen(
     syncState: SyncState,
     /** Fin de la pause de Léo, s'il dort. */
     restUntilMs: Long?,
+    siblings: List<ChildProfile>,
+    onPlayAs: (ChildProfile) -> Unit,
     onLetPlay: () -> Unit,
     together: Boolean,
     onPlayTogether: (Boolean) -> Unit,
@@ -164,7 +168,7 @@ fun ParentAreaScreen(
     var historyMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val historyFile = rememberHistoryFile(history, onMessage = { historyMessage = it })
     val historyEmpty by produceState(true, tab, historyMessage) { value = history.isEmpty() }
-    var clearingHistory by remember { mutableStateOf(false) }
+    var check by remember { mutableStateOf<AdultCheck?>(null) }
     var inWorkshop by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var later by remember { mutableStateOf<SameChild?>(null) }
@@ -172,7 +176,6 @@ fun ParentAreaScreen(
     // Le conseil est dans « Suivi » : le cadenas n'a plus à le signaler.
     LaunchedEffect(tab, state.advice) { if (tab == ParentTab.CHILD) vm.markAdviceSeen() }
     var deleteCandidate by remember { mutableStateOf<ChildProfile?>(null) }
-    var eraseCandidate by remember { mutableStateOf<ChildProfile?>(null) }
     var retireCandidate by remember { mutableStateOf<OtherDevice?>(null) }
 
     if (inWorkshop) return InkWorkshopScreen(onClose = { inWorkshop = false }, onMessage = { historyMessage = it })
@@ -185,7 +188,7 @@ fun ParentAreaScreen(
             onEditProfile = { edit = ProfileEdit(it) },
             onDeleteProfile = { deleteCandidate = it },
             onRecoverProfile = { vm.recoverProfile(it.id) },
-            onEraseProfile = { eraseCandidate = it },
+            onEraseProfile = { child -> check = eraseCheck(child, everywhere = syncState.link.joined) { vm.eraseProfile(child.id) } },
             onSetSchoolLevel = vm::setSchoolLevel,
             onSetUnlockedStep = vm::setUnlockedStep,
             onSetProgrammeActive = vm::setProgrammeActive,
@@ -193,10 +196,11 @@ fun ParentAreaScreen(
             onSetLetterStyle = vm::setLetterStyle,
             onSetSpeechRate = vm::setSpeechRate,
             onSetSessionMinutes = vm::setSessionMinutes,
-            onSetPlayRule = vm::setPlayRule,
+            onSetPlayRule = { rule -> if (rule.isOn || !state.settings.playRule.isOn) vm.setPlayRule(rule) else check = noLimitCheck(state.settings.levelOf(state.activeProfile)) { vm.setPlayRule(rule) } },
             onSetIconSleeps = vm::setIconSleeps,
             onFollowAdvice = vm::follow,
-            onLetPlay = onLetPlay,
+            onPlayAs = onPlayAs,
+            onLetPlay = { check = letPlayCheck(onLetPlay) },
             onSetSoundEffects = vm::setSoundEffectsEnabled,
             onSetHaptics = vm::setHapticsEnabled,
             onTestVoice = vm::testVoice,
@@ -207,7 +211,14 @@ fun ParentAreaScreen(
             onImportBackup = backupFiles.import,
             onSetKeepsHistory = vm::setKeepsHistory,
             onDownloadHistory = historyFile,
-            onClearHistory = { clearingHistory = true },
+            onClearHistory = {
+                check = clearHistoryCheck {
+                    scope.launch {
+                        history.clear()
+                        historyMessage = "Historique effacé."
+                    }
+                }
+            },
             onOpenInkWorkshop = { inWorkshop = true },
             onPlayTogether = onPlayTogether,
             onShareReport = { shareReport(context, it) },
@@ -219,6 +230,7 @@ fun ParentAreaScreen(
         tab = tab,
         onTab = onTab,
         restUntilMs = restUntilMs,
+        siblings = siblings,
         report = report,
         sync = syncState,
         history = HistoryState(historyEmpty, historyMessage),
@@ -251,27 +263,7 @@ fun ParentAreaScreen(
             onDismiss = { deleteCandidate = null },
         )
     }
-    eraseCandidate?.let { profile ->
-        EraseDialog(
-            profile,
-            everywhere = syncState.link.joined,
-            onErase = {
-                eraseCandidate = null
-                vm.eraseProfile(profile.id)
-            },
-            onDismiss = { eraseCandidate = null },
-        )
-    }
-    if (clearingHistory) ClearHistoryDialog(
-        onClear = {
-            clearingHistory = false
-            scope.launch {
-                history.clear()
-                historyMessage = "Historique effacé."
-            }
-        },
-        onDismiss = { clearingHistory = false },
-    )
+    check?.let { AdultCheckDialog(it, onDismiss = { check = null }) }
     retireCandidate?.let { device ->
         RetireDialog(
             device,
@@ -292,6 +284,8 @@ fun ParentAreaContent(
     tab: ParentTab = ParentTab.CHILD,
     onTab: (ParentTab) -> Unit = {},
     restUntilMs: Long? = null,
+    /** Pendant cette pause, les frères et sœurs qui peuvent jouer. */
+    siblings: List<ChildProfile> = emptyList(),
     /** Le tableau de bord de l'enfant ; nul tant qu'il n'est pas lu. */
     report: ChildReport? = null,
     sync: SyncState = SyncState(),
@@ -331,7 +325,7 @@ fun ParentAreaContent(
                         when (tab) {
                             ParentTab.CHILD -> {
                                 Notices(state, sync, actions, openSettings = { onTab(ParentTab.SETTINGS) })
-                                restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, actions.onLetPlay) }
+                                restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, siblings, actions) }
                                 Cockpit(state, report, actions, onOpen = { opened = it }, wide = wide)
                             }
                             ParentTab.LESSONS -> {
@@ -365,16 +359,17 @@ fun ParentAreaContent(
 private fun Cockpit(state: ParentAreaState, report: ChildReport?, actions: ParentAreaActions, onOpen: (Skill) -> Unit, wide: Boolean) {
     if (report == null) return AdviceCard(state, actions.onFollowAdvice)
     val name = state.activeProfile?.name ?: "votre enfant"
-    // D'abord ce qui aide à agir : où il en est, ce qui se travaille, quoi faire ensemble. Le relevé complet vient après.
+    // D'abord ce qui aide à agir : la journée, où il en est, ce qui se travaille, quoi faire ensemble. Le relevé complet vient après.
     val now = @Composable {
+        TodayCard(report)
         OverviewCard(name, report, onOpen)
         AdviceCard(state, actions.onFollowAdvice)
-        WorkCard(state, report, onOpen, actions.onFollowAdvice)
+        WorkCard(state, report, onOpen, actions.onFollowAdvice, onWholeClass = { actions.onSetProgrammeActive(false) })
         HomeCard(report)
     }
     val record = @Composable {
-        SkillsCard(state, report, onOpen)
         WeekCard(report)
+        SkillsCard(state, report, onOpen)
         BeyondCard(report.level, actions.onReadSchoolGuide, onShare = { actions.onShareReport(bilanText(name, report)) }.takeIf { report.skills.any { it.state != null } })
     }
     if (!wide) {

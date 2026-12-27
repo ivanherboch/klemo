@@ -21,6 +21,7 @@ import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.playedGame
 import com.ivanherboch.klemo.data.toTraces
+import com.ivanherboch.klemo.feature.parent.timesOfDay
 import java.time.ZoneId
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -163,6 +164,18 @@ class BilanTest {
         assertEquals(4, report.daysPlayed)
         assertEquals(7, report.minutes)
         assertEquals(4 to 2, report.games to report.alone)
+    }
+
+    /** Aujourd'hui, partie par partie : dix minutes sans jouer en commencent une autre, et la veille n'y est pas. */
+    @Test
+    fun theDayIsToldMomentByMoment() {
+        val minute = 60_000L
+        val times = listOf(480L, 479L, 478L, 60L, 12L, 0L).map { trace(Skill.DIGIT, Outcome.ALONE, ago = it * minute, seconds = 60) } + trace(Skill.DIGIT, Outcome.ALONE, ago = day)
+        val report = reportOf(young, emptyMap(), times, emptySet(), now, paris, lifted = listOf(now - 9 * day, now - 2 * day, now - minute, now))
+        assertEquals(listOf("Matin : de 9 h 12 à 9 h 15.", "Après-midi : de 16 h 12 à 16 h 13, de 17 h 00 à 17 h 01, de 17 h 12 à 17 h 13."), report.timesOfDay)
+        assertEquals(4, report.moments.size)
+        assertEquals("ce qui date de plus d'une semaine s'oublie", 2 to 3, report.liftedToday to report.liftedThisWeek)
+        assertEquals(emptyList<String>(), report(games = listOf(trace(Skill.DIGIT, Outcome.ALONE, ago = day))).timesOfDay)
     }
 
     @Test

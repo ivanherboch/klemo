@@ -28,6 +28,7 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
@@ -35,6 +36,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.ChildSettings
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
@@ -44,11 +46,14 @@ import com.ivanherboch.klemo.feature.home.AlphabetScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HomeActions
+import com.ivanherboch.klemo.feature.parent.AdultCheckDialog
 import com.ivanherboch.klemo.feature.parent.HistoryState
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentTab
+import com.ivanherboch.klemo.feature.parent.noLimitCheck
+import com.ivanherboch.klemo.feature.parent.screenAdvice
 import com.ivanherboch.klemo.feature.rest.PlayTimeState
 import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestNotice
@@ -255,6 +260,36 @@ class PauseEtSuiviScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun restingNoticePhone() = parents("parent_resting_phone", parent(null), restUntilMs = untilMs)
+
+    /** La pause de l'un n'empêche pas l'autre de jouer : ses parents lui passent l'écran d'un appui. */
+    @Test @Config(qualifiers = PHONE)
+    fun anotherChildTakesTheScreen() {
+        val sacha = ChildProfile(2L, "Sacha", "avatar_lapin", 1000L)
+        val log = mutableListOf<String>()
+        val state = parent(null).copy(profiles = listOf(lina, sacha))
+        rule.prepare(Device.PHONE) {
+            ParentAreaContent(state, ParentAreaActions(onPlayAs = { log += it.name }, onLetPlay = { log += "réveil" }), restUntilMs = untilMs, siblings = listOf(sacha), report = report(state))
+        }
+        rule.capture("parent_resting_siblings_phone")
+        rule.onNode(hasText("Passer au profil de Sacha") and hasClickAction()).performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(listOf("Sacha"), log) }
+    }
+
+    /** Sans limite de temps, le conseil du ministère reste sous les yeux. */
+    @Test @Config(qualifiers = PHONE)
+    fun withoutALimitTheAdviceStays() {
+        var state by mutableStateOf(parent(null))
+        rule.prepare(Device.PHONE) { ParentAreaContent(state, ParentAreaActions(), ParentTab.SETTINGS) }
+        val advice = hasText(SchoolLevel.MOYENNE.screenAdvice)
+        rule.onNode(advice).assertDoesNotExist()
+        state = state.copy(settings = state.settings.copy(children = mapOf(1L to ChildSettings(playMinutes = PlayRule.NO_LIMIT))).forChild(1L))
+        rule.onNode(advice).performScrollTo()
+        rule.waitForIdle()
+        rule.capture("parent_no_limit_phone")
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun noLimitNeedsAnAdult() = rule.shoot("no_limit_gate_phone", Device.PHONE) { AdultCheckDialog(noLimitCheck(SchoolLevel.MOYENNE) {}, onDismiss = {}, code = ParentCode(346)) }
 
     @Test @Config(qualifiers = PHONE)
     fun playTimePhone() = parents("parent_play_time_phone", parent(null), tab = ParentTab.SETTINGS)

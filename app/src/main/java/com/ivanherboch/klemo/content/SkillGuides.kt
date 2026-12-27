@@ -6,6 +6,24 @@ package com.ivanherboch.klemo.content
  */
 class SkillGuide(val aim: String, val why: String, val home: String)
 
+/** Quand une idée « à la maison » tombe bien : aucune ne demande de s'asseoir pour travailler. */
+enum class HomePlace(val label: String) {
+    KITCHEN("À table ou en cuisine"),
+    INSIDE("À la maison, en cinq minutes"),
+    OUTSIDE("En sortie"),
+}
+
+val Skill.homePlace: HomePlace
+    get() = when (this) {
+        Skill.VOCABULARY, Skill.COUNT_SYLLABLES, Skill.QUANTITY, Skill.GIVE, Skill.SEATS, Skill.COMPARE, Skill.DECOMPOSE, Skill.SHARE, Skill.PROBLEM, Skill.TENS, Skill.PATTERN, Skill.WEIGHT,
+        Skill.SOLIDS, Skill.WRITINGS, Skill.WRITE_LETTER, Skill.SENSES, Skill.HEALTH, Skill.FOOD, Skill.THINGS, Skill.MAKING, Skill.WATER, Skill.CLOCK, Skill.TIME,
+        -> HomePlace.KITCHEN
+        Skill.FIRST_SYLLABLE, Skill.LETTER, Skill.DIGIT, Skill.COUNTING, Skill.MONEY, Skill.SHAPE, Skill.LANDSCAPE, Skill.TOWN, Skill.ANIMALS, Skill.YOUNG_ANIMALS, Skill.PLANTS, Skill.LIVING,
+        Skill.SAFETY, Skill.FRANCE, Skill.HEAR_SOUND, Skill.LENGTH,
+        -> HomePlace.OUTSIDE
+        else -> HomePlace.INSIDE
+    }
+
 val Skill.guide: SkillGuide
     get() = when (this) {
         // ---- Parler et comprendre ----

@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -50,6 +51,7 @@ import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.home.ImagierScreen
 import com.ivanherboch.klemo.feature.home.RoomBookScreen
+import com.ivanherboch.klemo.feature.home.WhoPlaysOverlay
 import com.ivanherboch.klemo.feature.lesson.LessonActions
 import com.ivanherboch.klemo.feature.lesson.LessonScreen
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
@@ -158,6 +160,11 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     sync = container.sync,
                     syncState = sync,
                     restUntilMs = play.restUntilMs.takeIf { play.resting },
+                    siblings = rememberSiblings(playVm, childState, play.resting),
+                    onPlayAs = {
+                        parentVm.selectProfile(it.id)
+                        screen = RootScreen.CHILD
+                    },
                     onLetPlay = playVm::letPlay,
                     together = play.together,
                     onPlayTogether = {
@@ -194,6 +201,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                         },
                     )
                     play.togetherMinutes?.let { TogetherReminder(it, Modifier.align(Alignment.BottomStart)) }
+                    play.whoPlays?.let { ChildZone { WhoPlaysOverlay(it, childState.activeProfile?.id, onPick = playVm::plays) } }
                     play.notice?.let { ChildZone { RestNoticeOverlay(it, onAccept = playVm::acceptNotice, onRepeat = playVm::repeatNotice) } }
                 }
             }
@@ -216,6 +224,15 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
             }
         }
     }
+}
+
+/** Léo dort pour cet enfant : les frères et sœurs qui peuvent encore jouer, que seuls les parents peuvent choisir. */
+@Composable
+private fun rememberSiblings(vm: PlayTimeViewModel, state: ChildHomeState, resting: Boolean): List<ChildProfile> {
+    val siblings by produceState(emptyList(), state.profiles, state.activeProfile?.id, resting) {
+        value = if (resting) vm.family().filter { !it.isResting && it.child.id != state.activeProfile?.id }.map { it.child } else emptyList()
+    }
+    return siblings
 }
 
 /** Où en est l'enfant : rien de commencé, une page ouverte, ou un jeu. */
@@ -387,6 +404,7 @@ private fun ChildRoot(
                     onRepeat = vm::repeatInstruction,
                     onLeoTrick = vm::playWithLeo,
                     onNameTap = vm::spellName,
+                    onNameHold = playVm::askWhoPlays,
                     onIdleReminder = { remind() },
                     onOpenParents = { openParents() },
                 )

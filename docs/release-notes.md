@@ -1,3 +1,20 @@
+## Klémo 0.53.0 — Se passer l'écran entre frères et sœurs, et un suivi qui se lit en quelques secondes
+
+**Entre frères et sœurs**
+
+- **Sur l'accueil, gardez le doigt sur l'étiquette du prénom** : les portraits de vos enfants s'affichent, et chacun touche le sien. Un appui court épelle toujours le prénom. Un enfant pour qui Léo dort encore est grisé, avec une lune, et ne peut pas prendre la place : personne ne contourne ainsi sa pause.
+- **Pendant une pause**, l'Espace parents propose « Passer au profil de… » pour chaque enfant qui peut encore jouer.
+
+**Dans « Suivi »**
+
+- **« Aujourd'hui » vient en premier** : le temps passé dans les jeux, le nombre de moments de jeu et leurs heures, et les pauses que vous avez levées. La semaine est remontée elle aussi.
+- **Ce que votre enfant confond se voit tout de suite** dans la fiche d'une compétence, par exemple 6 et 9, et devient une idée à faire ensemble.
+- **« À faire ensemble, sans écran »** donne une idée pour la cuisine, une pour la maison et une pour la sortie, avec un bouton « Une autre idée ».
+- **« Reprendre toute la classe »** en un appui, quand vous aviez choisi des leçons.
+- **Au CP, « Lettres et sons » est déplié d'office.**
+
+**Un nombre à trois chiffres** est maintenant demandé pour jouer « Sans limite » et pour « Laisser rejouer maintenant ». Un enfant qui commence à lire pouvait passer la question à deux chiffres.
+
 ## Klémo 0.52.0 — Des réglages pour chaque enfant, et jouer à deux
 
 - **Chaque enfant a ses réglages** : écriture, vitesse de la voix, durée d'une séance, temps de jeu et pause. Vos réglages actuels restent, pour tous, jusqu'à ce que vous en changiez un. Le choix de l'enfant est maintenant en haut des trois pages de l'Espace parents.

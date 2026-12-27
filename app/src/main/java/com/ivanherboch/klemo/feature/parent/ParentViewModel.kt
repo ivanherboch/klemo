@@ -165,7 +165,7 @@ class ParentViewModel(
         activeProfile.observeForActive(progressRepo::observeSkills),
         activeProfile.observeForActive { progressRepo.observeGames(it, clockMs() - JOURNAL_DAYS * SpacedReview.DAY_MS) },
     ) { profile, skills, games ->
-        reportOf(profile.level, skills.skillsFor(profile.level), games.toTraces(), profile.programme, clockMs(), ZoneId.systemDefault(), before = skills.acquiredBefore(profile.level))
+        reportOf(profile.level, skills.skillsFor(profile.level), games.toTraces(), profile.programme, clockMs(), ZoneId.systemDefault(), before = skills.acquiredBefore(profile.level), lifted = profile.settings.pausesLifted[profile.active?.id].orEmpty())
     }.flowOn(work).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // ---- Profils ----

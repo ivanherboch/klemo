@@ -104,6 +104,7 @@ internal fun ProfilesCard(state: ParentAreaState, actions: ParentAreaActions, no
                 onDelete = if (state.profiles.size > 1) ({ actions.onDeleteProfile(profile) }) else null,
             )
         }
+        if (state.profiles.size > 1) Caption("Pour changer d'enfant sans venir ici : sur l'accueil, gardez le doigt sur l'étiquette du prénom. Un enfant dont Léo dort encore ne peut pas prendre la place.")
         KlemoButton(
             "Ajouter un profil",
             actions.onAddProfile,
@@ -137,16 +138,37 @@ private fun DeletedRow(profile: ChildProfile, daysLeft: Int, onRecover: () -> Un
     }
 }
 
-/** Avant d'effacer pour de bon : une question qu'un enfant arrivé ici par chance ne peut pas passer. */
+/** Ce qui ne se rattrape pas, ou qui laisse jouer sans fin : [run] attend une question de trois chiffres, qu'un enfant arrivé ici par chance ne peut pas passer. */
+internal class AdultCheck(val title: String, val note: String, val run: () -> Unit)
+
 @Composable
-internal fun EraseDialog(profile: ChildProfile, everywhere: Boolean, onErase: () -> Unit, onDismiss: () -> Unit, code: ParentCode = remember(profile) { ParentGate.pickLong() }) =
-    ParentGateDialog(
-        first = code,
-        onSuccess = onErase,
-        onDismiss = onDismiss,
-        note = "Tous ses progrès seront perdus${if (everywhere) ", sur tous vos appareils" else ""}. Seule une sauvegarde faite avant pourrait les ramener.",
-        title = "Supprimer définitivement ${profile.name} ?",
-    )
+internal fun AdultCheckDialog(check: AdultCheck, onDismiss: () -> Unit, code: ParentCode = remember(check) { ParentGate.pickLong() }) = ParentGateDialog(
+    first = code,
+    onSuccess = {
+        onDismiss()
+        check.run()
+    },
+    onDismiss = onDismiss,
+    note = check.note,
+    title = check.title,
+)
+
+internal fun eraseCheck(profile: ChildProfile, everywhere: Boolean, onErase: () -> Unit) = AdultCheck(
+    "Supprimer définitivement ${profile.name} ?",
+    "Tous ses progrès seront perdus${if (everywhere) ", sur tous vos appareils" else ""}. Seule une sauvegarde faite avant pourrait les ramener.",
+    onErase,
+)
+
+internal fun clearHistoryCheck(onClear: () -> Unit) = AdultCheck("Effacer l'historique ?", "Pour tous les enfants. Leurs progrès, eux, restent.", onClear)
+
+internal fun letPlayCheck(onLetPlay: () -> Unit) = AdultCheck("Laisser rejouer maintenant ?", "La pause s'arrête là, et son temps de jeu repart de zéro.", onLetPlay)
+
+internal fun noLimitCheck(level: SchoolLevel, onAllow: () -> Unit) = AdultCheck("Jouer sans limite ?", "Léo n'aura plus jamais sommeil. ${level.screenAdvice}", onAllow)
+
+/** Ce que le ministère de l'Éducation nationale dit des écrans à cet âge (« Bien grandir avec les écrans »). */
+internal val SchoolLevel.screenAdvice: String
+    get() = if (isNursery) "De 3 à 6 ans, le ministère de l'Éducation nationale déconseille les écrans, sauf un usage exceptionnel, avec un adulte."
+    else "De 6 à 9 ans, le ministère de l'Éducation nationale conseille un usage des écrans limité et encadré."
 
 @Composable
 private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolean, onSelect: () -> Unit, onEdit: () -> Unit, onDelete: (() -> Unit)?) {
@@ -207,9 +229,9 @@ internal fun HandChoice(leftHanded: Boolean, onSelect: (Boolean) -> Unit) {
 
 /** Une ligne qui se déplie au toucher : le détail n'est là que pour qui le demande. [under] : ce qui se lit sous le titre sans déplier. */
 @Composable
-internal fun Fold(title: String, note: String? = null, noted: Boolean = false, under: @Composable (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Fold(title: String, note: String? = null, noted: Boolean = false, opened: Boolean = false, under: @Composable (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalKlemo.current
-    var open by rememberSaveable(title) { mutableStateOf(false) }
+    var open by rememberSaveable(title, opened) { mutableStateOf(opened) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(KlemoRadius.L)).background(c.surfaceSubtle)) {
         Row(
             Modifier
@@ -321,13 +343,10 @@ internal fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> U
 internal fun PlayTogetherCard(level: SchoolLevel) {
     ParentCard("Jouer avec votre enfant") {
         Text(
-            if (level.isNursery) {
-                "De 3 à 6 ans, le ministère de l'Éducation nationale déconseille les écrans : un usage exceptionnel, accompagné d'un adulte, " +
-                    "avec un contenu éducatif. Jouez donc à deux, quelques minutes, puis refaites le jeu sans écran : frapper les syllabes de son " +
-                    "prénom, chercher ses lettres dans un livre."
+            level.screenAdvice + if (level.isNursery) {
+                " Jouez donc à deux, quelques minutes, puis refaites le jeu sans écran : frapper les syllabes de son prénom, chercher ses lettres dans un livre."
             } else {
-                "De 6 à 9 ans, le ministère de l'Éducation nationale conseille un usage des écrans limité et encadré. Préférez une séance " +
-                    "courte, près de vous, et gardez du temps pour lire des livres ensemble."
+                " Préférez une séance courte, près de vous, et gardez du temps pour lire des livres ensemble."
             },
             color = LocalKlemo.current.text,
             style = MaterialTheme.typography.bodyMedium,
@@ -387,15 +406,6 @@ internal fun HelpKlemoCard(state: ParentAreaState, history: HistoryState, action
 /** Ce que l'historique contient, et ce qu'on vient d'en faire ; voir [GameHistory]. */
 @Immutable
 data class HistoryState(val isEmpty: Boolean = true, val message: String? = null)
-
-@Composable
-internal fun ClearHistoryDialog(onClear: () -> Unit, onDismiss: () -> Unit, code: ParentCode = remember { ParentGate.pickLong() }) = ParentGateDialog(
-    first = code,
-    onSuccess = onClear,
-    onDismiss = onDismiss,
-    note = "Pour tous les enfants. Leurs progrès, eux, restent.",
-    title = "Effacer l'historique ?",
-)
 
 @Composable
 internal fun AboutCard(onReadPrivacy: () -> Unit) {

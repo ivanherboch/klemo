@@ -29,6 +29,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,11 +55,11 @@ import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.ChildReport
 import com.ivanherboch.klemo.content.DayOfPlay
 import com.ivanherboch.klemo.content.Domain
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillReport
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
-import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.goalIn
 import com.ivanherboch.klemo.content.guide
 import com.ivanherboch.klemo.content.unseen
@@ -165,6 +170,25 @@ private fun RowScope.FigureTile(figure: Figure) {
     }
 }
 
+/** La journée d'un coup d'œil : combien de temps, combien de fois, à quelles heures, et si Léo a été réveillé avant l'heure. */
+@Composable
+internal fun TodayCard(report: ChildReport) {
+    if (!report.hasJournal) return
+    val c = LocalKlemo.current
+    ParentCard("Aujourd'hui") {
+        if (report.moments.isEmpty()) return@ParentCard Caption("Pas encore de jeu aujourd'hui.", color = c.text)
+        val times = report.moments.size
+        Figures(
+            listOfNotNull(
+                Figure(duration(report.days.last().minutes), "dans les jeux"),
+                Figure("$times", if (times == 1) "moment de jeu" else "moments de jeu"),
+                Figure("${report.liftedToday}", if (report.liftedToday == 1) "pause levée" else "pauses levées").takeIf { report.liftedToday > 0 },
+            ),
+        )
+        for (line in report.timesOfDay) Caption(line, color = c.text)
+    }
+}
+
 /** Le rythme des sept derniers jours. */
 @Composable
 internal fun WeekCard(report: ChildReport) {
@@ -181,6 +205,7 @@ internal fun WeekCard(report: ChildReport) {
             ),
         )
         if (report.daysPlayed > 0) DayBars(report.days)
+        if (report.liftedThisWeek > 0) Caption("Vous avez levé la pause ${report.liftedThisWeek} fois en sept jours, sur cet appareil.", color = LocalKlemo.current.text)
         Caption("Le nombre de réussites du premier coup ne grimpe pas forcément : dès qu'un jeu devient facile, Klémo en propose un plus difficile.")
     }
 }
@@ -257,14 +282,14 @@ internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String
     }
 }
 
-/** Où en est chaque lettre et chaque son. En petite section, on n'apprend que le nom des lettres : rien n'y parle de sons. */
+/** Où en est chaque lettre et chaque son, déplié au CP, où tout en dépend. En petite section, on n'apprend que le nom des lettres : rien n'y parle de sons. */
 @Composable
 private fun SoundsFold(state: ParentAreaState) {
     val c = LocalKlemo.current
     val sounds = state.sounds
     if (sounds.known.isEmpty() && sounds.learning.isEmpty()) return
     val lettersOnly = state.settings.levelOf(state.activeProfile) == SchoolLevel.PETITE
-    Fold(if (lettersOnly) "Lettres" else "Lettres et sons", note = "${sounds.known.size} sur ${sounds.known.size + sounds.learning.size}") {
+    Fold(if (lettersOnly) "Lettres" else "Lettres et sons", note = "${sounds.known.size} sur ${sounds.known.size + sounds.learning.size}", opened = state.settings.levelOf(state.activeProfile) == SchoolLevel.CP) {
         Caption(if (lettersOnly) "Les lettres que votre enfant a déjà rencontrées, une par une." else "Les lettres et les sons que votre enfant a déjà rencontrés, un par un.")
         LetterTiles(if (lettersOnly) "Acquises" else "Acquis", sounds.known, c.green)
         LetterTiles("En cours", sounds.learning, c.blue)
@@ -306,12 +331,15 @@ internal fun Pills(title: String, labels: List<String>, accent: Color) {
 
 /** Ce qui se travaille, avec ce qu'il reste à réussir, puis ce qui viendra : les parents voient pourquoi un jeu revient. */
 @Composable
-internal fun WorkCard(state: ParentAreaState, report: ChildReport, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit) {
+internal fun WorkCard(state: ParentAreaState, report: ChildReport, onOpen: (Skill) -> Unit, onFollow: (Advice) -> Unit, onWholeClass: () -> Unit) {
     val plan = report.plan
     if (plan.isEmpty || report.skills.all { it.state == null }) return
     fun of(skill: Skill) = report.skills.first { it.skill == skill }
     ParentCard("Ce qui se travaille en ce moment") {
-        if (state.settings.programmeOf(state.activeProfile).isNotEmpty()) Caption("Vous avez choisi des leçons : « Jouer » ne prend que parmi elles.")
+        if (state.settings.programmeOf(state.activeProfile).isNotEmpty()) {
+            Caption("Vous avez choisi des leçons : « Jouer » ne prend que parmi elles.")
+            KlemoButton("Reprendre toute la classe", onWholeClass, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED)
+        }
         if (plan.again.isNotEmpty()) {
             Column { for (skill in plan.again) SkillRow(of(skill), onOpen, note = skill.guide.aim, next = of(skill).nextStep) }
         }
@@ -328,19 +356,22 @@ internal fun WorkCard(state: ParentAreaState, report: ChildReport, onOpen: (Skil
     }
 }
 
-/** De petites idées sans écran, choisies d'après ce qui se travaille. */
+/** De petites idées sans écran, choisies d'après ce qui se travaille : une par moment de la journée. */
 @Composable
 internal fun HomeCard(report: ChildReport) {
     val c = LocalKlemo.current
-    val ideas = report.plan.homeIdeas
+    val ideas = remember(report) { report.homeIdeas }
     if (ideas.isEmpty()) return
-    ParentCard("À la maison, sans écran") {
-        for (skill in ideas) {
+    var turn by rememberSaveable { mutableIntStateOf(0) }
+    ParentCard("À faire ensemble, sans écran") {
+        for (idea in ideas.shown(turn)) {
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(skill.guide.home.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
-                Caption("Pour : ${skill.label.replaceFirstChar { it.lowercase() }}")
+                SectionTitle(idea.place.label)
+                Text(idea.text.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+                Caption("Pour : ${idea.skill.label.replaceFirstChar { it.lowercase() }}")
             }
         }
+        if (ideas.size > ideas.shown(turn).size) KlemoButton("Une autre idée", { turn++ }, Modifier.fillMaxWidth(), accent = c.blue)
         Caption("Une seule suffit, quelques minutes, au fil de la journée : inutile de refaire l'école à la maison.")
     }
 }

@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.52.0` (`versionCode = 69`), publiée en release GitHub `v0.52.0`.
+- **Version actuelle du code** : `0.53.0` (`versionCode = 70`), publiée en release GitHub `v0.53.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -97,6 +97,8 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Répit** (`SessionEngine.advance`) : après deux jeux où il a fallu aider, un geste ou un savoir-faire acquis passe devant avec sa leçon ; sinon le jeu suivant est allégé, et le réussir ne compte pas (`easedId`).
 - **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
   à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
+- **« Aujourd'hui »** (`TodayCard`, 0.53.0) : en tête du suivi. Un moment de jeu s'arrête après dix minutes sans jouer (`momentsOf`) ; les pauses levées (`KlemoSettings.pausesLifted`) restent sur l'appareil, une semaine.
+- **Idées à la maison** (`HomeIdea`, 0.53.0) : une par moment de la journée (`Skill.homePlace`) ; une vraie confusion remplace l'idée habituelle de sa compétence, dans la page, la fiche et le bilan envoyé.
 - **Suivi en phrases** (`SkillGuides.kt`, `ReportWords.kt`, `ExplicationsTest`) : tout nouveau `Skill` doit avoir son `guide` (ce qu'on apprend, à quoi cela sert, une idée à la maison), sinon le code ne compile pas. `Skill.goalIn` et `Domain.goalIn` donnent le repère de la classe, `SchoolLevel.unseen` ce que les parents
   observent eux-mêmes, d'après les fiches du ministère. `nextStep` dit ce qui reste à travailler, d'abord la confusion ou l'hésitation. Ces phrases se passent de « il » et d'« elle », et ne disent jamais « de » ou « que » devant le prénom (« de Anna »). `bilanText` est le même bilan en texte, envoyé par le partage d'Android.
 - **Conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `adviceFor` donne un conseil au plus, que seuls les parents appliquent, avec les bases pas encore acquises (`Focus.bases`). `Focus` s'affiche dans la carte « Ce qui se travaille en ce moment », les autres dans leur propre carte. Le cadenas le signale une fois par sorte de conseil (`adviceSeen`).
@@ -105,7 +107,7 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   (lettres, mots, nombres, réponses entre elles, pages, flèches), ni sur le modèle d'écriture : à droite, il inciterait un gaucher à commencer par la droite
   ([Éduscol, « Les enfants gauchers », 2015](https://eduscol.education.fr/document/13567/download)). Les écrans des parents ne changent pas.
 - **Porte des parents** (`ParentGate.kt`, `ParentGateDialog.kt`, `ParentGateTest`) : « Tapez quarante-deux », deux touches, jamais dit à voix haute. Un seul essai de plus après une erreur, puis Léo dit que c'est pour les grands ;
-  elle se referme après 20 s sans rien toucher, pour qu'un enfant n'y reste pas bloqué. Ce qui ne se rattrape pas demande un nombre à trois chiffres (`longCodes`).
+  elle se referme après 20 s sans rien toucher, pour qu'un enfant n'y reste pas bloqué. Ce qui ne se rattrape pas, « Sans limite » et « Laisser rejouer maintenant » demandent un nombre à trois chiffres (`AdultCheck`, `longCodes`).
 - **Supprimer un enfant** (`ProfilsSupprimesTest`, `ProfilsSupprimesEcranTest`) : il est seulement caché (`ChildProfile.deletedAt`) et attend 30 jours dans « Profils supprimés ». `ProfileRepository.profiles` ne donne jamais que les enfants présents.
   L'effacer pour de bon ne se peut que de là, derrière le nombre à trois chiffres. Entre appareils : [`synchronisation.md`](synchronisation.md).
 - **Temps de jeu** (`PlayTime.kt`, `feature/rest/`, `TempsDeJeuTest`) : compté par profil et gardé dans son propre fichier (`klemo_play_times`), seulement quand l'enfant joue. Un jeu ou une leçon commencés ne s'interrompent jamais ; `PlayTimeViewModel` décide entre deux.
@@ -143,6 +145,8 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   recommencer ne se propose qu'au CP, à quatre minutes au moins de la pause (`ExerciseSessionState.canGoOn`).
 - **À deux** (`PlayTimeViewModel.playTogether`, 0.52.0) : un parent à côté de l'enfant l'indique dans l'Espace parents, jamais dans l'écran de l'enfant. L'imagier, les petits livres et les jeux d'oreille au CP (`onShared`) ne comptent alors pas dans le temps de jeu et ne s'arrêtent pas ;
   tout le reste compte. Léo attend 30 secondes au lieu de 12 avant de répéter. Rappel discret à 20 minutes, puis toutes les 10. Rien n'est enregistré : quitter Klémo ou changer d'enfant y met fin.
+- **Relais entre frères et sœurs** (`PlayTimeViewModel.askWhoPlays`, `WhoPlaysOverlay`, 0.53.0) : appui long sur `NameTag`, seulement s'il y a plusieurs enfants, et jamais pendant une pause. Un enfant en pause est montré, mais ne se choisit pas.
+  Depuis `RestScreen`, rien n'est libre : le cadenas, la question à deux chiffres, puis `RestingCard` propose les frères et sœurs disponibles.
 - **Réglages de chaque enfant** (`ChildSettings`, 0.52.0) : écriture, voix, durées. `activeProfileFlow` donne déjà les réglages de l'enfant qui joue ; ailleurs, passer par `KlemoSettings.forChild`. Un nouveau réglage par enfant s'ajoute à `ChildSettings`, à `SettingName` et à `CHILD_SETTINGS` (synchronisation).
 - **L'atelier des lettres** (`InkWorkshop.kt`, 0.52.0) : ce que l'enfant y écrit ne vit que dans `remember`, jamais `rememberSaveable`, et le fichier ne contient que des images de 28 points, la lettre et l'écriture.
 - Léo écrit toujours en capitales, quelle que soit l'écriture choisie pour lire ; il lit aussi le script et la cursive de l'enfant.
@@ -351,8 +355,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 991 tests, 1 271 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 271 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 008 tests, 1 279 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 279 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

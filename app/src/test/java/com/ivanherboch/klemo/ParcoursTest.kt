@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -23,6 +24,7 @@ import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -130,6 +132,8 @@ class ParcoursTest {
         await(hasText("Prénom de l'enfant"))
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Sacha")
         rule.onNode(hasText("Enregistrer")).performScrollTo().performClick()
+        jouerSansLimiteDemandeUnAdulte()
+        passerLeRelais()
 
         supprimer("Sacha")
         tapInPage("Profils supprimés")
@@ -150,6 +154,31 @@ class ParcoursTest {
         for (digit in code.digits) tap(described("$digit"))
         rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Sacha") or hasText("Profils supprimés")).fetchSemanticsNodes().isEmpty() }
         await(hasText("Lina"))
+    }
+
+    private fun jouerSansLimiteDemandeUnAdulte() {
+        val settings = ApplicationProvider.getApplicationContext<KlemoApp>().container.settings
+        fun rule() = runBlocking { settings.settings.first().run { forChild(activeProfileId).playRule } }
+        await(described("Supprimer Sacha")) // La fiche du nouveau profil s'est refermée.
+        tapInPage("Sans limite")
+        await(hasText("Jouer sans limite", substring = true))
+        assertTrue("rien ne change avant la réponse", rule().isOn)
+        repeat(6) { tap(described("1")) }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Tapez ", substring = true)).fetchSemanticsNodes().isEmpty() }
+        assertTrue(rule().isOn)
+    }
+
+    /** Sur l'accueil, le doigt reste sur le prénom, puis on touche le portrait de l'autre. */
+    private fun passerLeRelais() {
+        tap(described("Retour"))
+        await(described("Ton prénom"))
+        val now = if (rule.onAllNodes(described("Lina")).fetchSemanticsNodes().isNotEmpty()) "Lina" else "Sacha"
+        val other = if (now == "Lina") "Sacha" else "Lina"
+        rule.onNode(described("Ton prénom")).performTouchInput { longClick() }
+        tap(described(other) and hasClickAction() and !described("Ton prénom"))
+        await(described("Ton prénom") and described(other))
+        ouvrirEspaceParents(other)
+        tab("Réglages")
     }
 
     private fun supprimer(name: String) {
@@ -279,13 +308,13 @@ class ParcoursTest {
         rule.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
     }
 
-    private fun ouvrirEspaceParents() {
+    private fun ouvrirEspaceParents(name: String = "Lina") {
         await(described("Espace parents"))
         rule.onNode(described("Espace parents")).performClick()
         await(hasText("Tapez ", substring = true))
         val code = ParentGate.codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }
         for (digit in code.digits) tap(described("$digit"))
-        await(hasText("Où en est Lina"))
+        await(hasText("Où en est $name"))
     }
 
     /** On apprend d'abord : trois pages, puis le bouton vert ; quitter le jeu ramène à la leçon. */
