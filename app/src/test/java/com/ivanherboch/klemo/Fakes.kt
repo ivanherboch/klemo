@@ -94,6 +94,9 @@ internal class FakeSettings(
     override suspend fun setIconSleeps(sleeps: Boolean) { s.value = s.value.copy(iconSleeps = sleeps) }
     override suspend fun setAdviceSeen(mark: String) { s.value = s.value.copy(adviceSeen = s.value.adviceSeen + mark) }
     override suspend fun setKeepsHistory(keeps: Boolean) { s.value = s.value.copy(keepsHistory = keeps) }
+    override suspend fun notePauseLifted(profileId: Long, nowMs: Long) {
+        s.value = s.value.copy(pausesLifted = s.value.pausesLifted + (profileId to s.value.pausesLifted[profileId].orEmpty() + nowMs))
+    }
     val playTimes = mutableMapOf<Long, PlayTime>()
     override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()
     override suspend fun setPlayTime(profileId: Long, time: PlayTime) { playTimes[profileId] = time }

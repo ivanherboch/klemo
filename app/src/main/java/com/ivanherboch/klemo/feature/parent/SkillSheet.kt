@@ -70,9 +70,11 @@ internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen:
             Text(mine.standing.label, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         Text(explanation(mine, report).tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+        Pills("Confond", mine.confusions.map { "${it.one} et ${it.other} : ${it.times} fois" }, c.gold)
+        Pills("Hésite encore", mine.shaky, c.gold)
         if (state != null) Caption(rhythm(state, report, skill))
         SectionTitle("À la maison, sans écran")
-        Text(guide.home.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+        Text(mine.homeIdea.text.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(4.dp))
         if (state != null && !skill.isGesture) {
             Fold("Le détail de ses jeux") {
@@ -80,8 +82,6 @@ internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen:
                 DifficultyScale(state.difficulty)
                 LastGames(mine.outcomes)
                 Pills("Reconnaît bien", mine.sure, c.green)
-                Pills("Hésite encore", mine.shaky, c.gold)
-                Pills("Confond", mine.confusions.map { "${it.one} et ${it.other} : ${it.times} fois" }, c.gold)
             }
         }
         val base = report.skills.firstOrNull { it.skill == skill.buildsOn }

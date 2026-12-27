@@ -16,9 +16,10 @@ import com.ivanherboch.klemo.content.InkReader
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
-import com.ivanherboch.klemo.feature.parent.ClearHistoryDialog
+import com.ivanherboch.klemo.feature.parent.AdultCheckDialog
 import com.ivanherboch.klemo.feature.parent.InkSample
 import com.ivanherboch.klemo.feature.parent.InkWorkshop
+import com.ivanherboch.klemo.feature.parent.clearHistoryCheck
 import com.ivanherboch.klemo.feature.parent.fileOf
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -90,7 +91,7 @@ class PetitesMainsTest {
     @Test @Config(qualifiers = PHONE)
     fun effacerLHistoriqueDemandeUnAdulte() {
         var cleared = 0
-        rule.prepare(Device.PHONE) { ClearHistoryDialog(onClear = { cleared++ }, onDismiss = {}, code = ParentCode(468)) }
+        rule.prepare(Device.PHONE) { AdultCheckDialog(clearHistoryCheck { cleared++ }, onDismiss = {}, code = ParentCode(468)) }
         rule.capture("history_clear_gate_phone")
         for (digit in "46") rule.onNode(hasContentDescription("$digit")).performClick()
         rule.runOnIdle { assertEquals(0, cleared) }

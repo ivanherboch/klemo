@@ -89,6 +89,8 @@ class HomeActions(
     val onRepeat: () -> Unit = {},
     val onLeoTrick: (LeoTrick) -> Unit = {},
     val onNameTap: () -> Unit = {},
+    /** Le doigt reste sur le prénom : un frère ou une sœur veut prendre la place. */
+    val onNameHold: () -> Unit = {},
     val onIdleReminder: () -> Unit = {},
     val onOpenParents: () -> Unit = {},
 )

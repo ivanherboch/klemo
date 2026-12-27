@@ -1,15 +1,17 @@
 package com.ivanherboch.klemo.feature.parent
 
 import com.ivanherboch.klemo.content.ChildReport
+import com.ivanherboch.klemo.content.Confusion
 import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.HomePlace
 import com.ivanherboch.klemo.content.Outcome
-import com.ivanherboch.klemo.content.Plan
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillReport
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.content.guide
+import com.ivanherboch.klemo.content.homePlace
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -85,9 +87,35 @@ internal fun headline(name: String, report: ChildReport): String {
     }
 }
 
+/** « Matin : de 9 h 10 à 9 h 25. » : quand l'enfant a joué aujourd'hui, une ligne par partie de la journée. */
+internal val ChildReport.timesOfDay: List<String>
+    get() = moments.groupBy { if (it.from.hour < 12) "Matin" else if (it.from.hour < 18) "Après-midi" else "Soir" }
+        .map { (part, all) -> "$part : ${all.joinToString(", ") { "de ${CLOCK.format(it.from)} à ${CLOCK.format(it.to)}" }}." }
+
+/** Une idée pour jouer sans écran, et le moment où elle tombe bien. */
+internal class HomeIdea(val skill: Skill, val text: String) {
+    val place: HomePlace get() = skill.homePlace
+}
+
+/** L'idée de cette compétence ; ou, quand l'enfant prend une chose pour une autre, de quoi les démêler. */
+internal val SkillReport.homeIdea: HomeIdea
+    get() = HomeIdea(skill, confusions.firstOrNull()?.let { untangle(skill, it) } ?: skill.guide.home)
+
+private fun untangle(skill: Skill, pair: Confusion): String {
+    val (one, other) = pair.one to pair.other
+    return when {
+        skill == Skill.QUANTITY || skill == Skill.SAME_QUANTITY -> "Posez $one cubes d'un côté et $other de l'autre : lequel en a $other ? Comptez-les ensemble pour vérifier."
+        one.length <= 2 -> "Écrivez $one et $other en grand, sur deux papiers. Nommez-en un, votre enfant le montre, puis échangez les rôles."
+        else -> "${quoted(one)} et ${quoted(other)} se mélangent encore. Montrez l'un, puis l'autre, et cherchez ensemble ce qui change."
+    }
+}
+
 /** De quoi faire à la maison : d'abord ce qui se travaille en ce moment, sans rester dans un seul domaine. */
-internal val Plan.homeIdeas: List<Skill>
-    get() = (again + learning + fresh).let { pool -> (pool.distinctBy { it.domain } + pool).distinct().take(MOST_IDEAS) }
+internal val ChildReport.homeIdeas: List<HomeIdea>
+    get() = plan.run { again + learning + fresh }.let { pool -> (pool.distinctBy { it.domain } + pool).distinct() }.map { skill -> skills.first { it.skill == skill }.homeIdea }
+
+/** Une idée pour chaque moment de la journée ; [turn] : combien de fois on en a demandé d'autres. */
+internal fun List<HomeIdea>.shown(turn: Int): List<HomeIdea> = groupBy { it.place }.toSortedMap().values.map { it[turn % it.size] }
 
 /** Le bilan en texte simple, à envoyer à l'autre parent ou à garder pour un rendez-vous à l'école. */
 internal fun bilanText(name: String, report: ChildReport): String = buildString {
@@ -105,7 +133,7 @@ internal fun bilanText(name: String, report: ChildReport): String = buildString 
     section("Acquis", byStanding[Standing.ACQUIRED].orEmpty().map { "${it.skill.label}, depuis le ${dayOfMonth(report.dayOf(it.state!!.acquiredAt))}" })
     section("À renforcer", ongoing(Standing.WEAK))
     section("En bonne voie", ongoing(Standing.GROWING))
-    section("Quelques idées à la maison", report.plan.homeIdeas.map { it.guide.home })
+    section("Quelques idées à la maison", report.homeIdeas.take(MOST_IDEAS).map { it.text })
     appendLine().append("Ces mots décrivent les jeux de Klémo. Ils ne remplacent pas l'avis de l'école.")
 }
 
@@ -124,6 +152,7 @@ private fun dayOfMonth(day: LocalDate): String = if (day.dayOfMonth == 1) "1er $
 /** « moyenne section », « CP » : au milieu d'une phrase. */
 internal val SchoolLevel.inSentence: String get() = if (this == SchoolLevel.CP) label else label.lowercase()
 
+private val CLOCK = DateTimeFormatter.ofPattern("H 'h' mm")
 private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.FRANCE)
 private const val MANY_WEAK = 5
 private const val MOST_SHAKY = 3

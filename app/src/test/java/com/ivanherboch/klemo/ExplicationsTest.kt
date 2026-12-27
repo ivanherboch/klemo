@@ -4,6 +4,7 @@ import com.ivanherboch.klemo.content.ChildReport
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Domain
 import com.ivanherboch.klemo.content.GameTrace
+import com.ivanherboch.klemo.content.HomePlace
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
@@ -12,13 +13,16 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.content.goalIn
 import com.ivanherboch.klemo.content.guide
+import com.ivanherboch.klemo.content.homePlace
 import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.content.unseen
 import com.ivanherboch.klemo.feature.parent.bilanText
 import com.ivanherboch.klemo.feature.parent.explanation
 import com.ivanherboch.klemo.feature.parent.headline
+import com.ivanherboch.klemo.feature.parent.homeIdea
 import com.ivanherboch.klemo.feature.parent.homeIdeas
 import com.ivanherboch.klemo.feature.parent.nextStep
+import com.ivanherboch.klemo.feature.parent.shown
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -148,12 +152,32 @@ class ExplicationsTest {
     @Test
     fun homeIdeasFollowWhatIsBeingLearned() {
         val report = report(weak(Skill.COMPARE), weak(Skill.PATTERN), state(Skill.LETTER, recent = arrayOf(a, a)), state(Skill.DIGIT, recent = arrayOf(a, a)))
-        val ideas = report.plan.homeIdeas
-        assertEquals(3, ideas.size)
+        val ideas = report.homeIdeas.map { it.skill }.take(3)
         assertTrue("$ideas", ideas.containsAll(listOf(Skill.COMPARE, Skill.PATTERN)))
         assertEquals("un domaine à la fois, tant qu'il y en a d'autres : $ideas", 3, ideas.map { it.domain }.toSet().size)
         val chosen = setOf(Skill.COMPARE, Skill.DIGIT)
-        assertEquals("rien que les leçons choisies", chosen, report(weak(Skill.COMPARE), weak(Skill.DIGIT), weak(Skill.PATTERN), chosen = chosen).plan.homeIdeas.toSet())
+        assertEquals("rien que les leçons choisies", chosen, report(weak(Skill.COMPARE), weak(Skill.DIGIT), weak(Skill.PATTERN), chosen = chosen).homeIdeas.map { it.skill }.toSet())
+    }
+
+    /** Une idée par moment de la journée ; en demander d'autres les fait toutes passer, sans jamais en montrer deux pour le même moment. */
+    @Test
+    fun anotherIdeaIsAlwaysNew() {
+        val all = report(weak(Skill.COMPARE), weak(Skill.PATTERN), weak(Skill.LETTER), weak(Skill.DIGIT), weak(Skill.RHYME)).homeIdeas
+        val turns = List(all.size) { all.shown(it) }
+        for (shown in turns) assertEquals(shown.map { it.place }.distinct().sorted(), shown.map { it.place })
+        assertEquals("toutes passent", all.map { it.skill }.toSet(), turns.flatten().map { it.skill }.toSet())
+        for (place in HomePlace.entries) assertTrue("$place", Skill.entries.count { it.homePlace == place } > 10)
+    }
+
+    /** Ce que l'enfant confond vraiment devient l'idée du jour, dans la page comme dans le bilan envoyé. */
+    @Test
+    fun aRealConfusionBecomesTheIdea() {
+        fun games(skill: Skill, right: String, touched: String) = List(3) { GameTrace(young, skill, now - it * day, 30, h, right, touched) }
+        fun idea(skill: Skill, right: String, touched: String) = report(weak(skill), games = games(skill, right, touched)).skills.first { it.skill == skill }.homeIdea.text
+        assertEquals("Écrivez 6 et 9 en grand, sur deux papiers. Nommez-en un, votre enfant le montre, puis échangez les rôles.", idea(Skill.DIGIT, "6", "9"))
+        assertEquals("Posez 4 cubes d'un côté et 5 de l'autre : lequel en a 5 ? Comptez-les ensemble pour vérifier.", idea(Skill.QUANTITY, "4", "5"))
+        assertTrue(idea(Skill.SHAPE, "le carré", "le rectangle"), "le rectangle" in idea(Skill.SHAPE, "le carré", "le rectangle"))
+        assertTrue("Écrivez 6 et 9 en grand" in bilanText("Lina", report(weak(Skill.DIGIT), games = games(Skill.DIGIT, "6", "9"))))
     }
 
     @Test
@@ -166,7 +190,7 @@ class ExplicationsTest {
         assertTrue(text, "• ${Skill.SHAPE.label}, depuis le 1er février" in lines)
         assertTrue(text, "• ${Skill.COMPARE.label}. A encore besoin d'aide, même avec des jeux simplifiés." in lines)
         assertTrue(text, lines.indexOf("À renforcer") in 0 until lines.indexOf("En bonne voie"))
-        assertTrue(text, lines.any { it == "• ${report.plan.homeIdeas.first().guide.home}" })
+        assertTrue(text, lines.any { it == "• ${report.homeIdeas.first().text}" })
         assertFalse("un geste ne se juge pas", Skill.TRACE_LETTER.label in text)
         assertEquals("Ces mots décrivent les jeux de Klémo. Ils ne remplacent pas l'avis de l'école.", lines.last())
         val first = bilanText("Lina", report())

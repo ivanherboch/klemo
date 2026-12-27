@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,7 @@ internal fun MenuTopBar(
     ) {
         ParentLockButton(news = parentNews, onClick = actions.onOpenParents)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            state.activeProfile?.let { NameTag(it, state.letterStyle, actions.onNameTap) }
+            state.activeProfile?.let { NameTag(it, state.letterStyle, actions.onNameTap, onHold = actions.onNameHold.takeIf { state.profiles.size > 1 }) }
         }
         ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = actions.onRepeat)
     }
@@ -97,10 +98,10 @@ private val NAME_INKS = listOf(KlemoOrange, KlemoBlue, Color(0xFF0F766E), Color(
 
 /**
  * Le prénom de l'enfant, comme son étiquette en classe : son portrait, qui dépasse un peu, puis ses lettres en couleur, dans l'écriture choisie.
- * Un appui les nomme une à une ; jamais il ne change de profil.
+ * Un appui les nomme une à une ; jamais il ne change de profil. [onHold], pour une famille de plusieurs enfants : garder le doigt dessus demande qui joue.
  */
 @Composable
-private fun NameTag(profile: ChildProfile, style: LetterStyle, onClick: () -> Unit) {
+private fun NameTag(profile: ChildProfile, style: LetterStyle, onClick: () -> Unit, onHold: (() -> Unit)?) {
     val fb = LocalFeedback.current
     val source = remember { MutableInteractionSource() }
     val height = adaptive(phone = 54.dp, tablet = 66.dp)
@@ -116,7 +117,7 @@ private fun NameTag(profile: ChildProfile, style: LetterStyle, onClick: () -> Un
                 .padding(start = if (pictured) face * 0.35f else 0.dp)
                 .height(height)
                 .framed(Rim.NAME, corner = height / 2, width = rim)
-                .clickable(source, ripple(color = LocalKlemo.current.blue), role = Role.Button) {
+                .combinedClickable(source, ripple(color = LocalKlemo.current.blue), role = Role.Button, onLongClickLabel = "Choisir qui joue", onLongClick = onHold) {
                     fb?.key()
                     onClick()
                 }

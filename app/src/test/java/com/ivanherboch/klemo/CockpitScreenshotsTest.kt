@@ -3,10 +3,15 @@ package com.ivanherboch.klemo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -35,6 +40,8 @@ import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.SkillDetails
 import com.ivanherboch.klemo.feature.parent.SoundProgress
 import com.ivanherboch.klemo.feature.parent.bilanText
+import com.ivanherboch.klemo.feature.parent.homeIdeas
+import com.ivanherboch.klemo.feature.parent.shown
 import com.ivanherboch.klemo.ui.tied
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -82,7 +89,9 @@ class CockpitScreenshotsTest {
     private val journal = listOf(
         game(Skill.DIGIT, h, "6", "9", 5), game(Skill.DIGIT, s, "9", "6", 3), game(Skill.DIGIT, h, "6", "9", 1), game(Skill.DIGIT, a, "3", ago = 4), game(Skill.DIGIT, a, "3", ago = 2),
         game(Skill.DIGIT, a, "1", ago = 4), game(Skill.DIGIT, a, "1", ago = 1), game(Skill.DIGIT, a, "5", ago = 3), game(Skill.DIGIT, a, "5", ago = 1),
-    ) + listOf(6L to 14, 5L to 9, 3L to 17, 1L to 12, 0L to 8).flatMap { (ago, games) -> List(games) { game(Skill.QUANTITY, if (it % 4 == 3) h else a, null, ago = ago) } }
+    ) + listOf(6L to 14, 5L to 9, 3L to 17, 1L to 12, 0L to 8).flatMap { (ago, games) -> List(games) { game(Skill.QUANTITY, if (it % 4 == 3) h else a, null, ago = ago) } } +
+        // Ce matin, vers neuf heures.
+        List(6) { GameTrace(level, Skill.SHAPE, now - 8 * day / 24 + it * 60_000L, 45, a) }
 
     private fun settings(chosen: Set<Skill>) = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level), programmes = if (chosen.isEmpty()) emptyMap() else mapOf(1L to CustomProgramme(chosen, active = true)))
 
@@ -92,7 +101,7 @@ class CockpitScreenshotsTest {
     )
 
     private fun report(states: List<SkillState>, games: List<GameTrace> = journal, chosen: Set<Skill> = emptySet()): ChildReport =
-        reportOf(level, states.associateBy { it.skill }, games, chosen, now, ZoneId.of("Europe/Paris"))
+        reportOf(level, states.associateBy { it.skill }, games, chosen, now, ZoneId.of("Europe/Paris"), lifted = if (games.isEmpty()) emptyList() else listOf(now - 3 * day, now - day / 6))
 
     private fun cockpit(name: String, device: Device, fontScale: Float = 1f, state: ParentAreaState = state(states), report: ChildReport = report(states)) = rule.shoot(name, device) {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) { ParentAreaContent(state, ParentAreaActions(), ParentTab.CHILD, report = report) }
@@ -184,6 +193,44 @@ class CockpitScreenshotsTest {
         for (row in boxes) for ((left, right) in row.zipWithNext()) assertTrue("deux lettres se touchent", right.left - left.right >= 12f)
     }
 
+    /** Quand les parents ont choisi des leçons, revenir à toute la classe est à un appui, là où cela se voit. */
+    @Test @Config(qualifiers = PHONE)
+    fun theWholeClassIsOneTapAway() {
+        val log = mutableListOf<Boolean>()
+        val chosen = setOf(Skill.COMPARE, Skill.DIGIT)
+        rule.prepare(Device.PHONE) { ParentAreaContent(state(states, chosen), ParentAreaActions(onSetProgrammeActive = { log += it }), ParentTab.CHILD, report = report(states, chosen = chosen)) }
+        rule.onNode(hasText("Reprendre toute la classe") and hasClickAction()).performScrollTo()
+        rule.waitForIdle()
+        rule.capture("cockpit_chosen_phone")
+        rule.onNode(hasText("Reprendre toute la classe") and hasClickAction()).performClick()
+        rule.runOnIdle { assertEquals(listOf(false), log) }
+    }
+
+    /** Le choix de l'enfant, son prénom et sa classe sont là sur les trois pages. */
+    @Test @Config(qualifiers = PHONE)
+    fun theChildIsChosenOnEveryPage() {
+        var tab by mutableStateOf(ParentTab.CHILD)
+        val log = mutableListOf<Long>()
+        val family = state(states, profiles = listOf(lina, sacha))
+        rule.prepare(Device.PHONE) { ParentAreaContent(family, ParentAreaActions(onSelectProfile = { log += it }), tab, report = report(states)) }
+        for (page in ParentTab.entries) {
+            tab = page
+            rule.onNode(hasText("Lina, moyenne section")).assertIsDisplayed()
+            rule.onNode(hasText("Sacha") and isSelectable()).assertIsDisplayed().performClick()
+        }
+        rule.runOnIdle { assertEquals(List(3) { 2L }, log) }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun anotherHomeIdeaIsOneTapAway() {
+        val report = report(states)
+        rule.prepare(Device.PHONE) { ParentAreaContent(state(states), ParentAreaActions(), ParentTab.CHILD, report = report) }
+        val (first, second) = List(2) { report.homeIdeas.shown(it).first().text.tied() }
+        rule.onNode(hasText(first, substring = true)).assertExists()
+        rule.onNode(hasText("Une autre idée") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText(second, substring = true)).assertExists()
+    }
+
     /** Un domaine se déplie, une compétence s'ouvre, et la leçon se choisit : trois appuis, sans quitter la page. */
     @Test @Config(qualifiers = PHONE)
     fun fromTheDomainToTheLesson() {
@@ -193,9 +240,8 @@ class CockpitScreenshotsTest {
         rule.onNode(hasText(Skill.DIGIT.label) and hasClickAction()).performScrollTo().performClick()
         rule.waitForIdle()
         rule.capture("skill_sheet_phone")
-        rule.onNode(hasText("6 et 9 : 3 fois")).assertDoesNotExist()
+        rule.onNode(hasText("6 et 9 : 3 fois")).assertExists("ce qu'il confond se lit sans rien déplier")
         rule.onNode(hasText("Le détail de ses jeux") and hasClickAction()).performScrollTo().performClick()
-        rule.onNode(hasText("6 et 9 : 3 fois")).performScrollTo()
         rule.waitForIdle()
         rule.capture("skill_sheet_details_phone")
         rule.onNode(hasText("Travailler cette leçon") and hasClickAction()).performScrollTo().performClick()

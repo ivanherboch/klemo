@@ -1,14 +1,22 @@
 package com.ivanherboch.klemo
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -26,11 +34,13 @@ import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HomeActions
+import com.ivanherboch.klemo.feature.home.WhoPlaysOverlay
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.UpdateActions
+import com.ivanherboch.klemo.feature.rest.Sibling
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Outside
 import com.ivanherboch.klemo.ui.world
@@ -108,6 +118,59 @@ class AccueilTest {
         rule.onAllNodes(hasClickAction()).assertCountEquals(6)
         rule.onNode(arrow).performClick()
         rule.runOnIdle { assertEquals(listOf("jouer"), log) }
+    }
+
+    private val sacha = ChildProfile(2L, "Sacha", "avatar_lapin", 1000L)
+
+    /** Le doigt reste sur le prénom : qui joue ? Un simple appui l'épelle toujours, et un enfant unique n'y trouve rien de caché. */
+    @Test
+    fun holdingTheNameAsksWhoPlays() {
+        var family by mutableStateOf(listOf(lina, sacha))
+        rule.prepare(Device.PHONE) {
+            val state = ChildHomeState(loaded = true, profiles = family, activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L))
+            ChildZone { ChildHomeScreen(state, HomeActions(onNameTap = { log += "épeler" }, onNameHold = { log += "qui joue ?" }), outside = Outside(Moment.SPRING)) }
+        }
+        val name = rule.onNode(card("Ton prénom"))
+        name.performTouchInput { longClick() }
+        name.performClick()
+        rule.runOnIdle { assertEquals(listOf("qui joue ?", "épeler"), log) }
+        family = listOf(lina)
+        name.performTouchInput { longClick() }
+        rule.runOnIdle { assertEquals(false, "qui joue ?" in log.drop(2)) }
+    }
+
+    private val family = listOf(Sibling(lina, isResting = false), Sibling(sacha, isResting = true), Sibling(ChildProfile(3L, "Noé", "avatar_ours", 1000L), isResting = false))
+
+    private fun whoPlays(name: String, device: Device, family: List<Sibling> = this.family) = rule.shoot(name, device) {
+        ChildZone {
+            Box(Modifier.fillMaxSize()) {
+                ChildHomeScreen(ChildHomeState(loaded = true, profiles = family.map { it.child }, activeProfile = lina, settings = KlemoSettings(activeProfileId = 1L)), HomeActions(), outside = Outside(Moment.SPRING))
+                WhoPlaysOverlay(family, active = 1L, onPick = {})
+            }
+        }
+    }
+
+    @Test
+    fun whoPlaysPhone() = whoPlays("who_plays_phone", Device.PHONE)
+
+    @Test @Config(qualifiers = SMALL)
+    fun whoPlaysSmall() = whoPlays("who_plays_small", Device.PHONE, family.take(2))
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun whoPlaysLandscape() = whoPlays("who_plays_landscape", Device.LANDSCAPE)
+
+    @Test @Config(qualifiers = TABLET)
+    fun whoPlaysTablet() = whoPlays("who_plays_tab_s11_land", Device.TABLET)
+
+    /** Un portrait suffit ; celui qui se repose ne répond pas ; à côté, on referme. */
+    @Test
+    fun aPortraitIsEnough() {
+        val picked = mutableListOf<String?>()
+        rule.prepare(Device.PHONE) { ChildZone { WhoPlaysOverlay(family, active = 1L, onPick = { picked += it?.child?.name }) } }
+        rule.onNode(hasContentDescription("Sacha, Léo dort encore")).performClick()
+        rule.onNode(card("Noé")).performClick()
+        rule.onNode(card("Fermer, sans changer d'enfant")).performTouchInput { click(Offset(10f, 10f)) }
+        rule.runOnIdle { assertEquals(listOf("Noé", null), picked) }
     }
 
     /** L'enfant glisse dans le sens qu'il veut : il trouve toujours les activités, puis la flèche verte. */

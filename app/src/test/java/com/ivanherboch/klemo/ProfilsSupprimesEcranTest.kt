@@ -22,10 +22,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.SpacedReview.DAY_MS
 import com.ivanherboch.klemo.data.ChildProfile
-import com.ivanherboch.klemo.feature.parent.EraseDialog
+import com.ivanherboch.klemo.feature.parent.AdultCheckDialog
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ProfilesCard
+import com.ivanherboch.klemo.feature.parent.eraseCheck
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -87,7 +88,7 @@ class ProfilsSupprimesEcranTest {
     @Composable
     private fun Erasing() = Box(Modifier.fillMaxSize()) {
         Card()
-        EraseDialog(sacha, everywhere = true, onErase = { log += "effacé" }, onDismiss = { log += "gardé" }, code = ParentCode(347))
+        AdultCheckDialog(eraseCheck(sacha, everywhere = true) { log += "effacé" }, onDismiss = { log += "fermé" }, code = ParentCode(347))
     }
 
     private fun type(digits: String) = digits.forEach { rule.onNodeWithContentDescription("$it").performClick() }
@@ -100,7 +101,7 @@ class ProfilsSupprimesEcranTest {
         type("34")
         rule.runOnIdle { assertEquals(emptyList<String>(), log) }
         type("7")
-        rule.runOnIdle { assertEquals(listOf("effacé"), log) }
+        rule.runOnIdle { assertEquals(listOf("fermé", "effacé"), log) }
     }
 
     /** Un enfant qui tape au hasard : le nombre change, puis la question se ferme, et rien n'est effacé. */
@@ -111,7 +112,7 @@ class ProfilsSupprimesEcranTest {
         rule.onNodeWithText("Tapez trois cent quarante-sept").assertDoesNotExist()
         rule.capture("erase_gate_wrong_phone")
         type("111")
-        rule.runOnIdle { assertEquals(listOf("gardé"), log) }
+        rule.runOnIdle { assertEquals(listOf("fermé"), log) }
     }
 
     @Test @Config(qualifiers = LANDSCAPE)
@@ -129,6 +130,6 @@ class ProfilsSupprimesEcranTest {
         }
         rule.capture("erase_gate_big_font_small")
         type("347")
-        rule.runOnIdle { assertEquals(listOf("effacé"), log) }
+        rule.runOnIdle { assertEquals(listOf("fermé", "effacé"), log) }
     }
 }

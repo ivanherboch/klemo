@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.content
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** Où en est l'enfant dans un savoir-faire, avec les mots des parents. Les gestes et les comptines se pratiquent : Klémo ne les juge pas. */
@@ -34,6 +35,9 @@ class SkillReport(val skill: Skill, val state: SkillState?, games: List<GameTrac
 /** Une journée de jeu. */
 class DayOfPlay(val date: LocalDate, val minutes: Int)
 
+/** Des jeux qui se suivent, sans vraie interruption entre eux. */
+class PlayMoment(val from: LocalTime, val to: LocalTime)
+
 /**
  * Ce que « Jouer » prépare, dans l'ordre où Klémo le choisit ([SkillBook.byNeed]). [again] : ce qui résiste ; [learning] : ce qui est en cours et pas encore acquis ;
  * [check] : ce qui est acquis et qu'il est temps de vérifier ; [fresh] : les prochaines nouveautés, qui attendent s'il n'y a pas de place pour elles ([hasRoom]).
@@ -57,6 +61,11 @@ class ChildReport(
     /** Acquis depuis moins d'un mois, le plus récent d'abord. */
     val newlyAcquired: List<SkillReport>,
     val plan: Plan,
+    /** Quand l'enfant a joué aujourd'hui. */
+    val moments: List<PlayMoment>,
+    /** Combien de fois Léo a été réveillé avant l'heure, aujourd'hui et ces sept derniers jours. */
+    val liftedToday: Int,
+    val liftedThisWeek: Int,
     private val zone: ZoneId,
 ) {
     /** Ce que Klémo juge : les gestes et les comptines n'entrent pas dans le compte. */
@@ -70,9 +79,18 @@ class ChildReport(
 
 /**
  * Le bilan d'un enfant de la classe [level]. [states] : ses savoir-faire dans cette classe ; [journal] : ses jeux des [JOURNAL_DAYS] derniers jours, toutes classes confondues ;
- * [chosen] : les leçons que ses parents ont choisies pour « Jouer », s'il y en a ; [before] : ce qui était acquis dans une classe précédente.
+ * [chosen] : les leçons que ses parents ont choisies pour « Jouer », s'il y en a ; [before] : ce qui était acquis dans une classe précédente ; [lifted] : quand ils ont levé une pause.
  */
-fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<GameTrace>, chosen: Set<Skill>, nowMs: Long, zone: ZoneId, before: Set<Skill> = emptySet()): ChildReport {
+fun reportOf(
+    level: SchoolLevel,
+    states: Map<Skill, SkillState>,
+    journal: List<GameTrace>,
+    chosen: Set<Skill>,
+    nowMs: Long,
+    zone: ZoneId,
+    before: Set<Skill> = emptySet(),
+    lifted: List<Long> = emptyList(),
+): ChildReport {
     // Un jeu noté dans l'avenir vient d'une date mal réglée, corrigée depuis : on ne sait pas quand il a eu lieu.
     val past = journal.filter { it.playedAt <= nowMs }
     val games = past.filter { it.level == level }.groupBy { it.skill }
@@ -89,8 +107,23 @@ fun reportOf(level: SchoolLevel, states: Map<Skill, SkillState>, journal: List<G
         alone = week.values.sumOf { day -> day.count { it.outcome == Outcome.ALONE } },
         newlyAcquired = skills.filter { report -> report.state?.let { it.isAcquired && nowMs - it.acquiredAt in 0 until MONTH_MS } == true }.sortedByDescending { it.state!!.acquiredAt },
         plan = planOf(level, SkillBook(states, nowMs, latest = past.filter { it.level == level }.latestOutcomes(), before = before, zone = zone), states, chosen),
+        moments = momentsOf(week[today].orEmpty(), zone),
+        liftedToday = lifted.count { day(it) == today },
+        liftedThisWeek = lifted.count { day(it) in today.minusDays(6)..today },
         zone = zone,
     )
+}
+
+/** Un jeu se note quand il finit. */
+private fun momentsOf(games: List<GameTrace>, zone: ZoneId): List<PlayMoment> {
+    val spans = mutableListOf<LongRange>()
+    for (game in games.sortedBy { it.playedAt }) {
+        val from = game.playedAt - game.seconds * 1_000L
+        val last = spans.lastOrNull()
+        if (last != null && from - last.last < BREAK_MS) spans[spans.lastIndex] = last.first..game.playedAt else spans += from..game.playedAt
+    }
+    fun time(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalTime()
+    return spans.map { PlayMoment(time(it.first), time(it.last)) }
 }
 
 /** Une minute commencée compte : trois petits jeux ne font pas « zéro minute ». */
@@ -112,6 +145,9 @@ private fun planOf(level: SchoolLevel, book: SkillBook, states: Map<Skill, Skill
 }
 
 private const val MOST_PLANNED = 3
+
+/** Dix minutes sans jouer : le jeu suivant commence un autre moment. */
+private const val BREAK_MS = 600_000L
 
 /** Une leçon en cours de plus que le reste : c'est là que se passe l'essentiel. */
 private const val MOST_LEARNING = 4

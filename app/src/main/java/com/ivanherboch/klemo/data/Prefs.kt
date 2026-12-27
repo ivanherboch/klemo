@@ -20,6 +20,7 @@ import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.voice.Voice
 import kotlin.properties.ReadOnlyProperty
@@ -199,8 +200,10 @@ data class KlemoSettings(
     val children: Map<Long, ChildSettings> = emptyMap(),
     /** Les parents ont demandé à garder l'historique des jeux ; voir [GameHistory]. Propre à cet appareil. */
     val keepsHistory: Boolean = false,
+    /** Quand les parents ont réveillé Léo avant l'heure, pour chaque enfant, ces derniers jours. Propre à cet appareil. */
+    val pausesLifted: Map<Long, List<Long>> = emptyMap(),
 ) {
-    /** Les réglages, vus par cet enfant. */
+    /** Les réglages, vus par cet enfant ; à demander à ceux de la famille, jamais à ceux d'un autre enfant. */
     fun forChild(id: Long?): KlemoSettings {
         val his = children[id] ?: return this
         return copy(
@@ -251,6 +254,9 @@ interface SettingsRepository {
     /** Le conseil de cet enfant est lu ; [mark] : voir [adviceMark]. */
     suspend fun setAdviceSeen(mark: String)
     suspend fun setKeepsHistory(keeps: Boolean)
+
+    /** Un parent réveille Léo avant l'heure. On s'en souvient une semaine. */
+    suspend fun notePauseLifted(profileId: Long, nowMs: Long)
 
     /** Temps de jeu de l'enfant, à part des autres réglages : il change sans cesse pendant qu'il joue. */
     suspend fun playTime(profileId: Long): PlayTime
@@ -311,6 +317,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     private val kIconSleeps = booleanPreferencesKey("icon_sleeps")
     private val kAdviceSeen = stringPreferencesKey("advice_seen")
     private val kKeepsHistory = booleanPreferencesKey("keeps_history")
+    private val kPausesLifted = stringPreferencesKey("pauses_lifted")
     private val kChildren = ChildSettings().written().keys.map(::stringPreferencesKey)
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
@@ -330,6 +337,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             adviceSeen = marksOf(p[kAdviceSeen]),
             children = childrenOf(p),
             keepsHistory = p[kKeepsHistory] ?: false,
+            pausesLifted = liftedOf(p),
         )
     }.distinctUntilChanged()
 
@@ -337,6 +345,8 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
         val lines = kChildren.associate { it.name to ByChildFormat.read(p[it]) }
         return lines.values.flatMap { it.keys }.distinct().associateWith { id -> ChildSettings.of { lines[it]?.get(id) } }
     }
+
+    private fun liftedOf(p: Preferences): Map<Long, List<Long>> = ByChildFormat.read(p[kPausesLifted]).mapValues { (_, times) -> times.split(".").mapNotNull { it.toLongOrNull() } }
 
     private fun marksOf(text: String?): Set<String> = text.orEmpty().split(",").filter { it.isNotEmpty() }.toSet()
 
@@ -397,6 +407,14 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
 
     override suspend fun setKeepsHistory(keeps: Boolean) {
         context.klemoSettingsStore.edit { it[kKeepsHistory] = keeps }
+    }
+
+    override suspend fun notePauseLifted(profileId: Long, nowMs: Long) {
+        context.klemoSettingsStore.edit { p ->
+            val all = liftedOf(p)
+            val times = (all + (profileId to all[profileId].orEmpty() + nowMs)).mapValues { (_, times) -> times.filter { nowMs - it in 0 until 7 * SpacedReview.DAY_MS } }
+            p[kPausesLifted] = ByChildFormat.write(times.filterValues { it.isNotEmpty() }.mapValues { it.value.joinToString(".") })
+        }
     }
 
     override suspend fun playTime(profileId: Long): PlayTime = playTimes()[profileId] ?: PlayTime()
