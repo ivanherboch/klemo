@@ -18,6 +18,10 @@ data class Lesson(val mode: SessionMode, val step: Int, val number: Int, val rou
     val isGentle: Boolean get() = round == 0
     val syllables: List<SyllableOption> get() = cards.filterIsInstance<LessonCard.Syllable>().map { it.syllable }
     val words: List<WordEntry> get() = cards.filterIsInstance<LessonCard.Word>().map { it.word }
+
+    /** Les lettres et les sons de cette étape à connaître pour la lire. Une lettre muette ne se travaille pas seule : elle n'y est pas. */
+    val newLetters: Set<String>
+        get() = (syllables.flatMap { listOf(it.consonantId, it.vowelId) } + words.flatMap { it.graphemes }).filter { it in Progression.stepOf(step).graphemeIds && it != Progression.SILENT_H }.toSet()
 }
 
 /** Les modes où l'on apprend avant de jouer. */
@@ -48,10 +52,14 @@ object Lessons {
         return at(mode, step, left.firstOrNull { it > (done.lastOrNull() ?: -1) } ?: left.first())
     }
 
-    /** Leçons du tour en cours déjà faites, et les [ahead] prochaines : de quoi réviser sans rien montrer de trop loin. */
-    fun nearby(mode: SessionMode, step: Int, done: List<Int>, ahead: Int): List<Lesson> {
+    /**
+     * Leçons du tour en cours déjà faites, et les [ahead] prochaines : de quoi réviser sans rien montrer de trop loin. Puis toutes celles dont l'enfant a déjà travaillé
+     * chaque lettre ([worked]) : beaucoup ne touchent que le bouton vert, et reverraient sinon les trois mêmes leçons jusqu'à l'étape suivante.
+     */
+    fun nearby(mode: SessionMode, step: Int, done: List<Int>, ahead: Int, worked: Set<String> = emptySet()): List<Lesson> {
         val (known, left) = currentRound(mode, step, done).partition { it in done }
-        return (known + left.take(ahead)).map { at(mode, step, it) }
+        val later = left.drop(ahead).filter { at(mode, step, it).newLetters.all(worked::contains) }
+        return (known + left.take(ahead) + later).map { at(mode, step, it) }
     }
 
     private fun currentRound(mode: SessionMode, step: Int, done: List<Int>): List<Int> {

@@ -10,7 +10,7 @@ private val VOWELS_AT_WORD_START = listOf("a", "i", "o", "é")
 
 /**
  * Les jeux tirés des leçons de lecture : lettres, premiers sons, syllabes parlées puis écrites, mots.
- * [ordered] : lettres et sons à travailler, du plus urgent au moins urgent ; [mastered] : ceux qui sont acquis ;
+ * [ordered] : lettres et sons à travailler, du plus urgent au moins urgent ; [isWaiting] : l'un d'eux attend encore aujourd'hui ; [mastered] : ceux qui sont acquis ;
  * [syllableLesson] et [wordLesson] : ce que l'enfant vient d'apprendre, ou revoit.
  */
 internal class LessonGames(
@@ -18,6 +18,7 @@ internal class LessonGames(
     private val soFar: SoFar,
     private val step: Int,
     val ordered: List<String>,
+    val isWaiting: Boolean,
     private val mastered: Set<String>,
     val syllableLesson: Lesson,
     val wordLesson: Lesson,
@@ -37,6 +38,10 @@ internal class LessonGames(
     private val vowels = setup.deck(VOWELS_AT_WORD_START)
     val syllablesInTurn = Turns(syllableLesson.syllables)
     val wordsInTurn = Turns(wordLesson.words)
+
+    /** La syllabe et le mot de la séance : ceux de la leçon que Léo n'a pas demandés depuis le plus longtemps. */
+    val syllable: SyllableOption by lazy { syllableLesson.syllables.minBy { soFar.rankOf(Exercise.SyllableSlideBlend("", it)) ?: NEVER } }
+    val word: WordEntry by lazy { wordLesson.words.minBy { soFar.rankOf(matchWordToPicture(it)) ?: NEVER } }
 
     /** Mots des jeux d'oreille pas encore utilisés dans cette séance. */
     private val oralWords = OralWords.byCount.mapValues { (_, ids) -> setup.deck(ids) }
@@ -316,5 +321,10 @@ internal class LessonGames(
     fun longWord(): WordEntry {
         val learned = wordLesson.words.filter(::isBuildable).ifEmpty { Lessons.roundOf(wordLesson).flatMap { it.words }.filter(::isBuildable) }
         return learned.ifEmpty { wordLesson.words }.random(rng)
+    }
+
+    private companion object {
+        /** Avant le rang de tout ce qui a déjà été demandé. */
+        const val NEVER = -1
     }
 }

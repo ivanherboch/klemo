@@ -25,18 +25,27 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
 
     private fun id() = soFar.id()
 
-    /** Un jeu de [skill], avec une question que la séance n'a pas encore posée tant qu'il en reste. */
+    /** Un jeu de [skill], avec une question que ni la séance ni les précédentes n'ont encore posée tant qu'il en reste. */
     fun of(skill: Skill): Exercise = unasked(skill) ?: make(skill)
 
-    /** Le même, ou rien si la séance a déjà posé toutes les questions de [skill]. Les mêmes mots sur une autre image passent après des mots nouveaux. */
+    /**
+     * Le même, ou rien si la séance a déjà posé toutes les questions de [skill]. Ensuite viennent celle des séances précédentes qui remonte le plus loin,
+     * puis les mêmes mots sur une autre image.
+     */
     fun unasked(skill: Skill): Exercise? {
+        var oldest: Exercise? = null
         var reworded: Exercise? = null
         repeat(TRIES) {
             val game = make(skill)
-            if (!soFar.hasSaid(game)) return soFar.remember(game)
-            if (reworded == null && !soFar.hasAsked(game)) reworded = game
+            when {
+                soFar.hasSaid(game) -> if (reworded == null && !soFar.hasAsked(game)) reworded = game
+                else -> {
+                    val rank = soFar.rankOf(game) ?: return soFar.remember(game)
+                    if (oldest.let { it == null || rank < soFar.rankOf(it)!! }) oldest = game
+                }
+            }
         }
-        return reworded?.let(soFar::remember)
+        return (oldest ?: reworded)?.let(soFar::remember)
     }
 
     /** Aucun savoir-faire ne peut rester sans jeu : le compilateur le vérifie ici, et `Looks` fait de même pour les leçons. */
@@ -136,7 +145,7 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
 
     /** Ce qui s'apprend sans pouvoir se tromper, avant le premier jeu. */
     fun lesson(skill: Skill): Exercise? = when (skill) {
-        Skill.SYLLABLE, Skill.WRITE_SYLLABLE -> Exercise.SyllableSlideBlend(id(), lessons.syllableLesson.syllables[0])
+        Skill.SYLLABLE, Skill.WRITE_SYLLABLE -> Exercise.SyllableSlideBlend(id(), lessons.syllable)
         else -> looks.of(skill, id())
     }
 

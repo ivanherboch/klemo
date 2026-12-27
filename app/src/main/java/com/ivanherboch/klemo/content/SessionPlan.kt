@@ -64,6 +64,13 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     /** Un tour d'un ou plusieurs domaines. */
     private class Turn(val domains: List<Domain>, val play: () -> List<Exercise>)
 
+    /**
+     * [turn], tant que son domaine attend quelque chose ; sinon, il a eu sa part aujourd'hui, et sa place va à ce que l'enfant n'a pas fait depuis le plus longtemps.
+     * Sans cela, un domaine de deux jeux revient à chaque séance.
+     */
+    private fun play(turn: Turn): List<Exercise> =
+        if (turn.domains.isEmpty() || choice.isDue(pool(*turn.domains.toTypedArray()))) turn.play() else games.withLesson(choice.next(level.skills))
+
     private fun turnOf(vararg domains: Domain) = Turn(domains.toList()) { turn(*domains) }
 
     /**
@@ -76,7 +83,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         val news = fresh?.let(games::withLesson).orEmpty()
         // La nouveauté revient à la place du tour de son domaine, si rien n'y attend.
         val (given, kept) = turns.partition { fresh.isWorthReplaying && fresh?.domain in it.domains && !choice.isDue(choice.pool(*it.domains.toTypedArray()), upTo = Need.UNSEEN) }
-        val around = kept.map { it.play() }
+        val around = kept.map(::play)
         val last = end(news)
         val left = count - given.size - listOf(start, news, around.flatten(), last).sumOf(::games)
         val missing = missing(news + around.flatten())
@@ -121,14 +128,15 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     /**
      * Programme choisi par les parents. S'il y a beaucoup de savoir-faire, chaque séance en prend quelques-uns : ceux dont l'enfant a le plus besoin, et les suivants dès qu'ils tiennent.
      * Chacun s'ouvre par sa leçon et un premier jeu, puis revient plus loin, avec d'autres questions. Quand il n'en a plus, ce que l'enfant connaît déjà
-     * remplit la séance : mêler le nouveau et le connu vaut mieux que répéter le même jeu.
+     * remplit la séance : mêler le nouveau et le connu vaut mieux que répéter le même jeu. S'il a déjà tout réussi aujourd'hui, ce connu prend plus de la moitié de la séance.
      */
     fun programme(chosen: List<Skill>, count: Int): List<Exercise> {
         val today = chosen.shuffled(rng).sortedWith(skills.byNeed).take((count / GAMES_PER_SKILL).coerceAtLeast(1)).sorted()
         val openings = today.flatMap(::opening)
         val more = mutableListOf<Exercise>()
+        val most = if (today.all(skills::succeededToday)) count / 2 else count
         // Une leçon prend la moitié de la séance, guère plus.
-        for (turn in 2..minOf(MOST_GAMES_PER_SKILL, count / 2 + 1)) for (skill in today) if (today.size + more.size < count) {
+        for (turn in 2..minOf(MOST_GAMES_PER_SKILL, count / 2 + 1)) for (skill in today) if (today.size + more.size < most) {
             // Au moins deux jeux, même s'il faut redire la comptine ou remplir un second wagon avec d'autres voyageurs.
             val next = if (skill in RECITED) null else games.unasked(skill)
             if (next != null) more += next else if (turn == 2) more += game(skill)
@@ -136,10 +144,17 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         return openings + spread(more.map(::listOf), revisions(today, count - today.size - more.size)).flatten()
     }
 
-    /** La leçon tant qu'elle ne tient pas, ou s'il faut la reprendre, puis un premier jeu ; en petite section, un album tient lieu de leçon. */
+    /**
+     * La leçon tant qu'elle ne tient pas, ou s'il faut la reprendre, puis un premier jeu ; en petite section, un album tient lieu de leçon.
+     * Elle ne se redit pas à un enfant qui vient de réussir : il fait parfois dix séances le même jour.
+     */
     private fun opening(skill: Skill): List<Exercise> {
         if (setup.youngest && skill == Skill.STORY) return games.album()
-        val isExplained = if (skill.isGesture) !skills.isKnown(skill) else !skills.holds(skill) && !skills.wasAcquiredBefore(skill) || skills.awaitsReview(skill)
+        val isExplained = when {
+            skill.isGesture -> !skills.isKnown(skill)
+            skills.succeededToday(skill) -> false
+            else -> !skills.holds(skill) && !skills.wasAcquiredBefore(skill) || skills.awaitsReview(skill)
+        }
         return listOfNotNull(if (isExplained) games.lesson(skill) else null, game(skill))
     }
 
@@ -243,11 +258,11 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
 
     /**
      * Un jeu de nombres ou de formes : à écrire ou à dessiner si la séance n'a pas encore fait écrire ([writes]), à toucher sinon.
-     * Les séances les plus courtes, sans lettre à écrire, alternent.
+     * Les séances les plus courtes, sans lettre à écrire, alternent ; et une fois par jour suffit.
      */
     private fun numberGame(count: Int, writes: Boolean): List<Exercise> {
         val (written, touched) = pool(*NUMBERS).partition { it in WRITTEN_NUMBERS }
-        val due = count > 6 || written.maxOf(skills::lastPlayedAt) < touched.maxOf(skills::lastPlayedAt)
+        val due = choice.isDue(written) && (count > 6 || written.maxOf(skills::lastPlayedAt) < touched.maxOf(skills::lastPlayedAt))
         return games.withLesson(choice.next(if (due && !writes) written.filter(choice::isMet) else touched))
     }
 
@@ -269,8 +284,13 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         turns = listOf(turnOf(Domain.SPEECH), turnOf(Domain.SOUNDS), turnOf(*NUMBERS)) + listOf(turnOf(Domain.READING)).take((count - 5).coerceAtLeast(0)),
     )
 
+    /** Toutes ses lettres ont déjà eu leur tour aujourd'hui : les lettres et les syllabes reviennent comme le reste, sans ouvrir la séance. */
+    private fun withoutLetter(count: Int, syllables: () -> Int): List<Exercise> =
+        course(count, start = emptyList(), turns = listOf(ear(syllables), Turn(NUMBERS.toList()) { numberGame(count, writes = false) }, turnOf(Domain.READING)))
+
     /** Séance de moyenne section : une lettre de son prénom, l'oreille et les nombres. Rien à lire. */
     private fun guidedMoyenne(count: Int): List<Exercise> {
+        if (!lessons.isWaiting) return withoutLetter(count) { 2 }
         val letter = lessons.fewLetters.next()
         used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER)
         val trace = if (count > 6) listOf(lessons.traceOrWrite(letter)) else emptyList()
@@ -283,8 +303,9 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
 
     /** Séance de grande section : une lettre, puis son son un jour et son écriture le lendemain, l'oreille et les nombres ; et, si elle est assez longue, une syllabe fabriquée en faisant glisser la consonne. */
     private fun guidedGrande(count: Int): List<Exercise> {
+        if (!lessons.isWaiting) return withoutLetter(count, lessons::anyCount)
         val letter = lessons.ordered[0]
-        val syllable = lessons.syllableLesson.syllables[0]
+        val syllable = lessons.syllable
         val needsSound = skills.need(Skill.FIRST_SOUND) != Need.RESTED
         val needsSyllable = skills.need(Skill.SYLLABLE) != Need.RESTED
         used += Skill.LETTER
@@ -358,20 +379,20 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
 
     /**
      * Séance de CP : une lettre à reconnaître et à tracer, une syllabe à fabriquer puis à lire, un jeu de nombres, un mot à lire, un jeu d'un autre domaine, et le mot à retrouver.
-     * Quand la syllabe ou le mot se lit déjà bien, un seul jeu suffit, et la place revient à ce qu'il faut reprendre.
+     * Quand la syllabe ou le mot se lit déjà bien, un seul jeu suffit, et la place revient à ce qu'il faut reprendre. De même quand toutes ses lettres ont eu leur tour aujourd'hui.
      */
     private fun guided(count: Int): List<Exercise> {
         val g0 = lessons.ordered[0]
-        val syllable = lessons.syllableLesson.syllables[0]
+        val syllable = lessons.syllable
         // À l'étape 3, l'enfant lit toujours le nom de son jeu.
-        val word = (if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null) ?: lessons.wordLesson.words[0]
+        val word = (if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null) ?: lessons.word
         used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WORD)
         fun needs(skill: Skill) = skills.need(skill) != Need.RESTED
         return course(
             count,
             start = listOfNotNull(
-                lessons.listenToLetter(g0),
-                lessons.traceOrWrite(g0),
+                if (lessons.isWaiting) lessons.listenToLetter(g0) else null,
+                if (lessons.isWaiting) lessons.traceOrWrite(g0) else null,
                 Exercise.SyllableSlideBlend(id(), syllable),
                 if (needs(Skill.SYLLABLE)) lessons.listenToSyllable(syllable) else null,
             ),

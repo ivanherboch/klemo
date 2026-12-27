@@ -117,6 +117,28 @@ class HistoriqueTest {
         }
     }
 
+    /** D'une séance à la suivante, Léo se souvient de ce qu'il vient de demander. */
+    @Test
+    fun theNextSessionRemembersTheQuestions() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            var now = 100L * SpacedReview.DAY_MS
+            val vm = StepSessionViewModel(profiles, progress, FakeSettings(), FakeVoice(), SLATE, clockMs = { now })
+            backgroundScope.launch { vm.state.collect {} }
+            advanceUntilIdle()
+            val asked = List(6) {
+                now += 60_000L
+                vm.startSession(SessionMode.NUMBERS, step = 1)
+                advanceUntilIdle()
+                vm.state.value.session!!.queue.filter { it.practises == Skill.QUANTITY || it.practises == Skill.GIVE }.map { it.asks }.also { vm.closeAll() }
+            }.flatten()
+            assertTrue("$asked", asked.size >= 6)
+            assertEquals(asked, asked.distinct())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     /** Toucher avant la fin de la consigne se compte par doigt posé ; le temps de réflexion commence quand Léo se tait, même après une absence. */
     @Test
     fun attentionTellsHowTheChildPlays() {
