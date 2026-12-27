@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.48.0` (`versionCode = 64`), publiée en release GitHub `v0.48.0`.
+- **Version actuelle du code** : `0.48.1` (`versionCode = 65`), publiée en release GitHub `v0.48.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -274,6 +274,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - **Faire parler Léo** : chaque écran de l'enfant a son `Talk` (`voice/Talk.kt`), jamais son propre `Job` ni son propre `Echo`. `talk.say(texte)` pour une phrase, `talk.tell { say(…) ; pause() }` pour plusieurs, `talk.again(quoi) { … }` quand l'enfant touche,
   `onHush` pour ce qui s'éteint. C'est le texte lui-même qui retrouve l'enregistrement : aucun identifiant à inventer.
 - **Au banc d'écoute, on ne touche que ce qui ne va pas** (demande de l'auteur, 0.44.0 : aller plus vite). Une série de 18 sons s'enchaîne sur un seul écran, un appui dit que les autres sont bons, et la suite démarre. Rien n'est validé sans avoir été entendu.
+- **Sous chaque lettre et chaque son du banc, ce que Léo doit dire** (demande de l'auteur, 0.48.1) : `VoiceItem.expected` (« deux l », épelé ; « i grec », nom de la lettre ; « yeu », comme dans kayak). Une lettre se dit par son nom, deux consonnes s'épellent, les autres groupes de lettres se disent par leur son. Un nouveau son doit avoir le sien (`VoiceCatalogTest`).
   Un enregistrement ne se juge qu'une fois, même s'il sert à plusieurs écritures. Chaque avis garde l'empreinte du son jugé (`Voice.print`) : un son refait revient en premier, avec l'ancien reproche.
   « D'abord » vient de `assets/voix/douteux.txt`, écrit par `scripts/voix/douteux.py`.
 - **La vitesse de la voix** est dans les réglages, et seul `ChildHomeViewModel` la donne à la voix : ni l'Espace parents ni le banc d'écoute n'en ont une autre.
@@ -323,8 +324,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 941 tests, 1 258 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 258 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 946 tests, 1 262 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 262 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 
