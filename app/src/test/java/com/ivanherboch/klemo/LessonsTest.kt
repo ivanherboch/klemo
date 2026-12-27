@@ -198,6 +198,17 @@ class LessonsTest {
         assertTrue(Lessons.nearby(mode, 1, (0 until size).toList(), ahead = 3).none { it.isGentle })
     }
 
+    /** Qui ne touche que le bouton vert n'ouvre jamais une leçon : les suivantes viennent à lui dès qu'il en connaît les lettres. */
+    @Test
+    fun lessonsOpenWithTheirLetters() {
+        fun nearby(mode: SessionMode, step: Int, vararg worked: String) = Lessons.nearby(mode, step, emptyList(), ahead = 3, worked = worked.toSet())
+        assertEquals("ra ri ro et ar or ir, mais pas mu mé", listOf(0, 1, 2, 3, 9), nearby(SessionMode.SYLLABLES, 1, "r", "a", "i", "o", "m").map { it.number })
+        assertEquals("toutes ses lettres", Lessons.count(SessionMode.SYLLABLES, 1), nearby(SessionMode.SYLLABLES, 1, *Progression.stepOf(1).graphemeIds.toTypedArray()).size)
+        for (step in 1..Progression.LAST_STEP) for (mode in listOf(SessionMode.SYLLABLES, SessionMode.WORDS)) {
+            assertEquals("$mode, étape $step", Lessons.count(mode, step), nearby(mode, step, *Progression.stepOf(step).graphemeIds.toTypedArray()).size)
+        }
+    }
+
     @Test
     fun lessonsDoneSurviveStorageAndDamage() {
         val syllables = LessonTrack(1L, SessionMode.SYLLABLES, 1)

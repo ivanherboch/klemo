@@ -42,7 +42,7 @@ class JeuxDeMainsScreenshotsTest {
         ExerciseSessionState(SessionMode.TOYS, listOf(ex), totalPlanned = 6).change()
 
     /** Un jeu de chaque sorte, le plus chargé de la classe. */
-    private fun toysOf(level: SchoolLevel): List<Exercise.Arrange> = (0 until 60).flatMap { seed ->
+    private fun toysOf(level: SchoolLevel): List<Exercise.Arrange> = (0 until 120).flatMap { seed ->
         StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD))
     }.filterIsInstance<Exercise.Arrange>().sortedByDescending { it.pieces.size }.distinctBy { ex -> ex.practises to (ex.board::class to (ex.board as? Board.Picture)?.spots) }
 

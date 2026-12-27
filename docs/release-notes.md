@@ -1,3 +1,16 @@
+## Klémo 0.50.0 — Des parties bien plus variées quand on joue beaucoup
+
+L'historique d'un vrai enfant l'a montré : il joue huit petites séances en dix minutes, plusieurs fois par jour. Klémo choisissait ses jeux comme s'il n'en faisait qu'une ou deux. Les mêmes revenaient donc à quelques minutes d'écart. C'est corrigé dans toutes les classes.
+
+- **Un jeu attend son tour.** Ce qui vient de servir passe après tous les autres. Ce qui n'est pas encore acquis revient deux fois plus souvent que le reste.
+- **Une question aussi.** Léo se souvient de ce qu'il vient de demander, même d'une séance à l'autre.
+- **Plus de place réservée à un domaine déjà travaillé dans la journée.** En petite section, frapper les syllabes ou reconnaître un bruit revenait à chaque séance.
+- **Trois lettres alternent dans la journée**, au lieu d'une seule. Quand toutes ont eu leur tour, la séance ne s'ouvre plus par une lettre.
+- **Au CP, toutes les syllabes et tous les mots d'une leçon servent**, et plus seulement les premiers. Les leçons suivantes arrivent dès que l'enfant en a travaillé les lettres, même s'il ne touche que le bouton vert.
+- **Leçons choisies par les parents** : l'explication ne se redit plus à un enfant qui vient de réussir. Quand il a tout réussi dans la journée, ce qu'il connaît déjà prend plus de place.
+
+Avec une ou deux séances par jour, presque rien ne change : une leçon nouvelle revient toujours le lendemain, puis de plus en plus tard.
+
 ## Klémo 0.49.0 — Les lettres acquises tournent, et un historique à télécharger
 
 - **Corrigé : la même lettre ouvrait toutes les séances** d'un enfant qui connaît déjà ses lettres, le plus souvent la première de son prénom. Elles passent maintenant chacune à leur tour. Une lettre encore en cours d'apprentissage, elle, revient jusqu'à ce qu'elle tienne.

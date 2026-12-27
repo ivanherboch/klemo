@@ -230,7 +230,7 @@ Le bouton vert suit ce que ferait un enseignant particulier. Le Conseil scientif
 | garde l'enfant au bon niveau de défi | rien de nouveau si moins de 7 jeux sur 10 ont réussi du premier coup |
 | travaille les confusions | ce que l'enfant confond est d'abord séparé, puis opposé quand il est à l'aise |
 | ne s'alarme pas d'un faux pas | un acquis raté une fois se revérifie le lendemain ; deux fois de suite, il se retravaille |
-| répète, mais un autre jour et autrement | jamais deux fois la même question dans une séance ; le lendemain, celles qui n'ont pas servi passent d'abord ; une leçon choisie seule est mêlée à des révisions |
+| répète, mais un autre jour et autrement | jamais deux fois la même question dans une séance ; s'il en fait plusieurs le même jour, un jeu et une question attendent que les autres aient servi ; le lendemain, ce qui n'a pas servi passe d'abord ; une leçon choisie seule est mêlée à des révisions |
 | ne refait pas ce qui est su | l'acquis revient de plus en plus rarement, et ce qui l'était dans la classe d'avant n'est plus expliqué |
 | ne fait sauter une classe que si tout est su | la classe suivante n'est conseillée que si **toutes** les compétences sont acquises et encore réussies au moins une semaine après |
 

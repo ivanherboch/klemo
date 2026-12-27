@@ -9,6 +9,7 @@ object StepGenerator {
      * [firstName] : en petite et en moyenne section, on commence par les lettres du prénom.
      * [skills] : ce que l'enfant réussit déjà, pour simplifier ou corser chaque jeu sans sortir de sa classe.
      * [programme] : savoir-faire choisis par les parents pour le bouton « Jouer » ; vide, il suit le programme de la classe.
+     * [lately] : ce que les séances d'avant ont demandé.
      */
     fun buildSession(
         step: Int,
@@ -23,6 +24,7 @@ object StepGenerator {
         firstName: String = "",
         skills: SkillBook = SkillBook(),
         programme: Set<Skill> = emptySet(),
+        lately: LatelyAsked = LatelyAsked(),
     ): List<Exercise> {
         val safeStep = Progression.safeStep(step).coerceAtMost(level.maxStep)
         val mine = lettersOfName(firstName)
@@ -32,16 +34,18 @@ object StepGenerator {
             SchoolLevel.MOYENNE -> (mine + NURSERY_VOWELS).distinct()
             else -> Progression.stepOf(safeStep).graphemeIds
         }
-        val urgent = prioritizeGraphemes(letters, graphemeStates, nowMs)
-        // Le « h » ne s'entend pas, donc ne s'acquiert jamais : il prendrait la première place à chaque séance. Il l'a de temps en temps, pour s'écrire.
-        val silent = listOf(Progression.SILENT_H).filter { level > SchoolLevel.MOYENNE && it in urgent && rng.nextInt(urgent.size) > 0 }
+        // À partir de la grande section, le « h » ne s'entend pas, donc ne s'acquiert jamais : il prendrait la première place à chaque séance. Il l'a de temps en temps, pour s'écrire.
+        val silent = if (level > SchoolLevel.MOYENNE) letters.filter { it == Progression.SILENT_H } else emptyList()
+        val waiting = waiting(letters - silent.toSet(), graphemeStates, nowMs)
+        val urgent = inOrder(letters - silent.toSet(), waiting, graphemeStates)
         val setup = GameSetup(level, rng, skills, firstName)
-        val soFar = SoFar(safeStep)
+        val soFar = SoFar(safeStep, lately)
         val lessons = LessonGames(
             setup = setup,
             soFar = soFar,
             step = safeStep,
-            ordered = urgent - silent + silent,
+            ordered = if (rng.nextInt(letters.size) == 0) silent + urgent else urgent + silent,
+            isWaiting = waiting.isNotEmpty(),
             mastered = graphemeStates.values.filter { SpacedReview.isMastered(it) }.map { it.graphemeId }.toSet(),
             syllableLesson = syllables,
             wordLesson = words,
@@ -67,20 +71,19 @@ object StepGenerator {
         }
     }
 
-    /**
-     * Sons à revoir aujourd'hui d'abord, puis ceux qui restent à apprendre, l'un après l'autre ; enfin ceux qui sont acquis, chacun à son tour : sans cela, le premier ouvrirait
-     * toutes les séances d'un enfant qui les connaît tous.
-     */
-    private fun prioritizeGraphemes(
-        stepGids: List<String>,
-        states: Map<String, GraphemeState>,
-        nowMs: Long,
-    ): List<String> = stepGids.sortedBy { gid ->
-        val state = states[gid]
-        when {
-            state != null && SpacedReview.isDue(state, nowMs) -> 0L
-            state != null && SpacedReview.isMastered(state) -> maxOf(2L, state.lastReviewedAt)
-            else -> 1L
-        }
+    /** Les lettres et les sons qui attendent aujourd'hui : ceux à revoir, puis ceux qu'il apprend et n'a pas encore travaillés. Une nouveauté à la fois, mais pas une seule de toute la journée. */
+    private fun waiting(letters: List<String>, states: Map<String, GraphemeState>, nowMs: Long): List<String> {
+        val (due, others) = letters.partition { states[it]?.let { state -> SpacedReview.isDue(state, nowMs) } == true }
+        val learning = others.filter { states[it]?.let(SpacedReview::isMastered) != true }.take(LETTERS_AT_ONCE)
+        return due + learning.filter { states[it]?.let { state -> SpacedReview.dayOf(state.lastReviewedAt) == SpacedReview.dayOf(nowMs) } != true }
     }
+
+    /**
+     * Celles qui attendent d'abord ; ensuite celles qu'il a déjà vues, chacune à son tour ; enfin les suivantes. Sans ces tours, la même ouvrirait toutes les séances
+     * d'un enfant qui en fait dix par jour.
+     */
+    private fun inOrder(letters: List<String>, waiting: List<String>, states: Map<String, GraphemeState>): List<String> =
+        waiting + (letters - waiting.toSet()).sortedBy { states[it]?.lastReviewedAt ?: Long.MAX_VALUE }
+
+    private const val LETTERS_AT_ONCE = 3
 }

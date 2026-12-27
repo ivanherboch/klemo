@@ -13,6 +13,7 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.content.mirrored
@@ -134,13 +135,14 @@ class EcritureTest {
     /** Avec le seul bouton vert, on écrit ou on dessine presque à chaque séance, et une fois sur trois dans les plus courtes ; mais jamais toute la séance. */
     @Test
     fun writingComesBackOften() {
+        val aDay = SpacedReview.DAY_MS
         for (level in SchoolLevel.entries - SchoolLevel.PETITE) for ((minutes, share) in listOf(5 to 0.33, 7 to 0.85, 10 to 0.85)) {
             var sessions = 0
             var withWriting = 0
             for (seed in 0 until 8) {
                 val rng = Random(seed)
                 val met = mutableMapOf<Skill, SkillState>()
-                for (day in 1L..20L) {
+                for (day in (1L..20L).map { it * aDay }) {
                     val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), day, rng, level = level, firstName = "Lina", skills = SkillBook(met.toMap(), day))
                     for (ex in games) if (ex !is Exercise.Look) met[ex.practises] = SkillState(ex.practises).practised(day)
                     val written = games.count { it is Exercise.WriteSign }

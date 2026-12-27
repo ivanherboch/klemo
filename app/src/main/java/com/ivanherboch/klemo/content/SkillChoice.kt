@@ -1,7 +1,34 @@
 package com.ivanherboch.klemo.content
 
-/** Ce que la séance contient déjà : ses savoir-faire, ses questions, et le numéro de son prochain exercice. */
-internal class SoFar(private val step: Int) {
+/**
+ * Les dernières questions posées à un enfant, de la plus ancienne à la plus récente. Il enchaîne parfois dix séances en un quart d'heure :
+ * une question ne revient que quand toutes les autres de sa leçon ont servi.
+ */
+class LatelyAsked {
+    private val questions = LinkedHashSet<Any>()
+
+    /** Le rang de la question que pose [exercise], zéro pour la plus ancienne ; nul si elle n'a pas été posée. */
+    internal fun rankOf(exercise: Exercise): Int? = exercise.words.takeIf { it in questions }?.let(questions::indexOf)
+
+    /** L'enfant joue [exercises]. */
+    fun add(exercises: List<Exercise>) {
+        val asked = exercises.map { it.words }.toSet()
+        questions.removeAll(asked)
+        questions.addAll(asked)
+        while (questions.size > MOST) questions.remove(questions.first())
+    }
+
+    private companion object {
+        /** Une bonne heure de jeu. */
+        const val MOST = 300
+    }
+}
+
+/** Ce qu'une question dit : les mêmes mots sur une autre image posent la même question. */
+private val Exercise.words: Any get() = if (this is Exercise.PickCard) question to answer else asks
+
+/** Ce que la séance contient déjà : ses savoir-faire, ses questions, et le numéro de son prochain exercice. [lately] : ce qu'ont demandé les séances d'avant. */
+internal class SoFar(private val step: Int, private val lately: LatelyAsked = LatelyAsked()) {
     val used = mutableSetOf<Skill>()
     private val asked = mutableSetOf<Any>()
     private var position = 0
@@ -12,14 +39,15 @@ internal class SoFar(private val step: Int) {
     fun hasAsked(exercise: Exercise): Boolean = exercise.asks in asked
 
     /** Elle l'a demandé avec les mêmes mots, peut-être sur une autre image. */
-    fun hasSaid(exercise: Exercise): Boolean = wordsOf(exercise) in asked
+    fun hasSaid(exercise: Exercise): Boolean = exercise.words in asked
+
+    /** Voir [LatelyAsked.rankOf]. */
+    fun rankOf(exercise: Exercise): Int? = lately.rankOf(exercise)
 
     fun <E : Exercise> remember(exercise: E): E = exercise.also {
         asked.add(it.asks)
-        asked.add(wordsOf(it))
+        asked.add(it.words)
     }
-
-    private fun wordsOf(exercise: Exercise): Any = if (exercise is Exercise.PickCard) exercise.question to exercise.answer else exercise.asks
 }
 
 /** Savoir-faire que Klémo propose d'emblée dans chaque classe ; les autres arrivent un par un, chacun avec sa petite leçon. */

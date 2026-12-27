@@ -68,8 +68,21 @@ class SkillBook(
         }
     }
 
-    /** Du plus pressé au moins pressé ; à besoin égal, la marche d'en dessous d'abord, puis ce qui attend depuis le plus longtemps au regard de son délai. */
-    val byNeed: Comparator<Skill> = compareBy(::need, ::waitsForItsBase).thenByDescending { states[it]?.waited(nowMs, zone) ?: 0.0 }
+    /**
+     * Du plus pressé au moins pressé ; à besoin égal, la marche d'en dessous d'abord, puis ce qui attend depuis le plus longtemps au regard de son délai.
+     * Les délais se comptent en jours : pour ce qu'il a déjà fait aujourd'hui, celui qui vient de servir passe après tous les autres.
+     */
+    val byNeed: Comparator<Skill> = compareBy(::need, ::waitsForItsBase).thenByDescending { states[it]?.waited(nowMs, zone) ?: 0.0 }.thenByDescending(::sinceLastPlayed)
+
+    /** Le temps passé depuis le dernier jeu ; il compte double pour ce qui n'est pas acquis, qui revient ainsi deux fois plus souvent que le reste. */
+    private fun sinceLastPlayed(skill: Skill): Long {
+        val state = states[skill] ?: return 0L
+        return (nowMs - state.lastPlayedAt) * if (skill.isGesture || state.isAcquired) 1 else 2
+    }
+
+    /** Joué du premier coup aujourd'hui : sa petite leçon n'apprendrait plus rien. */
+    fun succeededToday(skill: Skill): Boolean =
+        states[skill]?.let { it.recent.lastOrNull() == Outcome.ALONE && SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
 
     /** Les deux bloquent, ou les deux sont à voir : on commence par celle du dessous, si elle se travaille encore. */
     private fun waitsForItsBase(skill: Skill): Boolean {

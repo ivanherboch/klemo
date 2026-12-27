@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.49.0` (`versionCode = 66`), publiée en release GitHub `v0.49.0`.
+- **Version actuelle du code** : `0.50.0` (`versionCode = 67`), publiée en release GitHub `v0.50.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -69,13 +69,16 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **Un savoir-faire = une entrée de `Skill`** (domaine, première classe `from`, dernière classe `until` pour un geste que la suite remplace, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans
   `docs/programme-officiel.md` avec la page du programme (`ProgrammeOfficielTest`). `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
   `SavoirFaireScreenshotsTest` dessine chacun sur petit téléphone, téléphone couché et tablette.
-- **Séance guidée** (`SessionPlan.course`, `SkillChoice`, `EnseignantTest`) : elle suit ce que ferait un enseignant particulier, demande de l'auteur (0.41.0). Dans l'ordre : ce que l'enfant connaît (la lettre du jour), ce dont il a le plus besoin,
+- **Séance guidée** (`SessionPlan.course`, `SkillChoice`, `EnseignantTest`) : elle suit ce que ferait un enseignant particulier, demande de l'auteur (0.41.0). Dans l'ordre : ce que l'enfant connaît (une lettre), ce dont il a le plus besoin,
   la nouveauté avec sa leçon, un tour de chaque domaine, d'autres reprises, puis la nouveauté une seconde fois, jamais deux jeux du même savoir-faire à la suite. Aucune place n'est réservée à ce qui est su : l'oreille prend le savoir-faire qui en a le plus besoin,
   et la syllabe ou le mot du CP ne gardent qu'un jeu quand ils se lisent bien. `missing` garantit le monde (sauf si autre chose presse) et, en petite section, un jeu de mains.
 - **Sans redite** (`Exercise.asks`, `SoFar`, `SansRediteTest`) : l'auteur a trouvé des leçons « très répétitives » (la France posait quatre questions pour douze jeux). Une séance ne pose jamais deux fois la même question, comptines, jours et mois exceptés, qui se redisent une fois. `asks` est ce qui identifie une question ;
   `SkillGames.unasked` cherche d'abord des mots nouveaux, puis les mêmes mots sur une autre image, et rend `null` quand la leçon n'a plus rien. D'un jour à l'autre, `GameSetup.deck(skill, …)` et `draw` font tourner les questions dans un ordre fixe, à partir du nombre de jeux déjà faits (`ProgressDao.countGames`) :
   ne jamais tirer une question avec `random`. `deck(cards)` ne sert qu'au décor.
-- **Leçon choisie par les parents** (`SessionPlan.programme`) : seule, elle prend la moitié de la séance, guère plus (six jeux au plus) ; ce que l'enfant connaît déjà fait le reste, d'abord dans le même domaine. Une leçon à liste de questions en a au moins six par classe, quatre en petite section.
+- **Dix séances le même jour** (0.50.0, `SansRediteTest`) : un vrai enfant en fait huit en dix minutes, et les délais se comptent en jours. Le même jour, `SkillBook.byNeed` départage donc par le temps écoulé depuis le dernier jeu, qui compte double pour ce qui n'est pas acquis ;
+  un tour de domaine où rien n'attend laisse sa place (`SessionPlan.play`) ; `LatelyAsked`, gardé en mémoire par `SessionOpening`, évite les questions des séances d'avant ; trois lettres alternent (`StepGenerator.waiting`), et la séance ne s'ouvre plus par une lettre
+  quand toutes ont eu leur tour (`LessonGames.isWaiting`). La syllabe et le mot du CP passent en revue leur leçon (`LessonGames.syllable`, `word`), et `Lessons.nearby` ouvre celles dont l'enfant a travaillé chaque lettre. Seuls la syllabe et le mot reviennent à chaque séance de CP : lire est son travail de tous les jours.
+- **Leçon choisie par les parents** (`SessionPlan.programme`) : seule, elle prend la moitié de la séance, guère plus (six jeux au plus) ; ce que l'enfant connaît déjà fait le reste, d'abord dans le même domaine ; et il prend plus de la moitié de la séance quand tout a déjà été réussi le jour même. L'explication ne se redit pas après une réussite du jour. Une leçon à liste de questions en a au moins six par classe, quatre en petite section.
 - **Ce qui revient** (`SkillBook.need`, `byNeed`) : un seul ordre, `Need`. `RECALL` (la leçon de la dernière fois), `STRUGGLING` (ce qui bloque, sa marche d'en dessous d'abord), `WAVERING` (un acquis raté une fois), `LEARNING`, `UNSEEN` (ce que la classe suppose connu,
   `SchoolLevel.familiar`), `UPKEEP`, `RESTED`. À besoin égal, le plus en retard sur son délai (`SkillState.restDays`) : 1 jour, 3 quand la leçon tient ou n'avance pas après huit jeux, puis `SpacedReview.INTERVAL_DAYS` (3, 7, 14, 30, 60 jours) une fois acquise.
 - **Une nouveauté** (`SkillChoice.novelty`, `hasRoom`, `SuiviTest`) : seulement si moins de trois leçons sont en cours en petite section, quatre ensuite (`mostOpen`), et si 7 des 10 derniers jeux ont réussi du premier coup. Une leçon « tient » (`holds`) après deux jours réussis : elle laisse sa place,
@@ -302,8 +305,11 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   (`leaves`), par séance finie ou arrêtée (`ends`) et par page visitée (`visited`). Le journal remonte à un an ; ces lignes, à la première ouverture de la 0.49.0.
 - **Déjà trouvé et corrigé (0.49.0)**, avec des enfants simulés (`StepGenerator`, quatre séances par jour pendant trois semaines) : une fois toutes les lettres acquises, l'ordre ne changeait plus et la première ouvrait
   chaque séance. En moyenne section, la première lettre du prénom en ouvrait 51 sur 84 ; elle en ouvre 17, et les questions déjà posées le jour même passent de 13 à 6 % (`SansRediteTest.acquiredLettersTakeTurns`).
-- **Ce qui reste à regarder dans le vrai fichier**, sans y toucher avant : une lettre en cours d'apprentissage ouvre toutes les séances du même jour, trois jours de suite (la « lettre du jour », voulue) ; dessiner une forme, tracer
-  ou écrire une lettre reviennent dans une séance sur deux, à une séance par jour ; et comment l'enfant vit chaque jeu (attente, appuis trop tôt, séances arrêtées).
+- **Premier historique réel, corrigé en 0.50.0** : en petite section, au rythme d'environ 120 jeux par jour. Tout le programme de la classe est vu dès le premier jour ; ensuite, tout était « au repos » et se tirait au hasard. Au même rythme, avec des enfants simulés :
+  les savoir-faire déjà dans la séance d'avant passent de 30 % à 1 % en petite section et de 28 % à 2 % en moyenne et en grande section ; les questions déjà posées dans les dix minutes, de 9 %, 21 % et 19 % à 1 % au plus. Au CP, 47 % à 24 % (la syllabe et le mot, présents à chaque séance) et 38 % à 3 %.
+  Les enfants réels n'ont encore été observés qu'en petite section ; l'auteur demande que ce qu'on y apprend serve à toutes les classes.
+- **À regarder dans le prochain fichier**, sans y toucher avant : le temps entre la fin de la consigne et la réponse, et les appuis avant la fin (jeu trop facile, ou voix trop lente ?) ; une séance « de 5 minutes » dure en réalité un peu plus d'une minute ;
+  quelques leçons ont très peu de questions (`length` : trois, toujours des crayons ; `emotions` et `seats` en petite section) et reviennent forcément.
 - **Le retirer** quand il ne sert plus : la marche à suivre est en tête de `GameHistory.kt`. Le prénom n'y entre jamais (`HistoriqueTest`), et une écriture qui échoue ne se voit pas en plein jeu.
 
 ---
@@ -335,7 +341,7 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 953 tests, 1 263 écrans dessinés et contrôlés
+./gradlew --no-daemon :app:testDebugUnitTest   # 959 tests, 1 263 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 263 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```

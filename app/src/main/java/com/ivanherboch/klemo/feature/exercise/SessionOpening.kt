@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.feature.exercise
 
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.JOURNAL_DAYS
+import com.ivanherboch.klemo.content.LatelyAsked
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.SessionEngine
@@ -42,6 +43,9 @@ internal class SessionOpening(
     private val work: CoroutineContext,
     private val history: GameHistory?,
 ) {
+    /** Pour chaque enfant, ce que Léo vient de lui demander, tant que Klémo reste ouvert. */
+    private val lately = mutableMapOf<Long?, LatelyAsked>()
+
     /** [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots. */
     suspend fun open(child: ActiveProfile, mode: SessionMode, step: Int, lessonNumber: Int): Pair<Player, ExerciseSessionState> {
         val now = clockMs()
@@ -49,9 +53,11 @@ internal class SessionOpening(
         val player = seat(child, step, rows)
         val games = child.read { progressRepo.observeGames(it, now - JOURNAL_DAYS * SpacedReview.DAY_MS) }
         val played = child.active?.let { progressRepo.timesPlayed(it.id) }.orEmpty().bySkill()
+        val asked = lately.getOrPut(child.active?.id) { LatelyAsked() }
         val lesson = if (mode.hasLessons) Lessons.at(mode, step, lessonNumber) else null
         val (skills, exercises) = withContext(work) {
-            fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, step, child)
+            val worked = player.sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet()
+            fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, step, child, worked)
             val journal = games.toTraces().filter { it.level == child.level && it.playedAt <= now }
             val skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played)
             skills to StepGenerator.buildSession(
@@ -66,8 +72,10 @@ internal class SessionOpening(
                 firstName = child.active?.name.orEmpty(),
                 skills = skills,
                 programme = child.programme,
+                lately = asked,
             )
         }
+        asked.add(exercises)
         val session = SessionEngine.start(mode, exercises, lesson, sure = player.skills.values.filter { it.isAcquired }.map { it.skill }.toSet())
         child.active?.let {
             val about = mapOf("step" to step, "minutes" to child.settings.sessionMinutes, "programme" to child.programme.joinToString { skill -> skill.id })
@@ -86,10 +94,10 @@ internal class SessionOpening(
 
     private suspend fun <T> ActiveProfile.read(query: (profileId: Long) -> Flow<List<T>>): List<T> = active?.let { query(it.id).first() }.orEmpty()
 
-    /** Hors leçon, on pioche parmi les leçons déjà faites et les suivantes toutes proches : les séances varient sans rien montrer de trop loin. */
-    private fun lessonToReview(mode: SessionMode, step: Int, child: ActiveProfile): Lesson {
+    /** Hors leçon, on pioche parmi les leçons déjà faites, les suivantes toutes proches et celles dont l'enfant connaît les lettres : les séances varient sans rien montrer de trop loin. */
+    private fun lessonToReview(mode: SessionMode, step: Int, child: ActiveProfile, worked: Set<String>): Lesson {
         val done = child.active?.let { child.settings.lessonsDone[LessonTrack(it.id, mode, step)] }.orEmpty()
-        return Lessons.nearby(mode, step, done, ahead = NEARBY_LESSONS).random()
+        return Lessons.nearby(mode, step, done, ahead = NEARBY_LESSONS, worked).random()
     }
 
     private companion object {

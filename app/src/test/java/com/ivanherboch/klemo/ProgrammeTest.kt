@@ -101,8 +101,8 @@ class ProgrammeTest {
     fun quantitiesStayWithinTheClass() {
         for (level in SchoolLevel.entries) {
             val most = mostIn(level)
-            // Au CP, on lit et on écrit les nombres jusqu'à cent ; on ne compte et ne partage que des collections de trente au plus.
-            fun written(value: Int) = if (level == SchoolLevel.CP && value in 1..100) emptyList() else listOf(value)
+            // Au CP, on lit et on écrit les nombres de zéro à cent (« zéro » animal devant, par exemple) ; on ne compte et ne partage que des collections de trente au plus.
+            fun written(value: Int) = if (level == SchoolLevel.CP && value in 0..100) emptyList() else listOf(value)
             // En petite section, « ne pas se limiter aux petites collections » quand on compare d'un coup d'œil : voir PetiteSectionTest.
             val exercises = Difficulty.entries.flatMap { sessions(level, SessionMode.NUMBERS, it) + sessions(level, SessionMode.GUIDED, it) }.flatten()
                 .filter { level != SchoolLevel.PETITE || it.practises != Skill.COMPARE }

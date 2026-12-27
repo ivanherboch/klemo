@@ -70,11 +70,11 @@ class MainGaucheTest {
     private val SemanticsNode.name: String
         get() = (config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString()
 
-    /** Ce que l'enfant touche pour répondre : ni le retour, ni Léo, ni ce qui se réécoute. */
+    /** Ce que l'enfant touche pour répondre : ni le retour, ni Léo, ni ce qui s'écoute, comme les syllabes du mot à lire. */
     private fun answers(): List<Pair<String, Rect>> = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
         .filter { SemanticsProperties.Disabled !in it.config && SemanticsActions.OnClick in it.config }
         .map { it.name to it.boundsInRoot }
-        .filter { (name, _) -> name != "Retour" && "Léo" !in name && "éécouter" !in name }
+        .filter { (name, _) -> name != "Retour" && "Léo" !in name && "écouter" !in name }
 
     private fun List<Pair<String, Rect>>.box() = Rect(minOf { it.second.left }, minOf { it.second.top }, maxOf { it.second.right }, maxOf { it.second.bottom })
 
