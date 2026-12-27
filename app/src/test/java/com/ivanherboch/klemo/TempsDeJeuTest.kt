@@ -8,8 +8,12 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.advisedPlay
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.ChildSettings
+import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.PlayTimesFormat
 import com.ivanherboch.klemo.data.PlayTimesLeaveSettings
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
@@ -67,9 +71,54 @@ class TempsDeJeuTest {
         assertEquals(6 * MINUTE, played.leftMs(rule))
         // Fermer l'application ne remet rien à zéro…
         assertEquals(played, played.at(start + 20 * MINUTE, rule, PARIS))
-        // … mais une vraie pause, prise tout seul, compte.
-        assertEquals(PlayTime(), played.at(start + HOUR, rule, PARIS))
+        // … mais une vraie pause, prise tout seul, compte ; la journée, elle, continue.
+        assertEquals(PlayTime(todayMs = 9 * MINUTE, todayAt = start), played.at(start + HOUR, rule, PARIS))
+        assertEquals("le lendemain matin, tout recommence", PlayTime(), played.at(at(11, 6), rule, PARIS))
         assertEquals(PlayTime(), played.at(start, rule.copy(playMinutes = PlayRule.NO_LIMIT), PARIS))
+    }
+
+    /** Trois séances de dix minutes ne tiennent pas dans vingt minutes par jour : après la deuxième, Léo dort jusqu'au lendemain. */
+    @Test
+    fun aDayHasItsOwnLimit() {
+        val nursery = SchoolLevel.PETITE.advisedPlay
+        val start = at(10, 10)
+        val once = PlayTime().played(10 * MINUTE, start).resting(start, nursery, PARIS)
+        assertEquals("trois heures de pause", at(10, 13), once.restUntil)
+        val again = once.at(at(10, 13), nursery, PARIS)
+        assertFalse(again.isResting)
+        assertEquals(10 * MINUTE, again.leftMs(nursery))
+        val evening = at(10, 17)
+        val twice = again.played(10 * MINUTE, evening).resting(evening, nursery, PARIS)
+        assertEquals("la journée est finie", at(11, 6), twice.restUntil)
+        assertEquals(PlayTime(), twice.at(at(11, 6), nursery, PARIS))
+        // Parti de lui-même au milieu : la pause compte, mais il ne lui reste que la fin de sa journée.
+        val short = again.played(6 * MINUTE, evening).at(at(10, 21), nursery, PARIS)
+        assertEquals(4 * MINUTE, short.leftMs(nursery))
+        // Pour quatre minutes, Léo ne se réveille pas.
+        assertEquals(at(11, 6), again.played(6 * MINUTE, evening).resting(evening, nursery, PARIS).restUntil)
+        // Jouer après minuit compte encore pour la veille.
+        assertEquals(4 * MINUTE, short.at(at(11, 0, 30), nursery, PARIS).leftMs(nursery))
+        assertEquals("sans limite pour la journée, seule la partie compte", 5 * MINUTE, again.played(10 * MINUTE, evening).leftMs(rule))
+    }
+
+    /** Plus l'enfant est petit, plus c'est court. Ce que ses parents ont choisi passe avant, sans limite cachée pour la journée. */
+    @Test
+    fun whatTheParentsChoseComesFirst() {
+        val rules = SchoolLevel.entries.map { it.advisedPlay }
+        assertEquals(rules.sortedBy { it.playMinutes }, rules)
+        assertEquals(rules.sortedByDescending { it.restMinutes }, rules)
+        for (advised in rules) {
+            assertTrue("$advised", advised.playMinutes in PlayRule.PLAY_CHOICES && advised.restMinutes in PlayRule.REST_CHOICES && advised.dayMinutes in PlayRule.DAY_CHOICES)
+        }
+        fun ruleOf(his: ChildSettings?, family: PlayRule? = null) =
+            KlemoSettings(schoolLevels = mapOf(1L to SchoolLevel.PETITE), familyPlay = family, children = if (his == null) emptyMap() else mapOf(1L to his)).forChild(1L).playRule
+        assertEquals(SchoolLevel.PETITE.advisedPlay, ruleOf(null))
+        assertEquals("un autre réglage n'y change rien", SchoolLevel.PETITE.advisedPlay, ruleOf(ChildSettings(sessionMinutes = 7)))
+        assertEquals("choisi pour toute la famille, avant la 0.52", PlayRule(15, 60), ruleOf(null, family = PlayRule(15, 60)))
+        assertEquals("choisi pour lui", PlayRule(20, 180), ruleOf(ChildSettings(playMinutes = 20)))
+        assertEquals(PlayRule(20, 30, 45), ruleOf(ChildSettings(playMinutes = 20, restMinutes = 30, dayMinutes = 45), family = PlayRule(15, 60)))
+        assertEquals("le total suit un jeu plus long", 30, SchoolLevel.PETITE.advisedPlay.playing(30).dayMinutes)
+        assertEquals(20, SchoolLevel.PETITE.advisedPlay.playing(15).dayMinutes)
     }
 
     @Test
@@ -98,10 +147,10 @@ class TempsDeJeuTest {
 
     @Test
     fun playTimesSurviveStorage() {
-        val times = mapOf(1L to PlayTime(1L, 2L, 3L, 4L), 7L to PlayTime(900_000L, 1_700_000_000_000L))
+        val times = mapOf(1L to PlayTime(1L, 2L, 3L, 4L), 7L to PlayTime(900_000L, 1_700_000_000_000L, todayMs = 5L, todayAt = 6L))
         assertEquals(times, PlayTimesFormat.read(PlayTimesFormat.write(times)))
         assertEquals(emptyMap<Long, PlayTime>(), PlayTimesFormat.read(null))
-        assertEquals(mapOf(2L to PlayTime(5L, 6L)), PlayTimesFormat.read("n'importe quoi,1:-3.0.0.0,2:5.6.0.0,3:1.2"))
+        assertEquals(mapOf(2L to PlayTime(5L, 6L)), PlayTimesFormat.read("n'importe quoi,1:-3.0.0.0,2:5.6.0.0,3:1.2,4:1.2.3.4.5"))
     }
 }
 
@@ -109,7 +158,7 @@ class TempsDeJeuTest {
 class TempsDeJeuViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val voice = FakeVoice()
-    private val settings = FakeSettings()
+    private val settings = FakeSettings(KlemoSettings(activeProfileId = 1L, familyPlay = PlayRule(playMinutes = 15, restMinutes = 60)))
     private var counting: Job? = null
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
@@ -193,14 +242,38 @@ class TempsDeJeuViewModelTest {
         play(vm, 1.2)
         vm.acceptNotice()
         vm.startGame { started++ }
+        assertEquals("presque trois minutes : le temps d'une séance", 2, started)
+        play(vm, 1.4)
+        vm.startGame { started++ }
         assertEquals(RestNotice.LAST_GAME, vm.state.value.notice)
-        assertEquals("Léo prévient d'abord", 1, started)
+        assertEquals("Léo prévient d'abord", 2, started)
         vm.acceptNotice()
-        assertEquals(2, started)
+        assertEquals(3, started)
         assertTrue(vm.isLastGame())
         assertFalse(vm.closeGame(last = true))
         vm.startGame { started++ }
-        assertEquals("pendant la pause, rien ne commence", 2, started)
+        assertEquals("pendant la pause, rien ne commence", 3, started)
+        close()
+    }
+
+    /** Dix minutes de jeu en petite section : à mi-chemin, une nouvelle séance n'est pas encore la dernière. */
+    @Test
+    fun theLastGameIsNotAnnouncedHalfway() = runTest(dispatcher) {
+        settings.setSchoolLevel(1L, SchoolLevel.PETITE)
+        settings.setPlayRule(SchoolLevel.PETITE.advisedPlay)
+        val vm = open()
+        play(vm, 5.8)
+        var started = 0
+        vm.startGame { started++ }
+        assertNull(vm.state.value.notice)
+        play(vm, 1.4)
+        vm.acceptNotice()
+        play(vm, 1.0)
+        vm.startGame { started++ }
+        assertEquals("il reste près de deux minutes", 2, started)
+        play(vm, 0.5)
+        vm.startGame { started++ }
+        assertEquals(RestNotice.LAST_GAME, vm.state.value.notice)
         close()
     }
 
@@ -210,6 +283,7 @@ class TempsDeJeuViewModelTest {
         val vm = open()
         play(vm, 12.2)
         vm.acceptNotice()
+        play(vm, 1.4)
         var opened = 0
         vm.startGame { opened++ }
         assertEquals("ouvrir les leçons s'annonce comme un dernier jeu", RestNotice.LAST_GAME, vm.state.value.notice)
@@ -320,7 +394,7 @@ class TempsDeJeuViewModelTest {
         vm.letPlay()
         runCurrent()
         assertFalse(vm.state.value.resting)
-        assertEquals("les autres appareils sauront quand", PlayTime(lastAt = 1_700_000_000_000L), settings.playTimes.getValue(1L))
+        assertEquals("les autres appareils sauront quand", PlayTime(lastAt = 1_700_000_000_000L, todayAt = 1_700_000_000_000L), settings.playTimes.getValue(1L))
         vm.letPlay()
         runCurrent()
         assertEquals("une pause levée se note, une seule fois", mapOf(1L to listOf(1_700_000_000_000L)), settings.settings.value.pausesLifted)

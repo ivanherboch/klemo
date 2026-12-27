@@ -11,9 +11,11 @@ import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Line
 import com.ivanherboch.klemo.content.MOMENTS
 import com.ivanherboch.klemo.content.Moment
+import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.STORIES
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionLength
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
@@ -26,7 +28,6 @@ import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.SchoolLevelsFormat
 import com.ivanherboch.klemo.feature.exercise.sayCorrect
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.voice.SpeechSequence
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -175,11 +176,11 @@ class PetiteSectionTest {
     // ---- Les séances ----
 
     @Test
-    fun sessionsAreShorterThanInMoyenneSection() {
+    fun sessionsAreShorterThanInGrandeSection() {
         fun games(level: SchoolLevel, mode: SessionMode, minutes: Int) =
             StepGenerator.buildSession(1, mode, minutes, emptyMap(), 0L, Random(4), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL)).count { it !is Exercise.Look && it !is Exercise.Album }
-        assertEquals(listOf(5, 6, 7), listOf(5, 7, 10).map { games(petite, SessionMode.GUIDED, it) })
-        for (mode in petite.modes) for (minutes in listOf(5, 7, 10)) assertTrue("$mode, $minutes min", games(petite, mode, minutes) < games(SchoolLevel.MOYENNE, mode, minutes))
+        assertEquals("une seule longueur", List(3) { SessionLength.YOUNG.games }, listOf(5, 7, 10).map { games(petite, SessionMode.GUIDED, it) })
+        for (mode in petite.modes) for (minutes in listOf(5, 7, 10)) assertTrue("$mode, $minutes min", games(petite, mode, minutes) < games(SchoolLevel.GRANDE, mode, minutes))
     }
 
     /** Dès la première séance : parler, écouter, compter et découvrir le monde, avec une seule nouveauté expliquée d'abord. */

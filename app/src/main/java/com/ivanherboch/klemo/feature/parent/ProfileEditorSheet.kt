@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.first
 @Composable
 internal fun ProfileEditorSheet(
     profile: ChildProfile?,
-    currentLevel: SchoolLevel,
+    currentLevel: SchoolLevel?,
     onSave: (name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -50,8 +50,8 @@ internal fun ProfileEditorSheet(
         KlemoPillButton(
             label = "Enregistrer",
             color = KlemoBlue,
-            onClick = { onSave(name, avatarId, level, leftHanded) },
-            enabled = name.isNotBlank(),
+            onClick = { level?.let { onSave(name, avatarId, it, leftHanded) } },
+            enabled = name.isNotBlank() && level != null,
             modifier = Modifier.fillMaxWidth(),
         )
     }

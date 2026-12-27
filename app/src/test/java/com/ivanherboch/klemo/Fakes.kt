@@ -100,10 +100,13 @@ internal class FakeSettings(
     val playTimes = mutableMapOf<Long, PlayTime>()
     override suspend fun playTime(profileId: Long): PlayTime = playTimes[profileId] ?: PlayTime()
     override suspend fun setPlayTime(profileId: Long, time: PlayTime) { playTimes[profileId] = time }
+    val asked = mutableMapOf<Long, List<String>>()
+    override suspend fun latelyAsked(profileId: Long): List<String> = asked[profileId].orEmpty()
+    override suspend fun setLatelyAsked(profileId: Long, questions: List<String>) { asked[profileId] = questions }
 }
 
 /** Le temps de jeu de l'enfant 1. */
-internal suspend fun SettingsRepository.setPlayRule(rule: PlayRule) = updateChild(1L) { it.copy(playMinutes = rule.playMinutes, restMinutes = rule.restMinutes) }
+internal suspend fun SettingsRepository.setPlayRule(rule: PlayRule) = updateChild(1L) { it.copy(playMinutes = rule.playMinutes, restMinutes = rule.restMinutes, dayMinutes = rule.dayMinutes) }
 
 /** Léo sans haut-parleur : retient ce qu'il aurait dit, et vérifie que tout est enregistré. */
 internal class FakeVoice : Voice {

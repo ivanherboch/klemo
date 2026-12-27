@@ -13,7 +13,7 @@ enum class Need { RECALL, STRUGGLING, WAVERING, LEARNING, UNSEEN, UPKEEP, RESTED
  * Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe.
  * [hesitations] : dans chaque savoir-faire, ce qui le fait encore hésiter (« 6 », « le triangle ») ; [confusions] : ce qu'il prend l'un pour l'autre.
  * [latest] : comment se sont finis ses derniers jeux, toutes leçons confondues ; [before] : ce qui était acquis dans une classe précédente.
- * [played] : combien de fois il a joué à chaque savoir-faire ; nul quand on ne le sait pas.
+ * [played] : combien de fois il a joué à chaque savoir-faire ; nul quand on ne le sait pas. [aloneToday] : combien de jeux il a réussis du premier coup aujourd'hui.
  */
 class SkillBook(
     private val states: Map<Skill, SkillState> = emptyMap(),
@@ -24,6 +24,7 @@ class SkillBook(
     private val before: Set<Skill> = emptySet(),
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val played: Map<Skill, Int>? = null,
+    private val aloneToday: Map<Skill, Int> = emptyMap(),
 ) {
     fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
 
@@ -80,9 +81,9 @@ class SkillBook(
         return (nowMs - state.lastPlayedAt) * if (skill.isGesture || state.isAcquired) 1 else 2
     }
 
-    /** Joué du premier coup aujourd'hui : sa petite leçon n'apprendrait plus rien. */
-    fun succeededToday(skill: Skill): Boolean =
-        states[skill]?.let { it.recent.lastOrNull() == Outcome.ALONE && SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
+    /** Joué du premier coup aujourd'hui, la dernière fois et [times] fois au moins : sa petite leçon n'apprendrait plus rien. */
+    fun succeededToday(skill: Skill, times: Int = 1): Boolean =
+        (times == 1 || (aloneToday[skill] ?: 0) >= times) && states[skill]?.let { it.recent.lastOrNull() == Outcome.ALONE && SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
 
     /**
      * Léo a dû montrer la réponse la dernière fois, et pour la première fois : à reprendre dès la séance suivante, le plus récent d'abord. S'il a fallu la montrer deux fois de suite,

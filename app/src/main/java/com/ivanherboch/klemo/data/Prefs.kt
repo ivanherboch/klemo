@@ -15,12 +15,14 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.LatelyAsked
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.advisedPlay
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.voice.Voice
 import kotlin.properties.ReadOnlyProperty
@@ -45,6 +47,11 @@ private val Context.klemoSettingsStore: DataStore<Preferences> by sturdyStore("k
 private val Context.playTimesStore: DataStore<Preferences> by sturdyStore("klemo_play_times") { listOf(PlayTimesLeaveSettings(it.klemoSettingsStore)) }
 
 private val kPlayTimes = stringPreferencesKey("play_times")
+
+/** Les dernières questions posées à chaque enfant, à part aussi : elles changent à chaque séance, et ne regardent que cet appareil. */
+private val Context.latelyAskedStore: DataStore<Preferences> by sturdyStore("klemo_lately_asked")
+
+private fun kLatelyAsked(profileId: Long) = stringPreferencesKey("asked_$profileId")
 
 /** Jusqu'à la 0.39.2, le temps de jeu était dans les réglages : une pause commencée avant la mise à jour continue après. */
 internal class PlayTimesLeaveSettings(private val settings: DataStore<Preferences>) : DataMigration<Preferences> {
@@ -127,15 +134,15 @@ internal object ProgrammesFormat {
     private const val OFF = "off"
 }
 
-/** Temps de jeu de chaque enfant, sur une ligne : `1:joué.dernier.pause.fin`, en millisecondes. Ce qui n'est pas lisible est ignoré. */
+/** Temps de jeu de chaque enfant, sur une ligne : `1:joué.dernier.pause.fin.journée.dernier`, en millisecondes ; jusqu'à la 0.54, sans la journée. Ce qui n'est pas lisible est ignoré. */
 internal object PlayTimesFormat {
     fun write(times: Map<Long, PlayTime>): String =
-        times.entries.joinToString(",") { (profileId, t) -> "$profileId:${t.playedMs}.${t.lastAt}.${t.restFrom}.${t.restUntil}" }
+        times.entries.joinToString(",") { (profileId, t) -> "$profileId:${t.playedMs}.${t.lastAt}.${t.restFrom}.${t.restUntil}.${t.todayMs}.${t.todayAt}" }
 
     fun read(text: String?): Map<Long, PlayTime> = text.orEmpty().split(",").mapNotNull { entry ->
         val (profile, value) = entry.split(":").takeIf { it.size == 2 } ?: return@mapNotNull null
-        val numbers = value.split(".").mapNotNull { number -> number.toLongOrNull()?.takeIf { it >= 0L } }.takeIf { it.size == 4 } ?: return@mapNotNull null
-        (profile.toLongOrNull() ?: return@mapNotNull null) to PlayTime(numbers[0], numbers[1], numbers[2], numbers[3])
+        val numbers = value.split(".").mapNotNull { number -> number.toLongOrNull()?.takeIf { it >= 0L } }.takeIf { it.size == 4 || it.size == 6 } ?: return@mapNotNull null
+        (profile.toLongOrNull() ?: return@mapNotNull null) to PlayTime(numbers[0], numbers[1], numbers[2], numbers[3], numbers.getOrElse(4) { 0L }, numbers.getOrElse(5) { 0L })
     }.toMap()
 }
 
@@ -147,6 +154,7 @@ data class ChildSettings(
     val sessionMinutes: Int? = null,
     val playMinutes: Int? = null,
     val restMinutes: Int? = null,
+    val dayMinutes: Int? = null,
     val readingComfort: Boolean? = null,
     val fastMode: Boolean? = null,
 ) {
@@ -157,6 +165,7 @@ data class ChildSettings(
         SettingName.SESSIONS_MINUTES to sessionMinutes?.toString(),
         SettingName.PLAYS_MINUTES to playMinutes?.toString(),
         SettingName.RESTS_MINUTES to restMinutes?.toString(),
+        SettingName.DAYS_MINUTES to dayMinutes?.toString(),
         SettingName.READING_COMFORTS to readingComfort?.toString(),
         SettingName.FAST_MODES to fastMode?.toString(),
     )
@@ -169,6 +178,7 @@ data class ChildSettings(
             sessionMinutes = read(SettingName.SESSIONS_MINUTES)?.toIntOrNull()?.takeIf { it in SESSION_MINUTES },
             playMinutes = read(SettingName.PLAYS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.PLAY_CHOICES },
             restMinutes = read(SettingName.RESTS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.REST_CHOICES },
+            dayMinutes = read(SettingName.DAYS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.DAY_CHOICES },
             readingComfort = read(SettingName.READING_COMFORTS)?.toBooleanStrictOrNull(),
             fastMode = read(SettingName.FAST_MODES)?.toBooleanStrictOrNull(),
         )
@@ -196,8 +206,10 @@ data class KlemoSettings(
     val schoolLevels: Map<Long, SchoolLevel> = emptyMap(),
     /** Leçons choisies par les parents, par identifiant de profil ; voir [programmeOf]. */
     val programmes: Map<Long, CustomProgramme> = emptyMap(),
-    /** Durée de jeu avant la pause, et durée de la pause. */
-    val playRule: PlayRule = PlayRule(),
+    /** Les durées de jeu et de pause choisies pour toute la famille, avant que chaque enfant ait les siennes ; nul : jamais choisies. */
+    val familyPlay: PlayRule? = null,
+    /** Durée de jeu avant la pause, durée de la pause et total de la journée ; ce que les parents n'ont pas choisi suit la classe ([advisedPlay]). */
+    val playRule: PlayRule = familyPlay ?: PlayRule(),
     /** L'icône de Klémo dort pendant la pause ; nul : les parents n'ont rien choisi, et cela dépend de l'écran d'accueil du téléphone. */
     val iconSleeps: Boolean? = null,
     /** Dernier conseil lu par les parents, pour chaque enfant ; voir [adviceMark]. */
@@ -213,17 +225,24 @@ data class KlemoSettings(
     /** Pour un enfant qui sait déjà : il peut répondre pendant que Léo pose la question. Demandé enfant par enfant ; voir [isFast]. */
     val fastMode: Boolean = false,
 ) {
-    /** Les réglages, vus par cet enfant ; à demander à ceux de la famille, jamais à ceux d'un autre enfant. */
-    fun forChild(id: Long?): KlemoSettings {
-        val his = children[id] ?: return this
+    /** Les réglages, vus par cet enfant de cette classe ; à demander à ceux de la famille, jamais à ceux d'un autre enfant. */
+    fun forChild(id: Long?, level: SchoolLevel? = schoolLevels[id]): KlemoSettings {
+        val his = children[id] ?: ChildSettings()
         return copy(
             letterStyle = his.letterStyle ?: letterStyle,
             speechRate = his.speechRate ?: speechRate,
             sessionMinutes = his.sessionMinutes ?: sessionMinutes,
-            playRule = PlayRule(his.playMinutes ?: playRule.playMinutes, his.restMinutes ?: playRule.restMinutes),
+            playRule = playRuleOf(his, level?.advisedPlay ?: PlayRule()),
             readingComfort = his.readingComfort ?: false,
             fastMode = his.fastMode ?: false,
         )
+    }
+
+    /** Des parents qui ont choisi une durée de jeu ne trouvent pas une limite de plus pour la journée : elle ne vient qu'avec les durées conseillées, ou de leur main. */
+    private fun playRuleOf(his: ChildSettings, advised: PlayRule): PlayRule {
+        val usual = familyPlay ?: advised
+        if (his.playMinutes == null && his.restMinutes == null && his.dayMinutes == null) return usual
+        return PlayRule(his.playMinutes ?: usual.playMinutes, his.restMinutes ?: usual.restMinutes, his.dayMinutes ?: PlayRule.NO_LIMIT)
     }
 
     /** Répondre sans attendre : à partir de la grande section, et jamais avec le confort de lecture, qui demande l'inverse. */
@@ -276,6 +295,10 @@ interface SettingsRepository {
     /** Temps de jeu de l'enfant, à part des autres réglages : il change sans cesse pendant qu'il joue. */
     suspend fun playTime(profileId: Long): PlayTime
     suspend fun setPlayTime(profileId: Long, time: PlayTime)
+
+    /** Ce que Léo a demandé à l'enfant ces dernières séances ; voir [LatelyAsked]. */
+    suspend fun latelyAsked(profileId: Long): List<String>
+    suspend fun setLatelyAsked(profileId: Long, questions: List<String>)
 }
 
 /** Les réglages qu'une sauvegarde emporte ou que deux appareils partagent, par leur nom : il ne change jamais. */
@@ -296,6 +319,7 @@ internal object SettingName {
     const val SESSIONS_MINUTES = "child_session_minutes"
     const val PLAYS_MINUTES = "child_play_minutes"
     const val RESTS_MINUTES = "child_rest_minutes"
+    const val DAYS_MINUTES = "child_day_minutes"
     const val READING_COMFORTS = "child_reading_comfort"
     const val FAST_MODES = "child_fast_mode"
 }
@@ -349,7 +373,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             lessonsDone = LessonsDoneFormat.read(p[kLessonsDone]),
             schoolLevels = SchoolLevelsFormat.read(p[kSchoolLevels]),
             programmes = ProgrammesFormat.read(p[kProgrammes]),
-            playRule = PlayRule(p[kPlayMinutes] ?: PlayRule.DEFAULT_PLAY, p[kRestMinutes] ?: PlayRule.DEFAULT_REST),
+            familyPlay = if (p[kPlayMinutes] == null && p[kRestMinutes] == null) null else PlayRule(p[kPlayMinutes] ?: PlayRule.DEFAULT_PLAY, p[kRestMinutes] ?: PlayRule.DEFAULT_REST),
             iconSleeps = p[kIconSleeps],
             adviceSeen = marksOf(p[kAdviceSeen]),
             children = childrenOf(p),
@@ -443,6 +467,12 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             val unseen = !time.isResting && time.playedMs > 0L && (times[profileId]?.restUntil ?: 0L) > time.lastAt
             if (!unseen) it[kPlayTimes] = PlayTimesFormat.write(times + (profileId to time))
         }
+    }
+
+    override suspend fun latelyAsked(profileId: Long): List<String> = context.latelyAskedStore.data.first()[kLatelyAsked(profileId)].orEmpty().split(",").filter { it.isNotEmpty() }
+
+    override suspend fun setLatelyAsked(profileId: Long, questions: List<String>) {
+        context.latelyAskedStore.edit { it[kLatelyAsked(profileId)] = questions.joinToString(",") }
     }
 
     override suspend fun playTimes(): Map<Long, PlayTime> = PlayTimesFormat.read(context.playTimesStore.data.first()[kPlayTimes])

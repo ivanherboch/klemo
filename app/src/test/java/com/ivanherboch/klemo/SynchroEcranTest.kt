@@ -197,7 +197,7 @@ class SynchroEcranTest {
         rule.onNode(hasText("C'est Sacha") and hasClickAction()).assertExists()
     }
 
-    private fun first(name: String, state: SyncState) = rule.shoot(name, Device.PHONE) { FirstLaunchScreen(onCreateProfile = { _, _, _, _ -> }, sync = state) }
+    private fun first(name: String, state: SyncState) = rule.shoot(name, Device.PHONE) { FirstLaunchScreen(onCreateProfile = { _, _, _, _, _ -> }, sync = state) }
 
     @Test @Config(qualifiers = PHONE)
     fun premierLancementBientot() = first("first_launch_soon_phone", SyncState(SyncLink(undeclared = true)))

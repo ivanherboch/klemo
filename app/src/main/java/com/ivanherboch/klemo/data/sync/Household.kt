@@ -229,6 +229,7 @@ private fun playChoices(time: PlayTime?, before: Map<String, Choice>, nowMs: Lon
     return listOfNotNull(
         if (rest == oldRest) null else SharedChild.REST to Choice(rest, old?.later(nowMs) ?: nowMs),
         time?.takeIf { it.lastAt > 0L && !it.isResting }?.let { SharedChild.PLAYED to Choice(it.playedMs.toString(), it.lastAt) },
+        time?.takeIf { it.todayAt > 0L }?.let { SharedChild.TODAY to Choice(it.todayMs.toString(), it.todayAt) },
     ).toMap()
 }
 
@@ -250,7 +251,9 @@ private fun restOf(value: String, nowMs: Long): PlayTime? {
 
 private fun playTimesOf(total: Shared, ids: Map<Long, Long>, nowMs: Long): Map<Long, PlayTime> = total.children.entries.associate { (key, child) ->
     val played = child.choices[SharedChild.PLAYED]
-    ids.getValue(key) to (restOf(child.choices[SharedChild.REST]?.value.orEmpty(), nowMs) ?: PlayTime(playedMs = played?.value?.toLongOrNull() ?: 0L, lastAt = played?.at ?: 0L))
+    val today = child.choices[SharedChild.TODAY]
+    val time = restOf(child.choices[SharedChild.REST]?.value.orEmpty(), nowMs) ?: PlayTime(playedMs = played?.value?.toLongOrNull() ?: 0L, lastAt = played?.at ?: 0L)
+    ids.getValue(key) to time.copy(todayMs = today?.value?.toLongOrNull() ?: 0L, todayAt = today?.at ?: 0L)
 }
 
 internal const val YES = "1"

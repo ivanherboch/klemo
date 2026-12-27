@@ -265,7 +265,7 @@ class ParentViewModel(
 
     fun setSessionMinutes(minutes: Int) = updateChild { it.copy(sessionMinutes = minutes) }
 
-    fun setPlayRule(rule: PlayRule) = updateChild { it.copy(playMinutes = rule.playMinutes, restMinutes = rule.restMinutes) }
+    fun setPlayRule(rule: PlayRule) = updateChild { it.copy(playMinutes = rule.playMinutes, restMinutes = rule.restMinutes, dayMinutes = rule.dayMinutes) }
 
     /** Ces réglages sont ceux de l'enfant dont les parents regardent la page, et de lui seul. */
     private fun updateChild(change: (ChildSettings) -> ChildSettings) {

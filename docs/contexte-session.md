@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.54.0` (`versionCode = 71`), publiée en release GitHub `v0.54.0`.
+- **Version actuelle du code** : `0.55.0` (`versionCode = 72`), publiée en release GitHub `v0.55.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -54,8 +54,9 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   réglages (`school_levels`) ; `KlemoSettings.openStepOf` limite l'étape ouverte sans toucher à la progression enregistrée.
 - **Jeux d'oreille** (`OralWords`) : rien d'écrit, le mot sans article, jamais de mot qui finit par un « e » muet (son nombre de syllabes dépend de l'accent), images connues.
 - **Petite section** (`GameSetup.youngest`, `PetiteSectionTest`) : deux cartes, trois seulement en `HARD` ; quantités jusqu'à 3, voire 4 ; deux collections à comparer vont au moins du
-  simple au double ; jour et nuit sans saisons ; frapper les syllabes sans les compter ; trois premières lettres du prénom ; séances plus courtes. Elle n'est jamais attribuée d'office :
-  une famille qui n'a rien choisi reste en moyenne section (`suggestedFor`).
+  simple au double ; jour et nuit sans saisons ; frapper les syllabes sans les compter ; trois premières lettres du prénom ; une seule longueur de séance, la plus courte.
+- **La classe se choisit toujours à la main** (0.55.0) : au premier lancement comme pour un nouveau profil, aucune n'est cochée, et « Commencer » attend qu'elle le soit. `suggestedFor` ne sert plus
+  qu'aux profils d'avant la 0.17, qui n'en avaient pas : ils restent en moyenne section, pour ne pas changer sous les pieds d'un enfant.
 - **Petite section : manipuler d'abord, reconnaître ensuite** (`HandGames`, `JeuxDeMainsTest`). Un savoir-faire de `HandGames.SKILLS` se joue avec les mains la première fois, trois fois sur quatre ensuite, toujours dans
   `SessionMode.TOYS` ; sinon, sur des cartes. Chaque séance guidée a au moins un jeu où l'on pose, donne ou touche. Une pièce mal posée revient et Léo dit pourquoi ;
   la bonne place s'allume après deux erreurs. Après quatre, Léo pose lui-même la pièce, doucement, et l'enfant finit (`PLACED_BY_LEO_AFTER`) : personne ne reste bloqué, et ce jeu-là reviendra. Le train n'est jamais noté. Un bruit n'est jamais opposé à un bruit qui lui ressemble (`Noise.soundsLike`).
@@ -79,7 +80,7 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   `SkillGames.unasked` cherche d'abord des mots nouveaux, puis les mêmes mots sur une autre image, et rend `null` quand la leçon n'a plus rien. D'un jour à l'autre, `GameSetup.deck(skill, …)` et `draw` font tourner les questions dans un ordre fixe, à partir du nombre de jeux déjà faits (`ProgressDao.countGames`) :
   ne jamais tirer une question avec `random`. `deck(cards)` ne sert qu'au décor.
 - **Dix séances le même jour** (0.50.0, `SansRediteTest`) : un vrai enfant en fait huit en dix minutes, et les délais se comptent en jours. Le même jour, `SkillBook.byNeed` départage donc par le temps écoulé depuis le dernier jeu, qui compte double pour ce qui n'est pas acquis ;
-  un tour de domaine où rien n'attend laisse sa place (`SessionPlan.play`) ; `LatelyAsked`, gardé en mémoire par `SessionOpening`, évite les questions des séances d'avant ; trois lettres alternent (`StepGenerator.waiting`), et la séance ne s'ouvre plus par une lettre
+  un tour de domaine où rien n'attend laisse sa place (`SessionPlan.play`) ; `LatelyAsked`, gardé par `SessionOpening`, évite les questions des séances d'avant ; une fois Klémo fermé, il en reste 25 en petite section, 80 en moyenne section, 300 ensuite (`klemo_lately_asked`, 0.55.0), sous forme d'empreintes ; en petite section, l'album, la comptine, le tambour, les bruits et le wagon peuvent revenir tels quels une séance sur deux ; quand tous les savoir-faire connus ont servi, chacun revient à son tour (`SoFar.byTurn`) ; trois lettres alternent (`StepGenerator.waiting`), et la séance ne s'ouvre plus par une lettre
   quand toutes ont eu leur tour (`LessonGames.isWaiting`). La syllabe et le mot du CP passent en revue leur leçon (`LessonGames.syllable`, `word`), et `Lessons.nearby` ouvre celles dont l'enfant a travaillé chaque lettre. Seuls la syllabe et le mot reviennent à chaque séance de CP : lire est son travail de tous les jours.
 - **Leçon choisie par les parents** (`SessionPlan.programme`) : seule, elle prend la moitié de la séance, guère plus (six jeux au plus) ; ce que l'enfant connaît déjà fait le reste, d'abord dans le même domaine ; et il prend plus de la moitié de la séance quand tout a déjà été réussi le jour même. L'explication ne se redit pas après une réussite du jour. Une leçon à liste de questions en a au moins six par classe, quatre en petite section.
 - **Ce qui revient** (`SkillBook.need`, `byNeed`) : un seul ordre, `Need`. `RECALL` (la leçon de la dernière fois), `STRUGGLING` (ce qui bloque, sa marche d'en dessous d'abord), `WAVERING` (un acquis raté une fois), `LEARNING`, `UNSEEN` (ce que la classe suppose connu,
@@ -119,6 +120,13 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Temps de jeu** (`PlayTime.kt`, `feature/rest/`, `TempsDeJeuTest`) : compté par profil et gardé dans son propre fichier (`klemo_play_times`), seulement quand l'enfant joue. Un jeu ou une leçon commencés ne s'interrompent jamais ; `PlayTimeViewModel` décide entre deux.
   Toute nouvelle destination de l'enfant doit déclarer sa `PlayPlace` dans `KlemoRoot`, à chaque ouverture (`sessionNonce`). La pause ne promet rien et ne sonne pas quand elle finit.
   Le choix parmi toutes les leçons est un `LESSON_MENU` : on s'y arrête comme sur l'accueil. Une leçon et les jeux qui la suivent sont `GAME` : **jamais coupés, même très en retard** (demande de l'auteur ; le plan d'action de décembre 2026 proposait l'inverse).
+  - **Les durées suivent la classe** (`SchoolLevel.advisedPlay`, 0.55.0) tant que les parents n'ont rien choisi : 10 min de jeu, 3 h de pause, 20 min par jour en petite section ; 12 min, 1 h 30, 20 min en moyenne section ;
+    12 min, 1 h, 20 min en grande section ; 15 min, 1 h, 25 min au CP. Elles viennent du plan d'action, pas d'un texte officiel. Des parents qui avaient choisi leurs durées les gardent, sans limite par jour (`KlemoSettings.playRuleOf`).
+  - **Le total de la journée** (`PlayTime.todayMs`) repart à six heures du matin, se partage entre les appareils (`SharedChild.TODAY`), et une pause levée par les parents le remet à zéro.
+    S'il reste moins de cinq minutes, Léo dort jusqu'au lendemain : il ne se réveille pas pour se recoucher.
+  - **« C'est le dernier jeu »** s'annonce à 90 secondes de la fin en petite et en moyenne section, à deux minutes ensuite.
+- **Une séance dure ce que les parents lisent** (`SessionLength`, `DureeDesSeancesTest`, 0.55.0) : environ 3 minutes en petite et en moyenne section (14 jeux), 4 ou 6 minutes ensuite (16 ou 26). Le test met bout à bout les
+  phrases enregistrées et un temps de réponse tiré du premier historique réel. Le plan d'action espérait 3 à 6 minutes avec moins de jeux : un jeu ne dure qu'une douzaine de secondes. Changer la voix ou les phrases peut déplacer la durée ; le test le dira.
 - **Espace parents refermé** (`ParentDoor.kt`, `RetourDansKlemoTest`) : la question revient dès que l'écran s'est éteint, ou après 30 s dans une autre application. Ce que Klémo ouvre lui-même laisse dix minutes : tout passe par `KlemoActivity.startActivityForResult`, donc lancer
   un écran d'Android depuis le contexte de l'activité, jamais depuis `applicationContext`.
 - **Écran redessiné** (`opening` dans `StepSessionViewModel.startSession` et `LessonViewModel.open`) : si Android recrée l'activité, la séance et la leçon continuent.
@@ -332,7 +340,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - **Premier historique réel, corrigé en 0.50.0** : en petite section, au rythme d'environ 120 jeux par jour. Tout le programme de la classe est vu dès le premier jour ; ensuite, tout était « au repos » et se tirait au hasard. Au même rythme, avec des enfants simulés :
   les savoir-faire déjà dans la séance d'avant passent de 30 % à 1 % en petite section et de 28 % à 2 % en moyenne et en grande section ; les questions déjà posées dans les dix minutes, de 9 %, 21 % et 19 % à 1 % au plus. Au CP, 47 % à 24 % (la syllabe et le mot, présents à chaque séance) et 38 % à 3 %.
   Les enfants réels n'ont encore été observés qu'en petite section ; l'auteur demande que ce qu'on y apprend serve à toutes les classes.
-- **À regarder dans le prochain fichier**, sans y toucher avant : le temps entre la fin de la consigne et la réponse, et les appuis avant la fin (jeu trop facile, ou voix trop lente ?) ; une séance « de 5 minutes » dure en réalité un peu plus d'une minute ;
+- **À regarder dans le prochain fichier**, sans y toucher avant : le temps entre la fin de la consigne et la réponse, et les appuis avant la fin (jeu trop facile, ou voix trop lente ?) ; si les séances, plus longues depuis la 0.55.0, vont au bout ;
   quelques leçons ont très peu de questions (`length` : trois, toujours des crayons ; `emotions` et `seats` en petite section) et reviennent forcément.
 - **Le retirer** quand il ne sert plus : la marche à suivre est en tête de `GameHistory.kt`. Le prénom n'y entre jamais (`HistoriqueTest`), et une écriture qui échoue ne se voit pas en plein jeu.
 
@@ -365,8 +373,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 039 tests, 1 292 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 292 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 047 tests, 1 294 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 294 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

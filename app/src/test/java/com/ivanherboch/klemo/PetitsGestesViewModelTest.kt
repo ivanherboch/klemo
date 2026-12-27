@@ -334,7 +334,7 @@ class PetitsGestesViewModelTest {
         }
         val chosen = played(SessionMode.GUIDED)
         assertEquals("La séance s'ouvre sur la leçon choisie", Skill.SHAPE, chosen.first())
-        assertTrue("$chosen", chosen.count { it == Skill.SHAPE } >= chosen.size / 2)
+        assertTrue("Six jeux au plus, pour ne pas lasser : $chosen", chosen.count { it == Skill.SHAPE } in 6..7)
         assertTrue("Le reste révise ce qu'il connaît : $chosen", (chosen - Skill.SHAPE).all { it in SchoolLevel.CP.familiar })
         assertTrue(Skill.LETTER in played(SessionMode.LETTERS))
         settings.updateProgramme(1L) { it.copy(active = false) }

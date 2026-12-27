@@ -5,7 +5,7 @@ import com.ivanherboch.klemo.content.SpacedReview
 import java.time.ZoneId
 
 /**
- * La petite musique de fin de séance salue un vrai moment de travail ; à chaque séance d'une minute, elle deviendrait une récompense qu'on rejoue pour l'entendre.
+ * La petite musique de fin de séance salue un vrai moment de travail ; à chaque petite séance, elle deviendrait une récompense qu'on rejoue pour l'entendre.
  * Elle sonne donc après trois minutes d'exercices, ou si l'enfant ne l'a pas entendue depuis dix minutes ; en petite section, une seule fois par jour.
  * Rien n'est gardé : une application rouverte repart de zéro.
  */

@@ -210,9 +210,9 @@ private val SchoolLevel.summary: String
 
 /** La classe de l'enfant, qui décide du contenu de l'accueil et des séances. */
 @Composable
-internal fun SchoolLevelChoice(level: SchoolLevel, onSelect: (SchoolLevel) -> Unit) {
+internal fun SchoolLevelChoice(level: SchoolLevel?, onSelect: (SchoolLevel) -> Unit) {
     ChipRow(SchoolLevel.entries, isSelected = { it == level }, label = { it.label }, onSelect = onSelect)
-    Caption(level.summary)
+    Caption(level?.summary ?: "Choisissez-la : elle décide de tout ce que Klémo lui propose.")
 }
 
 private fun handLabel(left: Boolean) = if (left) "Main gauche" else "Main droite"
@@ -337,6 +337,16 @@ internal fun EffectsCard(state: ParentAreaState, actions: ParentAreaActions) {
     }
 }
 
+/** Ce que tout parent devrait lire avant de donner l'écran, en deux phrases. */
+@Composable
+internal fun ScreenAdvice(level: SchoolLevel) {
+    val c = LocalKlemo.current
+    Caption(level.screenAdvice + if (level == SchoolLevel.PETITE) " Avant 3 ans, il demande de s'en passer tout à fait." else "", color = c.text)
+    Caption(WHEN_TO_AVOID)
+}
+
+private const val WHEN_TO_AVOID = "À éviter à tout âge : le matin avant l'école, pendant les repas, dans la chambre et avant de dormir."
+
 /** Toute la ligne se touche, et un lecteur d'écran dit le nom avec l'état. */
 @Composable
 internal fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -363,8 +373,8 @@ internal fun PlayTogetherCard(level: SchoolLevel) {
             color = LocalKlemo.current.text,
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (level == SchoolLevel.PETITE) Caption("Avant 3 ans, il demande de s'en passer tout à fait. En petite section, une séance de 5 minutes suffit largement.", color = LocalKlemo.current.text)
-        Caption("À éviter à tout âge : le matin avant l'école, pendant les repas, dans la chambre et avant de dormir.")
+        if (level == SchoolLevel.PETITE) Caption("Avant 3 ans, il demande de s'en passer tout à fait. En petite section, une ou deux séances de 3 minutes suffisent largement.", color = LocalKlemo.current.text)
+        Caption(WHEN_TO_AVOID)
         Fold("Empêcher de quitter Klémo") {
             Caption(
                 "Activez l'épinglage d'application dans les réglages de sécurité d'Android, puis, dans les applications récentes, touchez " +

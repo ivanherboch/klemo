@@ -56,14 +56,16 @@ data class SharedChild(
         const val SESSION_MINUTES = "session_minutes"
         const val PLAY_MINUTES = "play_minutes"
         const val REST_MINUTES = "rest_minutes"
+        const val DAY_MINUTES = "day_minutes"
         const val READING_COMFORT = "reading_comfort"
         const val FAST_MODE = "fast_mode"
 
         /** Suivi du mode et de l'étape : les leçons faites, de la plus ancienne à la plus récente. */
         const val LESSONS = "lessons:"
 
-        /** Le temps joué, daté du dernier instant de jeu ; et la pause de Léo, vide s'il est réveillé. */
+        /** Le temps joué depuis la dernière pause, et dans la journée, datés du dernier instant de jeu ; et la pause de Léo, vide s'il est réveillé. */
         const val PLAYED = "played"
+        const val TODAY = "today"
         const val REST = "rest"
 
         /** Supprimé, et depuis quand ; vide si les parents l'ont récupéré. Absent tant que personne n'y a touché : une version qui ne la connaît pas la transmet. */

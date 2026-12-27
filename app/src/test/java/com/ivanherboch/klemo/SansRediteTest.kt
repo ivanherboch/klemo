@@ -11,6 +11,7 @@ import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.QUIZZES
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionLength
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
@@ -114,12 +115,16 @@ class SansRediteTest {
                 StepGenerator.buildSession(1, SessionMode.GUIDED, 5, letters, now, Random(10 * seed + n), level = level, firstName = "Lina", skills = SkillBook(states, now), lately = lately)
                     .also { lately.add(it); states = states.after(it, now) }
             }
-            for ((before, next) in sessions.zipWithNext()) assertEquals("$level, $seed", emptySet<Skill>(), (before.map { it.practises }.toSet() intersect next.map { it.practises }.toSet()) - always)
+            // Rien ne revient tant qu'il reste autre chose ; en petite section, un jeu où l'on prend et pose, parce que chaque séance en a un.
+            for ((before, next) in sessions.map { games -> games.map { it.practises }.toSet() - always }.zipWithNext()) {
+                val needed = (before.size + next.size - level.skills.size).coerceAtLeast(0)
+                assertTrue("$level, $seed : ${before intersect next}, pour $needed", (before intersect next).size <= if (level == SchoolLevel.PETITE) needed + 1 else needed)
+            }
             val games = sessions.flatten().filter { it !is Exercise.Look && it !is Exercise.Album }
             val others = games.filter { it.practises !in always }
-            assertTrue("$level : ${others.map { it.practises.id }}", others.map { it.practises }.toSet().size * 4 >= others.size * 3)
+            assertTrue("$level : ${others.map { it.practises.id }}", others.map { it.practises }.toSet().size * 10 >= (level.skills - always).size * 9)
             val again = others.size - others.map { it.asks }.toSet().size
-            assertTrue("$level, $seed : $again questions reposées sur ${others.size}", again <= 2)
+            assertTrue("$level, $seed : $again questions reposées sur ${others.size}", again * 20 <= others.size)
         }
     }
 
@@ -157,13 +162,15 @@ class SansRediteTest {
     fun aChosenLessonIsNotExplainedAllDayLong() {
         val now = 100 * SpacedReview.DAY_MS + 9 * 3_600_000L
         val chosen = setOf(Skill.ONE_MORE, Skill.DECOMPOSE)
-        fun next(outcome: Outcome) = StepGenerator.buildSession(
-            1, SessionMode.GUIDED, 5, emptyMap(), now, Random(1), level = SchoolLevel.PETITE, programme = chosen, skills = SkillBook(chosen.associateWith { SkillState(it).after(outcome, now) }, now + 60_000L),
+        fun next(outcome: Outcome, times: Int = 2) = StepGenerator.buildSession(
+            1, SessionMode.GUIDED, 5, emptyMap(), now, Random(1), level = SchoolLevel.PETITE, programme = chosen,
+            skills = SkillBook(chosen.associateWith { SkillState(it).after(outcome, now) }, now + 60_000L, aloneToday = if (outcome == Outcome.ALONE) chosen.associateWith { times } else emptyMap()),
         )
         assertEquals("déjà réussie", emptyList<Skill>(), next(Outcome.ALONE).filterIsInstance<Exercise.Look>().map { it.practises }.filter { it in chosen })
+        assertEquals("réussie une seule fois, peut-être par hasard", chosen, next(Outcome.ALONE, times = 1).filterIsInstance<Exercise.Look>().map { it.practises }.toSet() intersect chosen)
         assertEquals("il a fallu l'aider", chosen, next(Outcome.HELPED).filterIsInstance<Exercise.Look>().map { it.practises }.toSet())
         assertEquals(chosen, next(Outcome.ALONE).map { it.practises }.toSet() intersect chosen)
-        assertEquals("trois jeux qu'il connaît déjà", 3, next(Outcome.ALONE).count { it !is Exercise.Look && it.practises !in chosen })
+        assertEquals("la moitié de la séance : ce qu'il connaît déjà", SessionLength.YOUNG.games / 2, next(Outcome.ALONE).count { it !is Exercise.Look && it.practises !in chosen })
     }
 
     /** Une leçon choisie a de quoi varier. Celles qui varient leurs images plutôt que leurs mots, et les gestes, n'ont pas de liste de questions. */

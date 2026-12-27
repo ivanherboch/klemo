@@ -59,7 +59,7 @@ object StepGenerator {
         val waiting = waiting(letters - silent.toSet(), graphemeStates, nowMs)
         val urgent = inOrder(letters - silent.toSet(), waiting, graphemeStates)
         val setup = GameSetup(level, rng, skills, firstName)
-        val soFar = SoFar(safeStep, lately)
+        val soFar = SoFar(safeStep, lately, rituals = if (setup.youngest && rng.nextBoolean()) RITUALS else emptySet())
         val lessons = LessonGames(
             setup = setup,
             soFar = soFar,
@@ -70,26 +70,18 @@ object StepGenerator {
             syllableLesson = syllables,
             wordLesson = words,
         )
-        val count = exerciseCount(mode, sessionMinutes, level)
+        val count = SessionLength.of(level, sessionMinutes).let {
+            when (mode) {
+                SessionMode.GUIDED -> it.games
+                // Une leçon n'a que deux ou trois syllabes, ou deux ou trois mots : plus longue, elle se répéterait.
+                SessionMode.SYLLABLES, SessionMode.WORDS -> it.themed.coerceAtMost(LESSON_GAMES)
+                else -> it.themed
+            }
+        }
         val plan = SessionPlan(setup, soFar, safeStep, lessons)
         val chosen = level.skills.filter { it in programme }
         val exercises = if (mode == SessionMode.GUIDED && chosen.isNotEmpty()) plan.programme(chosen, count) else plan.compose(mode, count)
         return Composed(exercises, spares = if (setup.youngest) plan.spares(exercises) else null)
-    }
-
-    /** Nombre de jeux, petites leçons non comprises. Une séance complète est plus courte en maternelle, et toutes le sont en petite section. */
-    private fun exerciseCount(mode: SessionMode, sessionMinutes: Int, level: SchoolLevel): Int {
-        val base = when {
-            sessionMinutes <= 5 -> 5
-            sessionMinutes <= 7 -> 6
-            else -> 7
-        }
-        return when {
-            level == SchoolLevel.PETITE -> if (mode == SessionMode.GUIDED) base else base - 1
-            mode != SessionMode.GUIDED -> base
-            level.isNursery -> base * 2 - 4
-            else -> base * 2 - 2
-        }
     }
 
     /** Les lettres et les sons qui attendent aujourd'hui : ceux à revoir, puis ceux qu'il apprend et n'a pas encore travaillés. Une nouveauté à la fois, mais pas une seule de toute la journée. */
@@ -107,4 +99,5 @@ object StepGenerator {
         waiting + (letters - waiting.toSet()).sortedBy { states[it]?.lastReviewedAt ?: Long.MAX_VALUE }
 
     private const val LETTERS_AT_ONCE = 3
+    private const val LESSON_GAMES = 7
 }

@@ -287,6 +287,23 @@ class SynchroTest {
         assertEquals(PlayTime(playedMs = 600_000L, lastAt = T0 + 700_000L), tablet.prefs.times[t])
     }
 
+    /** Vingt minutes par jour, c'est tous appareils réunis, même pendant une pause ; et une pause levée par les parents rend la journée. */
+    @Test
+    fun laJourneeCompteAilleursAussi() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.db.profiles().all().single().id }
+        val rest = PlayTime(restFrom = T0 + 700_000L, restUntil = T0 + 4_000_000L, todayMs = 600_000L, todayAt = T0 + 700_000L)
+        phone.prefs.times[p] = rest
+        phone.meet(T0 + 700_001L)
+        tablet.meet(T0 + 700_002L)
+        assertEquals(rest, tablet.prefs.times[t])
+        val awake = PlayTime(lastAt = T0 + 900_000L, todayAt = T0 + 900_000L)
+        tablet.prefs.times[t] = awake
+        tablet.meet(T0 + 900_001L)
+        phone.meet(T0 + 900_002L)
+        assertEquals(awake, phone.prefs.times[p])
+    }
+
     // ---- Les enfants ----
 
     /** Le même enfant, créé deux fois : les parents le disent, et ses progrès se réunissent sous le profil le plus ancien. */
