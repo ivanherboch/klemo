@@ -106,6 +106,7 @@ private fun SoundRow(sound: BenchSound, state: VoiceLabState, actions: VoiceLabA
             )
             Column {
                 Text(written.joinToString(", "), color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                sound.expected()?.let { Caption("$it") }
                 val old = state.outdated[sound.id]
                 if (old != null) Caption("Refait depuis votre avis" + if (old.remark.isEmpty()) "" else " (${old.remark})")
                 if (review.remark.isNotEmpty()) Caption(review.remark, color = c.redText)
@@ -132,6 +133,7 @@ internal fun RemarkSheet(
     val c = LocalKlemo.current
     var comment by remember(sound.id) { mutableStateOf(review.comment) }
     KlemoSheet(title = "Ce qui ne va pas dans « ${sound.written().first()} »", onClose = onClose) {
+        sound.expected()?.let { Caption("Léo doit dire $it.") }
         ChipRow(Flaw.entries, isSelected = { it in review.flaws }, label = { it.label }, onSelect = onToggleFlaw, accent = { c.red })
         KlemoTextField(
             value = comment,

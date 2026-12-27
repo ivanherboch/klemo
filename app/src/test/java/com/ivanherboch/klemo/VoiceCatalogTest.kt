@@ -5,6 +5,7 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.voice.BenchSound
+import com.ivanherboch.klemo.voice.Expected
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.spokenName
@@ -36,6 +37,23 @@ class VoiceCatalogTest {
         assertTrue("Klémo doit figurer dans les mots", VoiceCatalog.words.any { it.written == "Klémo" && it.spoken == "Clémo" })
         assertTrue("pull doit se prononcer à la française (pule)", VoiceCatalog.words.any { it.id == "mot_pull" && it.spoken == "pule" })
         assertTrue("Les sons doivent être de catégorie SOUND", VoiceCatalog.sounds.all { it.category == VoiceCategory.SOUND })
+    }
+
+    /** « ll » se dit « deux l », pas « l » : chaque lettre et chaque son disent ce qu'on doit entendre, et deux cases qui montrent la même lettre ne se confondent pas. */
+    @Test
+    fun everySoundSaysWhatMustBeHeard() {
+        val expected = VoiceCatalog.sounds.associate { it.id to it.expected!! }
+        for ((id, said) in expected) assertTrue("$id : $said", said.said.isNotBlank() && Regex("nom de la lettre|épelé|comme dans .+").matches(said.why))
+        assertEquals("Deux sons différents s'annoncent pareil", expected.size, expected.values.toSet().size)
+        assertEquals(Expected("deux l", "épelé"), expected["son_ll"])
+        assertEquals(Expected("p, h", "épelé"), expected["son_ph"])
+        assertEquals(Expected("c cédille", "nom de la lettre"), expected["son_ç"])
+        assertEquals(Expected("i grec", "nom de la lettre"), expected["lettre_y"])
+        assertEquals(Expected("yeu", "comme dans kayak"), expected["son_y:j"])
+        assertEquals(Expected("esse", "nom de la lettre"), expected["lettre_s"])
+        assertEquals(Expected("zeu", "comme dans rose"), expected["son_s:z"])
+        assertEquals("«\u00A0zeu\u00A0», comme dans rose", "${expected["son_s:z"]}")
+        assertEquals("Les syllabes qu'on pourrait lire autrement", setOf("gu", "gui", "gna", "gno", "gnon", "wa", "wi", "xa", "xi", "os"), VoiceCatalog.syllables.filter { it.expected != null }.map { it.written }.toSet())
     }
 
     /** Ce que dit chaque son du banc et le nom de son enregistrement, un par ligne, pour `scripts/voix/douteux.py` : BANC=/un/fichier. */

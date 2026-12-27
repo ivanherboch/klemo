@@ -1,3 +1,13 @@
+## Klémo 0.48.1 — Le banc d'écoute dit ce qu'il faut entendre
+
+Pour les parents qui jugent la voix de Léo. Rien ne change dans les jeux, ni dans la voix.
+
+- **Sous chaque lettre et chaque son, ce que Léo doit dire** : « ll » s'épelle « deux l », « y » se dit « i grec », le nom de la lettre, et « ch » se dit « cheu », comme dans chat.
+- **La même lettre ne se confond plus** : « y » apparaît deux fois, une fois « i grec » et une fois « yeu », comme dans kayak. C'est pareil pour « s » et « g ».
+- **Les syllabes qu'on peut lire de deux façons** ont aussi leur exemple : « gu », comme dans légume.
+
+Vos avis déjà donnés sont gardés. Si vous aviez marqué « ll » ou « rr » comme mauvais parce que Léo les épelle, vous pouvez les remettre à « bon ».
+
 ## Klémo 0.48.0 — Un profil supprimé par erreur revient
 
 - **« Profils supprimés »** : un enfant supprimé y attend 30 jours, sous vos profils, dans les « Réglages » de l'Espace parents. « Récupérer » le ramène avec tous ses progrès, sur tous vos appareils synchronisés. Aucun fichier à chercher.

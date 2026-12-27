@@ -72,7 +72,7 @@ object VoiceReport {
         if (flagged.isEmpty()) appendLine("Rien pour l'instant.")
         for (sound in flagged) {
             val review = reviews.getValue(sound.id)
-            appendLine("- [${review.verdict.label}] **${sound.written().joinToString(", ")}** (`${sound.id}`) → « ${sound.spoken} »" + review.remark.let { if (it.isEmpty()) "" else " — $it" })
+            appendLine("- [${review.verdict.label}] **${sound.written().joinToString(", ")}** (`${sound.id}`${sound.expected()?.let { ", $it" }.orEmpty()}) → « ${sound.spoken} »" + review.remark.let { if (it.isEmpty()) "" else " — $it" })
         }
 
         for (verdict in listOf(Verdict.GOOD, Verdict.UNRATED)) {

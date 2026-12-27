@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,10 +59,10 @@ class VoiceLabRobolectricTest {
     private val sounds = BenchSound.of(VoiceCatalog.all, RecordedVoice.recordings::print)
     private val doubtful = sounds.filter { it.spoken in RecordedVoice.doubtful }
 
-    /** [page] ouverte, [heard] sons déjà passés dont ceux de rang [bad] ne vont pas. */
-    private fun at(page: LabPage, heard: Int, bad: List<Int> = emptyList(), running: Boolean = false, muted: Boolean = false): VoiceLabState {
+    /** [page] ouverte, [heard] sons déjà passés dont ceux de rang [bad] ne vont pas. [after] : une série plus loin dans la page. */
+    private fun at(page: LabPage, heard: Int, bad: List<Int> = emptyList(), running: Boolean = false, muted: Boolean = false, after: Int = 0): VoiceLabState {
         val fresh = VoiceLabState(page = page, sounds = sounds, doubtful = doubtful, engineInfo = VoiceEngineInfo(mediaVolumeZero = muted))
-        val series = fresh.left(page).take(Series.SIZE)
+        val series = fresh.left(page).drop(after).take(Series.SIZE)
         return fresh.copy(
             series = Series(series, series.take(heard).map { it.id }.toSet()),
             reviews = sounds.takeLast(90).associate { it.id to ItemReview(Verdict.GOOD) } +
@@ -163,6 +164,36 @@ class VoiceLabRobolectricTest {
         rule.capture("phone_son_coupe")
     }
 
+    /** Sous « ll », « rr » ou « y », ce que Léo doit dire : sans cela, on ne sait pas si on attend le nom ou le son. */
+    @Test
+    @Config(qualifiers = PHONE)
+    fun phoneSounds() {
+        render(at(LabPage.SOUNDS, heard = 6, bad = listOf(3), running = true, after = TWINS))
+        rule.onNode(hasText("deux l", substring = true)).assertIsDisplayed()
+        rule.capture("phone_sons")
+    }
+
+    @Test
+    @Config(qualifiers = SMALL)
+    fun smallPhoneSounds() {
+        render(at(LabPage.SOUNDS, heard = 18, bad = listOf(3), after = LAST))
+        rule.capture("petit_sons")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun largeFontSounds() {
+        render(at(LabPage.SOUNDS, heard = 0, after = LAST), fontScale = 1.6f)
+        rule.capture("grande_police_sons")
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun landscapeSounds() {
+        render(at(LabPage.SOUNDS, heard = 18, bad = listOf(3), after = LAST), isTwoPane = true)
+        rule.capture("paysage_sons")
+    }
+
     @Test
     @Config(qualifiers = PHONE)
     fun phoneSearch() {
@@ -231,5 +262,11 @@ class VoiceLabRobolectricTest {
     fun tabletPortrait() {
         render(at(LabPage.WORDS, heard = 18, bad = listOf(3, 10)))
         rule.capture("tablette_debout_fini")
+    }
+
+    private companion object {
+        /** Où commencent, dans la page « Sons », les lettres doublées puis les derniers sons. */
+        const val TWINS = 24
+        const val LAST = 36
     }
 }
