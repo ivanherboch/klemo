@@ -30,10 +30,8 @@ import com.ivanherboch.klemo.content.PROFILE_PICTURES
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.sync.SyncState
 import com.ivanherboch.klemo.ui.AvatarPicker
-import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.KlemoBlue
-import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoTextField
@@ -132,14 +130,10 @@ fun FirstLaunchScreen(
 @Composable
 private fun AlreadyHere(sync: SyncState, onConnect: () -> Unit) {
     val c = LocalKlemo.current
-    KlemoButton(
-        if (sync.working) "Recherche des profils…" else "J'ai déjà Klémo sur un autre appareil",
-        onConnect,
-        Modifier.fillMaxWidth(),
-        enabled = !sync.working,
-        accent = c.blue,
-        variant = ButtonVariant.OUTLINED,
-    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Déjà Klémo sur un autre appareil ?", color = c.muted, style = MaterialTheme.typography.labelLarge)
+        GoogleButton(busy = if (sync.working) "Recherche des profils…" else null, onConnect)
+    }
     when {
         sync.working -> Unit
         sync.problem != null -> Problem(sync)

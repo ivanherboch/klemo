@@ -70,7 +70,7 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
     ParentCard("Synchronisation") {
         if (!link.connected) {
             Caption("Retrouvez les mêmes profils et les mêmes progrès sur votre téléphone et votre tablette. Klémo les range dans votre propre Google Drive, dans un dossier à part que lui seul peut ouvrir.")
-            ConnectButton("Se connecter avec Google", state, actions.onConnect)
+            ConnectButton(state, actions.onConnect)
             Problem(state)
             return@ParentCard
         }
@@ -94,14 +94,14 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
                 when (state.problem) {
                     // Klémo réessaie de lui-même.
                     SyncProblem.OFFLINE -> Unit
-                    SyncProblem.RECONNECT -> ConnectButton("Se reconnecter", state, actions.onConnect)
+                    SyncProblem.RECONNECT -> ConnectButton(state, actions.onConnect)
                     SyncProblem.TOO_OLD -> KlemoButton("Mettre Klémo à jour", onUpdate, Modifier.fillMaxWidth(), accent = c.green, variant = ButtonVariant.PRIMARY, icon = Icons.Rounded.SystemUpdate)
                     else -> KlemoButton("Réessayer", actions.onExchange, Modifier.fillMaxWidth(), enabled = !state.working, accent = c.blue, icon = Icons.Rounded.Refresh)
                 }
             }
         }
         for (device in link.devices) Caption("${device.name} : dernier échange ${momentLabel(device.lastAt, nowMs)}", color = c.text)
-        if (link.joined && link.devices.isEmpty()) Caption("Sur votre autre appareil, installez Klémo, puis touchez « J'ai déjà Klémo » et choisissez ce même compte.")
+        if (link.joined && link.devices.isEmpty()) Caption("Sur votre autre appareil, installez Klémo, puis touchez aussi « Se connecter avec Google » et choisissez ce même compte.")
         KlemoButton("Arrêter la synchronisation", actions.onStop, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
         Fold("Arrêter, et effacer la copie") {
             Caption(
@@ -114,8 +114,7 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
 }
 
 @Composable
-private fun ConnectButton(label: String, state: SyncState, onClick: () -> Unit) =
-    KlemoButton(if (state.working) "Connexion…" else label, onClick, Modifier.fillMaxWidth(), enabled = !state.working, accent = LocalKlemo.current.green, variant = ButtonVariant.PRIMARY)
+private fun ConnectButton(state: SyncState, onClick: () -> Unit) = GoogleButton(busy = if (state.working) "Connexion…" else null, onClick)
 
 /** Ce qui n'a pas marché, s'il y a lieu. */
 @Composable

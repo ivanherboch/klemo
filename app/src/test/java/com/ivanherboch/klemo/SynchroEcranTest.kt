@@ -1,12 +1,16 @@
 package com.ivanherboch.klemo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.sync.ChildCard
@@ -58,6 +62,22 @@ class SynchroEcranTest {
         rule.runOnIdle { assertEquals(1, asked) }
     }
 
+    /** Pendant la connexion, une deuxième touche ne la redemande pas. */
+    @Test @Config(qualifiers = PHONE)
+    fun carteEnConnexion() {
+        card("sync_connecting_phone", SyncState(working = true))
+        rule.onNode(hasText("Connexion…")).assertIsNotEnabled()
+    }
+
+    /** Petit écran et grande police : le bouton de Google s'agrandit et reste entier. */
+    @Test @Config(qualifiers = SMALL)
+    fun carteEnGrandePolice() {
+        rule.prepare(Device.PHONE) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) { SyncCard(SyncState(), SyncActions(), onUpdate = {}, nowMs = now) }
+        }
+        rule.capture("sync_off_big_font_small")
+    }
+
     @Test @Config(qualifiers = PHONE)
     fun carteReliee() {
         var stopped = 0
@@ -85,7 +105,7 @@ class SynchroEcranTest {
     fun carteAReconnecter() {
         var asked = 0
         card("sync_reconnect_phone", linked.copy(problem = SyncProblem.RECONNECT), SyncActions(onConnect = { asked++ }))
-        touch("Se reconnecter")
+        touch("Se connecter avec Google")
         rule.runOnIdle { assertEquals(1, asked) }
     }
 
