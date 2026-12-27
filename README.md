@@ -37,7 +37,7 @@ Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-not
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 939 tests, 1 258 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 941 tests, 1 258 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

@@ -33,7 +33,7 @@ class SyncFile(val device: String, val appVersion: String, val shared: Shared) {
         const val PREFIX = "klemo-"
         const val FORMAT = "klemo-sync"
 
-        /** Ne change que si une version plus ancienne se tromperait en lisant le fichier : ce qui est simplement nouveau, elle l'ignore ou le transmet. */
+        /** Reste à 1, sinon les versions précédentes ne liraient plus ce fichier : ce qui est nouveau s'ajoute à côté, elles l'ignorent ou le transmettent (`AnciennesVersionsTest`). */
         const val VERSION = 1
         private const val MOST_BYTES = 50 * 1024 * 1024
 
