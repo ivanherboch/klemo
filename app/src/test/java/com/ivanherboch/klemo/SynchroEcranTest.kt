@@ -2,8 +2,13 @@ package com.ivanherboch.klemo
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -24,6 +29,7 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentTab
+import com.ivanherboch.klemo.feature.parent.RetireDialog
 import com.ivanherboch.klemo.feature.parent.SameChildDialog
 import com.ivanherboch.klemo.feature.parent.SyncActions
 import com.ivanherboch.klemo.feature.parent.SyncCard
@@ -43,7 +49,10 @@ class SynchroEcranTest {
 
     private val now = LocalDateTime.of(2026, 12, 26, 18, 30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     private val linked = SyncState(
-        SyncLink(connected = true, account = "parent@exemple.fr", joined = true, lastAt = now - 1_500_000L, devices = listOf(OtherDevice("f", "Tablette du salon", "0.47.0", now - 86_400_000L))),
+        SyncLink(
+            connected = true, account = "parent@exemple.fr", joined = true, lastAt = now - 1_500_000L, devices = listOf(OtherDevice("f", "Tablette du salon", "0.48.0", now - 86_400_000L), OtherDevice("g", "Ancien téléphone", "0.47.0", now - 40 * 86_400_000L)),
+        ),
+        device = "Mon téléphone",
     )
     private val question = SameChild(ChildCard(1L, "Lina", "avatar_renard"), listOf(ChildCard(2L, "Lina", "avatar_lapin")))
 
@@ -83,9 +92,24 @@ class SynchroEcranTest {
         var stopped = 0
         card("sync_on_phone", linked, SyncActions(onStop = { stopped++ }))
         rule.onNode(hasText("Synchronisé aujourd'hui à 18 h 05")).assertExists()
-        rule.onNode(hasText("dernier échange hier à 18 h 30", substring = true)).assertExists()
+        rule.onNode(hasText("Dernier échange hier à 18 h 30")).assertExists()
+        // Seuls les autres appareils se retirent.
+        rule.onNode(hasText("Mon téléphone")).assertExists()
+        rule.onAllNodes(hasText("Retirer")).assertCountEquals(2)
         touch("Arrêter la synchronisation")
         rule.runOnIdle { assertEquals(1, stopped) }
+    }
+
+    /** Pendant un échange, on ne retire rien. */
+    @Test @Config(qualifiers = PHONE)
+    fun unAppareilSeRetire() {
+        val retired = mutableListOf<String>()
+        var state by mutableStateOf(linked.copy(working = true))
+        rule.prepare(Device.PHONE) { SyncCard(state, SyncActions(onRetire = { retired += it.name }), onUpdate = {}, nowMs = now) }
+        rule.onAllNodes(hasText("Retirer"))[1].assertIsNotEnabled()
+        state = linked
+        rule.onAllNodes(hasText("Retirer") and hasClickAction())[1].performClick()
+        rule.runOnIdle { assertEquals(listOf("Ancien téléphone"), retired) }
     }
 
     @Test @Config(qualifiers = PHONE)
@@ -122,6 +146,17 @@ class SynchroEcranTest {
     private fun asking(dialog: @Composable () -> Unit) = rule.prepare(Device.PHONE) {
         SyncCard(linked.copy(question = question), SyncActions(), onUpdate = {}, nowMs = now)
         dialog()
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun avantDeRetirer() {
+        val log = mutableListOf<String>()
+        asking { RetireDialog(linked.link.devices.last(), onRetire = { log += "retiré" }, onDismiss = { log += "gardé" }) }
+        val dialog = rule.onNode(isRoot() and hasAnyDescendant(hasText("Annuler")))
+        rule.capture("sync_retire_phone", dialog)
+        touch("Annuler")
+        rule.onNode(hasText("Retirer") and hasClickAction() and hasAnyAncestor(hasAnyDescendant(hasText("Annuler")))).performClick()
+        rule.runOnIdle { assertEquals(listOf("gardé", "retiré"), log) }
     }
 
     /** La question se pose une fois ; chaque réponse a sa touche. */

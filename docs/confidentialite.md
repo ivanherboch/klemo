@@ -1,6 +1,6 @@
 # Klémo : confidentialité
 
-Dernière mise à jour : 26 décembre 2026, pour Klémo 0.47.0.
+Dernière mise à jour : 27 décembre 2026, pour Klémo 0.48.0.
 
 **En bref** : pas de publicité, pas de statistiques, pas de suivi, pas de microphone. Le créateur de Klémo ne reçoit rien : ni le prénom de votre enfant, ni ses progrès, ni votre adresse.
 
@@ -33,7 +33,8 @@ Sans Internet, tous les jeux marchent.
 
 ## Effacer
 
-- **Un enfant** : Espace parents, « Réglages », la corbeille à côté de son profil. S'il est synchronisé, il s'efface aussi des autres appareils.
+- **Un enfant** : Espace parents, « Réglages », la corbeille à côté de son profil. Il disparaît de Klémo, mais ses progrès attendent 30 jours dans « Profils supprimés », au cas où ce serait une erreur. Ensuite, tout s'efface. Pour ne pas attendre, touchez « Supprimer définitivement ». S'il est synchronisé, il s'efface aussi des autres appareils, au prochain échange de chacun.
+- **Un appareil qui ne sert plus** : Espace parents, « Réglages », « Synchronisation », « Retirer ». Son fichier s'efface de votre Google Drive ; les progrès qu'il a partagés restent dans ceux de vos autres appareils.
 - **Tout l'appareil** : désinstallez Klémo.
 - **Arrêter la synchronisation** : Espace parents, « Réglages », « Synchronisation », « Arrêter ». L'appareil garde ce qu'il sait.
 - **La copie dans Google Drive** : sur un ordinateur, ouvrez [drive.google.com](https://drive.google.com), puis Paramètres, Gérer les applications. À côté de Klémo, touchez Options, puis « Déconnecter de Drive ».

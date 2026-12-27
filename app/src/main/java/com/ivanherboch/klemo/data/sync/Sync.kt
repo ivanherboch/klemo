@@ -57,6 +57,8 @@ data class SyncState(
     val detail: String? = null,
     /** Les parents doivent répondre avant le premier échange. */
     val question: SameChild? = null,
+    /** Le nom de cet appareil, tel que les autres le voient. */
+    val device: String = "",
 ) {
     /** Rien n'avancera sans les parents. */
     private val needsParents: Boolean get() = link.connected && (question != null || problem in setOf(SyncProblem.RECONNECT, SyncProblem.DRIVE_FULL, SyncProblem.TOO_OLD))
@@ -83,7 +85,7 @@ class Sync(
     private val clockMs: () -> Long = System::currentTimeMillis,
     private val folder: (token: String) -> CommonFolder = ::DriveFolder,
 ) {
-    private val live = MutableStateFlow(SyncState())
+    private val live = MutableStateFlow(SyncState(device = device))
     val state: Flow<SyncState> = combine(memory.link, live) { link, now -> now.copy(link = link) }
 
     private val arrivals = MutableStateFlow(0)
@@ -132,6 +134,7 @@ class Sync(
                 is Permission.Granted -> welcome(permission.token)
             }
         }
+        if (screen == null) exchange()
         return screen
     }
 
@@ -155,7 +158,6 @@ class Sync(
         // Un autre compte est un autre dossier : tout y est à réunir.
         if (before.connected && before.account != owner) forgetAll()
         memory.update { it.copy(connected = true, account = owner) }
-        exchange()
     }
 
     /** Est-ce le même enfant ? [twin] : sa clé sur l'autre appareil ; nul si c'en est un autre. */
@@ -169,8 +171,26 @@ class Sync(
         scope.launch {
             turn.withLock {
                 forgetAll()
-                live.value = SyncState()
+                live.value = SyncState(device = device)
             }
+        }
+    }
+
+    /**
+     * Un appareil qui ne sert plus quitte la liste. Ce qu'il a partagé est d'abord relu, et reste. S'il sert encore, il redéposera son fichier et reviendra de lui-même.
+     */
+    fun retire(other: OtherDevice) {
+        scope.launch { retireNow(other) }
+    }
+
+    internal suspend fun retireNow(other: OtherDevice) = turn.withLock {
+        if (!memory.link.first().joined) return@withLock
+        trying {
+            val folder = meetAgain() ?: return@trying
+            // Un autre appareil vient peut-être de le retirer.
+            if (memory.link.first().devices.none { it.file == other.file }) return@trying
+            folder.delete(other.file)
+            memory.update { link -> link.copy(devices = link.devices.filterNot { it.file == other.file }) }
         }
     }
 
@@ -185,14 +205,7 @@ class Sync(
     internal suspend fun exchangeNow() = turn.withLock {
         if (!memory.link.first().connected) return@withLock
         retry?.cancel()
-        trying {
-            try {
-                meet()
-            } catch (_: StaleTokenException) {
-                // L'adulte a répondu longtemps après : l'accord d'alors est périmé, on recommence avec un neuf.
-                meet()
-            }
-        }
+        trying { meetAgain() }
         if (live.value.problem == SyncProblem.OFFLINE && visible) {
             retry = scope.launch {
                 delay(RETRY_MS)
@@ -201,6 +214,14 @@ class Sync(
         }
     }
 
+    private suspend fun meetAgain(): CommonFolder? = try {
+        meet()
+    } catch (_: StaleTokenException) {
+        // L'adulte a répondu longtemps après : l'accord d'alors est périmé, on recommence avec un neuf.
+        meet()
+    }
+
+    /** Dit que Klémo travaille, puis ce qui a manqué. Ne touche pas à une question : elle reste jusqu'à la réponse, même si l'adulte se reconnecte entre-temps ([askParents]). */
     private suspend fun trying(work: suspend () -> Unit) {
         live.update { it.copy(working = true) }
         val failure = try {
@@ -221,17 +242,21 @@ class Sync(
         } catch (e: Exception) {
             SyncException(SyncProblem.OTHER, e.javaClass.simpleName)
         }
-        live.update { it.copy(working = false, problem = failure?.problem, detail = failure?.detail, question = null) }
+        live.update { it.copy(working = false, problem = failure?.problem, detail = failure?.detail) }
     }
 
-    private suspend fun meet() {
+    /** Rend le dossier commun une fois tout échangé ; nul si un jeu commencé a fait attendre ce qui arrive des autres. */
+    private suspend fun meet(): CommonFolder? {
         val link = memory.link.first()
         // Pendant un jeu, cet appareil dit ce qu'il sait ; ce qui arrive des autres attendra. Le tout premier échange attend aussi.
         val busy = playing.value
-        if (busy && !link.joined) return
+        if (busy && !link.joined) return null
         val (folder, files) = open(link.account)
         val myName = memory.fileName()
-        if (busy) return send(folder, files.firstOrNull { it.name == myName }, household.shared(clockMs()))
+        if (busy) {
+            send(folder, files.firstOrNull { it.name == myName }, household.shared(clockMs()))
+            return null
+        }
         val others = files.filter { it.name.startsWith(SyncFile.PREFIX) && it.name != myName }
         val seen = memory.seen()
         val news = others.filter { seen[it.id] != it.print }
@@ -267,6 +292,7 @@ class Sync(
 
         send(folder, files.firstOrNull { it.name == myName }, total)
         if (unread.isNotEmpty()) throw SyncException(SyncProblem.TOO_OLD)
+        return folder
     }
 
     /** Dépose ce que cet appareil sait, si cela a changé. */

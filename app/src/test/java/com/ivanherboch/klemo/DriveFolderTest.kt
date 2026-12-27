@@ -97,6 +97,14 @@ class DriveFolderTest {
     }
 
     @Test
+    fun ilSupprimeUnFichier() = runBlocking {
+        status = "204 No Content"
+        answer = ByteArray(0)
+        drive.delete("id 1")
+        assertEquals("DELETE /drive/v3/files/id+1 HTTP/1.1", asked.single().line)
+    }
+
+    @Test
     fun ilRetrouveLAdresseDuCompte() = runBlocking {
         answer = """{"user":{"emailAddress":"parent@exemple.fr"}}""".toByteArray()
         assertEquals("parent@exemple.fr", drive.owner())
@@ -117,6 +125,7 @@ class DriveFolderTest {
         assertEquals(SyncProblem.RECONNECT, refused("403 Forbidden", """{"error":{"errors":[{"reason":"insufficientPermissions"}]}}"""))
         assertEquals("trop de demandes : on attend", IOException::class.java, refused("403 Forbidden", """{"error":{"errors":[{"reason":"userRateLimitExceeded"}]}}"""))
         assertEquals("Google en panne : on attend", IOException::class.java, refused("503 Service Unavailable", ""))
+        assertEquals("retiré à l'instant par un autre appareil : on relira la liste", IOException::class.java, refused("404 Not Found", "{}"))
         assertEquals(SyncProblem.OTHER, refused("400 Bad Request", "{}"))
         assertFalse(asked.isEmpty())
     }

@@ -55,6 +55,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
+import com.ivanherboch.klemo.data.sync.OtherDevice
 import com.ivanherboch.klemo.data.sync.SameChild
 import com.ivanherboch.klemo.data.sync.Sync
 import com.ivanherboch.klemo.data.sync.SyncState
@@ -76,6 +77,9 @@ class ParentAreaActions(
     val onAddProfile: () -> Unit = {},
     val onEditProfile: (ChildProfile) -> Unit = {},
     val onDeleteProfile: (ChildProfile) -> Unit = {},
+    val onRecoverProfile: (ChildProfile) -> Unit = {},
+    /** Effacer pour de bon un profil déjà supprimé. */
+    val onEraseProfile: (ChildProfile) -> Unit = {},
     val onSetSchoolLevel: (SchoolLevel) -> Unit = {},
     val onSetUnlockedStep: (Int) -> Unit = {},
     val onSetProgrammeActive: (Boolean) -> Unit = {},
@@ -146,6 +150,8 @@ fun ParentAreaScreen(
     // Le conseil est dans « Suivi » : le cadenas n'a plus à le signaler.
     LaunchedEffect(tab, state.advice) { if (tab == ParentTab.CHILD) vm.markAdviceSeen() }
     var deleteCandidate by remember { mutableStateOf<ChildProfile?>(null) }
+    var eraseCandidate by remember { mutableStateOf<ChildProfile?>(null) }
+    var retireCandidate by remember { mutableStateOf<OtherDevice?>(null) }
 
     ParentAreaContent(
         state = state,
@@ -155,6 +161,8 @@ fun ParentAreaScreen(
             onAddProfile = { edit = ProfileEdit(null) },
             onEditProfile = { edit = ProfileEdit(it) },
             onDeleteProfile = { deleteCandidate = it },
+            onRecoverProfile = { vm.recoverProfile(it.id) },
+            onEraseProfile = { eraseCandidate = it },
             onSetSchoolLevel = vm::setSchoolLevel,
             onSetUnlockedStep = vm::setUnlockedStep,
             onSetProgrammeActive = vm::setProgrammeActive,
@@ -177,7 +185,7 @@ fun ParentAreaScreen(
             onShareReport = { shareReport(context, it) },
             onReadSchoolGuide = { readSchoolGuide(context) },
             updates = updates,
-            sync = rememberSyncActions(sync, onAnswer = { later = null }),
+            sync = rememberSyncActions(sync, onAnswer = { later = null }, onRetire = { retireCandidate = it }),
         ),
         tab = tab,
         onTab = onTab,
@@ -202,13 +210,35 @@ fun ParentAreaScreen(
     deleteCandidate?.let { profile ->
         ConfirmDialog(
             title = "Supprimer le profil de ${profile.name} ?",
-            text = if (syncState.link.joined) "Sa progression sera effacée définitivement, sur tous vos appareils synchronisés." else "Sa progression sur cet appareil sera effacée définitivement.",
+            text = "Vous pourrez le récupérer, avec tous ses progrès, pendant ${ChildProfile.KEPT_DAYS} jours : il attendra dans « Profils supprimés »." +
+                if (syncState.link.joined) " Cela vaut pour tous vos appareils synchronisés." else "",
             confirmLabel = "Supprimer",
             onConfirm = {
                 deleteCandidate = null
                 vm.deleteProfile(profile.id)
             },
             onDismiss = { deleteCandidate = null },
+        )
+    }
+    eraseCandidate?.let { profile ->
+        EraseDialog(
+            profile,
+            everywhere = syncState.link.joined,
+            onErase = {
+                eraseCandidate = null
+                vm.eraseProfile(profile.id)
+            },
+            onDismiss = { eraseCandidate = null },
+        )
+    }
+    retireCandidate?.let { device ->
+        RetireDialog(
+            device,
+            onRetire = {
+                retireCandidate = null
+                sync.retire(device)
+            },
+            onDismiss = { retireCandidate = null },
         )
     }
 }

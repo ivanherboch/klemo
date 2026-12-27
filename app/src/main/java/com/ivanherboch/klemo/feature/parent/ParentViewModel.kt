@@ -76,6 +76,8 @@ data class ParentAreaState(
     val downloadProgress: Float? = null,
     val downloadedApkPath: String? = null,
     val backupMessage: String? = null,
+    /** Supprimés depuis peu : les parents peuvent encore les récupérer. */
+    val deletedProfiles: List<ChildProfile> = emptyList(),
 ) {
     /** Trouvée à l'instant, ou lors d'une recherche passée et pas encore installée. */
     val hasUpdate: Boolean get() = updateRelease != null || AppUpdates.isNewer(settings.updateAvailable, BuildConfig.VERSION_NAME)
@@ -121,18 +123,19 @@ class ParentViewModel(
     private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
 
     val state: StateFlow<ParentAreaState> = combine(
-        activeProfile,
+        combine(activeProfile, profileRepo.deleted, ::Pair),
         activeProfile.observeForActive(progressRepo::observeGraphemes),
         combine(activeProfile.observeForActive(progressRepo::observeWords), activeProfile.observeForActive(progressRepo::observeSkills), ::Pair),
         voice.engineInfo,
         extra,
-    ) { profile, graphemes, (words, skills), info, ex ->
+    ) { (profile, deleted), graphemes, (words, skills), info, ex ->
         val now = clockMs()
         val sounds = graphemes.map { it.toState() }
         val met = skills.skillsFor(profile.level).values
         ParentAreaState(
             profiles = profile.profiles,
             activeProfile = profile.active,
+            deletedProfiles = deleted,
             settings = profile.settings,
             sounds = SoundProgress(
                 known = sounds.filter(SpacedReview::isMastered).letters(),
@@ -190,7 +193,16 @@ class ParentViewModel(
     }
 
     fun deleteProfile(id: Long) {
-        viewModelScope.launch { profileRepo.delete(id) }
+        viewModelScope.launch { profileRepo.delete(id, clockMs()) }
+    }
+
+    fun recoverProfile(id: Long) {
+        viewModelScope.launch { profileRepo.recover(id) }
+    }
+
+    /** Efface pour de bon un enfant déjà supprimé. */
+    fun eraseProfile(id: Long) {
+        viewModelScope.launch { profileRepo.erase(id) }
     }
 
     fun setSchoolLevel(level: SchoolLevel) {

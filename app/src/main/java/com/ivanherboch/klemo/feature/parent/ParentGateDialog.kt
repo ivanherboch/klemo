@@ -36,13 +36,13 @@ import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.ui.ButtonVariant
-import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoVeil
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.ToyKey
 import com.ivanherboch.klemo.ui.card
+import com.ivanherboch.klemo.ui.tied
 import kotlinx.coroutines.delay
 
 /** Personne ne touche plus rien : la porte se referme, et le jeu reprend. */
@@ -53,8 +53,8 @@ private const val GATE_TRIES = 2
 
 /**
  * Porte de l'Espace parents, ouverte d'un appui sur le cadenas : un nombre écrit en toutes lettres (jamais lu par la voix), à taper en deux touches.
- * Elle s'ouvre dès le deuxième chiffre. Après [GATE_TRIES] erreurs, [onRefused] ; après [GATE_IDLE_MS] sans rien toucher, elle se referme toute seule.
- * [note] : ce que l'adulte vient peut-être seulement vérifier, comme l'heure du réveil de Léo.
+ * Elle s'ouvre dès le dernier chiffre. Après [GATE_TRIES] erreurs, [onRefused] ; après [GATE_IDLE_MS] sans rien toucher, elle se referme toute seule.
+ * [note] : ce que l'adulte vient peut-être seulement vérifier, comme l'heure du réveil de Léo. La même question, plus longue, garde ce qui ne se rattrape pas ([title]).
  */
 @Composable
 fun ParentGateDialog(
@@ -63,6 +63,7 @@ fun ParentGateDialog(
     onDismiss: () -> Unit,
     onRefused: () -> Unit = onDismiss,
     note: String? = null,
+    title: String? = null,
 ) {
     val c = LocalKlemo.current
     var code by remember(first) { mutableStateOf(first) }
@@ -90,8 +91,9 @@ fun ParentGateDialog(
 
     val question: @Composable (Modifier) -> Unit = { m ->
         Column(m, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Espace parents", color = c.muted, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            if (note != null) Caption(note, color = c.text)
+            if (title == null) Text("Espace parents", color = c.muted, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            else Text(title.tied(), color = c.redText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            if (note != null) Text(note.tied(), color = c.text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             Text("Tapez ${code.words}", color = c.text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (index in code.digits.indices) Slot(typed.getOrNull(index))

@@ -53,7 +53,12 @@ Le même résultat quel que soit l'ordre, et ajouter deux fois ne change rien. `
 | Étape de lecture | Le dernier choix, ou la plus haute à la réunion ; elle avance si les deux moitiés sont finies. |
 | Leçons faites | L'union des deux. |
 | Pause de Léo | Elle suit l'enfant. Réveiller Léo le réveille partout ; une pause finie d'elle-même ne dit rien. |
-| Enfant supprimé | Supprimé partout. Une sauvegarde le ramène. |
+| Enfant supprimé | Un choix daté, comme son prénom (`SharedChild.DELETED`) : caché partout pendant 30 jours, récupérable depuis n'importe quel appareil. |
+| Enfant effacé | Trente jours passés, ou « Supprimer définitivement » : effacé partout, même si un autre appareil l'a récupéré sans réseau (`Shared.gone`). Seule une sauvegarde le ramène. |
+
+`Shared.settled` applique ensuite ce que le temps décide : un enfant supprimé depuis trente jours s'efface, sauf s'il joue encore sur un appareil resté sur une ancienne version ; et si chaque appareil a supprimé l'enfant que l'autre gardait, le dernier supprimé revient. Klémo ne reste donc jamais sans enfant. Un appareil relié n'efface rien avant d'avoir échangé : un autre a peut-être récupéré l'enfant.
+
+Une suppression faite avant de relier l'appareil ne regarde que lui : si la famille a toujours cet enfant, il revient.
 
 Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibrations et l'icône endormie.
 
@@ -62,6 +67,12 @@ Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibra
 - Ce qu'une ancienne version ne connaît pas (une leçon, une étape, une classe) la traverse sans s'abîmer. **Ne jamais jeter un identifiant ou un choix inconnu.**
 - `SyncFile.VERSION` ne change que si le format ne peut plus se lire autrement. L'appareil en retard continue alors d'envoyer ses progrès, ne lit plus ceux des autres, et demande la mise à jour.
 - Un appareil plus récent dans le dossier fait apparaître « Nouvelle version de Klémo » sur les autres.
+
+- Avant la 0.48.0, un enfant supprimé ailleurs reste visible, mais la suppression passe d'un appareil à l'autre ; il se cache après la mise à jour.
+
+### Retirer un appareil
+
+« Retirer » relit d'abord son fichier, puis l'efface du dossier (`Sync.retire`). Sans réseau, ou si ce fichier vient d'une version trop récente, rien n'est retiré. Un appareil qui sert encore redépose son fichier à sa prochaine ouverture et revient dans la liste. Réinstaller Klémo fait un nouvel appareil : l'ancienne ligne se retire ainsi.
 
 ### Où c'est écrit
 
