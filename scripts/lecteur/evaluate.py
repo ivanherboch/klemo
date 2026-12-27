@@ -1,13 +1,13 @@
 """Mesure ce que Léo lirait, avec les mêmes règles que `InkReader.guess` (MagicSlate.kt).
 
-    python scripts/lecteur/evaluate.py DOSSIER [HOPED CLEAR CERTAIN TWIN]
+    python scripts/lecteur/evaluate.py DOSSIER [HOPED CLEAR CERTAIN TWIN TURNED_MORE TURNED_TWIN]
 """
 import collections, pickle, sys, numpy as np, jax, jax.numpy as jnp
 from data import *; import model as m
-S = sys.argv[1]; HOPED, CLEAR, CERTAIN, TWIN = [float(a) for a in sys.argv[2:6]] or (.05, .5, .85, .15)
+S = sys.argv[1]; HOPED, CLEAR, CERTAIN, TWIN, MORE, MORE_TWIN = [float(a) for a in sys.argv[2:8]] or (.05, .5, .85, .15, 1.5, 1.2)
 d = pickle.load(open(S+'/data.pkl', 'rb')); p = pickle.load(open(S+'/params.pkl', 'rb')); rng = np.random.RandomState(11)
 pairs = lambda s: {(CID[a[0]], CID[a[1]]) for a in s.split()}
-SAME, TURNED = pairs('il li i1 l1 1i 1l s5 5s z2 2z g9 q9 9g 9q gq qg b6 6b'), pairs('bd db pq qp 9p 2s s2 sz zs 5s s5'); ONE_WAY = {CID[c] for c in 'cefgknrs'}
+SAME, TURNED = pairs('il li i1 l1 1i 1l s5 5s z2 2z g9 q9 9g 9q gq qg b6 6b'), pairs('bd db pq qp 9p 2s s2 sz zs 5s s5'); ONE_WAY = {CID[c] for c in 'bdpqszcefgknrjl'}; TWINS = {CID[c] for c in 'bdpq'}
 f = jax.jit(lambda X, M: jax.nn.softmax(m.apply(p, m.raster(X, M, jnp.ones(len(X))))))
 def run(X, M):
     n = -len(X) % 240; X, M = (np.concatenate([a, np.repeat(a[:1], n, 0)]) for a in (X, M))
@@ -16,6 +16,7 @@ def scores(X, M): T = X.copy(); T[..., 0] *= -1; return run(X, M), run(T, M)
 def guess(s, t, hoped=-1):
     """(signe lu, à l'envers ?, signe qui lui ressemble) ; NONE : un dessin ; None : Léo ne sait pas."""
     b, c = np.argsort(-s)[:2]
+    if hoped in ONE_WAY and t[hoped] >= CLEAR and t[hoped] > s[hoped] * (MORE_TWIN if hoped in TWINS else MORE): return hoped, True, None
     if hoped >= 0 and (s[hoped] >= HOPED or (b, hoped) in SAME and s[b] >= CLEAR): return hoped, False, None
     if hoped >= 0 and t[hoped] >= CLEAR and (s[b] < CLEAR or (b, hoped) in TURNED): return hoped, True, None
     if b < NONE and c < NONE and s[c] >= TWIN and s[b]+s[c] >= CLEAR: return b, False, c
@@ -38,8 +39,9 @@ for name, keep in (('Adultes, capitales', big & plain), ('Adultes, minuscules', 
 ys, Xs, Ms, ws, hs = d['syn']; q = ws/np.bincount(ys, ws, minlength=len(CLASSES))[ys]; i = rng.choice(len(ys), 2400, p=q/q.sum())
 for level in (1., 1.5, 2.):
     Xd = np.asarray(m.distort(jax.random.PRNGKey(int(level*10)), jnp.array(Xs[i]), jnp.array(Ms[i]), jnp.full(len(i), level))); every(f'Petite main (déformation {level})', ys[i], Xd, Ms[i], level > 1)
-flip = np.isin(how, list('BCDEFGKNRS')); T = X[flip].copy(); T[..., 0] *= -1; s, t = scores(T, M[flip]); g = [guess(*a) for a in zip(s, t, y[flip])]
-print('Capitales à l\'envers, attendues : vues à l\'envers', round(np.mean([a[0] == b and a[1] for a, b in zip(g, y[flip])]), 3), '| acceptées sans le dire', round(np.mean([a[0] == b and not a[1] for a, b in zip(g, y[flip])]), 3), '| lues comme une autre', round(np.mean([a[0] not in (b, None, NONE) for a, b in zip(g, y[flip])]), 3))
+assert guess(*[np.eye(len(CLASSES))[CID['b']]*v for v in (.45, .60)], CID['b']) == (CID['b'], True, None)      # un « b » retourné n'est plus accepté pour un « b »
+for title, forms in (("Capitales", 'BCDEFGJKLNPQRSZ'), ("Minuscules", 'bcdefgjkpqrsz')):
+  flip = np.isin(how, list(forms)); T = X[flip].copy(); T[..., 0] *= -1; s, t = scores(T, M[flip]); g = [guess(*a) for a in zip(s, t, y[flip])]; print(title + ' à l\'envers, attendues : vues à l\'envers', round(np.mean([a[0] == b and a[1] for a, b in zip(g, y[flip])]), 3), '| acceptées sans le dire', round(np.mean([a[0] == b and not a[1] for a, b in zip(g, y[flip])]), 3), '| lues comme une autre', round(np.mean([a[0] not in (b, None, NONE) for a, b in zip(g, y[flip])]), 3))
 for name, k in (('Dessins', 'qv'), ('Autres signes', 'noneval')):
     _, X, M = d[k][:3]; s, t = scores(X, M); h = rng.randint(0, NONE, len(X))
     print(f'{name:14s} pris pour un signe : libres {np.mean([guess(*a)[0] not in (None, NONE) for a in zip(s, t)]):.3f}, acceptés pour le signe attendu {np.mean([guess(*a)[0] == a[2] for a in zip(s, t, h)]):.3f}')

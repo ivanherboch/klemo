@@ -30,7 +30,7 @@ import com.ivanherboch.klemo.ui.forHand
 
 /**
  * « Écris la lettre… », « Dessine un carré » : Léo et une grande ardoise vide, avec au besoin les objets à compter.
- * Aucun bouton : Léo lit dès que l'enfant s'arrête. Pendant qu'il montre, l'ardoise reste bien visible.
+ * Aucun bouton : Léo lit dès que l'enfant s'arrête, ou tout de suite s'il le touche. Pendant qu'il montre, l'ardoise reste bien visible.
  */
 @Composable
 internal fun WriteLayout(
@@ -40,6 +40,7 @@ internal fun WriteLayout(
     onLeoClick: () -> Unit,
     onWriting: () -> Unit,
     onWritten: (Ink) -> Unit,
+    onAskToRead: (Ink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ink = remember(ex.id) { SlateInk() }
@@ -71,7 +72,7 @@ internal fun WriteLayout(
         return
     }
     LeoStage(
-        onLeoClick = onLeoClick,
+        onLeoClick = { if (open && !ink.isEmpty) onAskToRead(ink.strokes) else onLeoClick() },
         modifier = modifier,
     ) { m ->
         val gap = Arrangement.spacedBy(adaptive(phone = 14.dp, tablet = 24.dp))

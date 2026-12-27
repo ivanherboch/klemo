@@ -53,6 +53,27 @@ class StrokeTrack(val points: List<StrokePoint>) {
         return best.takeIf { bestGap <= reach }
     }
 
+    /**
+     * Les demi-tours où le crayon revient sur ses pas, comme sur la jambe d'un « p » ou d'un « h » : du demi-tour à l'endroit où il quitte le chemin de l'aller.
+     * Les plus courts n'y sont pas : personne ne lève le doigt pour si peu.
+     */
+    private val returns: List<ClosedFloatingPointRange<Float>> by lazy(LazyThreadSafetyMode.NONE) {
+        (1 until points.lastIndex).filter(::isTurn).mapNotNull { turn ->
+            val at = marks[turn]
+            val back = generateSequence(STEP) { it + STEP }.takeWhile { it <= at && at + it <= length && gap(at(at - it), at(at + it)) <= SAME_PATH }.lastOrNull() ?: 0f
+            (at..at + back).takeIf { back >= WORTH_LIFTING }
+        }
+    }
+
+    private fun isTurn(i: Int): Boolean {
+        val (a, b, c) = Triple(points[i - 1], points[i], points[i + 1])
+        return (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < -0.9f * gap(a, b) * gap(b, c)
+    }
+
+    /** Le crayon, levé à un demi-tour (à [reach] près), se repose en [finger], là où il quitterait le chemin déjà tracé : il y reprend. Nul sinon. */
+    fun resume(from: Float, finger: StrokePoint, reach: Float): Float? =
+        returns.firstOrNull { from >= it.start - reach && from < it.endInclusive && gap(at(it.endInclusive), finger) <= reach }?.endInclusive
+
     /** Le point le plus proche du doigt sur le segment qui arrive en [next], après [from] : sa distance sur le trait, et son écart avec le doigt. */
     private fun nearest(next: Int, from: Float, finger: StrokePoint): Pair<Float, Float> {
         val a = points[next - 1]
@@ -76,5 +97,8 @@ class StrokeTrack(val points: List<StrokePoint>) {
         const val DOT_LENGTH = 0.02f
         const val SAME = 0.0001f
         const val CLEARLY_CLOSER = 0.03f
+        const val STEP = 0.01f
+        const val SAME_PATH = 0.012f
+        const val WORTH_LIFTING = 0.1f
     }
 }

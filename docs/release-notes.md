@@ -1,3 +1,21 @@
+## Klémo 0.56.0 — La cursive du cahier, et des lettres à l'endroit
+
+**La cursive aux bonnes hauteurs**
+
+- **Le « d » et le « t » montent à deux interlignes**, comme sur le cahier Séyès : le « d » était trop haut, le « t » trop court. Les boucles (b, f, h, k, l) en font trois. C'est vrai pour les lettres à tracer et pour tous les mots écrits en cursive.
+- **Le « o » finit par sa petite boucle**, celle qui l'attache à la lettre suivante.
+- **Plus facile à suivre du doigt** : la piste est un peu plus large. On peut lever le doigt en bas d'un « p » ou d'un « h » et repartir du haut ; ailleurs, le tracé reprend où il s'était arrêté.
+
+**Des lettres à l'endroit**
+
+- **Léo repère bien mieux une lettre écrite à l'envers.** Il lui arrivait d'accepter un « b » pour un « d ». Il voit maintenant 9 capitales retournées sur 10, contre 6 avant. Comme toujours, il montre la sienne une fois, puis accepte.
+
+**Une ardoise plus vivante**
+
+- **Léo lit plus vite** : 2,4 secondes au plus après le dernier trait, au lieu de 4. Trois petits points de craie montrent qu'il va lire.
+- **Toucher Léo le fait lire tout de suite**, aussi dans les exercices.
+- **À partir de la grande section, il montre la lettre dans les trois écritures** : capitale, script et cursive.
+
 ## Klémo 0.55.0 — Un temps de jeu fait pour son âge, et des séances qui durent ce qui est écrit
 
 **À vérifier après la mise à jour** : si vous n'aviez jamais choisi de durées, celles de la classe s'appliquent maintenant, avec un total par jour. Tout se change dans « Réglages », « Temps de jeu ».

@@ -56,6 +56,12 @@ internal class SessionSlate(private val reader: PatientReader, private val scope
         readJob = scope.launch { onRead(reader.read(ink, sign)) }
     }
 
+    /** L'enfant touche Léo pour qu'il lise sans attendre. */
+    fun readNow(ink: Ink, sign: InkSign, onRead: (SlateReading) -> Unit) {
+        readJob?.cancel()
+        readJob = scope.launch { onRead(reader.readNow(ink, sign)) }
+    }
+
     /** Vrai si Léo reconnaît [sign] : l'encre devient dorée. À l'envers, il remontre une fois ; ensuite, il accepte. */
     fun accepts(reading: SlateReading, sign: InkSign): Boolean {
         val seen = reading as? SlateReading.Sign

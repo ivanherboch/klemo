@@ -378,6 +378,13 @@ class StepSessionViewModel(
         slate.read(ink, ex.sign) { onRead(ex, it) }
     }
 
+    /** L'enfant a écrit et touche Léo : Léo lit tout de suite, au lieu de répéter la consigne. */
+    fun onAskToRead(ink: Ink) {
+        val ex = sessionFlow.value?.current as? Exercise.WriteSign ?: return
+        if (answersClosed || !ink.isWritten) return repeatCurrent()
+        slate.readNow(ink, ex.sign) { onRead(ex, it) }
+    }
+
     private fun onRead(ex: Exercise.WriteSign, reading: SlateReading) {
         val cur = sessionFlow.value ?: return
         if (cur.current?.id != ex.id || cur.isSettled) return

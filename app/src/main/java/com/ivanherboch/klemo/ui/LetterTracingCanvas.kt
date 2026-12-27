@@ -112,7 +112,7 @@ fun LetterTracingCanvas(
     val model = remember(graphemeId, cursive) { if (cursive) CursiveStrokes.modelFor(graphemeId) else null }
     val tracing = remember(graphemeId, letterStyle, model) { Tracing(model?.strokes ?: LetterStrokes.strokesFor(graphemeId), done = completed) }
     // Les boucles de la cursive sont serrées : un trait plus fin les laisse ouvertes.
-    val laneWidth = if (cursive) 24.dp else 36.dp
+    val laneWidth = if (cursive) 28.dp else 36.dp
     val inkWidth = if (cursive) 14.dp else 22.dp
 
     var nudgeCount by remember(tracing) { mutableIntStateOf(0) }
@@ -300,6 +300,7 @@ private suspend fun PointerInputScope.traceWithFinger(
         val first = awaitFirstDown()
         if (!canStart()) return@awaitEachGesture
         val before = tracing.goal
+        tracing.land(onSlate(first.position), tolerance)
         var dragged = false
         downs[first.id] = first
         onTouching(true)

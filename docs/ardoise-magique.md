@@ -18,14 +18,15 @@ L'enfant écrit ou dessine sur une ardoise vide. Léo reconnaît la lettre, le c
 - **Un disque se trace comme un O** : c'est la consigne qui décide.
 - **Quand Léo hésite entre deux signes**, il nomme les deux (`MagicSlate.kt`) : « C'est la lettre S, ou bien le chiffre cinq : ils se ressemblent ! ». S'il ne reconnaît rien, il le dit et montre comment on écrit.
 - **Il s'aide de ce qu'il attend** : la lettre demandée, ou la prochaine lettre du prénom. Un tracé maladroit lui suffit alors.
-- **Une lettre à l'envers** est reconnue comme telle. Léo montre la sienne une fois, puis accepte.
+- **Une lettre à l'envers** est reconnue comme telle. Léo la cherche d'abord dans un miroir, pour les quinze lettres qui ont un sens (b, c, d, e, f, g, j, k, l, n, p, q, r, s, z) : sans cela, un « b » passait pour un « d ». Il montre la sienne une fois, puis accepte.
+- **Il lit au plus tard 2,4 secondes après le dernier trait.** Trois points de craie, en bas de l'ardoise, disent qu'il va lire ; toucher Léo le fait lire tout de suite.
 
 ## Ce qu'il a appris
 
 | Source | Pour quoi faire | Licence |
 | --- | --- | --- |
 | Tracés de Klémo (`LetterStrokes.kt`), 132 autres façons d'écrire ces lettres et des formes calculées (`shapes.py`) | L'essentiel de l'entraînement. À chaque passage, les traits penchent, tremblent, dépassent ou s'arrêtent trop tôt, comme avec une petite main | Klémo |
-| 24 polices de [Google Fonts](https://fonts.google.com), dont les lettres sont ramenées à des traits de crayon (`glyphs.py`) | Le script et la cursive, y compris les modèles français de Playwrite. Aucune police n'est ajoutée à l'application | [SIL OFL 1.1](https://openfontlicense.org) |
+| 24 polices de [Google Fonts](https://fonts.google.com), dont les lettres sont ramenées à des traits de crayon (`glyphs.py`) | Le script et la cursive, y compris les modèles français de Playwrite. Aucune de ces polices n'est ajoutée à l'application | [SIL OFL 1.1](https://openfontlicense.org) |
 | [UJI Pen Characters, version 2](https://archive.ics.uci.edu/dataset/177/uji+pen+characters+version+2), F. Prat et coll., UCI Machine Learning Repository | De vraies lettres et de vrais chiffres de 60 adultes | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Pen-Based Recognition of Handwritten Digits](https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits), E. Alpaydin et F. Alimoglu, UCI Machine Learning Repository | De vrais chiffres de 30 adultes | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset), Google | De vrais carrés, triangles et cercles, et des dessins à ne pas prendre pour des lettres | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -55,7 +56,7 @@ Dans les cas restants, Léo se tait.
 - **Aucune écriture d'enfant n'a servi**, ni pour apprendre ni pour mesurer. Les lignes « petite main » sont des tracés déformés par calcul, à partir des mêmes modèles que l'entraînement : elles sont optimistes.
 - **L'indulgence a un prix** : quand un autre signe est écrit à la place de celui qui est demandé, Léo l'accepte à tort dans 1 % des cas pour les capitales, 3 % pour les minuscules et jusqu'à 6 % pour des tracés presque illisibles.
 - 4 % des dessins sont pris pour un signe ; un signe isolé que Léo ne connaît pas (« ? », « & »…) l'est dans 22 % des cas.
-- Une capitale à l'envers n'est vue comme telle que 6 fois sur 10 ; sinon, le plus souvent, Léo ne la reconnaît pas et montre la sienne.
+- Quand Léo attend une lettre, il voit qu'elle est à l'envers 9 fois sur 10 pour une capitale, 8 fois sur 10 pour une minuscule. Une lettre bien écrite n'est presque jamais dite à l'envers (moins de 1 fois sur 100, même tremblée).
 - Il ne lit qu'un signe à la fois : ni « 10 », ni « ou ».
 
 ## Refaire le lecteur

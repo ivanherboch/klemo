@@ -82,10 +82,15 @@ fun InkReader.guess(ink: Ink, expected: InkSign? = null): SlateGuess {
     val ranked = straight.indices.sortedByDescending { straight[it] }
     val (best, second) = ranked
     val hoped = expected?.rank ?: -1
+    val turned by lazy(LazyThreadSafetyMode.NONE) { scores(ink.mirrored()) }
+    // D'abord dans un miroir : un « b » écrit à la place d'un « d » lui ressemble assez pour être accepté, et l'enfant croirait l'avoir bien tourné.
+    val sign = InkReader.SIGNS.getOrElse(hoped) { ' ' }
+    if (sign in ONE_WAY && turned[hoped] >= CLEAR && turned[hoped] > straight[hoped] * if (sign in TWO_WAY_TWINS) TWIN_TURNED_MORE else TURNED_MORE) {
+        return SlateGuess(SlateReading.Sign(expected!!, mirrored = true), settled = false)
+    }
     if (hoped >= 0 && (straight[hoped] >= HOPED || (best to hoped) in SAME_DRAWING && straight[best] >= CLEAR)) {
         return SlateGuess(SlateReading.Sign(expected!!.fitting(ink)), settled = straight[hoped] >= CERTAIN)
     }
-    val turned = scores(ink.mirrored())
     // Un S à l'envers ressemble à un 2, un P à un 9 : si on attend un S, c'en est un.
     if (hoped >= 0 && turned[hoped] >= CLEAR && (straight[best] < CLEAR || (best to hoped) in TURNED)) {
         return SlateGuess(SlateReading.Sign(expected!!, mirrored = true), settled = false)
@@ -95,8 +100,8 @@ fun InkReader.guess(ink: Ink, expected: InkSign? = null): SlateGuess {
         return SlateGuess(SlateReading.Sign(signAt(best, ink), twin = signAt(second, ink)), settled = false)
     }
     if (best < none && straight[best] >= CLEAR) {
-        val sign = InkReader.SIGNS[best]
-        return SlateGuess(SlateReading.Sign(signAt(best, ink), twin = InkSign.Shape(Form.DISC).takeIf { sign == 'o' }), settled = straight[best] >= CERTAIN && sign !in UNFINISHED)
+        val seen = InkReader.SIGNS[best]
+        return SlateGuess(SlateReading.Sign(signAt(best, ink), twin = InkSign.Shape(Form.DISC).takeIf { seen == 'o' }), settled = straight[best] >= CERTAIN && seen !in UNFINISHED)
     }
     val back = turned.indices.maxBy { turned[it] }
     if ((best == none || straight[best] < 0.5f) && turned[back] >= CERTAIN && InkReader.SIGNS.getOrElse(back) { ' ' } in ONE_WAY) {
@@ -124,6 +129,11 @@ private const val HOPED = 0.05f
 private const val CLEAR = 0.5f
 private const val CERTAIN = 0.85f
 
+/** Combien de fois mieux un signe doit se lire dans un miroir pour qu'on le dise à l'envers ; un peu moins pour b, d, p et q, qui sont le même dessin tourné. */
+private const val TURNED_MORE = 1.5f
+private const val TWIN_TURNED_MORE = 1.2f
+private const val TWO_WAY_TWINS = "bdpq"
+
 /** Un deuxième signe presque aussi plausible : Léo nomme les deux, comme le S et le cinq, ou le I et le l minuscule. */
 private const val TWIN = 0.15f
 
@@ -143,5 +153,5 @@ private val TURNED = pairs("bd", "db", "pq", "qp", "9p", "2s", "s2", "sz", "zs",
 /** Avec un trait de plus, ces signes en deviennent un autre. */
 private const val UNFINISHED = "cdfhijlnoptuvxy137"
 
-/** Les lettres qui ont un sens : retournées, elles ne s'écrivent plus pareil et n'en deviennent pas une autre. */
-private const val ONE_WAY = "cefgknrs"
+/** Les lettres qui ont un sens, au moins dans une des écritures de l'école : retournées, elles ne s'écrivent plus pareil. */
+private const val ONE_WAY = "bdpqszcefgknrjl"

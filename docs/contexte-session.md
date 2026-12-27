@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.55.0` (`versionCode = 72`), publiée en release GitHub `v0.55.0`.
+- **Version actuelle du code** : `0.56.0` (`versionCode = 73`), publiée en release GitHub `v0.56.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -46,7 +46,7 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Nommer n'est pas lire** : le nom d'une consonne (`SpeechSequence.sayName`) ne sert qu'à la présenter ou à la tracer. Jamais avant une syllabe, ni après « commence par ».
 - Une voyelle se dit seule (`saySound`) ; une consonne s'entend dans une syllabe, ou dans un mot-repère (« commence comme lapin »). À partir de la grande section, celles qui durent se disent aussi seules (`heldSounds` : « Elle fait : sss »). Une occlusive jamais : « be » n'est pas le son du B.
 - **Avant d'ajouter une leçon, vérifier sa classe** dans les textes (liens dans l'audit) : le programme du CP est distinct de celui du CE1. Ni devise, ni Marianne, ni « de cinq en cinq » au CP ; pas de durées comparées avant la grande section ; aucun signe +, − ou = en maternelle.
-- **Cursive** : un seul geste par lettre, départ sur la ligne ; points, barres et accents à la fin. En moyenne section, elle se lit sans se tracer. Les mots entiers restent sur papier.
+- **Cursive** : un seul geste par lettre ; les lettres à boucle partent de la ligne, les autres de leur sommet ; points, barres et accents à la fin. Hauteurs du cahier Séyès (`CursiveSeyesTest`, 0.56.0) : trois interlignes pour b, f, h, k, l, deux pour d et t, deux sous la ligne pour f, g, j, p, q, y, z ; le « o » finit par sa petite boucle. La police de lecture a les mêmes : `scripts/lecteur/police.py` raccourcit les « d », allonge les « t » et choisit ce « o ». En moyenne section, elle se lit sans se tracer. Les mots entiers restent sur papier.
 - Dans un jeu d'écoute, une image est nommée sans article, à cause de la liaison (« un avion »).
 - **Un mot cité ne se lie jamais à celui d'avant** : « comme dans… avion », pas « dans z-avion ». Dans `scripts/voix/liste.tsv`, une pause le sépare et les sons attendus n'ont pas de liaison, sinon le contrôle choisit la prise fautive.
 - **Un mot-repère commence par sa lettre** (`ContentIntegrityTest`). Quand aucun mot du lexique ne convient, il va dans `WordCatalog.alphabetWords` : ni leçons, ni imagier.
@@ -163,7 +163,9 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   Depuis `RestScreen`, rien n'est libre : le cadenas, la question à deux chiffres, puis `RestingCard` propose les frères et sœurs disponibles.
 - **Réglages de chaque enfant** (`ChildSettings`, 0.52.0) : écriture, voix, durées. `activeProfileFlow` donne déjà les réglages de l'enfant qui joue ; ailleurs, passer par `KlemoSettings.forChild`. Un nouveau réglage par enfant s'ajoute à `ChildSettings`, à `SettingName` et à `CHILD_SETTINGS` (synchronisation).
 - **L'atelier des lettres** (`InkWorkshop.kt`, 0.52.0) : ce que l'enfant y écrit ne vit que dans `remember`, jamais `rememberSaveable`, et le fichier ne contient que des images de 28 points, la lettre et l'écriture.
-- Léo écrit toujours en capitales, quelle que soit l'écriture choisie pour lire ; il lit aussi le script et la cursive de l'enfant.
+- Léo écrit en capitales, puis en cursive à partir de la grande section, quelle que soit l'écriture choisie pour lire ; il lit aussi le script et la cursive de l'enfant, et montre alors les trois écritures.
+- **Une lettre à l'envers se cherche d'abord dans un miroir** (`InkReader.guess`, 0.56.0) pour les quinze lettres qui ont un sens : sinon un « b » était accepté pour un « d ». Les rapports (1,5, et 1,2 pour b, d, p, q) sont mesurés par `evaluate.py`.
+- Léo lit au plus tard 2,4 secondes après le dernier trait ; trois points de craie le disent dès 0,4 seconde, et toucher Léo le fait lire aussitôt, sur l'ardoise comme dans les exercices.
 - **Écrire dans les exercices** (`Exercise.WriteSign`, `WriteLayout.kt`, `EcritureTest`) : une lettre, un nombre qu'on vient de compter ou une forme, à partir de la moyenne section. Trois gestes jamais jugés,
   car Léo peut mal lire. Il écrit d'abord devant l'enfant (`shown`), puis : premier essai manqué, il remontre ; deuxième, son tracé reste sous le doigt ; troisième, il remercie et passe à la suite.
   Une lettre alterne avec son tracé en moyenne section ; ensuite, on ne suit le tracé que la première fois (`traceOrWrite`). `EcritureTest` vérifie qu'on écrit presque à chaque séance de sept minutes, et au moins une fois sur trois dans les plus courtes.
@@ -373,8 +375,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 047 tests, 1 294 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 294 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 061 tests, 1 298 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 298 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

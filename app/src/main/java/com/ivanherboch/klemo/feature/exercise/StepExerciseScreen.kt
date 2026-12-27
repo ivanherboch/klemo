@@ -101,6 +101,8 @@ class ExerciseActions(
     /** Un doigt se pose sur l'ardoise, puis se lève : ce qui est écrit à ce moment-là. */
     val onWriting: () -> Unit = {},
     val onWritten: (Ink) -> Unit = {},
+    /** Il a écrit, et touche Léo pour qu'il lise sans attendre. */
+    val onAskToRead: (Ink) -> Unit = {},
     val onNextExercise: () -> Unit = {},
     val onReplaySession: () -> Unit = {},
     val onEncourageReading: () -> Unit = {},
@@ -370,7 +372,7 @@ private fun ExerciseBody(
             display = null,
             scenery = ex.line,
         )
-        is Exercise.WriteSign -> WriteLayout(ex, state.slate, solved, actions.onRepeat, actions.onWriting, actions.onWritten, modifier)
+        is Exercise.WriteSign -> WriteLayout(ex, state.slate, solved, actions.onRepeat, actions.onWriting, actions.onWritten, actions.onAskToRead, modifier)
         is Exercise.SyllableSlideBlend -> SlideBlendLayout(
             ex = ex,
             blended = solved,

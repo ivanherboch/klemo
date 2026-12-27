@@ -27,21 +27,15 @@ class PatientReader(private val background: CoroutineContext = Dispatchers.Defau
     suspend fun read(ink: Ink, expected: InkSign?): SlateReading {
         delay(SHORT_REST_MS)
         val guess = withContext(background) { reader.guess(ink, expected) }
-        val rest = when {
-            guess.settled -> SHORT_REST_MS
-            // On attendait un L et on voit un I : la suite arrive sans doute.
-            expected != null && (guess.reading as? SlateReading.Sign)?.sign != expected -> LONGEST_REST_MS
-            else -> LONG_REST_MS
-        }
-        delay(rest - SHORT_REST_MS)
+        // On attendait un L et on voit un I : la suite arrive sans doute.
+        if (!guess.settled) delay(LONGEST_REST_MS - SHORT_REST_MS)
         return guess.reading
     }
 
     companion object {
         /** Un petit enfant s'arrête souvent entre deux traits : Léo n'attend peu que devant un signe bien fini. */
         const val SHORT_REST_MS = 900L
-        const val LONG_REST_MS = 2_400L
-        const val LONGEST_REST_MS = 4_000L
+        const val LONGEST_REST_MS = 2_400L
     }
 }
 

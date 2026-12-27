@@ -565,6 +565,7 @@ private fun SessionRoot(
             onInteractiveCompleted = vm::onInteractiveCompleted,
             onWriting = vm::onWriting,
             onWritten = vm::onWritten,
+            onAskToRead = vm::onAskToRead,
             onNextExercise = vm::nextExercise,
             onReplaySession = {
                 goOn {

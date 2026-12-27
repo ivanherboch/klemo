@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.feature.slate
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -58,11 +59,15 @@ import kotlinx.coroutines.delay
 
 private const val MODEL_STAYS_MS = 1_600L
 
+/** Le doigt levé depuis ce temps, l'ardoise montre que Léo attend et va lire. */
+private const val WAITING_SHOWS_MS = 400L
+
 /**
  * L'ardoise où l'on écrit librement, au doigt.
  * [model] : ce que Léo y trace à la craie pâle, en capitale ou en [cursive] (voir [LetterStrokes] et [CursiveStrokes]), chaque fois que [shows] augmente ou quand l'enfant hésite depuis [hesitationMs].
  * Son tracé s'efface ensuite, sauf si [stays] : l'enfant peut alors repasser dessus. Avec [reminds], il reste en tout petit dans un coin, du côté que la main ne cache pas : l'enfant
  * y revient des yeux autant qu'il veut, sans avoir à redemander.
+ * Dès que le doigt se lève, trois petits points de craie disent que Léo attend et va lire : ce n'est pas une panne, et l'enfant peut encore continuer.
  * [read] : Léo a lu, l'encre devient dorée. [open] : l'enfant peut écrire. [onPlaced] : où est la surface où l'on écrit, sans son cadre.
  */
 @Composable
@@ -129,6 +134,30 @@ internal fun SlatePad(
                 .graphicsLayer {}
                 .drawBehind { ink.draw(this, if (read) SlateGold else Color.White) },
         )
+        if (open && !touching && !read && !ink.isEmpty) AboutToRead(Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** Trois points de craie qui s'allument l'un après l'autre, jusqu'à la lecture. */
+@Composable
+private fun AboutToRead(modifier: Modifier) {
+    val animate = rememberAnimationsEnabled()
+    val waited = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(WAITING_SHOWS_MS)
+        val left = (PatientReader.LONGEST_REST_MS - WAITING_SHOWS_MS).toInt()
+        if (animate) waited.animateTo(1f, tween(left, easing = LinearEasing)) else {
+            waited.snapTo(0.99f)
+            delay(left.toLong())
+            waited.snapTo(1f)
+        }
+    }
+    LivelyCanvas(modifier.padding(bottom = adaptive(phone = 10.dp, tablet = 16.dp)).size(width = adaptive(phone = 56.dp, tablet = 84.dp), height = adaptive(phone = 10.dp, tablet = 15.dp))) {
+        if (waited.value == 0f || waited.value == 1f) return@LivelyCanvas
+        for (i in 0..2) {
+            val lit = ((waited.value * 3f - i) * 2f).coerceIn(0f, 1f)
+            drawCircle(Color.White, radius = size.height * (0.3f + 0.2f * lit), center = Offset(size.width * (0.2f + 0.3f * i), size.height / 2f), alpha = 0.25f + 0.55f * lit)
+        }
     }
 }
 

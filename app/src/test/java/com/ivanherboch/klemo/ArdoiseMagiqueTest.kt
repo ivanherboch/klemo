@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.AlphabetContent
+import com.ivanherboch.klemo.content.CursiveStrokes
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.InkReader
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -205,6 +207,28 @@ class ArdoiseMagiqueTest {
         }
     }
 
+    /** « b » pour « d », « p » pour « q » : elles se ressemblent assez pour être acceptées, alors Léo regarde d'abord dans un miroir. */
+    @Test
+    fun aMirroredLetterIsNeverTakenForTheRightOne() {
+        for (sign in listOf("b", "d", "p", "q", "s", "z", "c", "e", "f", "g", "k", "n", "r", "l", "j")) {
+            assertEquals("« $sign » à l'endroit", seen(sign), SLATE_READER.guess(handwritten(sign), expected = inkSign(sign)).reading)
+            val turned = SLATE_READER.guess(LetterStrokes.strokesFor(sign).mirrored(), expected = inkSign(sign)).reading
+            assertEquals("« $sign » à l'envers", seen(sign, mirrored = true), turned)
+        }
+        for ((sign, twin) in listOf("b" to "d", "d" to "b", "p" to "q", "q" to "p")) {
+            val reading = SLATE_READER.guess(CursiveStrokes.modelFor(sign).strokes.mirrored(), expected = inkSign(sign)).reading
+            assertFalse("« $sign » en minuscule, retourné comme un « $twin »", reading == seen(sign))
+        }
+    }
+
+    /** Ce qui est pareil dans un miroir n'est jamais dit à l'envers. */
+    @Test
+    fun aLetterWithoutASideIsNeverTurned() {
+        for (sign in listOf("a", "h", "i", "m", "o", "t", "u", "v", "w", "x", "y", "8", "□", "△", "○")) {
+            assertEquals(sign, false, (SLATE_READER.guess(LetterStrokes.strokesFor(sign).mirrored(), expected = inkSign(sign)).reading as SlateReading.Sign).mirrored)
+        }
+    }
+
     @Test
     fun aLetterThatMayStillGrowIsNotReadAtOnce() {
         for (sign in listOf("i", "l", "f", "p", "c", "o", "v")) assertTrue(sign, !SLATE_READER.guess(LetterStrokes.strokesFor(sign)).settled)
@@ -326,7 +350,7 @@ class ArdoiseMagiqueTest {
         for (count in 1..strokes.size) {
             vm.onWriting()
             vm.onPause(strokes.take(count))
-            if (count < strokes.size) testScheduler.advanceTimeBy(3_500L)
+            if (count < strokes.size) testScheduler.advanceTimeBy(PatientReader.LONGEST_REST_MS - 400L)
         }
         assertEquals("Ni I, ni L, ni F : Léo attend la fin", emptyList<String>(), spoken())
         advanceUntilIdle()

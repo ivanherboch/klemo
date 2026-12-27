@@ -7,6 +7,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Countable
@@ -38,11 +39,13 @@ class EcritureEcranTest {
     @get:Rule val rule = createComposeRule()
 
     private val written = mutableListOf<Ink>()
+    private val asked = mutableListOf<Ink>()
+    private var repeats = 0
     private var fingers = 0
     private var active = 0
     private var state by mutableStateOf(StepUiState())
     private val spoken = mutableStateOf(Spoken())
-    private val actions = ExerciseActions(onWriting = { fingers++ }, onWritten = { written += it }, onChildActivity = { active++ })
+    private val actions = ExerciseActions(onWriting = { fingers++ }, onWritten = { written += it }, onAskToRead = { asked += it }, onRepeat = { repeats++ }, onChildActivity = { active++ })
 
     private val letter = Exercise.WriteSign("w", inkSign("b"), Skill.WRITE_LETTER, "Écris la lettre bé !", "Regarde, j'écris la lettre bé.", "C'est la lettre bé.", shown = true)
     private val shape = letter.copy(sign = inkSign("△"), written = Skill.DRAW_SHAPE)
@@ -83,6 +86,21 @@ class EcritureEcranTest {
             assertEquals("Un doigt posé par trait", strokes, fingers)
             assertEquals("Tout ce qui est écrit, à chaque pause", (1..strokes).toList(), written.map { it.size })
             assertEquals(seen("b"), SLATE_READER.guess(written.last(), inkSign("b")).reading)
+        }
+    }
+
+    /** Ardoise vide, Léo répète ; dès qu'il y a de l'encre, le toucher le fait lire. */
+    @Test
+    fun touchingLeoMakesHimReadWhatIsWritten() {
+        open(ui(letter))
+        fun touchLeo() = rule.onNodeWithContentDescription("Léo le renardeau, touche pour réécouter").performClick()
+        touchLeo()
+        rule.runOnIdle { assertEquals(1 to 0, repeats to asked.size) }
+        write(LetterStrokes.strokesFor("b"))
+        touchLeo()
+        rule.runOnIdle {
+            assertEquals(1 to 1, repeats to asked.size)
+            assertEquals(LetterStrokes.strokesFor("b").size, asked.single().size)
         }
     }
 
