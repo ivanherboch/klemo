@@ -157,7 +157,7 @@ class Sync(
         val before = memory.link.first()
         // Un autre compte est un autre dossier : tout y est à réunir.
         if (before.connected && before.account != owner) forgetAll()
-        memory.update { it.copy(connected = true, account = owner) }
+        memory.update { it.copy(connected = true, undeclared = false, account = owner) }
     }
 
     /** Est-ce le même enfant ? [twin] : sa clé sur l'autre appareil ; nul si c'en est un autre. */
@@ -242,6 +242,7 @@ class Sync(
         } catch (e: Exception) {
             SyncException(SyncProblem.OTHER, e.javaClass.simpleName)
         }
+        if (failure?.problem == SyncProblem.NOT_DECLARED) memory.update { it.copy(undeclared = true) }
         live.update { it.copy(working = false, problem = failure?.problem, detail = failure?.detail) }
     }
 

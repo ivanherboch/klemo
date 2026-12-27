@@ -138,7 +138,43 @@ internal object PlayTimesFormat {
     }.toMap()
 }
 
-/** Réglages globaux de l'application (persistés localement dans DataStore). */
+/** Ce que les parents ont réglé pour un enfant ; nul : ils n'ont rien choisi pour lui, et le réglage de la famille s'applique ([KlemoSettings]). */
+@Immutable
+data class ChildSettings(
+    val letterStyle: LetterStyle? = null,
+    val speechRate: Float? = null,
+    val sessionMinutes: Int? = null,
+    val playMinutes: Int? = null,
+    val restMinutes: Int? = null,
+) {
+    /** Tel qu'on l'écrit : une ligne par réglage, « 1:cursive,2:script ». */
+    internal fun written(): Map<String, String?> = mapOf(
+        SettingName.LETTER_STYLES to letterStyle?.id,
+        SettingName.SPEECH_RATES to speechRate?.toString(),
+        SettingName.SESSIONS_MINUTES to sessionMinutes?.toString(),
+        SettingName.PLAYS_MINUTES to playMinutes?.toString(),
+        SettingName.RESTS_MINUTES to restMinutes?.toString(),
+    )
+
+    companion object {
+        /** [read] : la valeur écrite pour cet enfant sous ce nom. Ce qui n'a pas de sens ne compte pas. */
+        internal fun of(read: (name: String) -> String?) = ChildSettings(
+            letterStyle = LetterStyle.entries.firstOrNull { it.id == read(SettingName.LETTER_STYLES) },
+            speechRate = read(SettingName.SPEECH_RATES)?.toFloatOrNull()?.takeIf { it in SPEECH_RATES },
+            sessionMinutes = read(SettingName.SESSIONS_MINUTES)?.toIntOrNull()?.takeIf { it in SESSION_MINUTES },
+            playMinutes = read(SettingName.PLAYS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.PLAY_CHOICES },
+            restMinutes = read(SettingName.RESTS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.REST_CHOICES },
+        )
+    }
+}
+
+private val SPEECH_RATES = 0.5f..1.5f
+private val SESSION_MINUTES = 3..15
+
+/**
+ * Réglages de l'application (persistés localement dans DataStore). L'écriture, la voix et les durées sont celles de la famille, d'avant que chaque enfant ait les siennes :
+ * [forChild] donne celles d'un enfant.
+ */
 @Immutable
 data class KlemoSettings(
     val activeProfileId: Long = 0L,
@@ -157,9 +193,24 @@ data class KlemoSettings(
     val playRule: PlayRule = PlayRule(),
     /** L'icône de Klémo dort pendant la pause ; nul : les parents n'ont rien choisi, et cela dépend de l'écran d'accueil du téléphone. */
     val iconSleeps: Boolean? = null,
-    /** Dernier conseil lu par les parents ; voir [adviceMark]. */
-    val adviceSeen: String = "",
+    /** Dernier conseil lu par les parents, pour chaque enfant ; voir [adviceMark]. */
+    val adviceSeen: Set<String> = emptySet(),
+    /** Ce que les parents ont réglé pour chaque enfant, par identifiant de profil. */
+    val children: Map<Long, ChildSettings> = emptyMap(),
+    /** Les parents ont demandé à garder l'historique des jeux ; voir [GameHistory]. Propre à cet appareil. */
+    val keepsHistory: Boolean = false,
 ) {
+    /** Les réglages, vus par cet enfant. */
+    fun forChild(id: Long?): KlemoSettings {
+        val his = children[id] ?: return this
+        return copy(
+            letterStyle = his.letterStyle ?: letterStyle,
+            speechRate = his.speechRate ?: speechRate,
+            sessionMinutes = his.sessionMinutes ?: sessionMinutes,
+            playRule = PlayRule(his.playMinutes ?: playRule.playMinutes, his.restMinutes ?: playRule.restMinutes),
+        )
+    }
+
     /** Classe de l'enfant : celle choisie, sinon celle que suggèrent les étapes déjà ouvertes. */
     fun levelOf(profile: ChildProfile?): SchoolLevel =
         schoolLevels[profile?.id] ?: SchoolLevel.suggestedFor(profile?.unlockedUpToStep ?: 1)
@@ -181,9 +232,9 @@ fun adviceMark(profileId: Long, advice: Advice): String = "$profileId:${advice.k
 interface SettingsRepository {
     val settings: Flow<KlemoSettings>
     suspend fun setActiveProfileId(id: Long)
-    suspend fun setLetterStyle(style: LetterStyle)
-    suspend fun setSpeechRate(rate: Float)
-    suspend fun setSessionMinutes(minutes: Int)
+
+    /** Règle l'écriture, la voix ou les durées d'un enfant, et de lui seul. [change] part toujours du dernier réglage enregistré. */
+    suspend fun updateChild(profileId: Long, change: (ChildSettings) -> ChildSettings)
     suspend fun setSoundEffectsEnabled(enabled: Boolean)
     suspend fun setHapticsEnabled(enabled: Boolean)
     /** Version à proposer aux parents ; vide si l'application est à jour. */
@@ -195,9 +246,11 @@ interface SettingsRepository {
 
     /** [change] part toujours du dernier programme enregistré : deux appuis rapides comptent tous les deux. */
     suspend fun updateProgramme(profileId: Long, change: (CustomProgramme) -> CustomProgramme)
-    suspend fun setPlayRule(rule: PlayRule)
     suspend fun setIconSleeps(sleeps: Boolean)
+
+    /** Le conseil de cet enfant est lu ; [mark] : voir [adviceMark]. */
     suspend fun setAdviceSeen(mark: String)
+    suspend fun setKeepsHistory(keeps: Boolean)
 
     /** Temps de jeu de l'enfant, à part des autres réglages : il change sans cesse pendant qu'il joue. */
     suspend fun playTime(profileId: Long): PlayTime
@@ -215,6 +268,21 @@ internal object SettingName {
     const val PROGRAMMES = "programmes"
     const val PLAY_MINUTES = "play_minutes"
     const val REST_MINUTES = "rest_minutes"
+
+    // Les mêmes, enfant par enfant.
+    const val LETTER_STYLES = "letter_styles"
+    const val SPEECH_RATES = "speech_rates"
+    const val SESSIONS_MINUTES = "child_session_minutes"
+    const val PLAYS_MINUTES = "child_play_minutes"
+    const val RESTS_MINUTES = "child_rest_minutes"
+}
+
+/** Une valeur par enfant sur une même ligne : `1:cursive,2:script`. */
+internal object ByChildFormat {
+    fun write(values: Map<Long, String>): String = values.entries.joinToString(",") { (profileId, value) -> "$profileId:$value" }
+
+    fun read(text: String?): Map<Long, String> =
+        text.orEmpty().split(",").mapNotNull { entry -> entry.substringBefore(":", "").toLongOrNull()?.let { it to entry.substringAfter(":") } }.toMap()
 }
 
 /** Les réglages, tels qu'une sauvegarde ou un autre appareil les lit et les complète. */
@@ -242,6 +310,8 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     private val kRestMinutes = intPreferencesKey(SettingName.REST_MINUTES)
     private val kIconSleeps = booleanPreferencesKey("icon_sleeps")
     private val kAdviceSeen = stringPreferencesKey("advice_seen")
+    private val kKeepsHistory = booleanPreferencesKey("keeps_history")
+    private val kChildren = ChildSettings().written().keys.map(::stringPreferencesKey)
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
         KlemoSettings(
@@ -257,24 +327,32 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             programmes = ProgrammesFormat.read(p[kProgrammes]),
             playRule = PlayRule(p[kPlayMinutes] ?: PlayRule.DEFAULT_PLAY, p[kRestMinutes] ?: PlayRule.DEFAULT_REST),
             iconSleeps = p[kIconSleeps],
-            adviceSeen = p[kAdviceSeen].orEmpty(),
+            adviceSeen = marksOf(p[kAdviceSeen]),
+            children = childrenOf(p),
+            keepsHistory = p[kKeepsHistory] ?: false,
         )
     }.distinctUntilChanged()
+
+    private fun childrenOf(p: Preferences): Map<Long, ChildSettings> {
+        val lines = kChildren.associate { it.name to ByChildFormat.read(p[it]) }
+        return lines.values.flatMap { it.keys }.distinct().associateWith { id -> ChildSettings.of { lines[it]?.get(id) } }
+    }
+
+    private fun marksOf(text: String?): Set<String> = text.orEmpty().split(",").filter { it.isNotEmpty() }.toSet()
 
     override suspend fun setActiveProfileId(id: Long) {
         context.klemoSettingsStore.edit { it[kActiveProfile] = id }
     }
 
-    override suspend fun setLetterStyle(style: LetterStyle) {
-        context.klemoSettingsStore.edit { it[kLetterStyle] = style.id }
-    }
-
-    override suspend fun setSpeechRate(rate: Float) {
-        context.klemoSettingsStore.edit { it[kSpeechRate] = rate.coerceIn(0.5f, 1.5f) }
-    }
-
-    override suspend fun setSessionMinutes(minutes: Int) {
-        context.klemoSettingsStore.edit { it[kSessionMinutes] = minutes.coerceIn(3, 15) }
+    override suspend fun updateChild(profileId: Long, change: (ChildSettings) -> ChildSettings) {
+        context.klemoSettingsStore.edit { p ->
+            val written = change(childrenOf(p)[profileId] ?: ChildSettings()).written()
+            for (key in kChildren) {
+                val others = ByChildFormat.read(p[key]) - profileId
+                val his = written[key.name]
+                p[key] = ByChildFormat.write(if (his == null) others else others + (profileId to his))
+            }
+        }
     }
 
     override suspend fun setSoundEffectsEnabled(enabled: Boolean) {
@@ -308,19 +386,17 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
         }
     }
 
-    override suspend fun setPlayRule(rule: PlayRule) {
-        context.klemoSettingsStore.edit {
-            it[kPlayMinutes] = rule.playMinutes
-            it[kRestMinutes] = rule.restMinutes
-        }
-    }
-
     override suspend fun setIconSleeps(sleeps: Boolean) {
         context.klemoSettingsStore.edit { it[kIconSleeps] = sleeps }
     }
 
     override suspend fun setAdviceSeen(mark: String) {
-        context.klemoSettingsStore.edit { it[kAdviceSeen] = mark }
+        // Un conseil par enfant : le dernier remplace le sien, jamais celui d'un autre.
+        context.klemoSettingsStore.edit { p -> p[kAdviceSeen] = (marksOf(p[kAdviceSeen]).filterNot { it.substringBefore(":") == mark.substringBefore(":") } + mark).joinToString(",") }
+    }
+
+    override suspend fun setKeepsHistory(keeps: Boolean) {
+        context.klemoSettingsStore.edit { it[kKeepsHistory] = keeps }
     }
 
     override suspend fun playTime(profileId: Long): PlayTime = playTimes()[profileId] ?: PlayTime()
@@ -341,7 +417,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
         val p = context.klemoSettingsStore.data.first()
         val saved = listOf(
             kActiveProfile, kLetterStyle, kSpeechRate, kSessionMinutes, kSoundEffects, kHaptics, kLessonsDone, kSchoolLevels, kProgrammes, kPlayMinutes, kRestMinutes,
-        )
+        ) + kChildren
         return saved.mapNotNull { key -> p[key]?.let { key.name to it } }.toMap()
     }
 
@@ -349,13 +425,14 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
         context.klemoSettingsStore.edit { p ->
             (values[kActiveProfile.name] as? Long)?.let { p[kActiveProfile] = it }
             (values[kLetterStyle.name] as? String)?.let { p[kLetterStyle] = it }
-            (values[kSpeechRate.name] as? Float)?.let { p[kSpeechRate] = it.coerceIn(0.5f, 1.5f) }
-            (values[kSessionMinutes.name] as? Int)?.let { p[kSessionMinutes] = it.coerceIn(3, 15) }
+            (values[kSpeechRate.name] as? Float)?.let { p[kSpeechRate] = it.coerceIn(SPEECH_RATES) }
+            (values[kSessionMinutes.name] as? Int)?.let { p[kSessionMinutes] = it.coerceIn(SESSION_MINUTES) }
             (values[kLessonsDone.name] as? String)?.let { p[kLessonsDone] = it }
             (values[kSchoolLevels.name] as? String)?.let { p[kSchoolLevels] = it }
             (values[kProgrammes.name] as? String)?.let { p[kProgrammes] = it }
             (values[kPlayMinutes.name] as? Int)?.takeIf { it in PlayRule.PLAY_CHOICES }?.let { p[kPlayMinutes] = it }
             (values[kRestMinutes.name] as? Int)?.takeIf { it in PlayRule.REST_CHOICES }?.let { p[kRestMinutes] = it }
+            for (key in kChildren) (values[key.name] as? String)?.let { p[key] = it }
         }
         context.playTimesStore.edit { it[kPlayTimes] = PlayTimesFormat.write(playTimes) }
     }

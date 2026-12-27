@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.51.0` (`versionCode = 68`), publiée en release GitHub `v0.51.0`.
+- **Version actuelle du code** : `0.52.0` (`versionCode = 69`), publiée en release GitHub `v0.52.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -141,6 +141,10 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   Klémo doit plaire par ce qu'on y fait : les tours de Léo et les bulles de fin de séance sont toujours les mêmes, ne se gagnent pas et ne se comptent pas.
 - **Rien n'appelle l'enfant** (0.51.0) : la flèche verte ne bouge qu'en arrivant, la main ne la montre qu'une fois (`HOME_HINT_MS`), « arrêter » et « continuer » ont la même taille (`LeaveSessionOverlay`). La musique de fin suit `Fanfare` ;
   recommencer ne se propose qu'au CP, à quatre minutes au moins de la pause (`ExerciseSessionState.canGoOn`).
+- **À deux** (`PlayTimeViewModel.playTogether`, 0.52.0) : un parent à côté de l'enfant l'indique dans l'Espace parents, jamais dans l'écran de l'enfant. L'imagier, les petits livres et les jeux d'oreille au CP (`onShared`) ne comptent alors pas dans le temps de jeu et ne s'arrêtent pas ;
+  tout le reste compte. Léo attend 30 secondes au lieu de 12 avant de répéter. Rappel discret à 20 minutes, puis toutes les 10. Rien n'est enregistré : quitter Klémo ou changer d'enfant y met fin.
+- **Réglages de chaque enfant** (`ChildSettings`, 0.52.0) : écriture, voix, durées. `activeProfileFlow` donne déjà les réglages de l'enfant qui joue ; ailleurs, passer par `KlemoSettings.forChild`. Un nouveau réglage par enfant s'ajoute à `ChildSettings`, à `SettingName` et à `CHILD_SETTINGS` (synchronisation).
+- **L'atelier des lettres** (`InkWorkshop.kt`, 0.52.0) : ce que l'enfant y écrit ne vit que dans `remember`, jamais `rememberSaveable`, et le fichier ne contient que des images de 28 points, la lettre et l'écriture.
 - Léo écrit toujours en capitales, quelle que soit l'écriture choisie pour lire ; il lit aussi le script et la cursive de l'enfant.
 - **Écrire dans les exercices** (`Exercise.WriteSign`, `WriteLayout.kt`, `EcritureTest`) : une lettre, un nombre qu'on vient de compter ou une forme, à partir de la moyenne section. Trois gestes jamais jugés,
   car Léo peut mal lire. Il écrit d'abord devant l'enfant (`shown`), puis : premier essai manqué, il remontre ; deuxième, son tracé reste sous le doigt ; troisième, il remercie et passe à la suite.
@@ -304,6 +308,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 
 ### L'historique à télécharger (0.49.0, provisoire)
+- **Éteint d'office depuis la 0.52** (`KlemoSettings.keepsHistory`, propre à l'appareil) : les parents l'activent dans « Outils d'aide au développement ». Sans cela, aucun fichier ne s'écrit (`HistoriqueTest.nothingIsKeptUnlessParentsAsk`). Trente jours au plus, noms de fichiers au hasard, « Effacer » derrière la question des parents.
 - **Pourquoi** : l'auteur trouve encore les parties trop répétitives. « L'historique sert à enregistrer les parties jouées et permettre, après analyse, d'améliorer l'expérience enfant et améliorer son apprentissage. »
   Il téléchargera le fichier (Espace parents, « Réglages »), puis l'enverra dans une session : l'analyser d'abord, régler ensuite le choix des leçons.
 - **Le lire** : `python3 scripts/historique.py klemo-historique.txt`. C'est une sauvegarde sans prénom, plus `proposed` : une ligne par séance qui s'ouvre (`opens`, avec son plan et le `Need` de chaque jeu), par exercice quitté
@@ -346,8 +351,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 973 tests, 1 265 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 265 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 991 tests, 1 271 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 271 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

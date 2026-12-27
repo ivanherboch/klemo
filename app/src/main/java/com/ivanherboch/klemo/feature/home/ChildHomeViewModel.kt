@@ -165,7 +165,7 @@ class ChildHomeViewModel(
         voice.prepare()
         viewModelScope.launch {
             // La vitesse choisie par les parents vaut partout, banc d'écoute compris : elle ne se règle qu'ici.
-            settingsRepo.settings.map { it.speechRate }.distinctUntilChanged().collect(voice::setSpeechRate)
+            activeProfileFlow(profileRepo, settingsRepo).map { it.settings.speechRate }.distinctUntilChanged().collect(voice::setSpeechRate)
         }
         viewModelScope.launch { watchActiveChild() }
     }

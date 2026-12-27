@@ -64,13 +64,14 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     private val household by lazy { Household(db, prefs, syncMemory) }
     val profiles: ProfileRepository by lazy {
         RoomProfileRepository(db) {
-            household.forget(it)
+            household.forget(it.createdAt)
             history.forget(it)
         }
     }
     val progress: ProgressRepository by lazy { RoomProgressRepository(db) }
     val backup: UserBackup by lazy { UserBackup(household) }
-    val history: GameHistory by lazy { GameHistory(File(appContext.noBackupFilesDir, "historique"), scope, household::content) }
+    val history: GameHistory by lazy { GameHistory(File(appContext.noBackupFilesDir, "historique"), scope, enabled = { settings.settings.first().keepsHistory }, household::content) }
+
     /** Les mêmes progrès sur tous les appareils de la famille. */
     val sync: Sync by lazy {
         val device = Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
@@ -103,7 +104,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
             profiles.profiles.first()
             settings.settings.first()
             household.tidy(System.currentTimeMillis())
-            history.keepOnly(db.profiles().all().map { it.createdAt }.toSet())
+            history.tidy(db.profiles().all(), System.currentTimeMillis())
         }
         scope.launch { prepareOutside() }
         scope.launch {

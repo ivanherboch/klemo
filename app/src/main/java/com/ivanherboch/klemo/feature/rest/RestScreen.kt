@@ -21,13 +21,17 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +55,7 @@ import com.ivanherboch.klemo.ui.LeoInBed
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
+import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.LocalLeftHanded
 import com.ivanherboch.klemo.ui.MoonAfterSunset
 import com.ivanherboch.klemo.ui.MoonPath
@@ -217,4 +222,16 @@ fun RestNoticeOverlay(notice: RestNotice, onAccept: () -> Unit, onRepeat: () -> 
             )
         }
     }
+}
+
+/** Un parent joue avec l'enfant depuis un bon moment : rappelé en passant, sans rien arrêter. */
+@Composable
+internal fun TogetherReminder(minutes: Int, modifier: Modifier = Modifier) {
+    val c = LocalKlemo.current
+    Text(
+        "$minutes min à deux",
+        color = c.text,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = modifier.navigationBarsPadding().padding(12.dp).background(c.surface.copy(alpha = 0.94f), CircleShape).padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }

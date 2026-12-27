@@ -34,7 +34,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,7 +62,9 @@ import com.ivanherboch.klemo.data.sync.OtherDevice
 import com.ivanherboch.klemo.data.sync.SameChild
 import com.ivanherboch.klemo.data.sync.Sync
 import com.ivanherboch.klemo.data.sync.SyncState
+import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ButtonVariant
+import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.ChipRow
 import com.ivanherboch.klemo.ui.ConfirmDialog
 import com.ivanherboch.klemo.ui.KlemoButton
@@ -69,6 +73,7 @@ import com.ivanherboch.klemo.ui.KlemoTabs
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
+import kotlinx.coroutines.launch
 
 /** Tout ce que les parents peuvent faire dans leur espace. */
 @Immutable
@@ -103,10 +108,16 @@ class ParentAreaActions(
     val onSayName: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
+    val onSetKeepsHistory: (Boolean) -> Unit = {},
     val onDownloadHistory: () -> Unit = {},
+    val onClearHistory: () -> Unit = {},
+    val onOpenInkWorkshop: () -> Unit = {},
+    /** Un parent s'installe à côté de l'enfant, ou s'en va. */
+    val onPlayTogether: (Boolean) -> Unit = {},
     /** Envoyer le bilan en texte, là où les parents le choisissent. */
     val onShareReport: (String) -> Unit = {},
     val onReadSchoolGuide: () -> Unit = {},
+    val onReadPrivacy: () -> Unit = {},
     val updates: UpdateActions = UpdateActions(),
     val sync: SyncActions = SyncActions(),
 )
@@ -136,6 +147,8 @@ fun ParentAreaScreen(
     /** Fin de la pause de Léo, s'il dort. */
     restUntilMs: Long?,
     onLetPlay: () -> Unit,
+    together: Boolean,
+    onPlayTogether: (Boolean) -> Unit,
     tab: ParentTab,
     onTab: (ParentTab) -> Unit,
     onBack: () -> Unit,
@@ -150,6 +163,10 @@ fun ParentAreaScreen(
     val backupFiles = rememberBackupFiles(backup, importing::ask, onMessage = vm::setBackupMessage)
     var historyMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val historyFile = rememberHistoryFile(history, onMessage = { historyMessage = it })
+    val historyEmpty by produceState(true, tab, historyMessage) { value = history.isEmpty() }
+    var clearingHistory by remember { mutableStateOf(false) }
+    var inWorkshop by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var later by remember { mutableStateOf<SameChild?>(null) }
     var edit by remember { mutableStateOf<ProfileEdit?>(null) }
     // Le conseil est dans « Suivi » : le cadenas n'a plus à le signaler.
@@ -158,6 +175,7 @@ fun ParentAreaScreen(
     var eraseCandidate by remember { mutableStateOf<ChildProfile?>(null) }
     var retireCandidate by remember { mutableStateOf<OtherDevice?>(null) }
 
+    if (inWorkshop) return InkWorkshopScreen(onClose = { inWorkshop = false }, onMessage = { historyMessage = it })
     ParentAreaContent(
         state = state,
         actions = ParentAreaActions(
@@ -187,9 +205,14 @@ fun ParentAreaScreen(
             onSayName = vm::sayName,
             onExportBackup = backupFiles.export,
             onImportBackup = backupFiles.import,
+            onSetKeepsHistory = vm::setKeepsHistory,
             onDownloadHistory = historyFile,
+            onClearHistory = { clearingHistory = true },
+            onOpenInkWorkshop = { inWorkshop = true },
+            onPlayTogether = onPlayTogether,
             onShareReport = { shareReport(context, it) },
-            onReadSchoolGuide = { readSchoolGuide(context) },
+            onReadSchoolGuide = { openPage(context, SCHOOL_GUIDE, "Cherchez « Ce que votre enfant va apprendre » sur education.gouv.fr.") },
+            onReadPrivacy = { openPage(context, PRIVACY, "La page est à l'adresse $PRIVACY") },
             updates = updates,
             sync = rememberSyncActions(sync, onAnswer = { later = null }, onRetire = { retireCandidate = it }),
         ),
@@ -198,7 +221,8 @@ fun ParentAreaScreen(
         restUntilMs = restUntilMs,
         report = report,
         sync = syncState,
-        historyMessage = historyMessage,
+        history = HistoryState(historyEmpty, historyMessage),
+        together = together,
     )
 
     importing.asked?.let { SameChildDialog(it, laterLabel = "Annuler l'importation", onReply = importing::reply, onLater = importing::cancel) }
@@ -238,6 +262,16 @@ fun ParentAreaScreen(
             onDismiss = { eraseCandidate = null },
         )
     }
+    if (clearingHistory) ClearHistoryDialog(
+        onClear = {
+            clearingHistory = false
+            scope.launch {
+                history.clear()
+                historyMessage = "Historique effacé."
+            }
+        },
+        onDismiss = { clearingHistory = false },
+    )
     retireCandidate?.let { device ->
         RetireDialog(
             device,
@@ -261,7 +295,9 @@ fun ParentAreaContent(
     /** Le tableau de bord de l'enfant ; nul tant qu'il n'est pas lu. */
     report: ChildReport? = null,
     sync: SyncState = SyncState(),
-    historyMessage: String? = null,
+    history: HistoryState = HistoryState(),
+    /** Un parent joue avec l'enfant en ce moment. */
+    together: Boolean = false,
 ) {
     val c = LocalKlemo.current
     var opened by rememberSaveable { mutableStateOf<Skill?>(null) }
@@ -275,13 +311,11 @@ fun ParentAreaContent(
             Column(page.padding(top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", actions.onBack, accent = c.blue)
-                    Text(
-                        "Espace parents",
-                        color = c.text,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Espace parents", color = c.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                        state.activeProfile?.let { Caption("${it.name}, ${state.settings.levelOf(it).inSentence}", color = c.text) }
+                    }
+                    state.activeProfile?.let { Avatar(it.avatarId, size = 44.dp) }
                 }
                 KlemoTabs(ParentTab.entries, tab, onTab, label = { it.label }) { item, ink -> Icon(item.icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp)) }
             }
@@ -292,11 +326,12 @@ fun ParentAreaContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(page.padding(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        // Le suivi, les leçons et les réglages sont ceux d'un enfant : on le choisit partout au même endroit.
+                        if (state.profiles.size > 1) ChipRow(state.profiles, isSelected = { it.id == state.activeProfile?.id }, label = { it.name }, onSelect = { actions.onSelectProfile(it.id) })
                         when (tab) {
                             ParentTab.CHILD -> {
                                 Notices(state, sync, actions, openSettings = { onTab(ParentTab.SETTINGS) })
                                 restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, actions.onLetPlay) }
-                                if (state.profiles.size > 1) ChipRow(state.profiles, isSelected = { it.id == state.activeProfile?.id }, label = { it.name }, onSelect = { actions.onSelectProfile(it.id) })
                                 Cockpit(state, report, actions, onOpen = { opened = it }, wide = wide)
                             }
                             ParentTab.LESSONS -> {
@@ -306,15 +341,15 @@ fun ParentAreaContent(
                                 PlayTogetherCard(state.settings.levelOf(state.activeProfile))
                             }
                             ParentTab.SETTINGS -> {
-                                PlayTimeCard(state, actions)
+                                PlayTimeCard(state, actions, together)
                                 ProfilesCard(state, actions)
                                 SyncCard(sync, actions.sync, onUpdate = actions.updates.onCheck)
                                 VoiceCard(state, actions)
                                 EffectsCard(state, actions)
                                 ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
                                 BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
-                                HistoryCard(historyMessage, actions.onDownloadHistory)
-                                AboutCard()
+                                HelpKlemoCard(state, history, actions)
+                                AboutCard(actions.onReadPrivacy)
                             }
                         }
                     }
@@ -359,9 +394,13 @@ private fun shareReport(context: Context, text: String) {
 }
 
 /** Les fiches changent de fichier chaque année ; la page qui les présente, non. */
-private fun readSchoolGuide(context: Context) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://www.education.gouv.fr/ce-que-votre-enfant-va-apprendre-l-ecole-506655".toUri())) }
-        .onFailure { Toast.makeText(context, "Aucun navigateur sur cet appareil. Cherchez « Ce que votre enfant va apprendre » sur education.gouv.fr.", Toast.LENGTH_LONG).show() }
+private const val SCHOOL_GUIDE = "https://www.education.gouv.fr/ce-que-votre-enfant-va-apprendre-l-ecole-506655"
+private const val PRIVACY = "https://github.com/ivanherboch/klemo/blob/main/docs/confidentialite.md"
+
+/** [otherwise] : comment trouver la page sans navigateur. */
+private fun openPage(context: Context, address: String, otherwise: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, address.toUri())) }
+        .onFailure { Toast.makeText(context, "Aucun navigateur sur cet appareil. $otherwise", Toast.LENGTH_LONG).show() }
 }
 
 private val TWO_COLUMNS = 900.dp

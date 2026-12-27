@@ -22,6 +22,8 @@ data class OtherDevice(val file: String, val name: String, val version: String, 
 data class SyncLink(
     /** Les parents ont connecté leur compte. */
     val connected: Boolean = false,
+    /** Google a répondu qu'il ne connaît pas encore Klémo (docs/synchronisation.md) : inutile de proposer de se connecter comme si de rien n'était. */
+    val undeclared: Boolean = false,
     /** Son adresse, si Google la donne. */
     val account: String? = null,
     /** Le premier échange a eu lieu : les enfants de cet appareil et ceux des autres sont réunis. */
@@ -55,6 +57,7 @@ private val Context.syncStore: DataStore<Preferences> by sturdyStore("klemo_sync
 /** Rangé à part des réglages, et hors de la sauvegarde d'Android : restauré sur un autre appareil, il s'y ferait passer pour celui-ci. */
 class DataStoreSyncMemory(private val context: Context) : SyncMemory {
     private val kConnected = booleanPreferencesKey("connected")
+    private val kUndeclared = booleanPreferencesKey("undeclared")
     private val kAccount = stringPreferencesKey("account")
     private val kJoined = booleanPreferencesKey("joined")
     private val kLastAt = longPreferencesKey("last_at")
@@ -68,6 +71,7 @@ class DataStoreSyncMemory(private val context: Context) : SyncMemory {
 
     private fun Preferences.link() = SyncLink(
         connected = this[kConnected] == true,
+        undeclared = this[kUndeclared] == true,
         account = this[kAccount],
         joined = this[kJoined] == true,
         lastAt = this[kLastAt] ?: 0L,
@@ -81,6 +85,7 @@ class DataStoreSyncMemory(private val context: Context) : SyncMemory {
         context.syncStore.edit { p ->
             val new = change(p.link())
             p[kConnected] = new.connected
+            p[kUndeclared] = new.undeclared
             if (new.account == null) p.remove(kAccount) else p[kAccount] = new.account
             p[kJoined] = new.joined
             p[kLastAt] = new.lastAt

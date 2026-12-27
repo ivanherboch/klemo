@@ -1,20 +1,30 @@
 # Klémo : confidentialité
 
-Dernière mise à jour : 27 décembre 2026, pour Klémo 0.50.0.
+Dernière mise à jour : 27 décembre 2026, pour Klémo 0.52.0.
 
 **En bref** : pas de publicité, pas de statistiques, pas de suivi, pas de microphone. Le créateur de Klémo ne reçoit rien : ni le prénom de votre enfant, ni ses progrès, ni votre adresse.
 
 ## Ce que Klémo retient
 
 - Pour chaque enfant : le prénom que vous tapez, une image de profil, sa classe, la main avec laquelle il dessine, ses progrès et les jeux qu'il a faits.
-- Vos réglages : temps de jeu, écriture, vitesse de la voix, leçons choisies.
-- Provisoirement, le détail de ses dernières semaines de jeu : les questions posées, ses réponses, le temps qu'il met, et les pages qu'il ouvre.
+- Vos réglages, enfant par enfant : temps de jeu, écriture, vitesse de la voix, leçons choisies.
 
 Tout est rangé sur votre appareil. Ce que l'enfant dessine ou écrit au doigt n'est jamais enregistré.
 
-Ce détail ne quitte l'appareil que si vous touchez « Télécharger l'historique » et envoyez vous-même le fichier. Le prénom n'y est pas, mais ses progrès, sa classe et vos réglages y sont. Les premières lettres qu'il travaille sont celles de son prénom : on pourrait donc le deviner. Donnez-le seulement à qui vous voulez. Ni la sauvegarde d'Android ni la synchronisation ne l'emportent.
-
 Si la sauvegarde d'Android est activée sur votre appareil, Android en garde une copie dans votre propre compte, comme pour vos autres applications. Cela se règle dans les paramètres d'Android.
+
+## Pour aider à améliorer Klémo, si vous le voulez
+
+Ces deux outils sont dans l'Espace parents, « Réglages », « Outils d'aide au développement ». Rien ne part tout seul : chacun fabrique un fichier, que vous enregistrez où vous voulez et que vous envoyez vous-même, ou pas.
+
+**L'historique des jeux** est éteint tant que vous ne l'activez pas. Rien ne s'écrit avant.
+
+- **Ce qu'il garde** : les questions posées, les réponses et les erreurs, le temps mis, les pages ouvertes et l'heure. Le fichier téléchargé contient aussi les progrès, la classe, vos réglages et votre fuseau horaire.
+- **Le prénom n'y est pas**, mais les premières lettres travaillées sont celles de ce prénom : on pourrait donc le deviner. Donnez ce fichier seulement à qui vous voulez.
+- **Combien de temps** : trente jours au plus. « Effacer » supprime tout, tout de suite.
+- **Où** : sur cet appareil seulement, dans un fichier au nom tiré au hasard. Ni la sauvegarde d'Android ni la synchronisation ne l'emportent.
+
+**« Aider Léo à mieux lire »** : votre enfant écrit de cinq à dix lettres. Klémo en fait de toutes petites images, que vous voyez et que vous pouvez retirer une par une. Le fichier ne contient que ces images, la lettre et le style d'écriture : ni prénom, ni âge, ni date. Rien ne reste dans Klémo, même si vous fermez sans enregistrer.
 
 ## La synchronisation, si vous l'activez
 
@@ -38,6 +48,7 @@ Sans Internet, tous les jeux marchent.
 
 - **Un enfant** : Espace parents, « Réglages », la corbeille à côté de son profil. Il disparaît de Klémo, mais ses progrès attendent 30 jours dans « Profils supprimés », au cas où ce serait une erreur. Ensuite, tout s'efface. Pour ne pas attendre, touchez « Supprimer définitivement ». S'il est synchronisé, il s'efface aussi des autres appareils, au prochain échange de chacun.
 - **Un appareil qui ne sert plus** : Espace parents, « Réglages », « Synchronisation », « Retirer ». Son fichier s'efface de votre Google Drive ; les progrès qu'il a partagés restent dans ceux de vos autres appareils.
+- **L'historique des jeux** : Espace parents, « Réglages », « Outils d'aide au développement », « Effacer ».
 - **Tout l'appareil** : désinstallez Klémo.
 - **Arrêter la synchronisation** : Espace parents, « Réglages », « Synchronisation », « Arrêter ». L'appareil garde ce qu'il sait.
 - **La copie dans Google Drive** : sur un ordinateur, ouvrez [drive.google.com](https://drive.google.com), puis Paramètres, Gérer les applications. À côté de Klémo, touchez Options, puis « Déconnecter de Drive ».

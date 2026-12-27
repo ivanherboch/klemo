@@ -7,7 +7,7 @@ import com.ivanherboch.klemo.data.SettingName
  * Le son, les vibrations, l'icône et l'enfant qui joue restent propres à chaque appareil.
  */
 
-/** Réglages communs à la famille, et comment les relire. */
+/** Réglages communs à la famille, et comment les relire. Ceux d'avant la 0.52 ; un enfant qui a les siens ne les suit plus, mais une version plus ancienne n'a qu'eux. */
 private val FAMILY_SETTINGS: Map<String, (String) -> Any?> = mapOf(
     SettingName.LETTER_STYLE to String::toString,
     SettingName.SPEECH_RATE to String::toFloatOrNull,
@@ -17,7 +17,15 @@ private val FAMILY_SETTINGS: Map<String, (String) -> Any?> = mapOf(
 )
 
 /** Réglages de chaque enfant, une entrée par enfant sur la même ligne : `1:ms,2:cp`. */
-private val CHILD_SETTINGS = mapOf(SettingName.SCHOOL_LEVELS to SharedChild.LEVEL, SettingName.PROGRAMMES to SharedChild.PROGRAMME)
+private val CHILD_SETTINGS = mapOf(
+    SettingName.SCHOOL_LEVELS to SharedChild.LEVEL,
+    SettingName.PROGRAMMES to SharedChild.PROGRAMME,
+    SettingName.LETTER_STYLES to SharedChild.LETTER_STYLE,
+    SettingName.SPEECH_RATES to SharedChild.SPEECH_RATE,
+    SettingName.SESSIONS_MINUTES to SharedChild.SESSION_MINUTES,
+    SettingName.PLAYS_MINUTES to SharedChild.PLAY_MINUTES,
+    SettingName.RESTS_MINUTES to SharedChild.REST_MINUTES,
+)
 
 internal fun sharedSettings(settings: Map<String, Any>): Map<String, String> = settings.filterKeys { it in FAMILY_SETTINGS }.mapValues { it.value.toString() }
 

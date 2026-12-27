@@ -51,6 +51,11 @@ data class SharedChild(
         const val STEP = "step"
         const val LEVEL = "level"
         const val PROGRAMME = "programme"
+        const val LETTER_STYLE = "letter_style"
+        const val SPEECH_RATE = "speech_rate"
+        const val SESSION_MINUTES = "session_minutes"
+        const val PLAY_MINUTES = "play_minutes"
+        const val REST_MINUTES = "rest_minutes"
 
         /** Suivi du mode et de l'étape : les leçons faites, de la plus ancienne à la plus récente. */
         const val LESSONS = "lessons:"

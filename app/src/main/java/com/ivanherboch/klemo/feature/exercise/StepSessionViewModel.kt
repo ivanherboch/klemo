@@ -99,7 +99,7 @@ class StepSessionViewModel(
     /** Quand Léo passe à autre chose, la photo ou la syllabe éclairée s'éteint, et les réponses peuvent s'ouvrir. */
     private val talk = Talk(voice, viewModelScope, clockMs, onHush = { said.value = Spoken() })
 
-    private val pace = Pace(viewModelScope, talk)
+    private val pace = Pace(viewModelScope, talk) { if (timeLeft?.isTogether == true) TOGETHER_DELAY_MS else IDLE_DELAY_MS }
     private val slate = SessionSlate(reader, viewModelScope)
     private val attention = Attention(clockMs)
     private val sessions = SessionOpening(profileRepo, progressRepo, settingsRepo, viewModelScope, clockMs, work, history)
@@ -572,6 +572,9 @@ class StepSessionViewModel(
     companion object {
         /** Silence toléré avant que Léo ne redonne la consigne. */
         const val IDLE_DELAY_MS = 12_000L
+
+        /** À deux, l'adulte et l'enfant se parlent : Léo attend plus longtemps avant de s'en mêler. */
+        const val TOGETHER_DELAY_MS = 30_000L
 
         /** Nombre maximal de relances : Léo aide, il n'insiste pas. */
         const val IDLE_REMINDERS = 2

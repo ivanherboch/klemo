@@ -464,7 +464,7 @@ class PetitsGestesViewModelTest {
     fun theChosenSpeedIsTheOnlyOne() = runTest {
         val settings = FakeSettings()
         home(settings = settings)
-        settings.setSpeechRate(1.15f)
+        settings.updateChild(1L) { it.copy(speechRate = 1.15f) }
         advanceUntilIdle()
         assertEquals(1.15f, voice.rate)
     }

@@ -81,6 +81,7 @@ class ParcoursTest {
 
     @Test
     fun duPremierLancementAuBancDEcoute() {
+        runBlocking { ApplicationProvider.getApplicationContext<KlemoApp>().container.settings.setKeepsHistory(true) }
         await(hasText("Bienvenue dans Klémo"))
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
@@ -94,6 +95,7 @@ class ParcoursTest {
         rule.onNode(hasText("CP")).performScrollTo().performClick()
         await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
         tab("Réglages")
+        tapInPage("Outils d'aide au développement")
         tapInPage("Banc d'écoute")
         tap(hasText("Remettre le son")) // L'appareil des tests démarre sans volume.
         tap(hasText("Écouter les", substring = true))

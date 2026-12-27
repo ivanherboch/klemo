@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Le rythme d'une séance : quand l'écran accepte un appui, quand Léo redonne la consigne, et quand on passe à la suite. */
-internal class Pace(private val scope: CoroutineScope, private val talk: Talk) {
+internal class Pace(private val scope: CoroutineScope, private val talk: Talk, private val patienceMs: () -> Long) {
     private val rests = MutableStateFlow(false)
 
     /** Vrai quand l'enfant n'a plus rien touché malgré les relances : l'écran peut alors s'éteindre. */
@@ -35,7 +35,7 @@ internal class Pace(private val scope: CoroutineScope, private val talk: Talk) {
         }
     }
 
-    /** Si l'enfant ne fait rien, Léo redonne la consigne, [StepSessionViewModel.IDLE_REMINDERS] fois au plus. */
+    /** Si l'enfant ne fait rien pendant [patienceMs], Léo redonne la consigne, [StepSessionViewModel.IDLE_REMINDERS] fois au plus. */
     fun remindIfIdle(again: () -> Boolean) {
         idleJob?.cancel()
         remind = again
@@ -43,11 +43,11 @@ internal class Pace(private val scope: CoroutineScope, private val talk: Talk) {
         idleJob = scope.launch {
             repeat(StepSessionViewModel.IDLE_REMINDERS) {
                 talk.awaitEnd()
-                delay(StepSessionViewModel.IDLE_DELAY_MS)
+                delay(patienceMs())
                 if (!again()) return@launch
             }
             talk.awaitEnd()
-            delay(StepSessionViewModel.IDLE_DELAY_MS)
+            delay(patienceMs())
             rests.value = true
         }
     }

@@ -12,6 +12,7 @@ import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.BackupFormatException
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.ChildSettings
 import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoDatabase
@@ -75,11 +76,11 @@ class UserBackupTest {
             PlayedGame(id = 2L, profileId = pid, schoolLevel = "ms", skillId = "trace_letter", playedAt = 9_900L, seconds = 60),
         )
         db.progress().insertGames(games)
-        prefs.setLetterStyle(LetterStyle.CURSIVE)
         val programme = CustomProgramme(setOf(Skill.SHAPE, Skill.WEEK), active = true)
         prefs.updateProgramme(pid) { programme }
         val rule = PlayRule(playMinutes = 20, restMinutes = PlayRule.UNTIL_TOMORROW)
-        prefs.setPlayRule(rule)
+        val his = ChildSettings(LetterStyle.CURSIVE, 0.85f, 10, rule.playMinutes, rule.restMinutes)
+        prefs.updateChild(pid) { his }
         prefs.setPlayTime(pid, PlayTime(playedMs = 60_000L, lastAt = 9_900L))
 
         val json = backup.exportJson("0.2.0", now = 10_000L)
@@ -87,7 +88,8 @@ class UserBackupTest {
         // Altère la base avant ré-import.
         db.profiles().deleteById(pid)
         prefs.updateProgramme(pid) { CustomProgramme() }
-        prefs.setPlayRule(PlayRule())
+        prefs.updateChild(pid) { ChildSettings() }
+        assertEquals("rien de choisi pour lui : la famille", PlayRule(), prefs.settings.first().forChild(pid).playRule)
         assertEquals(0, db.profiles().all().size)
 
         val restored = backup.importJson(json)
@@ -102,7 +104,8 @@ class UserBackupTest {
         assertEquals("Le journal suit l'enfant", games.map { it.copy(profileId = back) }, db.progress().allGames().mapIndexed { index, game -> game.copy(id = index + 1L) })
         // Les réglages sont communs à tous les tests : seul le programme de Sacha compte ici.
         assertEquals(programme, prefs.settings.first().programmes[back])
-        assertEquals("Les règles que les parents ont changées depuis restent", PlayRule(), prefs.settings.first().playRule)
+        assertEquals("Ses réglages suivent l'enfant", his, prefs.settings.first().children[back])
+        assertEquals("et lui seul", PlayRule(), prefs.settings.first().playRule)
         assertEquals("Le temps déjà joué, non", PlayTime(), prefs.playTime(back))
 
         // Un fichier invalide doit échouer sans rien effacer.
@@ -114,6 +117,17 @@ class UserBackupTest {
         }
         assertEquals(true, threw)
         assertEquals(1, db.profiles().all().size)
+    }
+
+    /** Le conseil lu pour un enfant ne se signale pas de nouveau quand on passe de l'un à l'autre. */
+    @Test
+    fun theAdviceReadForEachChildIsRemembered() = runBlocking {
+        prefs.setAdviceSeen("101:next")
+        prefs.setAdviceSeen("102:up")
+        prefs.setAdviceSeen("101:up")
+        val seen = prefs.settings.first().adviceSeen
+        assertTrue("$seen", "101:up" in seen && "102:up" in seen)
+        assertFalse("$seen", "101:next" in seen)
     }
 
     /** Le stockage est plein : les réglages ne s'écrivent pas, et les enfants de l'appareil restent là. */
