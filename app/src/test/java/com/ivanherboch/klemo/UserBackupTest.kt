@@ -79,7 +79,7 @@ class UserBackupTest {
         val programme = CustomProgramme(setOf(Skill.SHAPE, Skill.WEEK), active = true)
         prefs.updateProgramme(pid) { programme }
         val rule = PlayRule(playMinutes = 20, restMinutes = PlayRule.UNTIL_TOMORROW)
-        val his = ChildSettings(LetterStyle.CURSIVE, 0.85f, 10, rule.playMinutes, rule.restMinutes)
+        val his = ChildSettings(LetterStyle.CURSIVE, 0.85f, 10, rule.playMinutes, rule.restMinutes, readingComfort = true, fastMode = false)
         prefs.updateChild(pid) { his }
         prefs.setPlayTime(pid, PlayTime(playedMs = 60_000L, lastAt = 9_900L))
 

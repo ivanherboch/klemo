@@ -2,6 +2,9 @@ package com.ivanherboch.klemo.content
 
 import kotlin.random.Random
 
+/** Une séance, et en petite section une autre question de chacun de ses savoir-faire ; voir [ExerciseSessionState.spares]. */
+class Composed(val exercises: List<Exercise>, val spares: Map<Skill, Exercise>?)
+
 /** Générateur pur Kotlin de séances progressives, pour chaque classe et toutes les étapes (1 à 6). */
 object StepGenerator {
     /**
@@ -25,7 +28,24 @@ object StepGenerator {
         skills: SkillBook = SkillBook(),
         programme: Set<Skill> = emptySet(),
         lately: LatelyAsked = LatelyAsked(),
-    ): List<Exercise> {
+    ): List<Exercise> = compose(step, mode, sessionMinutes, graphemeStates, nowMs, rng, syllables, words, level, firstName, skills, programme, lately).exercises
+
+    /** La même, avec de quoi reprendre autrement ce qui n'aura pas été compris. */
+    fun compose(
+        step: Int,
+        mode: SessionMode,
+        sessionMinutes: Int,
+        graphemeStates: Map<String, GraphemeState>,
+        nowMs: Long,
+        rng: Random = Random.Default,
+        syllables: Lesson = Lessons.at(SessionMode.SYLLABLES, step, 0),
+        words: Lesson = Lessons.at(SessionMode.WORDS, step, 0),
+        level: SchoolLevel = SchoolLevel.CP,
+        firstName: String = "",
+        skills: SkillBook = SkillBook(),
+        programme: Set<Skill> = emptySet(),
+        lately: LatelyAsked = LatelyAsked(),
+    ): Composed {
         val safeStep = Progression.safeStep(step).coerceAtMost(level.maxStep)
         val mine = lettersOfName(firstName)
         val letters = when (level) {
@@ -53,7 +73,8 @@ object StepGenerator {
         val count = exerciseCount(mode, sessionMinutes, level)
         val plan = SessionPlan(setup, soFar, safeStep, lessons)
         val chosen = level.skills.filter { it in programme }
-        return if (mode == SessionMode.GUIDED && chosen.isNotEmpty()) plan.programme(chosen, count) else plan.compose(mode, count)
+        val exercises = if (mode == SessionMode.GUIDED && chosen.isNotEmpty()) plan.programme(chosen, count) else plan.compose(mode, count)
+        return Composed(exercises, spares = if (setup.youngest) plan.spares(exercises) else null)
     }
 
     /** Nombre de jeux, petites leçons non comprises. Une séance complète est plus courte en maternelle, et toutes le sont en petite section. */

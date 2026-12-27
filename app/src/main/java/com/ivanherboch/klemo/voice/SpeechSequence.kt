@@ -13,7 +13,7 @@ import kotlinx.coroutines.delay
 class SpeechSequence(private val voice: Voice) {
     private var first = true
 
-    private suspend fun pauseBetween(ms: Long = SENTENCE_PAUSE_MS) {
+    private suspend fun pauseBetween(ms: Long = SENTENCE_PAUSE_MS + voice.breathMs) {
         if (!first) {
             voice.awaitIdle()
             delay(ms)
@@ -124,7 +124,7 @@ class SpeechSequence(private val voice: Voice) {
     private suspend fun tour(stops: List<Pair<String, String>>, onHighlight: (String?) -> Unit, noises: List<Noise> = emptyList()) {
         try {
             stops.forEachIndexed { index, (id, name) ->
-                pauseBetween(PICTURE_PAUSE_MS)
+                pauseBetween(PICTURE_PAUSE_MS + voice.breathMs)
                 onHighlight(id)
                 voice.say(name)
                 voice.awaitIdle()

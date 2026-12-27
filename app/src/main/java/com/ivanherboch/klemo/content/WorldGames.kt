@@ -59,17 +59,20 @@ internal class WorldGames(private val setup: GameSetup) {
 
     /** Ce qui est à gauche reste sur la carte de gauche : sinon, l'autre carte serait une bonne réponse aussi. */
     private fun sides(id: String, question: String, answer: String, right: Heading, stage: Face? = null, card: (Heading) -> Face) =
-        Exercise.PickCard(id, Skill.LEFT_RIGHT, question, answer, SIDES.map(card), right = SIDES.indexOf(right), stage = stage)
+        Exercise.PickCard(id, Skill.LEFT_RIGHT, question, answer, SIDES.map(card), right = SIDES.indexOf(right), stage = stage, isTwoSided = true, showsLeftHand = showsLeftHand)
+
+    /** Le repère de la classe, « ma main gauche est ici », tant que l'enfant n'est pas très à l'aise. */
+    private val showsLeftHand get() = setup.skills.difficulty(Skill.LEFT_RIGHT) != Difficulty.HARD
 
     private fun sideOf(side: Heading) = "du côté de ta main ${if (side == Heading.LEFT) "gauche" else "droite"}"
 
     private fun ball(id: String, skill: Skill, families: List<PlaceFamily>, answer: (Place) -> String): Exercise {
         val right = setup.draw(skill, Place.entries.filter { it.family in families }, Place::spoken)
         val others = Place.entries.filter { it.family == right.family && it != right }.shuffled(rng)
-        return setup.pick(id, skill, "Où la balle est-elle ${right.spoken} ?", answer(right), right, others) { Face.BallAt(it) }
+        return setup.pick(id, skill, "Où la balle est-elle ${right.spoken} ?", answer(right), right, others) { Face.BallAt(it) }.copy(showsLeftHand = skill == Skill.LEFT_RIGHT && showsLeftHand)
     }
 
-    /** Deux ou trois flèches, sur un quadrillage de trois cases de côté ; l'autre carte ne passe jamais par la maison. */
+    /** Deux ou trois flèches, sur un quadrillage de trois cases de côté ; les autres cartes ne passent jamais par la maison. */
     fun path(id: String): Exercise {
         val length = if (setup.skills.difficulty(Skill.PATH) == Difficulty.HARD) 3 else 2
         val cells = (0..2).flatMap { x -> (0..2).map { y -> Cell(x, y) } }
@@ -80,7 +83,7 @@ internal class WorldGames(private val setup: GameSetup) {
         val home = from.along(right).last()
         val wrong = walks.filter { home !in from.along(it) }.sortedByDescending { (from.along(it) + from).distinct().size }
         return setup.pick(
-            id, Skill.PATH, "Quelles flèches mènent le pion à la maison ?", "${right.joinToString(", ") { it.spoken }.capitalized()} : le pion arrive à la maison.", right, wrong, stage = Face.Board(from, home), count = 2,
+            id, Skill.PATH, "Quelles flèches mènent le pion à la maison ?", "${right.joinToString(", ") { it.spoken }.capitalized()} : le pion arrive à la maison.", right, wrong, stage = Face.Board(from, home),
         ) { Face.Arrows(it) }
     }
 

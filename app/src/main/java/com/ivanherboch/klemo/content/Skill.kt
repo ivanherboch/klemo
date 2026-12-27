@@ -292,11 +292,12 @@ data class SkillState(
      * Un jeu devient plus facile dès que Léo a dû montrer la réponse, ou après [STUMBLES_DOWN] aides d'affilée. Ce qui était acquis a droit à un faux pas,
      * quel qu'il soit : Klémo le vérifie dès le lendemain, et ne le reprend que s'il manque encore.
      * Il ne redevient plus difficile qu'après [STREAK_UP] réussites du premier coup d'affilée : une seule peut être due au hasard.
+     * [byChance] : il n'y avait que deux cartes au choix, là où il en faut trois. Une telle réussite ramène à la difficulté de la classe, mais n'approche pas de l'acquis.
      */
-    fun after(outcome: Outcome, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): SkillState {
+    fun after(outcome: Outcome, nowMs: Long, zone: ZoneId = ZoneId.systemDefault(), byChance: Boolean = false): SkillState {
         val played = copy(lastPlayedAt = nowMs, recent = (recent + outcome).takeLast(MEMORY))
         return when (outcome) {
-            Outcome.ALONE -> played.succeeded(nowMs, day = SpacedReview.dayOf(nowMs, zone), wasDue = isDue(nowMs, zone))
+            Outcome.ALONE -> if (byChance) played.guessed() else played.succeeded(nowMs, day = SpacedReview.dayOf(nowMs, zone), wasDue = isDue(nowMs, zone))
             Outcome.HELPED, Outcome.SHOWN -> if (stumbles + 1 >= STUMBLES_DOWN || outcome == Outcome.SHOWN && !isAcquired) {
                 played.simplified()
             } else {
@@ -321,6 +322,13 @@ data class SkillState(
             won.successDays >= SpacedReview.MASTER_DAYS -> won.copy(acquiredAt = nowMs, reviewStage = 1)
             else -> won
         }
+    }
+
+    /** Réussi avec deux cartes seulement : ni jour de réussite, ni passage au plus difficile. */
+    private fun guessed(): SkillState = when {
+        difficulty != Difficulty.EASY -> copy(stumbles = 0)
+        streak + 1 < STREAK_UP -> copy(streak = streak + 1, stumbles = 0)
+        else -> copy(difficulty = Difficulty.NORMAL, streak = 0, stumbles = 0)
     }
 
     /** Un geste a été refait : rien n'y est jugé. */

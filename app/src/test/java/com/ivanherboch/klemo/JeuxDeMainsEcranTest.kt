@@ -233,7 +233,8 @@ class JeuxDeMainsEcranTest {
         assertEquals("celle que l'on touche", listOf(1), listOf(0, 1, 2) - session.placed.keys)
         touch { slide(given()[0], before[3]) }
         assertEquals(1, given().size)
-        touch { slide(given().single(), given().single() + Offset(60f, 0f)) }
+        // Assez loin pour que ce ne soit plus un appui.
+        touch { slide(given().single(), given().single() + Offset(150f, 0f)) }
         assertEquals("Bougée dans l'assiette, elle y reste", 1, given().size)
         rule.onAllNodesWithContentDescription("Reprendre une pomme")[0].performClick()
         rule.waitForIdle()

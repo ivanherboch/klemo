@@ -1,3 +1,30 @@
+## Klémo 0.54.0 — Laisser le temps de réfléchir, et ne rien gagner au hasard
+
+**Le temps d'écouter et de réfléchir**
+
+- **On voit que Léo parle** : de petites ondes partent de lui, puis il fait un petit bond quand c'est à votre enfant. Une carte touchée trop tôt bouge à peine : ce n'est pas une erreur, et Léo finit sa phrase.
+- **Léo coupe moins la réflexion.** Au bout de sept secondes, une main le montre, sans un bruit. Il ne répète sa question qu'à douze secondes.
+- **En petite section, les cartes s'ouvrent un court instant après la question**, pour les regarder avant de toucher.
+- **Léo ne renomme plus des images qu'il vient de nommer** dans la même séance.
+
+**Ne rien gagner au hasard**
+
+- **Trois cartes au lieu de deux** à partir de la moyenne section, sauf quand la question n'a que deux réponses, comme gauche ou droite. Un jeu simplifié à deux cartes ne compte plus pour « acquis ».
+- **Après une erreur, la carte pas encore essayée reste toujours.** Il arrivait que la bonne réponse soit la seule à ne pas avoir été touchée.
+- **Une pièce qui résiste** : après quatre essais, Léo la pose lui-même, doucement, et votre enfant finit.
+- **Ce que Léo a dû montrer revient plus tard, avec une autre question**, au lieu de la même tout de suite. En petite section, il revient dès la séance suivante.
+
+**Deux réglages pour chaque enfant**, dans « Réglages », « À son rythme » :
+
+- **« Confort de lecture »** : lettres et mots plus espacés, plus de silence entre les phrases, moins de mouvement. Pour un enfant dyslexique, vite fatigué par la lecture ou vite distrait.
+- **« Répondre sans attendre »**, en grande section et au CP : dans les jeux déjà connus, il peut répondre pendant la question. Une nouveauté s'écoute toujours en entier.
+
+**Pour écrire, et pour les gauchers**
+
+- **Quand Léo a montré une lettre, son modèle reste en petit dans un coin** de l'ardoise, jusqu'à la réussite. Sa patte ne cache plus ce qu'il écrit.
+- **La flèche du retour reste en haut à gauche** pour tout le monde. Le mot à relier se lit à gauche, puis les images. Pour un gaucher, le petit modèle passe en haut à droite, où sa main ne le cache pas.
+- **« Où est la gauche ? »** : une main gauche est dessinée sous les cartes, du bon côté, tant que votre enfant n'est pas très à l'aise.
+
 ## Klémo 0.53.0 — Se passer l'écran entre frères et sœurs, et un suivi qui se lit en quelques secondes
 
 **Entre frères et sœurs**

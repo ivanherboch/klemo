@@ -66,6 +66,10 @@ data class ExerciseSessionState(
     val hasTime: Boolean = true,
     /** La fin s'entend : voir `Fanfare`. */
     val fanfare: Boolean = false,
+    /** Une autre question de chaque savoir-faire, pour reprendre plus loin ce que Léo a dû montrer ; nul si c'est la même qui revient. Voir [StepGenerator.compose]. */
+    val spares: Map<Skill, Exercise>? = null,
+    /** Léo a posé lui-même une pièce que l'enfant n'arrivait pas à placer. */
+    val placedByLeo: Boolean = false,
 ) {
     val current: Exercise? get() = queue.getOrNull(index)
     val finished: Boolean get() = index >= queue.size
@@ -85,13 +89,14 @@ data class ExerciseSessionState(
  * Moteur de séance pure Kotlin appliquant l'étayage bienveillant en 3 essais :
  * - 1re erreur : réécouter et réessayer ;
  * - 2e erreur : moins de choix (réduit à 2 choix pour un QCM, ou retire un distracteur en construction) ;
- *   s'il n'y a rien à retirer (2 choix dès le départ), la réponse est montrée tout de suite ;
+ *   s'il n'y a rien à retirer (2 choix dès le départ), ou si tous les pièges ont déjà été touchés, la réponse est montrée tout de suite :
+ *   trouver la dernière carte qui reste n'apprend rien ;
  * - 3e erreur : montrer la réponse + replanifier l'exercice, en plus simple, plus tard dans la séance (sans jamais punir).
  */
 object SessionEngine {
 
-    fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null, sure: Set<Skill> = emptySet()): ExerciseSessionState =
-        ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson, sure = sure)
+    fun start(mode: SessionMode, exercises: List<Exercise>, lesson: Lesson? = null, sure: Set<Skill> = emptySet(), spares: Map<Skill, Exercise>? = null): ExerciseSessionState =
+        ExerciseSessionState(mode = mode, queue = exercises, lesson = lesson, sure = sure, spares = spares)
 
     fun submitChoice(state: ExerciseSessionState, choiceId: String): AttemptResult {
         val ex = state.current ?: return AttemptResult(state)
@@ -106,9 +111,10 @@ object SessionEngine {
             else -> {
                 val marked = state.copy(triedWrongIds = state.triedWrongIds + choiceId, lastWrongId = choiceId)
                 mistake(state, ex, retry = marked, revealed = marked) {
-                    // Ramène à 2 choix (la bonne réponse + 1 seul distracteur), en retirant d'abord celui qui vient d'être touché.
+                    // Ramène à 2 choix : la bonne réponse et un piège qu'il n'a pas encore touché, s'il en reste un.
                     val wrong = allChoices.filter { it != correctId && it !in state.eliminatedIds }
-                    wrong.sortedBy { it != choiceId }.take((wrong.size - 1).coerceAtLeast(0))
+                    val left = wrong.lastOrNull { it !in marked.triedWrongIds }
+                    if (left == null) emptyList() else wrong - left
                 }
             }
         }
@@ -145,15 +151,23 @@ object SessionEngine {
     }
 
     /**
-     * Pose la pièce [piece] sur la place [spot]. Mal posée, elle revient et l'enfant recommence autant qu'il veut : ici, rien n'est retiré ni
-     * montré d'office, c'est l'écran qui aide de plus en plus.
+     * Pose la pièce [piece] sur la place [spot]. Mal posée, elle revient et l'enfant recommence ; l'écran l'aide de plus en plus. À partir de la quatrième erreur,
+     * Léo pose lui-même la pièce qui résiste, et l'enfant finit : il n'est jamais bloqué, mais ce jeu-là reviendra.
      */
     fun place(state: ExerciseSessionState, piece: Int, spot: Int): AttemptResult {
         val ex = state.current as? Exercise.Arrange ?: return AttemptResult(state)
         if (state.isSettled || piece !in ex.pieces.indices || piece in state.placed || !ex.isFree(spot, state.placed)) return AttemptResult(state)
-        if (!ex.accepts(piece, spot, state.placed)) return AttemptResult(state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1, feedback = FeedbackKind.TRY_AGAIN))
+        if (!ex.accepts(piece, spot, state.placed)) {
+            val missed = state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1, feedback = FeedbackKind.TRY_AGAIN)
+            val way = ex.wayFor(piece, state.placed)?.takeIf { missed.attemptsOnCurrent >= PLACED_BY_LEO_AFTER } ?: return AttemptResult(missed)
+            val shown = missed.copy(placed = state.placed + way, placedByLeo = true, feedback = FeedbackKind.NONE)
+            if (shown.placed.size < ex.goal) return AttemptResult(shown)
+            return AttemptResult(shown.copy(revealCorrect = true, feedback = FeedbackKind.SHOW_ANSWER, completedOriginalIds = state.completedOriginalIds + ex.id), needsPractice = true)
+        }
         val next = state.copy(placed = state.placed + (piece to spot), feedback = FeedbackKind.NONE)
-        return if (!ex.board.isHandedOver && next.placed.size == ex.goal) success(next, ex) else AttemptResult(next)
+        if (ex.board.isHandedOver || next.placed.size < ex.goal) return AttemptResult(next)
+        // Il a fini lui-même : on le fête, mais ce que Léo a posé ne compte pas pour lui.
+        return success(next, ex).let { if (state.placedByLeo) it.copy(recordSuccess = false, needsPractice = true) else it }
     }
 
     /** L'enfant reprend la pièce [piece] dans l'assiette. */
@@ -252,6 +266,7 @@ object SessionEngine {
         assembledTiles = emptyList(),
         lastWrongTiles = emptyList(),
         placed = emptyMap(),
+        placedByLeo = false,
         page = 0,
     )
 
@@ -310,15 +325,19 @@ object SessionEngine {
     /**
      * Léo a dû montrer la réponse : les jeux du même savoir-faire qui restent n'ont plus que deux choix, et le même exercice
      * revient trois écrans plus loin, une seule fois, sans le piège où l'enfant est tombé. Il ne se glisse pas entre une leçon ou un album et leur jeu.
+     * Avec des [ExerciseSessionState.spares], c'est une autre question qui revient, et seulement si trois écrans l'en séparent : sinon, elle attend la séance suivante
+     * ([SkillBook.toResume]).
      */
     private fun easierQueue(state: ExerciseSessionState, ex: Exercise, tried: Set<String>): List<Exercise> {
         val queue = state.queue.mapIndexedTo(mutableListOf()) { i, other ->
             if (i > state.index && ex.skill != null && other.skill == ex.skill) simplified(other) else other
         }
         if (ex.isRetry) return queue
-        var place = (state.index + 3).coerceAtMost(queue.size)
+        val spares = state.spares
+        if (spares != null && queue.size - state.index - 1 < RETRY_AFTER) return queue
+        var place = (state.index + RETRY_AFTER).coerceAtMost(queue.size)
         while (place < queue.size && queue[place - 1].leadsTo(queue[place])) place++
-        queue.add(place, simplified(ex, avoid = tried).withId(ex.id + RETRY_SUFFIX))
+        queue.add(place, simplified(spares?.get(ex.skill) ?: ex, avoid = tried).withId(ex.id + RETRY_SUFFIX))
         return queue
     }
 
@@ -334,6 +353,10 @@ object SessionEngine {
 private const val RETRY_SUFFIX = "_retry"
 private const val STUMBLES_BEFORE_RELIEF = 2
 private const val HANDED_OVER_TRIES = 3
+private const val PLACED_BY_LEO_AFTER = 4
+
+/** Écrans entre une réponse montrée et sa reprise. */
+private const val RETRY_AFTER = 3
 
 /** L'exercice revient après avoir été montré. */
 private val Exercise.isRetry: Boolean get() = id.endsWith(RETRY_SUFFIX)

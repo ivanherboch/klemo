@@ -104,7 +104,9 @@ fun SyllableWordDisplay(
         style == LetterStyle.UPPERCASE && fontSize >= 32.sp -> fontSize * 0.90f
         else -> fontSize
     }
-    val effectiveSize = if (interactive && word.written.length >= 8) baseSize * 0.84f else baseSize
+    // Un long mot dont les lettres s'écartent rapetisse un peu, pour tenir encore sur sa ligne.
+    val long = word.written.length >= if (LocalReadingComfort.current) 6 else 8
+    val effectiveSize = if (long && (interactive || LocalReadingComfort.current)) baseSize * 0.84f else baseSize
     val description = when {
         !revealToTalkBack -> "Mot à lire : ${word.syllables.size} syllabe${if (word.syllables.size > 1) "s" else ""}"
         showArticle -> word.spokenWithArticle
@@ -177,7 +179,7 @@ private fun SyllableText(text: AnnotatedString, style: LetterStyle, fontSize: Te
         fontFamily = fontForStyle(style),
         fontSize = fontSize,
         lineHeight = fontSize * lineHeight,
-        letterSpacing = if (style == LetterStyle.CURSIVE) 0.sp else 1.sp,
+        letterSpacing = letterSpacing(text, style, usual = if (style == LetterStyle.CURSIVE) 0.sp else 1.sp),
         maxLines = maxLines,
     )
 }

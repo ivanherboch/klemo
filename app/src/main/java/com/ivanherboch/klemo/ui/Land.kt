@@ -159,7 +159,7 @@ internal val LocalWalk = compositionLocalOf<Walk?> { null }
 
 @Composable
 internal fun rememberWalk(stop: Int, stumble: State<Float>): Walk {
-    val animations = rememberAnimationsEnabled()
+    val animations = rememberDecorEnabled()
     val at = remember { Animatable(if (animations) stop - 1f else stop.toFloat()) }
     LaunchedEffect(stop) {
         if (!animations) {

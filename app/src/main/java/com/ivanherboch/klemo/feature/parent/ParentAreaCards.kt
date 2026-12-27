@@ -317,6 +317,18 @@ internal fun VoiceCard(state: ParentAreaState, actions: ParentAreaActions) {
     }
 }
 
+/** Deux réglages opposés : prendre son temps, ou répondre sans attendre. Le second ne se propose qu'aux grands, et disparaît avec le premier. */
+@Composable
+internal fun PaceCard(state: ParentAreaState, actions: ParentAreaActions) {
+    ParentCard("À son rythme") {
+        ToggleRow("Confort de lecture", state.settings.readingComfort, actions.onSetReadingComfort)
+        Caption("Lettres et mots plus espacés, plus de silence entre les phrases de Léo, moins de mouvement à l'écran. Utile à un enfant dyslexique, vite fatigué par la lecture ou vite distrait.")
+        if (state.settings.readingComfort || state.settings.levelOf(state.activeProfile) < SchoolLevel.GRANDE) return@ParentCard
+        ToggleRow("Répondre sans attendre", state.settings.fastMode, actions.onSetFastMode)
+        Caption("Dans les jeux qu'il connaît déjà, il peut répondre pendant que Léo pose la question. Une nouveauté s'écoute toujours en entier.")
+    }
+}
+
 @Composable
 internal fun EffectsCard(state: ParentAreaState, actions: ParentAreaActions) {
     ParentCard("Sons et vibrations") {

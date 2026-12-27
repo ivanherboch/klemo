@@ -194,7 +194,7 @@ internal fun SpaceTopBar(state: ChildHomeState, onBack: () -> Unit, onRepeat: ()
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = forHand(Arrangement.SpaceBetween),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         ChildBackButton(onClick = onBack, contentDescription = backTo)
         play()

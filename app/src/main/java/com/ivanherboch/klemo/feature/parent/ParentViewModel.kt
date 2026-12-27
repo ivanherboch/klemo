@@ -259,6 +259,10 @@ class ParentViewModel(
 
     fun setSpeechRate(rate: Float) = updateChild { it.copy(speechRate = rate) }
 
+    fun setReadingComfort(comfort: Boolean) = updateChild { it.copy(readingComfort = comfort) }
+
+    fun setFastMode(fast: Boolean) = updateChild { it.copy(fastMode = fast) }
+
     fun setSessionMinutes(minutes: Int) = updateChild { it.copy(sessionMinutes = minutes) }
 
     fun setPlayRule(rule: PlayRule) = updateChild { it.copy(playMinutes = rule.playMinutes, restMinutes = rule.restMinutes) }

@@ -254,6 +254,71 @@ class AdaptationTest {
         assertTrue("Trois images quand deux ne suffisent plus", young.filter { it.skill == Skill.ANIMALS }.all { it.choiceCount() == 3 })
     }
 
+    /** Une chance sur deux ne prouve rien : à partir de la moyenne section, deux cartes seulement quand la question n'a que deux réponses (la gauche ou la droite, oui ou non). */
+    @Test
+    fun twoCardsAreOnlyForQuestionsWithTwoAnswers() {
+        for (level in SchoolLevel.entries - SchoolLevel.PETITE) for (difficulty in listOf(Difficulty.NORMAL, Difficulty.HARD)) {
+            // La toute première séance de lecture, volontairement très douce, garde ses deux cartes ; elle ne compte pas vers l'acquis.
+            val gentle = setOf(Exercise.SyllableListenChoose::class, Exercise.WordMatchPicture::class, Exercise.WordListenChoose::class)
+            for (ex in played(level, difficulty)) if (ex.isCoinToss && !ex.isTwoSided) assertTrue("$level, $difficulty : $ex", ex::class in gentle)
+        }
+    }
+
+    /** Réussir avec deux cartes ramène à la difficulté de la classe, mais n'approche jamais de l'acquis. */
+    @Test
+    fun aCoinTossNeverCountsAsKnown() {
+        fun lucky(start: Difficulty, times: Int) = (1..times).fold(SkillState(Skill.QUANTITY, start)) { state, n -> state.after(Outcome.ALONE, nowMs = n * day, byChance = true) }
+        assertEquals(Difficulty.EASY, lucky(Difficulty.EASY, 2).difficulty)
+        assertEquals("Il retrouve trois cartes", Difficulty.NORMAL, lucky(Difficulty.EASY, 3).difficulty)
+        for (start in Difficulty.entries) lucky(start, 20).let {
+            assertFalse("$start", it.isAcquired)
+            assertEquals("$start", 0, it.successDays)
+            assertTrue("$start : jamais au plus difficile par hasard", it.difficulty == start || it.difficulty == Difficulty.NORMAL)
+        }
+        val stumbled = SkillState(Skill.QUANTITY).after(Outcome.HELPED, nowMs = day)
+        assertEquals("Le faux pas est oublié", 0, stumbled.after(Outcome.ALONE, nowMs = 2 * day, byChance = true).stumbles)
+    }
+
+    /** Trois cartes : à la première erreur, il en reste deux, et la carte jamais essayée en fait toujours partie. */
+    @Test
+    fun theLastTrapIsTheOneNotYetTried() {
+        val start = SessionEngine.start(SessionMode.LETTERS, listOf(letters("e1", "m")))
+        for (wrong in listOf("a", "s")) {
+            val left = SessionEngine.submitChoice(start, wrong).state
+            val other = (setOf("a", "s") - wrong).single()
+            assertFalse("Il reste un vrai choix", other in left.eliminatedIds)
+        }
+    }
+
+    /** En petite section, ce que Léo a dû montrer revient à la séance suivante, sans l'ouvrir. */
+    @Test
+    fun whatWasShownComesBackInTheNextSession() {
+        val shown = SkillState(Skill.SHAPE, lastPlayedAt = day, recent = listOf(Outcome.ALONE, Outcome.SHOWN))
+        val twice = shown.copy(recent = listOf(Outcome.SHOWN, Outcome.SHOWN))
+        assertEquals(listOf(Skill.SHAPE), SkillBook(mapOf(Skill.SHAPE to shown), 2 * day).toResume)
+        assertEquals("Deux fois de suite : on n'insiste pas", emptyList<Skill>(), SkillBook(mapOf(Skill.SHAPE to twice), 2 * day).toResume)
+        for (seed in 0 until 30) {
+            val games = StepGenerator.buildSession(
+                1, SessionMode.GUIDED, 5, emptyMap(), 2 * day, Random(seed), level = SchoolLevel.PETITE, firstName = "Lina", skills = SkillBook(mapOf(Skill.SHAPE to shown), 2 * day),
+            ).filter { it !is Exercise.Look }
+            assertTrue("${games.map { it.practises }}", games.drop(1).take(2).any { it.practises == Skill.SHAPE } && games.first().practises != Skill.SHAPE)
+        }
+    }
+
+    /** Trop près de la fin pour revenir utilement : la question attend la séance suivante, au lieu de se répéter tout de suite. */
+    @Test
+    fun aRepeatNeedsRoomToBeUseful() {
+        val spare = letters("autre", "a")
+        fun afterAShownAnswer(rest: Int): List<String> {
+            val queue = listOf(letters("e1", "m")) + List(rest) { velo.copy(id = "v$it") }
+            var state = SessionEngine.start(SessionMode.GUIDED, queue, spares = mapOf(letters("e1", "m").practises to spare))
+            for (wrong in listOf("a", "a", "s")) state = SessionEngine.submitChoice(state, wrong).state
+            return state.queue.map { it.id }
+        }
+        assertEquals(listOf("e1", "v0", "v1"), afterAShownAnswer(2))
+        assertEquals(listOf("e1", "v0", "v1", "e1_retry", "v2"), afterAShownAnswer(3))
+    }
+
     /** Un enfant qui n'a encore rien joué a la difficulté de sa classe. */
     @Test
     fun withoutAnyHistoryTheClassDecides() {

@@ -84,6 +84,14 @@ class SkillBook(
     fun succeededToday(skill: Skill): Boolean =
         states[skill]?.let { it.recent.lastOrNull() == Outcome.ALONE && SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
 
+    /**
+     * Léo a dû montrer la réponse la dernière fois, et pour la première fois : à reprendre dès la séance suivante, le plus récent d'abord. S'il a fallu la montrer deux fois de suite,
+     * insister découragerait : ce sera à son heure.
+     */
+    val toResume: List<Skill>
+        get() = states.values.filter { !it.skill.isGesture && it.recent.lastOrNull() == Outcome.SHOWN && it.recent.dropLast(1).lastOrNull() != Outcome.SHOWN }
+            .sortedByDescending { it.lastPlayedAt }.map { it.skill }
+
     /** Les deux bloquent, ou les deux sont à voir : on commence par celle du dessous, si elle se travaille encore. */
     private fun waitsForItsBase(skill: Skill): Boolean {
         val base = skill.buildsOn?.takeIf { it.until >= skill.from } ?: return false

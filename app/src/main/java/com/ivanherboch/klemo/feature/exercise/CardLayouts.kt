@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +24,7 @@ import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.FramedKey
 import com.ivanherboch.klemo.ui.HandHint
+import com.ivanherboch.klemo.ui.LeftHand
 import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalIsTablet
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
@@ -66,9 +68,16 @@ internal fun PickCardLayout(
             else -> ChoiceGrid(ex.cards.size, m, card)
         }
     }
+    // Sa main gauche, sous la carte de gauche et jamais dessus : elle dit où est la gauche, pas quoi répondre.
+    val guided: @Composable (Modifier) -> Unit = if (!ex.showsLeftHand) game else { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, compact = 6.dp, tablet = 16.dp))) {
+            game(Modifier.weight(1f).fillMaxWidth())
+            LeftHand(Modifier.size(adaptive(phone = 68.dp, compact = 48.dp, tablet = 104.dp)))
+        }
+    }
     CompositionLocalProvider(LocalMystery provides (ex.stage == Face.NoiseBox)) {
         // Sur un téléphone couché, la grande image prend la place de Léo ; le haut-parleur reste en haut à droite.
-        if (ex.stage != null && LocalCompactHeight.current) game(modifier.arrives()) else PictureStage(onListen, modifier, game)
+        if (ex.stage != null && LocalCompactHeight.current) guided(modifier.arrives()) else PictureStage(onListen, modifier, guided)
     }
 }
 

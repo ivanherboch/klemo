@@ -242,10 +242,10 @@ fun LetterTracingCanvas(
             }
         }
 
-        // Petit modèle de la lettre ou du digramme, en haut à gauche même pour un gaucher : à droite, il l'inciterait à commencer de ce côté.
+        // Petit rappel de la lettre ou du digramme, dans le coin que la main ne cache pas. Ce n'est pas lui qu'on suit : le trait à repasser, lui, ne change pas de côté.
         if (display != null && showModel) Box(
             Modifier
-                .align(Alignment.TopStart)
+                .align(if (leftHanded) Alignment.TopEnd else Alignment.TopStart)
                 .padding(10.dp)
                 .widthIn(min = 44.dp)
                 .height(44.dp)

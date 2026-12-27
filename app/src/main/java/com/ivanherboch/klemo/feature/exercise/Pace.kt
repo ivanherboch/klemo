@@ -11,9 +11,13 @@ import kotlinx.coroutines.launch
 /** Le rythme d'une séance : quand l'écran accepte un appui, quand Léo redonne la consigne, et quand on passe à la suite. */
 internal class Pace(private val scope: CoroutineScope, private val talk: Talk, private val patienceMs: () -> Long) {
     private val rests = MutableStateFlow(false)
+    private val points = MutableStateFlow(false)
 
     /** Vrai quand l'enfant n'a plus rien touché malgré les relances : l'écran peut alors s'éteindre. */
     val resting: StateFlow<Boolean> = rests
+
+    /** Vrai un peu avant que Léo ne reparle : l'écran montre d'abord, sans un bruit, qu'on peut le faire répéter. */
+    val pointing: StateFlow<Boolean> = points
 
     /** Vrai juste après une erreur ou un changement d'écran : un double appui ne compte pas. */
     var isLocked = false
@@ -40,16 +44,23 @@ internal class Pace(private val scope: CoroutineScope, private val talk: Talk, p
         idleJob?.cancel()
         remind = again
         rests.value = false
+        points.value = false
         idleJob = scope.launch {
             repeat(StepSessionViewModel.IDLE_REMINDERS) {
-                talk.awaitEnd()
-                delay(patienceMs())
+                waitInSilence()
+                points.value = false
                 if (!again()) return@launch
             }
-            talk.awaitEnd()
-            delay(patienceMs())
+            waitInSilence()
             rests.value = true
         }
+    }
+
+    private suspend fun waitInSilence() {
+        talk.awaitEnd()
+        delay(patienceMs() - StepSessionViewModel.HAND_BEFORE_VOICE_MS)
+        points.value = true
+        delay(StepSessionViewModel.HAND_BEFORE_VOICE_MS)
     }
 
     /** L'enfant touche l'écran : la relance repart de zéro. */
@@ -60,12 +71,14 @@ internal class Pace(private val scope: CoroutineScope, private val talk: Talk, p
     /** L'application n'est plus à l'écran : la relance attend le prochain appui, ou la prochaine consigne. */
     fun sleep() {
         idleJob?.cancel()
+        points.value = false
     }
 
     fun stopReminding() {
         idleJob?.cancel()
         remind = null
         rests.value = false
+        points.value = false
     }
 
     /** Passe à la suite quand la voix a fini de parler, puis après [pauseMs]. */

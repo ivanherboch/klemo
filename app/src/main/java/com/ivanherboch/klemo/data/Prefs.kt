@@ -147,6 +147,8 @@ data class ChildSettings(
     val sessionMinutes: Int? = null,
     val playMinutes: Int? = null,
     val restMinutes: Int? = null,
+    val readingComfort: Boolean? = null,
+    val fastMode: Boolean? = null,
 ) {
     /** Tel qu'on l'écrit : une ligne par réglage, « 1:cursive,2:script ». */
     internal fun written(): Map<String, String?> = mapOf(
@@ -155,6 +157,8 @@ data class ChildSettings(
         SettingName.SESSIONS_MINUTES to sessionMinutes?.toString(),
         SettingName.PLAYS_MINUTES to playMinutes?.toString(),
         SettingName.RESTS_MINUTES to restMinutes?.toString(),
+        SettingName.READING_COMFORTS to readingComfort?.toString(),
+        SettingName.FAST_MODES to fastMode?.toString(),
     )
 
     companion object {
@@ -165,6 +169,8 @@ data class ChildSettings(
             sessionMinutes = read(SettingName.SESSIONS_MINUTES)?.toIntOrNull()?.takeIf { it in SESSION_MINUTES },
             playMinutes = read(SettingName.PLAYS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.PLAY_CHOICES },
             restMinutes = read(SettingName.RESTS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.REST_CHOICES },
+            readingComfort = read(SettingName.READING_COMFORTS)?.toBooleanStrictOrNull(),
+            fastMode = read(SettingName.FAST_MODES)?.toBooleanStrictOrNull(),
         )
     }
 }
@@ -202,6 +208,10 @@ data class KlemoSettings(
     val keepsHistory: Boolean = false,
     /** Quand les parents ont réveillé Léo avant l'heure, pour chaque enfant, ces derniers jours. Propre à cet appareil. */
     val pausesLifted: Map<Long, List<Long>> = emptyMap(),
+    /** Pour un enfant que la lecture fatigue : lettres et mots plus espacés, silences plus longs, moins de mouvement. Demandé enfant par enfant. */
+    val readingComfort: Boolean = false,
+    /** Pour un enfant qui sait déjà : il peut répondre pendant que Léo pose la question. Demandé enfant par enfant ; voir [isFast]. */
+    val fastMode: Boolean = false,
 ) {
     /** Les réglages, vus par cet enfant ; à demander à ceux de la famille, jamais à ceux d'un autre enfant. */
     fun forChild(id: Long?): KlemoSettings {
@@ -211,8 +221,13 @@ data class KlemoSettings(
             speechRate = his.speechRate ?: speechRate,
             sessionMinutes = his.sessionMinutes ?: sessionMinutes,
             playRule = PlayRule(his.playMinutes ?: playRule.playMinutes, his.restMinutes ?: playRule.restMinutes),
+            readingComfort = his.readingComfort ?: false,
+            fastMode = his.fastMode ?: false,
         )
     }
+
+    /** Répondre sans attendre : à partir de la grande section, et jamais avec le confort de lecture, qui demande l'inverse. */
+    fun isFast(level: SchoolLevel): Boolean = fastMode && !readingComfort && level >= SchoolLevel.GRANDE
 
     /** Classe de l'enfant : celle choisie, sinon celle que suggèrent les étapes déjà ouvertes. */
     fun levelOf(profile: ChildProfile?): SchoolLevel =
@@ -281,6 +296,8 @@ internal object SettingName {
     const val SESSIONS_MINUTES = "child_session_minutes"
     const val PLAYS_MINUTES = "child_play_minutes"
     const val RESTS_MINUTES = "child_rest_minutes"
+    const val READING_COMFORTS = "child_reading_comfort"
+    const val FAST_MODES = "child_fast_mode"
 }
 
 /** Une valeur par enfant sur une même ligne : `1:cursive,2:script`. */

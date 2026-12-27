@@ -55,12 +55,12 @@ internal class SessionOpening(
         val played = child.active?.let { progressRepo.timesPlayed(it.id) }.orEmpty().bySkill()
         val asked = lately.getOrPut(child.active?.id) { LatelyAsked() }
         val lesson = if (mode.hasLessons) Lessons.at(mode, step, lessonNumber) else null
-        val (skills, exercises) = withContext(work) {
+        val (skills, composed) = withContext(work) {
             val worked = player.sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet()
             fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, step, child, worked)
             val journal = games.toTraces().filter { it.level == child.level && it.playedAt <= now }
             val skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played)
-            skills to StepGenerator.buildSession(
+            skills to StepGenerator.compose(
                 step = step,
                 mode = mode,
                 sessionMinutes = child.settings.sessionMinutes,
@@ -75,8 +75,8 @@ internal class SessionOpening(
                 lately = asked,
             )
         }
-        asked.add(exercises)
-        val session = SessionEngine.start(mode, exercises, lesson, sure = player.skills.values.filter { it.isAcquired }.map { it.skill }.toSet())
+        asked.add(composed.exercises)
+        val session = SessionEngine.start(mode, composed.exercises, lesson, sure = player.skills.values.filter { it.isAcquired }.map { it.skill }.toSet(), spares = composed.spares)
         child.active?.let {
             val about = mapOf("step" to step, "minutes" to child.settings.sessionMinutes, "programme" to child.programme.joinToString { skill -> skill.id })
             history?.opens(it, child.level, session, skills, about, now)

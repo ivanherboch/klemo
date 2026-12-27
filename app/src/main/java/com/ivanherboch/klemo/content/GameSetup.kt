@@ -13,10 +13,10 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
     /** « Écrire en capitales » en moyenne section ; « en cursive » en grande section, une fois sur deux tant qu'on apprend, puis toujours au CP. */
     fun cursive(skill: Skill): Boolean = level == SchoolLevel.CP || level == SchoolLevel.GRANDE && !skills.isEasy(skill) && rng.nextBoolean()
 
-    /** Deux cartes en petite et en moyenne section ou si l'enfant bute, trois ensuite ou s'il est très à l'aise. */
+    /** Deux cartes en petite section ou si l'enfant bute ; trois à partir de la moyenne section, ou s'il est très à l'aise : avec deux, le hasard répond une fois sur deux. */
     fun cards(skill: Skill): Int = when (skills.difficulty(skill)) {
         Difficulty.EASY -> 2
-        Difficulty.NORMAL -> if (young) 2 else 3
+        Difficulty.NORMAL -> if (youngest) 2 else 3
         Difficulty.HARD -> 3
     }
 
@@ -42,7 +42,7 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
         fun isMixedUp(trap: T): Boolean = rightName != null && faces.getValue(trap).nameIn(skill)?.let { skills.mixesUp(skill, rightName, it) } == true
         val apart = skills.difficulty(skill) != Difficulty.HARD
         val all = (wrong.sortedBy { isMixedUp(it) == apart }.take(count - 1) + right).shuffled(rng)
-        return Exercise.PickCard(id, skill, question, answer, all.map(faces::getValue), right = all.indexOf(right), stage = stage, names = name?.let(all::map).orEmpty())
+        return Exercise.PickCard(id, skill, question, answer, all.map(faces::getValue), right = all.indexOf(right), stage = stage, names = name?.let(all::map).orEmpty(), isTwoSided = wrong.distinct().size == 1)
     }
 
     /** La bonne réponse et des pièges, tous montrés par leur photo. */

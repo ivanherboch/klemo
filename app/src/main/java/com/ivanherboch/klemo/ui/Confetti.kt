@@ -46,7 +46,7 @@ fun ConfettiBurst(
     pieces: Int = 28,
     from: () -> Offset? = { null },
 ) {
-    val animate = rememberAnimationsEnabled()
+    val animate = rememberDecorEnabled()
     if (!animate || burstKey == null) return
     val progress = remember(burstKey) { Animatable(0f) }
     val confetti = remember(burstKey) {

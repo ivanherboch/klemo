@@ -179,6 +179,10 @@ class FluiditeTest {
         val naming = redone { spoken.value = Spoken(speaking = true, named = "sac") }
         assertEquals("la photo nommée, et elle seule", 1, naming.count { it == "feature.exercise.PhotoChoiceCard" })
         assertUntouched(naming, "ExerciseBody", "GameLeo", "ProgressPath")
+        redone { spoken.value = Spoken() }
+        val pointed = redone { spoken.value = Spoken(pointed = true) }
+        assertTrue("Une main montre Léo", pointed.any { "HandHint" in it })
+        assertUntouched(pointed, "ExerciseBody", "LeoStage", "PhotoChoiceCard", "ProgressPath", "ChildScreen")
     }
 
     @Test

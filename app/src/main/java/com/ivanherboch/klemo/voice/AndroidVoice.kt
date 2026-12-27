@@ -217,6 +217,9 @@ class AndroidVoice(context: Context) : Voice, Closeable {
         refreshEnvironmentOnly()
     }
 
+    @Volatile
+    override var breathMs = 0L
+
     override fun setSpeechRate(rate: Float) {
         speechRate = rate.coerceIn(0.5f, 1.5f)
     }

@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.feature.exercise
 
+import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.GraphemeState
@@ -46,6 +47,9 @@ internal class Player(
         private set
     val id: Long? = child.active?.id
 
+    /** Ses parents le laissent répondre sans attendre la fin de la question. */
+    val isFast: Boolean = child.settings.isFast(child.level)
+
     /** Pour le journal : depuis quand l'exercice est à l'écran, et comment il s'est fini. */
     private var shownAt = clockMs()
     private var outcome: Outcome? = null
@@ -80,7 +84,9 @@ internal class Player(
         if (ex.skill == null && !skill.isGesture) return
         if (!skill.isGesture) this.outcome = outcome
         val before = skills[skill] ?: SkillState(skill)
-        val next = if (skill.isGesture) before.practised(clockMs()) else before.after(outcome, clockMs())
+        // En petite section, deux cartes sont la règle ; ensuite, elles ne prouvent quelque chose que si la question n'a que deux réponses.
+        val byChance = level != SchoolLevel.PETITE && ex.isCoinToss && (!ex.isTwoSided || before.difficulty == Difficulty.EASY)
+        val next = if (skill.isGesture) before.practised(clockMs()) else before.after(outcome, clockMs(), byChance = byChance)
         skills = skills + (skill to next)
         scope.launch { progressRepo.saveSkill(next.toProgress(id, level)) }
     }

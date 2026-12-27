@@ -44,6 +44,9 @@ interface Voice {
     /** Règle la vitesse de parole ; à [DEFAULT_SPEECH_RATE], elle parle comme elle a été enregistrée. */
     fun setSpeechRate(rate: Float)
 
+    /** Le silence que Léo ajoute entre deux phrases, pour l'enfant qui a besoin de plus de temps ([COMFORT_BREATH_MS]). Pas entre les syllabes : elles doivent se fondre. */
+    var breathMs: Long
+
     /** Dit [text] à la place de ce qu'on entendait. C'est aussi ce texte qui retrouve l'enregistrement. */
     fun say(text: String)
 
@@ -66,6 +69,7 @@ interface Voice {
 
         /** Aucune phrase de Léo ne dure plus longtemps. */
         const val LONGEST_SPEECH_MS = 15_000L
+        const val COMFORT_BREATH_MS = 300L
         const val DEFAULT_SPEECH_RATE = 0.85f
         val SPEECH_RATES = listOf(0.70f, 0.85f, 1.00f, 1.15f)
     }

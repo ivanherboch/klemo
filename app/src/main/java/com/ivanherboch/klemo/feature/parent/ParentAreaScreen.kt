@@ -93,6 +93,8 @@ class ParentAreaActions(
     val onChooseLessons: (Collection<Skill>, Boolean) -> Unit = { _, _ -> },
     val onSetLetterStyle: (LetterStyle) -> Unit = {},
     val onSetSpeechRate: (Float) -> Unit = {},
+    val onSetReadingComfort: (Boolean) -> Unit = {},
+    val onSetFastMode: (Boolean) -> Unit = {},
     val onSetSessionMinutes: (Int) -> Unit = {},
     val onSetPlayRule: (PlayRule) -> Unit = {},
     val onSetIconSleeps: (Boolean) -> Unit = {},
@@ -195,6 +197,8 @@ fun ParentAreaScreen(
             onChooseLessons = vm::chooseLessons,
             onSetLetterStyle = vm::setLetterStyle,
             onSetSpeechRate = vm::setSpeechRate,
+            onSetReadingComfort = vm::setReadingComfort,
+            onSetFastMode = vm::setFastMode,
             onSetSessionMinutes = vm::setSessionMinutes,
             onSetPlayRule = { rule -> if (rule.isOn || !state.settings.playRule.isOn) vm.setPlayRule(rule) else check = noLimitCheck(state.settings.levelOf(state.activeProfile)) { vm.setPlayRule(rule) } },
             onSetIconSleeps = vm::setIconSleeps,
@@ -339,6 +343,7 @@ fun ParentAreaContent(
                                 ProfilesCard(state, actions)
                                 SyncCard(sync, actions.sync, onUpdate = actions.updates.onCheck)
                                 VoiceCard(state, actions)
+                                PaceCard(state, actions)
                                 EffectsCard(state, actions)
                                 ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
                                 BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)

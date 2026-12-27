@@ -69,6 +69,12 @@ sealed interface Exercise {
     val faces: List<Face> get() = emptyList()
     val photoWordIds: List<String> get() = faces.flatMap { it.photoWordIds }
 
+    /** Deux cartes au choix : une fois sur deux, le hasard y répond. */
+    val isCoinToss: Boolean get() = answers?.second?.size == 2
+
+    /** La question n'a que deux réponses possibles : la gauche ou la droite, plus ou moins, oui ou non. */
+    val isTwoSided: Boolean get() = false
+
     /** Pour le journal : ce que l'enfant devait reconnaître, en un mot ; nul quand il n'y a rien à nommer. */
     val item: String? get() = answers?.first?.let(::named)
 
@@ -293,6 +299,7 @@ sealed interface Exercise {
      * [answer] : la phrase entière, dite à la réussite comme à la correction.
      * [names] : ce que montrent les cartes, dit par Léo avant la question quand il faut écouter les mots ; vide sinon.
      * [noise] : le bruit à écouter avant la question.
+     * [showsLeftHand] : une main gauche, dessinée sous les cartes, de son côté, donne un repère.
      */
     data class PickCard(
         override val id: String,
@@ -304,6 +311,8 @@ sealed interface Exercise {
         val stage: Face? = null,
         val names: List<String> = emptyList(),
         val noise: Noise? = null,
+        override val isTwoSided: Boolean = false,
+        val showsLeftHand: Boolean = false,
     ) : Exercise {
         override val practises get() = skill
         override val answers get() = right.toString() to cards.indices.map { it.toString() }
@@ -432,6 +441,13 @@ sealed interface Exercise {
 
         /** Une place libre qui va à cette pièce, s'il en reste une. */
         fun spotFor(piece: Int, placed: Map<Int, Int>): Int? = pieces[piece].fits.sorted().firstOrNull { isFree(it, placed) && accepts(piece, it, placed) }
+
+        /** Le geste à montrer à l'enfant qui s'est trompé avec [piece] : cette pièce et sa place ; dans un collier, la perle qui vient maintenant. */
+        fun wayFor(piece: Int, placed: Map<Int, Int>): Pair<Int, Int>? {
+            val next = placed.size
+            if (board is Board.Thread) return pieces.indices.firstOrNull { it !in placed && next in pieces[it].fits }?.let { it to next }
+            return if (piece in placed) null else spotFor(piece, placed)?.let { piece to it }
+        }
     }
 
     /** « Où sont mes oreilles ? » : l'enfant montre une partie du corps sur Léo lui-même. */

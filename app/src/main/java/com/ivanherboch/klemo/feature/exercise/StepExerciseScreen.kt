@@ -65,7 +65,6 @@ import com.ivanherboch.klemo.ui.Stage
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
-import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.lit
 import com.ivanherboch.klemo.ui.onAnyTouch
@@ -175,7 +174,7 @@ fun StepExerciseScreen(
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 18.dp))),
+            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 10.dp, tablet = 18.dp)),
         ) {
             ChildBackButton(onClick = requestExit, contentDescription = "Retour")
             ProgressPath(

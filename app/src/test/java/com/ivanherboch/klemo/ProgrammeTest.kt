@@ -70,8 +70,8 @@ class ProgrammeTest {
         for (level in SchoolLevel.entries) {
             for (mode in gameModes) {
                 for (ex in picks(level, mode)) {
-                    // « Plus que », « le plus lourd », « à gauche » : on compare toujours deux choses. Autant et les chemins se comptent sur de grandes cartes.
-                    val two = level <= SchoolLevel.MOYENNE || ex.skill in setOf(Skill.COMPARE, Skill.SAME_QUANTITY, Skill.LEFT_RIGHT, Skill.PATH)
+                    // « Plus que », « le plus lourd », « à gauche » : on compare toujours deux choses. Partout ailleurs, dès la moyenne section, deux cartes laisseraient le hasard répondre.
+                    val two = level == SchoolLevel.PETITE || ex.skill in setOf(Skill.COMPARE, Skill.LEFT_RIGHT)
                     if (two) assertEquals("$ex", 2, ex.cards.size) else assertTrue("$ex", ex.cards.size in 2..3)
                     if (ex.cards.size == 2 && !two) onlyTwo += ex.skill
                 }
@@ -84,7 +84,7 @@ class ProgrammeTest {
         }
         assertEquals("Deux cartes quand il n'y a que deux réponses possibles", emptySet<Skill>(), onlyTwo - setOf(
                 Skill.SENTENCE, Skill.MEANINGS, Skill.LENGTH, Skill.WEIGHT, Skill.MEASURE, Skill.DURATION, Skill.DAY_MOMENTS, Skill.PLACE, Skill.TOWN, Skill.PAST, Skill.AGREEMENT, Skill.GLOBE,
-                Skill.ANIMAL_LIFE, Skill.LIVING, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.SAFETY, Skill.RULES, Skill.FRANCE, Skill.SENSES, Skill.FOOD,
+                Skill.ANIMAL_LIFE, Skill.LIVING, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.SAFETY, Skill.RULES, Skill.FRANCE, Skill.SENSES, Skill.FOOD, Skill.TIME,
             ))
     }
 

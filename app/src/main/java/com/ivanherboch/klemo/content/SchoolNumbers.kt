@@ -150,7 +150,7 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
         val told = "${numberWord(packs).capitalized()} assiettes de ${thing.amount(each)}"
         if (rng.nextBoolean()) {
             val most = if (setup.young) 6 else if (cp) 25 else 10
-            val wrong = listOf(packs to each + 1, packs + 1 to each, packs - 1 to each, packs to each - 1).filter { (count, inside) -> count >= 2 && inside >= 1 && count * inside <= most }.map { (count, inside) -> List(count) { inside } }
+            val wrong = listOf(packs to each + 1, packs + 1 to each, packs - 1 to each, packs to each - 1, each to packs).filter { (count, inside) -> count to inside != packs to each && count >= 2 && inside >= 1 && count * inside <= most }.map { (count, inside) -> List(count) { inside } }
             return setup.pick(id, Skill.GROUPS, "Où y a-t-il ${numberWord(packs)} assiettes de ${thing.amount(each)} ?", "$told.", List(packs) { each }, wrong.shuffled(rng)) { Face.Shares(thing, it) }
         }
         val wrong = if (cp) close(total, 1..30) else numbers.nearby(total, Skill.GROUPS)

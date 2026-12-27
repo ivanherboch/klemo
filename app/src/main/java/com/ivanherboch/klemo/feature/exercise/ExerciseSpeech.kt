@@ -31,7 +31,7 @@ private fun naming(graphemeId: String): String {
 
 /**
  * Consigne complète d'un exercice. Une relance ([reminder]) va droit à la question, sans renommer toutes les images.
- * [page] : celle où l'album est ouvert.
+ * [skipTour] : l'enfant connaît déjà ces images ; Léo pose sa question sans les renommer. [page] : celle où l'album est ouvert.
  */
 internal suspend fun SpeechSequence.sayPrompt(
     ex: Exercise,
@@ -40,6 +40,7 @@ internal suspend fun SpeechSequence.sayPrompt(
     onSyllable: (Int?) -> Unit,
     onShow: () -> Unit = {},
     page: Int = 0,
+    skipTour: Boolean = reminder,
 ) {
     when (ex) {
         is Exercise.LetterListenChoose -> {
@@ -48,7 +49,7 @@ internal suspend fun SpeechSequence.sayPrompt(
         }
         is Exercise.LetterPictureMatch -> {
             // La question vient en dernier : c'est elle que l'enfant doit garder en tête.
-            if (!reminder) tourPictures(ex.choiceWordIds, onHighlight)
+            if (!skipTour) tourPictures(ex.choiceWordIds, onHighlight)
             val reference = ex.referenceWordId?.let(WordCatalog.byId::getValue)
             if (reference != null) {
                 say(if (ex.isInitial) "Touche l'image qui commence comme ${reference.spoken}" else "Écoute le début de ${reference.spoken}. Dans quelle image est-ce que tu entends le même son ?")
@@ -93,10 +94,8 @@ internal suspend fun SpeechSequence.sayPrompt(
             sayBareWord(ex.wordId)
         }
         is Exercise.WordOddOneOut -> {
-            if (!reminder) {
-                tourPictures(ex.choiceWordIds, onHighlight)
-                say("Deux mots commencent pareil.")
-            }
+            if (!skipTour) tourPictures(ex.choiceWordIds, onHighlight)
+            if (!reminder) say("Deux mots commencent pareil.")
             say("Touche l'image qui ne commence pas pareil !")
         }
         // Léo montre d'abord, l'enfant refait ensuite.
@@ -107,15 +106,13 @@ internal suspend fun SpeechSequence.sayPrompt(
         }
         is Exercise.SyllableCount -> say("Combien de syllabes dans ${WordCatalog.byId.getValue(ex.wordId).spoken} ?")
         is Exercise.RobotWord -> {
-            if (!reminder) {
-                tourPictures(ex.choiceWordIds, onHighlight)
-                say("Écoute, je parle comme un robot :")
-            }
+            if (!skipTour) tourPictures(ex.choiceWordIds, onHighlight)
+            if (!reminder) say("Écoute, je parle comme un robot :")
             sayOralSyllables(ex.wordId)
             say("Touche la bonne image !")
         }
         is Exercise.PickCard -> {
-            if (!reminder) tourCards(ex.names, onHighlight)
+            if (!skipTour) tourCards(ex.names, onHighlight)
             ex.noise?.let { hearNoise(it) }
             say(ex.question)
         }
@@ -269,7 +266,7 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
         is Exercise.TouchLeo -> say("${ex.part.shown}.")
-        is Exercise.Arrange -> if (ex.board is Board.Plate) sayPlate(ex.board.thing, ex.board.count, slowly = true)
+        is Exercise.Arrange -> if (ex.board is Board.Plate) sayPlate(ex.board.thing, ex.board.count, slowly = true) else say(ex.answer)
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
         is Exercise.WriteSign, is Exercise.Recite, is Exercise.Look, is Exercise.Album,
         -> Unit
