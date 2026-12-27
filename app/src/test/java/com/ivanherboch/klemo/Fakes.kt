@@ -127,6 +127,7 @@ internal class FakeVoice : Voice {
     override fun prepare() = Unit
     override fun refreshStatus() = Unit
     override fun setSpeechRate(rate: Float) { this.rate = rate }
+    override var breathMs = 0L
     override fun say(text: String) {
         hear(text)
         // En dernier : un test qui attend la parole ne doit pas attendre sans fin.

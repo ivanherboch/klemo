@@ -6,6 +6,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,10 +22,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
@@ -46,6 +50,7 @@ import com.ivanherboch.klemo.ui.wideLayer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 /** Un choix écrit : une lettre, un son ou une syllabe. */
 internal data class TextChoice(val id: String, val text: String, val description: String, val fontSize: Int)
@@ -79,7 +84,7 @@ internal fun choiceStatus(session: ExerciseSessionState, id: String, correctId: 
 }
 
 /** Ce que l'enfant voit d'un choix, selon ses essais, et s'il peut déjà le toucher. */
-internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId: String, open: Boolean) {
+internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId: String, private val open: Boolean) {
     /** Bonne réponse trouvée ou montrée. */
     val highlighted = id == correctId && session.isSettled
     val eliminated = id in session.eliminatedIds
@@ -90,14 +95,15 @@ internal class ChoiceStatus(session: ExerciseSessionState, id: String, correctId
 
     /** Déjà essayé à tort, ou la bonne réponse est trouvée : il s'efface devant les autres. */
     private val aside = id != correctId && (session.isSettled || id in session.triedWrongIds)
-    private val waiting = !open
+    /** Elle attend que Léo ait fini : on ne peut pas encore la toucher. */
+    val waiting = !open && !session.isSettled && !eliminated
 
     /** Le cadre de sa carte. [named] : Léo est en train de le nommer. */
     fun rim(named: Boolean): Rim = when {
         highlighted -> Rim.FOUND
         named -> Rim.NAMED
         aside -> Rim.ASIDE
-        waiting -> Rim.WAITING
+        !open -> Rim.WAITING
         else -> Rim.READY
     }
 }
@@ -148,11 +154,15 @@ internal fun Modifier.stands(rim: Rim, gone: Boolean = false): Modifier {
     }
 }
 
-/** Sauts de la carte trouvée, puis « non » de celle qui n'était pas la bonne. */
+/** Sauts de la carte trouvée, petit bond de celle qu'on touche trop tôt, puis « non » de celle qui n'était pas la bonne. */
 private const val JOY_MS = 760
+private const val SHY_MS = 300
 private val NO = listOf(-9f, 9f, -6f, 6f, 0f)
 
-/** C'est la carte touchée qui répond, et elle seule : la bonne saute de joie et la fête part d'elle ; une autre fait doucement « non ». */
+/**
+ * C'est la carte touchée qui répond, et elle seule : la bonne saute de joie et la fête part d'elle ; une autre fait doucement « non ». Touchée pendant que Léo
+ * parle encore, elle fait un tout petit bond : elle a senti le doigt, mais ce n'est pas le moment. Léo ne s'interrompt pas, et ce n'est pas une erreur.
+ */
 @Composable
 private fun Modifier.reacts(status: ChoiceStatus): Modifier {
     val stage = LocalStage.current
@@ -160,12 +170,23 @@ private fun Modifier.reacts(status: ChoiceStatus): Modifier {
     if (!rememberAnimationsEnabled()) return placed
     val no = remember { Animatable(0f) }
     val joy = remember { Animatable(if (status.highlighted) 1f else 0f) }
+    val shy = remember { Animatable(1f) }
+    val touches = rememberCoroutineScope()
     LaunchedEffect(status.refusals) { if (status.refusals > 0) for (side in NO) no.animateTo(side, tween(65)) }
     LaunchedEffect(status.highlighted) { if (status.highlighted) joy.animateTo(1f, tween(JOY_MS, easing = LinearEasing)) else joy.snapTo(0f) }
-    return placed.graphicsLayer {
+    val early = if (status.waiting) placed.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            touches.launch {
+                shy.snapTo(0f)
+                shy.animateTo(1f, tween(SHY_MS, easing = LinearEasing))
+            }
+        }
+    } else placed
+    return early.graphicsLayer {
         val hop = abs(sin(joy.value * 2f * PI.toFloat())) * (1f - 0.55f * joy.value)
         translationX = no.value.dp.toPx()
-        translationY = -hop * 16.dp.toPx()
+        translationY = -hop * 16.dp.toPx() - sin(shy.value * PI.toFloat()) * 5.dp.toPx()
         rotationZ = no.value * 0.3f
         scaleX = 1f + 0.05f * hop
         scaleY = 1f + 0.05f * hop

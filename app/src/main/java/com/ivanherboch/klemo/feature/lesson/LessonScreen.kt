@@ -20,7 +20,6 @@ import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.adaptive
-import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.icons.Play
 import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.world
@@ -59,7 +58,7 @@ fun LessonScreen(state: LessonUiState, actions: LessonActions) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = forHand(Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
             ChildBackButton(
                 onClick = actions.onBack,

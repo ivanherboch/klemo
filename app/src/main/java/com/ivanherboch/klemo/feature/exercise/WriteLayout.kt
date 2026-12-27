@@ -57,6 +57,7 @@ internal fun WriteLayout(
             onPause = onWritten,
             modifier = m.answer(open || solved || slate.shows > 0),
             stays = slate.stays,
+            reminds = true,
             open = open,
         )
     }

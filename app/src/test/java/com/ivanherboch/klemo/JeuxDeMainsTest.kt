@@ -229,12 +229,12 @@ class JeuxDeMainsTest {
     private val holes = all.first { it.board is Board.Holes && it.board.spots == 3 }
 
     @Test
-    fun aMisplacedPieceComesBackAndTheChildTriesAgainAsMuchAsNeeded() {
+    fun aMisplacedPieceComesBackAndTheChildTriesAgain() {
         val piece = 0
         val right = holes.pieces[piece].fits.single()
         val wrong = (0 until 3).first { it != right }
         var state = start(holes)
-        repeat(6) {
+        repeat(3) {
             val missed = SessionEngine.place(state, piece, wrong)
             assertEquals(FeedbackKind.TRY_AGAIN, missed.feedback)
             state = missed.state
@@ -248,6 +248,39 @@ class JeuxDeMainsTest {
         assertSame(state, SessionEngine.place(state, 1, -1).state)
     }
 
+    /** Quatre erreurs : Léo pose la pièce lui-même, l'enfant finit et on le fête ; mais il a fallu lui montrer. */
+    @Test
+    fun leoPlacesWhatResistsAndTheChildFinishes() {
+        val wrong = (0 until 3).first { it != holes.pieces[0].fits.single() }
+        var state = start(holes)
+        repeat(4) { state = SessionEngine.place(state, 0, wrong).state }
+        assertEquals("Sa place, et rien d'autre", mapOf(0 to holes.pieces[0].fits.single()), state.placed)
+        assertTrue(state.placedByLeo && !state.isSettled && state.feedback == FeedbackKind.NONE)
+        for (piece in 1..2) {
+            val result = SessionEngine.place(state, piece, holes.pieces[piece].fits.single())
+            state = result.state
+            assertEquals(if (piece == 2) Outcome.SHOWN else null, result.outcome)
+        }
+        assertEquals("Il a fini lui-même", FeedbackKind.CORRECT, state.feedback)
+    }
+
+    /** La dernière pièce posée par Léo finit le jeu : la réponse est montrée, comme devant des cartes. Aucun plateau ne bloque un enfant qui se trompe toujours. */
+    @Test
+    fun noBoardEverBlocksTheChild() {
+        for (ex in all.filterNot { it.board.isHandedOver }.distinctBy { it.board }) {
+            var state = start(ex)
+            var moves = 0
+            while (!state.isSettled) {
+                assertTrue("Bloqué : $ex", moves++ < 60)
+                val (piece, spot) = ex.pieces.indices.filter { it !in state.placed }.firstNotNullOfOrNull { piece ->
+                    (0 until ex.board.spots).firstOrNull { ex.isFree(it, state.placed) && !ex.accepts(piece, it, state.placed) }?.let { piece to it }
+                } ?: ex.pieces.indices.first { it !in state.placed && ex.wayFor(it, state.placed) != null }.let { it to ex.wayFor(it, state.placed)!!.second }
+                state = SessionEngine.place(state, piece, spot).state
+            }
+            assertEquals("$ex", ex.goal, state.placed.size)
+        }
+    }
+
     @Test
     fun whatTheChildNeededIsRemembered() {
         fun outcome(mistakes: Int): Outcome? {
@@ -258,7 +291,7 @@ class JeuxDeMainsTest {
             state = SessionEngine.place(state, 1, holes.pieces[1].fits.single()).state
             return SessionEngine.place(state, 2, holes.pieces[2].fits.single()).outcome
         }
-        assertEquals(listOf(Outcome.ALONE, Outcome.HELPED), listOf(0, 1).map(::outcome))
+        assertEquals(listOf(Outcome.ALONE, Outcome.HELPED, Outcome.HELPED), listOf(0, 1, 3).map(::outcome))
     }
 
     /** Les perles s'enfilent dans l'ordre du modèle ; deux perles de la même couleur se valent. */
@@ -444,10 +477,35 @@ class JeuxDeMainsTest {
 
     private val last = Exercise.LetterListenChoose("fin", "m", listOf("m", "a"))
 
+    /** Un trou rond, un trou carré, et leurs deux pièces dans cet ordre. */
+    private val twoHoles = Board.Holes(listOf(Form.DISC, Form.SQUARE)).let { board ->
+        holes.copy(board = board, pieces = holes.pieces.map { it.copy(fits = setOf(board.forms.indexOf((it.face as Face.Figure).form))) }.filter { it.fits != setOf(-1) }.sortedBy { it.fits.first() })
+    }
+
+    /** Il a beaucoup essayé : Léo pose la pièce, dit ce que c'est, et l'enfant finit. */
+    @Test
+    fun leoShowsWhereThePieceGoesThenLetsTheChildFinish() = runTest(dispatcher) {
+        val vm = play(twoHoles, last)
+        repeat(3) {
+            vm.onPiecePlaced(0, 1)
+            testScheduler.advanceTimeBy(8_000L)
+            testScheduler.runCurrent()
+        }
+        voice.heard.clear()
+        vm.onPiecePlaced(0, 1)
+        testScheduler.advanceTimeBy(4_000L)
+        testScheduler.runCurrent()
+        assertEquals(mapOf(0 to 0), vm.state.value.session!!.placed)
+        assertEquals(listOf("Regarde la bonne réponse !", "le rond"), spoken().map { it.replace("disque", "rond") })
+        vm.onPiecePlaced(1, 1)
+        testScheduler.advanceTimeBy(300L)
+        testScheduler.runCurrent()
+        assertEquals(FeedbackKind.CORRECT, vm.state.value.session!!.feedback)
+    }
+
     @Test
     fun leoNamesWhatIsPlacedAndSaysWhyAPieceComesBack() = runTest(dispatcher) {
-        val board = Board.Holes(listOf(Form.DISC, Form.SQUARE))
-        val ex = holes.copy(board = board, pieces = holes.pieces.map { it.copy(fits = setOf(board.forms.indexOf((it.face as Face.Figure).form))) }.filter { it.fits != setOf(-1) }.sortedBy { it.fits.first() })
+        val ex = twoHoles
         val vm = play(ex, last)
         vm.onPiecePlaced(0, 1)
         testScheduler.advanceTimeBy(100L)

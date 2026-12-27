@@ -5,6 +5,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -45,6 +47,7 @@ import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Place
+import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.ui.BoardBack
 import com.ivanherboch.klemo.ui.BoardFront
 import com.ivanherboch.klemo.ui.HAND_TIP_Y
@@ -68,8 +71,8 @@ private const val SHOW_WAY_MS = 900L
 /** Après autant d'essais, on ne montre plus seulement le geste : la bonne place s'éclaire. */
 private const val HELP_AFTER = 2
 
-/** Un doigt qui a moins bougé a seulement touché la pièce. */
-private val TAP_SLOP = 12.dp
+/** Le temps que met Léo à poser une pièce à la place de l'enfant. */
+private const val LEO_MOVES_MS = 1_000
 
 /**
  * Prendre une pièce et la poser : tous les jeux de mains, du plateau à formes à l'assiette de Léo.
@@ -77,7 +80,7 @@ private val TAP_SLOP = 12.dp
  * - Qui ne sait pas encore glisser touche la pièce, puis sa place ; dans le train, sur le collier et pour donner, un seul appui suffit : c'est la pièce touchée qui part, jamais une autre.
  * - Dans l'assiette, une pièce touchée, ou portée dehors, revient sur l'étagère ([onTaken]).
  * - Une main ou une paume posée à côté ne gêne pas : on suit le doigt qui tient la pièce.
- * - La main montre le geste si l'enfant hésite, et le chemin après deux erreurs.
+ * - La main montre le geste si l'enfant hésite, et le chemin après deux erreurs. Après quatre, Léo pose la pièce lui-même ([SessionEngine.place]).
  */
 @Composable
 internal fun ArrangeLayout(
@@ -126,7 +129,8 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
     val open = LocalAnswersOpen.current && !session.isSettled
     val placed = session.placed
     val pieces = remember(ex, top) { Pieces(top) }
-    val slop = with(density) { TAP_SLOP.toPx() }
+    // Un doigt qui a moins bougé a seulement touché la pièce : la même tolérance que partout chez l'enfant.
+    val slop = LocalViewConfiguration.current.touchSlop
     val canTake by rememberUpdatedState(open)
     val nowPlaced by rememberUpdatedState(placed)
 
@@ -213,6 +217,7 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
                 target = target,
                 held = held,
                 biggest = top.heldSize(piece),
+                gently = session.placedByLeo,
                 ready = open || held || spot != null,
                 modifier = Modifier.zIndex(
                     when {
@@ -258,13 +263,7 @@ private fun levelOf(ex: Exercise.Arrange, spot: Int): Float = when (val board = 
 /** Après deux erreurs : la pièce à prendre, et sa place. */
 private fun way(ex: Exercise.Arrange, session: ExerciseSessionState, stuck: Int): Pair<Int, Int>? {
     if (session.isSettled || session.attemptsOnCurrent < HELP_AFTER) return null
-    val waiting = ex.pieces.indices.filter { it !in session.placed }
-    if (ex.board is Board.Thread) {
-        val next = session.placed.size
-        return waiting.firstOrNull { next in ex.pieces[it].fits }?.let { it to next }
-    }
-    val piece = stuck.takeIf { it in waiting } ?: return null
-    return ex.spotFor(piece, session.placed)?.let { piece to it }
+    return if (stuck in ex.pieces.indices || ex.board is Board.Thread) ex.wayFor(stuck, session.placed) else null
 }
 
 /** Une pièce, dessinée une fois pour toutes à sa plus grande taille : bouger ne redessine rien. */
@@ -277,6 +276,8 @@ private fun PieceBox(
     target: Rect,
     held: Boolean,
     biggest: Size,
+    /** Léo aide : ce qui va loin y va doucement, pour qu'on ait le temps de voir où. */
+    gently: Boolean,
     ready: Boolean,
     modifier: Modifier,
 ) {
@@ -284,7 +285,8 @@ private fun PieceBox(
     LaunchedEffect(target, held) {
         if (held) return@LaunchedEffect
         if (animations && position() != target) {
-            animate(Rect.VectorConverter, position(), target, animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) { value, _ -> onMove(value) }
+            val far = (position().center - target.center).getDistance() > biggest.maxDimension
+            animate(Rect.VectorConverter, position(), target, animationSpec = if (gently && far) tween(LEO_MOVES_MS) else spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) { value, _ -> onMove(value) }
         } else {
             onMove(target)
         }

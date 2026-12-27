@@ -22,6 +22,7 @@ class ToutEstEnregistreTest {
         override fun prepare() = Unit
         override fun refreshStatus() = Unit
         override fun setSpeechRate(rate: Float) = Unit
+        override var breathMs = 0L
         override fun stop() = Unit
         override fun play(noise: Noise) = Unit
         override fun say(text: String) {

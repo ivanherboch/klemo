@@ -74,12 +74,14 @@ internal fun CrowdArt(face: Face.Crowd, modifier: Modifier, paper: Color?) = Row
 /** Un mot, un signe ou une phrase en script. Une phrase tient sur deux lignes quand la carte n'est pas assez longue, coupée entre deux mots. */
 @Composable
 internal fun WrittenArt(text: String, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-    val oneLine = ' ' !in text || maxWidth / maxHeight > text.length * 0.34f
+    val roomy = LocalReadingComfort.current
+    val oneLine = ' ' !in text || maxWidth / maxHeight > text.length * if (roomy) 0.43f else 0.34f
     val middle = text.indices.filter { text[it] == ' ' }.minByOrNull { abs(it - text.length / 2) }
     val lines = if (oneLine || middle == null) text else text.replaceRange(middle, middle + 1, "\n")
     BasicText(
-        text = lines,
-        style = TextStyle(color = LocalKlemo.current.text, fontFamily = fontForStyle(LetterStyle.SCRIPT), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        // Les mots s'écartent plus que les lettres : on voit où chacun commence.
+        text = if (roomy) lines.replace(" ", "  ") else lines,
+        style = TextStyle(color = LocalKlemo.current.text, fontFamily = fontForStyle(LetterStyle.SCRIPT), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, letterSpacing = letterSpacing(text, LetterStyle.SCRIPT)),
         maxLines = 2,
         softWrap = false,
         autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 64.sp, stepSize = 1.sp),

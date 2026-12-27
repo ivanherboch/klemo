@@ -135,7 +135,8 @@ private val Writing.style: LetterStyle
 /** Cases occupées d'une grille, et leur léger décalage quand les objets sont posés sans ordre. */
 private class Spots(val columns: Int, val rows: Int, val centers: List<Offset>)
 
-private fun spotsFor(count: Int, arrangement: Spread, seed: Int, wide: Boolean, perRow: Int): Spots {
+/** [wide], [tall] : la carte où poser les objets est bien plus large que haute, ou l'inverse ; la grille la suit, pour qu'ils restent assez grands pour être comptés. */
+private fun spotsFor(count: Int, arrangement: Spread, seed: Int, wide: Boolean, tall: Boolean, perRow: Int): Spots {
     fun grid(columns: Int, rows: Int, cells: List<Pair<Int, Int>>) = Spots(columns, rows, cells.map { (x, y) -> Offset(x + 0.5f, y + 0.5f) })
     return when {
         arrangement == Spread.DICE && count <= 6 -> {
@@ -151,17 +152,18 @@ private fun spotsFor(count: Int, arrangement: Spread, seed: Int, wide: Boolean, 
         }
         arrangement == Spread.LOOSE -> {
             val side = if (count <= 5) 3 else 4
+            val columns = if (tall) side - 1 else side
             val random = Random(seed)
-            val cells = (0 until side * side).shuffled(random).take(count)
+            val cells = (0 until columns * side).shuffled(random).take(count)
             fun shift() = random.nextFloat() * 0.24f - 0.12f
-            val centers = cells.map { Offset(it % side + 0.5f + shift(), it / side + 0.5f + shift()) }
+            val centers = cells.map { Offset(it % columns + 0.5f + shift(), it / columns + 0.5f + shift()) }
             // Tout le groupe est ramené au milieu : seul l'ordre des objets est laissé au hasard.
             val middle = Offset((centers.minOf { it.x } + centers.maxOf { it.x }) / 2f, (centers.minOf { it.y } + centers.maxOf { it.y }) / 2f)
-            Spots(side, side, centers.map { it - middle + Offset(side / 2f, side / 2f) })
+            Spots(columns, side, centers.map { it - middle + Offset(columns / 2f, side / 2f) })
         }
         // Au-delà de six, des rangées de cinq, comme les doigts des mains ; de quatre sur une carte carrée, pour rester bien visibles.
         else -> {
-            val columns = if (perRow > 0) perRow else if (count <= 3) count else if (count <= 6) ceil(count / 2f).toInt() else if (wide) 5 else 4
+            val columns = if (perRow > 0) perRow else if (tall && count <= 8) minOf(count, 2) else if (count <= 3) count else if (count <= 6) ceil(count / 2f).toInt() else if (wide) 5 else 4
             grid(columns, ceil(count / columns.toFloat()).toInt(), List(count) { it % columns to it / columns })
         }
     }
@@ -183,7 +185,7 @@ fun ThingsArt(
     val photo = thing?.let { WordCatalog.byId.getValue(it.wordId).photo }?.let { rememberPhoto(it) }
     val tint = remember(paper) { paper?.let { ColorFilter.tint(it, BlendMode.Modulate) } }
     Canvas(modifier) {
-        val spots = spotsFor(count, arrangement, seed, wide = size.width > size.height * 1.4f, perRow)
+        val spots = spotsFor(count, arrangement, seed, wide = size.width > size.height * 1.4f, tall = size.height > size.width * 1.3f, perRow)
         val cell = minOf(size.width / spots.columns, size.height / spots.rows)
         val origin = Offset((size.width - cell * spots.columns) / 2f, (size.height - cell * spots.rows) / 2f)
         val item = cell * 0.9f

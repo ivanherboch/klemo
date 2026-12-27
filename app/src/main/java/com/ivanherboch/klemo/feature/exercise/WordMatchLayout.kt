@@ -31,7 +31,6 @@ import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.arrives
 import com.ivanherboch.klemo.ui.card
-import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.framed
 import com.ivanherboch.klemo.ui.rememberFlash
 import kotlinx.coroutines.delay
@@ -74,7 +73,8 @@ internal fun WordMatchLayout(
         Row(
             modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = forHand(Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 26.dp))),
+            // Même pour un gaucher : on lit le mot, puis on va vers les images, comme on lit une ligne.
+            horizontalArrangement = Arrangement.spacedBy(adaptive(phone = 18.dp, tablet = 26.dp)),
         ) {
             Column(
                 Modifier.weight(0.95f).fillMaxHeight(),

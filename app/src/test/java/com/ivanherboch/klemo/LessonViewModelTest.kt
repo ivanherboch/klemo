@@ -109,6 +109,21 @@ class LessonViewModelTest {
         assertEquals("A, puis la syllabe entière", listOf(1, SpeechSequence.WHOLE), lit)
     }
 
+    /** Android ne dit pas toujours qu'il a fini de parler : au bout de six secondes sans nouvelle parole, la flèche verte s'allume. Une lecture qui avance n'est jamais coupée. */
+    @Test
+    fun aStuckVoiceNeverKeepsTheArrowShut() = runTest {
+        val vm = opened(SessionMode.SYLLABLES)
+        voice.holdsSpeech = true
+        vm.nextPage()
+        advanceTimeBy(5_500)
+        assertFalse("Léo lit encore", vm.state.value!!.canTurn)
+        voice.speakingState.value = false
+        advanceTimeBy(5_000)
+        assertFalse("Il a repris la parole : on l'attend de nouveau", vm.state.value!!.canTurn)
+        advanceTimeBy(2_000)
+        assertTrue(vm.state.value!!.canTurn)
+    }
+
     @Test
     fun theNextLessonToLearnOpensFirst() = runTest {
         val track = LessonTrack(1L, SessionMode.SYLLABLES, 1)

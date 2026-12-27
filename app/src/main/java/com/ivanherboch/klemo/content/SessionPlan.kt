@@ -79,14 +79,18 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
      */
     private fun course(count: Int, start: List<Exercise>, turns: List<Turn>, end: (news: List<Exercise>) -> List<Exercise> = { emptyList() }): List<Exercise> {
         start.forEach(soFar::remember)
+        // En petite section, ce que Léo a dû montrer revient dès la séance suivante, à la place du tour de son domaine s'il en a un.
+        val shown = skills.toResume.firstOrNull { it in level.skills }.takeIf { setup.youngest }
+        val resumed = shown?.let(games::withLesson).orEmpty()
         val fresh = choice.novelty(level.skills)
         val news = fresh?.let(games::withLesson).orEmpty()
+        val open = turns - setOfNotNull(turns.firstOrNull { shown?.domain in it.domains })
         // La nouveauté revient à la place du tour de son domaine, si rien n'y attend.
-        val (given, kept) = turns.partition { fresh.isWorthReplaying && fresh?.domain in it.domains && !choice.isDue(choice.pool(*it.domains.toTypedArray()), upTo = Need.UNSEEN) }
+        val (given, kept) = open.partition { fresh.isWorthReplaying && fresh?.domain in it.domains && !choice.isDue(choice.pool(*it.domains.toTypedArray()), upTo = Need.UNSEEN) }
         val around = kept.map(::play)
         val last = end(news)
-        val left = count - given.size - listOf(start, news, around.flatten(), last).sumOf(::games)
-        val missing = missing(news + around.flatten())
+        val left = count - given.size - listOf(start, resumed, news, around.flatten(), last).sumOf(::games)
+        val missing = missing(resumed + news + around.flatten())
         val again = fresh.isWorthReplaying && (given.isNotEmpty() || left > 1 || left == 1 && missing.isEmpty() && !choice.isPressing(level.skills))
         val recalls = List((if (again && given.isEmpty()) left - 1 else left).coerceAtLeast(0)) { i ->
             when {
@@ -99,8 +103,11 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         // On n'ouvre pas la séance sur ce qui bloque.
         val opening = start.ifEmpty { around.first() }
         val middle = if (start.isEmpty()) around.drop(1) else around
-        return opening + recalls.take(1).flatten() + news + middle.flatten() + recalls.drop(1).flatten() + last + if (again) replay(fresh) else emptyList()
+        return opening + resumed + recalls.take(1).flatten() + news + middle.flatten() + recalls.drop(1).flatten() + last + if (again) replay(fresh) else emptyList()
     }
+
+    /** Une autre question de chaque savoir-faire de la séance : de quoi reprendre celle que Léo aura dû montrer. */
+    fun spares(session: List<Exercise>): Map<Skill, Exercise> = session.mapNotNull { it.skill }.distinct().associateWith(::game).filter { (skill, game) -> game.skill == skill }
 
     private fun games(exercises: List<Exercise>): Int = exercises.count { it !is Exercise.Look && it !is Exercise.Album }
 

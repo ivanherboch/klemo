@@ -1,6 +1,6 @@
 package com.ivanherboch.klemo.feature.exercise
 
-/** Provisoire, pour `GameHistory` : comment l'enfant vit l'exercice en cours, ce que son résultat ne dit pas. */
+/** Pour `GameHistory` : comment l'enfant vit l'exercice en cours, ce que son résultat ne dit pas. */
 internal class Attention(private val clockMs: () -> Long) {
     private var readyAt: Long? = null
     private var earlyAt: Long? = null

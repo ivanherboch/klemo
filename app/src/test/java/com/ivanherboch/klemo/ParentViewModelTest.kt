@@ -105,6 +105,26 @@ class ParentViewModelTest {
         assertEquals(sacha, shown())
     }
 
+    /** « Confort de lecture » et « Répondre sans attendre » : éteints au départ, un enfant à la fois ; le confort l'emporte, et jamais avant la grande section. */
+    @Test
+    fun paceIsChosenForOneChild() = runTest {
+        val vm = ParentViewModel(FakeProfiles(emptyList()), FakeProgress(), FakeSettings(KlemoSettings()), FakeVoice(), AppUpdates("0.2.0") { error("pas d'internet") })
+        backgroundScope.launch { vm.state.collect() }
+        vm.addProfile("Sacha", "avatar_ours", SchoolLevel.CP, leftHanded = false)
+        advanceUntilIdle()
+        fun now() = vm.state.value.settings
+        assertEquals(false to false, now().readingComfort to now().fastMode)
+        vm.setFastMode(true)
+        advanceUntilIdle()
+        assertEquals(listOf(false, false, true, true), SchoolLevel.entries.map(now()::isFast))
+        vm.setReadingComfort(true)
+        advanceUntilIdle()
+        assertEquals("On prend son temps", listOf(false, false, false, false), SchoolLevel.entries.map(now()::isFast))
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.PETITE, leftHanded = false)
+        advanceUntilIdle()
+        assertEquals("Rien ne change pour un autre enfant", false to false, now().readingComfort to now().fastMode)
+    }
+
     /** Supprimer cache l'enfant, et un autre prend sa place ; le récupérer le ramène ; l'effacer est sans retour. */
     @Test
     fun aDeletedChildCanComeBack() = runTest {

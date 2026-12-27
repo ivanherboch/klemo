@@ -52,7 +52,6 @@ import com.ivanherboch.klemo.ui.SpeakerBadge
 import com.ivanherboch.klemo.ui.SyllableWordDisplay
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
-import com.ivanherboch.klemo.ui.forHand
 import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberSyllableSpotlight
@@ -93,7 +92,7 @@ fun RoomBookScreen(
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = forHand(Arrangement.SpaceBetween),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             ChildBackButton(onClick = onBack, contentDescription = "Retour à l'imagier")
             RoomProgress(theme, state.roomIndex, words.size, roomColors)

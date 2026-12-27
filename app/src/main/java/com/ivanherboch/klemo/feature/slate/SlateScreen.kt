@@ -153,7 +153,7 @@ internal fun SlateScreen(state: SlateUiState, actions: SlateActions, ink: SlateI
             ConfettiBurst(burstKey = Unit.takeIf { state.nameDone }, modifier = Modifier.fillMaxSize(), pieces = 36)
         },
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = forHand(Arrangement.SpaceBetween), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             ChildBackButton(onClick = actions.onBack, contentDescription = "Retour")
             PlayPill("Jouer à écrire et à dessiner", actions.onPlay)
             ChildRepeatButton(mediaVolumeZero = state.mediaVolumeZero, onRepeat = { actions.onAsk(ink.strokes) })

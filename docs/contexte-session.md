@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.53.0` (`versionCode = 70`), publiée en release GitHub `v0.53.0`.
+- **Version actuelle du code** : `0.54.0` (`versionCode = 71`), publiée en release GitHub `v0.54.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -57,14 +57,17 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   simple au double ; jour et nuit sans saisons ; frapper les syllabes sans les compter ; trois premières lettres du prénom ; séances plus courtes. Elle n'est jamais attribuée d'office :
   une famille qui n'a rien choisi reste en moyenne section (`suggestedFor`).
 - **Petite section : manipuler d'abord, reconnaître ensuite** (`HandGames`, `JeuxDeMainsTest`). Un savoir-faire de `HandGames.SKILLS` se joue avec les mains la première fois, trois fois sur quatre ensuite, toujours dans
-  `SessionMode.TOYS` ; sinon, sur des cartes. Chaque séance guidée a au moins un jeu où l'on pose, donne ou touche. Une pièce mal posée revient et Léo dit pourquoi : jamais de réponse montrée d'office, autant d'essais qu'il faut ;
-  la bonne place s'allume après deux erreurs. Le train n'est jamais noté. Un bruit n'est jamais opposé à un bruit qui lui ressemble (`Noise.soundsLike`).
+  `SessionMode.TOYS` ; sinon, sur des cartes. Chaque séance guidée a au moins un jeu où l'on pose, donne ou touche. Une pièce mal posée revient et Léo dit pourquoi ;
+  la bonne place s'allume après deux erreurs. Après quatre, Léo pose lui-même la pièce, doucement, et l'enfant finit (`PLACED_BY_LEO_AFTER`) : personne ne reste bloqué, et ce jeu-là reviendra. Le train n'est jamais noté. Un bruit n'est jamais opposé à un bruit qui lui ressemble (`Noise.soundsLike`).
 - **Nombres** (`NumberGames`) : jusqu'à 6 et en points de dé en moyenne section, jusqu'à 10 et en chiffres ensuite. Léo compte « une pomme, deux pommes », jamais
   « un, deux, trois » en montrant chaque objet. La photo d'une chose à compter n'en montre qu'une (ni citron, ni kiwi, ni olive : ils sont plusieurs sur la photo).
 - **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.from` et `ShortStory.from` donnent la première classe d'une question.
 - **La difficulté suit l'enfant** (`Skill.kt`, `AdaptationTest`) : trois niveaux par savoir-faire. `NORMAL` est ce que la classe propose ; `EASY` et `HARD` restent dans son
   programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
   du premier coup de suite. Ce qui est `EASY` depuis un autre jour se réexplique avant de se rejouer, une fois par séance au plus (`SkillChoice.isExplained`).
+- **Rien ne se gagne au hasard** (0.54.0) : trois cartes au moins à partir de la moyenne section, sauf en `EASY` ou quand la question n'a que deux réponses (`Exercise.isTwoSided` : gauche ou droite, plus ou moins, oui ou non). Réussir devant deux cartes dont l'une est la bonne ne rapproche pas de l'acquis
+  (`SkillState.after(byChance)`, décidé dans `Player.practised`) : cela ramène seulement à trois cartes. Ne jamais remettre un nombre de cartes fixe dans un jeu. Quand une carte s'en va, celle que l'enfant n'a pas encore essayée reste.
+- **Reprendre ce qui a été montré** : trois écrans plus loin, avec une autre question (`ExerciseSessionState.spares`) ; s'il n'y a plus trois écrans, à la séance suivante. En petite section, cette reprise vient en deuxième, jamais pour ouvrir la séance (`SkillBook.toResume`), et pas après deux échecs de suite.
 - Les `id` de `Skill` et l'ordre de `Difficulty` sont enregistrés chez les familles : ne jamais les changer. Rien de cela ne se montre à l'enfant.
 - **Un savoir-faire = une entrée de `Skill`** (domaine, première classe `from`, dernière classe `until` pour un geste que la suite remplace, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans
   `docs/programme-officiel.md` avec la page du programme (`ProgrammeOfficielTest`). `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
@@ -104,8 +107,11 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Conseils** (`Guidance.kt`, `GuidanceCards.kt`) : `adviceFor` donne un conseil au plus, que seuls les parents appliquent, avec les bases pas encore acquises (`Focus.bases`). `Focus` s'affiche dans la carte « Ce qui se travaille en ce moment », les autres dans leur propre carte. Le cadenas le signale une fois par sorte de conseil (`adviceSeen`).
 - **La main de l'enfant** (`ui/Handed.kt`, `MainGaucheTest`) : `ChildProfile.leftHanded`, droitier d'office, choisi par les parents seulement ; `KlemoRoot` le donne à tous les écrans de l'enfant par `LocalLeftHanded`.
   Une ligne « ce qu'on regarde, ce qu'on touche » s'écrit toujours dans cet ordre, avec `forHand(...)` autour de son arrangement : elle se retourne pour un gaucher. `Tabletop` a son propre côté. **Jamais** `forHand` sur ce qui se lit
-  (lettres, mots, nombres, réponses entre elles, pages, flèches), ni sur le modèle d'écriture : à droite, il inciterait un gaucher à commencer par la droite
-  ([Éduscol, « Les enfants gauchers », 2015](https://eduscol.education.fr/document/13567/download)). Les écrans des parents ne changent pas.
+  (lettres, mots, nombres, réponses entre elles, pages, flèches, le mot et ses images à relier), ni sur le trait à repasser ou le modèle à recopier : à droite, il inciterait un gaucher à commencer par la droite
+  ([Éduscol, « Les enfants gauchers », 2015](https://eduscol.education.fr/document/13567/download)). Seul le petit rappel de la lettre, qu'on regarde sans le suivre, va dans le coin que la main ne cache pas.
+  Le retour reste en haut à gauche pour tout le monde (0.54.0). Les écrans des parents ne changent pas.
+- **Confort de lecture** (`ui/Comfort.kt`, `ConfortEcranTest`, 0.54.0), par enfant, éteint d'office : lettres et mots espacés (`letterSpacing`, jamais en cursive), 300 ms de silence en plus entre les phrases (`Voice.breathMs`, jamais entre les syllabes d'un mot), et rien qui bouge
+  pour faire joli (`rememberDecorEnabled`). Tout nouveau mouvement décoratif passe par `rememberDecorEnabled` ; ce qui montre un geste ou une réponse garde `rememberAnimationsEnabled`.
 - **Porte des parents** (`ParentGate.kt`, `ParentGateDialog.kt`, `ParentGateTest`) : « Tapez quarante-deux », deux touches, jamais dit à voix haute. Un seul essai de plus après une erreur, puis Léo dit que c'est pour les grands ;
   elle se referme après 20 s sans rien toucher, pour qu'un enfant n'y reste pas bloqué. Ce qui ne se rattrape pas, « Sans limite » et « Laisser rejouer maintenant » demandent un nombre à trois chiffres (`AdultCheck`, `longCodes`).
 - **Supprimer un enfant** (`ProfilsSupprimesTest`, `ProfilsSupprimesEcranTest`) : il est seulement caché (`ChildProfile.deletedAt`) et attend 30 jours dans « Profils supprimés ». `ProfileRepository.profiles` ne donne jamais que les enfants présents.
@@ -193,8 +199,12 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Écouter d'abord** : une consigne, une relance ou une aide se dit avec `speakSequence(listen = true)` ; `StepUiState.listening` est alors vrai et aucune réponse n'est
   acceptée. À l'écran, `LocalAnswersOpen` et `Modifier.answer` mettent les réponses en retrait : tout nouvel exercice doit s'en servir. Un son déclenché par l'enfant
   (`playAside`) ne le fait jamais attendre et ne coupe jamais une consigne.
+- **L'écoute se voit** (`GameLeo`, `VoiceWaves`, `EcouteVivanteTest`, 0.54.0) : des ondes partent de Léo tant qu'il faut l'écouter, il fait un petit bond quand c'est à l'enfant. Une carte touchée trop tôt bouge à peine : ni réponse, ni erreur, ni voix coupée. En petite section, les cartes s'ouvrent
+  600 ms après la question (`LOOK_FIRST_MS`), le temps de les regarder. Une image déjà nommée dans la séance ne l'est plus (`knowsPictures`).
+- **Laisser réfléchir** (`Pace.pointing`) : à 7 secondes, une main montre Léo sans un bruit ; à 12 secondes seulement, il redit sa question (25 et 30 à deux). La main ne montre jamais une réponse.
+- **Répondre sans attendre** (`KlemoSettings.isFast`, 0.54.0) : réglage des parents, éteint d'office, à partir de la grande section, retiré par le confort de lecture. Il ne vaut que pour un jeu à cartes déjà réussi et sans faux pas ; une nouveauté, une leçon ou une aide s'écoutent toujours en entier.
 - Les appuis en trop sont ignorés : `MISTAKE_LOCK_MS`, `NEW_EXERCISE_LOCK_MS` (`Pace.lock`).
-- **Poser une pièce** (`Tabletop`, `ArrangeLayout`) : on la glisse, ou on la touche puis on touche sa place ; lâchée ailleurs, elle revient sans que ce soit une erreur. Un seul doigt la tient, une case mesure au moins 48 dp.
+- **Poser une pièce** (`Tabletop`, `ArrangeLayout`) : on la glisse, ou on la touche puis on touche sa place ; la tolérance du doigt est celle de `ChildZone`, et une boîte attire ce qu'on lâche juste à côté ; lâchée ailleurs, elle revient sans que ce soit une erreur. Un seul doigt la tient, une case mesure au moins 48 dp.
 - Rien de ce qui est réservé aux parents ne s'ouvre par un appui court. Un appui de l'enfant ne change jamais de profil.
 - **Léo joue sur l'accueil et en fin de séance** (`PlayfulLeo`) ; pendant un exercice, le toucher redit la consigne.
 - `HandHint`, `ConfettiBurst`, `PlayfulLeo` et `BubblePlay` respectent le réglage Android « Supprimer les animations ».
@@ -355,8 +365,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 008 tests, 1 279 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 279 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 039 tests, 1 292 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 292 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

@@ -51,7 +51,7 @@ class AnciennesVersionsTest {
         assertSameFor047(Klemo047.read(writtenBy("0.47.1")), Klemo047.read(fileOf(today)))
     }
 
-    /** Depuis la 0.52, chaque enfant a ses réglages : la 0.47 les transmet sans les comprendre, et garde ceux de la famille. */
+    /** Depuis la 0.52, chaque enfant a ses réglages, plus nombreux depuis la 0.54 : la 0.47 les transmet sans les comprendre, et garde ceux de la famille. */
     @Test
     fun la047NEstPasTroubleeParLesReglagesDeChaqueEnfant() = runBlocking {
         val today = device("famille")
@@ -70,9 +70,19 @@ class AnciennesVersionsTest {
         for ((name, his, hers) in EACH_CHILD) assertEquals(name, setOf("${id["Sacha"]}:$his", "${id["Lina"]}:$hers"), today.prefs.values[name].toString().split(",").toSet())
     }
 
+    /** Les réglages de la 0.54 passent d'un appareil à l'autre. */
+    @Test
+    fun leRythmeDeChaqueEnfantSePartage() = runBlocking {
+        device("famille").run { lives(); setsEachChild() }
+        val other = device("neuf")
+        other.connect(T0 + 6 * DAY_MS)
+        val id = other.db.profiles().all().associate { it.name to it.id }
+        for ((name, his, hers) in PACE) assertEquals(name, setOf("${id["Sacha"]}:$his", "${id["Lina"]}:$hers"), other.prefs.values[name].toString().split(",").toSet())
+    }
+
     private suspend fun FamilyDevice.setsEachChild() {
         val (lina, sacha) = listOf("Lina", "Sacha").map { name -> db.profiles().all().first { it.name == name }.id }
-        for ((name, his, hers) in EACH_CHILD) prefs.values[name] = "$sacha:$his,$lina:$hers"
+        for ((name, his, hers) in EACH_CHILD + PACE) prefs.values[name] = "$sacha:$his,$lina:$hers"
         meet(T0 + 5 * DAY_MS)
     }
 
@@ -156,5 +166,8 @@ class AnciennesVersionsTest {
             Triple(SettingName.LETTER_STYLES, "cursive", "script"), Triple(SettingName.SPEECH_RATES, "0.85", "1.15"), Triple(SettingName.SESSIONS_MINUTES, "10", "5"),
             Triple(SettingName.PLAYS_MINUTES, "30", "10"), Triple(SettingName.RESTS_MINUTES, "60", "120"),
         )
+
+        /** Depuis la 0.54 : le confort de lecture, et répondre sans attendre. */
+        val PACE = listOf(Triple(SettingName.READING_COMFORTS, "true", "false"), Triple(SettingName.FAST_MODES, "false", "true"))
     }
 }

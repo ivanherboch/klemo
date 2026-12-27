@@ -24,6 +24,7 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.ChildProfile
@@ -79,7 +80,8 @@ class MainGaucheTest {
     private fun List<Pair<String, Rect>>.box() = Rect(minOf { it.second.left }, minOf { it.second.top }, maxOf { it.second.right }, maxOf { it.second.bottom })
 
     private fun answersChangeSides(level: SchoolLevel) {
-        val games = level.skills.map { skill ->
+        // Le mot et ses images, à relier, ne se retournent pas : on lit le mot d'abord, à gauche, et la main ne cache jamais rien de ce qui reste à lire.
+        val games = level.skills.filter { it != Skill.WORD }.map { skill ->
             skill to StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(3), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD), programme = setOf(skill)).last { it.practises == skill }
         }
         var shown by mutableStateOf(games.first().second)
@@ -132,14 +134,16 @@ class MainGaucheTest {
 
     private fun centre(description: String) = rule.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot.center.x
 
-    /** Même en portrait : le haut-parleur passe du côté de la main, et la flèche qui quitte le jeu, de l'autre. */
+    /** La flèche qui quitte le jeu ne change jamais de coin : on la cherche toujours au même endroit, loin des réponses. */
     @Test @Config(qualifiers = PHONE)
-    fun theTopBarTurnsRoundToo() {
+    fun theWayOutNeverMoves() {
         show(Device.PHONE) { SlateScreen(SlateUiState(), SlateActions()) }
-        assertTrue(centre("Retour") < centre("Réécouter"))
+        val out = centre("Retour")
+        assertTrue(out < centre("Réécouter"))
         left = true
         rule.waitForIdle()
-        assertTrue(centre("Retour") > centre("Réécouter"))
+        assertEquals(out, centre("Retour"))
+        assertTrue(centre("Retour") < centre("Réécouter"))
         rule.capture("left_slate_phone")
     }
 

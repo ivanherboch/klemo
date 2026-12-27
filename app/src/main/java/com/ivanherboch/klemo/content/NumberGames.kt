@@ -53,14 +53,14 @@ internal class NumberGames(private val setup: GameSetup) {
         )
     }
 
-    /** Autant de poires que de pommes : la quantité ne dépend ni de l'objet ni de la façon de le poser. Deux grandes cartes, et huit objets au plus, pour pouvoir les compter. */
+    /** Autant de poires que de pommes : la quantité ne dépend ni de l'objet ni de la façon de le poser. Huit objets au plus, pour pouvoir les compter. */
     fun sameQuantity(id: String): Exercise {
         val thing = things.next()
         val other = Countable.entries.filter { it != thing }.random(rng)
         val right = setup.draw(Skill.SAME_QUANTITY, amounts(Skill.SAME_QUANTITY), Int::toString).coerceAtMost(8)
         return setup.pick(
             id, Skill.SAME_QUANTITY, "Où y a-t-il autant de ${other.many} que de ${thing.many} ?", "${thing.amount(right).capitalized()} et ${other.amount(right)} : il y en a autant.",
-            right, nearby(right, Skill.SAME_QUANTITY), stage = group(right, thing), count = 2,
+            right, nearby(right, Skill.SAME_QUANTITY), stage = group(right, thing),
         ) { group(it, other) }
     }
 
@@ -404,7 +404,8 @@ internal class NumberGames(private val setup: GameSetup) {
         val right = beads[missing]
         val names = beads.map { it.color.spoken }
         val question = if (prolong) "${names.dropLast(1).joinToString(", ").capitalized()}. Quelle perle vient après ?" else "Quelle perle manque au collier ?"
-        val wrong = (if (alternating) motif else listOf(a, b, c)).filter { it != right }
+        // Une couleur qui n'est pas dans le collier fait la troisième carte : sans elle, on trouverait une fois sur deux au hasard.
+        val wrong = (if (youngest || difficulty == Difficulty.EASY) motif else listOf(a, b, c)).filter { it != right }.distinct()
         return setup.pick(id, Skill.PATTERN, question, names.joinToString(", ").capitalized() + ".", right, wrong, stage = Face.Necklace(beads, missing)) { it }
     }
 
@@ -421,12 +422,12 @@ internal class NumberGames(private val setup: GameSetup) {
         ) { beads(it, c, d) }
     }
 
-    /** « Identifier parmi plusieurs configurations celle qui contient un motif répétitif » : dans l'autre, une perle se trompe de place. */
+    /** « Identifier parmi plusieurs configurations celle qui contient un motif répétitif » : dans les autres, une perle se trompe de place. */
     private fun steadyNecklace(id: String): Exercise {
         val (a, b) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
         val names = List(6) { (if (it % 2 == 0) a else b).color.spoken }
         return setup.pick(
-            id, Skill.PATTERN, "Quel collier recommence toujours pareil ?", "${names.joinToString(", ")} : il recommence toujours pareil.".capitalized(), "ABABAB", listOf("ABBABA", "ABAABB").shuffled(rng), count = 2,
+            id, Skill.PATTERN, "Quel collier recommence toujours pareil ?", "${names.joinToString(", ")} : il recommence toujours pareil.".capitalized(), "ABABAB", listOf("ABBABA", "ABAABB").shuffled(rng),
         ) { rule -> Face.Necklace(rule.map { if (it == 'A') a else b }) }
     }
 
@@ -456,7 +457,7 @@ internal class NumberGames(private val setup: GameSetup) {
     private fun samePencils(id: String): Exercise {
         val gaps = if (youngest || skills.isEasy(Skill.LENGTH)) listOf(1f to 0.5f, 0.5f to 1f) else listOf(1f to 0.74f, 0.74f to 1f)
         val (one, other) = Hue.entries.shuffled(rng)
-        return setup.pick(id, Skill.LENGTH, "Où les deux crayons ont-ils la même longueur ?", "Ils ont la même longueur : aucun ne dépasse.", 0.8f to 0.8f, gaps.shuffled(rng), count = 2) {
+        return setup.pick(id, Skill.LENGTH, "Où les deux crayons ont-ils la même longueur ?", "Ils ont la même longueur : aucun ne dépasse.", 0.8f to 0.8f, gaps.shuffled(rng)) {
             Face.PencilRow(listOf(Face.Pencil(it.first, one), Face.Pencil(it.second, other)))
         }
     }
@@ -491,8 +492,8 @@ internal class NumberGames(private val setup: GameSetup) {
     private fun sameWeight(id: String): Exercise {
         val (heavy, light) = weights.next()
         return setup.pick(
-            id, Skill.WEIGHT, "Où les deux côtés de la balance sont-ils aussi lourds l'un que l'autre ?", "La balance reste droite : les deux côtés sont aussi lourds.", true, listOf(false), count = 2,
-        ) { if (it) Face.Balance(light, light, heavyOnLeft = true, isEven = true) else Face.Balance(heavy, light, heavyOnLeft = rng.nextBoolean()) }
+            id, Skill.WEIGHT, "Où les deux côtés de la balance sont-ils aussi lourds l'un que l'autre ?", "La balance reste droite : les deux côtés sont aussi lourds.", null, listOf(true, false).shuffled(rng),
+        ) { heavyOnLeft -> if (heavyOnLeft == null) Face.Balance(light, light, heavyOnLeft = true, isEven = true) else Face.Balance(heavy, light, heavyOnLeft) }
     }
 
     /** Ranger trois choses d'après deux pesées : la deuxième est plus légère que la première, et plus lourde que la troisième. */

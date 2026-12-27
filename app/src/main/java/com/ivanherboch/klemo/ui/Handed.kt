@@ -15,8 +15,9 @@ val LocalLeftHanded = staticCompositionLocalOf { false }
  * Range une ligne pour la main de l'enfant : ce qu'on regarde d'abord, puis ce qu'on touche, qui finit à droite pour un droitier et à gauche
  * pour un gaucher. Le bras ne passe ainsi jamais devant ce qu'il faut regarder.
  *
- * Jamais pour ce qui se lit : lettres, mots, nombres et pages vont de gauche à droite pour tout le monde, et le modèle d'écriture ne
- * passe jamais à droite : il inciterait un gaucher à commencer par là (Éduscol, « Les enfants gauchers », 2015).
+ * Jamais pour ce qui se lit : lettres, mots, nombres et pages vont de gauche à droite pour tout le monde. L'écriture non plus : elle part de la gauche, et ce qui se
+ * recopie reste de ce côté-là (Éduscol, « Les enfants gauchers », 2015) ; seul le petit rappel de la lettre passe en haut à droite, où sa main ne le cache pas.
+ * Jamais non plus pour la flèche du retour : elle est en haut à gauche dans toutes les applications.
  */
 @Composable
 @ReadOnlyComposable

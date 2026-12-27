@@ -234,7 +234,10 @@ class LessonViewModel(
                 is LessonCard.Word -> {
                     sayWhole(card.word)
                     if (card.word.syllables.size > 1) {
-                        readSyllables(card.word) { spokenPiece.value = it }
+                        readSyllables(card.word) {
+                            if (it != null) beHeard()
+                            spokenPiece.value = it
+                        }
                         finish()
                         reading.value = false
                         sayWhole(card.word)
@@ -254,6 +257,7 @@ class LessonViewModel(
     /** Éclaire le morceau [piece] tant qu'on l'entend. */
     private suspend fun SpeechSequence.light(piece: Int, say: suspend () -> Unit) {
         finish()
+        beHeard()
         spokenPiece.value = piece
         say()
         finish()
@@ -263,6 +267,12 @@ class LessonViewModel(
     /** La flèche verte attend la fin de la lecture, mais pas toujours : Android ne dit pas à coup sûr que la voix a fini. */
     private fun startReading() {
         reading.value = true
+        beHeard()
+    }
+
+    /** Une parole commence, et aucune ne dure plus de [READING_MOST_MS] : au-delà, la voix est en panne. Ce n'est pas le temps qu'a l'enfant pour lire, qui n'est jamais compté. */
+    private fun beHeard() {
+        if (!reading.value) return
         patience?.cancel()
         patience = viewModelScope.launch {
             delay(READING_MOST_MS)
@@ -274,7 +284,7 @@ class LessonViewModel(
 
     private companion object {
         const val CHOOSE = "Que veux-tu apprendre ?"
-        const val READING_MOST_MS = 15_000L
+        const val READING_MOST_MS = 6_000L
 
         // Ce que l'enfant peut faire redire, voir [Talk.again] ; un morceau est désigné par son rang.
         const val PAGE = "page"

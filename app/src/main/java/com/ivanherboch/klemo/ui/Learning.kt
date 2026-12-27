@@ -43,6 +43,7 @@ fun LearningText(
         fontFamily = fontForStyle(style),
         fontSize = fontSize,
         fontWeight = weight,
+        letterSpacing = letterSpacing(text, style),
         color = color,
         maxLines = maxLines,
         modifier = modifier,
@@ -62,7 +63,7 @@ fun FittedLetter(
     Box(modifier, contentAlignment = Alignment.Center) {
         BasicText(
             text = formatForStyle(letter, style),
-            style = TextStyle(color = color, fontFamily = fontForStyle(style), fontWeight = FontWeight.SemiBold),
+            style = TextStyle(color = color, fontFamily = fontForStyle(style), fontWeight = FontWeight.SemiBold, letterSpacing = letterSpacing(letter, style)),
             maxLines = 1,
             softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = maxSize, stepSize = 2.sp),

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.AttemptResult
 import com.ivanherboch.klemo.content.Board
+import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
@@ -15,9 +16,11 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.data.GameHistory
+import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
@@ -32,6 +35,7 @@ import com.ivanherboch.klemo.voice.Voice
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +60,8 @@ data class StepUiState(
 /**
  * Une séance de jeux, de la première consigne à la fête. Les règles du jeu sont dans [SessionEngine] ; ici, on les relie à la voix et à l'écran :
  * - Enchaîne phrases, noms de lettres et sons sans jamais se couper, et éclaire chaque photo lorsqu'elle est nommée.
- * - N'accepte aucune réponse tant que la consigne n'est pas finie : l'enfant écoute d'abord, puis choisit.
+ * - N'accepte aucune réponse tant que la consigne n'est pas finie : l'enfant écoute d'abord, puis choisit. Seule exception, demandée par les parents d'un grand :
+ *   dans un jeu qu'il connaît déjà ([canAnswerEarly]).
  * - Ne laisse jamais l'enfant bloqué : après une réponse trouvée ou montrée, la séance continue toute seule, quand Léo a fini de parler.
  *
  * [SessionOpening] prépare la séance, [Player] retient ce que l'enfant apprend, [Pace] tient les délais et les relances, [SessionSlate] l'ardoise, et [AskedSounds] les petits
@@ -86,6 +91,10 @@ class StepSessionViewModel(
     /** Vrai tant que la question « Tu veux arrêter ? » est à l'écran. */
     private var askingLeave = false
     private var praiseIndex = 0
+
+    /** Les images que Léo a déjà nommées dans cette séance, et les savoir-faire que l'enfant y a déjà réussis seul : pas besoin de tout redire. */
+    private val named = mutableSetOf<String>()
+    private val managed = mutableSetOf<Skill>()
 
     /** Le jeu où Léo a déjà dit comment donner son assiette. */
     private var toldToFinish: String? = null
@@ -122,7 +131,10 @@ class StepSessionViewModel(
         StepUiState(profile.level, profile.settings.letterStyle, info.mediaVolumeZero, session, slate, resting)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepUiState())
 
-    val spoken: StateFlow<Spoken> = combine(said, voice.speaking) { now, speaking -> now.copy(speaking = speaking) }
+    val spoken: StateFlow<Spoken> = combine(said, voice.speaking, pace.pointing) { now, speaking, pointing ->
+        // Ailleurs, la main montre déjà le geste à faire ; devant des cartes, elle ne montre jamais la réponse, seulement Léo.
+        now.copy(speaking = speaking, pointed = pointing && sessionFlow.value?.current?.answers != null)
+    }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Spoken())
 
     // ---- Vie de la séance ----
@@ -145,6 +157,8 @@ class StepSessionViewModel(
             this@StepSessionViewModel.player = player
             sessionFlow.value = started
             startedAt = clockMs()
+            named.clear()
+            managed.clear()
             attention.starts()
             if (started.queue.any { it is Exercise.WriteSign }) slate.prepare()
             val intro = when {
@@ -247,6 +261,8 @@ class StepSessionViewModel(
                 speakSequence(listen = true) { sayMisplaced(ex, piece, spot) }
             }
             result.solved -> applyResult(ex, result, ex.said(piece, result.state.placed))
+            result.feedback == FeedbackKind.SHOW_ANSWER -> applyResult(ex, result)
+            result.state.attemptsOnCurrent > cur.attemptsOnCurrent -> showPiece(ex, result.state, before = cur.placed.keys)
             else -> {
                 sessionFlow.value = result.state
                 val said = ex.said(piece, result.state.placed)
@@ -258,6 +274,16 @@ class StepSessionViewModel(
                     sounds.textOnce(said)
                 }
             }
+        }
+    }
+
+    /** L'enfant a beaucoup essayé : Léo pose la pièce lui-même et dit ce que c'est ; à l'enfant de finir. */
+    private fun showPiece(ex: Exercise.Arrange, shown: ExerciseSessionState, before: Set<Int>) {
+        sessionFlow.value = shown
+        pace.lock(MISTAKE_LOCK_MS)
+        speakSequence(listen = true) {
+            say("Regarde la bonne réponse !")
+            for (piece in shown.placed.keys - before) ex.said(piece, shown.placed).takeIf { it.isNotEmpty() }?.let { say(it) }
         }
     }
 
@@ -392,6 +418,7 @@ class StepSessionViewModel(
             result.needsPractice -> player?.needsPractice(ex)
         }
         result.outcome?.let { player?.practised(ex, it) }
+        if (result.outcome == Outcome.ALONE) managed += ex.practises
         react(ex, result, first?.takeIf { it.isNotEmpty() })
     }
 
@@ -481,6 +508,24 @@ class StepSessionViewModel(
         pace.cancel()
     }
 
+    /**
+     * L'enfant peut répondre pendant que Léo pose sa question : un grand dont les parents l'ont demandé ([KlemoSettings.isFast]), dans un jeu à cartes qu'il a déjà réussi
+     * et où il n'a pas trébuché. Jamais pour une nouveauté, ni quand Léo l'aide.
+     */
+    private fun canAnswerEarly(ex: Exercise): Boolean {
+        val known = player?.takeIf { it.isFast }?.skills?.get(ex.practises) ?: return false
+        return ex.answers != null && known.difficulty != Difficulty.EASY && known.stumbles == 0
+    }
+
+    /** Léo ne renomme pas des images qu'il a déjà nommées. Quand il parle comme un robot, les images se devinent : une fois le jeu compris, il va droit au mot. */
+    private fun knowsPictures(ex: Exercise): Boolean = when (ex) {
+        is Exercise.RobotWord -> ex.practises in managed || named.containsAll(ex.choiceWordIds)
+        is Exercise.LetterPictureMatch -> named.containsAll(ex.choiceWordIds)
+        is Exercise.WordOddOneOut -> named.containsAll(ex.choiceWordIds)
+        is Exercise.PickCard -> named.containsAll(ex.names)
+        else -> false
+    }
+
     // ---- Voix ----
 
     /** Appui sur le mot avant toute erreur : encourage à lire sans jamais donner la réponse. */
@@ -527,15 +572,21 @@ class StepSessionViewModel(
     private fun promptExercise(ex: Exercise?, intro: String? = null, reminder: Boolean = false) {
         if (ex == null) return
         if (reminder) attention.isReminded()
-        speakSequence(listen = true) {
+        val early = canAnswerEarly(ex)
+        if (early) attention.isReady()
+        speakSequence(listen = !early) {
             if (intro != null) say(intro)
             sayPrompt(
                 ex,
                 reminder,
-                onHighlight = { word -> said.update { it.copy(named = word) } },
+                onHighlight = { word ->
+                    if (word != null) named += (ex as? Exercise.PickCard)?.names?.getOrNull(word.toInt()) ?: word
+                    said.update { it.copy(named = word) }
+                },
                 onSyllable = { index -> said.update { it.copy(syllable = index) } },
                 onShow = slate::showModel,
                 page = sessionFlow.value?.page ?: 0,
+                skipTour = reminder || knowsPictures(ex),
             )
             if (reminder && (ex as? Exercise.Arrange)?.board?.isHandedOver == true && sessionFlow.value?.placed?.isNotEmpty() == true) say(WHEN_DONE)
         }
@@ -564,14 +615,24 @@ class StepSessionViewModel(
             if (listen) {
                 finish()
                 attention.isReady()
+                if (looksFirst) delay(LOOK_FIRST_MS)
             }
             said.update { it.copy(listening = false) }
         }
     }
 
+    /** À trois ans, le doigt part avant l'œil : les cartes s'ouvrent un instant après la question. */
+    private val looksFirst: Boolean get() = level == SchoolLevel.PETITE && sessionFlow.value?.let { !it.isSettled && it.current?.answers != null } == true
+
     companion object {
         /** Silence toléré avant que Léo ne redonne la consigne. */
         const val IDLE_DELAY_MS = 12_000L
+
+        /** D'abord une main qui montre Léo, sans un bruit : l'enfant qui réfléchit n'est pas dérangé. La voix vient seulement ensuite. */
+        const val HAND_BEFORE_VOICE_MS = 5_000L
+
+        /** Le temps de regarder les cartes, en petite section. */
+        const val LOOK_FIRST_MS = 600L
 
         /** À deux, l'adulte et l'enfant se parlent : Léo attend plus longtemps avant de s'en mêler. */
         const val TOGETHER_DELAY_MS = 30_000L
@@ -583,7 +644,7 @@ class StepSessionViewModel(
         const val MISTAKE_LOCK_MS = 700L
 
         /** Au changement d'écran, ignore le doigt encore en train de taper. */
-        const val NEW_EXERCISE_LOCK_MS = 450L
+        const val NEW_EXERCISE_LOCK_MS = 300L
 
         /** Temps pour savourer la réussite avant de passer à la suite. */
         private const val CORRECT_PAUSE_MS = 650L

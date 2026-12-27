@@ -56,6 +56,8 @@ data class SharedChild(
         const val SESSION_MINUTES = "session_minutes"
         const val PLAY_MINUTES = "play_minutes"
         const val REST_MINUTES = "rest_minutes"
+        const val READING_COMFORT = "reading_comfort"
+        const val FAST_MODE = "fast_mode"
 
         /** Suivi du mode et de l'étape : les leçons faites, de la plus ancienne à la plus récente. */
         const val LESSONS = "lessons:"

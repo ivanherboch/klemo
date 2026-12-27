@@ -74,12 +74,13 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
         val free = spots.indices.filter { ex.isFree(it, placed) }
         fun distance(spot: Int) = (spots[spot].center - at).getDistance()
         return when {
-            ex.board.isShared -> free.firstOrNull { spots[it].contains(at) }
+            // Des boîtes ou des assiettes : en plein dedans, c'est elle, même fausse ; juste à côté, la plus proche.
+            ex.board.isShared -> free.firstOrNull { spots[it].contains(at) } ?: free.filter { spots[it].inflate(board.width * NEAR).contains(at) }.minByOrNull(::distance)
             // Le train et le collier se remplissent : n'importe où dessus, c'est au bon endroit.
             ex.board.goesOnItsOwn -> if (board.contains(at)) free.minByOrNull(::distance) else null
             // En plein sur une place : c'est elle, même fausse. Les pièces d'une image, elles, se recouvrent.
             else -> free.firstOrNull { ex.board !is Board.Picture && core(it).contains(at) }
-                ?: free.filter { it in ex.pieces[piece].fits && spots[it].inflate(board.width * 0.07f).contains(at) }.minByOrNull(::distance)
+                ?: free.filter { it in ex.pieces[piece].fits && spots[it].inflate(board.width * NEAR).contains(at) }.minByOrNull(::distance)
                 ?: free.filter { spots[it].contains(at) }.minByOrNull(::distance)
         }
     }
@@ -116,5 +117,8 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
 
     private companion object {
         const val FILLED = 0.84f
+
+        /** Un petit doigt lâche souvent un peu à côté : de combien une place s'étend, en part du plateau. */
+        const val NEAR = 0.07f
     }
 }

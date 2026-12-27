@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -16,9 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -30,8 +33,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.CursiveStrokes
+import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.content.StrokeTrack
@@ -42,6 +45,8 @@ import com.ivanherboch.klemo.ui.SlateInk
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.drawInk
 import com.ivanherboch.klemo.ui.drawPaw
+import com.ivanherboch.klemo.ui.drawStroke
+import com.ivanherboch.klemo.ui.path
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
 import com.ivanherboch.klemo.ui.rememberIdle
 import com.ivanherboch.klemo.ui.woodenSlate
@@ -56,7 +61,8 @@ private const val MODEL_STAYS_MS = 1_600L
 /**
  * L'ardoise où l'on écrit librement, au doigt.
  * [model] : ce que Léo y trace à la craie pâle, en capitale ou en [cursive] (voir [LetterStrokes] et [CursiveStrokes]), chaque fois que [shows] augmente ou quand l'enfant hésite depuis [hesitationMs].
- * Son tracé s'efface ensuite, sauf si [stays] : l'enfant peut alors repasser dessus.
+ * Son tracé s'efface ensuite, sauf si [stays] : l'enfant peut alors repasser dessus. Avec [reminds], il reste en tout petit dans un coin, du côté que la main ne cache pas : l'enfant
+ * y revient des yeux autant qu'il veut, sans avoir à redemander.
  * [read] : Léo a lu, l'encre devient dorée. [open] : l'enfant peut écrire. [onPlaced] : où est la surface où l'on écrit, sans son cadre.
  */
 @Composable
@@ -72,6 +78,7 @@ internal fun SlatePad(
     hesitationMs: Long? = null,
     hesitationKey: Any? = null,
     stays: Boolean = false,
+    reminds: Boolean = false,
     cursive: Boolean = false,
     open: Boolean = true,
     onPlaced: (LayoutCoordinates) -> Unit = {},
@@ -89,7 +96,13 @@ internal fun SlatePad(
             .onGloballyPositioned(onPlaced)
             .semantics { contentDescription = description },
     ) {
-        if (model != null && (stays || (!touching && ink.isEmpty))) Model(model, cursive, key = shows to hesitating, visible = shows > 0 || hesitating, stays = stays)
+        val showing = model != null && (stays || (!touching && ink.isEmpty))
+        // Montré une fois, il se rappelle tant que la lettre n'est pas réussie.
+        var seen by remember(model) { mutableStateOf(false) }
+        if (shows > 0 || hesitating) LaunchedEffect(model) { seen = true }
+        var faded by remember(model, shows) { mutableStateOf(false) }
+        if (model != null && reminds && seen && !stays && !read && (faded || !showing)) Reminder(model, cursive, Modifier.align(if (LocalLeftHanded.current) Alignment.TopEnd else Alignment.TopStart))
+        if (model != null && showing) Model(model, cursive, key = shows to hesitating, visible = shows > 0 || hesitating, stays = stays, onFaded = { faded = true })
         Spacer(
             Modifier
                 .fillMaxSize()
@@ -119,11 +132,23 @@ internal fun SlatePad(
     }
 }
 
-/** Léo écrit [sign] trait après trait, à la craie pâle, puis le modèle s'efface : l'enfant l'écrit de mémoire. */
+private fun tracksOf(sign: String, cursive: Boolean) = (if (cursive) CursiveStrokes.modelFor(sign).strokes else LetterStrokes.strokesFor(sign)).map(::StrokeTrack)
+
+/** Le modèle de [sign], en petit : il se regarde, il ne se suit pas. */
 @Composable
-private fun Model(sign: String, cursive: Boolean, key: Any, visible: Boolean, stays: Boolean) {
+private fun Reminder(sign: String, cursive: Boolean, modifier: Modifier) {
+    val tracks = remember(sign, cursive) { tracksOf(sign, cursive) }
+    Canvas(modifier.padding(adaptive(phone = 8.dp, tablet = 14.dp)).size(adaptive(phone = 64.dp, compact = 56.dp, tablet = 96.dp))) {
+        drawRoundRect(Color.White, alpha = 0.16f, cornerRadius = CornerRadius(size.minDimension * 0.24f))
+        inset(size.minDimension * 0.1f) { for (track in tracks) drawStroke(track.path(size), Color.White, size.minDimension.toDp() * if (cursive) 0.07f else 0.1f) }
+    }
+}
+
+/** Léo écrit [sign] trait après trait, à la craie pâle, puis le modèle s'efface ([onFaded]). */
+@Composable
+private fun Model(sign: String, cursive: Boolean, key: Any, visible: Boolean, stays: Boolean, onFaded: () -> Unit) {
     val animate = rememberAnimationsEnabled()
-    val tracks = remember(sign, cursive) { (if (cursive) CursiveStrokes.modelFor(sign).strokes else LetterStrokes.strokesFor(sign)).map(::StrokeTrack) }
+    val tracks = remember(sign, cursive) { tracksOf(sign, cursive) }
     val route = remember(tracks) { ChalkRoute(tracks) }
     val drawn = remember(tracks, key) { Animatable(0f) }
     val chalk = remember(tracks, key) { Animatable(if (visible) 1f else 0f) }
@@ -133,6 +158,17 @@ private fun Model(sign: String, cursive: Boolean, key: Any, visible: Boolean, st
         if (stays) return@LaunchedEffect
         delay(MODEL_STAYS_MS)
         if (animate) chalk.animateTo(0f, tween(600)) else chalk.snapTo(0f)
+        onFaded()
+    }
+    // Sa patte tient la craie, puis se retire : on voit que c'est lui qui écrit. Elle passe derrière ses traits : la lettre se voit naître tout entière.
+    val leftHanded = LocalLeftHanded.current
+    val writes by remember(drawn) { derivedStateOf { drawn.value > 0f && drawn.value < route.length } }
+    val paw = animateFloatAsState(if (writes) 1f else 0f, tween(180), label = "leoWrites")
+    LivelyCanvas(Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = paw.value }) {
+        if (paw.value == 0f) return@LivelyCanvas
+        val side = size.minDimension
+        val (tip, lifted) = route.at(drawn.value)
+        drawPaw(Offset((size.width - side) / 2f + tip.x * side, (size.height - side) / 2f + tip.y * side), side = side * 1.05f, leftHanded, chalk = true, lifted = 0.4f * lifted)
     }
     val path = remember { Path() }
     // Un seul calque pâle : les traits qui se croisent n'y paraissent pas plus clairs.
@@ -145,16 +181,6 @@ private fun Model(sign: String, cursive: Boolean, key: Any, visible: Boolean, st
                 if (done > 0f) drawInk(path, track, done, Color.White, width = if (cursive) 14.dp else 22.dp)
             }
         }
-    }
-    // Sa patte tient la craie, puis se retire : on voit que c'est lui qui écrit.
-    val leftHanded = LocalLeftHanded.current
-    val writes by remember(drawn) { derivedStateOf { drawn.value > 0f && drawn.value < route.length } }
-    val paw = animateFloatAsState(if (writes) 1f else 0f, tween(180), label = "leoWrites")
-    LivelyCanvas(Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = paw.value }) {
-        if (paw.value == 0f) return@LivelyCanvas
-        val side = size.minDimension
-        val (tip, lifted) = route.at(drawn.value)
-        drawPaw(Offset((size.width - side) / 2f + tip.x * side, (size.height - side) / 2f + tip.y * side), side = side * 1.05f, leftHanded, chalk = true, lifted = 0.4f * lifted)
     }
 }
 

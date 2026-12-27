@@ -165,7 +165,10 @@ class ChildHomeViewModel(
         voice.prepare()
         viewModelScope.launch {
             // La vitesse choisie par les parents vaut partout, banc d'écoute compris : elle ne se règle qu'ici.
-            activeProfileFlow(profileRepo, settingsRepo).map { it.settings.speechRate }.distinctUntilChanged().collect(voice::setSpeechRate)
+            activeProfileFlow(profileRepo, settingsRepo).map { it.settings.speechRate to it.settings.readingComfort }.distinctUntilChanged().collect { (rate, comfort) ->
+                voice.setSpeechRate(rate)
+                voice.breathMs = if (comfort) Voice.COMFORT_BREATH_MS else 0L
+            }
         }
         viewModelScope.launch { watchActiveChild() }
     }
