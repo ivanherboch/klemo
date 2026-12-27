@@ -92,7 +92,7 @@ class PetiteSectionTest {
     fun numbersStopAtThreeThenFour() {
         fun counts(difficulty: Difficulty) = (0 until 200).flatMap { session(SessionMode.NUMBERS, it, difficulty) }.flatMap { ex ->
             when {
-                ex is Exercise.Arrange && (ex.board is Board.Wagon || ex.board is Board.Plate) -> listOf(ex.board.spots)
+                ex is Exercise.Arrange && (ex.board is Board.Wagon || ex.board is Board.Plate) -> listOf(ex.goal)
                 ex is Exercise.PickCard && ex.skill in setOf(Skill.QUANTITY, Skill.SAME_QUANTITY, Skill.DIGIT) -> listOf(ex.cards[ex.right]).map { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
                 else -> emptyList()
             }

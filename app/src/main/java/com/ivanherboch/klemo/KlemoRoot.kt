@@ -181,9 +181,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                             if (parentCode == null && play.notice == null) childVm.remindPlay()
                         },
                     )
-                    if (play.notice != null) ChildZone {
-                        RestNoticeOverlay(onAccept = playVm::acceptNotice, onDismiss = playVm::dismissNotice, onRepeat = playVm::repeatNotice)
-                    }
+                    play.notice?.let { ChildZone { RestNoticeOverlay(it, onAccept = playVm::acceptNotice, onRepeat = playVm::repeatNotice) } }
                 }
             }
 
@@ -310,6 +308,8 @@ private fun ChildRoot(
             openLessons,
             state.openStep,
             state.sessionNonce,
+            onChoosing = { playVm.onPlace(if (it) PlayPlace.LESSON_MENU else PlayPlace.GAME) },
+            onChosen = playVm::startGame,
             onBack = { if (playVm.closeGame(last = false)) vm.closeLessons() },
             onPlay = vm::playLesson,
         )
@@ -410,9 +410,20 @@ private fun SlateRoot(onBack: () -> Unit, onPlay: () -> Unit) {
     ChildZone { SlateScreen(state, actions) }
 }
 
-/** Leçon de syllabes ou de mots ; [nonce] change à chaque ouverture, pour reprendre à la première leçon pas encore faite. */
+/**
+ * Leçon de syllabes ou de mots ; [nonce] change à chaque ouverture, pour reprendre à la première leçon pas encore faite.
+ * [onChoosing] : l'enfant regarde toutes les leçons, et rien n'est commencé ; [onChosen] vérifie qu'il reste du temps pour celle qu'il touche.
+ */
 @Composable
-private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> Unit, onPlay: (lessonNumber: Int) -> Unit) {
+private fun LessonRoot(
+    mode: SessionMode,
+    step: Int,
+    nonce: Int,
+    onChoosing: (Boolean) -> Unit,
+    onChosen: (begin: () -> Unit) -> Unit,
+    onBack: () -> Unit,
+    onPlay: (lessonNumber: Int) -> Unit,
+) {
     val vm: LessonViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(nonce, step, mode) { vm.open(mode, step, opening = nonce) }
@@ -423,7 +434,9 @@ private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> U
         LandBackdrop(mode.world.land(), remember { Stage() }, distant = true)
         return
     }
+    LaunchedEffect(open.choosing, nonce) { onChoosing(open.choosing) }
     val lessonNumber = open.lesson.number
+    val choose by rememberUpdatedState(onChosen)
     val back by rememberUpdatedState(onBack)
     val play by rememberUpdatedState(onPlay)
     val actions = remember(vm, lessonNumber) {
@@ -444,7 +457,7 @@ private fun LessonRoot(mode: SessionMode, step: Int, nonce: Int, onBack: () -> U
             onPiece = vm::playPiece,
             onWord = vm::playWord,
             onChoose = vm::chooseLesson,
-            onSelect = vm::selectLesson,
+            onSelect = { lesson -> choose { vm.selectLesson(lesson) } },
         )
     }
     ChildZone { LessonScreen(open, actions) }
@@ -504,6 +517,8 @@ private fun SessionRoot(
             onPlayAnswer = vm.sounds::answer,
             onPlayNoise = vm.sounds::noise,
             onPiecePlaced = vm::onPiecePlaced,
+            onPieceTaken = vm::onPieceTaken,
+            onHandedOver = vm::onHandedOver,
             onInteractiveCompleted = vm::onInteractiveCompleted,
             onWriting = vm::onWriting,
             onWritten = vm::onWritten,

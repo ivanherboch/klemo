@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -48,6 +50,7 @@ import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.rest.PlayTimeState
 import com.ivanherboch.klemo.feature.rest.RestActions
+import com.ivanherboch.klemo.feature.rest.RestNotice
 import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.ui.ChildZone
@@ -139,17 +142,43 @@ class PauseEtSuiviScreenshotsTest {
 
     // ---- Léo prévient ----
 
-    private fun notice(name: String, device: Device) = rule.shoot(name, device) {
+    private fun notice(name: String, device: Device, notice: RestNotice = RestNotice.SOON) = rule.shoot(name, device) {
         ChildZone {
             Box(Modifier.fillMaxSize()) {
                 ChildHomeScreen(home, HomeActions(), outside = Outside(Moment.SPRING))
-                RestNoticeOverlay({}, {}, {})
+                RestNoticeOverlay(notice, {}, {})
             }
         }
     }
 
     @Test @Config(qualifiers = PHONE)
     fun noticePhone() = notice("pause_notice_phone", Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun lastGamePhone() = notice("pause_last_game_phone", Device.PHONE, RestNotice.LAST_GAME)
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun lastGameLandscape() = notice("pause_last_game_landscape", Device.LANDSCAPE, RestNotice.LAST_GAME)
+
+    @Test @Config(qualifiers = TABLET)
+    fun lastGameTablet() = notice("pause_last_game_tab_s11_land", Device.TABLET, RestNotice.LAST_GAME)
+
+    /** Avant le dernier jeu, le geste « retour » ne range pas la carte : Léo redit que c'est le dernier. */
+    @Test @Config(qualifiers = PHONE)
+    fun backKeepsTheLastNotice() {
+        val log = mutableListOf<String>()
+        lateinit var back: OnBackPressedDispatcher
+        var shown by mutableStateOf(RestNotice.LAST_GAME)
+        rule.prepare(Device.PHONE) {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            ChildZone { RestNoticeOverlay(shown, onAccept = { log += "compris" }, onRepeat = { log += "encore" }) }
+        }
+        rule.runOnIdle { back.onBackPressed() }
+        rule.runOnIdle { assertEquals(listOf("encore"), log) }
+        shown = RestNotice.SOON
+        rule.runOnIdle { back.onBackPressed() }
+        rule.runOnIdle { assertEquals(listOf("encore", "compris"), log) }
+    }
 
     @Test @Config(qualifiers = SMALL)
     fun noticeSmall() = notice("pause_notice_small", Device.PHONE)

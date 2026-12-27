@@ -72,6 +72,8 @@ class JeuxDeMainsEcranTest {
                                 log += "$piece>$spot"
                                 session = SessionEngine.place(session, piece, spot).state
                             },
+                            onPieceTaken = { session = SessionEngine.takeBack(session, it) },
+                            onHandedOver = { session = SessionEngine.handOver(session).state },
                             onChoiceSelected = { log += it },
                             onPlayNoise = { log += it.name },
                             onPlayAnswer = { log += "nom" },
@@ -170,7 +172,7 @@ class JeuxDeMainsEcranTest {
         assertEquals("Le train est plein", 2, log.size)
     }
 
-    /** « Donne-moi deux poires » : ce sont les poires touchées qui partent dans l'assiette, et pas d'autres. */
+    /** « Donne-moi trois poires » : ce sont les poires touchées qui partent dans l'assiette, et pas d'autres. */
     @Test
     fun theVeryObjectsTheChildTouchesAreGiven() {
         for (thing in Countable.entries) {
@@ -186,12 +188,57 @@ class JeuxDeMainsEcranTest {
             touch { click(before[3]) }
             assertEquals("Lâchée ailleurs, elle revient ; et là où il n'y a plus rien, rien ne part", listOf("3>0"), log)
             touch { click(before[0]) }
-            assertEquals(listOf("3>0", "0>1"), log)
-            assertEquals(before - before[3] - before[0], waiting())
             touch { click(before[4]) }
-            assertEquals("Trois : le compte y est", listOf("3>0", "0>1", "4>2"), log)
-            assertEquals(FeedbackKind.CORRECT, session.feedback)
+            assertEquals(listOf("3>0", "0>1", "4>2"), log)
+            assertEquals("Trois : le compte y est, et rien ne le dit", FeedbackKind.NONE, session.feedback)
+            touch { click(before[1]) }
+            touch { click(before[2]) }
+            assertEquals("Il y a de la place pour deux de trop", 5, session.placed.size)
         }
+    }
+
+    /** Savoir s'arrêter : la flèche verte n'est là que s'il y a quelque chose à donner, et elle seule donne. */
+    @Test
+    fun onlyTheGreenArrowHandsThePlateOver() {
+        show(giving(Countable.APPLE, 2))
+        val arrow = "J'ai fini"
+        node(arrow).assertDoesNotExist()
+        val apples = rule.onAllNodesWithContentDescription("Donner une pomme").fetchSemanticsNodes().map { it.boundsInRoot }
+        rule.onAllNodesWithContentDescription("Donner une pomme")[0].performClick()
+        rule.waitForIdle()
+        assertEquals("Rien ne bouge quand la flèche arrive", apples.drop(1), rule.onAllNodesWithContentDescription("Donner une pomme").fetchSemanticsNodes().map { it.boundsInRoot })
+        node("Léo").performClick()
+        assertEquals("Toucher Léo redit la consigne, rien de plus", listOf("0>0", "encore"), log)
+        node(arrow).performClick()
+        rule.waitForIdle()
+        assertEquals("Une seule : ce n'est pas assez, et elle reste là", FeedbackKind.TRY_AGAIN to 1, session.feedback to session.placed.size)
+        rule.onAllNodesWithContentDescription("Donner une pomme")[0].performClick()
+        rule.waitForIdle()
+        node(arrow).performClick()
+        rule.waitForIdle()
+        assertEquals(FeedbackKind.CORRECT, session.feedback)
+        node(arrow).assertDoesNotExist()
+    }
+
+    /** Une pomme de trop se reprend : touchée dans l'assiette, ou portée dehors, elle revient à sa place sur la table. */
+    @Test
+    fun anObjectGivenByMistakeComesBack() {
+        show(giving(Countable.APPLE, 2))
+        fun waiting() = rule.onAllNodesWithContentDescription("Donner une pomme").fetchSemanticsNodes().map { it.boundsInRoot.center }
+        fun given() = rule.onAllNodesWithContentDescription("Reprendre une pomme").fetchSemanticsNodes().map { it.boundsInRoot.center }
+        val before = waiting()
+        for (apple in before.take(3)) touch { click(apple) }
+        assertEquals(3, given().size)
+        touch { click(given()[1]) }
+        assertEquals("celle que l'on touche", listOf(1), listOf(0, 1, 2) - session.placed.keys)
+        touch { slide(given()[0], before[3]) }
+        assertEquals(1, given().size)
+        touch { slide(given().single(), given().single() + Offset(60f, 0f)) }
+        assertEquals("Bougée dans l'assiette, elle y reste", 1, given().size)
+        rule.onAllNodesWithContentDescription("Reprendre une pomme")[0].performClick()
+        rule.waitForIdle()
+        assertEquals(before, waiting())
+        node("J'ai fini").assertDoesNotExist()
     }
 
     /** Le même geste que pour ranger : on peut aussi porter l'objet jusqu'au plat. */
@@ -201,7 +248,7 @@ class JeuxDeMainsEcranTest {
         val pears = rule.onAllNodesWithContentDescription("Donner une poire").fetchSemanticsNodes().map { it.boundsInRoot.center }
         // Le plat est juste au-dessus des poires.
         touch { slide(pears[2], Offset(width / 2f, pears.minOf { it.y } - 500f)) }
-        assertEquals(listOf("2>0"), log)
+        assertEquals("celle que l'enfant porte, là où il la pose", listOf(2), session.placed.keys.toList())
     }
 
     /** Un partage : l'assiette pleine renvoie la pomme, l'autre la prend. */

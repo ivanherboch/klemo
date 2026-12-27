@@ -194,16 +194,67 @@ class TempsDeJeuViewModelTest {
         vm.startGame { started++ }
         assertEquals(RestNotice.LAST_GAME, vm.state.value.notice)
         assertEquals("Léo prévient d'abord", 1, started)
-        // Retour : le jeu ne commence pas.
-        vm.dismissNotice()
-        assertEquals(1, started)
-        vm.startGame { started++ }
         vm.acceptNotice()
         assertEquals(2, started)
         assertTrue(vm.isLastGame())
         assertFalse(vm.closeGame(last = true))
         vm.startGame { started++ }
         assertEquals("pendant la pause, rien ne commence", 2, started)
+        close()
+    }
+
+    /** Le choix parmi toutes les leçons n'est pas un jeu : on s'y arrête à l'heure. La leçon elle-même va au bout. */
+    @Test
+    fun lookingAtAllTheLessonsIsNotAGame() = runTest(dispatcher) {
+        val vm = open()
+        play(vm, 12.2)
+        vm.acceptNotice()
+        var opened = 0
+        vm.startGame { opened++ }
+        assertEquals("ouvrir les leçons s'annonce comme un dernier jeu", RestNotice.LAST_GAME, vm.state.value.notice)
+        vm.acceptNotice()
+        vm.onPlace(PlayPlace.LESSON_MENU)
+        vm.startGame { opened++ }
+        assertNull("en choisir une autre ne le redit pas", vm.state.value.notice)
+        assertEquals(2, opened)
+        vm.onPlace(PlayPlace.GAME)
+        play(vm, 10.0)
+        assertFalse("la leçon commencée va au bout", vm.state.value.resting)
+        vm.onPlace(PlayPlace.LESSON_MENU)
+        advanceTimeBy(3_000L)
+        assertTrue(vm.state.value.resting)
+        vm.startGame { opened++ }
+        assertEquals("pendant la pause, aucune leçon ne s'ouvre", 2, opened)
+        close()
+    }
+
+    /** L'heure est passée : la leçon touchée ne s'ouvre pas, et Léo va dormir. */
+    @Test
+    fun aLessonChosenTooLateDoesNotOpen() = runTest(dispatcher) {
+        val vm = open()
+        play(vm, 12.2)
+        vm.acceptNotice()
+        vm.onPlace(PlayPlace.GAME)
+        play(vm, 4.0)
+        vm.onPlace(PlayPlace.LESSON_MENU)
+        var opened = false
+        vm.startGame { opened = true }
+        assertFalse(opened)
+        assertTrue(vm.state.value.resting)
+        close()
+    }
+
+    /** Recommencer se propose tant qu'il reste quatre minutes, ou si les parents n'ont pas mis de limite. */
+    @Test
+    fun oneMoreGameNeedsFourMinutes() = runTest(dispatcher) {
+        val vm = open()
+        play(vm, 10.8)
+        assertTrue(vm.hasTimeForMore())
+        play(vm, 0.4)
+        assertFalse(vm.hasTimeForMore())
+        settings.setPlayRule(PlayRule(playMinutes = PlayRule.NO_LIMIT))
+        runCurrent()
+        assertTrue(vm.hasTimeForMore())
         close()
     }
 
@@ -343,6 +394,7 @@ class TempsDeJeuViewModelTest {
         val time = object : TimeLeft {
             override fun takeWarning() = warn.also { warn = false }
             override fun isLastGame() = true
+            override fun hasTimeForMore() = true
         }
         val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
         val watching = launch { vm.state.collect {} }

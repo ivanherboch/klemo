@@ -37,7 +37,7 @@ internal fun allSkillsAt(difficulty: Difficulty) = SkillBook(Skill.entries.assoc
 
 /** « Donne-moi trois pommes », avec deux pommes de trop. */
 internal fun giving(thing: Countable, count: Int) = Exercise.Arrange(
-    "g", Skill.GIVE, Board.Plate(thing, count), List(count + 2) { Piece(Face.Photo(thing.wordId), (0 until count).toSet()) },
+    "g", Skill.GIVE, Board.Plate(thing, count), List(count + 2) { Piece(Face.Photo(thing.wordId), (0 until count + 2).toSet()) },
     "Donne-moi ${thing.amount(count)} !", "${thing.amount(count)}, merci !",
 )
 
@@ -232,7 +232,7 @@ class AdaptationTest {
                     is Exercise.WordBuildSyllables -> assertEquals("Que les syllabes du mot : $ex", WordCatalog.byId.getValue(ex.wordId).syllables.size, ex.tilePool.size)
                     is Exercise.SyllableBuild -> assertEquals("$ex", 3, ex.tilePool.size)
                     is Exercise.RobotWord -> assertEquals("$ex", 2, OralWords.count(ex.wordId))
-                    is Exercise.Arrange -> if (ex.board is Board.Plate) assertTrue("$ex", ex.goal <= 5)
+                    is Exercise.Arrange -> (ex.board as? Board.Plate)?.let { assertTrue("$ex", it.count <= 5) }
                     is Exercise.PickCard -> if (ex.skill == Skill.QUANTITY) {
                         val shown = (ex.stage ?: ex.cards[ex.right]) as Face.Group
                         val most = mapOf(SchoolLevel.PETITE to 2, SchoolLevel.MOYENNE to 3)[level] ?: 5

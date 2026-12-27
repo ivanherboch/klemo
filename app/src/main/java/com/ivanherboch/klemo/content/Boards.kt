@@ -16,6 +16,9 @@ sealed interface Board {
     /** La place suivante s'impose : un simple appui sur la pièce l'y envoie, sans avoir à montrer où. */
     val goesOnItsOwn: Boolean get() = false
 
+    /** C'est l'enfant qui dit qu'il a fini, avec la flèche verte ; d'ici là, ce qu'il a posé se reprend. */
+    val isHandedOver: Boolean get() = false
+
     /** L'enfant trouve en comparant la pièce à sa place : elles ont donc la même taille. Sinon, une pièce qui attend s'agrandit. */
     val isCompared: Boolean get() = false
 
@@ -76,10 +79,18 @@ sealed interface Board {
         override fun wrongSpot(spot: Int) = "Là, elle est ${places[spot].spoken}."
     }
 
-    /** L'assiette de Léo : on y met juste ce qu'il a demandé. */
+    /**
+     * L'assiette de Léo : on y met juste ce qu'il a demandé. Savoir s'arrêter à trois, c'est tout l'exercice : il y a donc de la place pour [SPARE] de trop,
+     * et rien ne dit que le compte y est tant que l'enfant n'a pas décidé qu'il avait fini.
+     */
     data class Plate(val thing: Countable, val count: Int) : Board {
-        override val spots get() = count
+        override val spots get() = count + SPARE
         override val goesOnItsOwn get() = true
+        override val isHandedOver get() = true
+
+        companion object {
+            const val SPARE = 2
+        }
     }
 
     /** Un goûter à partager : une assiette par invité, et [each] choses dans chacune. */

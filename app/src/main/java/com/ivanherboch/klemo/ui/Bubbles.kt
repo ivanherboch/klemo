@@ -26,21 +26,21 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Le temps que la dernière bulle s'envole ; ensuite, il n'y en a plus. */
-private const val BUBBLES_MS = 15_000
+private const val BUBBLES_MS = 8_000
 
 /** La part de ce temps que chaque bulle met à monter, et celle d'un éclat. */
-private const val RISE = 0.5f
-private const val BURST = 0.02f
+private const val RISE = 0.72f
+private const val BURST = 0.04f
 
 /** [x] : sa colonne, en part de la largeur. [radius] en dp. [start] : quand elle part. */
 private class Bubble(val x: Float, val radius: Float, val start: Float, val tint: Color)
 
-private val BUBBLES = listOf(0.16f, 0.72f, 0.42f, 0.88f, 0.26f, 0.6f, 0.1f, 0.8f, 0.5f, 0.32f, 0.68f, 0.18f).mapIndexed { i, x ->
-    Bubble(x, radius = 24f + 5f * (i * 5 % 4), start = i * (1f - RISE) / 11f, tint = listOf(Color(0xFF8CC6F7), Color(0xFFF8A5CB), Color(0xFFB9A6F3), Color(0xFF74D0C8))[i % 4])
+private val BUBBLES = listOf(0.16f, 0.72f, 0.42f, 0.88f, 0.26f, 0.6f, 0.1f, 0.8f).mapIndexed { i, x ->
+    Bubble(x, radius = 24f + 5f * (i * 5 % 4), start = i * (1f - RISE) / 7f, tint = listOf(Color(0xFF8CC6F7), Color(0xFFF8A5CB), Color(0xFFB9A6F3), Color(0xFF74D0C8))[i % 4])
 }
 
 /**
- * Douze bulles de savon montent derrière [content], et l'enfant les fait éclater du doigt. Elles sont les mêmes à la fin de chaque séance,
+ * Huit bulles de savon montent derrière [content], et l'enfant les fait éclater du doigt. Elles sont les mêmes à la fin de chaque séance,
  * ne rapportent rien et ne reviennent pas : un moment pour souffler, pas une raison de recommencer.
  * Les boutons gardent leurs appuis : une bulle ne reçoit que ceux dont personne n'a voulu. Sans animations, pas de bulles.
  */

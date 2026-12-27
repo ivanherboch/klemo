@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
@@ -43,9 +42,7 @@ internal fun HeroStage(
 ) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val layout = HeroLayout(maxWidth, maxHeight)
     val leo: @Composable () -> Unit = { PlayfulLeo(if (speaking.value) LeoMood.SPEAKING else LeoMood.IDLE, layout.leo, onTrick = onLeoTrick) }
-    val play: @Composable () -> Unit = {
-        HeroPlayButton(layout.button, onQuickPlay, Modifier.size(layout.button), "Jouer tout de suite avec Léo", inviting = true, showHand = showHand)
-    }
+    val play: @Composable () -> Unit = { HeroPlayButton(layout.button, onQuickPlay, showHand) }
     if (layout.sideBySide) {
         Row(horizontalArrangement = forHand(Arrangement.spacedBy(layout.gap)), verticalAlignment = Alignment.CenterVertically) {
             leo()

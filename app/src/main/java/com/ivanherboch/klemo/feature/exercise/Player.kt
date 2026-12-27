@@ -44,7 +44,7 @@ internal class Player(
         private set
     var sounds = sounds
         private set
-    private val id: Long? = child.active?.id
+    val id: Long? = child.active?.id
 
     /** Pour le journal : depuis quand l'exercice est à l'écran, et comment il s'est fini. */
     private var shownAt = clockMs()

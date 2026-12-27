@@ -96,7 +96,7 @@ internal class BoardPlan(private val board: Board) {
                 else -> square(0.871f, 0.637f, 0.25f)
             }
         }
-        is Board.Plate -> helpings(board.count)
+        is Board.Plate -> helpings(board.spots)
         is Board.Share -> List(board.spots) { Rect(it * 0.51f, 0f, it * 0.51f + 0.49f, height) }
         is Board.Stairs -> minOf(0.2f, 0.92f / board.steps).let { width -> List(board.steps) { Rect(Offset(0.5f + (it - board.steps / 2f) * width, 0.05f), Size(width, 0.66f)) } }
         is Board.Story -> List(board.spots) { square(0.17f + it * 0.33f, 0.16f, 0.3f) }
@@ -126,7 +126,8 @@ internal class BoardPlan(private val board: Board) {
 
     /** Les places d'un plat : une rangée jusqu'à trois, deux ensuite. */
     private fun helpings(count: Int): List<Rect> {
-        val columns = if (count <= 3) count else (count + 1) / 2
+        // Des rangées de cinq au plus, comme les doigts d'une main : elles se comptent mieux.
+        val columns = if (count <= 3) count else minOf(5, (count + 1) / 2)
         val rows = (count + columns - 1) / columns
         val size = minOf(0.3f, 0.86f / columns, 0.46f / rows)
         return List(count) { square(0.5f + (it % columns - (columns - 1) / 2f) * size, 0.285f + (it / columns - (rows - 1) / 2f) * size, size * 0.96f) }

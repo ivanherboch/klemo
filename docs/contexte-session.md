@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.50.0` (`versionCode = 67`), publiée en release GitHub `v0.50.0`.
+- **Version actuelle du code** : `0.51.0` (`versionCode = 68`), publiée en release GitHub `v0.51.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -21,7 +21,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
 
 ## 2. Ce que l'auteur a décidé (à ne pas remettre en cause)
 
-L'historique de chaque version est dans `docs/release-notes.md` ; les raisons pédagogiques, dans `docs/audit-pedagogique.md`. Ce qui en reste vrai aujourd'hui :
+L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant : `docs/release-notes-anciennes.md`) ; les raisons pédagogiques, dans `docs/audit-pedagogique.md`. Ce qui en reste vrai aujourd'hui :
 
 - **Coller à l'école** : « éviter que des instituteurs me disent que les leçons ne sont pas adaptées ». Programmes de la petite section au CP, rentrée 2026.
 - **Apprendre avant d'être interrogé** : une leçon, puis un jeu sur ce qu'elle vient de montrer. L'enfant de l'auteur trouvait les syllabes et les mots trop durs sans cela.
@@ -110,6 +110,7 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
   L'effacer pour de bon ne se peut que de là, derrière le nombre à trois chiffres. Entre appareils : [`synchronisation.md`](synchronisation.md).
 - **Temps de jeu** (`PlayTime.kt`, `feature/rest/`, `TempsDeJeuTest`) : compté par profil et gardé dans son propre fichier (`klemo_play_times`), seulement quand l'enfant joue. Un jeu ou une leçon commencés ne s'interrompent jamais ; `PlayTimeViewModel` décide entre deux.
   Toute nouvelle destination de l'enfant doit déclarer sa `PlayPlace` dans `KlemoRoot`, à chaque ouverture (`sessionNonce`). La pause ne promet rien et ne sonne pas quand elle finit.
+  Le choix parmi toutes les leçons est un `LESSON_MENU` : on s'y arrête comme sur l'accueil. Une leçon et les jeux qui la suivent sont `GAME` : **jamais coupés, même très en retard** (demande de l'auteur ; le plan d'action de décembre 2026 proposait l'inverse).
 - **Espace parents refermé** (`ParentDoor.kt`, `RetourDansKlemoTest`) : la question revient dès que l'écran s'est éteint, ou après 30 s dans une autre application. Ce que Klémo ouvre lui-même laisse dix minutes : tout passe par `KlemoActivity.startActivityForResult`, donc lancer
   un écran d'Android depuis le contexte de l'activité, jamais depuis `applicationContext`.
 - **Écran redessiné** (`opening` dans `StepSessionViewModel.startSession` et `LessonViewModel.open`) : si Android recrée l'activité, la séance et la leçon continuent.
@@ -131,11 +132,15 @@ L'historique de chaque version est dans `docs/release-notes.md` ; les raisons p�
 - **Deux touches au plus** pour ce qui se trouve dans une activité : une famille de l'imagier, le jeu des lettres ou du monde (bouton vert en haut), le choix parmi les 26 lettres. Un seul retour ramène de l'activité à l'accueil.
 - **Une lettre, une page** (`LetterPage`) : on l'écoute, on la regarde et on la suit du doigt au même endroit, dès que Léo l'a nommée. En petite section, elle ne se trace pas encore (`ChildHomeState.writes`).
 - **Ce que l'enfant touche est ce qui bouge**, jamais un autre objet pareil (`JeuxDeMainsEcranTest`, `usedTileIndices`). « Donne-moi » est un plateau comme les autres (`Board.Plate`), où un appui suffit.
+- **Savoir s'arrêter** (`Board.isHandedOver`, `SessionEngine.handOver`, 0.51.0) : l'assiette a deux places de trop et rien ne dit que le compte y est ; ce qu'on y a mis se reprend. Seule la flèche verte la donne, jamais Léo, qu'on touche pour réentendre la consigne.
+  Elle n'est là que s'il y a quelque chose à donner, et sa place est gardée d'avance. Le programme demande de « constituer une collection », donc de s'arrêter soi-même : ne pas remettre d'arrêt automatique.
 - **La boîte à jouets** (`HandGames.skillsOf`) : huit savoir-faire en petite section, dix ensuite, tous vérifiés par `JeuxDeMainsTest` contre les limites de la classe. Dans les autres séances, un savoir-faire de cette liste se joue
   avec les mains la première fois, puis une fois sur deux (trois sur quatre en petite section) ; les cartes à choisir prennent le reste.
 - Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
   Klémo doit plaire par ce qu'on y fait : les tours de Léo et les bulles de fin de séance sont toujours les mêmes, ne se gagnent pas et ne se comptent pas.
+- **Rien n'appelle l'enfant** (0.51.0) : la flèche verte ne bouge qu'en arrivant, la main ne la montre qu'une fois (`HOME_HINT_MS`), « arrêter » et « continuer » ont la même taille (`LeaveSessionOverlay`). La musique de fin suit `Fanfare` ;
+  recommencer ne se propose qu'au CP, à quatre minutes au moins de la pause (`ExerciseSessionState.canGoOn`).
 - Léo écrit toujours en capitales, quelle que soit l'écriture choisie pour lire ; il lit aussi le script et la cursive de l'enfant.
 - **Écrire dans les exercices** (`Exercise.WriteSign`, `WriteLayout.kt`, `EcritureTest`) : une lettre, un nombre qu'on vient de compter ou une forme, à partir de la moyenne section. Trois gestes jamais jugés,
   car Léo peut mal lire. Il écrit d'abord devant l'enfant (`shown`), puis : premier essai manqué, il remontre ; deuxième, son tracé reste sous le doigt ; troisième, il remercie et passe à la suite.
@@ -261,7 +266,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   `Exercise.photoWordIds` dit lesquelles : le compléter avec chaque nouvel exercice.
 - La valeur d'une animation sans fin se lit dans `graphicsLayer { … }` ou dans le dessin d'un `Canvas`, jamais pendant la composition.
 - Un dessin qui bouge passe par `LivelyCanvas` : dans un `Canvas` nu, c'est tout l'écran autour qui se redessine à chaque image.
-- Un mouvement lent et sans fin (queue de Léo, bouton qui respire, point qui bat) suit `rememberCalmTime` et `sway`, pas `rememberInfiniteTransition` : une trentaine d'images par seconde lui suffisent,
+- Un mouvement lent et sans fin (queue de Léo, nuages, point qui bat) suit `rememberCalmTime` et `sway`, pas `rememberInfiniteTransition` : une trentaine d'images par seconde lui suffisent,
   quand la tablette en affiche jusqu'à cent vingt. La main qui montre un geste, elle, garde toutes ses images.
 - Ce que l'enfant déplace suit son doigt dans un `graphicsLayer`, sans ressort ni recomposition. `FluiditeTest` surveille ces trois règles.
 - `AppContainer.warmUp` ouvre la base et charge le contenu sur un autre fil pendant que l'écran s'installe : deux objets de `content/` ou de `ui/` ne doivent jamais avoir besoin l'un de l'autre en se créant,
@@ -341,8 +346,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 959 tests, 1 263 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 263 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 973 tests, 1 265 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 265 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

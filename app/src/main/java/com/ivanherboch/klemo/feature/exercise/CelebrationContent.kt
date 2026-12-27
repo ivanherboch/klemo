@@ -72,7 +72,7 @@ internal fun CelebrationContent(
     modifier: Modifier = Modifier,
 ) {
     val fb = LocalFeedback.current
-    LaunchedEffect(Unit) { fb?.party() }
+    LaunchedEffect(Unit) { if (session.fanfare) fb?.party() }
     BubblePlay(modifier) { CelebrationLayout(state, session, actions, Modifier.fillMaxSize()) }
 }
 
@@ -98,7 +98,7 @@ private fun CelebrationLayout(state: StepUiState, session: ExerciseSessionState,
                 verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
             ) {
                 RewardCard(state, session, actions)
-                EndButtons(canReplay = !state.level.isNursery && !session.isLast, nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
+                EndButtons(canReplay = session.canGoOn(state.level), nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
             }
         }
     } else {
@@ -109,7 +109,7 @@ private fun CelebrationLayout(state: StepUiState, session: ExerciseSessionState,
             )
             if (session.celebratedKlemo) KlemoBanner(state.letterStyle)
             RewardCard(state, session, actions)
-            EndButtons(canReplay = !state.level.isNursery && !session.isLast, nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
+            EndButtons(canReplay = session.canGoOn(state.level), nextLesson = session.lesson != null, onHome = actions.onExit, onReplay = actions.onReplaySession)
         }
     }
 }

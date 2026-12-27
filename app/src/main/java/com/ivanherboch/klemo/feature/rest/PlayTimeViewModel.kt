@@ -27,6 +27,9 @@ enum class PlayPlace {
     /** L'accueil et le choix d'une famille de l'imagier : rien n'est commencé. */
     MENU,
 
+    /** Le choix parmi toutes les leçons : rien n'est commencé non plus, même si l'on y arrive depuis une leçon. */
+    LESSON_MENU,
+
     /** L'abécédaire, l'imagier, l'ardoise ou la fête après un jeu : on s'arrête en tournant la page, ou quand le doigt se repose. */
     PAGE,
 
@@ -44,6 +47,9 @@ interface TimeLeft {
 
     /** Après ce jeu, Léo ira dormir. */
     fun isLastGame(): Boolean
+
+    /** Il reste de quoi finir une autre séance avant que Léo ait sommeil. */
+    fun hasTimeForMore(): Boolean
 }
 
 @Immutable
@@ -189,10 +195,11 @@ class PlayTimeViewModel(
                 else -> if (calm) announce(RestNotice.SOON)
             }
             leftMs > 0L -> Unit
+            // Une leçon ou un jeu commencé va jusqu'au bout, même longtemps après l'heure : sans personne devant l'écran, le temps ne compte plus.
             place == PlayPlace.GAME -> Unit
             // Un doigt qui ne s'arrête jamais ne repousse pas la pause sans fin.
             leftMs <= -LATE_MS -> rest()
-            place == PlayPlace.MENU && calm -> rest()
+            (place == PlayPlace.MENU || place == PlayPlace.LESSON_MENU) && calm -> rest()
             place == PlayPlace.PAGE && !voice.speaking.value && now - touchedAt >= REST_AFTER_MS -> rest()
         }
     }
@@ -208,6 +215,8 @@ class PlayTimeViewModel(
         when {
             stateFlow.value.resting -> Unit
             warned && leftMs <= 0L -> rest()
+            // Déjà annoncé en ouvrant les leçons : en choisir une autre ne le redit pas.
+            lastGame && place == PlayPlace.LESSON_MENU -> begin()
             leftMs < maxOf(SOON_MS, sessionMs * 6 / 10) -> announce(RestNotice.LAST_GAME, begin)
             else -> begin()
         }
@@ -230,6 +239,8 @@ class PlayTimeViewModel(
     }
 
     override fun isLastGame(): Boolean = rule.isOn && (lastGame || warned && leftMs <= NEAR_END_MS)
+
+    override fun hasTimeForMore(): Boolean = !rule.isOn || leftMs >= ONE_MORE_MS
 
     /** Un jeu se ferme ; [last] : il est allé jusqu'au bout, et c'était le dernier. Faux si Léo va dormir : il n'y a plus rien à ouvrir. */
     fun closeGame(last: Boolean): Boolean {
@@ -268,13 +279,6 @@ class PlayTimeViewModel(
         lastGame = go != null
         stateFlow.update { it.copy(notice = null) }
         go?.invoke()
-    }
-
-    /** Retour depuis la carte : le jeu ne commence pas. */
-    fun dismissNotice() {
-        afterNotice = null
-        talk.stop()
-        stateFlow.update { it.copy(notice = null) }
     }
 
     // ---- La pause ----
@@ -344,6 +348,9 @@ class PlayTimeViewModel(
 
         /** Un jeu fini si près de la fin est le dernier : en commencer un autre dépasserait de beaucoup. */
         const val NEAR_END_MS = 120_000L
+
+        /** À moins de quatre minutes de la fin, on ne propose plus de recommencer. */
+        const val ONE_MORE_MS = 240_000L
         const val GRACE_MS = 90_000L
 
         /** Personne n'a touché l'écran depuis deux minutes : l'enfant n'est plus là. */
