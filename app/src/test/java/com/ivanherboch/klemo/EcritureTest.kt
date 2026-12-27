@@ -293,6 +293,17 @@ class EcritureTest {
         assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
     }
 
+    /** L'enfant a fini et touche Léo : il n'attend pas. Sans encre, Léo répète sa consigne. */
+    @Test
+    fun touchingLeoReadsAtOnce() = runTest {
+        val vm = session(writing("a"), next)
+        val before = spoken().size
+        vm.onAskToRead(drawn("a"))
+        advanceTimeBy(100)
+        assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
+        assertTrue(spoken().size > before)
+    }
+
     @Test
     fun aDotOrACrumbIsNotAnAnswer() = runTest {
         val vm = session(writing("a"), next)

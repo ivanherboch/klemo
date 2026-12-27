@@ -37,12 +37,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.CursiveStrokes
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Ink
@@ -70,8 +75,8 @@ import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
-import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.Picture
+import com.ivanherboch.klemo.ui.PillShape
 import com.ivanherboch.klemo.ui.PlayPill
 import com.ivanherboch.klemo.ui.SlateBoard
 import com.ivanherboch.klemo.ui.SlateGold
@@ -272,7 +277,7 @@ private fun BesideLeo(state: SlateUiState, ink: SlateInk, actions: SlateActions,
     val button = adaptive(phone = 72.dp, compact = 64.dp, tablet = 88.dp)
     val read = state.read
     if (read is SlateReading.Sign) {
-        ReadCard(read)
+        ReadCard(read, cursive = state.cursive)
     } else {
         if (!ink.isEmpty) {
             ToyKey(
@@ -302,25 +307,27 @@ private fun BesideLeo(state: SlateUiState, ink: SlateInk, actions: SlateActions,
     }
 }
 
-/** Ce que Léo a lu, tel qu'on l'imprime : une lettre en capitale et en script, avec la photo de son mot ; ou les deux signes qui se ressemblent. */
+/** Ce que Léo a lu : une lettre en capitale et en script, puis en [cursive] dès qu'on l'apprend, avec la photo de son mot ; ou les deux signes qui se ressemblent. */
 @Composable
-private fun BoxScope.ReadCard(read: SlateReading.Sign) {
+private fun BoxScope.ReadCard(read: SlateReading.Sign, cursive: Boolean) {
     val sign = read.sign
     val twin = read.twin
     val picture = (sign as? InkSign.Letter)?.takeIf { twin == null }?.let { WordCatalog.byId[it.letter.exampleWordId]?.photo }
     val part = Modifier.fillMaxHeight()
+    val styles = if (cursive) LetterStyle.entries else listOf(LetterStyle.UPPERCASE, LetterStyle.SCRIPT)
+    val letters = if (cursive && sign is InkSign.Letter) 1.6f else 1f
     Row(
         Modifier
             .align(Alignment.Center)
             .fillMaxHeight()
-            .aspectRatio(if (twin == null && picture == null) 1f else 1.9f, matchHeightConstraintsFirst = true)
+            .aspectRatio(if (twin == null && picture == null) 1f else if (letters > 1f) 2.5f else 1.9f, matchHeightConstraintsFirst = true)
             .card(shape = RoundedCornerShape(adaptive(phone = 24.dp, tablet = 32.dp)))
             .padding(adaptive(phone = 8.dp, tablet = 14.dp))
             .semantics(mergeDescendants = true) { contentDescription = "Léo lit ${sign.described}" + twin?.let { ", ou ${it.described}" }.orEmpty() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SignArt(sign, part.weight(1f))
-        if (twin != null) SignArt(twin, part.weight(1f))
+        SignArt(sign, styles, part.weight(letters))
+        if (twin != null) SignArt(twin, styles, part.weight(if (twin is InkSign.Letter) letters else 1f))
         if (picture != null) Picture(picture, part.weight(1f))
     }
 }
@@ -328,14 +335,34 @@ private fun BoxScope.ReadCard(read: SlateReading.Sign) {
 /** Pour un lecteur d'écran, qui sait lui-même nommer une lettre. */
 private val InkSign.described: String get() = if (this is InkSign.Letter) "la lettre ${letter.letter}" else spoken
 
-/** Une lettre dans ses deux premiers habits, capitale et script : l'enfant y retrouve celui qu'il a écrit. */
+/** Une lettre dans chacun de ses habits ([styles]) : l'enfant y retrouve celui qu'il a écrit. */
 @Composable
-private fun SignArt(sign: InkSign, modifier: Modifier) = when (sign) {
+private fun SignArt(sign: InkSign, styles: List<LetterStyle>, modifier: Modifier) = when (sign) {
     is InkSign.Letter -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        for (style in listOf(LetterStyle.UPPERCASE, LetterStyle.SCRIPT)) FittedLetter(sign.letter.letter, style, Modifier.weight(1f).fillMaxHeight())
+        val part = Modifier.weight(1f).fillMaxHeight()
+        for (style in styles) if (style == LetterStyle.CURSIVE) CursiveArt(sign.letter.letter, part.padding(horizontal = 2.dp)) else FittedLetter(sign.letter.letter, style, part)
     }
     is InkSign.Digit -> FittedLetter(sign.digit.toString(), LetterStyle.UPPERCASE, modifier)
     is InkSign.Shape -> FaceArt(Face.Figure(sign.form, Hue.BLUE), modifier.padding(4.dp))
+}
+
+/** La lettre telle que Léo l'écrit, aussi grande que sa case : la police, elle, garderait la place des boucles même pour un « a ». */
+@Composable
+private fun CursiveArt(letter: String, modifier: Modifier) {
+    val ink = LocalKlemo.current.text
+    val model = remember(letter) { CursiveStrokes.modelFor(letter) }
+    Canvas(modifier) {
+        val points = model.strokes.flatten()
+        val (left, right) = points.minOf { it.x } to points.maxOf { it.x }
+        val (top, bottom) = points.minOf { it.y } to points.maxOf { it.y }
+        val pen = size.height * 0.06f
+        val scale = minOf((size.width - pen) / (right - left), size.height * 0.84f / (bottom - top), size.height * 0.36f / model.interline)
+        fun place(x: Float, y: Float) = center + Offset(x - (left + right) / 2, y - (top + bottom) / 2) * scale
+        for (stroke in model.strokes) {
+            val path = Path().apply { stroke.forEachIndexed { i, point -> place(point.x, point.y).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
+            drawPath(path, ink, style = Stroke(pen, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
 }
 
 /** Au-delà, des cases trop étroites pour y lire une lettre. */

@@ -30,6 +30,10 @@ class CursiveEcranTest {
 
     @Test @Config(qualifiers = PHONE) fun longLetter() = trace("cursive_f_phone", "f", Device.PHONE)
 
+    @Test @Config(qualifiers = PHONE) fun straightLetter() = trace("cursive_d_phone", "d", Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE) fun littleLoop() = trace("cursive_o_phone", "o", Device.PHONE)
+
     @Test @Config(qualifiers = PHONE) fun wideLetter() = trace("cursive_m_phone", "m", Device.PHONE)
 
     @Test @Config(qualifiers = PHONE) fun attachedLetters() = trace("cursive_ch_phone", "ch", Device.PHONE)

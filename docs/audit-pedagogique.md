@@ -79,7 +79,7 @@ Ces règles sont verrouillées par `AuditDesProgrammesTest` : une modification q
 | La remarque | Notre réponse |
 |---|---|
 | **« L'écriture s'apprend au crayon. »** | C'est vrai. Le doigt apprend le trajet d'une lettre, pas la tenue du crayon, ni la taille, ni la pression. La cursive de Klémo prépare le cahier, elle ne le remplace pas. **Les mots entiers en cursive restent sur papier**, avec l'enseignant |
-| **« Ma cursive n'est pas tout à fait celle-là. »** | Possible : chaque école a son modèle (le « s », le « r », le « z », la hauteur des boucles). Le nôtre commence sur la ligne et va d'un seul geste. En cas de doute, le cahier a raison |
+| **« Ma cursive n'est pas tout à fait celle-là. »** | Possible : chaque école a son modèle (le « s », le « r », le « z », les petits traits d'attaque). Le nôtre suit les hauteurs du cahier Séyès : trois interlignes pour les boucles (b, f, h, k, l), **deux pour « d » et « t »**, comme dans le livret du CP (« on remonte jusqu'au deuxième interligne »). Les lettres à boucle partent de la ligne, les autres de leur sommet, et le « o » finit par sa petite boucle. En cas de doute, le cahier a raison |
 | **« Les solides en perspective n'ont pas leur place en maternelle. »** | Le programme l'écrit (p. 46). Klémo montre des cubes et des boules en relief, faute de pouvoir les mettre dans la main : c'est notre plus grand écart. Proposez d'abord un vrai cube et une vraie boule |
 | **« Où est la manipulation ? »** | Glisser une image n'est pas tenir un objet. Klémo vient après les jetons, les perles et la balance, pas à leur place |
 | **« Il faut faire parler l'enfant. »** | Klémo ne l'écoute pas. Produire une rime, raconter, reformuler, argumenter : tout cela se fait avec vous |

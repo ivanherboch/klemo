@@ -12,7 +12,12 @@ class CursiveModel(val strokes: List<List<StrokePoint>>, val ground: Float, val 
  * La cursive minuscule de l'école, à tracer à partir de la grande section : une lettre s'écrit d'un seul geste, dans le sens enseigné,
  * et les deux lettres d'un son s'attachent. Les points des « i » et les barres des « t » viennent à la fin, comme sur le cahier.
  *
- * Les gestes suivent la police « Playwrite France », conçue pour l'école ; `scripts/lecteur/cursive.py` vérifie qu'ils ne la quittent pas.
+ * Les hauteurs sont celles du cahier Séyès : un interligne pour le corps des lettres, trois pour les boucles (b, f, h, k, l), deux pour les lettres droites (d, t),
+ * et deux sous la ligne (f, g, j, p, q, y, z). Le « o » finit par sa petite boucle, d'où part la lettre suivante.
+ * Aucune lettre ne commence par un trait d'attaque séparé : l'élan des lettres à boucle fait partie du geste, et les autres partent de leur sommet, comme dans la police.
+ *
+ * Les gestes suivent la police « Playwrite France », conçue pour l'école et accordée à ces hauteurs par `scripts/lecteur/police.py` ;
+ * `scripts/lecteur/cursive.py` vérifie qu'ils ne la quittent pas.
  *
  * Pur Kotlin, zéro dépendance Android.
  */
@@ -42,7 +47,7 @@ object CursiveStrokes {
         'a' to "$ROUND / 337,420 $EXIT",
         'b' to "$HIGH_LOOP 249,350 249,480 253,520 267,545 293,553 320,545 340,518 348,480 343,444 330,414",
         'c' to "327,434 310,421 284,415 257,424 237,449 228,487 235,523 254,545 282,552 308,545 332,527",
-        'd' to "$ROUND 337,300 337,145 / 337,145 337,300 337,420 $EXIT",
+        'd' to "$ROUND 337,340 337,278 / 337,278 337,340 337,420 $EXIT",
         'e' to "187,554 222,547 252,529 278,500 295,470 299,445 291,425 267,415 243,425 229,458 233,495 248,528 267,547 291,552 316,545 337,528",
         'f' to "$HIGH_LOOP 249,460 249,600 249,770 254,803 268,821 282,826 298,820 309,803 313,775 308,705 296,630 281,575 258,518 / 258,518 280,505 305,498",
         'g' to "$ROUND / 337,420 $LOW_LOOP",
@@ -53,12 +58,12 @@ object CursiveStrokes {
         'l' to "$HIGH_LOOP 249,350 249,510 252,538 263,551 276,550 289,543",
         'm' to "194,447 200,425 221,416 240,425 248,452 248,550 / 248,550 249,480 262,445 285,422 309,416 334,425 348,455 348,550 / 348,550 349,480 362,445 385,422 409,416 434,425 447,455 447,520 452,545 465,552 477,549 488,544",
         'n' to "194,447 200,425 221,416 240,425 248,452 248,550 / 248,550 249,480 262,445 285,422 313,416 338,425 351,452 352,520 357,545 370,552 382,549 393,544",
-        'o' to "305,418 286,415 258,424 239,449 232,484 238,520 257,545 287,553 316,545 336,520 343,484 336,449 320,427 300,416",
+        'o' to "305,418 286,415 258,424 239,449 232,484 238,520 257,545 287,553 316,545 336,520 343,484 336,449 320,427 298,417 276,421 259,433 258,449 273,462 297,466 322,462 346,449 377,428",
         'p' to "242,420 242,820 / 242,820 242,650 242,480 253,448 277,423 306,415 332,425 345,452 343,490 338,522 343,545 360,552 373,550 385,543",
         'q' to "$ROUND / 337,420 337,820",
         'r' to "183,553 208,543 227,516 238,470 241,430 236,405 / 236,405 243,425 262,427 290,418 308,420 321,434 322,465 319,515 323,543 336,552 348,550 360,543",
         's' to "186,553 212,545 235,512 252,465 261,435 262,402 / 262,402 264,432 285,452 310,474 327,500 331,522 322,544 300,554 275,552 255,543",
-        't' to "247,353 247,520 250,540 260,550 272,552 288,548 301,538 ; 217,421 296,421",
+        't' to "247,278 247,400 247,520 250,540 260,550 272,552 288,548 301,538 ; 217,421 296,421",
         'u' to "240,422 240,500 244,530 258,548 280,552 305,545 328,525 342,490 342,422 / 342,422 342,510 345,538 357,552 370,550 384,543",
         'v' to "194,447 200,425 221,416 240,425 248,452 248,500 253,530 268,548 291,553 318,546 337,522 346,482 341,445 328,415",
         'w' to "194,447 200,425 221,416 240,425 248,452 248,500 253,530 268,548 288,552 312,545 330,525 337,490 337,420 / 337,420 337,505 343,532 358,548 378,552 402,546 422,522 431,482 426,445 413,415",
@@ -109,18 +114,21 @@ object CursiveStrokes {
         val arriving = second.first().curves
         val start = arriving.first().first()
         val high = end.y < GROUND - INTERLINE / 2
+        // La petite boucle d'un « o » part déjà vers la droite : elle va droit à la lettre suivante.
+        val rising = high && leaving.last().let { it[it.size - 2].x < end.x }
         val far = leaving.flatten().maxOf { it.x }
         if (end.y > GROUND + INTERLINE / 2) return first + second.map { it.moved(far + STEM_GAP - start.x) }
         // Un trait droit commence en haut, un peu plus loin ; un élan se partage avec la fin de la lettre d'avant.
         val stem = arriving.first()[1].let { it.x == start.x && it.y > start.y }
         val climbing = arriving.first().indices.takeWhile { start.y > GROUND && arriving.first()[it].y > GROUND - INTERLINE }
         val shared = climbing.minByOrNull { abs(arriving.first()[it].y - end.y) } ?: 0
-        val dx = end.x - arriving.first()[shared].x + if (stem) STEM_GAP else if (high) HIGH_GAP else HOOK_GAP.takeIf { climbing.isEmpty() } ?: 0f
+        val dx = end.x - arriving.first()[shared].x + if (rising) LOOP_GAP else if (stem) STEM_GAP else if (high) HIGH_GAP else HOOK_GAP.takeIf { climbing.isEmpty() } ?: 0f
         val moved = second.map { it.moved(dx) }
         val entry = moved.first().curves
         val rest = if (stem) entry.first().take(1) else entry.first().drop(shared + 1)
         // Du haut, le lien se creuse un peu ; du bas, il monte en s'arrondissant.
         val bridge = when {
+            rising -> emptyList()
             high -> listOf(StrokePoint(end.x + DIP, end.y + DIP / 2))
             climbing.isEmpty() -> listOf(StrokePoint(end.x + (rest.first().x - end.x) * 0.3f, end.y + (rest.first().y - end.y) * 0.25f))
             else -> emptyList()
@@ -135,6 +143,7 @@ object CursiveStrokes {
 
     private const val STEM_GAP = 52f
     private const val HIGH_GAP = 30f
+    private const val LOOP_GAP = 14f
     private const val HOOK_GAP = 34f
     private const val DIP = 24f
 

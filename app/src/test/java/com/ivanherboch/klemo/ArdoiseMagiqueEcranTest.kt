@@ -171,6 +171,25 @@ class ArdoiseMagiqueEcranTest {
         rule.capture("slate_read_phone")
     }
 
+    /** Quand on apprend la cursive, Léo montre la lettre dans ses trois écritures. */
+    @Test
+    fun shotReadInThreeWritings() {
+        open(start = named("Lina", "li").copy(cursive = true))
+        write(handwritten("d"))
+        rule.runOnIdle { state = state.copy(read = seen("d"), speaking = true) }
+        rule.capture("slate_read_cursive_phone")
+    }
+
+    /** Le doigt levé, trois points de craie disent que Léo va lire ; ils s'en vont dès qu'il a lu. */
+    @Test
+    fun shotAboutToRead() {
+        rule.mainClock.autoAdvance = false
+        open(start = named("Lina", "l"))
+        write(handwritten("i"))
+        rule.mainClock.advanceTimeBy(1_700)
+        rule.capture("slate_about_to_read_phone")
+    }
+
     @Test
     fun shotDigitShapeAndTwins() {
         open(start = named("Lina", "li"))

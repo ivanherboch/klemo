@@ -33,6 +33,11 @@ internal class Tracing(strokes: List<List<StrokePoint>>, done: Boolean) {
     /** Encre déjà posée sur un trait ; négative tant qu'il n'est pas commencé. */
     fun inkOn(index: Int): Float = ink - starts[index]
 
+    /** Le doigt se pose : levé au bas d'un « p », il peut repartir du haut, là où la lettre continue, sans remonter la jambe. Ailleurs, il reprend où il s'est arrêté. */
+    fun land(finger: StrokePoint, tolerance: TraceTolerance) {
+        active?.resume(reached, finger, tolerance.reach)?.let { reached = it }
+    }
+
     /** Le doigt glisse. */
     fun follow(finger: StrokePoint, tolerance: TraceTolerance): TraceStep {
         val track = active ?: return TraceStep.NOTHING

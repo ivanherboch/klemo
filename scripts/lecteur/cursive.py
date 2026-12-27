@@ -36,4 +36,4 @@ for i, (letter, path) in enumerate(paths.items()):
         d.ellipse((s[0][0] - 9, s[0][1] - 9, s[0][0] + 9, s[0][1] + 9), fill=(240, 122, 36))
     wrong = away > 3 or missed > 21; bad += wrong; print(letter, f'hors de la lettre {away:.0f}, oublié {missed:.0f}', '<- à revoir' if wrong else '')
     sheet.paste(view.crop((150, 110, 480, 840)), (i % 10 * 330, i // 10 * 730))
-sheet.resize((1650, 1095)).save(out); sys.exit(bad > 0)
+sheet.resize((1650, 1095)).save(out); sys.exit(int(bad > 0))
