@@ -64,11 +64,17 @@ Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibra
 
 ### Deux versions différentes
 
-- Ce qu'une ancienne version ne connaît pas (une leçon, une étape, une classe) la traverse sans s'abîmer. **Ne jamais jeter un identifiant ou un choix inconnu.**
-- `SyncFile.VERSION` ne change que si le format ne peut plus se lire autrement. L'appareil en retard continue alors d'envoyer ses progrès, ne lit plus ceux des autres, et demande la mise à jour.
-- Un appareil plus récent dans le dossier fait apparaître « Nouvelle version de Klémo » sur les autres.
+**La règle : depuis la 0.47, chaque version reste lisible par les précédentes, et lit leurs fichiers.** Une famille ne met pas tous ses appareils à jour le même jour. Mettre à jour est un conseil, jamais une condition pour partager.
 
-- Avant la 0.48.0, un enfant supprimé ailleurs reste visible, mais la suppression passe d'un appareil à l'autre ; il se cache après la mise à jour.
+- Ce qui est nouveau **s'ajoute à côté** de ce qui existe : un choix, une colonne ou une sorte de ligne en plus. Une ancienne version l'ignore ou le transmet sans l'abîmer.
+- Ne jamais renommer, retirer ni changer le sens ou le type de ce qui est déjà écrit. Ne jamais jeter un identifiant ou un choix inconnu.
+- `SyncFile.VERSION` et `UserBackup.VERSION` restent à 1 : les augmenter couperait les anciennes versions.
+- `AnciennesVersionsTest` le vérifie avant chaque publication, et rien ne se publie s'il échoue. `Klemo047` y lit le fichier d'aujourd'hui comme le fait la vraie 0.47, et l'application relit des fichiers écrits par les versions passées (`app/src/test/resources/synchro/`).
+- S'il échoue, corriger l'application, jamais `Klemo047` ni ces fichiers. Quand une version ajoute quelque chose au fichier, y garder aussi un fichier écrit par elle.
+
+En dernier recours, si un fichier restait quand même illisible, l'appareil en retard continuerait d'envoyer ses progrès, ne lirait plus ceux de la version plus récente, et demanderait la mise à jour. L'enfant, lui, jouerait comme d'habitude.
+
+Un appareil plus récent dans le dossier fait apparaître « Nouvelle version de Klémo » sur les autres. Avant la 0.48.0, un enfant supprimé ailleurs reste visible, mais la suppression passe d'un appareil à l'autre ; il se cache après la mise à jour.
 
 ### Retirer un appareil
 

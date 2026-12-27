@@ -249,6 +249,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - Les tests tournent dans plusieurs processus à la fois : aucun ne doit dépendre d'un autre, ni d'un fichier partagé.
 - `FamilyDevices.kt` simule les appareils d'une famille, chacun avec sa base, et leur dossier commun : tout nouveau progrès ou choix enregistré doit y voyager (`SynchroTest`).
   Un échange demandé en arrière-plan doit finir avant que le test change quoi que ce soit : `FamilyDevice.connect` l'attend.
+- `AnciennesVersionsTest` garde chaque version lisible par les précédentes, depuis la 0.47 : s'il échoue, corriger l'application, jamais `Klemo047` ni les fichiers de `resources/synchro/`.
 - Les faux enfants, progrès, réglages et la fausse voix sont dans `Fakes.kt`, communs à tous les tests ; `FakeVoice.heard` garde ce que Léo a dit.
 - Une attente en temps réel est presque toujours une erreur : faire avancer l'horloge simulée.
 
@@ -263,6 +264,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `AppContainer.warmUp` ouvre la base et charge le contenu sur un autre fil pendant que l'écran s'installe : deux objets de `content/` ou de `ui/` ne doivent jamais avoir besoin l'un de l'autre en se créant,
   sinon les deux fils s'attendraient pour toujours. L'écran de lancement reste jusqu'au premier écran, deux secondes au plus.
 - **Un nouvel enregistrement doit s'additionner** : une table, une colonne ou un réglage par enfant ajouté sans règle dans `data/sync/` se perdrait à la première synchronisation.
+- **Mettre à jour n'est jamais une condition pour partager** : ce qui est nouveau s'ajoute à côté de ce que les anciennes versions lisent ([la règle](synchronisation.md#deux-versions-différentes)).
 - Un calcul sur tout le journal (séance, bilan) se fait dans `work`, donné par `KlemoViewModels` ; dans les tests, il reste sur place.
 - Un morceau d'écran reçoit seulement les valeurs qu'il montre, pas tout l'état : le menu n'a pas à se recomposer quand Léo parle.
 - **Ce qui change avec la voix est à part** (`Spoken.kt`) : pendant un jeu, `LocalAnswersOpen`, `LocalLeoSpeaks`, `LocalNamed`, `LocalReadSyllable` et `GameLeo` se lisent là où on s'en sert, jamais en paramètre d'un écran entier. Une phrase ne refait que Léo,
@@ -321,7 +323,7 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 939 tests, 1 258 écrans dessinés et contrôlés
+./gradlew --no-daemon :app:testDebugUnitTest   # 941 tests, 1 258 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 258 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
