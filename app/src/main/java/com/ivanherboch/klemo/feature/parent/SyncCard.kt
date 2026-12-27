@@ -6,7 +6,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
@@ -21,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.data.sync.OtherDevice
 import com.ivanherboch.klemo.data.sync.SameChild
 import com.ivanherboch.klemo.data.sync.Sync
 import com.ivanherboch.klemo.data.sync.SyncProblem
@@ -29,8 +34,11 @@ import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
+import com.ivanherboch.klemo.ui.ConfirmDialog
 import com.ivanherboch.klemo.ui.KlemoButton
+import com.ivanherboch.klemo.ui.KlemoRadius
 import com.ivanherboch.klemo.ui.LocalKlemo
+import com.ivanherboch.klemo.ui.SectionTitle
 import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import java.time.Instant
 import java.time.LocalDate
@@ -45,11 +53,13 @@ class SyncActions(
     val onStop: () -> Unit = {},
     /** Rouvre la question « Est-ce le même enfant ? » remise à plus tard. */
     val onAnswer: () -> Unit = {},
+    /** Enlève de la liste un appareil qui ne sert plus. */
+    val onRetire: (OtherDevice) -> Unit = {},
 )
 
 /** Relie la synchronisation à l'écran où Google demande l'accord des parents. */
 @Composable
-fun rememberSyncActions(sync: Sync, onAnswer: () -> Unit = {}): SyncActions {
+fun rememberSyncActions(sync: Sync, onAnswer: () -> Unit = {}, onRetire: (OtherDevice) -> Unit = {}): SyncActions {
     val scope = rememberCoroutineScope()
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { sync.onAnswer(it.data) }
     return remember(sync, consent) {
@@ -58,6 +68,7 @@ fun rememberSyncActions(sync: Sync, onAnswer: () -> Unit = {}): SyncActions {
             onExchange = sync::exchange,
             onStop = sync::stop,
             onAnswer = onAnswer,
+            onRetire = onRetire,
         )
     }
 }
@@ -100,7 +111,11 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
                 }
             }
         }
-        for (device in link.devices) Caption("${device.name} : dernier échange ${momentLabel(device.lastAt, nowMs)}", color = c.text)
+        if (link.joined) {
+            SectionTitle("Vos appareils")
+            DeviceRow(state.device, "Cet appareil")
+            for (device in link.devices) DeviceRow(device.name, "Dernier échange ${momentLabel(device.lastAt, nowMs)}", onRetire = { actions.onRetire(device) }, enabled = !state.working)
+        }
         if (link.joined && link.devices.isEmpty()) Caption("Sur votre autre appareil, installez Klémo, puis touchez aussi « Se connecter avec Google » et choisissez ce même compte.")
         KlemoButton("Arrêter la synchronisation", actions.onStop, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
         Fold("Arrêter, et effacer la copie") {
@@ -112,6 +127,33 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
         }
     }
 }
+
+/** Un appareil de la famille. [onRetire] nul : c'est celui-ci. */
+@Composable
+private fun DeviceRow(name: String, note: String, onRetire: (() -> Unit)? = null, enabled: Boolean = true) {
+    val c = LocalKlemo.current
+    Row(
+        Modifier.fillMaxWidth().background(c.surfaceSubtle, RoundedCornerShape(KlemoRadius.L)).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, color = c.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Caption(note)
+        }
+        if (onRetire != null) KlemoButton("Retirer", onRetire, enabled = enabled, accent = c.blue)
+    }
+}
+
+@Composable
+internal fun RetireDialog(device: OtherDevice, onRetire: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
+    title = "Retirer « ${device.name} » ?",
+    text = "Les progrès qu'il a partagés restent ici. S'il sert encore, il reviendra dans la liste dès que Klémo s'y ouvrira. " +
+        "Pour l'en empêcher, touchez d'abord « Arrêter la synchronisation » sur l'appareil à retirer.",
+    confirmLabel = "Retirer",
+    onConfirm = onRetire,
+    onDismiss = onDismiss,
+)
 
 @Composable
 private fun ConnectButton(state: SyncState, onClick: () -> Unit) = GoogleButton(busy = if (state.working) "Connexion…" else null, onClick)

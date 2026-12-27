@@ -60,7 +60,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val settings: SettingsRepository get() = prefs
     private val syncMemory by lazy { DataStoreSyncMemory(appContext) }
     private val household by lazy { Household(db, prefs, syncMemory) }
-    val profiles: ProfileRepository by lazy { RoomProfileRepository(db, onDeleted = household::forget) }
+    val profiles: ProfileRepository by lazy { RoomProfileRepository(db, onErased = household::forget) }
     val progress: ProgressRepository by lazy { RoomProgressRepository(db) }
     val backup: UserBackup by lazy { UserBackup(household) }
     /** Les mêmes progrès sur tous les appareils de la famille. */
@@ -94,6 +94,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
         scope.launch(Dispatchers.IO) {
             profiles.profiles.first()
             settings.settings.first()
+            household.tidy(System.currentTimeMillis())
         }
         scope.launch { prepareOutside() }
         scope.launch {

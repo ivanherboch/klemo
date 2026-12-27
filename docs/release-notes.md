@@ -1,3 +1,12 @@
+## Klémo 0.48.0 — Un profil supprimé par erreur revient
+
+- **« Profils supprimés »** : un enfant supprimé y attend 30 jours, sous vos profils, dans les « Réglages » de l'Espace parents. « Récupérer » le ramène avec tous ses progrès, sur tous vos appareils synchronisés. Aucun fichier à chercher.
+- **« Supprimer définitivement »** l'efface sans attendre. Un nombre à trois chiffres, écrit en lettres, protège cette touche : un enfant arrivé là par hasard ne peut pas la passer. Se tromper deux fois n'efface rien.
+- **Vos appareils ont leur liste** dans « Synchronisation » : celui que vous tenez, puis les autres. « Retirer » enlève celui qui ne sert plus. Les progrès qu'il a partagés restent.
+- **Corrigé** : juste après la connexion à Google, la question « Est-ce le même enfant ? » pouvait disparaître avant qu'on y réponde. Elle attend maintenant votre réponse.
+
+Mettez à jour tous vos appareils : une version plus ancienne montre encore un enfant supprimé ailleurs. Les jeux et les leçons ne changent pas.
+
 ## Klémo 0.47.1 — Le bouton Google que vous connaissez
 
 - **« Se connecter avec Google »** ressemble maintenant à celui des autres applications : le « G » en couleurs, la police de Google, un bouton blanc aux bouts ronds.

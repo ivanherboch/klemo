@@ -22,6 +22,8 @@ interface CommonFolder {
     /** Remplace [old], ou crée le fichier. */
     suspend fun write(name: String, old: CommonFile?, bytes: ByteArray)
 
+    suspend fun delete(id: String)
+
     /** L'adresse du compte ; nulle si Google ne la donne pas. */
     suspend fun owner(): String?
 }
@@ -52,6 +54,10 @@ class DriveFolder(private val token: String, private val base: String = "https:/
         val about = JSONObject().put("name", name).put("parents", JSONArray(listOf("appDataFolder")))
         val parts = "--$EDGE\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$about\r\n--$EDGE\r\nContent-Type: application/gzip\r\n\r\n".toByteArray() + bytes + "\r\n--$EDGE--".toByteArray()
         call("POST", "/upload/drive/v3/files?uploadType=multipart&fields=id", parts, "multipart/related; boundary=$EDGE")
+    }
+
+    override suspend fun delete(id: String) {
+        call("DELETE", "/drive/v3/files/${encoded(id)}")
     }
 
     override suspend fun owner(): String? =
@@ -87,8 +93,8 @@ class DriveFolder(private val token: String, private val base: String = "https:/
         "accessNotConfigured" in answer || "SERVICE_DISABLED" in answer -> SyncException(SyncProblem.NOT_DECLARED, "Drive $code")
         "storageQuotaExceeded" in answer -> SyncException(SyncProblem.DRIVE_FULL)
         "insufficientPermissions" in answer || "SCOPE_INSUFFICIENT" in answer -> SyncException(SyncProblem.RECONNECT, "Drive $code")
-        // Google est débordé ou en panne : comme sans réseau, on réessaiera.
-        code == 429 || code >= 500 || "ateLimitExceeded" in answer -> IOException("Drive $code")
+        // Google est débordé ou en panne, ou le fichier vient d'être retiré depuis un autre appareil : comme sans réseau, on réessaiera.
+        code == 404 || code == 429 || code >= 500 || "ateLimitExceeded" in answer -> IOException("Drive $code")
         else -> SyncException(SyncProblem.OTHER, "Drive $code")
     }
 

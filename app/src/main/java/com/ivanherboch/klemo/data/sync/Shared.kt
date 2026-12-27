@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.data.sync
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.SkillProgress
@@ -40,6 +41,9 @@ data class SharedChild(
     val name: String get() = choices[NAME]?.value.orEmpty()
     val avatarId: String get() = choices[AVATAR]?.value.orEmpty()
 
+    /** Le moment où les parents l'ont supprimé ; zéro s'il est là, ou s'ils l'ont récupéré. */
+    val deletedAt: Long get() = choices[DELETED]?.value?.toLongOrNull() ?: 0L
+
     companion object {
         const val NAME = "name"
         const val AVATAR = "avatar"
@@ -54,6 +58,9 @@ data class SharedChild(
         /** Le temps joué, daté du dernier instant de jeu ; et la pause de Léo, vide s'il est réveillé. */
         const val PLAYED = "played"
         const val REST = "rest"
+
+        /** Supprimé, et depuis quand ; vide si les parents l'ont récupéré. Absent tant que personne n'y a touché : une version qui ne la connaît pas la transmet. */
+        const val DELETED = "deleted"
     }
 }
 
@@ -64,16 +71,16 @@ data class SharedChild(
 data class Shared(
     val children: Map<Long, SharedChild> = emptyMap(),
     val settings: Map<String, Choice> = emptyMap(),
-    /** Les profils qui n'existent plus : réunis à un autre, plus ancien, ou supprimés ([DELETED]). */
+    /** Les profils qui n'existent plus : réunis à un autre, plus ancien, ou effacés pour de bon ([ERASED]). */
     val gone: Map<Long, Long> = emptyMap(),
     /** Le journal est plein, et a pu oublier ce qui est plus ancien ; zéro s'il est complet. */
     val since: Long = 0L,
 ) {
-    /** Le profil où se trouve maintenant l'enfant [key] ; nul s'il a été supprimé. */
+    /** Le profil où se trouve maintenant l'enfant [key] ; nul s'il a été effacé. */
     fun homeOf(key: Long): Long? {
         var home = key
         while (home in gone) home = gone.getValue(home)
-        return home.takeIf { it != DELETED }
+        return home.takeIf { it != ERASED }
     }
 
     /**
@@ -81,19 +88,38 @@ data class Shared(
      */
     fun with(other: Shared): Shared {
         // Un enfant réuni à un autre sur un appareil et supprimé sur le second : ses progrès comptent plus que le ménage.
-        val gone = join(gone, other.gone) { _, a, b -> if (a == DELETED || b == DELETED) maxOf(a, b) else minOf(a, b) }
+        val gone = join(gone, other.gone) { _, a, b -> if (a == ERASED || b == ERASED) maxOf(a, b) else minOf(a, b) }
         val all = copy(gone = gone, since = maxOf(since, other.since))
         val children = (children.entries + other.children.entries)
-            .mapNotNull { (key, child) -> all.homeOf(key)?.let { it to child } }
+            .mapNotNull { (key, child) -> all.homeOf(key)?.let { it to if (it == key) child else child.copy(choices = child.choices - SharedChild.DELETED) } }
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, same) -> same.reduce { a, b -> a.with(b, all.since) } }
         return all.copy(children = children, settings = join(settings, other.settings) { _, a, b -> maxOf(a, b) })
     }
 
+    /**
+     * Le total, une fois appliqué ce que le temps et le hasard décident. Un enfant supprimé depuis trop longtemps s'efface, sauf s'il joue encore :
+     * un appareil resté sur une ancienne version le montre toujours. Et si chaque appareil a supprimé l'enfant
+     * que l'autre gardait, le dernier supprimé revient : Klémo ne reste jamais sans enfant. Chaque appareil arrive seul au même résultat.
+     */
+    fun settled(nowMs: Long): Shared {
+        val last = children.entries.maxWithOrNull(compareBy({ it.value.deletedAt }, { it.key }))?.takeIf { children.values.all { child -> child.deletedAt != 0L } }
+        val kept = if (last == null) children else children + (last.key to last.value.recovered(nowMs = 0L))
+        val expired = kept.filterValues { it.deletedAt != 0L && ChildProfile.isExpired(maxOf(it.deletedAt, it.games.values.maxOfOrNull(PlayedGame::playedAt) ?: 0L), nowMs) }.keys
+        return copy(children = kept - expired, gone = gone + expired.associateWith { ERASED })
+    }
+
     companion object {
-        const val DELETED = 0L
+        const val ERASED = 0L
     }
 }
+
+/** Les parents le récupèrent, à [nowMs] ou juste après l'avoir supprimé si l'horloge de cet appareil retarde. */
+internal fun SharedChild.recovered(nowMs: Long): SharedChild =
+    if (deletedAt == 0L) this else copy(choices = choices + (SharedChild.DELETED to Choice("", choices.getValue(SharedChild.DELETED).later(nowMs))))
+
+/** Le moment d'un choix qui remplace celui-ci : après lui, même si l'horloge de cet appareil retarde. */
+internal fun Choice.later(nowMs: Long): Long = maxOf(nowMs, at + 1)
 
 private fun SharedChild.with(other: SharedChild, since: Long): SharedChild {
     if (this == other) return this

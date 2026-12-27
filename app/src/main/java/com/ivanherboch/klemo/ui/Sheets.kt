@@ -86,8 +86,8 @@ fun ConfirmDialog(
     val c = LocalKlemo.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = { Text(text, style = MaterialTheme.typography.bodyMedium) },
+        title = { Text(title.tied(), style = MaterialTheme.typography.titleLarge) },
+        text = { Text(text.tied(), style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(confirmLabel, color = c.redText, style = MaterialTheme.typography.labelLarge)

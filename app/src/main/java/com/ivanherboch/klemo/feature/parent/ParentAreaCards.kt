@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.BuildConfig
+import com.ivanherboch.klemo.content.ParentCode
+import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.WordCatalog
@@ -85,7 +88,7 @@ internal fun ParentCard(title: String, content: @Composable ColumnScope.() -> Un
 }
 
 @Composable
-internal fun ProfilesCard(state: ParentAreaState, actions: ParentAreaActions) {
+internal fun ProfilesCard(state: ParentAreaState, actions: ParentAreaActions, nowMs: Long = System.currentTimeMillis()) {
     ParentCard("Profils enfants") {
         state.profiles.forEach { profile ->
             ProfileRow(
@@ -106,8 +109,41 @@ internal fun ProfilesCard(state: ParentAreaState, actions: ParentAreaActions) {
             variant = ButtonVariant.OUTLINED,
             icon = Icons.Rounded.Add,
         )
+        val deleted = state.deletedProfiles
+        if (deleted.isNotEmpty()) Fold("Profils supprimés", note = "${deleted.size}") {
+            Caption("Un profil supprimé peut revenir avec tous ses progrès pendant ${ChildProfile.KEPT_DAYS} jours. Ensuite, il s'efface pour de bon.", color = LocalKlemo.current.text)
+            for (profile in deleted) DeletedRow(profile, profile.daysLeft(nowMs), onRecover = { actions.onRecoverProfile(profile) }, onErase = { actions.onEraseProfile(profile) })
+        }
     }
 }
+
+/** Un profil supprimé, et le choix de le ramener ou de l'effacer sans attendre. */
+@Composable
+private fun DeletedRow(profile: ChildProfile, daysLeft: Int, onRecover: () -> Unit, onErase: () -> Unit) {
+    val c = LocalKlemo.current
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Avatar(profile.avatarId, size = 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(profile.name, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Caption(if (daysLeft == 1) "S'efface d'ici demain" else "S'efface dans $daysLeft jours")
+            }
+        }
+        KlemoButton("Récupérer", onRecover, Modifier.fillMaxWidth(), accent = c.green, variant = ButtonVariant.PRIMARY)
+        KlemoButton("Supprimer définitivement", onErase, Modifier.fillMaxWidth(), accent = c.red, variant = ButtonVariant.OUTLINED)
+    }
+}
+
+/** Avant d'effacer pour de bon : une question qu'un enfant arrivé ici par chance ne peut pas passer. */
+@Composable
+internal fun EraseDialog(profile: ChildProfile, everywhere: Boolean, onErase: () -> Unit, onDismiss: () -> Unit, code: ParentCode = remember(profile) { ParentGate.pickLong() }) =
+    ParentGateDialog(
+        first = code,
+        onSuccess = onErase,
+        onDismiss = onDismiss,
+        note = "Tous ses progrès seront perdus${if (everywhere) ", sur tous vos appareils" else ""}. Seule une sauvegarde faite avant pourrait les ramener.",
+        title = "Supprimer définitivement ${profile.name} ?",
+    )
 
 @Composable
 private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolean, onSelect: () -> Unit, onEdit: () -> Unit, onDelete: (() -> Unit)?) {

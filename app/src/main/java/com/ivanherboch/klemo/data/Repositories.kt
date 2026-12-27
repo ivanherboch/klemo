@@ -2,14 +2,25 @@ package com.ivanherboch.klemo.data
 
 import com.ivanherboch.klemo.content.Progression
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Dépôt des profils enfants (testable avec un faux). */
 interface ProfileRepository {
     val profiles: Flow<List<ChildProfile>>
+
+    /** Les enfants supprimés que les parents peuvent encore récupérer, le dernier d'abord. */
+    val deleted: Flow<List<ChildProfile>>
     suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long = System.currentTimeMillis()): Long
     suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean)
     suspend fun setUnlockedStep(id: Long, step: Int)
-    suspend fun delete(id: Long)
+
+    /** L'enfant disparaît, mais ses progrès restent [ChildProfile.KEPT_DAYS] jours : [recover] le ramène tel quel. */
+    suspend fun delete(id: Long, nowMs: Long = System.currentTimeMillis())
+    suspend fun recover(id: Long)
+
+    /** Efface pour de bon un enfant déjà supprimé. */
+    suspend fun erase(id: Long)
 }
 
 /** Dépôt de progression par profil (testable avec un faux). */
@@ -30,9 +41,10 @@ interface ProgressRepository {
     suspend fun markWordRead(profileId: Long, wordId: String, nowMs: Long = System.currentTimeMillis())
 }
 
-/** [onDeleted] : l'enfant, reconnu par la date de création de son profil, s'efface aussi des autres appareils. */
-class RoomProfileRepository(private val db: KlemoDatabase, private val onDeleted: suspend (createdAt: Long) -> Unit = {}) : ProfileRepository {
-    override val profiles: Flow<List<ChildProfile>> = db.profiles().observeAll()
+/** [onErased] : l'enfant, reconnu par la date de création de son profil, s'efface aussi des autres appareils. */
+class RoomProfileRepository(private val db: KlemoDatabase, private val onErased: suspend (createdAt: Long) -> Unit = {}) : ProfileRepository {
+    override val profiles: Flow<List<ChildProfile>> = db.profiles().observeAll().map { all -> all.filterNot { it.isDeleted } }.distinctUntilChanged()
+    override val deleted: Flow<List<ChildProfile>> = db.profiles().observeAll().map { all -> all.filter { it.isDeleted }.sortedByDescending { it.deletedAt } }.distinctUntilChanged()
 
     override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long =
         db.profiles().insert(ChildProfile(name = name.trim(), avatarId = avatarId, createdAt = nowMs, leftHanded = leftHanded))
@@ -43,9 +55,13 @@ class RoomProfileRepository(private val db: KlemoDatabase, private val onDeleted
     override suspend fun setUnlockedStep(id: Long, step: Int) =
         db.profiles().setUnlockedStep(id, Progression.safeStep(step))
 
-    override suspend fun delete(id: Long) {
-        val child = db.profiles().all().firstOrNull { it.id == id } ?: return
-        onDeleted(child.createdAt)
+    override suspend fun delete(id: Long, nowMs: Long) = db.profiles().setDeleted(id, nowMs)
+
+    override suspend fun recover(id: Long) = db.profiles().setDeleted(id, 0L)
+
+    override suspend fun erase(id: Long) {
+        val child = db.profiles().all().firstOrNull { it.id == id && it.isDeleted } ?: return
+        onErased(child.createdAt)
         db.profiles().deleteById(id)
     }
 }

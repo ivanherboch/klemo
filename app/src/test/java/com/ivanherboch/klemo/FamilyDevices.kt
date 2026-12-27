@@ -36,9 +36,12 @@ import com.ivanherboch.klemo.data.toProgress
 import com.ivanherboch.klemo.data.toState
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 
 /** Le dossier commun d'une famille, en mémoire. Il compte ce qui voyage. */
 internal class FakeDrive {
@@ -60,6 +63,10 @@ internal class FakeDrive {
             uploads++
             put(name, bytes)
         }
+        override suspend fun delete(id: String) {
+            reach()
+            if (!files.values.removeAll { it.first.id == id }) throw IOException("404")
+        }
         override suspend fun owner(): String? = reach().let { "parent@exemple.fr" }
     }
 
@@ -75,7 +82,11 @@ internal class FakeGoogle : GoogleAccess {
     var next: (() -> Permission)? = null
     var token = "jeton-1"
     val forgotten = mutableListOf<String>()
-    override suspend fun ask(account: String?, choose: Boolean): Permission = next?.invoke() ?: Permission.Granted(token)
+    val asked = AtomicInteger()
+    override suspend fun ask(account: String?, choose: Boolean): Permission {
+        asked.incrementAndGet()
+        return next?.invoke() ?: Permission.Granted(token)
+    }
     override fun answer(data: Intent?): Permission.Granted? = data?.let { Permission.Granted(token) }
     override suspend fun forget(token: String) {
         forgotten += token
@@ -115,7 +126,7 @@ internal class FakeSettingsBackup : SettingsBackup {
 }
 
 /** Un téléphone ou une tablette, avec sa propre base et ses réglages, relié ou non au dossier commun [drive]. */
-internal class FamilyDevice(val name: String, private val drive: FakeDrive, scope: CoroutineScope, version: String = "0.47.0") {
+internal class FamilyDevice(val name: String, private val drive: FakeDrive, scope: CoroutineScope, version: String = "0.48.0") {
     val db: KlemoDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), KlemoDatabase::class.java).allowMainThreadQueries().build()
     val prefs = FakeSettingsBackup()
     val settings = FakeSettings()
@@ -123,7 +134,7 @@ internal class FamilyDevice(val name: String, private val drive: FakeDrive, scop
     val household = Household(db, prefs, memory)
     val backup = UserBackup(household)
     val google = FakeGoogle()
-    val profiles = RoomProfileRepository(db, household::forget)
+    val profiles = RoomProfileRepository(db, onErased = household::forget)
     private val progress = RoomProgressRepository(db)
     var online = true
     var stale = emptySet<String>()
@@ -145,7 +156,12 @@ internal class FamilyDevice(val name: String, private val drive: FakeDrive, scop
     suspend fun connect(at: Long = now) {
         now = at
         drive.clock = at
+        val asked = google.asked.get()
         sync.connect()
+        sync.exchangeNow()
+        // La connexion a aussi demandé un échange, qui se fait à côté : il doit finir ici, sinon il daterait de la connexion ce que le test change ensuite.
+        if (!link().connected || sync.playing.value) return
+        withTimeout(10_000) { while (google.asked.get() < asked + 3) delay(1) }
         sync.exchangeNow()
     }
 
@@ -170,6 +186,7 @@ internal class FamilyDevice(val name: String, private val drive: FakeDrive, scop
 
     /** Ce que l'appareil sait, sans ce qui ne regarde que lui. */
     suspend fun knows(): Shared = household.shared(now).let { it.copy(gone = emptyMap()) }
-    suspend fun names(): List<String> = db.profiles().all().map { it.name }
+    suspend fun names(): List<String> = profiles.profiles.first().map { it.name }
+    suspend fun deleted(): List<String> = profiles.deleted.first().map { it.name }
     suspend fun link(): SyncLink = memory.link.first()
 }

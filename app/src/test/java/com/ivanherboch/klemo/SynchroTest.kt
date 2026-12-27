@@ -318,6 +318,25 @@ class SynchroTest {
         assertEquals(phone.knows(), tablet.knows())
     }
 
+    /** L'adulte touche encore « Se connecter » pendant que la question l'attend : elle reste, sinon l'échange attendrait une réponse que personne ne peut plus donner. */
+    @Test
+    fun uneQuestionResteJusquALaReponse() = runBlocking {
+        val phone = device("telephone")
+        phone.child("Lina", T0)
+        phone.connect(T0 + 1)
+        val tablet = device("tablette")
+        tablet.child("Lina", T0 + 50)
+        tablet.now = T0 + 100
+        tablet.sync.connect()
+        withTimeout(5_000) { tablet.sync.state.first { it.question != null } }
+        tablet.sync.connect()
+        assertNotNull(tablet.sync.state.first().question)
+        tablet.sync.reply(null)
+        withTimeout(5_000) { tablet.sync.state.first { it.link.joined && !it.working } }
+        assertEquals(listOf("Lina", "Lina"), tablet.names())
+        assertNull(tablet.sync.state.first().question)
+    }
+
     /** Deux cousins du même prénom : les parents disent non, et ils restent deux. */
     @Test
     fun deuxCousinsDuMemePrenomRestentDeux() = runBlocking {
@@ -345,11 +364,12 @@ class SynchroTest {
         tablet.meet(T0 + 502)
         assertEquals(listOf("Lina", "Sacha"), tablet.names())
         val saved = phone.backup.exportJson("0.47.0")
-        phone.profiles.delete(sacha)
+        phone.profiles.delete(sacha, T0 + 550)
+        phone.profiles.erase(sacha)
         phone.meet(T0 + 600)
         tablet.meet(T0 + 601)
         assertEquals(listOf("Lina"), tablet.names())
-        // Supprimé par erreur : la sauvegarde le ramène, partout.
+        // Effacé pour de bon : seule la sauvegarde le ramène, partout.
         tablet.backup.importJson(saved, now = T0 + 700)
         tablet.meet(T0 + 701)
         phone.meet(T0 + 702)
@@ -398,6 +418,10 @@ class SynchroTest {
         assertEquals(SyncProblem.TOO_OLD, problemOf(tablet))
         assertNotNull(tablet.sync.state.first().news)
         assertEquals(1, tablet.db.progress().allGames().size)
+        // Il a des progrès que cet appareil n'a pas pu lire : il ne se retire pas.
+        tablet.sync.retireNow(tablet.link().devices.single())
+        assertEquals(listOf("telephone"), tablet.link().devices.map { it.name })
+        assertTrue("klemo-telephone" in drive.files)
         // L'autre, plus récent, lit toujours l'ancien.
         phone.meet(T0 + 2_000)
         assertEquals(1, phone.db.progress().allGames().size)

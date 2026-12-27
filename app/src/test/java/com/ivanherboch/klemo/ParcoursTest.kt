@@ -100,6 +100,47 @@ class ParcoursTest {
         cp()
     }
 
+    /** Supprimé, l'enfant revient d'une touche ; l'effacer demande un nombre à trois chiffres, et se tromper n'efface rien. */
+    @Test
+    fun supprimerRecupererEffacerUnEnfant() {
+        await(hasText("Bienvenue dans Klémo"))
+        rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
+        rule.onNode(hasText("Commencer")).performScrollTo().performClick()
+        ouvrirEspaceParents()
+        tab("Réglages")
+        tapInPage("Ajouter un profil")
+        await(hasText("Prénom de l'enfant"))
+        rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Sacha")
+        rule.onNode(hasText("Enregistrer")).performScrollTo().performClick()
+
+        supprimer("Sacha")
+        tapInPage("Profils supprimés")
+        tapInPage("Récupérer")
+        await(described("Supprimer Sacha"))
+        rule.onNode(hasText("Profils supprimés")).assertDoesNotExist()
+
+        supprimer("Sacha")
+        tapInPage("Profils supprimés")
+        tapInPage("Supprimer définitivement")
+        await(hasText("Tapez ", substring = true))
+        repeat(6) { tap(described("1")) }
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Tapez ", substring = true)).fetchSemanticsNodes().isEmpty() }
+        await(hasText("Sacha"))
+        tapInPage("Supprimer définitivement")
+        await(hasText("Tapez ", substring = true))
+        val code = ParentGate.longCodes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }
+        for (digit in code.digits) tap(described("$digit"))
+        rule.waitUntil(WAIT_MS) { rule.onAllNodes(hasText("Sacha") or hasText("Profils supprimés")).fetchSemanticsNodes().isEmpty() }
+        await(hasText("Lina"))
+    }
+
+    private fun supprimer(name: String) {
+        await(described("Supprimer $name"))
+        rule.onNode(described("Supprimer $name")).performScrollTo().performClick()
+        tap(hasText("Supprimer") and hasClickAction())
+        await(hasText("Profils supprimés"))
+    }
+
     /** Classe proposée d'office : rien à lire. La flèche verte est seule ; un glissement plus loin, Léo ouvre l'abécédaire sur la première lettre du prénom. */
     private fun moyenneSection() {
         await(described("Jouer tout de suite"))

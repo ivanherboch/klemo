@@ -19,12 +19,12 @@ data class SameChild(val mine: ChildCard, val others: List<ChildCard>)
 
 /**
  * Les profils réunis, d'après ce que l'adulte répond ([same] : la clé de l'enfant, ou nul si c'en est un autre). La question ne se pose que si chacun a un enfant que l'autre
- * ne connaît pas : le plus souvent le même, dont le profil a été créé deux fois. Le profil le plus ancien reste.
+ * ne connaît pas : le plus souvent le même, dont le profil a été créé deux fois. Le profil le plus ancien reste. Un enfant supprimé ne se propose pas.
  */
 internal suspend fun Shared.reunited(mine: Shared, same: suspend (SameChild) -> Long?): Map<Long, Long> {
     val all = Shared(gone = gone).with(Shared(gone = mine.gone))
     val known = (children.keys + mine.children.keys).associateWith(all::homeOf)
-    fun strangers(from: Shared, to: Shared) = from.children.filterKeys { key -> known[key] != null && to.children.keys.none { known[it] == known[key] } }.map { (key, child) -> ChildCard(key, child.name, child.avatarId) }
+    fun strangers(from: Shared, to: Shared) = from.children.filter { (key, child) -> child.deletedAt == 0L && known[key] != null && to.children.keys.none { known[it] == known[key] } }.map { (key, child) -> ChildCard(key, child.name, child.avatarId) }
     var others = strangers(this, mine)
     var gone = mine.gone
     for (child in strangers(mine, this)) {
@@ -36,9 +36,24 @@ internal suspend fun Shared.reunited(mine: Shared, same: suspend (SameChild) -> 
     return gone
 }
 
-/** Un enfant supprimé puis repris d'une sauvegarde revient sous une autre clé : l'ancienne reste supprimée sur tous les appareils. */
-internal fun Shared.reviving(gone: Shared): Shared =
-    copy(children = children.mapKeys { (key, _) -> if (gone.homeOf(key) != null) key else generateSequence(key + 1) { it + 1 }.first { it !in gone.gone } })
+/**
+ * Un enfant repris d'une sauvegarde revient, même s'il est supprimé sur l'appareil ([mine]). Effacé pour de bon, il revient sous une autre clé : l'ancienne reste effacée
+ * sur tous les appareils.
+ */
+internal fun Shared.reviving(mine: Shared, nowMs: Long): Shared {
+    val back = children.mapKeys { (key, _) -> if (mine.homeOf(key) != null) key else generateSequence(key + 1) { it + 1 }.first { it !in mine.gone } }.toMutableMap()
+    for (home in children.keys.mapNotNull(mine::homeOf)) {
+        val deleted = mine.children[home]?.takeIf { it.deletedAt != 0L } ?: continue
+        val child = back[home] ?: SharedChild()
+        back[home] = child.copy(choices = child.choices + (SharedChild.DELETED to deleted.recovered(nowMs).choices.getValue(SharedChild.DELETED)))
+    }
+    return copy(children = back)
+}
+
+/** Avant d'être relié, un appareil a pu supprimer un enfant pour lui seul : si la famille ([others]) l'a toujours, il y reste. */
+private fun Shared.sparing(others: List<Shared>): Shared = copy(
+    children = children.mapValues { (key, child) -> if (others.any { it.children[key]?.deletedAt == 0L }) child.copy(choices = child.choices - SharedChild.DELETED) else child },
+)
 
 /** Un jeu vient de commencer pendant l'addition : elle est annulée, et se refera après lui. */
 class GameStartedException : Exception()
@@ -78,18 +93,29 @@ class Household(private val db: KlemoDatabase, private val prefs: SettingsBackup
         joining: Boolean = false,
         playing: () -> Boolean = { false },
     ): Shared = db.withTransaction {
-        val total = others.fold(shared(nowMs, firstAt, gone), Shared::with)
-        if (others.isNotEmpty() || gone.isNotEmpty()) write(total, nowMs, playing)
+        val linked = joining || memory.link.first().joined
+        val mine = shared(nowMs, firstAt, gone).let { if (joining) it.sparing(others) else it }
+        val sum = others.fold(mine, Shared::with)
+        val total = if (linked) sum.settled(nowMs) else sum
+        // Même sans nouvelles des autres : un enfant supprimé depuis trop longtemps, ou que la version d'avant ne savait pas cacher.
+        val upToDate = db.profiles().all().all { it == total.children[it.createdAt]?.profile(it.id, it.createdAt) }
+        if (others.isNotEmpty() || gone.isNotEmpty() || !upToDate) write(total, nowMs, playing)
         // Tant que l'appareil n'est relié à aucun autre, il n'a pas de choix à dater : ils le seront tous le jour où il le sera.
-        if (joining || memory.link.first().joined) memory.remember(total, choicesOf(db.profiles().all(), prefs.snapshot())) else memory.remember(Shared(gone = total.gone), Choices())
+        if (linked) memory.remember(total, choicesOf(db.profiles().all(), prefs.snapshot())) else memory.remember(Shared(gone = total.gone), Choices())
         total
     }
 
-    /** Un enfant supprimé ici doit l'être aussi ailleurs. Sans autre appareil, cela ne regarde personne. */
+    /** Efface les enfants supprimés depuis trop longtemps. Relié à d'autres appareils, il attend l'échange : l'un d'eux l'a peut-être récupéré. */
+    suspend fun tidy(nowMs: Long) {
+        if (memory.link.first().joined) return
+        for (child in db.profiles().all()) if (child.isDeleted && ChildProfile.isExpired(child.deletedAt, nowMs)) db.profiles().deleteById(child.id)
+    }
+
+    /** Un enfant effacé ici doit l'être aussi ailleurs. Sans autre appareil, cela ne regarde personne. */
     suspend fun forget(createdAt: Long) {
         if (!memory.link.first().joined) return
         val known = memory.known()
-        memory.remember(known.copy(gone = known.gone + (createdAt to Shared.DELETED)), memory.here())
+        memory.remember(known.copy(gone = known.gone + (createdAt to Shared.ERASED)), memory.here())
     }
 
     private suspend fun write(total: Shared, nowMs: Long, playing: () -> Boolean) {
@@ -136,6 +162,7 @@ internal fun SharedChild.profile(id: Long, key: Long) = ChildProfile(
     createdAt = key,
     unlockedUpToStep = Progression.safeStep(choices[SharedChild.STEP]?.value?.toIntOrNull() ?: 1),
     leftHanded = choices[SharedChild.LEFT_HANDED]?.value == YES,
+    deletedAt = deletedAt,
 )
 
 /** Les lignes de chaque enfant, par numéro de profil, sans ce numéro. */
@@ -165,7 +192,7 @@ private fun choicesOf(profiles: List<ChildProfile>, settings: Map<String, Any>):
             SharedChild.AVATAR to it.avatarId,
             SharedChild.LEFT_HANDED to if (it.leftHanded) YES else NO,
             SharedChild.STEP to it.unlockedUpToStep.toString(),
-        ) + more[it.id].orEmpty()
+        ) + more[it.id].orEmpty() + if (it.isDeleted) mapOf(SharedChild.DELETED to "${it.deletedAt}") else emptyMap()
     }
     return Choices(children, sharedSettings(settings))
 }
@@ -184,7 +211,8 @@ internal fun sharedOf(content: UserBackup.Content, playTimes: Map<Long, PlayTime
     val children = content.profiles.associate {
         val before = known.children[it.createdAt]?.choices.orEmpty()
         val chosen = dated(choices.children.getValue(it.createdAt), before, here.children[it.createdAt])
-        it.createdAt to rows.getValue(it.id).copy(choices = chosen + playChoices(playTimes[it.id], before, nowMs))
+        val child = rows.getValue(it.id).copy(choices = chosen + playChoices(playTimes[it.id], before, nowMs))
+        it.createdAt to child.copy(choices = child.choices + deletionChoice(it.deletedAt, before, here.children[it.createdAt], nowMs))
     }
     val full = content.games.size >= RoomProgressRepository.MOST_GAMES
     return Shared(children, dated(choices.settings, known.settings, here.settings), known.gone, since = if (full) content.games.minOf { it.playedAt } else 0L)
@@ -204,8 +232,16 @@ private fun playChoices(time: PlayTime?, before: Map<String, Choice>, nowMs: Lon
     ).toMap()
 }
 
-/** Le moment d'un choix qui remplace celui-ci : après lui, même si l'horloge de cet appareil retarde. */
-private fun Choice.later(nowMs: Long): Long = maxOf(nowMs, at + 1)
+/** Une suppression porte déjà sa date. Un enfant est récupéré si cet appareil le tenait pour supprimé ([here]) : une version qui ne savait pas le cacher n'a rien décidé. */
+private fun deletionChoice(deletedAt: Long, before: Map<String, Choice>, here: Map<String, String>?, nowMs: Long): Map<String, Choice> {
+    val old = before[SharedChild.DELETED]
+    return when {
+        old?.value == "$deletedAt" -> emptyMap()
+        deletedAt != 0L -> mapOf(SharedChild.DELETED to Choice("$deletedAt", old?.later(deletedAt) ?: deletedAt))
+        old != null && here != null && SharedChild.DELETED in here -> mapOf(SharedChild.DELETED to Choice("", old.later(nowMs)))
+        else -> emptyMap()
+    }
+}
 
 private fun restOf(value: String, nowMs: Long): PlayTime? {
     val (from, until) = value.split(".").mapNotNull { it.toLongOrNull() }.takeIf { it.size == 2 } ?: return null

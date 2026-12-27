@@ -45,13 +45,27 @@ class UserBackup(private val household: Household) {
         val games: List<PlayedGame>,
         val settings: Map<String, Any>,
     ) {
+        /** Sans les enfants supprimés : le fichier est ce que les parents ont sous les yeux. */
+        fun present(): Content {
+            val gone = profiles.filter { it.isDeleted }.map { it.id }.toSet()
+            if (gone.isEmpty()) return this
+            return Content(
+                profiles.filterNot { it.id in gone },
+                graphemes.filterNot { it.profileId in gone },
+                words.filterNot { it.profileId in gone },
+                skills.filterNot { it.profileId in gone },
+                games.filterNot { it.profileId in gone },
+                settings,
+            )
+        }
+
         fun summary(): String {
             fun s(n: Int) = if (n > 1) "s" else ""
             return "${profiles.size} profil${s(profiles.size)}, ${graphemes.size} son${s(graphemes.size)}, ${words.size} mot${s(words.size)}"
         }
     }
 
-    suspend fun exportJson(appVersion: String, now: Long = System.currentTimeMillis()): String = encode(household.content(), appVersion, now).toString()
+    suspend fun exportJson(appVersion: String, now: Long = System.currentTimeMillis()): String = encode(household.content().present(), appVersion, now).toString()
 
     /**
      * [same] : l'adulte dit si un enfant de l'appareil est l'un de ceux du fichier. Ses propres réglages restent ; ceux du fichier ne servent qu'à ce qu'il apporte.
@@ -59,7 +73,7 @@ class UserBackup(private val household: Household) {
     suspend fun importJson(text: String, now: Long = System.currentTimeMillis(), same: suspend (SameChild) -> Long? = { null }): Content {
         val content = decode(text)
         val mine = household.shared(now)
-        val theirs = sharedOf(content, playTimes = emptyMap(), Shared(), Choices(), now, firstAt = Choice.LONG_AGO).reviving(mine)
+        val theirs = sharedOf(content, playTimes = emptyMap(), Shared(), Choices(), now, firstAt = Choice.LONG_AGO).reviving(mine, now)
         household.add(listOf(theirs), now, gone = theirs.reunited(mine, same))
         return content
     }

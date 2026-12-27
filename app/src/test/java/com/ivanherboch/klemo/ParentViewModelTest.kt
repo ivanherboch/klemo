@@ -8,6 +8,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
 import com.ivanherboch.klemo.data.AppUpdates
+import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
@@ -73,6 +74,33 @@ class ParentViewModelTest {
         advanceUntilIdle()
         assertEquals(1.15f, settings.settings.first().speechRate)
         job.cancel()
+    }
+
+    /** Supprimer cache l'enfant, et un autre prend sa place ; le récupérer le ramène ; l'effacer est sans retour. */
+    @Test
+    fun aDeletedChildCanComeBack() = runTest {
+        val vm = ParentViewModel(FakeProfiles(emptyList()), FakeProgress(), FakeSettings(KlemoSettings()), FakeVoice(), AppUpdates("0.2.0") { "" }, clockMs = { 5_000L })
+        backgroundScope.launch { vm.state.collect() }
+        vm.addProfile("Lina", "avatar_renard", SchoolLevel.MOYENNE, leftHanded = false)
+        vm.addProfile("Sacha", "avatar_lapin", SchoolLevel.GRANDE, leftHanded = true)
+        advanceUntilIdle()
+        val sacha = vm.state.value.activeProfile!!
+        assertEquals("Sacha", sacha.name)
+
+        vm.deleteProfile(sacha.id)
+        advanceUntilIdle()
+        assertEquals("Lina", vm.state.value.activeProfile?.name)
+        assertEquals(listOf(sacha.copy(deletedAt = 5_000L)), vm.state.value.deletedProfiles)
+
+        vm.recoverProfile(sacha.id)
+        advanceUntilIdle()
+        assertEquals("il retrouve sa place et sa classe", sacha to SchoolLevel.GRANDE, vm.state.value.activeProfile to vm.state.value.settings.levelOf(sacha))
+        assertEquals(emptyList<ChildProfile>(), vm.state.value.deletedProfiles)
+
+        vm.deleteProfile(sacha.id)
+        vm.eraseProfile(sacha.id)
+        advanceUntilIdle()
+        assertEquals(listOf("Lina") to emptyList<ChildProfile>(), vm.state.value.profiles.map { it.name } to vm.state.value.deletedProfiles)
     }
 
     private fun ParentViewModel.programme() = state.value.settings.programmeOf(state.value.activeProfile)

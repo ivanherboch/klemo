@@ -30,7 +30,8 @@ internal class FakeProfiles(
     children: List<ChildProfile> = listOf(ChildProfile(1L, "Lina", "avatar_renard", 1000L, unlockedUpToStep = 1)),
 ) : ProfileRepository {
     val list = MutableStateFlow(children)
-    override val profiles: Flow<List<ChildProfile>> = list
+    override val profiles: Flow<List<ChildProfile>> = list.map { all -> all.filterNot { it.isDeleted } }
+    override val deleted: Flow<List<ChildProfile>> = list.map { all -> all.filter { it.isDeleted } }
     override suspend fun create(name: String, avatarId: String, leftHanded: Boolean, nowMs: Long): Long {
         val id = (list.value.maxOfOrNull { it.id } ?: 0L) + 1
         list.value += ChildProfile(id, name, avatarId, nowMs, leftHanded = leftHanded)
@@ -39,7 +40,9 @@ internal class FakeProfiles(
     override suspend fun edit(id: Long, name: String, avatarId: String, leftHanded: Boolean) =
         change(id) { it.copy(name = name, avatarId = avatarId, leftHanded = leftHanded) }
     override suspend fun setUnlockedStep(id: Long, step: Int) = change(id) { it.copy(unlockedUpToStep = step) }
-    override suspend fun delete(id: Long) { list.value = list.value.filterNot { it.id == id } }
+    override suspend fun delete(id: Long, nowMs: Long) = change(id) { it.copy(deletedAt = nowMs) }
+    override suspend fun recover(id: Long) = change(id) { it.copy(deletedAt = 0L) }
+    override suspend fun erase(id: Long) { list.value = list.value.filterNot { it.id == id } }
 
     private fun change(id: Long, how: (ChildProfile) -> ChildProfile) {
         list.value = list.value.map { if (it.id == id) how(it) else it }

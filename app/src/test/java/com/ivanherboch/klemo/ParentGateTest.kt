@@ -21,6 +21,24 @@ class ParentGateTest {
         assertTrue("« soixante-douze » commence par six à l'oreille", ParentGate.codes.none { it.number >= 70 })
     }
 
+    /** Pour effacer un enfant : trois touches différentes, et un autre nombre aussi long après une erreur. */
+    @Test
+    fun longCodesTakeThreeDigits() {
+        assertTrue(ParentGate.longCodes.size >= 200)
+        for (code in ParentGate.longCodes) {
+            assertEquals(code.words, 3, code.digits.toSet().size)
+            assertTrue(code.words, '0' !in code.digits && code.words.none { it.isDigit() })
+        }
+        assertEquals("trois cent quarante-sept", ParentCode(347).words)
+        assertEquals("neuf cent soixante et un", ParentCode(961).words)
+        repeat(50) {
+            val code = ParentGate.pickLong()
+            val next = ParentGate.pick(after = code)
+            assertEquals(3, next.digits.length)
+            assertNotEquals(code, next)
+        }
+    }
+
     @Test
     fun anotherTryAsksForAnotherNumber() {
         for (code in ParentGate.codes) repeat(20) { assertNotEquals(code, ParentGate.pick(after = code)) }

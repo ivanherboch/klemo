@@ -13,6 +13,7 @@ import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.PlayedGame
+import com.ivanherboch.klemo.data.RoomProfileRepository
 import com.ivanherboch.klemo.data.RoomProgressRepository
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.WordProgress
@@ -126,6 +127,22 @@ class KlemoDatabaseTest {
             assertEquals(listOf(tom), updated.profiles().all())
             updated.profiles().edit(7L, "Tom", "avatar_ours", leftHanded = true)
             assertEquals(listOf(tom.copy(leftHanded = true)), updated.profiles().all())
+        } finally {
+            updated.close()
+        }
+    }
+
+    /** Depuis la 0.47.0 : personne n'est supprimé, et personne n'est perdu. */
+    @Test
+    fun updatingFromTheFifthDatabaseHidesNobody() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        createDatabase(context, version = 5) { it.execSQL("UPDATE child_profiles SET leftHanded = 1") }
+        val updated = KlemoDatabase.create(context)
+        try {
+            val repository = RoomProfileRepository(updated)
+            val tom = ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 4, leftHanded = true)
+            assertEquals(listOf(tom), repository.profiles.first())
+            assertEquals(emptyList<ChildProfile>(), repository.deleted.first())
         } finally {
             updated.close()
         }
