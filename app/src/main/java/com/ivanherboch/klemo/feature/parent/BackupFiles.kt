@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.data.BackupFormatException
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.data.readUpTo
 import com.ivanherboch.klemo.data.sync.SameChild
@@ -75,16 +76,31 @@ internal fun rememberBackupFiles(backup: UserBackup, same: suspend (SameChild) -
 /** Un fichier peut être loin, sur un réseau lent : l'écran ne l'attend pas. Commencé, il va au bout même si l'on change de page. */
 private suspend fun inBackground(work: suspend () -> String): String = withContext(Dispatchers.IO + NonCancellable) { work() }
 
-internal suspend fun exportTo(backup: UserBackup, open: () -> OutputStream?): String = inBackground {
+internal suspend fun exportTo(backup: UserBackup, open: () -> OutputStream?): String =
+    written(open, "Sauvegarde enregistrée.", "Impossible d'enregistrer la sauvegarde.") { backup.exportJson(BuildConfig.VERSION_NAME) }
+
+/** Relie [history] au sélecteur de fichiers d'Android. En texte simple : un fichier de ce type s'ouvre et s'envoie de partout. */
+@Composable
+internal fun rememberHistoryFile(history: GameHistory, onMessage: (String) -> Unit): () -> Unit {
+    val files = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) scope.launch { onMessage(exportTo(history) { files.openOutputStream(uri) }) }
+    }
+    return { create.launch("klemo-historique.txt") }
+}
+
+internal suspend fun exportTo(history: GameHistory, open: () -> OutputStream?): String =
+    written(open, "Historique enregistré.", "Impossible d'enregistrer l'historique.") { history.export(BuildConfig.VERSION_NAME) }
+
+/** Écrit [text] dans le fichier choisi, et dit si c'est fait. */
+private suspend fun written(open: () -> OutputStream?, done: String, failed: String, text: suspend () -> String): String = inBackground {
     runCatching {
-        val json = backup.exportJson(BuildConfig.VERSION_NAME)
+        val bytes = text().toByteArray(Charsets.UTF_8)
         // Un fournisseur en panne peut ne rien ouvrir du tout, sans le dire.
         val file = open() ?: throw IOException("Aucun fichier ouvert")
-        file.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-    }.fold(
-        onSuccess = { "Sauvegarde enregistrée." },
-        onFailure = { "Impossible d'enregistrer la sauvegarde." },
-    )
+        file.use { it.write(bytes) }
+    }.fold(onSuccess = { done }, onFailure = { failed })
 }
 
 internal suspend fun importFrom(backup: UserBackup, same: suspend (SameChild) -> Long? = { null }, open: () -> InputStream?): String = inBackground {

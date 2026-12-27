@@ -1,15 +1,13 @@
 package com.ivanherboch.klemo
 
-import kotlinx.coroutines.cancel
-import org.junit.After
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +22,13 @@ import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,6 +103,17 @@ class ParcoursTest {
         tap(described("Retour"))
         await(described("Jouer tout de suite"))
         cp()
+        historique()
+    }
+
+    /** Provisoire : tout ce parcours est dans l'historique, sans le prénom. */
+    private fun historique() {
+        val text = runBlocking { ApplicationProvider.getApplicationContext<KlemoApp>().container.history.export("essai") }
+        assertFalse("Lina" in text)
+        val lines = JSONObject(text).getJSONArray("proposed").getJSONObject(0).getJSONArray("lines").let { all -> List(all.length(), all::getJSONObject) }
+        for (what in listOf("opens", "leaves", "ends")) assertTrue("$what : ${lines.size} lignes", lines.count { it.has(what) } > 5)
+        val pages = lines.filter { it.has("visited") }.map { it.getString("page") }.toSet()
+        assertEquals(setOf("HOME", "GAME", "LESSONS", "SLATE", "ALPHABET", "IMAGIER", "ROOM", "PARENTS"), pages)
     }
 
     /** Supprimé, l'enfant revient d'une touche ; l'effacer demande un nombre à trois chiffres, et se tromper n'efface rien. */

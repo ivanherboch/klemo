@@ -53,6 +53,7 @@ import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.data.sync.OtherDevice
@@ -102,6 +103,7 @@ class ParentAreaActions(
     val onSayName: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
+    val onDownloadHistory: () -> Unit = {},
     /** Envoyer le bilan en texte, là où les parents le choisissent. */
     val onShareReport: (String) -> Unit = {},
     val onReadSchoolGuide: () -> Unit = {},
@@ -127,6 +129,7 @@ enum class ParentTab(val label: String, internal val icon: ImageVector) {
 fun ParentAreaScreen(
     vm: ParentViewModel,
     backup: UserBackup,
+    history: GameHistory,
     updates: UpdateActions,
     sync: Sync,
     syncState: SyncState,
@@ -145,6 +148,8 @@ fun ParentAreaScreen(
     val importing = remember { ChildQuestion() }
     DisposableEffect(importing) { onDispose(importing::cancel) }
     val backupFiles = rememberBackupFiles(backup, importing::ask, onMessage = vm::setBackupMessage)
+    var historyMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val historyFile = rememberHistoryFile(history, onMessage = { historyMessage = it })
     var later by remember { mutableStateOf<SameChild?>(null) }
     var edit by remember { mutableStateOf<ProfileEdit?>(null) }
     // Le conseil est dans « Suivi » : le cadenas n'a plus à le signaler.
@@ -182,6 +187,7 @@ fun ParentAreaScreen(
             onSayName = vm::sayName,
             onExportBackup = backupFiles.export,
             onImportBackup = backupFiles.import,
+            onDownloadHistory = historyFile,
             onShareReport = { shareReport(context, it) },
             onReadSchoolGuide = { readSchoolGuide(context) },
             updates = updates,
@@ -192,6 +198,7 @@ fun ParentAreaScreen(
         restUntilMs = restUntilMs,
         report = report,
         sync = syncState,
+        historyMessage = historyMessage,
     )
 
     importing.asked?.let { SameChildDialog(it, laterLabel = "Annuler l'importation", onReply = importing::reply, onLater = importing::cancel) }
@@ -254,6 +261,7 @@ fun ParentAreaContent(
     /** Le tableau de bord de l'enfant ; nul tant qu'il n'est pas lu. */
     report: ChildReport? = null,
     sync: SyncState = SyncState(),
+    historyMessage: String? = null,
 ) {
     val c = LocalKlemo.current
     var opened by rememberSaveable { mutableStateOf<Skill?>(null) }
@@ -305,6 +313,7 @@ fun ParentAreaContent(
                                 EffectsCard(state, actions)
                                 ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
                                 BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
+                                HistoryCard(historyMessage, actions.onDownloadHistory)
                                 AboutCard()
                             }
                         }

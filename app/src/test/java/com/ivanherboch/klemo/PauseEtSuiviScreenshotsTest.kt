@@ -15,6 +15,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -252,5 +253,14 @@ class PauseEtSuiviScreenshotsTest {
         rule.onAllNodes(isToggleable()).onFirst().performScrollTo().performClick()
         rule.runOnIdle { assertEquals("l'icône dort d'office, et s'éteint d'un appui", listOf(false), sleeps) }
         rule.runOnIdle { assertEquals(listOf(PlayRule(20, PlayRule.DEFAULT_REST), PlayRule(PlayRule.DEFAULT_PLAY, PlayRule.UNTIL_TOMORROW)), rules) }
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    fun historyIsDownloadedInOneTap() {
+        val said = mutableStateOf<String?>(null)
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onDownloadHistory = { said.value = "Historique enregistré." }), ParentTab.SETTINGS, historyMessage = said.value) }
+        rule.onNode(hasText("Télécharger l'historique") and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithText("Historique enregistré.").performScrollTo()
+        rule.capture("parent_history_phone")
     }
 }
