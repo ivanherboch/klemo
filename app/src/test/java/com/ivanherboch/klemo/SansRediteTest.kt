@@ -1,12 +1,16 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.QUIZZES
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.skills
 import kotlin.random.Random
@@ -62,6 +66,24 @@ class SansRediteTest {
             val second = asked(before = first.size)
             assertTrue("$first, puis $second", second.take(all.size - first.size).none { it in first })
             assertEquals(all, (first + second).toSet())
+        }
+    }
+
+    /** Quand toutes ses lettres sont acquises, chacune ouvre une séance à son tour, même s'il en fait plusieurs le même jour. Le « h », muet, ne prend pas la place des autres. */
+    @Test
+    fun acquiredLettersTakeTurns() {
+        for (level in SchoolLevel.entries - SchoolLevel.PETITE) for (mode in listOf(SessionMode.GUIDED, SessionMode.LETTERS, SessionMode.WRITING)) {
+            var now = 100 * SpacedReview.DAY_MS
+            val letters = if (level == SchoolLevel.MOYENNE) listOf("l", "i", "n", "a", "e", "o", "u") else Progression.stepOf(level.maxStep).graphemeIds
+            val states = letters.associateWith { GraphemeState(it, successDays = 3, lastSuccessDay = 99L, masteredAt = now, srsStage = 3, nextReviewAt = now + 6 * SpacedReview.DAY_MS, lastReviewedAt = now) }.toMutableMap()
+            val opened = List(letters.size) { seed ->
+                now += 10 * 60_000L
+                val session = StepGenerator.buildSession(level.maxStep, mode, 7, states, now, Random(seed), level = level, firstName = "Lina")
+                session.first { it.targetGraphemeIds.size == 1 }.targetGraphemeIds.single().also { states[it] = SpacedReview.recordSuccess(states[it] ?: GraphemeState(it), now) }
+            }
+            // L'ardoise n'écrit que des lettres seules : ni « ou », ni « é ».
+            val turns = if (mode == SessionMode.WRITING) letters.count { it in AlphabetContent.byLetter } else letters.size
+            assertTrue("$level, $mode : $opened", opened.groupingBy { it }.eachCount().values.max() <= letters.size / turns + 2)
         }
     }
 

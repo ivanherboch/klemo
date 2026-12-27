@@ -32,13 +32,16 @@ object StepGenerator {
             SchoolLevel.MOYENNE -> (mine + NURSERY_VOWELS).distinct()
             else -> Progression.stepOf(safeStep).graphemeIds
         }
+        val urgent = prioritizeGraphemes(letters, graphemeStates, nowMs)
+        // Le « h » ne s'entend pas, donc ne s'acquiert jamais : il prendrait la première place à chaque séance. Il l'a de temps en temps, pour s'écrire.
+        val silent = listOf(Progression.SILENT_H).filter { level > SchoolLevel.MOYENNE && it in urgent && rng.nextInt(urgent.size) > 0 }
         val setup = GameSetup(level, rng, skills, firstName)
         val soFar = SoFar(safeStep)
         val lessons = LessonGames(
             setup = setup,
             soFar = soFar,
             step = safeStep,
-            ordered = prioritizeGraphemes(letters, graphemeStates, nowMs),
+            ordered = urgent - silent + silent,
             mastered = graphemeStates.values.filter { SpacedReview.isMastered(it) }.map { it.graphemeId }.toSet(),
             syllableLesson = syllables,
             wordLesson = words,
@@ -64,7 +67,10 @@ object StepGenerator {
         }
     }
 
-    /** Sons à revoir aujourd'hui d'abord, puis ceux qui restent à apprendre, enfin ceux qui sont acquis. */
+    /**
+     * Sons à revoir aujourd'hui d'abord, puis ceux qui restent à apprendre, l'un après l'autre ; enfin ceux qui sont acquis, chacun à son tour : sans cela, le premier ouvrirait
+     * toutes les séances d'un enfant qui les connaît tous.
+     */
     private fun prioritizeGraphemes(
         stepGids: List<String>,
         states: Map<String, GraphemeState>,
@@ -72,9 +78,9 @@ object StepGenerator {
     ): List<String> = stepGids.sortedBy { gid ->
         val state = states[gid]
         when {
-            state != null && SpacedReview.isDue(state, nowMs) -> 0
-            state != null && SpacedReview.isMastered(state) -> 2
-            else -> 1
+            state != null && SpacedReview.isDue(state, nowMs) -> 0L
+            state != null && SpacedReview.isMastered(state) -> maxOf(2L, state.lastReviewedAt)
+            else -> 1L
         }
     }
 }

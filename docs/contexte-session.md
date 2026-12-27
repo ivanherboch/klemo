@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.48.1` (`versionCode = 65`), publiée en release GitHub `v0.48.1`.
+- **Version actuelle du code** : `0.49.0` (`versionCode = 66`), publiée en release GitHub `v0.49.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -209,11 +209,11 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
 - `data/sync/` — les mêmes progrès sur tous les appareils d'une famille, par le Google Drive des parents : fichiers, règles et déclaration chez Google dans [`synchronisation.md`](synchronisation.md).
 - `data/` — `KlemoDatabase.kt` (Room v6 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
-  `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
+  `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `GameHistory.kt` (l'historique à télécharger, provisoire), `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (le nom d'une lettre, un morceau de mot), `Talk.kt` (la parole d'un écran), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
   `VoiceCatalog.kt` (lettres, sons, syllabes et mots du banc d'écoute, rangés par enregistrement : `BenchSound`), `NoiseResources.kt` (le son de chaque bruit), `VoiceReview.kt`, `VoiceReviewStore.kt`.
 - `feature/` — un dossier par domaine, avec son ViewModel, son écran et ses morceaux :
-  - `exercise/` : `StepSessionViewModel.kt` (les réponses de l'enfant et ce qui s'ensuit), `SessionOpening.kt` (préparer la séance), `Pace.kt` (délais et relances), `SessionSlate.kt` (l'ardoise d'un exercice), `AskedSounds.kt` (les petits sons demandés), `Spoken.kt` (ce qui change quand Léo parle), `Player.kt` (l'enfant qui joue, ce qu'il sait et ce qu'il apprend), `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
+  - `exercise/` : `StepSessionViewModel.kt` (les réponses de l'enfant et ce qui s'ensuit), `SessionOpening.kt` (préparer la séance), `Pace.kt` (délais et relances), `SessionSlate.kt` (l'ardoise d'un exercice), `AskedSounds.kt` (les petits sons demandés), `Spoken.kt` (ce qui change quand Léo parle), `Attention.kt` (comment l'enfant vit l'exercice, pour l'historique), `Player.kt` (l'enfant qui joue, ce qu'il sait et ce qu'il apprend), `ExerciseSpeech.kt` (ce que dit Léo), `StepExerciseScreen.kt` (cadre commun, `ExerciseActions`), puis un fichier par
     famille d'exercices : `ChoiceLayouts.kt`, `TraceLayout.kt`, `WriteLayout.kt` (écrire sans tracé à suivre), `SlideBlendLayout.kt`, `BuildLayout.kt`, `WordMatchLayout.kt`, `WrittenWordLayout.kt`, `EarLayouts.kt` (jeux d'oreille), `CardLayouts.kt` (cartes à choisir ou à regarder, objets à donner, train à réciter), `ArrangeLayout.kt` (glisser et poser ; géométrie pure dans `Tabletop.kt`), `LeoGames.kt` (toucher Léo, tourner un album) ; `LeoStage.kt`, `CelebrationContent.kt`, `LeaveSessionOverlay.kt`.
   - `home/` : `ChildHomeViewModel.kt` ; accueil (`ChildHomeScreen.kt` et `HomeActions`, `HomeTopBars.kt` ; `HeroStage.kt` : Léo et la flèche verte ; `HomeDoors.kt` : une carte par activité) ;
     abécédaire (`AlphabetScreen.kt` et `AlphabetActions`, `LetterPage.kt`, `AlphabetGrid.kt`) ; imagier (`HouseSpace.kt` : `ImagierScreen` et ses dix familles, `RoomBookScreen.kt`) ;
@@ -295,6 +295,17 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 
+### L'historique à télécharger (0.49.0, provisoire)
+- **Pourquoi** : l'auteur trouve encore les parties trop répétitives. « L'historique sert à enregistrer les parties jouées et permettre, après analyse, d'améliorer l'expérience enfant et améliorer son apprentissage. »
+  Il téléchargera le fichier (Espace parents, « Réglages »), puis l'enverra dans une session : l'analyser d'abord, régler ensuite le choix des leçons.
+- **Le lire** : `python3 scripts/historique.py klemo-historique.txt`. C'est une sauvegarde sans prénom, plus `proposed` : une ligne par séance qui s'ouvre (`opens`, avec son plan et le `Need` de chaque jeu), par exercice quitté
+  (`leaves`), par séance finie ou arrêtée (`ends`) et par page visitée (`visited`). Le journal remonte à un an ; ces lignes, à la première ouverture de la 0.49.0.
+- **Déjà trouvé et corrigé (0.49.0)**, avec des enfants simulés (`StepGenerator`, quatre séances par jour pendant trois semaines) : une fois toutes les lettres acquises, l'ordre ne changeait plus et la première ouvrait
+  chaque séance. En moyenne section, la première lettre du prénom en ouvrait 51 sur 84 ; elle en ouvre 17, et les questions déjà posées le jour même passent de 13 à 6 % (`SansRediteTest.acquiredLettersTakeTurns`).
+- **Ce qui reste à regarder dans le vrai fichier**, sans y toucher avant : une lettre en cours d'apprentissage ouvre toutes les séances du même jour, trois jours de suite (la « lettre du jour », voulue) ; dessiner une forme, tracer
+  ou écrire une lettre reviennent dans une séance sur deux, à une séance par jour ; et comment l'enfant vit chaque jeu (attente, appuis trop tôt, séances arrêtées).
+- **Le retirer** quand il ne sert plus : la marche à suivre est en tête de `GameHistory.kt`. Le prénom n'y entre jamais (`HistoriqueTest`), et une écriture qui échoue ne se voit pas en plein jeu.
+
 ---
 
 ## 4. Signature, compilation, tests et releases
@@ -324,8 +335,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 946 tests, 1 262 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 262 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 953 tests, 1 263 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 263 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

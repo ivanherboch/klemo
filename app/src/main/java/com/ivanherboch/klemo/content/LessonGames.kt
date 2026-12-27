@@ -53,10 +53,10 @@ internal class LessonGames(
     // ---- Lettres ----
 
     fun listenToLetter(gid: String, known: Set<String> = mastered): Exercise {
-        // Le « h » ne s'entend pas : on propose à la place le premier son audible de l'étape.
+        // Le « h » ne s'entend pas : on propose à la place le son audible le plus urgent.
         // Jusqu'en moyenne section, on ne cherche que son nom : le H de « Hugo » se demande comme les autres.
         val audible = if (gid == Progression.SILENT_H && !setup.young) {
-            Progression.stepOf(step).graphemeIds.firstOrNull { it != Progression.SILENT_H } ?: "a"
+            ordered.firstOrNull { it != Progression.SILENT_H } ?: "a"
         } else gid
         return Exercise.LetterListenChoose(id(), audible, letterChoices(audible, known), withSound = !setup.young)
     }

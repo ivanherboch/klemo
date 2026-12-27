@@ -12,6 +12,7 @@ import com.ivanherboch.klemo.content.InkReader
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.data.AppUpdates
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.Prefs
 import com.ivanherboch.klemo.data.ProfileRepository
@@ -43,6 +44,7 @@ import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
 import com.ivanherboch.klemo.voice.Recordings
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceReviewStore
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,9 +62,15 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val settings: SettingsRepository get() = prefs
     private val syncMemory by lazy { DataStoreSyncMemory(appContext) }
     private val household by lazy { Household(db, prefs, syncMemory) }
-    val profiles: ProfileRepository by lazy { RoomProfileRepository(db, onErased = household::forget) }
+    val profiles: ProfileRepository by lazy {
+        RoomProfileRepository(db) {
+            household.forget(it)
+            history.forget(it)
+        }
+    }
     val progress: ProgressRepository by lazy { RoomProgressRepository(db) }
     val backup: UserBackup by lazy { UserBackup(household) }
+    val history: GameHistory by lazy { GameHistory(File(appContext.noBackupFilesDir, "historique"), scope, household::content) }
     /** Les mêmes progrès sur tous les appareils de la famille. */
     val sync: Sync by lazy {
         val device = Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
@@ -95,6 +103,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
             profiles.profiles.first()
             settings.settings.first()
             household.tidy(System.currentTimeMillis())
+            history.keepOnly(db.profiles().all().map { it.createdAt }.toSet())
         }
         scope.launch { prepareOutside() }
         scope.launch {
@@ -138,7 +147,7 @@ object KlemoViewModels {
         }
         initializer {
             val c = container()
-            StepSessionViewModel(c.profiles, c.progress, c.settings, c.voice, c.slateReader, work = Dispatchers.Default)
+            StepSessionViewModel(c.profiles, c.progress, c.settings, c.voice, c.slateReader, work = Dispatchers.Default, history = c.history)
         }
         initializer {
             val c = container()

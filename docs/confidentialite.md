@@ -1,6 +1,6 @@
 # Klémo : confidentialité
 
-Dernière mise à jour : 27 décembre 2026, pour Klémo 0.48.0.
+Dernière mise à jour : 27 décembre 2026, pour Klémo 0.49.0.
 
 **En bref** : pas de publicité, pas de statistiques, pas de suivi, pas de microphone. Le créateur de Klémo ne reçoit rien : ni le prénom de votre enfant, ni ses progrès, ni votre adresse.
 
@@ -8,8 +8,11 @@ Dernière mise à jour : 27 décembre 2026, pour Klémo 0.48.0.
 
 - Pour chaque enfant : le prénom que vous tapez, une image de profil, sa classe, la main avec laquelle il dessine, ses progrès et les jeux qu'il a faits.
 - Vos réglages : temps de jeu, écriture, vitesse de la voix, leçons choisies.
+- Provisoirement, le détail de ses dernières semaines de jeu : les questions posées, ses réponses, le temps qu'il met, et les pages qu'il ouvre.
 
 Tout est rangé sur votre appareil. Ce que l'enfant dessine ou écrit au doigt n'est jamais enregistré.
+
+Ce détail ne quitte l'appareil que si vous touchez « Télécharger l'historique » et envoyez vous-même le fichier. Le prénom n'y est pas, mais ses progrès, sa classe et vos réglages y sont : donnez-le seulement à qui vous voulez. Ni la sauvegarde d'Android ni la synchronisation ne l'emportent.
 
 Si la sauvegarde d'Android est activée sur votre appareil, Android en garde une copie dans votre propre compte, comme pour vos autres applications. Cela se règle dans les paramètres d'Android.
 

@@ -1,3 +1,12 @@
+## Klémo 0.49.0 — Les lettres acquises tournent, et un historique à télécharger
+
+- **Corrigé : la même lettre ouvrait toutes les séances** d'un enfant qui connaît déjà ses lettres, le plus souvent la première de son prénom. Elles passent maintenant chacune à leur tour. Une lettre encore en cours d'apprentissage, elle, revient jusqu'à ce qu'elle tienne.
+- **« Télécharger l'historique »**, tout en bas des « Réglages » de l'Espace parents : un fichier avec tout ce que votre enfant a joué. L'analyser aide à améliorer ses jeux et son apprentissage.
+- **Les parties déjà jouées y sont**, jusqu'à un an en arrière. À partir de cette version, il garde aussi chaque question posée, la raison de ce choix, et la façon dont votre enfant y répond : il réfléchit, touche trop tôt, redemande la consigne ou s'arrête en route.
+- **Sans son prénom.** Le fichier reste sur votre appareil : rien ne part tant que vous ne l'envoyez pas vous-même.
+
+L'historique est provisoire, et votre enfant n'en voit rien.
+
 ## Klémo 0.48.1 — Le banc d'écoute dit ce qu'il faut entendre
 
 Pour les parents qui jugent la voix de Léo. Rien ne change dans les jeux, ni dans la voix.

@@ -32,6 +32,8 @@ import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.hasLessons
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.sync.SyncState
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
@@ -79,6 +81,7 @@ import com.ivanherboch.klemo.ui.Stage
 import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.world
+import kotlinx.coroutines.awaitCancellation
 
 private enum class RootScreen { CHILD, PARENT, VOICE_LAB }
 
@@ -116,6 +119,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     }
     CountPlayTime(playVm, active = inChildZone && parentCode == null)
     if (play.resting) PutEverythingAway(childVm)
+    if (loaded) childState.activeProfile?.let { KeepHistory(container.history, it, page = if (screen != RootScreen.CHILD) "PARENTS" else if (play.resting) "REST" else childState.page) }
     val nothingOpen = inChildZone && parentCode == null && (play.resting || childState.place == PlayPlace.MENU)
     val playing = inChildZone && !play.resting && childState.place == PlayPlace.GAME
     SideEffect {
@@ -142,6 +146,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                 screen == RootScreen.PARENT -> ParentAreaScreen(
                     vm = parentVm,
                     backup = container.backup,
+                    history = container.history,
                     updates = updates,
                     sync = container.sync,
                     syncState = sync,
@@ -209,6 +214,35 @@ private val ChildHomeState.place: PlayPlace
         openSlate || openAlphabet || openRoom != null -> PlayPlace.PAGE
         else -> PlayPlace.MENU
     }
+
+/** La page ouverte, telle que l'historique la nomme. */
+private val ChildHomeState.page: String
+    get() = when {
+        openMode != null -> "GAME"
+        openLessons != null -> "LESSONS"
+        openSlate -> "SLATE"
+        openAlphabet -> "ALPHABET"
+        openRoom != null -> "ROOM"
+        openImagier -> "IMAGIER"
+        else -> "HOME"
+    }
+
+/** Provisoire ; voir [GameHistory]. */
+@Composable
+private fun KeepHistory(history: GameHistory, child: ChildProfile, page: String) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(history, child.createdAt, page, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val from = System.currentTimeMillis()
+            try {
+                awaitCancellation()
+            } finally {
+                val now = System.currentTimeMillis()
+                history.visited(child, page, (now - from) / 1_000L, now)
+            }
+        }
+    }
+}
 
 /** Compte le temps de jeu, seulement quand l'enfant a l'écran devant lui. */
 @Composable

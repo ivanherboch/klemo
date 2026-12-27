@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.feature.exercise
 
 import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.Outcome
@@ -9,6 +10,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.data.ActiveProfile
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
@@ -35,6 +37,7 @@ internal class Player(
     private val settingsRepo: SettingsRepository,
     private val scope: CoroutineScope,
     private val clockMs: () -> Long,
+    private val history: GameHistory? = null,
 ) {
     val level: SchoolLevel = child.level
     var skills = skills
@@ -87,15 +90,25 @@ internal class Player(
         shownAt = clockMs()
     }
 
-    /** L'exercice quitte l'écran : il entre au journal, avec le temps passé dessus. Un appareil oublié sur la table ne compte pas des heures. */
-    fun leaves(ex: Exercise, firstWrong: String?) {
+    /**
+     * L'exercice de [session] quitte l'écran : il entre au journal, avec le temps passé dessus. Un appareil oublié sur la table ne compte pas des heures.
+     * [attention] : voir [Attention].
+     */
+    fun leaves(session: ExerciseSessionState, attention: Map<String, Any>) {
         val id = id ?: return
+        val ex = session.current ?: return
         val now = clockMs()
         val seconds = ((now - shownAt) / 1_000L).coerceIn(0L, MOST_SECONDS)
-        val game = playedGame(id, level, ex, now, seconds.toInt(), outcome, firstWrong)
+        val game = playedGame(id, level, ex, now, seconds.toInt(), outcome, session.triedWrongIds.firstOrNull())
+        child.active?.let { history?.leaves(it, session, seconds.toInt(), outcome, attention, now) }
         shownAt = now
         outcome = null
         scope.launch { progressRepo.saveGame(game) }
+    }
+
+    /** [session] est finie, ou l'enfant s'en va. */
+    fun ends(session: ExerciseSessionState) {
+        child.active?.let { history?.ends(it, session, clockMs()) }
     }
 
     fun finished(lesson: Lesson) {

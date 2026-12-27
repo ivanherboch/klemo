@@ -14,6 +14,7 @@ import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.content.hesitationsOf
 import com.ivanherboch.klemo.content.latestOutcomes
 import com.ivanherboch.klemo.data.ActiveProfile
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
@@ -39,6 +40,7 @@ internal class SessionOpening(
     private val scope: CoroutineScope,
     private val clockMs: () -> Long,
     private val work: CoroutineContext,
+    private val history: GameHistory?,
 ) {
     /** [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots. */
     suspend fun open(child: ActiveProfile, mode: SessionMode, step: Int, lessonNumber: Int): Pair<Player, ExerciseSessionState> {
@@ -48,10 +50,11 @@ internal class SessionOpening(
         val games = child.read { progressRepo.observeGames(it, now - JOURNAL_DAYS * SpacedReview.DAY_MS) }
         val played = child.active?.let { progressRepo.timesPlayed(it.id) }.orEmpty().bySkill()
         val lesson = if (mode.hasLessons) Lessons.at(mode, step, lessonNumber) else null
-        val exercises = withContext(work) {
+        val (skills, exercises) = withContext(work) {
             fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, step, child)
             val journal = games.toTraces().filter { it.level == child.level && it.playedAt <= now }
-            StepGenerator.buildSession(
+            val skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played)
+            skills to StepGenerator.buildSession(
                 step = step,
                 mode = mode,
                 sessionMinutes = child.settings.sessionMinutes,
@@ -61,11 +64,16 @@ internal class SessionOpening(
                 words = lessonFor(SessionMode.WORDS),
                 level = child.level,
                 firstName = child.active?.name.orEmpty(),
-                skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played),
+                skills = skills,
                 programme = child.programme,
             )
         }
-        return player to SessionEngine.start(mode, exercises, lesson, sure = player.skills.values.filter { it.isAcquired }.map { it.skill }.toSet())
+        val session = SessionEngine.start(mode, exercises, lesson, sure = player.skills.values.filter { it.isAcquired }.map { it.skill }.toSet())
+        child.active?.let {
+            val about = mapOf("step" to step, "minutes" to child.settings.sessionMinutes, "programme" to child.programme.joinToString { skill -> skill.id })
+            history?.opens(it, child.level, session, skills, about, now)
+        }
+        return player to session
     }
 
     /** [child] s'assied pour jouer. */
@@ -73,7 +81,7 @@ internal class SessionOpening(
         child, step,
         skills = (rows ?: child.read(progressRepo::observeSkills)).skillsFor(child.level),
         sounds = child.read(progressRepo::observeGraphemes).toStates(),
-        profileRepo, progressRepo, settingsRepo, scope, clockMs,
+        profileRepo, progressRepo, settingsRepo, scope, clockMs, history,
     )
 
     private suspend fun <T> ActiveProfile.read(query: (profileId: Long) -> Flow<List<T>>): List<T> = active?.let { query(it.id).first() }.orEmpty()

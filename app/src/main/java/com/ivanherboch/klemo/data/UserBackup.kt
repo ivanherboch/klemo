@@ -37,7 +37,7 @@ internal fun InputStream.readUpTo(most: Int): ByteArray {
  */
 class UserBackup(private val household: Household) {
 
-    class Content(
+    data class Content(
         val profiles: List<ChildProfile>,
         val graphemes: List<GraphemeProgress>,
         val words: List<WordProgress>,
@@ -49,13 +49,12 @@ class UserBackup(private val household: Household) {
         fun present(): Content {
             val gone = profiles.filter { it.isDeleted }.map { it.id }.toSet()
             if (gone.isEmpty()) return this
-            return Content(
-                profiles.filterNot { it.id in gone },
-                graphemes.filterNot { it.profileId in gone },
-                words.filterNot { it.profileId in gone },
-                skills.filterNot { it.profileId in gone },
-                games.filterNot { it.profileId in gone },
-                settings,
+            return copy(
+                profiles = profiles.filterNot { it.id in gone },
+                graphemes = graphemes.filterNot { it.profileId in gone },
+                words = words.filterNot { it.profileId in gone },
+                skills = skills.filterNot { it.profileId in gone },
+                games = games.filterNot { it.profileId in gone },
             )
         }
 

@@ -16,6 +16,7 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
@@ -69,6 +70,7 @@ class StepSessionViewModel(
     clockMs: () -> Long = { System.currentTimeMillis() },
     /** Où se compose une séance : dans l'application, hors du fil de l'écran. */
     work: CoroutineContext = EmptyCoroutineContext,
+    history: GameHistory? = null,
 ) : ViewModel() {
     private val sessionFlow = MutableStateFlow<ExerciseSessionState?>(null)
 
@@ -92,7 +94,8 @@ class StepSessionViewModel(
 
     private val pace = Pace(viewModelScope, talk)
     private val slate = SessionSlate(reader, viewModelScope)
-    private val sessions = SessionOpening(profileRepo, progressRepo, settingsRepo, viewModelScope, clockMs, work)
+    private val attention = Attention(clockMs)
+    private val sessions = SessionOpening(profileRepo, progressRepo, settingsRepo, viewModelScope, clockMs, work, history)
 
     /** Ce que l'enfant fait dire en touchant une lettre, une syllabe, un mot ou une carte. */
     val sounds = AskedSounds(voice, talk, isListening = { said.value.listening }, moveOn = { tell(whatNext()) })
@@ -134,6 +137,7 @@ class StepSessionViewModel(
             player.isBack()
             this@StepSessionViewModel.player = player
             sessionFlow.value = started
+            attention.starts()
             if (started.queue.any { it is Exercise.WriteSign }) slate.prepare()
             val intro = when {
                 mode == SessionMode.GUIDED -> "C'est parti !"
@@ -155,6 +159,7 @@ class StepSessionViewModel(
         opened = null
         startJob?.cancel()
         writeInJournal()
+        sessionFlow.value?.let { if (!it.finished) player?.ends(it) }
         cancelTimers()
         appPaused = false
         askingLeave = false
@@ -175,6 +180,7 @@ class StepSessionViewModel(
         if (!appPaused) return
         appPaused = false
         player?.isBack()
+        attention.isBack()
         val sess = sessionFlow.value ?: return
         if (askingLeave) {
             askLeave()
@@ -185,7 +191,10 @@ class StepSessionViewModel(
     }
 
     /** L'enfant touche l'écran : la relance repart de zéro. */
-    fun onChildActivity() = pace.isTouched()
+    fun onChildActivity() {
+        attention.touches()
+        pace.isTouched()
+    }
 
     /** L'enfant a touché « retour » en pleine séance : Léo demande avant de quitter. */
     fun askLeave() {
@@ -388,8 +397,7 @@ class StepSessionViewModel(
 
     /** L'exercice quitte l'écran. */
     private fun writeInJournal() {
-        val session = sessionFlow.value ?: return
-        session.current?.let { player?.leaves(it, session.triedWrongIds.firstOrNull()) }
+        sessionFlow.value?.let { player?.leaves(it, attention.told()) }
     }
 
     // ---- Enchaînement, verrous et relances ----
@@ -403,11 +411,13 @@ class StepSessionViewModel(
         val next = if (moved.finished) moved.copy(isLast = timeLeft?.isLastGame() == true) else moved
         slate.clear()
         sessionFlow.value = next
+        attention.starts()
         // Le doigt encore posé sur l'ancien écran ne doit pas répondre au nouveau.
         pace.lock(NEW_EXERCISE_LOCK_MS)
         if (next.finished) {
             pace.stopReminding()
             next.lesson?.let { player?.finished(it) }
+            player?.ends(next)
             tell(celebrationPhrase(next, level))
         } else {
             promptExercise(next.current, intro = if (timeLeft?.takeWarning() == true) SLEEPY else next.current?.let(::novelty))
@@ -439,6 +449,7 @@ class StepSessionViewModel(
     /** L'enfant touche Léo ou « Réécouter ». Une consigne déjà en train d'être dite ne repart pas de zéro, sauf si le son était coupé. */
     fun repeatCurrent() {
         if (!talk.unmute() && said.value.listening) return
+        attention.asksAgain()
         val sess = sessionFlow.value
         talk.again("prompt_${sess?.current?.id}_${sess?.page}", moveOn = { tell(whatNext()) }) { sayAgain() }
     }
@@ -472,6 +483,7 @@ class StepSessionViewModel(
     /** Donne la consigne. [intro] est dite avant, une seule fois : le début de la séance, une nouveauté, ou Léo qui a sommeil. */
     private fun promptExercise(ex: Exercise?, intro: String? = null, reminder: Boolean = false) {
         if (ex == null) return
+        if (reminder) attention.isReminded()
         speakSequence(listen = true) {
             if (intro != null) say(intro)
             sayPrompt(
@@ -505,7 +517,10 @@ class StepSessionViewModel(
         if (appPaused) return talk.hush()
         talk.tell(prepare = { said.value = Spoken(listening = listen) }) {
             block()
-            if (listen) finish()
+            if (listen) {
+                finish()
+                attention.isReady()
+            }
             said.update { it.copy(listening = false) }
         }
     }

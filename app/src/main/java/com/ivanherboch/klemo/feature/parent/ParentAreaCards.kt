@@ -356,6 +356,17 @@ internal fun BackupCard(message: String?, onExport: () -> Unit, onImport: () -> 
     }
 }
 
+/** Provisoire ; voir `GameHistory`. */
+@Composable
+internal fun HistoryCard(message: String?, onDownload: () -> Unit) {
+    val c = LocalKlemo.current
+    ParentCard("Historique des jeux (provisoire)") {
+        Caption("Ce que votre enfant a joué et comment il a répondu, dans un fichier sans son prénom. L'analyser aide à améliorer ses jeux et son apprentissage.")
+        KlemoButton("Télécharger l'historique", onDownload, Modifier.fillMaxWidth(), accent = c.green, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Download)
+        if (message != null) Caption(message, color = c.blueText)
+    }
+}
+
 @Composable
 internal fun AboutCard() {
     ParentCard("À propos") {
