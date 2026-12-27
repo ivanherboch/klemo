@@ -75,6 +75,7 @@ private val TAP_SLOP = 12.dp
  * Prendre une pièce et la poser : tous les jeux de mains, du plateau à formes à l'assiette de Léo.
  * - La pièce suit le doigt dès qu'il la touche ; lâchée près de sa place, elle s'y met ; lâchée ailleurs, elle revient sans que ce soit une erreur.
  * - Qui ne sait pas encore glisser touche la pièce, puis sa place ; dans le train, sur le collier et pour donner, un seul appui suffit : c'est la pièce touchée qui part, jamais une autre.
+ * - Dans l'assiette, une pièce touchée, ou portée dehors, revient sur l'étagère ([onTaken]).
  * - Une main ou une paume posée à côté ne gêne pas : on suit le doigt qui tient la pièce.
  * - La main montre le geste si l'enfant hésite, et le chemin après deux erreurs.
  */
@@ -84,6 +85,7 @@ internal fun ArrangeLayout(
     session: ExerciseSessionState,
     onListen: () -> Unit,
     onPlaced: (piece: Int, spot: Int) -> Unit,
+    onTaken: (piece: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) = PictureStage(onListen, modifier) { m ->
     Box(m, contentAlignment = Alignment.Center) {
@@ -94,7 +96,7 @@ internal fun ArrangeLayout(
             val area = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             val leftHanded = LocalLeftHanded.current
             val top = remember(ex, area, sideways, gap, leftHanded) { Tabletop(ex, area, sideways, gap, leftHanded) }
-            Table(ex, top, session, onPlaced)
+            Table(ex, top, session, onPlaced, onTaken)
         }
     }
 }
@@ -117,7 +119,7 @@ private class Pieces(top: Tabletop) {
 }
 
 @Composable
-private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, onPlaced: (Int, Int) -> Unit) {
+private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, onPlaced: (Int, Int) -> Unit, onTaken: (Int) -> Unit) {
     val c = LocalKlemo.current
     val fb = LocalFeedback.current
     val density = LocalDensity.current
@@ -146,10 +148,19 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
         top.spotUnder(at, piece, nowPlaced)?.let { put(piece, it) }
     }
 
+    fun takeBack(piece: Int) {
+        pieces.chosen = Pieces.NONE
+        onTaken(piece)
+    }
+
     fun drop(piece: Int, tapped: Boolean) {
         val at = pieces.at[piece].value.center
         pieces.held = Pieces.NONE
-        if (tapped) touchPiece(piece) else top.spotUnder(at, piece, nowPlaced)?.let { put(piece, it) }
+        when {
+            piece in nowPlaced -> if (tapped || !top.board.contains(at)) takeBack(piece)
+            tapped -> touchPiece(piece)
+            else -> top.spotUnder(at, piece, nowPlaced)?.let { put(piece, it) }
+        }
     }
 
     val guide = way(ex, session, pieces.stuck)
@@ -158,7 +169,7 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
             followFinger(
                 canTake = { canTake },
                 slop = slop,
-                pieceAt = { top.pieceAt(it, nowPlaced) },
+                pieceAt = { top.pieceAt(it, nowPlaced) ?: top.givenAt(it, nowPlaced) },
                 onHeld = { piece, at ->
                     pieces.held = piece
                     pieces.chosen = piece
@@ -170,8 +181,8 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
             )
         },
     ) {
-        // Des objets à donner attendent sur du papier blanc, où leurs photos se fondent. Une fois tout posé, l'étagère vide s'en va.
-        val shelf by animateFloatAsState(if (placed.size == ex.pieces.size) 0f else 1f, label = "shelf")
+        // Des objets à donner attendent sur du papier blanc, où leurs photos se fondent. Une fois tout posé, l'étagère vide s'en va, sauf si l'on peut encore y reposer quelque chose.
+        val shelf by animateFloatAsState(if (placed.size == ex.pieces.size && !ex.board.isHandedOver) 0f else 1f, label = "shelf")
         Box(Modifier.at(top.tray, density).graphicsLayer { alpha = shelf }.then(if (ex.board is Board.Plate || ex.board is Board.Share) Modifier.card() else Modifier.card(Color.White.copy(alpha = 0.8f), depth = 0.dp)))
         BoardBack(ex, top.plan, next = placed.size.takeIf { ex.board is Board.Thread && !session.isSettled }, Modifier.at(top.board, density))
         BoardFront(ex, top.plan, placed.values, Modifier.at(top.board, density).zIndex(2f))
@@ -221,6 +232,14 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
                         }
                         role = Role.Button
                         if (open) onClick { touchPiece(piece); true }
+                    },
+                )
+            } else if (ex.board is Board.Plate && open) {
+                Box(
+                    Modifier.at(target, density).zIndex(3.5f).semantics {
+                        contentDescription = "Reprendre ${ex.board.thing.one}"
+                        role = Role.Button
+                        onClick { takeBack(piece); true }
                     },
                 )
             }
@@ -286,12 +305,12 @@ private fun PieceBox(
     ) { PieceArt(ex, piece, Modifier.fillMaxSize()) }
 }
 
-/** La main : d'abord le geste, de l'étagère vers le plateau, sans dire où ; puis, après deux erreurs, le vrai chemin. */
+/** La main : d'abord le geste, de l'étagère vers le plateau, sans dire où ; puis, après deux erreurs, le vrai chemin. Dans l'assiette, une fois le geste compris, elle ne dit pas d'en mettre encore. */
 @Composable
 private fun Hand(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionState, guide: Pair<Int, Int>?, pieces: Pieces, enabled: Boolean, density: Density) {
     val still = Triple(ex.id, session.placed.size, session.attemptsOnCurrent) to pieces.held
     val show = rememberIdle(still, if (guide != null) SHOW_WAY_MS else SHOW_GESTURE_MS, enabled = enabled && !LocalLeoSpeaks.current && pieces.held == Pieces.NONE)
-    if (!show) return
+    if (!show || ex.board.isHandedOver && session.placed.isNotEmpty()) return
     val piece = guide?.first ?: ex.pieces.indices.firstOrNull { it !in session.placed } ?: return
     val from = top.waiting[piece].center
     val to = guide?.let { top.spots[it.second].center } ?: (from + (top.board.center - from) * 0.45f)

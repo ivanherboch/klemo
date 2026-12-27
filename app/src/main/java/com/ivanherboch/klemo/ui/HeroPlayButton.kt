@@ -1,18 +1,22 @@
 package com.ivanherboch.klemo.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOutBack
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.ui.icons.Play
 
-/** Le tour blanc du bouton et l'épaisseur de sa tranche, en part de sa hauteur. */
+/** Le tour blanc du bouton et l'épaisseur de sa tranche, en part de sa taille. */
 private const val RIM = 0.075f
 private const val DEPTH = 0.055f
 
@@ -44,64 +48,56 @@ private const val DEPTH = 0.055f
 private val PlayGreenLight = Color(0xFF5CC873)
 private val PlayGreen = Color(0xFF2FA35A)
 
-/** Une onde part du bouton, s'élargit et s'efface. */
-private const val WAVE_MS = 3_200L
+/** Le temps que la flèche se pose sur l'écran, quand on y arrive. */
+private const val ARRIVES_MS = 600
 
 /**
- * La flèche verte, ce que l'enfant touche le plus : un galet vert dans son tour blanc, éclairé d'en haut, et une grosse flèche potelée. Rond quand il est aussi
- * large que haut, allongé sinon.
- * [inviting] : il « respire » et des ondes en partent doucement, c'est l'action à faire. [showHand] : la main le montre.
+ * La flèche verte de l'accueil, ce que l'enfant touche le plus : un galet vert dans son tour blanc, éclairé d'en haut, et une grosse flèche potelée.
+ * Elle se pose une fois en arrivant, puis ne bouge plus : c'est à l'enfant d'avoir envie de jouer, pas à elle de l'appeler. [showHand] : la main la montre.
  */
 @Composable
-fun HeroPlayButton(
-    height: Dp,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    contentDescription: String = "Jouer tout de suite avec Léo",
-    inviting: Boolean = false,
-    showHand: Boolean = false,
-) {
-    val time = if (inviting) rememberCalmTime() else null
+fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
+    val animations = rememberAnimationsEnabled()
+    val arrival = remember { Animatable(if (animations) 0.88f else 1f) }
+    LaunchedEffect(Unit) { arrival.animateTo(1f, tween(ARRIVES_MS, easing = EaseOutBack)) }
     val fb = LocalFeedback.current
     val source = remember { MutableInteractionSource() }
-    Box(modifier.height(height)) {
-        if (inviting) LivelyCanvas(Modifier.fillMaxSize()) { waves(time?.value ?: (WAVE_MS / 3)) }
+    Box(Modifier.size(size)) {
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val breath = 1f + 0.025f * (time?.value?.sway(1_600) ?: 0f)
-                    scaleX = breath
-                    scaleY = breath
+                    scaleX = arrival.value
+                    scaleY = arrival.value
                 }
                 .squish(source)
-                .thick(PillShape, height * DEPTH, KlemoPlayEdge)
-                .clip(PillShape)
+                .thick(CircleShape, size * DEPTH, KlemoPlayEdge)
+                .clip(CircleShape)
                 .background(Color.White)
                 .clickable(interactionSource = source, indication = ripple(color = Color.White), role = Role.Button) {
                     fb?.key()
                     onClick()
                 }
-                .semantics { this.contentDescription = contentDescription },
+                .semantics { contentDescription = "Jouer tout de suite avec Léo" },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.fillMaxSize()) { pebble() }
             // L'ombre de la flèche, puis la flèche : elle est posée sur le galet.
-            val arrow = Modifier.size(height * 0.66f)
-            Icon(Icons.Rounded.Play, contentDescription = null, tint = KlemoGreen.deep(0.28f), modifier = arrow.offset(y = height * 0.022f))
+            val arrow = Modifier.size(size * 0.66f)
+            Icon(Icons.Rounded.Play, contentDescription = null, tint = KlemoGreen.deep(0.28f), modifier = arrow.offset(y = size * 0.022f))
             Icon(Icons.Rounded.Play, contentDescription = null, tint = Color.White, modifier = arrow)
         }
         if (showHand) {
             val side = if (LocalLeftHanded.current) -1 else 1
-            HandHint(Modifier.align(Alignment.BottomCenter).offset(x = height * 0.24f * side, y = 26.dp), size = 72.dp)
+            HandHint(Modifier.align(Alignment.BottomCenter).offset(x = size * 0.24f * side, y = 26.dp), size = 72.dp)
         }
     }
 }
 
-/** Une forme aux bouts ronds, en retrait de [inset] (négatif, elle déborde) et relevée de [lift] par le bas. */
-private fun DrawScope.pill(brush: Brush, inset: Float, lift: Float = 0f, alpha: Float = 1f, style: DrawStyle = Fill) {
+/** Un rond en retrait de [inset], et relevé de [lift] par le bas. */
+private fun DrawScope.pill(brush: Brush, inset: Float, lift: Float = 0f, style: DrawStyle = Fill) {
     val box = Size(size.width - inset * 2, size.height - inset * 2 - lift)
-    drawRoundRect(brush, Offset(inset, inset), box, CornerRadius(box.height / 2), alpha, style)
+    drawRoundRect(brush, Offset(inset, inset), box, CornerRadius(box.height / 2), style = style)
 }
 
 /** Le galet vert : sa tranche à l'ombre, sa face bombée, plus claire en haut à gauche, et un filet de lumière au bord. */
@@ -113,12 +109,4 @@ private fun DrawScope.pebble() {
     pill(Brush.radialGradient(0f to PlayGreenLight, 0.5f to PlayGreen, 1f to KlemoGreen, center = light, radius = size.width * 0.78f), rim, lip)
     val line = size.height * 0.014f
     pill(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.55f), 0.5f to Color.White.copy(alpha = 0f)), rim + line * 1.6f, lip, style = Stroke(line, cap = StrokeCap.Round))
-}
-
-/** Deux ondes blanches, l'une après l'autre. */
-private fun DrawScope.waves(now: Long) {
-    for (delay in listOf(0L, WAVE_MS / 2)) {
-        val at = (now + delay) % WAVE_MS / WAVE_MS.toFloat()
-        pill(SolidColor(Color.White), inset = -size.height * 0.15f * at, alpha = 0.5f * (1f - at))
-    }
 }

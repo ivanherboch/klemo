@@ -81,7 +81,8 @@ class JeuxDeMainsTest {
         while (states.last().feedback != FeedbackKind.CORRECT) {
             val now = states.last()
             val (piece, spot) = ex.pieces.indices.filter { it !in now.placed }.firstNotNullOf { piece -> ex.spotFor(piece, now.placed)?.let { piece to it } }
-            states += SessionEngine.place(now, piece, spot).state
+            val next = SessionEngine.place(now, piece, spot).state
+            states += if (ex.board.isHandedOver && next.placed.size == ex.goal) SessionEngine.handOver(next).state else next
         }
         return states
     }
@@ -479,6 +480,54 @@ class JeuxDeMainsTest {
         assertEquals(listOf("un voyageur", "deux voyageurs"), spoken().filter { it.endsWith("voyageur") || it == "deux voyageurs" })
         assertTrue("♪ TRAIN" in voice.heard)
         assertEquals("Deux sièges, deux voyageurs : le train peut partir !", spoken().last { "sièges" in it })
+    }
+
+    /** « Donne-moi trois pommes » : Léo compte ce qui entre et ce qui sort, mais ne dit jamais que le compte y est. */
+    @Test
+    fun leoCountsThePlateAndWaitsForTheGreenArrow() = runTest(dispatcher) {
+        val vm = play(giving(Countable.APPLE, 3), last)
+        fun heard(act: () -> Unit): List<String> {
+            voice.heard.clear()
+            act()
+            testScheduler.advanceTimeBy(6_000L)
+            testScheduler.runCurrent()
+            return spoken()
+        }
+        fun session() = vm.state.value.session!!
+        assertEquals("la flèche vient d'apparaître : Léo dit à quoi elle sert", listOf("une pomme", "Quand tu as fini, touche la flèche verte !"), heard { vm.onPiecePlaced(0, 0) })
+        assertEquals(listOf("deux pommes"), heard { vm.onPiecePlaced(1, 1) })
+        assertEquals(listOf("une pomme"), heard { vm.onPieceTaken(0) })
+        assertEquals("rien dans l'assiette, rien à dire", emptyList<String>(), heard { vm.onPieceTaken(1) })
+        assertEquals("la flèche n'est plus là : rien ne se donne", emptyList<String>(), heard { vm.onHandedOver() })
+        for ((spot, piece) in listOf(4, 3).withIndex()) heard { vm.onPiecePlaced(piece, spot) }
+
+        assertEquals("il dit combien il y en a, puis ce qu'il voulait", listOf("deux pommes", "Essaie encore !", "Donne-moi trois pommes !"), heard { vm.onHandedOver() })
+        assertEquals(setOf(4, 3), session().placed.keys)
+        for ((spot, piece) in listOf(2 to 0, 3 to 1)) heard { vm.onPiecePlaced(piece, spot) }
+        assertEquals("la deuxième fois, il compte avec l'enfant", listOf("une pomme", "deux pommes", "trois pommes", "quatre pommes", "Essaie encore !", "Donne-moi trois pommes !"), heard { vm.onHandedOver() })
+        heard { vm.onHandedOver() }.let { assertEquals("la troisième, il montre", listOf("Regarde la bonne réponse !", "une pomme", "deux pommes", "trois pommes"), it.take(4)) }
+        testScheduler.advanceTimeBy(6_000L)
+        testScheduler.runCurrent()
+        assertEquals("et la séance continue, sans y revenir", listOf(1, 2, 1), listOf(session().index, session().queue.size, session().progressCount))
+    }
+
+    /** Léo corrige l'assiette en touchant le moins possible à ce que l'enfant a fait. */
+    @Test
+    fun leoAdjustsThePlateOfTheChild() {
+        fun shown(vararg pieces: Int): Set<Int> {
+            var state = start(giving(Countable.PEAR, 3))
+            pieces.forEachIndexed { spot, piece -> state = SessionEngine.place(state, piece, spot).state }
+            repeat(2) { state = SessionEngine.handOver(state).state }
+            assertEquals(FeedbackKind.TRY_AGAIN, state.feedback)
+            val last = SessionEngine.handOver(state)
+            assertEquals(FeedbackKind.SHOW_ANSWER, last.feedback)
+            assertTrue("tout le monde a sa place : ${last.state.placed}", last.state.placed.values.toSet().size == 3)
+            return last.state.placed.keys
+        }
+        assertEquals(setOf(4, 2, 0), shown(4, 2, 0, 1))
+        assertEquals(setOf(4, 0, 1), shown(4))
+        val done = SessionEngine.handOver(start(giving(Countable.PEAR, 3)))
+        assertEquals("une assiette vide ne se donne pas", 0, done.state.attemptsOnCurrent)
     }
 
     @Test

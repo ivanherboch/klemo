@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -51,6 +52,7 @@ import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
 import com.ivanherboch.klemo.ui.ChildScreen
 import com.ivanherboch.klemo.ui.ConfettiBurst
+import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.Land
@@ -68,6 +70,7 @@ import com.ivanherboch.klemo.ui.land
 import com.ivanherboch.klemo.ui.lit
 import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.rememberAnimationsEnabled
+import com.ivanherboch.klemo.ui.rememberIdle
 import com.ivanherboch.klemo.ui.rememberWalk
 import com.ivanherboch.klemo.ui.world
 import kotlinx.coroutines.flow.map
@@ -92,6 +95,9 @@ class ExerciseActions(
     val onPlayNoise: (Noise) -> Unit = {},
     /** Une pièce posée sur une place du plateau. */
     val onPiecePlaced: (piece: Int, spot: Int) -> Unit = { _, _ -> },
+    /** Reprise dans l'assiette, avant de la donner. */
+    val onPieceTaken: (piece: Int) -> Unit = {},
+    val onHandedOver: () -> Unit = {},
     val onInteractiveCompleted: () -> Unit = {},
     /** Un doigt se pose sur l'ardoise, puis se lève : ce qui est écrit à ce moment-là. */
     val onWriting: () -> Unit = {},
@@ -191,21 +197,47 @@ fun StepExerciseScreen(
             // Bouton « Suivant » uniquement après une petite leçon ou une page d'album, que l'enfant quitte quand il veut, et quand la réponse est
             // révélée après 3 essais (la séance continue alors de toute façon toute seule une fois la voix terminée).
             val looking = exercise.isOnlyHeard
-            if (looking || (session.revealCorrect && session.feedback == FeedbackKind.SHOW_ANSWER)) {
-                KlemoPillButton(
-                    color = KlemoGreen,
+            if (exercise is Exercise.Arrange && exercise.board.isHandedOver) {
+                HandOverButton(session, actions)
+            } else if (looking || session.isShown) {
+                NextButton(
                     onClick = if (looking) actions.onInteractiveCompleted else actions.onNextExercise,
-                    enabled = LocalAnswersOpen.current,
-                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                    height = adaptive(phone = 72.dp, tablet = 82.dp),
-                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                    iconSize = 42.dp,
                     contentDescription = if (exercise is Exercise.Album && session.page < exercise.book.pages - 1) "Tourner la page" else "Exercice suivant",
                 )
             }
         }
     }
 }
+
+private val ExerciseSessionState.isShown: Boolean get() = revealCorrect && feedback == FeedbackKind.SHOW_ANSWER
+
+/** La flèche verte du bas de l'écran. */
+@Composable
+private fun NextButton(onClick: () -> Unit, contentDescription: String) = KlemoPillButton(
+    color = KlemoGreen,
+    onClick = onClick,
+    enabled = LocalAnswersOpen.current,
+    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+    height = adaptive(phone = 72.dp, tablet = 82.dp),
+    icon = Icons.AutoMirrored.Rounded.ArrowForward,
+    iconSize = 42.dp,
+    contentDescription = contentDescription,
+)
+
+/**
+ * « J'ai fini » : la même flèche verte, dès qu'il y a quelque chose dans l'assiette. Sa place est gardée d'avance, pour que rien ne bouge sous le doigt.
+ * Si l'enfant s'arrête sans savoir quoi faire, une main la montre, tant qu'il ne l'a pas touchée.
+ */
+@Composable
+private fun HandOverButton(session: ExerciseSessionState, actions: ExerciseActions) = Box(Modifier.height(adaptive(phone = 72.dp, tablet = 82.dp)), contentAlignment = Alignment.Center) {
+    if (session.placed.isEmpty() || session.feedback == FeedbackKind.CORRECT) return@Box
+    NextButton(if (session.isShown) actions.onNextExercise else actions.onHandedOver, if (session.isShown) "Exercice suivant" else "J'ai fini")
+    val waits = LocalAnswersOpen.current && !LocalLeoSpeaks.current && session.attemptsOnCurrent == 0
+    if (rememberIdle(session.placed, SHOW_ARROW_MS, enabled = waits)) HandHint(Modifier.align(Alignment.Center).offset(y = 22.dp), size = 72.dp)
+}
+
+/** Silence devant l'assiette avant que la main ne montre la flèche verte. */
+private const val SHOW_ARROW_MS = 4_000L
 
 /** Vibration douce lors d'une erreur ou d'une réussite. */
 @Composable
@@ -405,7 +437,7 @@ private fun ExerciseBody(
         is Exercise.RobotWord -> PictureChoices(ex.choiceWordIds, ex.wordId)
         is Exercise.PickCard -> PickCardLayout(ex, session, actions.onRepeat, actions.onChoiceSelected, modifier, actions.onPlayNoise)
         is Exercise.Look -> LookLayout(ex, actions.onRepeat, actions.onPlayAnswer, modifier, actions.onPlayNoise)
-        is Exercise.Arrange -> ArrangeLayout(ex, session, actions.onRepeat, actions.onPiecePlaced, modifier)
+        is Exercise.Arrange -> ArrangeLayout(ex, session, actions.onRepeat, actions.onPiecePlaced, actions.onPieceTaken, modifier)
         is Exercise.TouchLeo -> TouchLeoLayout(ex, session, actions.onChoiceSelected, modifier)
         is Exercise.Album -> AlbumLayout(ex, session.page, actions.onRepeat, modifier)
         is Exercise.Recite -> ReciteLayout(ex, session, actions.onRepeat, actions.onNextTap, modifier)

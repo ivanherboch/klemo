@@ -60,6 +60,12 @@ internal class Tabletop(private val ex: Exercise.Arrange, area: Size, sideways: 
     /** La pièce que l'on prend en touchant [at]. */
     fun pieceAt(at: Offset, placed: Map<Int, Int>): Int? = homes.indices.filter { it !in placed && homes[it].contains(at) }.minByOrNull { (homes[it].center - at).getDistance() }
 
+    /** Dans l'assiette, celle que l'on reprend en touchant [at], ou juste à côté. */
+    fun givenAt(at: Offset, placed: Map<Int, Int>): Int? {
+        if (!ex.board.isHandedOver) return null
+        return placed.entries.filter { (_, spot) -> spots[spot].inflate(board.width * 0.02f).contains(at) }.minByOrNull { (_, spot) -> (spots[spot].center - at).getDistance() }?.key
+    }
+
     /**
      * La place où tombe la pièce [piece] lâchée en [at], nulle si elle revient sur l'étagère sans que ce soit une erreur.
      * Un petit doigt lâche souvent un peu à côté : la bonne place attire de plus loin que les autres.

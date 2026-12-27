@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.feature.exercise
 
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Board
+import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Noise
@@ -229,6 +230,11 @@ internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise) {
     }
 }
 
+/** Léo regarde l'assiette que l'enfant lui donne : il dit combien il y en a, ou, si l'enfant s'y reprend, il les compte avec lui ([slowly]). */
+internal suspend fun SpeechSequence.sayPlate(thing: Countable, given: Int, slowly: Boolean) {
+    for (count in (if (slowly) 1 else given)..given) say(thing.amount(count))
+}
+
 /** 2e erreur : l'enfant comprend pourquoi un choix vient de disparaître. */
 internal suspend fun SpeechSequence.sayFewerChoices(ex: Exercise) {
     when {
@@ -263,8 +269,9 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
         is Exercise.TouchLeo -> say("${ex.part.shown}.")
+        is Exercise.Arrange -> if (ex.board is Board.Plate) sayPlate(ex.board.thing, ex.board.count, slowly = true)
         is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
-        is Exercise.WriteSign, is Exercise.Recite, is Exercise.Look, is Exercise.Arrange, is Exercise.Album,
+        is Exercise.WriteSign, is Exercise.Recite, is Exercise.Look, is Exercise.Album,
         -> Unit
     }
 }
@@ -362,7 +369,7 @@ internal fun celebrationPhrase(session: ExerciseSessionState, level: SchoolLevel
     val bravo = bravoPhrase(session)
     return when {
         session.isLast -> "$bravo $LAST_GAME"
-        level.isNursery -> "$bravo À bientôt !"
+        !session.canGoOn(level) -> "$bravo À bientôt !"
         session.lesson != null && !session.celebratedKlemo -> "$bravo $NEXT_LESSON"
         else -> bravo
     }
@@ -381,4 +388,7 @@ private fun bravoPhrase(session: ExerciseSessionState): String = when {
 }
 
 private const val LAST_GAME = "C'était le dernier jeu : j'ai sommeil ! Touche la maison."
+
+/** La flèche verte qui donne l'assiette à Léo. */
+internal const val WHEN_DONE = "Quand tu as fini, touche la flèche verte !"
 private const val NEXT_LESSON = "Pour continuer, touche la flèche verte !"

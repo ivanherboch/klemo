@@ -52,8 +52,10 @@ import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalLeftHanded
+import com.ivanherboch.klemo.ui.MoonAfterSunset
 import com.ivanherboch.klemo.ui.MoonPath
 import com.ivanherboch.klemo.ui.NIGHT_FALLS_MS
+import com.ivanherboch.klemo.ui.NightBlue
 import com.ivanherboch.klemo.ui.PreloadBedroom
 import com.ivanherboch.klemo.ui.SleepyLeo
 import com.ivanherboch.klemo.ui.SunThenMoon
@@ -174,12 +176,14 @@ private fun MoonWindow(state: PlayTimeState, onClick: () -> Unit) = MoonPath(
 )
 
 /**
- * Léo prévient, avant de commencer le dernier jeu ou entre deux pages : en pyjama, il bâille ; le soleil d'abord, la lune ensuite.
- * Une seule touche, la flèche verte : l'enfant a compris, et il continue.
+ * Léo prévient, avant de commencer le dernier jeu ou entre deux pages : en pyjama, il bâille. Une seule touche, la flèche verte : l'enfant a compris.
+ * Encore un petit moment, la carte est claire : le soleil d'abord, la lune ensuite. Un dernier jeu, la nuit est déjà tombée sur la carte, et le geste
+ * « retour » ne l'efface pas : Léo redit seulement que c'est le dernier.
  */
 @Composable
-fun RestNoticeOverlay(onAccept: () -> Unit, onDismiss: () -> Unit, onRepeat: () -> Unit) {
-    BackHandler(onBack = onDismiss)
+fun RestNoticeOverlay(notice: RestNotice, onAccept: () -> Unit, onRepeat: () -> Unit) {
+    val last = notice == RestNotice.LAST_GAME
+    BackHandler(onBack = if (last) onRepeat else onAccept)
     PreloadBedroom()
     val compact = LocalCompactHeight.current
     Box(
@@ -194,13 +198,14 @@ fun RestNoticeOverlay(onAccept: () -> Unit, onDismiss: () -> Unit, onRepeat: () 
             Modifier
                 .padding(20.dp)
                 .widthIn(max = adaptive(phone = 420.dp, tablet = 560.dp))
-                .card(elevation = 12.dp, shape = RoundedCornerShape(adaptive(phone = 40.dp, tablet = 52.dp)))
+                .card(if (last) NightBlue else Color.White, elevation = 12.dp, shape = RoundedCornerShape(adaptive(phone = 40.dp, tablet = 52.dp)))
                 .padding(if (compact) 14.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp),
         ) {
             SleepyLeo(adaptive(phone = 168.dp, compact = 104.dp, tablet = 230.dp), contentDescription = "Léo a sommeil, touche pour réécouter", onClick = onRepeat)
-            SunThenMoon(Modifier.widthIn(max = adaptive(phone = 260.dp, compact = 230.dp, tablet = 400.dp)).fillMaxWidth(0.9f).height(adaptive(phone = 84.dp, compact = 60.dp, tablet = 120.dp)))
+            val sky = Modifier.widthIn(max = adaptive(phone = 260.dp, compact = 230.dp, tablet = 400.dp)).fillMaxWidth(0.9f).height(adaptive(phone = 84.dp, compact = 60.dp, tablet = 120.dp))
+            if (last) MoonAfterSunset(sky) else SunThenMoon(sky)
             KlemoPillButton(
                 color = KlemoGreen,
                 onClick = onAccept,

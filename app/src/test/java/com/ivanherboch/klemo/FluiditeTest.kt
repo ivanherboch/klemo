@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -148,7 +149,11 @@ class FluiditeTest {
             override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) { seen += info }
             override fun traceEventEnd() = Unit
         })
-        rule.runOnUiThread(change)
+        rule.runOnUiThread {
+            change()
+            // Compose le fait à l'image suivante ; ici, l'horloge arrêtée ne l'y pousse pas toujours.
+            Snapshot.sendApplyNotifications()
+        }
         repeat(2) { rule.mainClock.advanceTimeByFrame() }
         looking = false
         return seen.filter { "ivanherboch.klemo" in it }.map { it.substringBefore(" (").substringAfterLast("klemo.") }

@@ -62,6 +62,10 @@ data class ExerciseSessionState(
     val easedId: String? = null,
     /** Léo ira dormir après cette séance : à la fin, rien ne propose de rejouer. */
     val isLast: Boolean = false,
+    /** Il reste assez de temps de jeu pour une autre séance entière. */
+    val hasTime: Boolean = true,
+    /** La fin s'entend : voir `Fanfare`. */
+    val fanfare: Boolean = false,
 ) {
     val current: Exercise? get() = queue.getOrNull(index)
     val finished: Boolean get() = index >= queue.size
@@ -72,6 +76,9 @@ data class ExerciseSessionState(
     /** L'enfant vient de se tromper et peut réessayer. */
     val isMistake: Boolean get() = feedback == FeedbackKind.TRY_AGAIN || feedback == FeedbackKind.FEWER_CHOICES
     val progressCount: Int get() = completedOriginalIds.size.coerceAtMost(totalPlanned)
+
+    /** Une fois finie, la séance propose la suite s'il reste de quoi en finir une autre ; jamais en maternelle. */
+    fun canGoOn(level: SchoolLevel): Boolean = !level.isNursery && !isLast && hasTime
 }
 
 /**
@@ -146,7 +153,36 @@ object SessionEngine {
         if (state.isSettled || piece !in ex.pieces.indices || piece in state.placed || !ex.isFree(spot, state.placed)) return AttemptResult(state)
         if (!ex.accepts(piece, spot, state.placed)) return AttemptResult(state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1, feedback = FeedbackKind.TRY_AGAIN))
         val next = state.copy(placed = state.placed + (piece to spot), feedback = FeedbackKind.NONE)
-        return if (next.placed.size == ex.goal) success(next, ex) else AttemptResult(next)
+        return if (!ex.board.isHandedOver && next.placed.size == ex.goal) success(next, ex) else AttemptResult(next)
+    }
+
+    /** L'enfant reprend la pièce [piece] dans l'assiette. */
+    fun takeBack(state: ExerciseSessionState, piece: Int): ExerciseSessionState {
+        val ex = state.current as? Exercise.Arrange ?: return state
+        if (state.isSettled || !ex.board.isHandedOver || piece !in state.placed) return state
+        return state.copy(placed = state.placed - piece, feedback = FeedbackKind.NONE)
+    }
+
+    /**
+     * « J'ai fini » : l'enfant donne son assiette à Léo. Le compte n'y est pas : rien ne s'efface, il ajoute ou il reprend. À la troisième erreur,
+     * Léo met lui-même ce qu'il faut, en touchant le moins possible à ce que l'enfant a fait, et la séance continue.
+     */
+    fun handOver(state: ExerciseSessionState): AttemptResult {
+        val ex = state.current as? Exercise.Arrange ?: return AttemptResult(state)
+        if (state.isSettled || !ex.board.isHandedOver || state.placed.isEmpty()) return AttemptResult(state)
+        if (state.placed.size == ex.goal) return success(state, ex)
+        val tried = state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1)
+        if (tried.attemptsOnCurrent < HANDED_OVER_TRIES) return AttemptResult(tried.copy(feedback = FeedbackKind.TRY_AGAIN))
+        return AttemptResult(
+            tried.copy(placed = rightAmount(ex, state.placed), revealCorrect = true, feedback = FeedbackKind.SHOW_ANSWER, completedOriginalIds = state.completedOriginalIds + ex.id),
+            needsPractice = true,
+        )
+    }
+
+    private fun rightAmount(ex: Exercise.Arrange, placed: Map<Int, Int>): Map<Int, Int> {
+        var plate = placed.entries.take(ex.goal).associate { it.toPair() }
+        for (piece in ex.pieces.indices) if (plate.size < ex.goal && piece !in plate) plate = plate + (piece to checkNotNull(ex.spotFor(piece, plate)))
+        return plate
     }
 
     /** Tourne une page de l'album ; à la dernière, l'état ne change pas. */
@@ -297,6 +333,7 @@ object SessionEngine {
 
 private const val RETRY_SUFFIX = "_retry"
 private const val STUMBLES_BEFORE_RELIEF = 2
+private const val HANDED_OVER_TRIES = 3
 
 /** L'exercice revient après avoir été montré. */
 private val Exercise.isRetry: Boolean get() = id.endsWith(RETRY_SUFFIX)

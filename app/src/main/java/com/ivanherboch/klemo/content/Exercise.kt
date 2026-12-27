@@ -383,6 +383,7 @@ sealed interface Exercise {
     /**
      * Prendre chaque pièce et la poser à sa place sur [board], en la faisant glisser ou en deux appuis. Une pièce mal posée revient,
      * et Léo dit pourquoi ; après deux erreurs, une main montre où elle va. L'enfant finit donc toujours tout seul.
+     * Pour donner une quantité, il décide lui-même qu'il a fini ([Board.isHandedOver]).
      */
     data class Arrange(
         override val id: String,
@@ -402,7 +403,12 @@ sealed interface Exercise {
         override fun withId(newId: String) = copy(id = newId)
 
         /** Pièces à poser pour finir. Il reste des voyageurs sur le quai : on en prend juste ce qu'il faut. */
-        val goal: Int get() = if (board.isShared) pieces.size else minOf(pieces.size, board.spots)
+        val goal: Int
+            get() = when {
+                board is Board.Plate -> board.count
+                board.isShared -> pieces.size
+                else -> minOf(pieces.size, board.spots)
+            }
 
         /** Une place encore libre. Les perles s'enfilent dans l'ordre : seule la suivante l'est. */
         fun isFree(spot: Int, placed: Map<Int, Int>): Boolean = when {
@@ -416,11 +422,10 @@ sealed interface Exercise {
         fun accepts(piece: Int, spot: Int, placed: Map<Int, Int>): Boolean =
             spot in pieces[piece].fits && (board !is Board.Share || placed.values.count { it == spot } < board.each)
 
-        /** Ce que Léo dit de la pièce qui vient d'être posée ; il compte ce qui se compte, et nomme le reste. */
+        /** Ce que Léo dit de la pièce qui vient d'être posée, ou reprise ; il compte ce qui se compte, et nomme le reste. */
         fun said(piece: Int, placed: Map<Int, Int>): String = when (board) {
             is Board.Wagon -> if (placed.size == 1) "un voyageur" else "${numberWord(placed.size)} voyageurs"
-            // Au dernier, son « merci » redit déjà le compte.
-            is Board.Plate -> if (placed.size == goal) "" else board.thing.amount(placed.size)
+            is Board.Plate -> if (placed.isEmpty()) "" else board.thing.amount(placed.size)
             is Board.Share -> placed.getValue(piece).let { spot -> "${board.thing.amount(placed.values.count { it == spot })} pour ${entry(board.guests[spot]).spokenWithThe}" }
             else -> pieces[piece].said
         }

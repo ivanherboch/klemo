@@ -269,7 +269,7 @@ Les repères de fin d'année et ce que les parents observent eux-mêmes sont ré
 
 | Ce que disent les textes | Dans Klémo |
 |---|---|
-| « Constituer une collection d'un cardinal donné (jusqu'à six objets) » à 4 ans, « jusqu'à dix, voire au-delà » à 5 ans. [Programme, p. 40-41] | Jusqu'à 6 en moyenne section, jusqu'à 10 en grande section. |
+| « Constituer une collection d'un cardinal donné (jusqu'à six objets) » à 4 ans, « jusqu'à dix, voire au-delà » à 5 ans. [Programme, p. 40-41] | Jusqu'à 6 en moyenne section, jusqu'à 10 en grande section. L'enfant décide lui-même qu'il en a assez : l'assiette ne s'arrête pas au bon compte. |
 | « Un jeton et encore un jeton, cela fait deux jetons », pour « éviter le numérotage ». [Programme, p. 37] | Quand l'enfant donne des pommes, Léo dit « une pomme… deux pommes… », jamais « un, deux, trois » en montrant chacune. |
 | « Les représentations des nombres sont d'abord analogiques (constellations de points […]) et orales […] avant de prendre la forme de l'écriture chiffrée. » [Programme, p. 37] | Réponses en points de dé en moyenne section, en chiffres à partir de la grande section. Les chiffres ont leurs propres leçons dès la moyenne section, jusqu'à six. |
 | « Une quantité est indépendante de la nature et de la position des objets. » [Programme, p. 37] | Les objets sont rangés, en vrac ou comme sur un dé. |

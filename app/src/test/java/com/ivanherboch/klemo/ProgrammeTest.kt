@@ -28,6 +28,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -216,12 +217,13 @@ class ProgrammeTest {
         var state = SessionEngine.start(SessionMode.NUMBERS, listOf(give))
         val said = listOf(4, 1, 2).mapIndexed { spot, apple ->
             val given = SessionEngine.place(state, apple, spot)
-            assertEquals("Il en reste sur la table, et c'est fini au compte", spot == 2, given.solved)
+            assertFalse("Le compte y est, et rien ne le dit : c'est à l'enfant de s'arrêter", given.solved)
             state = given.state
             give.said(apple, state.placed)
         }
-        assertEquals("Le merci redit le compte", listOf("une pomme", "deux pommes", ""), said)
+        assertEquals(listOf("une pomme", "deux pommes", "trois pommes"), said)
         assertEquals("Celles que l'enfant a prises, et pas d'autres", setOf(4, 1, 2), state.placed.keys)
+        assertTrue(SessionEngine.handOver(state).solved)
 
         val voice = FakeVoice()
         with(SpeechSequence(voice)) {

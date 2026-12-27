@@ -65,7 +65,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Hésitation sur l'accueil avant que la main et Léo ne montrent la flèche verte. */
-internal const val HOME_HINT_MS = 9_000L
+internal const val HOME_HINT_MS = 20_000L
 
 /** L'accueil tourne en rond : la flèche verte, les activités, la flèche verte… Personne n'arrivera au bout. */
 private const val ROUND = 2_000
@@ -214,21 +214,19 @@ private fun FourCards(modifier: Modifier) = Box(modifier) {
 }
 
 /**
- * Vrai quand l'enfant hésite devant la flèche verte. Une fois montrée, la main reste jusqu'au prochain appui, même pendant
- * que Léo parle ; [onIdleReminder] n'est appelé qu'une fois par passage sur l'écran.
+ * Vrai quand l'enfant hésite devant la flèche verte. La main ne se montre qu'une fois par passage sur l'écran, avec [onIdleReminder] : elle aide,
+ * elle ne rappelle pas l'enfant à jouer. Elle reste jusqu'au prochain appui, même pendant que Léo parle.
  */
 @Composable
 private fun rememberPlayHint(touches: Int, speaking: Boolean, enabled: Boolean, onIdleReminder: () -> Unit): Boolean {
-    val hesitating = rememberIdle(touches to speaking, HOME_HINT_MS, enabled = enabled && !speaking)
     var reminded by remember { mutableStateOf(false) }
+    val hesitating = rememberIdle(touches to speaking, HOME_HINT_MS, enabled = enabled && !speaking && !reminded)
     var handShown by remember { mutableStateOf(false) }
     LaunchedEffect(hesitating) {
         if (!hesitating) return@LaunchedEffect
         handShown = true
-        if (!reminded) {
-            reminded = true
-            onIdleReminder()
-        }
+        reminded = true
+        onIdleReminder()
     }
     LaunchedEffect(touches) { handShown = false }
     return handShown

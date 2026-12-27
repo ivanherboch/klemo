@@ -19,8 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.ivanherboch.klemo.ui.HeroPlayButton
 import com.ivanherboch.klemo.ui.KlemoBlue
+import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
 import com.ivanherboch.klemo.ui.KlemoVeil
 import com.ivanherboch.klemo.ui.LeoMascot
@@ -29,10 +29,11 @@ import com.ivanherboch.klemo.ui.LocalCompactHeight
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.forHand
+import com.ivanherboch.klemo.ui.icons.Play
 
 /**
- * « Tu veux arrêter ? » sans un mot écrit : Léo le demande à voix haute, grand bouton vert pour continuer,
- * maison bleue pour sortir. Un doigt posé par mégarde sur « retour » ne fait plus perdre la séance.
+ * « Tu veux arrêter ? » sans un mot écrit : Léo le demande à voix haute, maison bleue pour sortir, flèche verte pour continuer. Les deux boutons
+ * se valent, et aucun n'appelle l'enfant. Un doigt posé par mégarde sur « retour » ne fait pas perdre la séance.
  */
 @Composable
 internal fun LeaveSessionOverlay(
@@ -68,22 +69,10 @@ internal fun LeaveSessionOverlay(
                 horizontalArrangement = forHand(Arrangement.spacedBy(18.dp)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                KlemoPillButton(
-                    color = KlemoBlue,
-                    onClick = onLeave,
-                    modifier = Modifier.weight(0.7f),
-                    height = if (compact) 64.dp else 76.dp,
-                    icon = Icons.Rounded.Home,
-                    iconSize = 40.dp,
-                    contentDescription = "Arrêter et revenir au menu",
-                )
-                HeroPlayButton(
-                    height = if (compact) 76.dp else 96.dp,
-                    onClick = onStay,
-                    modifier = Modifier.weight(1.3f),
-                    contentDescription = "Continuer à jouer",
-                    inviting = true,
-                )
+                // Deux boutons pareils : arrêter vaut autant que continuer.
+                val height = if (compact) 64.dp else 76.dp
+                KlemoPillButton(KlemoBlue, onLeave, Modifier.weight(1f), height = height, icon = Icons.Rounded.Home, iconSize = 40.dp, contentDescription = "Arrêter et revenir au menu")
+                KlemoPillButton(KlemoGreen, onStay, Modifier.weight(1f), height = height, icon = Icons.Rounded.Play, iconSize = 42.dp, contentDescription = "Continuer à jouer")
             }
         }
     }

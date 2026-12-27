@@ -14,14 +14,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -41,7 +45,8 @@ import kotlinx.coroutines.withContext
 internal const val NIGHT_FALLS_MS = 1_600
 
 private val DeepNight = Color(0xFF1D2553)
-private val NightBlue = Color(0xFF3A4488)
+internal val NightBlue = Color(0xFF3A4488)
+private val Dusk = Color(0xFF9A6FB0)
 private val MorningSky = Color(0xFF6F8FE0)
 private val MorningPink = Color(0xFFFFC3A0)
 private val Dawn = Color(0xFFFFA873)
@@ -155,6 +160,23 @@ internal fun SunThenMoon(modifier: Modifier = Modifier) = Canvas(modifier) {
     tile(width - 0.9f, NightBlue)
     sheet.picture(R.drawable.ciel_lune, width - 0.72f, 0.2f, 0.54f)
     for ((x, y) in listOf(0.8f to 0.15f, 0.3f to 0.66f, 0.79f to 0.68f)) sheet.picture(R.drawable.ciel_etoile, width - x, y, 0.14f)
+}
+
+/** Le dernier jeu : le soleil est presque couché derrière sa colline, et la lune est déjà levée. */
+@Composable
+internal fun MoonAfterSunset(modifier: Modifier = Modifier) = Canvas(modifier) {
+    val sheet = Square(this, size.height, Offset.Zero)
+    val width = size.width / size.height
+    clipPath(Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(size.height * 0.24f))) }) {
+        drawRect(Brush.horizontalGradient(0f to Dawn, 0.45f to Dusk, 1f to DeepNight))
+        sheet.picture(R.drawable.ciel_soleil, 0.18f, 0.42f, 0.62f)
+        val hills = Renders.drawing(R.drawable.dessin_night_hills)
+        val high = width * hills.height / hills.width
+        // Sur une carte plus large, les collines ne montent pas plus haut : le soleil dépasse toujours.
+        sheet.scope.render(hills, 0f, size.height * (1.12f - 3.1f * hills.height / hills.width), size.width, size.height * high, filter = ColorFilter.lighting(InTheDark, Color.Black))
+        sheet.picture(R.drawable.ciel_lune, width - 0.95f, 0.1f, 0.66f)
+        for ((x, y, across) in listOf(Triple(1.32f, 0.16f, 0.17f), Triple(1.12f, 0.46f, 0.12f), Triple(0.24f, 0.2f, 0.13f))) sheet.picture(R.drawable.ciel_etoile, width - x, y, across)
+    }
 }
 
 // ---- La lampe ----

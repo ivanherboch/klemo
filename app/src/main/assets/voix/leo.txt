@@ -9204,3 +9204,4 @@ voici la vache et le mouton.	4097
 la vache est à gauche, du côté de ta main gauche.	8267
 le mouton est à droite, du côté de ta main droite.	8715
 la poule est à droite, du côté de ta main droite.	8169
+quand tu as fini, touche la flèche verte!	6403
