@@ -13,7 +13,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 é
 - **Une difficulté qui suit l'enfant** : un jeu se simplifie quand il bloque, se corse quand il est facile, et ce qui a posé problème revient plus tard, avec sa base s'il le faut, sans dépasser la classe. Ce qui est acquis revient de moins en moins souvent.
 - **Un tableau de bord pour les parents** : ce qui est acquis, en bonne voie, à renforcer ou à découvrir, le rythme de la semaine, et pour chaque compétence, en mots simples, ce que l'enfant apprend, ce qui reste à travailler et une idée à faire à la maison, sans écran. Un conseil à la fois, jamais appliqué sans leur accord.
 - **Des leçons choisies comme en cours particulier** : celle de la dernière fois revient d'abord, puis ce qui bloque, et une nouvelle ne s'ajoute que s'il y a de la place. La classe suivante n'est conseillée que quand tout le programme est solide.
-- **Un temps de jeu limité, sans coupure** : Léo prévient, laisse finir le jeu commencé, puis dort jusqu'à ce que la lune rejoigne le soleil, et l'icône de l'application dort avec lui. Les durées se règlent.
+- **Un temps de jeu limité, sans coupure** : Léo prévient, laisse finir le jeu commencé, puis dort jusqu'à ce que la lune rejoigne le soleil, et l'icône de l'application dort avec lui. Les durées suivent la classe, avec un total par jour, et se règlent.
 - **Une boîte à jouets dans chaque classe** : encastrer, ranger, construire, enfiler des perles, puis partager, ordonner une histoire ou compléter la suite des nombres.
 - **Écrire et dessiner au doigt** : une lettre, un nombre ou une forme dans les séances, son prénom sur l'ardoise magique. La cursive se trace aussi, sur les lignes du cahier, à partir de la grande section. Léo reconnaît les capitales, les minuscules et la cursive ([comment ça marche](docs/ardoise-magique.md)). Aucun dessin ne quitte l'appareil.
 - **Une seule chose à toucher sur l'accueil** : une grande flèche verte, qui choisit pour l'enfant. Les activités (cinq à sept cartes selon la classe, chacune avec son nom, que Léo sait aussi dire) sont à un glissement du doigt, dans un sens ou dans l'autre, sans menu intermédiaire ni défilement.
@@ -37,7 +37,7 @@ Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-not
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 1 039 tests, 1 292 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 1 047 tests, 1 294 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

@@ -25,6 +25,7 @@ private val CHILD_SETTINGS = mapOf(
     SettingName.SESSIONS_MINUTES to SharedChild.SESSION_MINUTES,
     SettingName.PLAYS_MINUTES to SharedChild.PLAY_MINUTES,
     SettingName.RESTS_MINUTES to SharedChild.REST_MINUTES,
+    SettingName.DAYS_MINUTES to SharedChild.DAY_MINUTES,
     SettingName.READING_COMFORTS to SharedChild.READING_COMFORT,
     SettingName.FAST_MODES to SharedChild.FAST_MODE,
 )

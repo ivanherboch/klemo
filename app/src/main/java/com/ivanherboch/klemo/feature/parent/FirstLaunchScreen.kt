@@ -27,10 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.PROFILE_PICTURES
+import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.advisedPlay
 import com.ivanherboch.klemo.data.sync.SyncState
 import com.ivanherboch.klemo.ui.AvatarPicker
 import com.ivanherboch.klemo.ui.Caption
+import com.ivanherboch.klemo.ui.ChipRow
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoGreen
 import com.ivanherboch.klemo.ui.KlemoPillButton
@@ -45,19 +48,22 @@ import com.ivanherboch.klemo.ui.icons.Play
 internal const val MAX_NAME_LENGTH = 20
 
 /**
- * Premier lancement (parent) : crée le premier profil enfant, ou va le chercher là où il existe déjà.
+ * Premier lancement (parent) : crée le premier profil enfant, ou va le chercher là où il existe déjà. Aucune classe n'est choisie d'avance : elle décide de tout,
+ * et un enfant de petite section se retrouverait en moyenne section sans que personne l'ait voulu.
  */
 @Composable
 fun FirstLaunchScreen(
     sync: SyncState = SyncState(),
     syncActions: SyncActions = SyncActions(),
-    onCreateProfile: (name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) -> Unit,
+    onCreateProfile: (name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean, play: PlayRule?) -> Unit,
 ) {
     val c = LocalKlemo.current
     var name by remember { mutableStateOf("") }
     var avatarId by remember { mutableStateOf(PROFILE_PICTURES.first().id) }
-    var level by remember { mutableStateOf(SchoolLevel.MOYENNE) }
+    var level by remember { mutableStateOf<SchoolLevel?>(null) }
+    var play by remember(level) { mutableStateOf(level?.advisedPlay) }
     var leftHanded by remember { mutableStateOf(false) }
+    val isReady = name.isNotBlank() && level != null
 
     Box(
         Modifier
@@ -102,6 +108,7 @@ fun FirstLaunchScreen(
                 Text("Sa classe", color = c.muted, style = MaterialTheme.typography.labelLarge)
                 SchoolLevelChoice(level, onSelect = { level = it })
             }
+            level?.let { PlayTimeChoice(it, play ?: it.advisedPlay, onSelect = { rule -> play = rule }) }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Sa main pour dessiner", color = c.muted, style = MaterialTheme.typography.labelLarge)
                 HandChoice(leftHanded, onSelect = { leftHanded = it })
@@ -115,14 +122,25 @@ fun FirstLaunchScreen(
             AvatarPicker(avatarId, onSelect = { avatarId = it })
             KlemoPillButton(
                 label = "Commencer",
-                color = if (name.isNotBlank()) KlemoGreen else KlemoBlue,
-                onClick = { onCreateProfile(name, avatarId, level, leftHanded) },
-                enabled = name.isNotBlank(),
+                color = if (isReady) KlemoGreen else KlemoBlue,
+                onClick = { level?.let { onCreateProfile(name, avatarId, it, leftHanded, play.takeIf { rule -> rule != it.advisedPlay }) } },
+                enabled = isReady,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 height = 60.dp,
                 icon = Icons.Rounded.Play,
             )
         }
+    }
+}
+
+/** Le temps de jeu conseillé à cet âge, que le parent peut changer tout de suite, et ce que dit le ministère. */
+@Composable
+private fun PlayTimeChoice(level: SchoolLevel, rule: PlayRule, onSelect: (PlayRule) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Son temps de jeu", color = LocalKlemo.current.muted, style = MaterialTheme.typography.labelLarge)
+        ChipRow(PlayRule.PLAY_CHOICES - PlayRule.NO_LIMIT, isSelected = { it == rule.playMinutes }, label = { "$it min" }, onSelect = { onSelect(level.advisedPlay.playing(it)) })
+        Caption("${rule.told} Léo prévient, puis s'endort. Tout se change dans l'Espace parents.")
+        ScreenAdvice(level)
     }
 }
 

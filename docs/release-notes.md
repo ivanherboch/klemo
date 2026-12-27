@@ -1,3 +1,26 @@
+## Klémo 0.55.0 — Un temps de jeu fait pour son âge, et des séances qui durent ce qui est écrit
+
+**À vérifier après la mise à jour** : si vous n'aviez jamais choisi de durées, celles de la classe s'appliquent maintenant, avec un total par jour. Tout se change dans « Réglages », « Temps de jeu ».
+
+**Un temps de jeu pour chaque classe**
+
+- **Petite section** : 10 minutes de jeu, 3 heures de pause, 20 minutes par jour au plus. **Moyenne section** : 12 minutes, 1 h 30, 20 minutes. **Grande section** : 12 minutes, 1 heure, 20 minutes. **CP** : 15 minutes, 1 heure, 25 minutes.
+- **« Au plus par jour »** est nouveau. Le total est commun à vos appareils synchronisés, et repart chaque matin. S'il ne reste que quelques minutes, Léo dort jusqu'au lendemain.
+- **Vos choix sont gardés** : si vous aviez réglé le temps de jeu, rien ne change. Le bouton « Reprendre ces durées » remet celles que Klémo conseille.
+- **« C'est le dernier jeu » ne s'annonce plus trop tôt.** Avec dix minutes de jeu, Léo pouvait le dire dès la sixième.
+
+**Des séances honnêtes**
+
+- **Une séance « de 5 minutes » en durait à peine plus d'une.** Elle dure maintenant ce qui est écrit : environ 3 minutes en petite et en moyenne section, 4 ou 6 minutes en grande section et au CP. « Réglages » dit aussi combien de jeux elle compte.
+
+**Moins de redites, même après avoir fermé Klémo**
+
+- **Léo se souvient de ses dernières questions** quand on ferme l'application. Avant, il oubliait tout. En petite section, il en retient moins, car retrouver une question rassure.
+- **Quand un petit a déjà fait tous les jeux qu'il connaît**, chacun revient à son tour, au lieu du même plusieurs fois de suite.
+- **Jusqu'en moyenne section, la petite leçon reste jusqu'à deux réussites dans la journée** : une seule peut venir du hasard.
+
+**Premier lancement et nouveau profil** : la classe se choisit toujours, aucune n'est cochée d'avance. Son temps de jeu et les conseils du ministère s'affichent aussitôt.
+
 ## Klémo 0.54.0 — Laisser le temps de réfléchir, et ne rien gagner au hasard
 
 **Le temps d'écouter et de réfléchir**

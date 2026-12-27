@@ -24,7 +24,7 @@ data class ActiveProfile(
 fun activeProfileFlow(profileRepo: ProfileRepository, settingsRepo: SettingsRepository): Flow<ActiveProfile> =
     combine(profileRepo.profiles, settingsRepo.settings) { profiles, settings ->
         val active = profiles.firstOrNull { it.id == settings.activeProfileId } ?: profiles.firstOrNull()
-        ActiveProfile(profiles, active, settings.forChild(active?.id))
+        ActiveProfile(profiles, active, settings.forChild(active?.id, active?.let(settings::levelOf)))
     }
 
 /** Suit une donnée de l'enfant actif ; liste vide tant qu'aucun enfant n'existe. Un réglage qui change ne la fait pas relire. */

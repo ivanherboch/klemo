@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionLength
+import com.ivanherboch.klemo.content.advisedPlay
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.ui.ButtonVariant
@@ -64,6 +66,8 @@ private fun FollowButton(label: String, onClick: () -> Unit) = KlemoButton(label
 
 private val SchoolLevel.article: String get() = if (this == SchoolLevel.CP) "le CP" else "la ${label.lowercase()}"
 
+private val SchoolLevel.placed: String get() = if (this == SchoolLevel.CP) "au CP" else "en ${label.lowercase()}"
+
 /** Léo dort : les parents savent jusqu'à quand, passent l'écran à un frère ou une sœur ([siblings]), ou le réveillent. */
 @Composable
 internal fun RestingCard(name: String, untilMs: Long, siblings: List<ChildProfile>, actions: ParentAreaActions) {
@@ -78,33 +82,36 @@ internal fun RestingCard(name: String, untilMs: Long, siblings: List<ChildProfil
 @Composable
 internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions, together: Boolean) {
     val rule = state.settings.playRule
+    val level = state.settings.levelOf(state.activeProfile)
     ParentCard("Temps de jeu") {
         ToggleRow("Nous jouons à deux", together, actions.onPlayTogether)
         Caption(
             "Les livres d'images, et les jeux d'oreille au CP, ne comptent alors plus dans son temps de jeu. Léo attend aussi plus longtemps avant de répéter. " +
                 "Cela s'arrête tout seul quand vous quittez Klémo.",
         )
+        AdvisedPlay(level, rule, actions.onSetPlayRule)
         SectionTitle("Jouer au plus")
         ChipRow(
             options = PlayRule.PLAY_CHOICES,
             isSelected = { it == rule.playMinutes },
             label = { if (it == PlayRule.NO_LIMIT) "Sans limite" else "$it min" },
-            onSelect = { actions.onSetPlayRule(rule.copy(playMinutes = it)) },
+            onSelect = { actions.onSetPlayRule(rule.playing(it)) },
         )
-        if (!rule.isOn) Caption(state.settings.levelOf(state.activeProfile).screenAdvice, color = LocalKlemo.current.text)
+        if (!rule.isOn) Caption(level.screenAdvice, color = LocalKlemo.current.text)
         if (rule.isOn) {
             SectionTitle("Puis une pause")
             ChipRow(
                 options = PlayRule.REST_CHOICES,
                 isSelected = { it == rule.restMinutes },
-                label = {
-                    when {
-                        it == PlayRule.UNTIL_TOMORROW -> "Jusqu'à demain"
-                        it < 60 -> "$it min"
-                        else -> "${it / 60} h"
-                    }
-                },
+                label = { if (it == PlayRule.UNTIL_TOMORROW) "Jusqu'à demain" else hoursOf(it) },
                 onSelect = { actions.onSetPlayRule(rule.copy(restMinutes = it)) },
+            )
+            SectionTitle("Au plus par jour")
+            ChipRow(
+                options = PlayRule.DAY_CHOICES.filter { it == PlayRule.NO_LIMIT || it >= rule.playMinutes },
+                isSelected = { it == rule.dayMinutes },
+                label = { if (it == PlayRule.NO_LIMIT) "Pas de maximum" else "$it min" },
+                onSelect = { actions.onSetPlayRule(rule.copy(dayMinutes = it)) },
             )
             Caption(
                 "Léo prévient trois minutes avant, puis demande qu'on éteigne sa lampe et s'endort. Un jeu ou une leçon commencés vont toujours au bout : " +
@@ -116,14 +123,35 @@ internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions, to
                 else "Si l'icône quitte l'écran d'accueil après une pause, éteignez ce réglage.",
             )
         }
-        SectionTitle("Une séance dure environ")
-        ChipRow(
-            options = SESSION_MINUTES,
-            isSelected = { it == state.settings.sessionMinutes },
-            label = { "$it min" },
-            onSelect = actions.onSetSessionMinutes,
-        )
+        SectionTitle("Une séance")
+        val lengths = SessionLength.of(level)
+        if (lengths.size > 1) {
+            ChipRow(
+                options = lengths,
+                isSelected = { it == SessionLength.of(level, state.settings.sessionMinutes) },
+                label = { it.label },
+                onSelect = { actions.onSetSessionMinutes(it.stored) },
+            )
+        }
+        val length = SessionLength.of(level, state.settings.sessionMinutes)
+        Caption("Environ ${length.minutes} minutes : ${length.games} jeux, et une petite leçon quand quelque chose est nouveau.", color = LocalKlemo.current.text)
     }
 }
 
-private val SESSION_MINUTES = listOf(5, 7, 10)
+/** Ce que Klémo conseille à cet âge, et un bouton pour y revenir si les parents ont choisi autre chose. */
+@Composable
+private fun AdvisedPlay(level: SchoolLevel, rule: PlayRule, onSet: (PlayRule) -> Unit) {
+    val advised = level.advisedPlay
+    Caption("Conseillé ${level.placed} : ${advised.told}", color = LocalKlemo.current.text)
+    if (level == SchoolLevel.PETITE) Caption("À cet âge, une seule partie par jour suffit : choisissez alors une pause « Jusqu'à demain ».")
+    if (rule != advised) KlemoButton("Reprendre ces durées", { onSet(advised) }, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED)
+}
+
+/** « 10 minutes de jeu, 3 h de pause, 20 minutes par jour au plus. » */
+internal val PlayRule.told: String get() = "$playMinutes minutes de jeu, ${hoursOf(restMinutes)} de pause, $dayMinutes minutes par jour au plus."
+
+private fun hoursOf(minutes: Int): String = when {
+    minutes < 60 -> "$minutes min"
+    minutes % 60 == 0 -> "${minutes / 60} h"
+    else -> "${minutes / 60} h ${minutes % 60}"
+}

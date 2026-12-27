@@ -10,6 +10,7 @@ import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SessionLength
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.StepGenerator
@@ -178,7 +179,7 @@ class PedagogieTest {
             for (minutes in listOf(5, 7, 10)) {
                 val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(3), level = level, firstName = "Lina")
                 assertTrue("$level, $minutes min", games.count { it.isEarGame } >= 2)
-                assertTrue("Plus court qu'au CP", games.count { it !is Exercise.Look } <= 10)
+                assertEquals("Ce que les parents lisent", SessionLength.of(level, minutes).games, games.count { it !is Exercise.Look })
                 val drum = games.indexOfFirst { it is Exercise.SyllableDrum }
                 assertEquals("On frappe le mot avant de le compter", games[drum].targetWordId, games[drum + 1].targetWordId)
             }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -86,6 +88,8 @@ class ParcoursTest {
         runBlocking { ApplicationProvider.getApplicationContext<KlemoApp>().container.settings.setKeepsHistory(true) }
         await(hasText("Bienvenue dans Klémo"))
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
+        rule.onNode(hasText("Commencer")).performScrollTo().assertIsNotEnabled() // Aucune classe n'est choisie d'avance.
+        rule.onNode(hasText("Moyenne section")).performScrollTo().performClick()
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
         moyenneSection()
 
@@ -125,12 +129,14 @@ class ParcoursTest {
     fun supprimerRecupererEffacerUnEnfant() {
         await(hasText("Bienvenue dans Klémo"))
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
+        rule.onNode(hasText("Moyenne section")).performScrollTo().performClick()
         rule.onNode(hasText("Commencer")).performScrollTo().performClick()
         ouvrirEspaceParents()
         tab("Réglages")
         tapInPage("Ajouter un profil")
         await(hasText("Prénom de l'enfant"))
         rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Sacha")
+        rule.onAllNodes(hasText("Grande section")).onLast().performScrollTo().performClick()
         rule.onNode(hasText("Enregistrer")).performScrollTo().performClick()
         jouerSansLimiteDemandeUnAdulte()
         passerLeRelais()
@@ -188,7 +194,7 @@ class ParcoursTest {
         await(hasText("Profils supprimés"))
     }
 
-    /** Classe proposée d'office : rien à lire. La flèche verte est seule ; un glissement plus loin, Léo ouvre l'abécédaire sur la première lettre du prénom. */
+    /** Moyenne section : rien à lire. La flèche verte est seule ; un glissement plus loin, Léo ouvre l'abécédaire sur la première lettre du prénom. */
     private fun moyenneSection() {
         await(described("Jouer tout de suite"))
         rule.onNode(described("L'imagier")).assertDoesNotExist()

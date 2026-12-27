@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
@@ -98,7 +99,7 @@ class PlayTimeViewModel(
 
     private var profileId: Long? = null
     private var rule = PlayRule(playMinutes = PlayRule.NO_LIMIT)
-    private var sessionMs = 0L
+    private var nearEndMs = NEAR_END_MS
     private var time = PlayTime()
 
     internal var place = PlayPlace.MENU
@@ -129,7 +130,7 @@ class PlayTimeViewModel(
 
     init {
         viewModelScope.launch {
-            activeProfileFlow(profileRepo, settingsRepo).distinctUntilChangedBy { Triple(it.active?.id, it.settings.playRule, it.settings.sessionMinutes) }.collect {
+            activeProfileFlow(profileRepo, settingsRepo).distinctUntilChangedBy { Triple(it.active?.id, it.settings.playRule, it.level) }.collect {
                 val id = it.active?.id
                 val newRule = it.settings.playRule
                 val changed = id != profileId || newRule != rule
@@ -140,7 +141,7 @@ class PlayTimeViewModel(
                 }
                 profileId = id
                 rule = newRule
-                sessionMs = it.settings.sessionMinutes * 60_000L
+                nearEndMs = if (it.level <= SchoolLevel.MOYENNE) NEAR_END_YOUNG_MS else NEAR_END_MS
                 if (changed) freshStart()
                 refresh()
                 stateFlow.update { it.copy(loaded = true) }
@@ -260,7 +261,7 @@ class PlayTimeViewModel(
             warned && leftMs <= 0L -> rest()
             // Déjà annoncé en ouvrant les leçons : en choisir une autre ne le redit pas.
             lastGame && place == PlayPlace.LESSON_MENU -> begin()
-            leftMs < maxOf(SOON_MS, sessionMs * 6 / 10) -> announce(RestNotice.LAST_GAME, begin)
+            leftMs <= nearEndMs -> announce(RestNotice.LAST_GAME, begin)
             else -> begin()
         }
     }
@@ -281,7 +282,7 @@ class PlayTimeViewModel(
         return true
     }
 
-    override fun isLastGame(): Boolean = rule.isOn && (lastGame || warned && leftMs <= NEAR_END_MS)
+    override fun isLastGame(): Boolean = rule.isOn && (lastGame || warned && leftMs <= nearEndMs)
 
     override fun hasTimeForMore(): Boolean = !rule.isOn || leftMs >= ONE_MORE_MS
 
@@ -299,7 +300,7 @@ class PlayTimeViewModel(
         if (leftMs <= SOON_MS) soonSaid = true
         afterNotice = then
         // Il reste toujours un petit moment entre l'annonce et la pause.
-        if (leftMs < GRACE_MS) time = time.copy(playedMs = rule.playMs - GRACE_MS)
+        if (leftMs < GRACE_MS) time = time.withLeft(GRACE_MS, rule)
         stateFlow.update { it.copy(notice = notice) }
         repeatNotice(first = true)
     }
@@ -362,7 +363,7 @@ class PlayTimeViewModel(
     /** Toute la famille ; un enfant dont la pause n'est pas finie ne peut pas jouer. */
     suspend fun family(): List<Sibling> {
         val settings = settingsRepo.settings.first()
-        return profileRepo.profiles.first().map { child -> Sibling(child, settingsRepo.playTime(child.id).at(clockMs(), settings.forChild(child.id).playRule, zone).isResting) }
+        return profileRepo.profiles.first().map { child -> Sibling(child, settingsRepo.playTime(child.id).at(clockMs(), settings.forChild(child.id, settings.levelOf(child)).playRule, zone).isResting) }
     }
 
     /** L'étiquette du prénom reste sous le doigt : qui joue maintenant ? Jamais pendant une pause : il faut alors passer par les parents. */
@@ -388,12 +389,13 @@ class PlayTimeViewModel(
     /** Les parents laissent rejouer tout de suite : le compteur repart de zéro, et les autres appareils le sauront. */
     fun letPlay() {
         val lifted = profileId.takeIf { time.isResting }
-        time = PlayTime(lastAt = clockMs())
+        val now = clockMs()
+        time = PlayTime(lastAt = now, todayAt = now)
         freshStart()
         refresh()
         viewModelScope.launch {
             save()
-            if (lifted != null) settingsRepo.notePauseLifted(lifted, clockMs())
+            if (lifted != null) settingsRepo.notePauseLifted(lifted, now)
         }
     }
 
@@ -421,8 +423,9 @@ class PlayTimeViewModel(
         /** L'enfant est prévenu trois minutes avant la fin. */
         const val SOON_MS = 180_000L
 
-        /** Un jeu fini si près de la fin est le dernier : en commencer un autre dépasserait de beaucoup. */
+        /** Une séance commencée ou finie si près de la fin est la dernière : une autre dépasserait de beaucoup. Celles des petits sont plus courtes. */
         const val NEAR_END_MS = 120_000L
+        const val NEAR_END_YOUNG_MS = 90_000L
 
         /** À moins de quatre minutes de la fin, on ne propose plus de recommencer. */
         const val ONE_MORE_MS = 240_000L

@@ -123,7 +123,7 @@ class NurseryScreenshotsTest {
     }
 
     private fun firstLaunch(name: String, device: Device = Device.PHONE) = shoot(name, device) {
-        Box(Modifier.fillMaxWidth()) { FirstLaunchScreen { _, _, _, _ -> } }
+        Box(Modifier.fillMaxWidth()) { FirstLaunchScreen { _, _, _, _, _ -> } }
     }
 
     /** Le haut-parleur : Léo dit « Les jeux d'oreille ! » et la carte se redresse. */

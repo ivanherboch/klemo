@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.AlphabetContent
@@ -31,9 +32,11 @@ import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionLength
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
+import com.ivanherboch.klemo.content.advisedPlay
 import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ChildSettings
@@ -47,6 +50,7 @@ import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.parent.AdultCheckDialog
+import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
 import com.ivanherboch.klemo.feature.parent.HistoryState
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
@@ -288,6 +292,39 @@ class PauseEtSuiviScreenshotsTest {
         rule.capture("parent_no_limit_phone")
     }
 
+    /** Au premier lancement, le temps de jeu conseillé suit la classe, et se change avant même de commencer. */
+    @Test @Config(qualifiers = PHONE)
+    fun theFirstLaunchTellsThePlayTime() {
+        val created = mutableListOf<Pair<SchoolLevel, PlayRule?>>()
+        rule.prepare(Device.PHONE) { FirstLaunchScreen(onCreateProfile = { _, _, level, _, play -> created += level to play }) }
+        rule.onNode(hasText("Prénom de l'enfant")).performTextInput("Lina")
+        rule.onNode(hasText("Commencer")).performScrollTo().assertIsNotEnabled()
+        rule.onNode(hasText("Petite section")).performScrollTo().performClick()
+        rule.onNode(hasText("Commencer")).performScrollTo().performClick()
+        rule.onNode(hasText("Son temps de jeu")).performScrollTo()
+        rule.waitForIdle()
+        rule.capture("first_launch_play_time_phone")
+        rule.onNode(hasText("15 min")).performScrollTo().performClick()
+        rule.onNode(hasText("Commencer")).performScrollTo().performClick()
+        rule.onNode(hasText("CP")).performScrollTo().performClick()
+        rule.onNode(hasText("Commencer")).performScrollTo().performClick()
+        rule.runOnIdle {
+            assertEquals("ce qui est conseillé n'est pas un choix : il suivra la classe", listOf(SchoolLevel.PETITE to null, SchoolLevel.PETITE to PlayRule(15, 180, 20), SchoolLevel.CP to null), created)
+        }
+    }
+
+    /** Le total de la journée et la durée d'une séance, tels que les parents les lisent en grande section. */
+    @Test @Config(qualifiers = PHONE)
+    fun theLengthOfASessionIsTold() {
+        val state = parent(null).let { it.copy(settings = it.settings.copy(schoolLevels = mapOf(1L to SchoolLevel.GRANDE)).forChild(1L)) }
+        val chosen = mutableListOf<Int>()
+        rule.prepare(Device.PHONE) { ParentAreaContent(state, ParentAreaActions(onSetSessionMinutes = { chosen += it }), ParentTab.SETTINGS) }
+        rule.onNode(hasText("Reprendre ces durées")).assertDoesNotExist()
+        rule.onNode(hasText("Normale") and hasClickAction()).performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(listOf(SessionLength.USUAL.stored), chosen) }
+        rule.capture("parent_session_length_phone")
+    }
+
     @Test @Config(qualifiers = PHONE)
     fun noLimitNeedsAnAdult() = rule.shoot("no_limit_gate_phone", Device.PHONE) { AdultCheckDialog(noLimitCheck(SchoolLevel.MOYENNE) {}, onDismiss = {}, code = ParentCode(346)) }
 
@@ -310,17 +347,20 @@ class PauseEtSuiviScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun playTimeIsSetInOneTap() {
+        val usual = PlayRule()
         val rules = mutableListOf<PlayRule>()
         val sleeps = mutableListOf<Boolean>()
         val together = mutableListOf<Boolean>()
         rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onSetPlayRule = { rules += it }, onSetIconSleeps = { sleeps += it }, onPlayTogether = { together += it }), ParentTab.SETTINGS) }
-        rule.onNode(hasText("20 min") and hasClickAction()).performScrollTo().performClick()
+        rule.onAllNodes(hasText("20 min") and hasClickAction()).onFirst().performScrollTo().performClick()
+        rule.onNode(hasText("45 min") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("Reprendre ces durées") and hasClickAction()).performScrollTo().performClick()
         rule.onNode(hasText("Jusqu'à demain") and hasClickAction()).performScrollTo().performClick()
         rule.onNode(hasText("Nous jouons à deux", substring = true) and isToggleable()).performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf(true), together) }
         rule.onNode(hasText("L'icône de Klémo", substring = true) and isToggleable()).performScrollTo().performClick()
         rule.runOnIdle { assertEquals("l'icône dort d'office, et s'éteint d'un appui", listOf(false), sleeps) }
-        rule.runOnIdle { assertEquals(listOf(PlayRule(20, PlayRule.DEFAULT_REST), PlayRule(PlayRule.DEFAULT_PLAY, PlayRule.UNTIL_TOMORROW)), rules) }
+        rule.runOnIdle { assertEquals(listOf(usual.copy(playMinutes = 20), usual.copy(dayMinutes = 45), SchoolLevel.MOYENNE.advisedPlay, usual.copy(restMinutes = PlayRule.UNTIL_TOMORROW)), rules) }
     }
 
     @Test @Config(qualifiers = PHONE)

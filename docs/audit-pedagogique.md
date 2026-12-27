@@ -301,7 +301,7 @@ Ils viennent des audits précédents ; le détail de chaque version est dans les
 - **Le mot-repère commence par la lettre**, et se dit sans liaison : « comme dans… avion ».
 - **Une leçon avant le premier jeu**, peu de nouveautés à la fois, et les bases qui reviennent quand une leçon résiste.
 - **Aucune note, aucun chrono, aucune comparaison.** « Acquis » se prouve sur trois jours différents. Les gestes et les comptines ne sont jamais jugés, et l'enfant ne voit rien de ce suivi.
-- **Un temps de jeu limité** : 15 minutes, puis une pause, préparée et jamais au milieu d'un jeu. Ces durées sont notre choix, pas un chiffre officiel.
+- **Un temps de jeu limité**, d'après la classe : 10 à 15 minutes, puis une pause d'une à trois heures, et 20 à 25 minutes par jour au plus. La pause est préparée, et ne tombe jamais au milieu d'un jeu. Ces durées sont notre choix, pas un chiffre officiel ; les parents peuvent les changer.
 - **Rien à gagner** : ni points, ni collection. L'application n'invite jamais à enchaîner.
 
 ## Limites

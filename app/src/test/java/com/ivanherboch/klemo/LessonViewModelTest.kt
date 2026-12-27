@@ -1,12 +1,16 @@
 package com.ivanherboch.klemo
 
-import com.ivanherboch.klemo.data.ChildProfile
-import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.LatelyAsked
 import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionLength
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.lettersOfName
+import com.ivanherboch.klemo.content.remembered
+import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
@@ -189,6 +193,30 @@ class LessonViewModelTest {
         }
     }
 
+    /** Klémo fermé puis rouvert, Léo sait encore ce qu'il vient de demander, et en retient d'autant plus que l'enfant est grand. */
+    @Test
+    fun leoRemembersHisQuestionsAfterKlemoCloses() = runTest {
+        for (level in SchoolLevel.entries) {
+            val settings = FakeSettings(KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to level)))
+            suspend fun session(mode: SessionMode): List<Exercise> {
+                val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
+                val watching = backgroundScope.launch { vm.state.collect() }
+                vm.startSession(mode, step = 1)
+                advanceUntilIdle()
+                watching.cancel()
+                return vm.state.value.session!!.queue
+            }
+            val first = session(SessionMode.TOYS)
+            val kept = LatelyAsked(settings.latelyAsked(1L))
+            assertEquals("$level", emptyList<Exercise>(), first.filter { kept.rankOf(it) == null })
+            repeat(if (level == SchoolLevel.PETITE) 8 else 2) { session(SessionMode.GUIDED) }
+            val marks = settings.latelyAsked(1L)
+            assertTrue("$level : ${marks.size}", marks.size <= level.remembered && marks.size == marks.toSet().size)
+            if (level == SchoolLevel.PETITE) assertEquals(25, marks.size)
+        }
+        assertEquals(listOf(25, 80, 300, 300), SchoolLevel.entries.map { it.remembered })
+    }
+
     /** La toute première séance après le lancement tient déjà compte des réglages et des progrès de l'enfant. */
     @Test
     fun theFirstSessionWaitsForTheChildsProgress() = runTest {
@@ -197,7 +225,7 @@ class LessonViewModelTest {
         backgroundScope.launch { vm.state.collect() }
         vm.startSession(SessionMode.GUIDED, step = 1)
         advanceUntilIdle()
-        // Une nouveauté apporte sa petite leçon en plus des douze jeux.
-        assertEquals(12, vm.state.value.session!!.queue.count { it !is Exercise.Look })
+        // Une nouveauté apporte sa petite leçon en plus des jeux.
+        assertEquals(SessionLength.USUAL.games, vm.state.value.session!!.queue.count { it !is Exercise.Look })
     }
 }

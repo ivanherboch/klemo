@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
+import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
@@ -507,7 +508,8 @@ class ChildHomeViewModel(
         talk.say(word.spokenTile(syllable))
     }
 
-    fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) {
+    /** [play] : le temps de jeu, si les parents en ont choisi un autre que celui conseillé. */
+    fun createFirstProfile(name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean, play: PlayRule? = null) {
         val clean = name.trim()
         if (clean.isEmpty()) return
         // Dès le profil créé, l'accueil s'affiche : la bienvenue ne doit pas y être coupée par un second bonjour.
@@ -515,6 +517,7 @@ class ChildHomeViewModel(
         viewModelScope.launch {
             val id = profileRepo.create(clean, avatarId, leftHanded)
             settingsRepo.setSchoolLevel(id, level)
+            if (play != null) settingsRepo.updateChild(id) { it.copy(playMinutes = play.playMinutes, restMinutes = play.restMinutes, dayMinutes = play.dayMinutes) }
             settingsRepo.setActiveProfileId(id)
             talk.say(if (sayable(clean)) "Bienvenue dans Clémo, $clean ! $PLAY_INVITATION" else "Bienvenue dans Clémo ! $PLAY_INVITATION")
         }

@@ -2,17 +2,20 @@ package com.ivanherboch.klemo.content
 
 /**
  * Les dernières questions posées à un enfant, de la plus ancienne à la plus récente. Il enchaîne parfois dix séances en un quart d'heure :
- * une question ne revient que quand toutes les autres de sa leçon ont servi.
+ * une question ne revient que quand toutes les autres de sa leçon ont servi. [before] : ce qu'on en avait gardé ([latest]) avant de fermer Klémo.
  */
-class LatelyAsked {
-    private val questions = LinkedHashSet<Any>()
+class LatelyAsked(before: List<String> = emptyList()) {
+    private val questions = LinkedHashSet(before)
+
+    /** De quoi reconnaître les [count] dernières questions une autre fois, sans les garder en toutes lettres. */
+    fun latest(count: Int): List<String> = questions.toList().takeLast(count)
 
     /** Le rang de la question que pose [exercise], zéro pour la plus ancienne ; nul si elle n'a pas été posée. */
-    internal fun rankOf(exercise: Exercise): Int? = exercise.words.takeIf { it in questions }?.let(questions::indexOf)
+    internal fun rankOf(exercise: Exercise): Int? = exercise.mark.takeIf { it in questions }?.let(questions::indexOf)
 
     /** L'enfant joue [exercises]. */
     fun add(exercises: List<Exercise>) {
-        val asked = exercises.map { it.words }.toSet()
+        val asked = exercises.map { it.mark }.toSet()
         questions.removeAll(asked)
         questions.addAll(asked)
         while (questions.size > MOST) questions.remove(questions.first())
@@ -24,14 +27,40 @@ class LatelyAsked {
     }
 }
 
+/** Combien de questions Léo retient quand Klémo se ferme. En petite section, retrouver le lendemain une question de la veille rassure ; plus tard, on préfère du nouveau. */
+val SchoolLevel.remembered: Int
+    get() = when (this) {
+        SchoolLevel.PETITE -> 25
+        SchoolLevel.MOYENNE -> 80
+        SchoolLevel.GRANDE, SchoolLevel.CP -> 300
+    }
+
 /** Ce qu'une question dit : les mêmes mots sur une autre image posent la même question. */
 private val Exercise.words: Any get() = if (this is Exercise.PickCard) question to answer else asks
 
-/** Ce que la séance contient déjà : ses savoir-faire, ses questions, et le numéro de son prochain exercice. [lately] : ce qu'ont demandé les séances d'avant. */
-internal class SoFar(private val step: Int, private val lately: LatelyAsked = LatelyAsked()) {
+/** La même chose, en quelques lettres. */
+private val Exercise.mark: String get() = words.toString().hashCode().toUInt().toString(radix = 36)
+
+/** À trois ans, on aime retrouver l'album, la comptine et le tambour de la dernière fois : une séance sur deux, ils peuvent revenir tels quels. */
+internal val RITUALS = setOf(Skill.STORY, Skill.COUNTING, Skill.BEAT_SYLLABLES, Skill.HEAR_NOISE, Skill.SEATS)
+
+/**
+ * Ce que la séance contient déjà : ses savoir-faire, ses questions, et le numéro de son prochain exercice. [lately] : ce qu'ont demandé les séances d'avant.
+ * [rituals] : ce qui peut se redire d'une séance à l'autre.
+ */
+internal class SoFar(private val step: Int, private val lately: LatelyAsked = LatelyAsked(), private val rituals: Set<Skill> = emptySet()) {
     val used = mutableSetOf<Skill>()
     private val asked = mutableSetOf<Any>()
+    private val turns = mutableListOf<Skill>()
     private var position = 0
+
+    /** Celui que la séance a fait le moins souvent, puis il y a le plus longtemps. */
+    val byTurn: Comparator<Skill> = compareBy<Skill> { skill -> turns.count { it == skill } }.thenBy { turns.lastIndexOf(it) }
+
+    /** [skill] reviendra à la fin de la séance : inutile de le reprendre d'ici là. */
+    fun keepForLater(skill: Skill) {
+        turns += skill
+    }
 
     fun id() = "s${step}_${position++}"
 
@@ -42,11 +71,12 @@ internal class SoFar(private val step: Int, private val lately: LatelyAsked = La
     fun hasSaid(exercise: Exercise): Boolean = exercise.words in asked
 
     /** Voir [LatelyAsked.rankOf]. */
-    fun rankOf(exercise: Exercise): Int? = lately.rankOf(exercise)
+    fun rankOf(exercise: Exercise): Int? = if (exercise.practises in rituals) null else lately.rankOf(exercise)
 
     fun <E : Exercise> remember(exercise: E): E = exercise.also {
         asked.add(it.asks)
         asked.add(it.words)
+        turns += it.practises
     }
 }
 
@@ -84,10 +114,11 @@ internal class SkillChoice(private val setup: GameSetup, private val soFar: SoFa
 
     fun pool(vararg domains: Domain) = level.skills.filter { it.domain in domains }
 
-    /** Parmi ce que l'enfant a déjà rencontré, ce dont il a le plus besoin aujourd'hui ; au hasard entre deux besoins égaux. */
+    /** Parmi ce que l'enfant a déjà rencontré, ce dont il a le plus besoin aujourd'hui ; au hasard entre deux besoins égaux. Quand tout a servi, chacun revient à son tour. */
     fun next(pool: List<Skill>): Skill {
         val met = pool.filter { isMet(it) || it in used }.ifEmpty { pool }
-        return (met - used).ifEmpty { met }.shuffled(rng).minWith(skills.byNeed)
+        val left = met - used
+        return if (left.isEmpty()) met.minWith(soFar.byTurn) else left.shuffled(rng).minWith(skills.byNeed)
     }
 
     /** Le savoir-faire s'explique avant de se jouer : il est nouveau, ou il a posé problème un autre jour. Une seule reprise expliquée par séance : trop de leçons lasseraient. */

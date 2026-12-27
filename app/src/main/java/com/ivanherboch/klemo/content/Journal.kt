@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo.content
 
+import java.time.ZoneId
+
 /**
  * Un jeu terminé, tel que le journal s'en souvient. [outcome] nul : une leçon, un geste ou un exercice repris, où rien n'est jugé.
  * [item] : ce qu'il fallait reconnaître (« 6 », « triangle ») ; [mistaken] : ce que l'enfant a touché à la place, la première fois.
@@ -72,6 +74,10 @@ internal fun List<GameTrace>.confusions(): List<Confusion> {
 
 /** Comment se sont finis ses derniers jeux jugés, tous savoir-faire confondus. */
 fun List<GameTrace>.latestOutcomes(): List<Outcome> = sortedBy { it.playedAt }.mapNotNull { it.outcome }.takeLast(SkillBook.LATEST_GAMES)
+
+/** Combien de jeux de chaque savoir-faire il a réussis du premier coup aujourd'hui. */
+fun List<GameTrace>.aloneToday(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Map<Skill, Int> =
+    filter { it.outcome == Outcome.ALONE && SpacedReview.dayOf(it.playedAt, zone) == SpacedReview.dayOf(nowMs, zone) }.groupingBy { it.skill }.eachCount()
 
 /** « 9 » avant « 10 ». */
 internal val NATURAL: Comparator<String> = compareBy({ it.toIntOrNull() ?: Int.MAX_VALUE }, { it })

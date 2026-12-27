@@ -9,6 +9,9 @@ private val WORLD = arrayOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD)
 private const val GAMES_PER_SKILL = 2
 private const val MOST_GAMES_PER_SKILL = 6
 
+/** Et peu de savoir-faire à la fois, si longue que soit la séance : les suivants viennent quand ceux-ci tiennent. */
+private const val SKILLS_AT_ONCE = 4
+
 /** Une comptine se redit une fois, pas huit. */
 private val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
 
@@ -92,6 +95,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         val left = count - given.size - listOf(start, resumed, news, around.flatten(), last).sumOf(::games)
         val missing = missing(resumed + news + around.flatten())
         val again = fresh.isWorthReplaying && (given.isNotEmpty() || left > 1 || left == 1 && missing.isEmpty() && !choice.isPressing(level.skills))
+        if (again && fresh != null) soFar.keepForLater(fresh)
         val recalls = List((if (again && given.isEmpty()) left - 1 else left).coerceAtLeast(0)) { i ->
             when {
                 i == 0 && missing.isNotEmpty() -> fill(missing)
@@ -138,7 +142,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
      * remplit la séance : mêler le nouveau et le connu vaut mieux que répéter le même jeu. S'il a déjà tout réussi aujourd'hui, ce connu prend plus de la moitié de la séance.
      */
     fun programme(chosen: List<Skill>, count: Int): List<Exercise> {
-        val today = chosen.shuffled(rng).sortedWith(skills.byNeed).take((count / GAMES_PER_SKILL).coerceAtLeast(1)).sorted()
+        val today = chosen.shuffled(rng).sortedWith(skills.byNeed).take((count / GAMES_PER_SKILL).coerceIn(1, SKILLS_AT_ONCE)).sorted()
         val openings = today.flatMap(::opening)
         val more = mutableListOf<Exercise>()
         val most = if (today.all(skills::succeededToday)) count / 2 else count
@@ -159,7 +163,8 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         if (setup.youngest && skill == Skill.STORY) return games.album()
         val isExplained = when {
             skill.isGesture -> !skills.isKnown(skill)
-            skills.succeededToday(skill) -> false
+            // Jusqu'en moyenne section, une réussite peut venir du hasard : il en faut deux.
+            skills.succeededToday(skill, times = if (setup.young) 2 else 1) -> false
             else -> !skills.holds(skill) && !skills.wasAcquiredBefore(skill) || skills.awaitsReview(skill)
         }
         return listOfNotNull(if (isExplained) games.lesson(skill) else null, game(skill))
