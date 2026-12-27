@@ -332,7 +332,7 @@ internal fun AboutCard() {
         Caption("Confidentialité : aucune publicité, aucun suivi, aucun microphone. Les profils et les progrès restent chez vous : sur cet appareil et, si vous activez la synchronisation, dans votre propre Google Drive.")
         Fold("Licences") {
             Caption(
-                "• Outfit & Playwrite France Traditionnelle (SIL OFL 1.1)\n" +
+                "• Outfit, Playwrite France Traditionnelle et Google Sans (SIL OFL 1.1)\n" +
                     "• Photos, dessins et mascotte Léo : visuels originaux Klémo\n" +
                     "• Voix de Léo : « ${Recordings.VOICE_NAME} », voix de synthèse, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
                     "• Prénoms : fichier des prénoms de l'Insee (Licence Ouverte)\n" +

@@ -1,3 +1,10 @@
+## Klémo 0.47.1 — Le bouton Google que vous connaissez
+
+- **« Se connecter avec Google »** ressemble maintenant à celui des autres applications : le « G » en couleurs, la police de Google, un bouton blanc aux bouts ronds.
+- **Au premier lancement**, c'est le même bouton, sous la question « Déjà Klémo sur un autre appareil ? ».
+
+Rien d'autre ne change.
+
 ## Klémo 0.47.0 — Les mêmes progrès sur tous vos appareils
 
 Votre enfant commence sur le téléphone et continue sur la tablette : profils, progrès et réglages se retrouvent des deux côtés.

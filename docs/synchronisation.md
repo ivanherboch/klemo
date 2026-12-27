@@ -22,7 +22,7 @@ La console est peut-être en français chez vous ; les noms anglais sont entre p
 
 Rien de tout cela n'est secret, et rien n'est à renvoyer : l'empreinte SHA-1 est celle du certificat public, lisible dans chaque APK. Google peut mettre un peu de temps à prendre la déclaration en compte.
 
-**Vérifier** : sur un appareil, Espace parents, « Réglages », « Synchronisation », « Se connecter avec Google ». Puis sur l'autre, le même geste, ou « J'ai déjà Klémo sur un autre appareil » au premier lancement. Tant que la marque n'est pas vérifiée par Google, sa page peut montrer un nom de domaine à la place de « Klémo ».
+**Vérifier** : sur un appareil, Espace parents, « Réglages », « Synchronisation », « Se connecter avec Google ». Puis sur l'autre, le même bouton, au même endroit ou dès le premier lancement. Tant que la marque n'est pas vérifiée par Google, sa page peut montrer un nom de domaine à la place de « Klémo ».
 
 | Ce que dit Klémo | Ce qu'il faut regarder |
 |---|---|
