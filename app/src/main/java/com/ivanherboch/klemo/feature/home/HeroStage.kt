@@ -1,9 +1,11 @@
 package com.ivanherboch.klemo.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
@@ -12,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.ivanherboch.klemo.ui.HeroPlayButton
+import com.ivanherboch.klemo.ui.LEO_FEET
 import com.ivanherboch.klemo.ui.LeoMood
 import com.ivanherboch.klemo.ui.LeoTrick
 import com.ivanherboch.klemo.ui.PlayfulLeo
@@ -44,9 +47,10 @@ internal fun HeroStage(
     val leo: @Composable () -> Unit = { PlayfulLeo(if (speaking.value) LeoMood.SPEAKING else LeoMood.IDLE, layout.leo, onTrick = onLeoTrick) }
     val play: @Composable () -> Unit = { HeroPlayButton(layout.button, onQuickPlay, showHand) }
     if (layout.sideBySide) {
-        Row(horizontalArrangement = forHand(Arrangement.spacedBy(layout.gap)), verticalAlignment = Alignment.CenterVertically) {
+        // Le coussin est posé par terre, à côté des pattes de Léo : au milieu, il flotterait.
+        Row(horizontalArrangement = forHand(Arrangement.spacedBy(layout.gap)), verticalAlignment = Alignment.Bottom) {
             leo()
-            play()
+            Box(Modifier.padding(bottom = layout.leo * (1f - LEO_FEET))) { play() }
         }
     } else {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(layout.gap)) {
