@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -31,11 +30,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Form
@@ -62,6 +62,9 @@ private val Ink = Color(0xFF22304F)
 internal val Wood = Color(0xFFD79A5B)
 internal val WoodDark = Color(0xFFB87B3F)
 internal val WoodLight = Color(0xFFF3D3A8)
+
+/** Où commence le premier anneau de la chenille, en largeurs de tête sous le bout des antennes. */
+private const val NECK = 0.86f
 
 /** Jeton à compter : bleu, pour ne pas le confondre avec le rond rouge d'une syllabe. */
 private val Token = Color(0xFF2F6BE0)
@@ -330,56 +333,39 @@ private fun DrawScope.ribbon(face: Face.Pencil) {
     pin(width)
 }
 
-/** Une écharpe tricotée, avec ses rayures et ses franges. */
+/** Une écharpe tricotée, pendue à une barre : son image est très longue, on n'en montre que le bas, franges comprises, sur la longueur voulue. */
 private fun DrawScope.scarf(face: Face.Pencil) {
-    val width = minOf(size.width * 0.5f, size.height * 0.19f)
+    val wool = Renders.drawing(face.color.scarf)
+    // Assez large pour que l'image couvre toujours la plus grande longueur.
+    val width = maxOf(minOf(size.width * 0.5f, size.height * 0.19f), size.height * wool.width / wool.height)
     val left = (size.width - width) / 2f
     val foot = size.height * face.length
-    val fringe = width * 0.34f
-    val color = face.color.color
-    for (i in 0..5) {
-        val x = left + width * (0.1f + i * 0.16f)
-        drawLine(if (i % 2 == 0) color.deep(0.12f) else Color.White, Offset(x, foot - fringe * 1.2f), Offset(x, foot - width * 0.05f), width * 0.1f, StrokeCap.Round)
-    }
-    val wool = Path().apply { addRoundRect(RoundRect(Rect(left, 0f, left + width, foot - fringe), CornerRadius(width * 0.14f))) }
-    drawPath(wool, Brush.horizontalGradient(listOf(color.lit(0.18f), color, color.deep(0.2f)), left, left + width))
-    clipPath(wool) {
-        var y = width * 0.62f
-        while (y < foot) {
-            drawRect(Color.White.copy(alpha = 0.92f), Offset(left, y), Size(width, width * 0.16f))
-            drawRect(Color.White.copy(alpha = 0.92f), Offset(left, y + width * 0.26f), Size(width, width * 0.07f))
-            y += width * 0.95f
-        }
-        // Les côtes du tricot.
-        for (i in 1..5) drawLine(Ink.copy(alpha = 0.07f), Offset(left + width * i / 6f, 0f), Offset(left + width * i / 6f, foot), width * 0.03f)
-    }
-    pin(width)
+    val whole = width * wool.height / wool.width
+    clipRect(left, 0f, left + width, foot) { render(wool, left, foot - whole, width, whole) }
+    val bar = width * 0.2f
+    drawRoundRect(Brush.verticalGradient(listOf(WoodLight, Wood, WoodDark), 0f, bar), Offset(left - bar, 0f), Size(width + bar * 2f, bar), CornerRadius(bar / 2f))
 }
 
-/** Une chenille qui grimpe : des boules, et une tête qui sourit en haut. */
+/** Une chenille qui grimpe : ses antennes touchent le haut, son dernier anneau le bas. Les anneaux se serrent un peu pour tomber juste. */
 private fun DrawScope.caterpillar(face: Face.Pencil) {
-    val head = minOf(size.width * 0.27f, size.height * 0.1f)
-    val body = head * 0.86f
-    val middle = size.width / 2f
-    val top = size.height * (1f - face.length) + head * 1.35f
-    val foot = size.height - body
-    val rings = ((foot - top - head * 0.6f) / (body * 1.15f)).roundToInt().coerceAtLeast(1)
-    val color = face.color.color
-    for (i in 0..rings) {
-        val y = foot + (top + head * 0.9f - foot) * i / rings
-        for (side in listOf(-1, 1)) drawCircle(color.deep(0.35f), body * 0.2f, Offset(middle + side * body * 0.98f, y + body * 0.25f))
-        marble(if (i % 2 == 0) color else color.lit(0.3f), Offset(middle, y), body)
+    val head = Renders.drawing(face.color.caterpillarHead)
+    val rings = listOf(Renders.drawing(face.color.caterpillarRing), Renders.drawing(R.drawable.longueur_ring_cream))
+    // La tête et les anneaux ont la même largeur, pattes comprises.
+    val width = minOf(size.width * 0.54f, size.height * 0.2f)
+    val left = (size.width - width) / 2f
+    val tall = width * rings[0].height / rings[0].width
+    val top = size.height * (1f - face.length)
+    val last = size.height - tall
+    val first = top + width * NECK
+    val steps = ((last - first) / (tall * 0.7f)).roundToInt().coerceAtLeast(1)
+    for (i in 0..steps) {
+        val y = last + (first - last) * i / steps
+        // Chaque anneau fait un peu d'ombre sur celui d'en dessous.
+        if (i > 0) drawOval(Ink, Offset(left + width * 0.14f, y + tall * 0.42f), Size(width * 0.72f, tall * 0.68f), alpha = 0.10f)
+        render(rings[i % 2], left, y, width, tall)
     }
-    for (side in listOf(-1, 1)) {
-        drawLine(color.deep(0.4f), Offset(middle + side * head * 0.35f, top - head * 0.7f), Offset(middle + side * head * 0.62f, top - head * 1.18f), head * 0.12f, StrokeCap.Round)
-        drawCircle(color.deep(0.4f), head * 0.15f, Offset(middle + side * head * 0.62f, top - head * 1.18f))
-    }
-    marble(color, Offset(middle, top), head)
-    for (side in listOf(-1, 1)) {
-        drawCircle(Color.White, head * 0.24f, Offset(middle + side * head * 0.36f, top - head * 0.12f))
-        drawCircle(Ink, head * 0.13f, Offset(middle + side * head * 0.33f, top - head * 0.1f))
-    }
-    drawArc(Ink, 25f, 130f, false, Offset(middle - head * 0.34f, top - head * 0.14f), Size(head * 0.68f, head * 0.62f), style = Stroke(head * 0.1f, cap = StrokeCap.Round))
+    drawOval(Ink, Offset(left + width * 0.12f, top + width * 0.92f), Size(width * 0.76f, tall * 0.62f), alpha = 0.10f)
+    render(head, left, top, width, width * head.height / head.width)
 }
 
 /** Un crayon de couleur à six pans, sa mine taillée et sa gomme rose. */

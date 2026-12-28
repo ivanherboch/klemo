@@ -5,6 +5,9 @@ cd "$(dirname "$0")"; out=${1:-out/objets}; size=${2:-400}; n=${3:-24}; mkdir -p
 last=$'menu\nposter\nrecipe\nshopping_list\nstory_book'
 all=$(env/bin/python objets.py --noms 2>/dev/null | grep -vxF "$last")
 for lot in "$all" "$last"; do
-  echo "$lot" | while read -r x; do [ -s "$out/$x.png" ] || echo "$x"; done |
-    xargs -r -P 4 -n 6 env FILS=1 env/bin/python objets.py "$out" "$size" "$n" 2>&1 | grep -v '^Fra\|Saved\|Time\|^$'
+  echo "$lot" | while read -r x; do
+    # Les portraits, les mots et les longueurs ont leur propre taille.
+    case $x in avatar_*) z=320 ;; mot_*) z=640 ;; longueur_scarf_*) z=1600 ;; longueur_*) z=256 ;; *) z=$size ;; esac
+    [ -s "$out/$x.png" ] || echo "$z $n $x"
+  done | xargs -r -P 4 -L 1 env FILS=1 env/bin/python objets.py "$out" 2>&1 | grep -v '^Fra\|Saved\|Time\|^$'
 done

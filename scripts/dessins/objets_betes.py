@@ -13,15 +13,6 @@ def mirror(p):
     return np.stack([np.abs(p[..., 0]), p[..., 1], p[..., 2]], -1)
 
 
-def mix(c, color, k):
-    k = np.clip(k, 0, 1)[:, None]
-    return c * (1 - k) + np.array(srgb(color)[:3]) * k
-
-
-def flatly(color, n):
-    return np.tile(np.array(srgb(color)[:3]), (n, 1))
-
-
 def spot(v, c, r, soft=0.03):
     """1 dans l'ovale de centre `c` et de rayons `r`, vu de face."""
     return step(1 + soft / min(r), 1 - soft / min(r), np.hypot((v[:, 0] - c[0]) / r[0], (v[:, 2] - c[1]) / r[1]))
@@ -248,28 +239,10 @@ def piglet():
 @drawing(tilt=8)
 def chick():
     """Le poussin, à côté de sa coquille."""
-    y = 'FFD02E'
-    with placed((0.10, 0, 0), rot=(0, 0, 22)):
-        def field(p):
-            q = mirror(p)
-            d = ellipsoid(q, (0, 0.06, -0.42), (0.58, 0.56, 0.54))
-            d = union(d, ellipsoid(q, (0, -0.06, 0.38), (0.48, 0.44, 0.44)), 0.10)
-            d = union(d, cone(q, (0.52, 0.02, -0.28), (0.70, 0.12, -0.52), 0.15, 0.08, 1.5), 0.05)
-            return union(d, cone(p, (0, 0.50, -0.45), (0, 0.76, -0.22), 0.16, 0.05), 0.06)
-        clay(field, (-1.0, -0.75, -1.1), (1.0, 1.0, 1.0), paint_mat(y, rough=0.6, coat=0.1), step=0.022)
-        for x, l in ((-0.08, 0.20), (0, 0.27), (0.08, 0.20)):
-            pipe([(x * 0.4, -0.05, 0.78), (x, -0.03, 0.80 + l)], [0.035, 0.018], paint_mat(y, rough=0.6), n=10)
-        eyes((0, -0.44, 0.44), 0.36, 0.075)
-        for s, h in ((1, 0.31), (-1, 0.25)):
-            lathe([(0.13, 0), (0, 0.24)], paint_mat(ORANGE), local=Matrix.Translation((0, -0.42, h + 0.03)) @ euler((90 + 8 * s, 0, 0)) @ Matrix.Diagonal((1, 0.42, 1, 1)), r=0)
-        for s in (-1, 1):
-            orb((0.30 * s, -0.40, 0.26), (0.085, 0.04, 0.055), matte('FFA94A'), rot=(0, 0, 40 * s))
-            pipe([(0.20 * s, 0, -0.85), (0.20 * s, -0.02, -1.10)], 0.045, paint_mat(ORANGE), n=10)
-            for a in (-32, 0, 32):
-                t = math.radians(a)
-                pipe([(0.20 * s, -0.02, -1.12), (0.20 * s + 0.24 * math.sin(t), -0.02 - 0.24 * math.cos(t), -1.14)], [0.045, 0.03], paint_mat(ORANGE), n=10)
+    with placed((0.22, 0, 0)):
+        chick_alone()
     # Une demi-coquille, cassée en dents de scie.
-    shell = matte('F3C79C')
+    shell = matte('F6D2AC')
     n = 22
     v, f = [], []
     for j in range(9):
@@ -280,7 +253,7 @@ def chick():
     for j in range(8):
         for i in range(n):
             f.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
-    with placed((-0.88, -0.30, -0.72), rot=(-24, 18, 0)):
+    with placed((-0.98, -0.30, -0.72), rot=(-24, 18, 0)):
         ob = mesh(v, f, shell, angle=180)
         s = ob.modifiers.new('e', 'SOLIDIFY')
         s.thickness = 0.03
@@ -528,30 +501,87 @@ def mouse():
                 orb((x, -0.205, z), (r, 0.02, r), matte('E09A1E'))
 
 
-@drawing(tilt=10)
-def dinosaur():
-    """Un grand dinosaure au long cou."""
-    g = '5DBB63'
-    neck, nr = curve([(-0.45, 0, -0.05), (-0.80, 0, 0.35), (-0.92, 0, 0.90), (-1.05, 0, 1.25)], [0.40, 0.27, 0.20, 0.19], 30)
-    tail, tr = curve([(0.50, 0, -0.25), (1.05, 0, -0.42), (1.50, -0.10, -0.62), (1.95, -0.30, -0.55)], [0.42, 0.24, 0.12, 0.05], 30)
+@drawing(tilt=8)
+def dinosaur(look=-38):
+    """Un dinosaure au long cou, d'une seule couleur du museau au bout de la queue ; il tourne la tête vers nous."""
+    H = (-0.92, -0.16, 1.10)
+    neck, nr = curve([(-0.38, 0, -0.15), (-0.74, -0.02, 0.25), (-0.86, -0.08, 0.68), (-0.88, -0.10, 1.02)], [0.44, 0.29, 0.215, 0.20], 30)
+    tail, tr = curve([(0.55, 0, -0.38), (1.08, 0.02, -0.58), (1.50, -0.06, -0.72), (1.82, -0.18, -0.50)], [0.44, 0.25, 0.14, 0.06], 30)
+
+    def head(p):
+        q = turned(p, H, look)
+        d = ellipsoid(q, (0, 0.02, 0.06), (0.40, 0.40, 0.36))
+        return union(d, ellipsoid(q, (0, -0.33, -0.08), (0.31, 0.27, 0.22)), 0.12)
+
     def field(p):
-        d = ellipsoid(p, (0, 0, -0.15), (0.78, 0.52, 0.52))
-        d = union(d, tube(p, neck, nr), 0.10)
-        d = union(d, tube(p, tail, tr), 0.12)
-        for x, y in ((-0.42, -0.30), (-0.32, 0.30), (0.42, -0.30), (0.52, 0.30)):
-            d = union(d, cone(p, (x, y, -0.40), (x, y, -0.98), 0.20, 0.17), 0.06)
-        d = union(d, ellipsoid(p, (-1.18, 0, 1.36), (0.34, 0.24, 0.22)), 0.06)
-        return np.maximum(d, -1.10 - p[..., 2])
+        d = ellipsoid(p, (0.08, 0, -0.34), (0.80, 0.58, 0.56))
+        d = union(d, tube(p, neck, nr), 0.12)
+        d = union(d, tube(p, tail, tr), 0.14)
+        for x, y in ((-0.36, -0.34), (-0.26, 0.32), (0.50, -0.34), (0.60, 0.32)):
+            d = union(d, cone(p, (x, y, -0.55), (x, y - 0.02, -1.00), 0.215, 0.20), 0.07)
+        return np.maximum(union(d, head(p), 0.08), -1.12 - p[..., 2])
+
     def tint(v):
-        c = flatly(g, len(v))
-        c = mix(c, 'D9EFAF', step(-0.38, -0.50, v[:, 2]) * (np.abs(v[:, 1]) < 0.34) * (v[:, 2] > -0.72))
-        rng = np.random.default_rng(3)
-        for x, z, r in ((-0.25, 0.10, 0.11), (0.08, 0.18, 0.13), (0.40, 0.05, 0.10), (-0.05, -0.12, 0.07), (0.72, -0.18, 0.08), (-0.62, 0.22, 0.08), (-0.80, 0.62, 0.065), (0.25, -0.08, 0.06)):
-            c = mix(c, '3C9A4C', spot(v, (x, z), (r, r), 0.015))
-        return mix(c, 'FFF4D8', step(-1.0, -1.03, v[:, 2]) * ((v[:, 0] * 14 % 1) > 0.3) * (v[:, 1] < -0.3))
-    clay(field, (-1.7, -0.85, -1.15), (2.1, 0.75, 1.75), step=0.024, tint=tint, rough=0.45, coat=0.25)
-    eyes((-1.16, -0.21, 1.44), 0.0, 0.065)
-    smile((-1.30, -0.205, 1.30), 0.12, 0.05, y=0.03)
-    orb((-1.02, -0.215, 1.32), (0.05, 0.025, 0.035), matte('FF9E7A'))
-    for x, z in ((-0.42, 0.33), (-0.12, 0.42), (0.18, 0.40), (0.48, 0.24), (-0.68, 0.62), (-0.72, 0.95)):
-        lathe([(0.10, -0.06), (0, 0.20)], paint_mat(YELLOW), local=Matrix.Translation((x, 0, z)) @ euler((0, 28 * (x + 0.1) if z < 0.5 else 70, 0)) @ Matrix.Diagonal((1, 0.6, 1, 1)), r=0)
+        c = flatly('62C46A', len(v))
+        near = v[:, 1] < 0
+        for x, z, r in ((-0.18, 0.02, 0.12), (0.20, 0.06, 0.14), (0.55, -0.12, 0.11), (0.02, -0.26, 0.07), (0.92, -0.46, 0.075), (-0.62, 0.20, 0.085), (-0.80, 0.56, 0.065), (0.36, -0.24, 0.06)):
+            c = mix(c, '3FA453', spot(v, (x, z), (r, r), 0.02) * near)
+        for x, y in ((-0.36, -0.36), (0.50, -0.36), (-0.26, 0.30), (0.60, 0.30)):
+            for k in (-1, 0, 1):
+                c = mix(c, 'FFF1D0', step(1.05, 0.95, np.linalg.norm((v - np.array([x + 0.125 * k, y - 0.19 + 0.03 * abs(k), -1.10])) / np.array([0.055, 0.09, 0.085]), axis=1)))
+        return c
+    clay(field, (-1.6, -0.95, -1.2), (2.05, 0.80, 1.65), step=0.022, tint=tint, rough=0.45, coat=0.25)
+    with placed(H, rot=(0, 0, look)):
+        eyes((0, -0.325, 0.15), 0.38, 0.082)
+        for s in (-1, 1):
+            orb((0.085 * s, -0.575, -0.02), (0.022, 0.014, 0.018), matte('2F7F40'))
+            orb((0.285 * s, -0.36, -0.03), (0.075, 0.04, 0.05), matte('FF9E8A'), rot=(0, 0, 42 * s))
+        pipe([(-0.20, -0.50, -0.115), (-0.10, -0.575, -0.165), (0, -0.595, -0.178), (0.10, -0.575, -0.165), (0.20, -0.50, -0.115)], 0.018, matte('2B2430'), n=24)
+    # Des plaques rondes, de la nuque au bas du dos.
+    plate = paint_mat('FFB938', rough=0.35, coat=0.4)
+    for x, z, a, k in ((-0.66, 1.06, 62, 0.62), (-0.60, 0.72, 74, 0.80), (-0.42, 0.38, 48, 0.95), (-0.10, 0.23, 14, 1.10), (0.26, 0.20, 0, 1.10), (0.60, 0.06, -26, 0.95), (0.92, -0.24, -38, 0.75)):
+        with placed((x, 0.02, z), rot=(0, a, 0), scale=k):
+            flat([(-0.15, -0.10), (0.15, -0.10), (0.10, 0.12), (0, 0.24), (-0.10, 0.12)], 0.12, plate, r=0.045, corner=0.10)
+
+
+def beak(at, k=1.0):
+    """Un petit bec rond, pointé vers nous et entrouvert."""
+    orange = paint_mat('FF8A1F', rough=0.3, coat=0.6)
+    x, y, z = at
+    clay(lambda p: round_cone(p * np.array([0.80, 1, 1.25]), np.array([x * 0.80, y, z * 1.25]), np.array([x * 0.80, y - 0.17 * k, (z - 0.03 * k) * 1.25]), 0.115 * k, 0.045 * k), (x - 0.3, y - 0.45, z - 0.3), (x + 0.3, y + 0.2, z + 0.3), orange, step=0.012)
+    orb((x, y - 0.055 * k, z - 0.095 * k), (0.085 * k, 0.095 * k, 0.045 * k), paint_mat('E56A12', rough=0.3, coat=0.6))
+
+
+def chick_alone(turn=18):
+    """Le poussin : une grosse tête sur un petit corps rond, deux ailes, un bec bien visible."""
+    with placed(rot=(0, 0, turn)):
+        def field(p):
+            q = mirror(p)
+            d = ellipsoid(q, (0, 0.08, -0.56), (0.62, 0.60, 0.46))
+            d = union(d, ellipsoid(q, (0, -0.04, 0.22), (0.68, 0.60, 0.58)), 0.14)
+            d = union(d, cone(q, (0.55, 0.02, -0.40), (0.76, -0.04, -0.60), 0.17, 0.10, 1.7), 0.05)
+            d = union(d, cone(p, (0, 0.55, -0.52), (0, 0.82, -0.30), 0.17, 0.05), 0.06)
+            # La houppette : deux mèches rondes qui retombent du même côté.
+            for path, r in (([(0, 0, 0.74), (0.02, -0.02, 0.92), (0.12, -0.05, 1.02), (0.22, -0.08, 0.99)], 0.075), ([(-0.05, 0.02, 0.74), (-0.09, 0.0, 0.88), (-0.06, -0.03, 0.97), (0.01, -0.06, 0.98)], 0.06)):
+                d = union(d, tube(p, *curve(path, [r, r * 0.95, r * 0.75, r * 0.45], 18)), 0.05)
+            return d
+
+        def tint(v):
+            c = flatly('FFCF33', len(v))
+            return mix(c, 'FFE88A', spot(v, (0, -0.60), (0.40, 0.34), 0.10) * (v[:, 1] < -0.1))
+        clay(field, (-1.1, -0.8, -1.1), (1.1, 1.0, 1.25), step=0.02, tint=tint, rough=0.62, coat=0.08)
+        eyes((0, -0.56, 0.30), 0.56, 0.105)
+        beak((0, -0.60, 0.16))
+        for s in (-1, 1):
+            orb((0.44 * s, -0.505, 0.10), (0.115, 0.045, 0.075), matte('FF9F6B'), rot=(0, 0, 40 * s))
+            pipe([(0.22 * s, 0.02, -0.95), (0.22 * s, -0.02, -1.12)], 0.055, paint_mat('FF8A1F'), n=10)
+            for a in (-34, 0, 34):
+                t = math.radians(a)
+                pipe([(0.22 * s, 0.0, -1.14), (0.22 * s + 0.24 * math.sin(t), -0.24 * math.cos(t), -1.16)], [0.055, 0.042], paint_mat('FF8A1F'), n=10)
+
+
+def turned(p, at, turn):
+    """Les points `p`, vus depuis un repère posé en `at` et tourné de `turn` degrés, comme `placed`."""
+    a = math.radians(turn)
+    q = p - np.array(at)
+    return np.stack([q[..., 0] * math.cos(a) + q[..., 1] * math.sin(a), -q[..., 0] * math.sin(a) + q[..., 1] * math.cos(a), q[..., 2]], -1)

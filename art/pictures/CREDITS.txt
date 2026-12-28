@@ -4,8 +4,8 @@ Klémo — Crédits visuels
 1. Photographies de mots, d'avatars et de familles de l'imagier (WebP 320×320) :
    - Visuels originaux créés pour Klémo, sur fond blanc pur #FFFFFF.
    - Découpe et nettoyage : scripts/slice_montessori_sheet.py (Python 3 + Pillow).
-   - L'escargot, la quille, l'usine, le xylophone et le yaourt sont des images de synthèse
-     (SDXL-Lightning, licence OpenRAIL++).
+   - La quille et le xylophone sont des images de synthèse (SDXL-Lightning, licence OpenRAIL++).
+   - L'escargot, l'usine et le yaourt sont modelés en 3D pour Klémo : scripts/dessins/objets_mots.py.
 
 2. Tablettes de couleur en bois (12 images) :
    - Visuels originaux fabriqués par scripts/gen_color_tablets.py.

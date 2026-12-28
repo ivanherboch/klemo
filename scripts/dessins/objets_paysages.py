@@ -1,7 +1,10 @@
 """Les quatre paysages : la mer, la montagne, la campagne et la ville."""
 from objets import *
 from objets_suites import VIEW, puff, sun, meadow, tree, cottage, rubber_duck, blossom
+from objets_nature import drop
 from objets_ville import win
+from scipy.spatial import cKDTree
+from skimage.measure import points_in_poly
 
 
 @drawing(sky=('7CC4F5', 'DDF1FD'), halo=(0.80, 0.19, 0.26, 'FFE58A'), **VIEW)
@@ -119,28 +122,114 @@ def little_house():
     cottage((0, 0, 0))
 
 
-@drawing(sky=('8CCBF5', 'E3F3FD'), **VIEW)
+@drawing(sky=('5FB4F0', 'D9F0FD'), **VIEW)
 def glacier():
-    """Un glacier : un fleuve de glace, plein de crevasses, qui descend entre deux montagnes jusqu'à un lac."""
+    """Un glacier : un fleuve de glace qui descend entre deux montagnes, et finit en mur bleu tout fendu au bord de l'eau."""
+    puff((-0.55, 14, 0.05), 0.20)
+
     def rock(p):
         d = None
-        for x, y, h, w in ((-1.75, 2.6, 2.6, 1.25), (1.75, 2.8, 2.35, 1.25), (0.1, 6.0, 2.35, 1.5)):
+        for x, y, h, w in ((-2.05, 3.4, 2.45, 1.45), (2.05, 3.6, 2.60, 1.45), (-0.05, 10.0, 1.65, 2.2)):
             q = np.maximum(np.abs(p[..., 0] - x) * 0.92 + 0.34 * np.abs(p[..., 1] - y), np.abs(p[..., 1] - y) * 0.9 + 0.3 * np.abs(p[..., 0] - x))
             q = q + 0.07 * np.sin(p[..., 2] * 5 + p[..., 0] * 6) + 0.05 * np.sin(p[..., 0] * 11 - p[..., 2] * 7)
             e = (q / w + (p[..., 2] + 1.0) / h - 1) * 0.55
             d = e if d is None else np.minimum(d, e)
         return d
-    snow = lambda v: blend(srgb('6F82A6'), srgb('FFFFFF'), step(0.42, 0.50, v[:, 2] - 0.12 * np.sin(v[:, 0] * 9)))
-    clay(rock, (-3.2, 1.0, -1.0), (3.2, 7.4, 1.65), step=0.05, tint=snow, rough=0.8, coat=0)
+    clay(rock, (-3.6, 1.6, -1.0), (3.6, 12.4, 2.1), step=0.055, tint=lambda v: blend(srgb('55658A'), srgb('FFFFFF'), step(0.55, 0.68, v[:, 2] - 0.14 * np.sin(v[:, 0] * 9))), rough=0.8, coat=0)
+    rng = np.random.default_rng(12)
+    # Les fentes du mur, puis celles, en arc, de la surface.
+    cracks = np.sort(np.concatenate([np.linspace(-1.5, 1.5, 8) + rng.uniform(-0.13, 0.13, 8)]))
+    steps = rng.uniform(-0.07, 0.07, 9)
+
+    def relief(p):
+        x, y = p[..., 0], np.clip(p[..., 1], 0, 9)
+        bed = x + 0.10 * np.sin(p[..., 2] * 3.1) * (y < 0.8)
+        near = np.abs(bed[..., None] - cracks).min(-1)
+        block = steps[np.searchsorted(cracks, bed)] * step(1.5, 0.6, y)
+        arc = np.abs(((y + 0.30 * x * x + 0.07 * np.sin(x * 7)) * 1.15 + 0.35) % 1 - 0.5) / 1.15
+        side = np.abs(x - 0.30 * np.sin(y * 0.75)) - (1.45 - 0.155 * y)
+        top = -0.10 + 0.085 * y + block - 0.45 * np.clip(side + 0.30, 0, 1) ** 1.3
+        return top, near + 0.10 * np.clip(y - 0.35, 0, 9), arc, side
+
     def ice(p):
-        # La langue de glace : large et haute en bas, elle remonte vers le fond.
+        top, near, arc, side = relief(p)
+        z = p[..., 2]
+        d = np.maximum((z - top) * 0.8, side * 0.8)
+        front = 0.10 - p[..., 1] + 0.05 * np.sin(z * 8 + p[..., 0] * 5) + 0.10 * step(0.12, 0.0, near)
+        d = np.maximum(d, front)
+        # Une fente s'arrête dans la glace : on y voit du bleu, pas du noir.
+        d = np.maximum(d, np.minimum((0.040 - near) * 0.9, (0.36 - p[..., 1]) * 0.8))
+        # Les crevasses du dessus : peu profondes.
+        return np.maximum(d, np.minimum((0.062 - arc) * 0.9, (z - top + 0.10) * 0.8))
+
+    def tint(v):
+        top, near, arc, _ = relief(v)
+        c = blend(srgb('2C97E4'), srgb('C6ECFD'), step(-1.05, -0.15, v[:, 2]))
+        c = mix(c, 'FFFFFF', step(0.10, 0.02, top - v[:, 2]))
+        deep = np.maximum(step(0.075, 0.035, near) * step(0.02, 0.14, top - v[:, 2]), step(0.10, 0.070, arc) * step(0.015, 0.07, top - v[:, 2]))
+        return mix(c, '62B6F2', deep * 0.9)
+    clay(ice, (-1.9, -0.2, -1.1), (1.9, 7.6, 1.5), step=0.030, rough=0.16, coat=0.9, tint=tint)
+    box((0, -1.0, -1.00), (7.0, 6.6, 0.10), paint_mat('1F6FBF', rough=0.05, coat=1.0), 0.02)
+    # Des morceaux tombés, qui flottent.
+    white = matte('F4FBFF')
+    for x, y, s, turn in ((-0.98, -0.95, 0.42, 20), (0.42, -0.72, 0.28, -30), (1.16, -1.25, 0.46, 12), (-0.20, -1.55, 0.26, 50)):
+        with placed((x, y, -0.95), rot=(6, -9, turn), scale=s):
+            box((0, 0, 0.12), (1.35, 1.0, 0.62), paint_mat('A9DDFA', rough=0.12, coat=1.0), 0.13, taper=(0.74, 0.72))
+            box((0, 0, 0.44), (1.02, 0.74, 0.10), white, 0.045)
+
+
+@drawing(sky=('8CCBF5', 'E6F4FD'), fine=True, **{**VIEW, 'tilt': 26})
+def puddle():
+    """Une flaque au milieu du chemin, après la pluie : toute plate, le ciel et les nuages s'y reflètent, une goutte y fait des ronds."""
+    # Un chemin de terre, entre deux bords d'herbe, et le ciel au bout.
+    path = lambda y: 1.42 - 0.13 * y + 0.05 * np.sin(y * 2.3)
+
+    def ground(p):
         y = p[..., 1]
-        top = -0.50 + 0.17 * np.clip(y, 0, 5) + 0.05 * np.sin(p[..., 0] * 9 + 1.5 * np.sin(y * 2)) + 0.07 * np.abs(np.sin(y * 4.2 + 0.7 * np.sin(p[..., 0] * 3)))
-        wide = 1.15 - 0.16 * np.clip(y, 0, 5) + 0.05 * np.sin(y * 3)
-        d = np.maximum((p[..., 2] - top) * 0.7, (np.abs(p[..., 0] - 0.10 * np.sin(y * 1.1)) - wide) * 0.8)
-        return np.maximum(d, -0.05 - y + 0.08 * np.sin(p[..., 0] * 13) * np.sin(p[..., 2] * 9))
-    clay(ice, (-1.5, -0.4, -1.1), (1.5, 5.6, 1.2), step=0.035, rough=0.18, coat=0.8, tint=lambda v: blend(srgb('4FB0EE'), srgb('F4FBFF'), step(-0.10, 0.09, v[:, 2] + 0.50 - 0.17 * np.clip(v[:, 1], 0, 5) - 0.06)))
-    box((0, -1.9, -1.02), (6.4, 3.6, 0.10), paint_mat('2F86D8', rough=0.06, coat=1.0), 0.02)
-    for x, y, s, t in ((-0.80, -0.95, 0.30, 20), (0.62, -0.72, 0.24, -30), (0.10, -1.55, 0.20, 50), (1.20, -1.45, 0.16, 10)):
-        with placed((x, y, -0.95), rot=(8, -10, t), scale=s):
-            box((0, 0, 0.18), (1.5, 1.1, 0.75), paint_mat('E3F5FF', rough=0.15, coat=0.9), 0.12, taper=(0.72, 0.70))
+        rut = step(0.10, -0.12, np.abs(p[..., 0]) - path(y))
+        return (p[..., 2] + 1.0 - 0.16 * (1 - rut) - 0.012 * np.sin(p[..., 0] * 9 + 2 * np.sin(y * 5)) * np.sin(y * 7)) * 0.9
+
+    def soil(v):
+        rut = step(0.10, -0.06, np.abs(v[:, 0]) - path(v[:, 1]))
+        c = mix(flatly('7CC95A', len(v)), 'DDBB8C', rut)
+        # La terre reste mouillée tout autour.
+        return mix(c, 'A98456', step(0.24, 0.02, edge(v)) * rut)
+    t = np.linspace(0, 2 * math.pi, 48, endpoint=False)
+    out = np.array(smooth_line([(1.12 * math.cos(a) * (1 + 0.10 * math.sin(3 * a + 1) + 0.05 * math.sin(5 * a)), 0.35 + 1.45 * math.sin(a) * (1 + 0.10 * math.sin(2 * a + 2) + 0.05 * math.sin(4 * a))) for a in t], 300, closed=True))
+
+    def edge(p):
+        q = p[..., :2].reshape(-1, 2)
+        d = cKDTree(out).query(q)[0]
+        return np.where(points_in_poly(q, out), -d, d).reshape(p.shape[:-1])
+    clay(ground, (-3.2, -2.9, -1.2), (3.2, 4.6, -0.75), step=0.045, tint=soil, rough=0.85, coat=0)
+
+    def water(p):
+        # Mince, et bombée seulement au bord, comme l'eau.
+        d = edge(p)
+        return np.maximum(d, np.abs(p[..., 2] + 0.985) - 0.036 * np.sqrt(np.clip(-d / 0.06, 0.02, 1))) * 0.8
+
+    def blobs(v, spots):
+        return np.min([np.hypot((v[:, 0] - x) / (r * 1.2), (v[:, 1] - y) / (r * 2.2)) for x, y, r in spots], axis=0)
+
+    def sky_in_it(v):
+        c = blend(srgb('3F9CF0'), srgb('B4DEFC'), step(-1.5, 0.9, v[:, 1]))
+        c = mix(c, '3E8FDD', step(0.09, 0.0, -edge(v)) * 0.7)
+        c = mix(c, 'FFFFFF', step(1.12, 0.84, np.minimum(blobs(v, ((0.22, 0.92, 0.13), (0.44, 1.02, 0.19), (0.67, 0.90, 0.13), (0.44, 0.84, 0.13))), blobs(v, ((0.14, -0.42, 0.10), (0.33, -0.34, 0.14), (0.53, -0.43, 0.10))))) * 0.95)
+        r = np.hypot(v[:, 0] + 0.42, v[:, 1] - 0.25)
+        for k in (0.20, 0.36, 0.54):
+            c = mix(c, 'F4FBFF', step(0.036, 0.014, np.abs(r - k)) * (1.0 - 0.7 * k))
+        return c
+    clay(water, (-1.6, -1.7, -1.06), (1.6, 2.4, -0.92), step=0.015, tint=sky_in_it, rough=0.05, coat=1.0)
+    drop((-0.42, 0.25, -0.36), 0.12)
+    # Des touffes d'herbe et des cailloux, au bord.
+    rng = np.random.default_rng(3)
+    for y in np.arange(-2.3, 4.0, 0.22):
+        for s in (-1, 1):
+            x = s * (path(y) + rng.uniform(0.02, 0.35))
+            for k in range(5):
+                a = rng.uniform(-0.12, 0.12)
+                pipe([(x + 0.04 * k - 0.08, y, -0.90), (x + 0.04 * k - 0.08 + a * 0.4, y, -0.72), (x + 0.04 * k - 0.08 + a, y, -0.62 + rng.uniform(-0.05, 0.05))], [0.022, 0.016, 0.005], matte(('4FA548', '63B854')[k % 2]), n=8, caps=False)
+    for x, y, r in ((-1.08, -1.65, 0.12), (1.04, 2.35, 0.09), (-0.98, 2.15, 0.07), (0.95, -1.75, 0.08)):
+        orb((x, y, -0.96), (r, r * 0.85, r * 0.6), matte('B7B3AE'))
+    for x, y, k in ((-2.3, 5.0, 1.0), (2.2, 5.4, 1.1), (1.2, 6.4, 0.8), (-0.9, 6.6, 0.9)):
+        orb((x, y, -0.95), (0.95 * k, 0.6, 0.62 * k), matte('69B95A'))

@@ -16,10 +16,10 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `icone.py` | L'icône de l'application, éveillée et endormie. Le lit de l'icône endormie (`icon_pillow`, `icon_quilt`, `icon_z`) est dans `objets_chambre.py` ; il ne va pas dans l'application tel quel. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
 | `etabli.py` | De quoi modeler vite un objet d'exercice : boîtes, tubes, plaques, pâte, matières, cadrage, ombre au sol. |
-| `objets.py` | Rend les objets d'exercice, rangés par famille dans `objets_outils`, `_choses`, `_nature`, `_betes`, `_gens`, `_ville`, `_ecrits`, `_bruits`, `_suites`, `_paysages`, `_humeurs`, `_rangements`, `_chambre` (la lampe, le lit, le doudou et la fenêtre de Léo), `_portraits` (images de profil : les mêmes personnages cadrés sur leur tête, à rendre en 320). |
-| `objets.sh` | Les rend tous, quatre à la fois, et reprend là où il s'était arrêté. |
+| `objets.py` | Rend les objets d'exercice, rangés par famille dans `objets_outils`, `_choses`, `_nature`, `_betes`, `_gens`, `_ville`, `_ecrits`, `_bruits`, `_suites`, `_paysages`, `_humeurs`, `_rangements`, `_chambre` (la lampe, le lit, le doudou et la fenêtre de Léo), `_portraits` (images de profil : les mêmes personnages cadrés sur leur tête, à rendre en 320), `_mots` (des mots illustrés, à côté des photos de l'imagier, à rendre en 640), `_longueurs` (l'écharpe, à rendre en 1600, et les pièces de la chenille, en 256, dans les quatre couleurs de l'application). |
+| `objets.sh` | Les rend tous, quatre à la fois, chacun à sa taille, et reprend là où il s'était arrêté. |
 | `planche_objets.py` | Les montre côte à côte, pour vérifier qu'ils se reconnaissent et ne se confondent pas. |
-| `exporter_objets.py` | Adoucit les bords et les range dans l'application, sous le nom `dessin_*.webp` ; les portraits, sous le nom `avatar_*.webp`. |
+| `exporter_objets.py` | Adoucit les bords et les range dans l'application, sous le nom `dessin_*.webp` ; les portraits, sous le nom `avatar_*.webp` ; les mots, sur fond blanc, sous le nom `pic_*.webp` ; les longueurs, rognées à leurs bords, sous le nom `longueur_*.webp`. |
 | `pose.py` | Assemble les calques comme `LeoDrawing.kt`, pour juger une pose sans lancer l'application. |
 
 ## Installer
@@ -74,6 +74,7 @@ Pour un essai rapide, baisser la taille et les échantillons (par exemple `leo.p
 - **Les paupières ne sont pas une image** : l'application recouvre les yeux avec la tête sans yeux. Bombées, elles donnent l'air endormi ; creusées, l'air fâché.
 - Une face plate qui tombe pile sur la grille du modeleur se couvre de petites marches : la décaler d'un rien (voir `shape` dans `cartes.py`).
 - **Un objet d'exercice se comprend seul** : une seule chose, entière, vue comme on la voit en vrai, de sa vraie couleur, sans trait ni symbole ajouté. Le juger sur `planche_objets.py` à 90 pixels, la taille d'une petite carte.
+- **Rien ne flotte et rien ne se traverse** : la coquille sort du dos de l'escargot, l'abattant se détache du réservoir, la langue sort sous la lèvre. À vérifier en grand, sous l'angle du dessin. Ce qui se voit par terre (une flaque, des papiers) a besoin d'un vrai sol, qui remplit l'image.
 - Créer les matières dans la fonction de l'objet, jamais au chargement du module : la scène est vidée avant chaque rendu.
 - `window=(x, z, largeur)` fixe le cadrage : les images d'une même suite (balle, plante, rangements) doivent garder le même, sinon l'objet bouge d'une image à l'autre.
 - **Le lit est en deux images**, le fond et le devant, et l'application glisse Léo entre les deux (`leoInBed`, dans `BookArt.kt`). Un objet invisible y fait son ombre : s'il traverse l'oreiller, l'endroit devient noir.

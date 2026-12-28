@@ -120,13 +120,20 @@ def mood_surprise():
 
 @drawing(tilt=3, margin=0.04)
 def mood_disgust():
-    """Dégoûté : il plisse les yeux et le nez, et tire la langue. Il en devient tout vert."""
+    """Dégoûté : il plisse les yeux et le nez, et tire la langue, qui sort par-dessous la lèvre. Il en devient tout vert."""
     head('A3BF62', '88A548')
     for s in (-1, 1):
         stroke([(0.5 + s * 0.24, 0.40), (0.5 + s * 0.16, 0.445), (0.5 + s * 0.075, 0.43)], 0.05)
         stroke([(0.5 + s * 0.28, 0.285), (0.5 + s * 0.18, 0.305), (0.5 + s * 0.07, 0.365)], 0.046, lift=0.02)
         stroke([(0.5 + s * 0.028, 0.47), (0.5 + s * 0.05, 0.505), (0.5 + s * 0.052, 0.545)], 0.022, '6C8A2C')
-    a, b = np.array(on(0.575, 0.70, 0.0)), np.array(on(0.58, 0.80, 0.05))
-    clay(lambda p: round_cone(p, a, b, 0.135, 0.150), a - 0.3 - [0, 0, 0.3], a + 0.3, paint_mat('F2606A', rough=0.3), step=0.02)
-    stroke([(0.577, 0.72), (0.58, 0.80)], 0.016, 'C9404F', lift=0.185)
-    stroke([(0.30, 0.715), (0.41, 0.645), (0.57, 0.695), (0.71, 0.645)], 0.055, lift=0.10)
+    lip = [(0.30, 0.715), (0.41, 0.645), (0.57, 0.695), (0.71, 0.645)]
+    a, b = np.array(on(0.575, 0.70, -0.02)), np.array(on(0.58, 0.815, 0.0))
+    # Rien ne dépasse au-dessus de la bouche : la langue est coupée au ras de la lèvre, qui passe devant.
+    edge = np.polyfit(*np.array(lip).T, 3)
+
+    def tongue(p):
+        x = p[..., 0] * 0.44 + 0.5
+        return np.maximum(round_cone(p, a, b, 0.150, 0.170), (p[..., 2] - (0.485 - np.polyval(edge, x)) / 0.44) * 0.8)
+    clay(tongue, a - 0.3 - [0, 0, 0.35], a + 0.3, paint_mat('F2606A', rough=0.3), step=0.014)
+    stroke([(0.577, 0.745), (0.579, 0.785), (0.58, 0.825)], 0.016, 'C9404F', lift=0.165)
+    stroke(lip, 0.055, lift=0.13)

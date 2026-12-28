@@ -18,12 +18,11 @@ def portrait(name, x, z, width, tilt=6, **more):
 
 # Ceux que l'application montre déjà en entier.
 
-portrait('chat', 0, 0.46, 2.3)(lambda: betes.kitten())
 portrait('chien', 0, 0.34, 2.1)(lambda: betes.puppy())
 portrait('vache', -0.55, 0.38, 1.95)(lambda: betes.calf())
 portrait('cochon', -0.55, 0.40, 1.7)(lambda: betes.piglet())
-portrait('poussin', 0.16, 0.36, 1.75)(lambda: betes.chick())
-portrait('dinosaure', -1.0, 1.02, 1.6)(lambda: betes.dinosaur())
+portrait('poussin', 0, 0.20, 1.95)(lambda: betes.chick_alone(14))
+portrait('dinosaure', -0.80, 0.98, 1.75)(lambda: betes.dinosaur(-22))
 portrait('fee', 0, 0.36, 1.6)(lambda: gens.fairy())
 portrait('princesse', 0, 0.46, 1.75)(lambda: gens.princess())
 
@@ -234,31 +233,66 @@ def _():
                 pipe([(0.15 * s, -0.74, 0.27 + 0.03 * k), (0.62 * s, -0.74, 0.27 + 0.10 * k)], [0.009, 0.005], matte('6B7390'), n=10)
 
 
-@portrait('dragon', 0, 0.44, 2.3)
+@portrait('dragon', 0, 0.45, 2.42)
 def _():
-    """Le même que celui des contes, de face et tout rouge : on ne le prend ni pour la grenouille ni pour le dinosaure."""
+    """Un gentil dragon rouge, de face : on ne le prend ni pour la grenouille ni pour le dinosaure."""
+    red, deep, cream = 'EF5F4C', 'CF4335', 'FFE3A3'
     with placed(rot=FACE_ON):
+        # Deux petites ailes rondes, derrière les épaules.
         for s in (-1, 1):
-            wing = [(0.30 * s, -0.55), (0.62 * s, 0.10), (1.08 * s, 0.52), (1.10 * s, 0.16), (1.22 * s, -0.12), (0.96 * s, -0.20), (0.88 * s, -0.48), (0.62 * s, -0.40)]
-            flat(wing, 0.06, paint_mat('FFC24A', rough=0.4), (0, 0.42, 0.02), r=0.018, corner=0.04)
-            for a, b in (((0.30, -0.55), (0.62, 0.10)), ((0.62, 0.10), (1.08, 0.52)), ((0.62, 0.10), (1.22, -0.12)), ((0.62, 0.10), (0.88, -0.48))):
-                pipe([(a[0] * s, 0.38, a[1] + 0.02), (b[0] * s, 0.38, b[1] + 0.02)], 0.042, paint_mat('C93F35'), smooth=False, n=8)
+            wing = [(0.34 * s, -0.52), (0.52 * s, 0.02), (0.86 * s, 0.30), (1.13 * s, 0.34), (1.09 * s, 0.10), (1.13 * s, -0.14), (0.93 * s, -0.20), (0.86 * s, -0.42), (0.66 * s, -0.40), (0.52 * s, -0.60)]
+            flat(wing, 0.09, paint_mat('FFB547', rough=0.45), (0, 0.40, 0), r=0.035, corner=0.09)
+            for path in ([(0.34, -0.50), (0.54, 0.04), (0.86, 0.31), (1.12, 0.35)], [(0.54, 0.04), (0.88, 0.02), (1.11, -0.13)], [(0.50, -0.06), (0.72, -0.18), (0.86, -0.40)]):
+                pipe([(x * s, 0.35, z) for x, z in path], 0.040, paint_mat(deep, rough=0.4), n=20)
 
         def ears(q):
-            return cone(q, (0.55, 0.02, 0.62), (0.86, 0.04, 0.80), 0.10, 0.03, 1.8)
+            return cone(q, (0.60, 0.0, 0.42), (0.95, 0.02, 0.60), 0.135, 0.045, 1.9)
 
         def tint(v):
-            c = flatly('EE5E4B', len(v))
-            belly = spot(v, (0, -0.45), (0.32, 0.52)) * (v[:, 1] < -0.2) * (v[:, 2] < 0.0)
-            c = mix(c, 'FFE19A', belly)
-            return mix(c, 'F0BE62', belly * step(0.022, 0.012, np.abs(((v[:, 2] + 2) % 0.16) - 0.08)))
-        sitting(tint, ears, muzzle=(0.38, 0.30, 0.21), head=(0.64, 0.56, 0.54))
-        eyes(tuple(HEAD + (0, -0.47, 0.17)), 0.52, 0.115, look=(0, -0.05), white=True)
+            c = flatly(red, len(v))
+            belly = spot(v, (0, -0.48), (0.33, 0.52)) * (v[:, 1] < -0.2) * (v[:, 2] < 0.0)
+            c = mix(c, cream, belly)
+            c = mix(c, 'F2C56F', belly * step(0.022, 0.010, np.abs(((v[:, 2] + 2) % 0.17) - 0.085)))
+            c = mix(c, 'FF9C7E', spot(v, (0, 0.19), (0.37, 0.19), 0.06) * (v[:, 1] < -0.42))
+            return mix(c, 'FFB08F', step(0.02, -0.01, cone(mirror(v), (0.66, -0.06, 0.445), (0.88, -0.06, 0.565), 0.075, 0.02, 1.0)) * (v[:, 1] < 0.0))
+        sitting(tint, ears, muzzle=(0.36, 0.24, 0.20), head=(0.70, 0.58, 0.55))
+        eyes(tuple(HEAD + (0, -0.52, 0.10)), 0.60, 0.122)
         for s in (-1, 1):
-            pipe([(0.30 * s, -0.06, 0.88), (0.42 * s, -0.04, 1.12), (0.40 * s, -0.08, 1.32)], [0.10, 0.075, 0.02], paint_mat(CREAM), n=16)
-            orb((0.13 * s, -0.835, 0.34), (0.04, 0.025, 0.032), matte('9E2F2A'))
-            orb((0.50 * s, -0.44, 0.27), (0.10, 0.045, 0.065), matte('FFA08A'), rot=(0, 0, 44 * s))
-            lathe([(0.035, 0), (0, 0.085)], paint_mat(WHITE), (0.17 * s, -0.80, 0.165), (0.17 * s, -0.80, 0.08), r=0)
-        pipe([(-0.27, -0.70, 0.22), (-0.14, -0.80, 0.165), (0, -0.83, 0.15), (0.14, -0.80, 0.165), (0.27, -0.70, 0.22)], 0.018, matte('8E2B26'), n=24)
-        for y, z, k in ((-0.30, 0.93, 0.8), (-0.05, 0.99, 1.0)):
-            lathe([(0.11 * k, -0.05), (0, 0.24 * k)], paint_mat('FFC24A'), local=Matrix.Translation((0, y, z)) @ Matrix.Diagonal((0.6, 1, 1, 1)), r=0)
+            # Des cornes courtes et rondes, qui se courbent vers l'intérieur.
+            pipe([(0.30 * s, -0.04, 0.86), (0.43 * s, -0.04, 1.05), (0.44 * s, -0.06, 1.24), (0.36 * s, -0.08, 1.36)], [0.115, 0.095, 0.065, 0.03], paint_mat('FFF0CF', rough=0.35), n=24)
+            orb((0.115 * s, -0.775, 0.335), (0.038, 0.022, 0.028), matte('9E2F2A'))
+            orb((0.52 * s, -0.475, 0.28), (0.105, 0.045, 0.068), matte('FFA08A'), rot=(0, 0, 44 * s))
+        pipe([(-0.21, -0.735, 0.165), (-0.105, -0.785, 0.115), (0, -0.795, 0.10), (0.105, -0.785, 0.115), (0.21, -0.735, 0.165)], 0.019, matte('7E2622'), n=24)
+        # Une petite crête ronde.
+        crest = [((0, -0.30, 0.84), (0, -0.37, 1.04), 0.115), ((0, -0.06, 0.90), (0, -0.09, 1.17), 0.135)]
+        clay(lambda p: np.minimum(*(cone(p, a, b, r, 0.035) for a, b, r in crest)), (-0.2, -0.6, 0.6), (0.2, 0.2, 1.3), paint_mat('FFB547', rough=0.4), step=0.012)
+
+
+@portrait('chat', 0, 0.42, 2.12)
+def _():
+    """Le chat gris, de près : de grands yeux ronds, un museau blanc et trois rayures."""
+    with placed(rot=FACE_ON):
+        def ears(q):
+            return cone(q, (0.42, 0.02, 0.70), (0.60, 0.0, 1.10), 0.235, 0.05, 2.0)
+
+        def tint(v):
+            c = flatly('A9B2CB', len(v))
+            x, z, near = np.abs(v[:, 0]), v[:, 2], v[:, 1] < -0.1
+            for k, mid, h in ((0.0, 0.80, 0.135), (0.15, 0.83, 0.105)):
+                c = mix(c, '7A84A6', step(1.25, 0.75, np.hypot((x - k) / 0.046, (z - mid) / h)) * near)
+            for h in (0.40, 0.24):
+                c = mix(c, '7A84A6', step(1.3, 0.7, np.hypot((x - 0.70) / 0.13, (z - h) / 0.045)))
+            c = mix(c, 'FFFFFF', spot(v, (0, 0.17), (0.31, 0.20), 0.03) * (v[:, 1] < -0.35))
+            c = mix(c, 'FFFFFF', spot(v, (0, -0.45), (0.28, 0.42)) * (v[:, 1] < -0.2))
+            return mix(c, 'FFB3C7', step(0.02, -0.01, cone(mirror(v), (0.44, -0.10, 0.78), (0.57, -0.10, 1.00), 0.125, 0.03, 1.0)) * (v[:, 1] < -0.04))
+        sitting(tint, ears, muzzle=None, head=(0.72, 0.58, 0.54), extra=lambda p: ellipsoid(mirror(p), HEAD + (0.115, -0.50, -0.20), (0.155, 0.13, 0.12)))
+        for s in (-1, 1):
+            # L'iris vert, une grande pupille ronde et son reflet.
+            orb((0.285 * s, -0.548, 0.475), (0.150, 0.066, 0.160), paint_mat('86D04F', rough=0.12, coat=1.0), rot=(0, 0, 22 * s))
+            orb((0.293 * s, -0.590, 0.475), (0.108, 0.042, 0.130), paint_mat('231E2C', rough=0.1, coat=1.0), rot=(0, 0, 22 * s))
+            orb((0.293 * s - 0.036, -0.632, 0.525), 0.031, glow(WHITE, 1.2))
+            orb((0.50 * s, -0.485, 0.27), (0.10, 0.045, 0.065), matte('FFA3B1'), rot=(0, 0, 42 * s))
+            for k in (-1, 0, 1):
+                pipe([(0.27 * s, -0.64, 0.215 + 0.045 * k), (0.50 * s, -0.66, 0.225 + 0.085 * k), (0.74 * s, -0.60, 0.210 + 0.125 * k)], [0.014, 0.012, 0.007], matte('7A84A3'), n=16)
+        orb((0, -0.695, 0.315), (0.062, 0.042, 0.042), paint_mat('F07C9A', rough=0.2, coat=0.8))
+        muzzle_mouth((0, -0.690, 0.185), 0.10, 0.05)
