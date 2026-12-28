@@ -53,8 +53,10 @@ internal class SpeechGames(private val setup: GameSetup) {
             return setup.pick(id, Skill.EMOTIONS, "${feeling.scene} Montre son visage. Lequel est-ce ?", feeling.answer, feeling.right, feeling.wrong.filter { it.from <= setup.level }.shuffled(rng)) { Face.Mood(it) }
         }
         val known = Emotion.entries.filter { it.from <= setup.level }
-        val right = setup.draw(Skill.EMOTIONS, known, Emotion::label)
-        return setup.pick(id, Skill.EMOTIONS, right.asked, right.explained, right, (known - right).shuffled(rng)) { Face.Mood(it) }
+        // Un autre enfant, et une autre façon de demander : à trois ans, trois visages connus par cœur n'apprennent plus rien.
+        val ways = known.flatMap { emotion -> listOfNotNull(emotion.asked, emotion.askedToo).flatMap { asked -> (if (known.all { it.girl != null }) listOf(false, true) else listOf(false)).map { Triple(emotion, asked, it) } } }
+        val (right, asked, ofGirl) = setup.draw(Skill.EMOTIONS, ways) { it.first.label }
+        return setup.pick(id, Skill.EMOTIONS, asked, if (ofGirl) right.girl!! else right.explained, right, (known - right).shuffled(rng)) { Face.Mood(it, ofGirl) }
     }
 
     fun story(id: String): Exercise {

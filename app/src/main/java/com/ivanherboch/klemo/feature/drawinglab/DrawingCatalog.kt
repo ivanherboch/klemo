@@ -153,6 +153,7 @@ class DrawingCatalog private constructor(private val printOf: (Int) -> Int) {
         for (moment in Moment.entries) card("moment_${moment.name.lowercase()}", page, moment.label, Face.Scene(moment))
         for (land in Landscape.entries) card("paysage_${land.name.lowercase()}", page, land.label, Face.Land(land))
         for (emotion in Emotion.entries) card("emotion_${emotion.name.lowercase()}", page, emotion.label, Face.Mood(emotion))
+        for (emotion in Emotion.entries.filter { it.girl != null }) card("emotion_fille_${emotion.name.lowercase()}", page, "${emotion.label}, une petite fille", Face.Mood(emotion, ofGirl = true))
         for (place in Place.entries) card("balle_${place.name.lowercase()}", page, "la balle ${place.spoken}", Face.BallAt(place))
         for (part in PlantPart.entries) card("plante_${part.name.lowercase()}", page, part.spoken, Face.Plant(part), if (part.ofTree) "Une partie de l'arbre, en couleurs" else "Une partie de la plante, en couleurs")
         for (tale in Tale.entries.filter { it.pictures.isEmpty() }) for ((rank, step) in tale.steps.withIndex()) {

@@ -117,6 +117,16 @@ class ToutEstEnregistreTest {
         assertNothingIsMissing()
     }
 
+    /** Les questions toutes faites, une à une : un tirage en laisserait passer. */
+    @Test
+    fun everyQuestionWrittenInAdvance() {
+        val voice = Listener("question")
+        for (quiz in QUIZZES + MOMENTS) for (text in listOf(quiz.question, quiz.answer) + quiz.names) voice.say(text)
+        for (emotion in Emotion.entries) for (text in listOfNotNull(emotion.asked, emotion.askedToo, emotion.explained, emotion.girl)) voice.say(text)
+        for (count in 1..6) for (thing in Countable.entries) voice.say("Voici ${thing.amount(count)}. Où est écrit le nombre ${numberWord(count)} ?")
+        assertNothingIsMissing()
+    }
+
     /** Ce que Léo dit entre les jeux : la fin d'une séance, la fin d'un album, la pièce qu'il place lui-même. */
     @Test
     fun everyEndOfSession() {

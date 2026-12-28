@@ -248,11 +248,11 @@ internal val PlantPart.image: Int
 
 /** Le même visage partout : seuls les yeux, les sourcils et la bouche disent l'émotion. */
 @get:DrawableRes
-internal val Emotion.image: Int
-    get() = when (this) {
-        Emotion.JOY -> R.drawable.dessin_mood_joy
-        Emotion.SADNESS -> R.drawable.dessin_mood_sadness
-        Emotion.ANGER -> R.drawable.dessin_mood_anger
+private val Face.Mood.image: Int
+    get() = when (emotion) {
+        Emotion.JOY -> if (ofGirl) R.drawable.dessin_mood_girl_joy else R.drawable.dessin_mood_joy
+        Emotion.SADNESS -> if (ofGirl) R.drawable.dessin_mood_girl_sadness else R.drawable.dessin_mood_sadness
+        Emotion.ANGER -> if (ofGirl) R.drawable.dessin_mood_girl_anger else R.drawable.dessin_mood_anger
         Emotion.FEAR -> R.drawable.dessin_mood_fear
         Emotion.SURPRISE -> R.drawable.dessin_mood_surprise
         Emotion.DISGUST -> R.drawable.dessin_mood_disgust
@@ -328,7 +328,7 @@ internal val Face.image: Int?
         is Face.Land -> landscape.image
         is Face.BallAt -> place.image
         is Face.Plant -> part.image
-        is Face.Mood -> emotion.image
+        is Face.Mood -> image
         is Face.Instrument -> kind.image
         is Face.HiddenBox -> if (cup) R.drawable.dessin_cup else R.drawable.dessin_carton_closed
         is Face.JointAt -> R.drawable.dessin_boy

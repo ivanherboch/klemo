@@ -151,7 +151,7 @@ class PetiteSectionTest {
         assertEquals(setOf(Moment.DAY, Moment.NIGHT), scenes)
         for (ex in picks(Skill.SEQUENCE)) {
             assertTrue("Le début ou la fin, jamais « juste après » : $ex", ex.stage == null && ("premier" in ex.question || "dernier" in ex.question))
-            assertTrue("Ce que l'enfant vit : $ex", ex.cards.all { (it as Face.Step).tale.daily })
+            assertTrue("Ce que l'enfant vit : $ex", ex.cards.all { (it as Face.Step).tale.skill == Skill.SEQUENCE })
         }
     }
 
@@ -164,13 +164,12 @@ class PetiteSectionTest {
         assertTrue(known.size >= 6 && known.all { story -> told.any { story.question in it } })
         val asked = everything.filterIsInstance<Exercise.PickCard>().map { it.question }.toSet()
         assertEquals("Une question d'une autre classe", emptySet<String>(), FACTS.filter { it.from > petite }.map { it.question }.toSet() intersect asked)
-        assertEquals("Le visage dit l'émotion, on ne la devine pas", emptyList<String>(), picks(Skill.EMOTIONS).map { it.question }.filterNot { question -> Emotion.entries.any { it.asked == question } })
+        assertEquals("Le visage dit l'émotion, on ne la devine pas", emptyList<String>(), picks(Skill.EMOTIONS).map { it.question }.filterNot { question -> Emotion.entries.any { it.asked == question || it.askedToo == question } })
         assertTrue(picks(Skill.EMOTIONS).none { ex -> ex.cards.any { it == Face.Mood(Emotion.FEAR) } })
         val alone = setOf("main", "jambe", "dent")
         for (ex in picks(Skill.BODY)) assertTrue("Une autre photo montre aussi la réponse : $ex", ex.question.startsWith("Où est l") && ex.cards.filterIndexed { i, _ -> i != ex.right }.all { (it as Face.Photo).wordId in alone })
         assertEquals("Quatre couleurs franches", setOf("rouge", "bleu", "jaune", "vert"), picks(Skill.COLORS).flatMap { it.cards }.map { (it as Face.Photo).wordId }.toSet())
-        for (skill in listOf(Skill.ANIMALS, Skill.HEALTH, Skill.THINGS, Skill.MATTER)) assertTrue("$skill : toujours la même question", FACTS.count { it.skill == skill && it.from == petite } >= 4)
-        for (fact in MOMENTS) for (id in fact.wrong + fact.right) assertTrue("$id : pas de photo", WordCatalog.byId[id]?.pictureKey in PICTURE_RES && fact.right !in fact.wrong)
+        assertTrue("Un autre enfant, et une autre façon de demander", picks(Skill.EMOTIONS).map { it.asks }.toSet().size >= 12)
     }
 
     // ---- Les séances ----

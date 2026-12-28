@@ -8,6 +8,10 @@ private val DAY_MOMENTS = listOf(
     Quiz(Skill.DAY_MOMENTS, "Il est midi. Où est-ce qu'on va ?", drawn(Sketch.MEAL), "À midi, on mange.", listOf(seen("lit")), names = listOf("à table", "au lit")),
     Quiz(Skill.DAY_MOMENTS, "C'est le matin. Qu'est-ce qui sonne pour nous réveiller ?", drawn(Sketch.ALARM_CLOCK), "Le matin, le réveil sonne.", listOf(drawn(Sketch.MEAL), seen("lune"))),
     Quiz(Skill.DAY_MOMENTS, "C'est la nuit. Qu'est-ce qu'on fait ?", seen("lit"), "La nuit, on dort.", listOf(drawn(Sketch.MEAL)), names = listOf("on dort", "on mange")),
+    Quiz(Skill.DAY_MOMENTS, "C'est le matin, et on s'habille. Qu'est-ce qu'on enlève d'abord ?", seen("pyjama"), "Le matin, on enlève son pyjama, et on s'habille.", seen("manteau", "bonnet")),
+    Quiz(Skill.DAY_MOMENTS, "C'est le matin. Où est-ce qu'on va, avec son sac ?", drawn(Sketch.SCHOOL), "Le matin, on va à l'école.", listOf(seen("lit")), names = listOf("à l'école", "au lit")),
+    Quiz(Skill.DAY_MOMENTS, "C'est l'après-midi, et on a une petite faim. Qu'est-ce qu'on mange au goûter ?", seen("compote"), "L'après-midi, au goûter, on mange une compote ou un fruit.", seen("bille", "gomme")),
+    Quiz(Skill.DAY_MOMENTS, "C'est le soir, et on va aller au lit. Qu'est-ce qu'on brosse ?", seen("dent"), "Le soir, on se brosse les dents avant de dormir.", seen("jambe", "oreille")),
 )
 
 /** Deux choses dont la durée se compare sans montre : l'une se compte en instants, l'autre en heures ou en années. */
@@ -18,20 +22,24 @@ private fun shorter(right: Pair<String, String>, wrong: Pair<String, String>, an
     Quiz(Skill.DURATION, "Qu'est-ce qui dure le moins longtemps ?", seen(right.first), answer, listOf(seen(wrong.first)), from = GS, names = listOf(right.second, wrong.second))
 
 /** En moyenne section, on ne compare pas encore deux durées : on dit d'une seule qu'elle est longue ou courte. */
-private fun lasts(what: String, stage: String, isLong: Boolean, answer: String, from: SchoolLevel = MS) = Quiz(
-    Skill.DURATION, "$what, est-ce que c'est long ou court ?", drawn(if (isLong) Sketch.HELD else Sketch.BRIEF), answer, listOf(drawn(if (isLong) Sketch.BRIEF else Sketch.HELD)), seen(stage), from,
+private fun lasts(what: String, stage: Face, isLong: Boolean, answer: String, from: SchoolLevel = MS) = Quiz(
+    Skill.DURATION, "$what, est-ce que c'est long ou court ?", drawn(if (isLong) Sketch.HELD else Sketch.BRIEF), answer, listOf(drawn(if (isLong) Sketch.BRIEF else Sketch.HELD)), stage, from,
     if (isLong) listOf("long", "court") else listOf("court", "long"),
 )
 
 private fun howMany(what: String, right: Int, answer: String, vararg wrong: Int) = Quiz(Skill.DURATION, "Combien $what ?", Face.Digit(right), answer, wrong.map { Face.Digit(it) }, from = CP)
 
 private val DURATIONS = listOf(
-    lasts("Dormir toute la nuit", "lit", true, "Dormir toute la nuit, c'est très long."),
-    lasts("Éternuer", "nez", false, "Éternuer, c'est très court : atchoum, et c'est fini."),
-    lasts("Construire une maison", "maison", true, "Construire une maison, c'est très long."),
-    lasts("Se laver les mains", "main", false, "Se laver les mains, c'est court."),
-    lasts("Pour une petite graine, devenir un grand arbre", "sapin", true, "Devenir un grand arbre, c'est très long : il faut des années.", GS),
-    lasts("Croquer dans une pomme", "pomme", false, "Croquer dans une pomme, c'est très court."),
+    lasts("Dormir toute la nuit", seen("lit"), true, "Dormir toute la nuit, c'est très long."),
+    lasts("Éternuer", seen("nez"), false, "Éternuer, c'est très court : atchoum, et c'est fini."),
+    lasts("Construire une maison", seen("maison"), true, "Construire une maison, c'est très long."),
+    lasts("Se laver les mains", seen("main"), false, "Se laver les mains, c'est court."),
+    lasts("Pour une petite graine, devenir un grand arbre", seen("sapin"), true, "Devenir un grand arbre, c'est très long : il faut des années.", GS),
+    lasts("Croquer dans une pomme", seen("pomme"), false, "Croquer dans une pomme, c'est très court."),
+    lasts("Pour un bébé, devenir grand", seen("bebe"), true, "Devenir grand, c'est très long : il faut des années."),
+    lasts("Traverser la mer en bateau", seen("bateau"), true, "Traverser la mer en bateau, c'est très long."),
+    lasts("Mettre son bonnet", seen("bonnet"), false, "Mettre son bonnet, c'est très court."),
+    lasts("Souffler une bougie", Face.Step(Tale.CANDLE, 0), false, "Souffler une bougie, c'est très court : on souffle, et c'est fini."),
     Quiz(Skill.DURATION, "Le gâteau cuit dans le four. Pendant ce temps, Lina lit. Que fait Lina pendant que le gâteau cuit ?", seen("livre"), "Pendant que le gâteau cuit, Lina lit un livre.", listOf(Face.Ball, seen("lit")), from = GS, names = listOf("Elle lit.", "Elle joue.", "Elle dort.")),
     longer("lit" to "dormir toute la nuit", "main" to "se laver les mains", "Dormir toute la nuit, c'est très long. Se laver les mains, c'est court."),
     longer("gateau" to "préparer un gâteau", "pomme" to "croquer dans une pomme", "Préparer un gâteau, c'est plus long que croquer dans une pomme."),
@@ -86,6 +94,10 @@ private val TOWN = listOf(
     atSchool("À l'école, on écoute des histoires à la bibliothèque. Qu'est-ce qu'on y trouve ?", seen("livre"), "À la bibliothèque, il y a plein de livres.", drawn(Sketch.MEAL), Face.Ball),
     atSchool("À l'école, on peint dans la classe. Qu'est-ce qu'on y trouve ?", drawn(Sketch.PAINTBRUSH), "Dans la classe, il y a des pinceaux pour peindre.", seen("four"), seen("voiture")),
     atSchool("À l'école, on range ses affaires dans le couloir, en arrivant. Qu'est-ce qu'on y accroche ?", seen("manteau"), "Dans le couloir, chacun accroche son manteau.", seen("lit"), drawn(Sketch.MEAL)),
+    atSchool("À l'école, on s'assoit tous ensemble pour écouter la maîtresse. Sur quoi est-ce qu'on s'assoit ?", seen("banc"), "On s'assoit sur les bancs, pour bien écouter.", seen("four"), seen("voiture")),
+    atSchool("À l'école, avec quoi est-ce qu'on dessine ?", seen("feutre"), "On dessine avec des feutres.", seen("lit"), drawn(Sketch.MEAL)),
+    atSchool("À l'école, où est-ce qu'on se lave les mains ?", drawn(Sketch.TAP_ON), "On se lave les mains au robinet, avec du savon.", seen("lit"), seen("livre")),
+    atSchool("À l'école, sur quoi est-ce qu'on fait un dessin ?", drawn(Sketch.PAPER_SHEET), "On fait un dessin sur une feuille de papier.", seen("lit"), drawn(Sketch.MEAL)),
     place("Où est-ce qu'on achète du pain ?", Sketch.BAKERY, "On achète du pain à la boulangerie.", Sketch.PHARMACY, Sketch.SCHOOL),
     place("Où est-ce qu'on achète des médicaments ?", Sketch.PHARMACY, "On les achète à la pharmacie, avec sa croix verte.", Sketch.BAKERY, Sketch.SCHOOL),
     place("Où est-ce qu'on va pour apprendre ?", Sketch.SCHOOL, "On va à l'école pour apprendre.", Sketch.PHARMACY, Sketch.BAKERY),
@@ -169,6 +181,10 @@ internal val SOLID_QUIZZES: List<Quiz> = listOf(
     shapeOf("Qu'est-ce qui a la même forme que le dé ?", Sketch.GIFT, "Le cadeau aussi est un cube.", Sketch.CAN, Sketch.PYRAMID),
     shapeOf("Qu'est-ce qui est tout rond en haut et en bas, et qu'on peut faire rouler ?", Sketch.CAN, "C'est la boîte de conserve : on dit que c'est un cylindre.", Sketch.GIFT, Sketch.BRICK),
     shapeOf("Qu'est-ce qui finit par une pointe ?", Sketch.PYRAMID, "La pyramide finit par une pointe.", Sketch.DIE, Sketch.CAN),
+    Quiz(Skill.SOLIDS, "Qu'est-ce qui a la même forme que la balle ?", seen("bille"), "La bille aussi est une boule : elle roule dans tous les sens.", drawn(Sketch.DIE, Sketch.CAN), Face.Ball),
+    Quiz(Skill.SOLIDS, "Avec quoi est-ce qu'on peut faire une tour bien droite ?", drawn(Sketch.BRICK), "Avec des briques : elles sont plates, et elles tiennent l'une sur l'autre.", listOf(Face.Ball, drawn(Sketch.PYRAMID))),
+    Quiz(Skill.SOLIDS, "Où est la pyramide ?", drawn(Sketch.PYRAMID), "C'est la pyramide : elle finit par une pointe.", listOf(Face.Ball, drawn(Sketch.DIE))),
+    shapeOf("Qu'est-ce qui a la forme d'un cylindre ?", Sketch.CAN, "La boîte de conserve est un cylindre : elle est ronde en haut et en bas.", Sketch.DIE, Sketch.PYRAMID),
     print("un dé", Sketch.DIE, Form.SQUARE, "Le dé laisse un carré : toutes ses faces sont des carrés.", Form.DISC, Form.TRIANGLE),
     print("une boîte de conserve", Sketch.CAN, Form.DISC, "La boîte de conserve laisse un disque.", Form.SQUARE, Form.TRIANGLE),
     print("le grand côté de la brique", Sketch.BRICK, Form.RECTANGLE, "La brique laisse un rectangle.", Form.DISC, Form.TRIANGLE),

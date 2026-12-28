@@ -4,6 +4,7 @@ import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.GraphemeDef
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.Sounding
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.review.ItemReview
@@ -87,7 +88,17 @@ object VoiceCatalog {
     }
 
     /** Aucune machine ne remplace une oreille : les bruits se font écouter en premier. */
-    val noises: List<VoiceItem> = Noise.entries.map { VoiceItem("bruit_${it.name.lowercase()}", VoiceCategory.NOISE, it.spoken, it.spoken, Expected(it.spoken, "un bruit"), it) }
+    val noises: List<VoiceItem> = Noise.entries.map { VoiceItem("bruit_${it.name.lowercase()}", VoiceCategory.NOISE, it.spoken, it.spoken, Expected(it.spoken, it.playedOn), it) }
+
+    /** « fort » s'entend sur deux instruments : dire lequel, sinon on ne sait pas ce qu'on juge. */
+    private val Noise.playedOn: String
+        get() = when (instrument.takeIf { this !in Noise.FAMILIAR }) {
+            Sounding.WOOD_BLOCK -> "au bloc de bois"
+            Sounding.FLUTE -> "à la flûte"
+            Sounding.DRUM -> "au tambour"
+            Sounding.TRUMPET -> "à la trompette"
+            else -> "un bruit"
+        }
 
     val all: List<VoiceItem> = sounds + syllables + words + noises
 }

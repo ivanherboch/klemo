@@ -33,7 +33,7 @@ private val Face.seen: String?
         is Face.Group -> if (count == 0) null else thing?.let { "Là, il y a ${it.amount(count)}." } ?: itIs(numberWord(count))
         is Face.Letter -> nameOf(letter)?.let(::itIs)
         is Face.Figure -> begins(form.explained)
-        is Face.Mood -> begins(emotion.explained)
+        is Face.Mood -> begins(emotion.girl.takeIf { ofGirl } ?: emotion.explained)
         is Face.Scene -> begins(moment.explained)
         is Face.Land -> begins(landscape.explained)
         is Face.Plant -> itIs(part.spoken)

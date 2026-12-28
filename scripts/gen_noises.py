@@ -101,6 +101,28 @@ def nuances():
     knocks("noise_slow", (0.0, 0.85, 1.7))
     notes("noise_brief", 523.25, (0.0,), 0.14)
     notes("noise_held", 523.25, (0.0,), 1.8)
+    trumpet("noise_trumpet_high", 1046.5, (0.0, 0.65, 1.3), 0.45)
+    trumpet("noise_trumpet_low", 196.0, (0.0, 0.65, 1.3), 0.45)
+    trumpet("noise_trumpet_brief", 466.16, (0.0,), 0.16)
+    trumpet("noise_trumpet_held", 466.16, (0.0,), 1.8)
+
+
+def brass(freq, held):
+    """Une note de trompette."""
+
+    def sound(t):
+        level = min(1.0, t / 0.025) * min(1.0, max(0.0, 0.94 * held - t) / 0.05) * (0.78 + 0.22 * math.exp(-t / 0.12))
+        bright = 0.55 + 0.45 * math.exp(-t / 0.20)
+        return level * sum(amp * bright ** (n - 1) * math.sin(TAU * freq * n * t) for n, amp in ((1, 1.0), (2, 0.8), (3, 0.6), (4, 0.4), (5, 0.25), (6, 0.12)))
+
+    return sound
+
+
+def trumpet(name, freq, starts, held):
+    track = Track(1.9)
+    for start in starts:
+        track.add(start, held, brass(freq, held))
+    track.save(name)
 
 
 def tune(name, line, pace):
@@ -109,14 +131,8 @@ def tune(name, line, pace):
     track = Track(sum(length for _, length in line) * beat + 0.25)
     start = 0.0
     for tone, length in line:
-        freq, held = 261.63 * 2 ** (tone / 12), length * beat
-
-        def brass(t):
-            level = min(1.0, t / 0.025) * min(1.0, max(0.0, 0.94 * held - t) / 0.05) * (0.78 + 0.22 * math.exp(-t / 0.12))
-            bright = 0.55 + 0.45 * math.exp(-t / 0.20)
-            return level * sum(amp * bright ** (n - 1) * math.sin(TAU * freq * n * t) for n, amp in ((1, 1.0), (2, 0.8), (3, 0.6), (4, 0.4), (5, 0.25), (6, 0.12)))
-
-        track.add(start, held, brass)
+        held = length * beat
+        track.add(start, held, brass(261.63 * 2 ** (tone / 12), held))
         start += held
     track.save(name)
 

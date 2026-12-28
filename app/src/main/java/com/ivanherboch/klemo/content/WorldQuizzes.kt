@@ -7,6 +7,9 @@ private val CP = SchoolLevel.CP
 private fun young(parent: String, right: Sketch, answer: String, vararg wrong: Sketch) =
     Quiz(Skill.YOUNG_ANIMALS, "Qui est le petit ${of(entry(parent).spokenWithThe)} ?", drawn(right), answer, wrong.map { drawn(it) }, seen(parent))
 
+private fun mother(parent: String, child: Sketch, question: String, answer: String, vararg wrong: String) =
+    Quiz(Skill.YOUNG_ANIMALS, question, seen(parent), answer, seen(*wrong), drawn(child))
+
 /** Le mot exact pour le petit, la femelle et le mâle. */
 private val YOUNG_ANIMALS = listOf(
     young("chien", Sketch.PUPPY, "Le petit du chien, c'est le chiot. Sa maman, c'est la chienne.", Sketch.CHICK, Sketch.CALF),
@@ -16,7 +19,12 @@ private val YOUNG_ANIMALS = listOf(
     young("mouton", Sketch.LAMB, "Le petit du mouton, c'est l'agneau. Sa maman, c'est la brebis.", Sketch.PUPPY, Sketch.CHICK),
     Quiz(Skill.YOUNG_ANIMALS, "La maman, c'est la poule. Qui est le papa du poussin ?", drawn(Sketch.ROOSTER), "Le papa du poussin, c'est le coq.", seen("chien", "mouton"), drawn(Sketch.CHICK)),
     Quiz(Skill.YOUNG_ANIMALS, "La maman, c'est la brebis. Qui est le papa de l'agneau ?", drawn(Sketch.RAM), "Le papa de l'agneau, c'est le bélier, avec ses grandes cornes.", seen("chien", "cheval"), drawn(Sketch.LAMB), from = MS),
-    Quiz(Skill.YOUNG_ANIMALS, "Où est le porcelet, le petit du cochon ?", drawn(Sketch.PIGLET), "Le porcelet est le petit du cochon. Sa maman, c'est la truie.", drawn(Sketch.PUPPY, Sketch.CHICK), from = MS),
+    Quiz(Skill.YOUNG_ANIMALS, "Où est le porcelet, le petit du cochon ?", drawn(Sketch.PIGLET), "Le porcelet est le petit du cochon. Sa maman, c'est la truie.", drawn(Sketch.PUPPY, Sketch.CHICK)),
+    mother("chien", Sketch.PUPPY, "Voici un chiot. Qui est sa maman ?", "La maman du chiot, c'est la chienne.", "poule", "vache"),
+    mother("chat", Sketch.KITTEN, "Voici un chaton. Qui est sa maman ?", "La maman du chaton, c'est la chatte.", "poule", "mouton"),
+    mother("poule", Sketch.CHICK, "Voici un poussin. Qui est sa maman ?", "La maman du poussin, c'est la poule.", "chat", "vache"),
+    mother("vache", Sketch.CALF, "Voici un veau. Qui est sa maman ?", "La maman du veau, c'est la vache.", "poule", "chat"),
+    mother("mouton", Sketch.LAMB, "Voici un agneau. Qui est sa maman ?", "La maman de l'agneau, c'est la brebis.", "chien", "poule"),
 )
 
 private fun life(question: String, right: Face, answer: String, wrong: List<Face>, from: SchoolLevel = MS) = Quiz(Skill.ANIMAL_LIFE, question, right, answer, wrong, from = from)
@@ -30,12 +38,12 @@ private val ANIMAL_LIFE = listOf(
     life("Quel animal nage ?", seen("poisson"), "Le poisson nage avec ses nageoires.", listOf(seen("poule"), drawn(Sketch.SNAIL), seen("papillon"))),
     life("Quel animal sort d'un œuf ?", drawn(Sketch.CHICK), "Le poussin sort d'un œuf : la poule pond.", drawn(Sketch.PUPPY, Sketch.CALF)),
     life("Quel animal grandit dans le ventre de sa maman ?", drawn(Sketch.CALF), "Le veau grandit dans le ventre de la vache.", listOf(drawn(Sketch.CHICK))),
-    life("Où est-ce que l'oiseau pond ses œufs ?", drawn(Sketch.NEST), "L'oiseau pond dans son nid.", drawn(Sketch.KENNEL, Sketch.HIVE), GS),
+    life("Où est-ce que l'oiseau pond ses œufs ?", drawn(Sketch.NEST), "L'oiseau pond dans son nid.", drawn(Sketch.KENNEL, Sketch.HIVE)),
     life("Où est-ce que vivent les abeilles ?", drawn(Sketch.HIVE), "Les abeilles vivent dans une ruche.", drawn(Sketch.NEST, Sketch.KENNEL), GS),
     life("Avec quoi est-ce qu'un oiseau peut voler ? Quel animal en a aussi ?", seen("papillon"), "Un oiseau vole avec ses ailes. Le papillon en a aussi.", seen("cheval", "poisson"), GS),
-    life("Où est-ce que vit le poisson ?", seen("mare"), "Le poisson vit dans l'eau : dans la mare, la rivière ou la mer.", seen("foret", "montagne"), GS),
+    life("Où est-ce que vit le poisson ?", seen("mare"), "Le poisson vit dans l'eau : dans la mare, la rivière ou la mer.", seen("foret", "montagne")),
     life("Où est-ce que l'ours trouve à manger, et se cache ?", seen("foret"), "L'ours vit dans la forêt.", seen("rue", "maison"), GS),
-    life("Quel animal porte sa maison sur son dos ?", drawn(Sketch.SNAIL), "L'escargot porte sa coquille sur son dos.", drawn(Sketch.SNAKE, Sketch.MOUSE), GS),
+    life("Quel animal porte sa maison sur son dos ?", drawn(Sketch.SNAIL), "L'escargot porte sa coquille sur son dos.", drawn(Sketch.SNAKE, Sketch.MOUSE)),
 )
 
 private val LIFE_CYCLE = listOf(
@@ -58,10 +66,17 @@ private val LIVING = listOf(
     living("Un robot parle et marche. Est-ce qu'il est vivant ?", drawn(Sketch.NO), "Non : un robot ne naît pas, et il ne grandit pas.", listOf(drawn(Sketch.YES)), CP),
 )
 
+private fun joint(question: String, right: Joint, answer: String, vararg wrong: Joint) = Quiz(Skill.JOINTS, question, Face.JointAt(right), answer, wrong.map { Face.JointAt(it) })
+
 private val JOINTS = Joint.entries.map { right ->
     Quiz(Skill.JOINTS, "Où est ${right.spoken} ?", Face.JointAt(right), right.explained, (Joint.entries - right).map { Face.JointAt(it) })
 } + listOf(
     Quiz(Skill.JOINTS, "Qu'est-ce qui est dur sous la peau, et qui nous tient debout ?", seen("os"), "Ce sont les os. Sans eux, nous serions tout mous.", seen("langue", "coeur"), from = CP),
+    joint("Quand on s'accroupit, qu'est-ce qui plie ?", Joint.KNEE, "C'est le genou : on le plie pour s'accroupir.", Joint.WRIST, Joint.ELBOW),
+    joint("Quand on porte sa cuillère à la bouche, qu'est-ce qui plie ?", Joint.ELBOW, "C'est le coude : on le plie pour manger.", Joint.KNEE, Joint.ANKLE),
+    joint("Quand on fait au revoir, qu'est-ce qui fait bouger la main ?", Joint.WRIST, "C'est le poignet : il fait bouger la main.", Joint.KNEE, Joint.HIP),
+    joint("Qu'est-ce qu'il y a entre la jambe et le pied ?", Joint.ANKLE, "C'est la cheville : elle est entre la jambe et le pied.", Joint.ELBOW, Joint.SHOULDER),
+    joint("Sur quoi est-ce qu'on pose la lanière de son sac ?", Joint.SHOULDER, "On la pose sur l'épaule.", Joint.KNEE, Joint.ANKLE),
 )
 
 private fun food(question: String, right: Face, answer: String, wrong: List<Face>) = Quiz(Skill.FOOD, question, right, answer, wrong)
@@ -93,9 +108,11 @@ private val TOOLS = listOf(
     tool("Avec quoi est-ce qu'on creuse dans le sable ?", Sketch.SHOVEL, "On creuse avec une pelle.", Sketch.SPONGE, Sketch.PAINTBRUSH),
     tool("Avec quoi est-ce qu'on essuie la table ?", Sketch.SPONGE, "On essuie avec une éponge.", Sketch.SCISSORS, Sketch.SHOVEL),
     tool("Avec quoi est-ce qu'on enfonce un clou ?", Sketch.HAMMER, "On tape sur le clou avec un marteau.", Sketch.SPONGE, Sketch.BROOM, from = MS),
-    tool("Avec quoi est-ce qu'on ouvre une porte fermée ?", Sketch.KEY, "On ouvre la porte avec une clé.", Sketch.SPOON, Sketch.HAMMER, from = MS),
-    tool("Avec quoi est-ce qu'on mange la soupe ?", Sketch.SPOON, "On mange la soupe avec une cuillère.", Sketch.KEY, Sketch.SCISSORS, from = MS),
+    tool("Avec quoi est-ce qu'on ouvre une porte fermée ?", Sketch.KEY, "On ouvre la porte avec une clé.", Sketch.SPOON, Sketch.HAMMER),
+    tool("Avec quoi est-ce qu'on mange la soupe ?", Sketch.SPOON, "On mange la soupe avec une cuillère.", Sketch.KEY, Sketch.SCISSORS),
     tool("Qu'est-ce qui tourne quand le vent souffle ?", Sketch.PINWHEEL, "Le moulin à vent tourne : c'est l'air qui le pousse.", Sketch.SCISSORS, Sketch.SPONGE),
+    tool("Avec quoi est-ce qu'on éclaire la chambre ?", Sketch.LAMP_ON, "On éclaire la chambre avec une lampe.", Sketch.BROOM, Sketch.SPONGE),
+    Quiz(Skill.TOOLS, "Avec quoi est-ce qu'on colle deux papiers ?", seen("colle"), "On les colle avec de la colle.", drawn(Sketch.SPOON, Sketch.BROOM)),
 )
 
 private val MAKING = listOf(
@@ -123,6 +140,11 @@ private val WATER = listOf(
     water("Quel robinet laisse couler l'eau ?", drawn(Sketch.TAP_ON), "Ce robinet est ouvert : l'eau coule.", listOf(drawn(Sketch.TAP_OFF))),
     water("On a bu toute l'eau. Quel verre est-ce ?", drawn(Sketch.GLASS_EMPTY), "Ce verre est vide : il n'y a plus d'eau dedans.", listOf(drawn(Sketch.GLASS_FULL))),
     water("Il a plu. Qu'est-ce qu'on voit par terre ?", drawn(Sketch.PUDDLE), "La pluie a laissé une flaque d'eau.", listOf(drawn(Sketch.ICE_CUBE), seen("soleil"))),
+    water("Où est la pluie ?", drawn(Sketch.RAIN), "La pluie, c'est de l'eau qui tombe des nuages.", listOf(seen("soleil"), drawn(Sketch.ICE_CUBE))),
+    water("Tom sort du jardin tout mouillé. Qu'est-ce qui est tombé du ciel ?", drawn(Sketch.RAIN), "C'est la pluie : elle a mouillé Tom.", seen("feuille", "pomme")),
+    water("On a fini de se laver. Quel robinet est bien fermé ?", drawn(Sketch.TAP_OFF), "Ce robinet est fermé : l'eau s'est arrêtée.", listOf(drawn(Sketch.TAP_ON))),
+    water("La neige fond dans la main. Qu'est-ce qu'elle devient ?", drawn(Sketch.PUDDLE), "La neige fond : elle devient de l'eau.", seen("rocher", "herbe")),
+    water("Dans quoi est-ce qu'on peut verser de l'eau ?", drawn(Sketch.GLASS_EMPTY), "On verse l'eau dans un verre, et on la boit.", seen("livre", "chaussette")),
     water("Qu'est-ce qui tombe des nuages quand il fait doux ?", drawn(Sketch.RAIN), "C'est la pluie : de l'eau liquide.", drawn(Sketch.ICE_CUBE, Sketch.PUDDLE), from = MS),
     water("Qu'est-ce qui tombe des nuages quand il fait très froid ?", seen("neige"), "C'est la neige : de l'eau gelée.", listOf(drawn(Sketch.RAIN)), from = MS),
     water("Dans la nature, l'eau est parfois liquide, et parfois solide. Où est l'eau solide ?", drawn(Sketch.GLACIER), "Le glacier est de l'eau solide, comme la neige et le givre.", drawn(Sketch.RAIN, Sketch.PUDDLE), from = GS),
@@ -145,6 +167,10 @@ private val EXPERIMENTS = listOf(
     experiment("À travers quoi est-ce qu'on ne peut pas voir ?", drawn(Sketch.CARTON), "Le carton n'est pas transparent : on ne voit pas à travers.", drawn(Sketch.WINDOW, Sketch.GLASS_EMPTY), from = GS),
     experiment("Qu'est-ce qui devient plus gros quand on souffle dedans ?", drawn(Sketch.BALLOON), "Le ballon se gonfle : on le remplit d'air.", listOf(drawn(Sketch.SPOON), seen("rocher"))),
     experiment("Qu'est-ce qui tourne quand on souffle dessus ?", drawn(Sketch.PINWHEEL), "Le moulin tourne quand on souffle dessus.", listOf(seen("rocher"), drawn(Sketch.SPOON))),
+    experiment("Il fait nuit. Qu'est-ce qui nous éclaire dans la maison ?", drawn(Sketch.LAMP_ON), "La lampe allumée fait de la lumière.", listOf(drawn(Sketch.LAMP_OFF), drawn(Sketch.WINDOW))),
+    experiment("Je mets un glaçon dans ma main bien chaude. Qu'est-ce qu'il devient ?", drawn(Sketch.PUDDLE), "La chaleur de la main fait fondre le glaçon : il devient de l'eau.", listOf(seen("rocher"), drawn(Sketch.SUGAR)), drawn(Sketch.ICE_CUBE)),
+    experiment("Qu'est-ce qu'on peut plier sans le casser ?", drawn(Sketch.PAPER_SHEET), "Le papier se plie : on peut en faire un avion.", listOf(drawn(Sketch.SPOON), seen("bille"))),
+    experiment("On lâche ces deux choses. Laquelle tombe tout doucement ?", seen("feuille"), "La feuille tombe doucement : elle est légère, et l'air la porte.", listOf(seen("rocher"))),
     experiment("Qu'est-ce qui flotte sur l'eau ?", drawn(Sketch.CORK), "Le bouchon de liège flotte.", listOf(drawn(Sketch.NAIL), seen("bille"), seen("rocher")), from = GS),
     experiment("Qu'est-ce qui coule au fond de l'eau ?", seen("bille"), "La bille est en verre : elle coule.", drawn(Sketch.CORK, Sketch.LOG), from = GS),
     experiment("Le petit clou est en fer. La grosse bûche est en bois. Laquelle de ces deux choses flotte ?", drawn(Sketch.LOG), "La bûche flotte, même si elle est lourde : elle est en bois. Le clou coule, même s'il est petit.", listOf(drawn(Sketch.NAIL)), from = GS),
@@ -161,6 +187,9 @@ private val ENVIRONMENT = listOf(
     green("Lina se brosse les dents. Pendant ce temps, comment laisse-t-elle le robinet ?", drawn(Sketch.TAP_OFF), "Elle le ferme pendant qu'elle se brosse les dents : l'eau est précieuse.", listOf(drawn(Sketch.TAP_ON)), names = listOf("fermé", "ouvert")),
     green("Il fait grand jour, et le soleil éclaire la chambre. Comment laisse-t-on la lampe ?", drawn(Sketch.LAMP_OFF), "On éteint la lampe : le soleil éclaire assez.", listOf(drawn(Sketch.LAMP_ON)), names = listOf("éteinte", "allumée")),
     green("La bouteille en plastique est vide. Où est-ce qu'on la met ?", drawn(Sketch.BIN), "On la met dans la poubelle du tri, jamais par terre.", listOf(drawn(Sketch.LITTER)), names = listOf("dans la poubelle", "par terre")),
+    green("On a fini de jouer dehors, et il fait froid. Comment laisse-t-on la porte ?", drawn(Sketch.DOOR_SHUT), "On ferme la porte : la chaleur reste dans la maison.", listOf(drawn(Sketch.DOOR_OPEN)), names = listOf("fermée", "ouverte")),
+    green("La peau de banane, où est-ce qu'on la jette ?", drawn(Sketch.BIN), "On la jette à la poubelle, ou au compost.", listOf(drawn(Sketch.LITTER)), names = listOf("à la poubelle", "par terre")),
+    green("La fleur du jardin a soif. Qu'est-ce qu'on prend pour elle ?", drawn(Sketch.WATERING_CAN), "On prend l'arrosoir : une plante a besoin d'eau.", drawn(Sketch.SCISSORS, Sketch.BROOM)),
     green("Avec quoi est-ce qu'on peut faire de la terre pour le jardin ?", drawn(Sketch.PEEL), "Les épluchures deviennent de la terre : on les met au compost.", drawn(Sketch.PLASTIC_BOTTLE, Sketch.JAR), GS),
     green("Pour aller à l'école, qu'est-ce qui ne salit pas l'air ?", seen("velo"), "Le vélo ne salit pas l'air.", seen("voiture", "camion"), GS),
 )
@@ -176,6 +205,10 @@ private val RULES = listOf(
     rule("Sami se moque d'un enfant qui parle mal.", false, "Non. On ne se moque pas : on l'aide."),
     rule("Nour écoute la maîtresse quand elle parle.", true, "Oui. On écoute celui qui parle."),
     rule("Lina dit pardon, parce qu'elle a fait tomber son ami.", true, "Oui. Dire pardon aide à se réconcilier."),
+    rule("Zoé range les jouets avec ses copains.", true, "Oui. Quand tout le monde range, c'est vite fini."),
+    rule("Tom prend le vélo de Sami sans demander.", false, "Non. On demande d'abord, et on attend la réponse."),
+    rule("Nour console un petit qui pleure.", true, "Oui. Un mot gentil, cela fait du bien."),
+    rule("Sami crie très fort dans la classe.", false, "Non. Dans la classe, on parle doucement."),
     Quiz(Skill.RULES, "On veut parler en classe. Qu'est-ce qu'on fait d'abord ?", drawn(Sketch.RAISED_HAND), "On lève la main, et on attend son tour.", listOf(Face.Mood(Emotion.ANGER)), names = listOf("On lève la main.", "On crie.")),
     rule("Un grand embête un petit dans la cour. Tu vas le dire à un adulte.", true, "Oui. Demander de l'aide, c'est courageux.", GS),
     rule("Tom dit que les filles ne jouent pas au ballon.", false, "Non. Les filles et les garçons peuvent jouer à tout.", GS),
@@ -221,6 +254,9 @@ private val FRANCE = listOf(
 private val SENSES = listOf(
     Quiz(Skill.SENSES, "Avec quoi est-ce qu'on voit ?", drawn(Sketch.EYES), "On voit avec les yeux.", seen("oreille", "nez", "main"), from = MS),
     Quiz(Skill.SENSES, "Avec quoi est-ce qu'on sent si c'est doux ou si cela pique ?", drawn(Sketch.SKIN), "On le sent avec la peau, surtout celle des mains : c'est le toucher.", seen("oreille", "nez", "dent"), from = MS),
+    Quiz(Skill.SENSES, "Qu'est-ce qui a un goût sucré ?", drawn(Sketch.HONEY), "Le miel est sucré : on le sent avec la langue.", listOf(drawn(Sketch.SALT), seen("rocher")), from = MS),
+    Quiz(Skill.SENSES, "Qu'est-ce qui a un goût salé ?", drawn(Sketch.SALT), "Le sel est salé : on en met un tout petit peu.", listOf(seen("banane"), drawn(Sketch.HONEY)), from = MS),
+    Quiz(Skill.SENSES, "Qu'est-ce qu'on peut écouter avec les oreilles ?", Face.Instrument(Sounding.DRUM), "On écoute le tambour : il fait du bruit quand on tape dessus.", seen("rocher", "iris"), from = MS),
     Quiz(Skill.SENSES, "Voici les yeux. Qu'est-ce qu'on ne peut plus faire quand on les ferme ?", drawn(Sketch.WINDOW), "Les yeux fermés, on ne voit plus. Mais on entend toujours !", listOf(seen("oreille")), drawn(Sketch.EYES), GS, listOf("regarder dehors", "entendre")),
 )
 
@@ -229,6 +265,8 @@ private val SAFETY = listOf(
     Quiz(Skill.SAFETY, "Qu'est-ce qu'on prend seulement avec un adulte ?", drawn(Sketch.MEDICINE), "On ne prend jamais un médicament tout seul.", seen("pomme", "pain")),
     Quiz(Skill.SAFETY, "Où est-ce qu'il est très dangereux de mettre les doigts ?", drawn(Sketch.SOCKET), "Jamais les doigts dans une prise : c'est très dangereux.", seen("gant", "sac")),
     Quiz(Skill.SAFETY, "Qu'est-ce qui coupe, et qu'on laisse aux adultes ?", drawn(Sketch.KNIFE), "Le couteau pointu coupe : on le laisse aux adultes.", drawn(Sketch.SPOON, Sketch.SPONGE)),
+    Quiz(Skill.SAFETY, "Où est-ce qu'on traverse la rue, en donnant la main ?", drawn(Sketch.CROSSWALK), "On traverse sur le passage piéton, en donnant la main.", seen("voiture", "bus")),
+    Quiz(Skill.SAFETY, "Avec quoi est-ce qu'il est interdit de jouer, parce que cela fait du feu ?", drawn(Sketch.MATCHES), "On ne joue jamais avec les allumettes : cela brûle.", listOf(Face.Ball, seen("livre"))),
     Quiz(Skill.SAFETY, "Quel dessin veut dire : attention, poison ?", drawn(Sketch.POISON_SIGN), "La tête de mort veut dire poison : on ne touche pas, et on ne goûte pas.", drawn(Sketch.FIRE_SIGN, Sketch.SHOCK_SIGN), from = GS),
     Quiz(Skill.SAFETY, "Quel dessin veut dire : attention, cela peut prendre feu ?", drawn(Sketch.FIRE_SIGN), "La flamme veut dire que cela brûle très vite.", drawn(Sketch.POISON_SIGN, Sketch.SHOCK_SIGN), from = GS),
     Quiz(Skill.SAFETY, "Quel dessin veut dire : attention, électricité ?", drawn(Sketch.SHOCK_SIGN), "L'éclair veut dire électricité : on ne touche pas.", drawn(Sketch.POISON_SIGN, Sketch.FIRE_SIGN), from = GS),

@@ -226,10 +226,11 @@ Le bouton vert suit ce que ferait un enseignant particulier. Le Conseil scientif
 |---|---|
 | commence par rappeler la dernière leçon | la leçon nouvelle revient à la séance suivante, puis environ trois jours et une semaine après |
 | reprend ce qui bloque, et la base en dessous | ce qui résiste passe devant, avec sa petite leçon ; la base passe avant si elle ne tient pas |
-| n'ouvre pas dix sujets à la fois | trois leçons en cours au plus en petite section, quatre ensuite |
+| n'ouvre pas dix sujets à la fois | trois leçons en cours au plus en petite section, quatre ensuite ; deux de plus pour un enfant qui réussit 9 jeux sur 10 |
 | n'avance que sur du solide | une leçon attend que celle dont elle dépend soit réussie deux jours différents |
 | montre, fait faire, puis vérifie | la leçon, un jeu, et un second plus loin dans la séance |
-| garde l'enfant au bon niveau de défi | rien de nouveau si moins de 7 jeux sur 10 ont réussi du premier coup |
+| garde l'enfant au bon niveau de défi | si moins de 7 jeux sur 10 ont réussi du premier coup, rien de nouveau, et ce qui n'est pas encore gagné devient un peu plus facile, le temps qu'il aille mieux |
+| lit avec lui, puis le laisse lire | à la première leçon de syllabes ou de mots, deux cartes et la voix de Léo ; après deux jours de réussite, trois cartes, et il lit seul |
 | travaille les confusions | ce que l'enfant confond est d'abord séparé, puis opposé quand il est à l'aise |
 | ne s'alarme pas d'un faux pas | un acquis raté une fois se revérifie le lendemain ; deux fois de suite, il se retravaille |
 | répète, mais un autre jour et autrement | jamais deux fois la même question dans une séance ; s'il en fait plusieurs le même jour, un jeu et une question attendent que les autres aient servi ; le lendemain, ce qui n'a pas servi passe d'abord ; une leçon choisie seule est mêlée à des révisions |
@@ -238,7 +239,9 @@ Le bouton vert suit ce que ferait un enseignant particulier. Le Conseil scientif
 
 **Répéter aide quand c'est espacé.** Rosenshine conseille de réviser chaque semaine et chaque mois ; reposer la même question dix minutes après ne fait que redonner la réponse qu'on vient d'entendre. Les comptines, les jours et les mois font exception : on les redit une fois dans la séance.
 
-Les seuils (une semaine, trois ou quatre leçons, 7 sur 10) sont nos choix, réglés sur des enfants simulés. Aucun texte officiel ne les donne, et ils ne prouvent pas ce qu'un enfant réel retiendra.
+**Demander autrement.** En petite et en moyenne section, une leçon revient souvent : elle a donc au moins dix questions différentes. Les mêmes nombres se cherchent seuls, avec des fruits, avec un dé ou avec un âge ; les émotions se lisent sur deux visages.
+
+Les seuils (une semaine, trois ou quatre leçons, 7 et 9 sur 10) sont nos choix, réglés sur des enfants simulés. Aucun texte officiel ne les donne, et ils ne prouvent pas ce qu'un enfant réel retiendra.
 
 ### Ce qui reste hors de l'écran, et pourquoi
 
