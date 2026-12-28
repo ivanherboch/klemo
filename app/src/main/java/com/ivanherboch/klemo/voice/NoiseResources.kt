@@ -5,7 +5,7 @@ import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Noise
 
 /**
- * Le son de chaque bruit à reconnaître, en petite section, et des trois airs du CP, fabriqués par `scripts/gen_noises.py`.
+ * Le son de chaque bruit à reconnaître, en petite section, et des trois airs du CP ; voir `scripts/vrais_bruits.py` et `scripts/gen_noises.py`.
  * Nommés un par un : R8 (`isShrinkResources = true`) les garde, et un bruit sans son ne se compile pas.
  */
 @get:RawRes
@@ -49,6 +49,6 @@ val Noise.sound: Int
 /** Ce qui change quand un bruit déjà jugé au banc d'écoute est refait : il y revient en premier, et l'avis d'avant ne vaut plus. Nul tant qu'il n'a jamais été refait. */
 val Noise.take: Int?
     get() = when (this) {
-        Noise.MARACAS, Noise.CAR -> 2
+        Noise.MARACAS, Noise.CAR, Noise.CAT, Noise.TRUMPET_HIGH, Noise.TRUMPET_LOW, Noise.TRUMPET_BRIEF, Noise.TRUMPET_HELD, Noise.DRUM_USUAL -> 2
         else -> null
     }

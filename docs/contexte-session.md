@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.68.0` (`versionCode = 86`), publiée en release GitHub `v0.68.0`.
+- **Version actuelle du code** : `0.68.1` (`versionCode = 87`), publiée en release GitHub `v0.68.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -367,8 +367,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/simulateur/` — des enfants virtuels jouent un mois avec les vraies règles de `content/`, pour comparer deux versions et repérer ce qui est trop dur, trop facile ou répétitif. Il refait à sa façon `SessionOpening.kt` et `Player.kt` : si l'un change, le changer aussi. **Aucune donnée d'un enfant réel dans le dépôt**.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
-- `scripts/vrais_bruits.py` — les 12 bruits de tous les jours (tambour, clochette, maracas, xylophone, téléphone, horloge, train, voiture, et depuis la 0.68.0 chien, chat, vache et coq) et les nuances du tambour (`drum_*`), coupés dans de vrais enregistrements **CC0** (sources dans le script) et mis à la même force. **L'auteur a jugé tous les sons du banc** sur la 0.59.0 : 412 bons sur 420. Maracas et klaxon recollés coup par coup ont été refusés ; un bruit se prend d'un seul tenant. Un bruit refait change de `Noise.take` (`NoiseResources.kt`) : il revient en tête du banc.
-- `scripts/gen_noises.py` — les 13 sons qui se comparent (fort, doux, ordinaire, aigu, grave…, sur le bloc de bois, la flûte et la trompette) et les 3 airs, synthétisés (`res/raw/noise_*.wav`) : là, il faut qu'une seule chose change, et de combien. Onze décibels séparent « fort » de « doux ».
+- `scripts/vrais_bruits.py` — les 12 bruits de tous les jours (tambour, clochette, maracas, xylophone, téléphone, horloge, train, voiture, et depuis la 0.68.0 chien, chat, vache et coq) et les nuances du tambour et de la trompette (`drum_*`, `trumpet_*`), coupés dans de vrais enregistrements **CC0** (sources dans le script) et mis à la même force. **L'auteur a jugé tous les sons du banc** sur la 0.59.0 : 412 bons sur 420, puis 427 sur 433 sur la 0.68.0. Maracas et klaxon recollés coup par coup ont été refusés ; un bruit se prend d'un seul tenant. Une trompette synthétique aussi (« pas naturel ») : ses notes sont maintenant celles d'un musicien, raccourcies en gardant leur vrai début et leur vraie fin. Un bruit refait change de `Noise.take` (`NoiseResources.kt`) : il revient en tête du banc.
+- `scripts/gen_noises.py` — les 9 sons qui se comparent au bloc de bois et à la flûte (fort, doux, ordinaire, aigu, grave…) et les 3 airs, synthétisés (`res/raw/noise_*.wav`) : là, il faut qu'une seule chose change, et de combien. Onze décibels séparent « fort » de « doux ».
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 

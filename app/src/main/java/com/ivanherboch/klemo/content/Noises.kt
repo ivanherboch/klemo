@@ -1,7 +1,7 @@
 package com.ivanherboch.klemo.content
 
 /**
- * Un bruit que l'enfant connaît, joué par un son de l'application : un vrai enregistrement pour ceux de tous les jours (`scripts/vrais_bruits.py`), fabriqué pour les autres (`scripts/gen_noises.py`).
+ * Un bruit que l'enfant connaît, joué par un son de l'application : un vrai enregistrement pour ceux de tous les jours, le tambour et la trompette (`scripts/vrais_bruits.py`), fabriqué pour les autres (`scripts/gen_noises.py`).
  * [spoken] : ce qui le fait ; [face] : son image. [kin] : ceux qui se ressemblent à l'oreille ne se proposent jamais ensemble.
  */
 enum class Noise(val spoken: String, val face: Face, private val kin: Kin? = null) {

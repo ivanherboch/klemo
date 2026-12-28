@@ -715,8 +715,10 @@ class JeuxDeMainsTest {
 
         fun peak(noise: Noise) = File("src/main/res/raw/noise_${noise.name.lowercase()}.wav").readBytes().drop(44).chunked(2) { (low, high) -> abs((high.toInt() shl 8) or (low.toInt() and 0xFF)) }.max()
         fun gap(a: Noise, b: Noise) = 20 * log10(peak(a).toDouble() / peak(b))
-        assertEquals(11.0, gap(Noise.LOUD, Noise.SOFT), 1.0)
-        assertEquals("Le bruit ordinaire est à mi-chemin", gap(Noise.LOUD, Noise.USUAL), gap(Noise.USUAL, Noise.SOFT), 1.0)
+        for ((loud, soft) in listOf(Noise.LOUD to Noise.SOFT, Noise.DRUM_LOUD to Noise.DRUM_SOFT)) {
+            assertEquals(11.0, gap(loud, soft), 1.0)
+            assertEquals("Le bruit ordinaire est à mi-chemin", gap(loud, loud.reference!!), gap(soft.reference!!, soft), 1.0)
+        }
     }
 
     /** Le bruit s'entend avant la question ; dans la leçon, juste après le nom de l'instrument. */

@@ -88,7 +88,7 @@ object VoiceCatalog {
     }
 
     /** Aucune machine ne remplace une oreille : les bruits se font écouter en premier. */
-    val noises: List<VoiceItem> = Noise.entries.map { VoiceItem("bruit_${it.name.lowercase()}", VoiceCategory.NOISE, it.spoken, it.spoken, Expected(it.spoken, it.playedOn), it) }
+    val noises: List<VoiceItem> = Noise.entries.map { VoiceItem("bruit_${it.name.lowercase()}", VoiceCategory.NOISE, it.spoken, it.spoken, Expected(it.spoken, if (it == Noise.USUAL || it == Noise.DRUM_USUAL) "${it.playedOn}, ni fort ni doux" else it.playedOn), it) }
 
     /** « fort » s'entend sur deux instruments : dire lequel, sinon on ne sait pas ce qu'on juge. */
     private val Noise.playedOn: String
