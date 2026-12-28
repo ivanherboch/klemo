@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -7,13 +9,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.R
@@ -44,8 +51,11 @@ import com.ivanherboch.klemo.content.Model
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.delay
 
 private val Red = Hue.RED.color
 private val Blue = Hue.BLUE.color
@@ -54,13 +64,28 @@ private val Ink = Color(0xFF22304F)
 private val Faint = Color(0xFFDDE2EA)
 // ---- Nombres ----
 
-/** Des objets que l'on voit, et une boîte fermée qui en cache d'autres. */
+/** Des objets que l'on voit, et une boîte fermée qui en cache d'autres. Une fois la réponse connue, elle s'ouvre et on les voit sortir. */
 @Composable
 internal fun HiddenBoxArt(face: Face.HiddenBox, modifier: Modifier, paper: Color?) =
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         ThingsArt(face.visible, face.thing, Modifier.weight(1.2f).fillMaxHeight(), paper = paper)
-        Drawing(checkNotNull(face.image), Modifier.weight(1f).fillMaxHeight())
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            if (face.inside == 0) Drawing(checkNotNull(face.image), Modifier.fillMaxSize()) else OpenBox(face, Modifier.aspectRatio(1f).fillMaxSize())
+        }
     }
+
+@Composable
+private fun OpenBox(face: Face.HiddenBox, modifier: Modifier) = Box(modifier) {
+    val animations = rememberAnimationsEnabled()
+    val out = remember { Animatable(if (animations) 0f else 1f) }
+    LaunchedEffect(Unit) { out.animateTo(1f, tween(COMES_OUT_MS)) }
+    Drawing(R.drawable.dessin_carton_open, Modifier.fillMaxSize())
+    ThingsArt(face.inside, face.thing, Modifier.align(Alignment.TopCenter).fillMaxWidth(0.62f).fillMaxHeight(0.48f).graphicsLayer { translationY = (1f - out.value) * size.height * 0.75f }, paper = null)
+    // Le devant du carton cache ce qui n'est pas encore sorti.
+    Drawing(R.drawable.dessin_carton_front, Modifier.fillMaxSize())
+}
+
+private const val COMES_OUT_MS = 700
 
 /** Une assiette par enfant, rangées selon la place. Tout a la même taille : seul le nombre distingue deux parts. */
 @Composable
@@ -117,20 +142,39 @@ internal fun QueueArt(face: Face.Queue, modifier: Modifier) {
     }
 }
 
-/** Une piste de cases numérotées et son pion. */
+/** Une piste de cases numérotées et son pion, qui saute de case en case une fois la réponse connue. */
 @Composable
 internal fun TrackArt(face: Face.Track, modifier: Modifier) = FitInside(modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (cell in face.shown) {
-            Box(Modifier.size(width = 52.dp, height = 116.dp)) {
-                if (cell == face.at) Canvas(Modifier.size(52.dp).align(Alignment.TopCenter)) { inSquare { pawn(0.5f, 0.5f, 1f) } }
-                Box(Modifier.size(52.dp).align(Alignment.BottomCenter).numberTile(12.dp).padding(6.dp)) {
-                    FittedLetter(cell.toString(), LetterStyle.UPPERCASE, Modifier.fillMaxSize())
-                }
-            }
+    val animations = rememberAnimationsEnabled()
+    val pawn = remember(face.at) { Animatable(face.at.toFloat()) }
+    LaunchedEffect(face) {
+        if (!animations) pawn.snapTo(face.to.toFloat())
+        val step = if (face.to < face.at) -1 else 1
+        while (pawn.value != face.to.toFloat()) {
+            pawn.animateTo(pawn.value + step, tween(HOP_MS))
+            delay(HOP_REST_MS)
         }
     }
+    Box(Modifier.height(116.dp)) {
+        Row(Modifier.align(Alignment.BottomCenter), horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
+            for (cell in face.shown) Box(Modifier.size(CELL).numberTile(12.dp).padding(6.dp)) {
+                FittedLetter(cell.toString(), LetterStyle.UPPERCASE, Modifier.fillMaxSize())
+            }
+        }
+        Canvas(
+            Modifier.size(CELL).graphicsLayer {
+                translationX = (pawn.value - face.shown.first) * (CELL + CELL_GAP).toPx()
+                translationY = -sin((pawn.value % 1f) * PI.toFloat()) * HOP.toPx()
+            },
+        ) { inSquare { pawn(0.5f, 0.5f, 1f) } }
+    }
 }
+
+private val CELL = 52.dp
+private val CELL_GAP = 6.dp
+private val HOP = 14.dp
+private const val HOP_MS = 260
+private const val HOP_REST_MS = 120L
 
 /** Un pion de jeu, centré en ([x], [y]). */
 private fun Square.pawn(x: Float, y: Float, scale: Float) {

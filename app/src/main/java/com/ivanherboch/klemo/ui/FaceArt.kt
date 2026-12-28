@@ -84,6 +84,10 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Un
     is Face.Letter -> FittedLetter(face.letter, face.writing.style, if (face.writing == Writing.CURSIVE) modifier.graphicsLayer { centerCursive() } else modifier)
     is Face.Label -> FittedLetter(face.text, LetterStyle.UPPERCASE, modifier)
     is Face.LetterStrip -> StripArt(face.letters, face.missing, modifier)
+    is Face.Bars -> BarsArt(face, modifier)
+    is Face.Mix -> Row(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        for ((thing, count) in face.things) ThingsArt(count, thing, Modifier.weight(1f).fillMaxHeight(), paper = paper)
+    }
     is Face.HiddenBox -> HiddenBoxArt(face, modifier, paper)
     is Face.Shares -> SharesArt(face, modifier)
     is Face.Queue -> QueueArt(face, modifier)
@@ -108,11 +112,13 @@ fun FaceArt(face: Face, modifier: Modifier = Modifier, paper: Color? = null): Un
     is Face.Dots -> Canvas(modifier) { inSquare { dots(face) } }
     is Face.Clock -> ClockArt(face, modifier)
     is Face.DatePage -> DatePageArt(face, modifier)
+    is Face.MonthGrid -> MonthGridArt(face, modifier)
+    is Face.Timeline -> TimelineArt(face, modifier, paper)
     is Face.RoomPlan -> Canvas(modifier) { inSquare { roomPlan(face.near) } }
     is Face.World -> Canvas(modifier) { world(face.continent) }
     is Face.OnMap -> Canvas(modifier) { worldWith(face.spot) }
     is Face.Flag -> Canvas(modifier) { flag(face.country) }
-    is Face.Thermometer -> Canvas(modifier) { inSquare { thermometer(face.heat) } }
+    is Face.Thermometer -> ThermometerArt(face, modifier)
     is Face.JointAt -> Canvas(modifier) { inSquare { jointOf(face.joint) } }
     is Face.Framed -> FramedArt(face, modifier)
 }

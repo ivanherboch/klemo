@@ -56,8 +56,17 @@ sealed interface Face {
 
     // ---- Nombres et grandeurs ----
 
-    /** [visible] objets devant une boîte fermée qui cache les autres. */
-    data class HiddenBox(val thing: Countable, val visible: Int) : Face
+    /**
+     * Au CP seulement : un problème en barres, sans un seul objet. Une barre est longue comme le nombre qu'elle porte, et celle que l'on cherche porte un « ? ».
+     * [rows] : ce qui vaut autant, ou ce que l'on compare, l'un sous l'autre.
+     */
+    data class Bars(val rows: List<List<Bar>>) : Face
+
+    /** Deux sortes de choses, chacune de son côté : combien il y en a de l'une, puis de l'autre. */
+    data class Mix(val things: List<Pair<Countable, Int>>) : Face
+
+    /** [visible] objets devant une boîte fermée qui cache les autres ; ouverte, il en sort les [inside] qu'elle cachait. */
+    data class HiddenBox(val thing: Countable, val visible: Int, val inside: Int = 0) : Face
 
     /** Ce que chacun a reçu dans son assiette ; ou des paquets, tous pareils. */
     data class Shares(val thing: Countable, val plates: List<Int>) : Face
@@ -65,8 +74,8 @@ sealed interface Face {
     /** Des animaux en file ; le premier est près du drapeau. */
     data class Queue(val wordIds: List<String>) : Face
 
-    /** Une piste de cases numérotées à partir de un, avec un pion sur la case [at]. */
-    data class Track(val cells: Int, val at: Int) : Face {
+    /** Une piste de cases numérotées à partir de un, avec un pion sur la case [at] ; il va jusqu'à la case [to], une case après l'autre. */
+    data class Track(val cells: Int, val at: Int, val to: Int = at) : Face {
         /** Sept cases au plus autour du pion : assez pour avancer ou reculer de trois, et assez grandes pour se lire. */
         val shown: IntRange = (at - 3).coerceIn(1, maxOf(1, cells - 6)).let { it..minOf(cells, it + 6) }
     }
@@ -124,6 +133,12 @@ sealed interface Face {
     /** Une page de calendrier : un jour ou un mois. [tint] : la couleur de son bandeau, toujours la même pour le même jour. */
     data class DatePage(val text: String, val tint: Int) : Face
 
+    /** Un mois entier, semaine par semaine à partir du lundi : il a [days] jours, commence le jour [first] (lundi = 0), et la case du jour [marked] est colorée. */
+    data class MonthGrid(val month: String, val days: Int, val first: Int, val marked: Int) : Face
+
+    /** Une frise : le temps avance vers la droite. La case vide (`null`) est celle que l'on cherche. */
+    data class Timeline(val times: List<Face?>) : Face
+
     /** Le plan d'une chambre, vue d'en haut, avec un pion près de l'un de ses meubles. */
     data class RoomPlan(val near: Furniture) : Face
 
@@ -155,6 +170,9 @@ sealed interface Face {
     /** Une page d'un album de Léo. */
     data class Page(val book: Book, val number: Int) : Face
 }
+
+/** Une barre aussi longue que [length], où l'on lit [shown] ; vide si [isGap] : c'est ce qui lui manque pour égaler celle d'à côté. */
+data class Bar(val length: Int, val shown: String = length.toString(), val isGap: Boolean = false)
 
 /** Les trois écritures que l'enfant rencontre à l'école. */
 enum class Writing { CAPITAL, SCRIPT, CURSIVE }
@@ -412,4 +430,4 @@ enum class MapSpot(val spoken: String, val longitude: Int, val latitude: Int, va
 /** Pays dont on compare les drapeaux. */
 enum class Country(val spoken: String) { FRANCE("la France"), ITALY("l'Italie"), GERMANY("l'Allemagne"), SPAIN("l'Espagne"), JAPAN("le Japon") }
 
-enum class Heat(val spoken: String) { COLD("très froid"), MILD("doux"), HOT("très chaud") }
+enum class Heat(val degrees: Int) { ICY(-5), ZERO(0), MILD(20), HOT(35) }

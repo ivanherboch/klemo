@@ -11,14 +11,18 @@ internal class LetterGames(private val setup: GameSetup) {
     private val named = setup.deck(Skill.LETTER, alphabet)
     private val twinned = setup.deck(Skill.LETTER_TWINS, alphabet)
 
-    fun firstName(id: String): Exercise = if (letters.size >= 3 && rng.nextBoolean()) missingLetter(id) else label(id)
+    /** Chercher son nom, ou chercher son étiquette comme en arrivant à l'école : la même chose, demandée autrement. */
+    private val searches = setup.deck(listOf("Où est écrit $name ?", if (setup.firstName.isBlank()) "Où est mon étiquette ?" else "Où est ton étiquette ?"))
+
+    /** La lettre qui manque attend la moyenne section : en petite section, on reconnaît son étiquette d'un seul regard. */
+    fun firstName(id: String): Exercise = if (letters.size >= 3 && !setup.youngest && rng.nextBoolean()) missingLetter(id) else label(id)
 
     /** À l'aise, l'enfant ne peut plus se fier à la seule première lettre. */
     private fun label(id: String): Exercise {
         val others = OTHER_NAMES.filterNot { it.equals(name, ignoreCase = true) }.shuffled(rng)
         val alike = others.filter { initialOfName(it) == initialOfName(name) }
         val wrong = if (setup.skills.difficulty(Skill.FIRST_NAME) == Difficulty.HARD) (alike + others).distinct() else others - alike.toSet()
-        return setup.pick(id, Skill.FIRST_NAME, "Où est écrit $name ?", "C'est écrit $name.", name, wrong) { Face.Label(it) }
+        return setup.pick(id, Skill.FIRST_NAME, searches.next(), "C'est écrit $name.", name, wrong) { Face.Label(it) }
     }
 
     private fun missingLetter(id: String): Exercise {
@@ -33,19 +37,19 @@ internal class LetterGames(private val setup: GameSetup) {
 
     /**
      * « Nommer toutes les lettres de l'alphabet, dans les trois écritures » : à partir de la grande section, l'une des vingt-six au hasard.
-     * B et D, P et Q, C, E et O s'apprennent en les comparant : dès que l'enfant est à l'aise, l'un des pièges ressemble à la lettre cherchée.
+     * B et D, P et Q, F et V s'apprennent d'abord séparément : ce n'est que quand l'enfant est très à l'aise que l'un des pièges ressemble à la lettre cherchée.
      */
     fun byName(id: String): Exercise {
         val right = named.next()
         val letter = AlphabetContent.byLetter.getValue(right)
-        val easy = setup.skills.isEasy(Skill.LETTER)
+        val alike = setup.skills.difficulty(Skill.LETTER) == Difficulty.HARD
         val writing = when (setup.skills.difficulty(Skill.LETTER)) {
             Difficulty.EASY -> Writing.CAPITAL
             Difficulty.NORMAL -> listOf(Writing.CAPITAL, Writing.SCRIPT).random(rng)
             Difficulty.HARD -> listOf(Writing.SCRIPT, Writing.CURSIVE).random(rng)
         }
         val sound = letter.soundId
-        val wrong = traps(right, alike = !easy).filter { AlphabetContent.byLetter.getValue(it).soundId != sound }
+        val wrong = traps(right, alike).filter { AlphabetContent.byLetter.getValue(it).soundId != sound }
         val heard = if (right in AlphabetContent.heldSounds) "C'est la lettre ${letter.spokenName}. ${letter.heard}" else letter.heard
         return setup.pick(id, Skill.LETTER, "Où est la lettre ${letter.spokenName} ?", heard, right, wrong) { Face.Letter(it, writing) }
     }
@@ -71,7 +75,7 @@ internal class LetterGames(private val setup: GameSetup) {
 
     /** Les autres lettres, dans le désordre ; [alike] : la première ressemble à [right], sinon aucune. */
     private fun traps(right: String, alike: Boolean): List<String> {
-        val (close, others) = alphabet.filter { it != right }.shuffled(rng).partition { looksLike(it, right) }
+        val (close, others) = alphabet.filter { it != right }.shuffled(rng).partition { looksLike(it, right) || areClose(it, right) }
         return if (alike) close.take(1) + others else others
     }
 

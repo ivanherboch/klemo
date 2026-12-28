@@ -299,7 +299,7 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 | Comprendre le jour et la nuit, les saisons | 3 | Le jour, la nuit et les saisons · La Terre, les continents et la France |
 | Se repérer dans le calendrier : jours, mois, année | 3 | Réciter les jours de la semaine · Réciter les mois de l'année · Hier, aujourd'hui et demain · Comparer des durées |
 | Connaitre les instruments qui mesurent le temps | 3 | Lire l'heure · Comparer des durées |
-| Situer hier, demain, les générations ; construire une frise | 3 | Hier, aujourd'hui et demain · Autrefois et aujourd'hui · Hors de l'écran : la frise se construit en classe, avec les photos de la famille |
+| Situer hier, demain, les générations ; construire une frise | 3 | Hier, aujourd'hui et demain · Autrefois et aujourd'hui · Hors de l'écran : Klémo ne montre qu'une petite frise ; la vraie se construit en classe, avec les photos de la famille |
 | Se repérer dans la classe, l'école et le quartier ; lire un plan | 6 | L'école, le quartier et ses bâtiments · Lire un plan |
 | Reconnaitre des paysages | 6 | Reconnaître un paysage |
 | Situer continents, océans et France sur un planisphère | 6 | La Terre, les continents et la France |

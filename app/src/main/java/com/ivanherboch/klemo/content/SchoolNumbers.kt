@@ -27,30 +27,33 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
     /**
      * Une petite histoire où l'on ajoute, et où l'on enlève. En grande section, on compare, on trouve une collection à partir d'une autre et de l'écart,
      * on réunit trois parties, ou l'on cherche ce qui a changé ;
-     * au CP, il se passe deux choses l'une après l'autre, ou chacun a autant.
+     * au CP, on cherche aussi ce qu'il y avait au début, ce qui manque dans un panier et combien il faut d'assiettes, il se passe deux choses l'une après l'autre, ou chacun a autant.
      */
     private enum class Problem(val from: SchoolLevel) {
-        MORE(SchoolLevel.PETITE), LESS(SchoolLevel.PETITE), GAP(SchoolLevel.GRANDE), OTHER(SchoolLevel.GRANDE), THREE(SchoolLevel.GRANDE), CHANGE(SchoolLevel.GRANDE), TWO_STEPS(SchoolLevel.CP), EACH(SchoolLevel.CP)
+        MORE(SchoolLevel.PETITE), LESS(SchoolLevel.PETITE), GAP(SchoolLevel.GRANDE), OTHER(SchoolLevel.GRANDE), THREE(SchoolLevel.GRANDE), CHANGE(SchoolLevel.GRANDE), TWO_STEPS(SchoolLevel.CP), EACH(SchoolLevel.CP),
+        START(SchoolLevel.CP), PARTS(SchoolLevel.CP), PLATES(SchoolLevel.CP)
     }
 
     fun problem(id: String): Exercise = when (problems.next()) {
         Problem.MORE -> {
             val total = total(least = 2)
-            val more = (1..minOf(total - 1, if (setup.young) 1 else 3)).random(rng)
+            val more = moved(total)
             val start = total - more
             val thing = numbers.things.next()
             ask(
                 id, "Zoé a ${thing.amount(start)} dans son panier. Elle en ajoute ${some(thing, more)}. Combien y a-t-il de ${thing.many} dans le panier ?",
-                "${thing.amount(start).capitalized()}, et encore ${some(thing, more)} : cela fait ${thing.amount(total)}.", total, Face.Group(start, thing, Spread.ROWS, added = more),
+                "${thing.amount(start).capitalized()}, et encore ${some(thing, more)} : cela fait ${thing.amount(total)}.", total, thing, Face.Group(start, thing, Spread.ROWS, added = more),
+                listOf(hidden(total)), listOf(Bar(start), Bar(more)),
             )
         }
         Problem.LESS -> {
             val start = total(least = 2)
-            val less = (1..minOf(start - 1, if (setup.young) 1 else 3)).random(rng)
+            val less = moved(start)
             val thing = numbers.things.next()
             ask(
                 id, "Tom a ${thing.amount(start)}. Il en donne ${some(thing, less)} à Lina. Combien de ${thing.many} est-ce qu'il lui reste ?",
-                "Tom en a donné ${some(thing, less)} : il lui reste ${thing.amount(start - less)}.", start - less, Face.Group(start, thing, Spread.ROWS, removed = less),
+                "Tom en a donné ${some(thing, less)} : il lui reste ${thing.amount(start - less)}.", start - less, thing, Face.Group(start, thing, Spread.ROWS, removed = less),
+                listOf(Bar(start)), listOf(hidden(start - less), Bar(less)),
             )
         }
         Problem.GAP -> {
@@ -59,7 +62,8 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
             val thing = numbers.things.next()
             ask(
                 id, "Tom a ${thing.amount(few + gap)}, et Lina en a ${some(thing, few)}. Combien de ${thing.many} est-ce que Tom a en plus ?",
-                "Tom a ${thing.amount(gap)} de plus que Lina.", gap, Face.Shares(thing, listOf(few + gap, few)),
+                "Tom a ${thing.amount(gap)} de plus que Lina.", gap, thing, Face.Shares(thing, listOf(few + gap, few)),
+                listOf(Bar(few + gap)), listOf(Bar(few), hidden(gap, isGap = true)),
             )
         }
         Problem.OTHER -> {
@@ -70,12 +74,14 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
             if (skills.isEasy(Skill.PROBLEM) || rng.nextBoolean()) {
                 ask(
                     id, "Lina a ${thing.amount(few)}. Tom en a ${some(thing, gap)} de plus que Lina. Combien de ${thing.many} est-ce que Tom a ?",
-                    "Tom en a ${some(thing, gap)} de plus que Lina : il a ${thing.amount(few + gap)}.", few + gap, Face.Group(few, thing, Spread.ROWS),
+                    "Tom en a ${some(thing, gap)} de plus que Lina : il a ${thing.amount(few + gap)}.", few + gap, thing, Face.Group(few, thing, Spread.ROWS),
+                    listOf(Bar(few), Bar(gap, isGap = true)), listOf(hidden(few + gap)),
                 )
             } else {
                 ask(
                     id, "Tom a ${thing.amount(few + gap)}. Il en a ${some(thing, gap)} de plus que Lina. Combien de ${thing.many} est-ce que Lina a ?",
-                    "Lina en a ${some(thing, gap)} de moins que Tom : elle a ${thing.amount(few)}.", few, Face.Group(few + gap, thing, Spread.ROWS),
+                    "Lina en a ${some(thing, gap)} de moins que Tom : elle a ${thing.amount(few)}.", few, thing, Face.Group(few + gap, thing, Spread.ROWS),
+                    listOf(Bar(few + gap)), listOf(hidden(few), Bar(gap, isGap = true)),
                 )
             }
         }
@@ -84,7 +90,8 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
             val thing = numbers.things.next()
             val told = parts.map { some(thing, it) }.listed()
             ask(
-                id, "Dans les trois assiettes, il y a $told ${thing.many}. Combien y a-t-il de ${thing.many} en tout ?", "${told.capitalized()} : cela fait ${thing.amount(parts.sum())} en tout.", parts.sum(), Face.Shares(thing, parts),
+                id, "Dans les trois assiettes, il y a $told ${thing.many}. Combien y a-t-il de ${thing.many} en tout ?", "${told.capitalized()} : cela fait ${thing.amount(parts.sum())} en tout.", parts.sum(), thing, Face.Shares(thing, parts),
+                listOf(hidden(parts.sum())), parts.map { Bar(it) },
             )
         }
         Problem.CHANGE -> {
@@ -94,12 +101,14 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
             if (rng.nextBoolean()) {
                 ask(
                     id, "Ce matin, Zoé avait ${thing.amount(start)}. Ce soir, elle en a ${numberWord(start + moved)}. Combien est-ce qu'elle en a reçu ?",
-                    "De ${numberWord(start)} à ${numberWord(start + moved)}, il y en a ${some(thing, moved)} de plus.", moved, Face.Group(start, thing, Spread.ROWS, added = moved),
+                    "De ${numberWord(start)} à ${numberWord(start + moved)}, il y en a ${some(thing, moved)} de plus.", moved, thing, Face.Group(start, thing, Spread.ROWS, added = moved),
+                    listOf(Bar(start + moved)), listOf(Bar(start), hidden(moved)),
                 )
             } else {
                 ask(
                     id, "Ce matin, Tom avait ${thing.amount(start)}. Ce soir, il lui en reste ${some(thing, start - moved)}. Combien est-ce qu'il en a donné ?",
-                    "De ${numberWord(start)} à ${numberWord(start - moved)}, il y en a ${some(thing, moved)} de moins.", moved, Face.Group(start, thing, Spread.ROWS, removed = moved),
+                    "De ${numberWord(start)} à ${numberWord(start - moved)}, il y en a ${some(thing, moved)} de moins.", moved, thing, Face.Group(start, thing, Spread.ROWS, removed = moved),
+                    listOf(Bar(start)), listOf(Bar(start - moved), hidden(moved)),
                 )
             }
         }
@@ -109,10 +118,10 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
             val more = (1..bySkill(Skill.PROBLEM, 2, 3, 5)).random(rng)
             val thing = numbers.things.next()
             val total = start - less + more
-            setup.pick(
-                id, Skill.PROBLEM, "Léa a ${thing.amount(start)}. Elle en donne ${some(thing, less)}, puis elle en reçoit ${some(thing, more)}. Combien est-ce qu'elle en a maintenant ?",
-                "${numberWord(start)} moins ${numberWord(less)}, puis plus ${numberWord(more)} : Léa a ${thing.amount(total)}.".capitalized(), total, close(total, 1..30),
-                Face.Group(start, thing, Spread.ROWS, added = more, removed = less), card = Face::Digit,
+            ask(
+                id, "Léa a ${thing.amount(start)}. Elle en donne ${some(thing, less)}, puis elle en reçoit ${some(thing, more)}. Combien est-ce qu'elle en a maintenant ?",
+                "${numberWord(start)} moins ${numberWord(less)}, puis plus ${numberWord(more)} : Léa a ${thing.amount(total)}.".capitalized(), total, thing,
+                Face.Group(start, thing, Spread.ROWS, added = more, removed = less), listOf(Bar(start)), listOf(Bar(start - less, shown = ""), Bar(less, isGap = true)), listOf(Bar(start - less, shown = ""), Bar(more)), listOf(hidden(total)),
             )
         }
         Problem.EACH -> {
@@ -121,22 +130,82 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
             val thing = numbers.things.next()
             val total = children * each
             val question = "${numberWord(children).capitalized()} enfants ont chacun ${thing.amount(each)}. Combien de ${thing.many} est-ce que cela fait en tout ?"
-            setup.pick(id, Skill.PROBLEM, question, "${numberWord(children).capitalized()} fois ${numberWord(each)}, cela fait ${thing.amount(total)}.", total, close(total, 1..30), Face.Shares(thing, List(children) { each }), card = Face::Digit)
+            ask(id, question, "${numberWord(children).capitalized()} fois ${numberWord(each)}, cela fait ${thing.amount(total)}.", total, thing, Face.Shares(thing, List(children) { each }), listOf(hidden(total)), List(children) { Bar(each) })
+        }
+        Problem.START -> {
+            val total = total(least = 3)
+            val moved = moved(total)
+            val rest = total - moved
+            val thing = numbers.things.next()
+            val had = "Tom avait des ${thing.many}."
+            if (rng.nextBoolean()) {
+                ask(
+                    id, "$had On lui en donne ${some(thing, moved)}. Maintenant, il en a ${numberWord(total)}. Combien est-ce qu'il en avait au début ?", "Au début, Tom avait ${thing.amount(rest)}.", rest, thing,
+                    Face.Group(total, thing, Spread.ROWS, removed = moved), listOf(Bar(total)), listOf(hidden(rest), Bar(moved)),
+                )
+            } else {
+                ask(
+                    id, "$had Il en donne ${some(thing, moved)} à Lina. Maintenant, il en a ${some(thing, rest)}. Combien est-ce qu'il en avait au début ?", "Au début, Tom avait ${thing.amount(total)}.", total, thing,
+                    Face.Group(rest, thing, Spread.ROWS, added = moved), listOf(hidden(total)), listOf(Bar(rest), Bar(moved)),
+                )
+            }
+        }
+        // Deux sortes de fruits dans un même panier : rien n'arrive et rien ne part.
+        Problem.PARTS -> {
+            val total = total(least = 3).coerceAtMost(MOST_FRUITS)
+            val known = (1 until total).random(rng)
+            val (one, other) = FRUITS.shuffled(rng)
+            val both = Face.Mix(listOf(one to known, other to total - known))
+            if (rng.nextBoolean()) {
+                ask(
+                    id, "Dans le panier, il y a ${one.amount(known)}, et ${other.amount(total - known)}. Combien de fruits y a-t-il en tout ?", "${one.amount(known).capitalized()}, et ${other.amount(total - known)}, cela fait ${numberWord(total)} fruits.", total, one,
+                    both, listOf(hidden(total)), listOf(Bar(known), Bar(total - known)),
+                )
+            } else {
+                ask(
+                    id, "Dans le panier, il y a ${numberWord(total)} fruits : ${one.amount(known)}, et des ${other.many}. Combien y a-t-il de ${other.many} ?", "${one.amount(known).capitalized()}, et ${other.amount(total - known)}, cela fait ${numberWord(total)} fruits.", total - known, one,
+                    both, listOf(Bar(total)), listOf(Bar(known), hidden(total - known)),
+                )
+            }
+        }
+        // « Combien de paquets » : on connaît le tout et ce qu'il y a dans chacun.
+        Problem.PLATES -> {
+            val plates = (2..bySkill(Skill.PROBLEM, 3, 4, 4)).random(rng)
+            val each = (2..bySkill(Skill.PROBLEM, 2, 3, 5)).random(rng)
+            val thing = numbers.things.next()
+            val total = plates * each
+            ask(
+                id, "J'ai ${thing.amount(total)}. J'en mets ${numberWord(each)} dans chaque assiette. Combien d'assiettes est-ce qu'il me faut ?", "${numberWord(plates).capitalized()} assiettes de ${thing.amount(each)}, cela fait ${thing.amount(total)}.", plates, thing,
+                Face.Shares(thing, List(plates) { each }), listOf(Bar(total)), listOf(Bar(each), Bar(total - each, shown = "…", isGap = true)),
+            )
         }
     }
+
+    private fun hidden(length: Int, isGap: Boolean = false) = Bar(length, "?", isGap)
+
+    /** Ce qui arrive ou s'en va : une seule chose avant la grande section, trois au plus ensuite ; au CP, à l'aise, jusqu'à neuf. */
+    private fun moved(total: Int): Int = (1..minOf(total - 1, if (setup.young) 1 else if (cp) bySkill(Skill.PROBLEM, 3, 5, 9) else 3)).random(rng)
 
     /** « une » ou « deux », sans redire ce que l'on compte. */
     private fun some(thing: Countable, count: Int) = if (count == 1) thing.unit else numberWord(count)
 
-    /** Combien de choses dans une histoire : de quoi voir d'un coup d'œil en petite section, jusqu'à dix à partir de la grande. */
+    /** Combien de choses dans une histoire : de quoi voir d'un coup d'œil en petite section, jusqu'à dix en grande section, jusqu'à dix-huit au CP. */
     private fun total(least: Int): Int = when {
         setup.youngest -> bySkill(Skill.PROBLEM, 2..2, 2..3, 3..4)
         setup.young -> bySkill(Skill.PROBLEM, 2..3, 3..5, 4..6)
+        cp -> bySkill(Skill.PROBLEM, 2..5, 4..10, 8..18)
         else -> bySkill(Skill.PROBLEM, 2..5, 4..8, 6..10)
     }.random(rng).coerceAtLeast(least)
 
-    private fun ask(id: String, question: String, answer: String, right: Int, stage: Face) =
-        setup.pick(id, Skill.PROBLEM, question, answer, right, numbers.nearby(right, Skill.PROBLEM), stage, card = numbers.answers(Skill.PROBLEM))
+    /**
+     * Jusqu'en grande section, et tant que l'enfant bute, on voit les [objects] de l'histoire. Au CP, à l'aise, des barres les remplacent ([bars]) ; très à l'aise, il ne reste que l'histoire.
+     * Les objets reviennent alors dès la première erreur.
+     */
+    private fun ask(id: String, question: String, answer: String, right: Int, thing: Countable, objects: Face, vararg bars: List<Bar>): Exercise {
+        val stage = if (cp) bySkill(Skill.PROBLEM, objects, Face.Bars(bars.toList()), Face.Photo(thing.wordId)) else objects
+        val wrong = if (cp) close(right, 1..30) else numbers.nearby(right, Skill.PROBLEM)
+        return setup.pick(id, Skill.PROBLEM, question, answer, right, wrong, stage, help = objects.takeIf { it != stage }, card = numbers.answers(Skill.PROBLEM))
+    }
 
     /** « Trois assiettes de deux pommes » : on reconnaît les paquets, ou l'on trouve combien cela fait en tout. */
     fun groups(id: String): Exercise {
@@ -178,7 +247,7 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
     /** Le plus grand ou le plus petit de deux ou trois nombres écrits ; au CP, on choisit aussi le signe. */
     fun compareNumbers(id: String): Exercise {
         val range = if (cp) bySkill(Skill.COMPARE_NUMBERS, 1..20, 10..60, 30..100) else bySkill(Skill.COMPARE_NUMBERS, 1..6, 1..10, 1..10)
-        if (cp && rng.nextInt(4) == 0) return sortedNumbers(id, range)
+        if (cp && rng.nextInt(4) == 0) return if (skills.isEasy(Skill.COMPARE_NUMBERS) || rng.nextBoolean()) sortedNumbers(id, range) else betweenTens(id)
         if (cp && rng.nextBoolean()) {
             val first = range.random(rng)
             val second = if (rng.nextInt(4) == 0) first else close(first, range).first()
@@ -197,6 +266,16 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
         val found = generateSequence { range.random(rng) }.distinct().filter { it != 6 && it != 9 || cp }.take(3).toList().sorted().let { if (largest) it.reversed() else it }
         val name = "le plus ${if (largest) "grand" else "petit"}"
         return setup.pick(id, Skill.COMPARE_NUMBERS, "Quel nombre est $name ?", "${numberWord(found[0]).capitalized()} est $name.", found[0], found.drop(1), card = Face::Digit)
+    }
+
+    /** « Encadrer un nombre entre deux dizaines entières » : 30 < 37 < 40. */
+    private fun betweenTens(id: String): Exercise {
+        val number = (11..99).filter { it % 10 != 0 }.random(rng)
+        val below = number / 10 * 10
+        val wrong = listOf(below - 20, below - 10, below + 10, below + 20).filter { it in 10..90 }.shuffled(rng)
+        return setup.pick(
+            id, Skill.COMPARE_NUMBERS, "Entre quelles dizaines se trouve ${numberWord(number)} ?", "${numberWord(number)} est entre ${numberWord(below)} et ${numberWord(below + 10)}.".capitalized(), below, wrong, Face.LetterStrip(listOf("…", "<", "$number", "<", "…"), missing = -1),
+        ) { Face.Written("$it et ${it + 10}") }
     }
 
     /** « Ordonner des nombres dans l'ordre croissant ou décroissant » : trois nombres, bien rangés sur une seule carte. */
@@ -228,23 +307,36 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
 
     private fun counted(count: Int) = if (count == 1) "une" else numberWord(count)
 
+    /** « Lire les nombres écrits en lettres » jusqu'à cent ; les écrire, seulement jusqu'à cinquante. */
     fun numberWords(id: String): Exercise {
-        val range = bySkill(Skill.NUMBER_WORDS, 1..10, 1..20, 11..50)
+        val reads = rng.nextBoolean()
+        val range = bySkill(Skill.NUMBER_WORDS, 1..10, 1..20, if (reads) 21..100 else 11..50)
         val right = range.random(rng)
         val answer = "C'est écrit ${numberWord(right)}."
         val wrong = close(right, range)
-        return if (rng.nextBoolean()) {
+        return if (reads) {
             setup.pick(id, Skill.NUMBER_WORDS, "Lis ce mot. Quel nombre est-ce ?", answer, right, wrong, Face.Written(numberWord(right)), card = Face::Digit)
         } else {
             setup.pick(id, Skill.NUMBER_WORDS, "Où est-ce que ce nombre est écrit en lettres ?", answer, right, wrong, Face.Digit(right)) { Face.Written(numberWord(it)) }
         }
     }
 
-    /** Une addition, une soustraction, ou ce qu'il faut ajouter pour faire dix ; ensuite, aller à la dizaine suivante, et ajouter ou enlever des dizaines. */
+    /**
+     * Une addition, une soustraction, ou ce qu'il faut ajouter pour faire dix ; ensuite, aller à la dizaine suivante, ajouter ou enlever des dizaines, passer par dix,
+     * s'aider d'un double, et ajouter ou enlever quelques unités.
+     */
     fun tables(id: String): Exercise {
         val most = bySkill(Skill.TABLES, 10, 15, 20)
-        val kind = rng.nextInt(if (skills.isEasy(Skill.TABLES)) 3 else 5)
-        if (kind >= 3) return if (kind == 3) nextTen(id) else moreTens(id)
+        val kind = rng.nextInt(if (skills.isEasy(Skill.TABLES)) 3 else 8)
+        when (kind) {
+            3 -> return nextTen(id)
+            4 -> return moreTens(id)
+            // « Neuf plus quatre, c'est dix plus trois. »
+            5 -> return calculate(id, 9, "+", (2..9).random(rng))
+            // « Six plus sept, c'est le double de six, et encore un. »
+            6 -> return (2..bySkill(Skill.TABLES, 5, 7, 9)).random(rng).let { calculate(id, it, "+", it + 1) }
+            7 -> return fewUnits(id)
+        }
         if (kind == 0) {
             val first = (1..9).random(rng)
             val spoken = numberWord(first)
@@ -255,17 +347,21 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
         }
         val total = (3..most).random(rng)
         val part = (maxOf(1, total - 10)..minOf(10, total - 1)).random(rng)
-        return if (kind == 1) {
-            val first = total - part
-            setup.pick(
-                id, Skill.TABLES, "Combien font ${numberWord(first)} plus ${numberWord(part)} ?", "${numberWord(first)} plus ${numberWord(part)} font ${numberWord(total)}.".capitalized(), total, close(total, 1..20), sum(first, "+", part), card = Face::Digit,
-            )
-        } else {
-            val left = total - part
-            setup.pick(
-                id, Skill.TABLES, "Combien font ${numberWord(total)} moins ${numberWord(part)} ?", "${numberWord(total)} moins ${numberWord(part)} font ${numberWord(left)}.".capitalized(), left, close(left, 1..20), sum(total, "−", part), card = Face::Digit,
-            )
-        }
+        return if (kind == 1) calculate(id, total - part, "+", part) else calculate(id, total, "−", part)
+    }
+
+    /** « 24 + 3 » et « 37 − 2 » : seul le chiffre des unités change. */
+    private fun fewUnits(id: String): Exercise {
+        val tens = 10 * (2..bySkill(Skill.TABLES, 3, 5, 9)).random(rng)
+        val low = (1..7).random(rng)
+        val few = (1..9 - low).random(rng).coerceAtMost(5)
+        return if (rng.nextBoolean()) calculate(id, tens + low, "+", few) else calculate(id, tens + low + few, "−", few)
+    }
+
+    private fun calculate(id: String, first: Int, sign: String, second: Int): Exercise {
+        val right = if (sign == "+") first + second else first - second
+        val told = "${numberWord(first)} ${if (sign == "+") "plus" else "moins"} ${numberWord(second)}"
+        return setup.pick(id, Skill.TABLES, "Combien font $told ?", "$told font ${numberWord(right)}.".capitalized(), right, close(right, 1..100), sum(first, sign, second), card = Face::Digit)
     }
 
     /** « Trouver le complément à la dizaine supérieure » : 27 plus 3 font 30. */
@@ -284,9 +380,7 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
         val step = 10 * (1..bySkill(Skill.TABLES, 1, 1, 3)).random(rng)
         val plus = rng.nextBoolean()
         val first = (if (plus) 11..99 - step else step + 11..99).random(rng)
-        val right = if (plus) first + step else first - step
-        val told = "${numberWord(first)} ${if (plus) "plus" else "moins"} ${numberWord(step)}"
-        return setup.pick(id, Skill.TABLES, "Combien font $told ?", "$told font ${numberWord(right)}.".capitalized(), right, close(right, 1..100), sum(first, if (plus) "+" else "−", step), card = Face::Digit)
+        return calculate(id, first, if (plus) "+" else "−", step)
     }
 
     private fun sum(first: Int, sign: String, second: Int) = Face.LetterStrip(listOf("$first", sign, "$second", "=", ""), missing = 4)
@@ -294,8 +388,8 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
     /** Compter la monnaie, choisir de quoi payer juste, ou trouver ce que le marchand rend. Des euros entiers seulement. */
     fun money(id: String): Exercise {
         if (!skills.isEasy(Skill.MONEY) && rng.nextInt(3) == 0) return moneyBack(id)
-        val price = bySkill(Skill.MONEY, 2..6, 3..15, 11..40).random(rng)
-        val wrong = close(price, 1..50)
+        val price = bySkill(Skill.MONEY, 2..6, 3..15, 11..90).random(rng)
+        val wrong = close(price, 1..100)
         val euros = "${numberWord(price)} euros"
         if (rng.nextBoolean()) return setup.pick(id, Skill.MONEY, "Combien d'euros y a-t-il ?", "Cela fait $euros.", price, wrong, Face.Euros(change(price)), card = Face::Digit)
         val thing = TO_BUY.random(rng)
@@ -395,7 +489,10 @@ internal class SchoolNumbers(private val setup: GameSetup, private val numbers: 
 
     companion object {
         val SIGNS = mapOf("<" to "plus petit que", ">" to "plus grand que", "=" to "égal")
-        private val EUROS = listOf(20, 10, 5, 2, 1)
+        private val EUROS = listOf(50, 20, 10, 5, 2, 1)
+
+        /** Au-delà, deux tas de fruits ne se comptent plus d'un coup d'œil. */
+        private const val MOST_FRUITS = 12
         private val FRUITS = listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA)
         private val TO_BUY = listOf("livre", "bonnet", "gateau", "casquette", "trousse")
         private val SMALL_THINGS = listOf("gomme", "stylo", "livre", "brosse")

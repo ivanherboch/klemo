@@ -314,6 +314,7 @@ sealed interface Exercise {
      * [answer] : la phrase entière, dite à la réussite comme à la correction.
      * [names] : ce que montrent les cartes, dit par Léo avant la question quand il faut écouter les mots ; vide sinon.
      * [noise] : le bruit à écouter avant la question.
+     * [help] : l'image qui remplace [stage] après une erreur, plus facile à comprendre. [ending] : ce qu'elle devient une fois la réponse trouvée ou montrée.
      * [showsLeftHand] : une main gauche, dessinée sous les cartes, de son côté, donne un repère.
      */
     data class PickCard(
@@ -326,13 +327,18 @@ sealed interface Exercise {
         val stage: Face? = null,
         val names: List<String> = emptyList(),
         val noise: Noise? = null,
+        val help: Face? = null,
+        val ending: Face? = null,
         override val isTwoSided: Boolean = false,
         val showsLeftHand: Boolean = false,
     ) : Exercise {
         override val practises get() = skill
         override val answers get() = right.toString() to cards.indices.map { it.toString() }
-        override val faces get() = cards + listOfNotNull(stage)
+        override val faces get() = cards + listOfNotNull(stage, help, ending)
         override fun named(choiceId: String) = cards.getOrNull(choiceId.toInt())?.nameIn(skill)
+
+        /** La grande image, d'après le nombre d'erreurs et selon que la réponse est connue. */
+        fun stageAfter(mistakes: Int, isSettled: Boolean): Face? = ending.takeIf { isSettled } ?: help.takeIf { mistakes > 0 } ?: stage
         override fun keeping(ids: Set<String>): Exercise {
             val kept = cards.indices.filter { it.toString() in ids }
             return copy(cards = kept.map(cards::get), right = kept.indexOf(right), names = kept.mapNotNull(names::getOrNull))

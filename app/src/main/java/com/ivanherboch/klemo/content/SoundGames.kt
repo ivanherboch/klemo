@@ -6,7 +6,8 @@ package com.ivanherboch.klemo.content
  */
 internal class SoundGames(private val setup: GameSetup) {
     private val rng = setup.rng
-    private val changes = setup.deck(Skill.CHANGE_SYLLABLES, SYLLABLE_CHANGES)
+    private val changes = setup.deck(Skill.CHANGE_SYLLABLES, SYLLABLE_CHANGES.filter { it.from <= setup.skills.difficulty(Skill.CHANGE_SYLLABLES) })
+    private val twins = setup.deck(Skill.HEAR_SOUND, MINIMAL_PAIRS)
     private val heardIn = HEARD_IN.keys.toList()
 
     /** Le jour de la leçon, on ne cherche que parmi les trois instruments qu'on vient d'entendre. */
@@ -75,8 +76,8 @@ internal class SoundGames(private val setup: GameSetup) {
 
     fun changeSyllable(id: String): Exercise {
         val change = changes.next()
-        val wrong = OralWords.all.filter { it != change.from && it != change.right && it !in change.alsoClose }.shuffled(rng)
-        return setup.photos(id, Skill.CHANGE_SYLLABLES, change.question, change.answer, change.right, wrong, stage = change.from?.let { Face.Photo(it) })
+        val wrong = OralWords.all.filter { it != change.start && it != change.right && it !in change.alsoClose }.shuffled(rng)
+        return setup.photos(id, Skill.CHANGE_SYLLABLES, change.question, change.answer, change.right, wrong, stage = change.start?.let { Face.Photo(it) })
     }
 
     /**
@@ -84,12 +85,21 @@ internal class SoundGames(private val setup: GameSetup) {
      * Une consonne ne se dit pas seule : on cherche le même son qu'au début d'un mot-repère, celui de l'abécédaire.
      */
     fun hearSound(id: String, worked: List<String>): Exercise {
+        if (!setup.skills.isEasy(Skill.HEAR_SOUND) && rng.nextInt(3) == 0) return minimalPair(id)
         val graphemeId = heardIn.filter { it in worked }.ifEmpty { heardIn }.random(rng)
         val sound = Progression.graphemeById.getValue(graphemeId).soundId
         val right = HEARD_IN.getValue(graphemeId).random(rng)
         val wrong = HEARD_IN.values.flatten().distinct().filter { sound !in StepContent.wordSoundIds(it) }.shuffled(rng).take(setup.cards(Skill.HEAR_SOUND) - 1)
         val reference = if (Progression.graphemeById.getValue(graphemeId).isConsonant) StepContent.wordsStartingLike(graphemeId).first() else null
         return Exercise.LetterPictureMatch(id, graphemeId, isInitial = false, right, (wrong + right).shuffled(rng), reference)
+    }
+
+    /** Deux mots où un seul son change : « chou » et « joue ». Léo nomme les deux images, puis en redit une. */
+    private fun minimalPair(id: String): Exercise {
+        val (right, wrong) = twins.next().toList().shuffled(rng)
+        return setup.pick(
+            id, Skill.HEAR_SOUND, "Écoute bien. Où est ${right.told} ?", "C'est ${right.told}, et pas ${wrong.told}. Un seul son change.", right, listOf(wrong), name = Twin::told,
+        ) { it.face }
     }
 
     private fun initialOf(wordId: String): Char = entry(wordId).initial
@@ -150,31 +160,54 @@ internal val SOUND_PLACES: List<Triple<String, String, Int>> = listOf(
     Triple("pantalon", "lune", 2), Triple("pyjama", "moto", 2), Triple("kimono", "nez", 2),
 )
 
-/** Une syllabe enlevée, ajoutée, changée ou déplacée, qui donne un autre mot connu. [from] : le mot de départ, s'il y en a un. [alsoClose] : mots qui troubleraient la réponse. */
-internal class SyllableChange(val from: String?, val question: String, val right: String, val answer: String, val alsoClose: Set<String> = emptySet())
+/** Un mot d'une paire, et son image. */
+internal class Twin(val told: String, val face: Face)
 
-private fun removed(from: String, syllable: String, right: String, close: Set<String> = emptySet()) =
-    SyllableChange(from, "Dans ${spoken(from)}, j'enlève « $syllable ». Quel mot reste-t-il ?", right, "${spoken(from).capitalized()} sans « $syllable », cela fait ${spoken(right)}.", close)
+private fun twin(wordId: String) = Twin(entry(wordId).spokenWithThe, Face.Photo(wordId))
+private fun twin(sketch: Sketch, told: String) = Twin(told, Face.Drawing(sketch))
+
+/** Des paires de mots où un seul son change, et des sons que l'on confond à l'oreille : ch et j, p et b, l et r, b et g, d et g, n et d. */
+internal val MINIMAL_PAIRS: List<Pair<Twin, Twin>> = listOf(
+    twin("chou") to twin("joue"),
+    twin("poule") to twin(Sketch.SOLID_SPHERE, "la boule"),
+    twin("loup") to twin("roue"),
+    twin("bateau") to twin("gateau"),
+    twin("dent") to twin("gant"),
+    twin("nez") to twin(Sketch.DIE, "le dé"),
+    twin("lapin") to twin("sapin"),
+    twin("pain") to twin("main"),
+)
+
+/**
+ * Une syllabe enlevée, ajoutée, changée ou déplacée, qui donne un autre mot connu. [start] : le mot de départ, s'il y en a un. [alsoClose] : mots qui troubleraient la réponse.
+ * [from] : on enlève et on ajoute d'abord ; on change une syllabe ensuite, et on ne remet un mot à l'endroit que quand tout cela est facile.
+ */
+internal class SyllableChange(val start: String?, val question: String, val right: String, val answer: String, val alsoClose: Set<String> = emptySet(), val from: Difficulty = Difficulty.EASY)
+
+/** [told] : le mot entier, quand il n'a pas d'image à montrer. */
+private fun removed(told: String, syllable: String, right: String, close: Set<String> = emptySet(), start: String? = null) =
+    SyllableChange(start, "Dans $told, j'enlève « $syllable ». Quel mot reste-t-il ?", right, "${told.capitalized()} sans « $syllable », cela fait ${spoken(right)}.", close)
 
 private fun changed(from: String, old: String, new: String, right: String, close: Set<String> = emptySet()) =
-    SyllableChange(from, "Dans ${spoken(from)}, je change « $old » en « $new ». Quel mot est-ce que j'obtiens ?", right, "Avec « $new » à la place de « $old », ${spoken(from)} devient ${spoken(right)}.", close)
+    SyllableChange(from, "Dans ${spoken(from)}, je change « $old » en « $new ». Quel mot est-ce que j'obtiens ?", right, "Avec « $new » à la place de « $old », ${spoken(from)} devient ${spoken(right)}.", close, Difficulty.NORMAL)
 
 /** « Permuter » : les deux syllabes à l'envers. L'image du mot n'est pas montrée : ce serait la réponse. */
 private fun swapped(first: String, last: String, right: String, close: Set<String> = emptySet()) = SyllableChange(
-    null, "J'ai mis les morceaux d'un mot à l'envers : « $last », « $first ». Quel mot est-ce, à l'endroit ?", right, "« ${first.capitalized()} », « $last » : c'est ${spoken(right)}.", close,
+    null, "J'ai mis les morceaux d'un mot à l'envers : « $last », « $first ». Quel mot est-ce, à l'endroit ?", right, "« ${first.capitalized()} », « $last » : c'est ${spoken(right)}.", close, Difficulty.HARD,
 )
 
 internal val SYLLABLE_CHANGES: List<SyllableChange> = listOf(
-    removed("lapin", "la", "pain", setOf("sapin")),
-    removed("sapin", "sa", "pain", setOf("lapin")),
-    removed("chapeau", "peau", "chat"),
+    removed("chapeau", "peau", "chat", start = "chapeau"),
+    // Ce qui reste s'écrit et se dit comme dans le mot entier : « lapin » sans « la » ne donnait que le son de « pain ».
+    removed("portemanteau", "porte", "manteau"),
+    removed("autobus", "auto", "bus"),
+    removed("chou-fleur", "fleur", "chou", setOf("joue", "cou")),
     changed("lapin", "la", "sa", "sapin", setOf("pain")),
     changed("sapin", "sa", "la", "lapin", setOf("pain")),
     changed("bateau", "bas", "gâ", "gateau", setOf("chapeau")),
     changed("gateau", "gâ", "bas", "bateau", setOf("chapeau")),
     changed("papa", "pas", "pie", "papi"),
     SyllableChange("chat", "Après chat, j'ajoute « peau ». Quel mot est-ce que j'obtiens ?", "chapeau", "Chat, et « peau », cela fait chapeau.", setOf("bateau", "gateau")),
-    SyllableChange("pain", "Avant pain, j'ajoute « la ». Quel mot est-ce que j'obtiens ?", "lapin", "« La », et pain, cela fait lapin.", setOf("sapin")),
     swapped("la", "pain", "lapin", setOf("pain", "sapin")),
     swapped("bas", "tôt", "bateau", setOf("gateau", "chapeau")),
     swapped("mou", "ton", "mouton"),

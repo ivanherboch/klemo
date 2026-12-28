@@ -57,7 +57,7 @@ internal fun PickCardLayout(
         FaceCard(ex.cards[index], choiceStatus(session, id, ex.right.toString()), named = id == LocalNamed.current, { onChoice(id) }, m)
     }
     val game: @Composable (Modifier) -> Unit = { m ->
-        val stage = ex.stage
+        val stage = ex.stageAfter(session.attemptsOnCurrent, session.isSettled)
         when {
             stage != null -> StageAndCards(stage, ex.cards.size, m, ex.noise, onNoise, stacked = ex.cards.any { it.isStrip }, card)
             // Des longueurs se comparent côte à côte, posées sur la même ligne.
@@ -83,12 +83,12 @@ internal fun PickCardLayout(
 
 /** Une carte plus large que haute : mise au carré, elle deviendrait minuscule. */
 private val Face.isWide: Boolean
-    get() = isLong || this is Face.Shares || this is Face.HiddenBox || (this is Face.Group && added > 0) || this is Face.Crowd || this is Face.SoundPlace ||
+    get() = isLong || this is Face.Bars || this is Face.Mix || this is Face.Shares || this is Face.HiddenBox || (this is Face.Group && added > 0) || this is Face.Crowd || this is Face.SoundPlace ||
         this is Face.Dice || this is Face.World || this is Face.OnMap
 
 /** Une ligne de mots, de cases ou de perles : il lui faut toute la largeur, même sur un téléphone couché. */
 private val Face.isLong: Boolean
-    get() = this is Face.Label || this is Face.Queue || this is Face.Track || this is Face.Necklace || this is Face.NumberStrip || this is Face.LetterStrip || this is Face.Ranked ||
+    get() = this is Face.Label || this is Face.Queue || this is Face.Timeline || this is Face.Track || this is Face.Necklace || this is Face.NumberStrip || this is Face.LetterStrip || this is Face.Ranked ||
         this is Face.Ruler || (this is Face.Euros && values.size > 2) || (this is Face.Written && text.length > SHORT_WORD)
 
 /** Sous une grande image, trois de ces cartes ne tiendraient pas côte à côte. */
@@ -190,7 +190,7 @@ private fun StageAndCards(
     } else {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(adaptive(phone = 16.dp, tablet = 28.dp), if (sideways) Alignment.CenterVertically else Alignment.Top)) {
             picture(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = adaptive(phone = 300.dp, tablet = if (sideways) 320.dp else 520.dp)).fillMaxHeight())
-            answers(if (stacked) Modifier.fillMaxWidth().height(cardHeight * cards * 0.55f) else Modifier.fillMaxWidth())
+            answers(if (stacked) Modifier.fillMaxWidth().height(adaptive(phone = 94.dp, tablet = 116.dp) * cards) else Modifier.fillMaxWidth())
         }
     }
 }

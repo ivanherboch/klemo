@@ -320,7 +320,7 @@ class SavoirFaireTest {
     @Test
     fun everyWordListHasItsPictures() {
         val words = CLOSE_WORDS.flatten() + Family.entries.flatMap { it.wordIds } + SAME_START.values.flatten() + FAR_STARTS + RHYMES.values.flatten() + HEARD_IN.values.flatten() +
-            STORIES.flatMap { it.wrong + it.right } + SYLLABLE_CHANGES.flatMap { listOfNotNull(it.from, it.right) + it.alsoClose }
+            STORIES.flatMap { it.wrong + it.right } + SYLLABLE_CHANGES.flatMap { listOfNotNull(it.start, it.right) + it.alsoClose }
         assertEquals(emptyList<String>(), words.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
         val families = Family.entries.flatMap { it.wordIds }
         assertEquals("Un mot n'a qu'une famille", families.size, families.distinct().size)

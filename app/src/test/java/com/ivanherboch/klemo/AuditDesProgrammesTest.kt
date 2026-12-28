@@ -15,6 +15,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.Writing
 import com.ivanherboch.klemo.content.numberWord
+import com.ivanherboch.klemo.content.skills
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,11 +125,41 @@ class AuditDesProgrammesTest {
         assertEquals(listOf(4, 5, 7, 7), SchoolLevel.entries.map(::most))
     }
 
-    /** Écrire les nombres en lettres : jusqu'à cinquante au CP. */
+    /** Au CP, on écrit les nombres en lettres jusqu'à cinquante, et on les lit jusqu'à cent. */
     @Test
-    fun numberWordsStopAtFifty() {
-        val words = picks(Skill.NUMBER_WORDS, SchoolLevel.CP).flatMap { it.cards + listOfNotNull(it.stage) }.filterIsInstance<Face.Digit>().map { it.value }
-        assertTrue("${words.maxOrNull()}", words.isNotEmpty() && words.max() <= 50)
+    fun numberWordsAreWrittenToFiftyAndReadToAHundred() {
+        val (reading, writing) = picks(Skill.NUMBER_WORDS, SchoolLevel.CP).partition { it.stage is Face.Written }
+        fun most(games: List<Exercise.PickCard>) = games.maxOf { ex -> ((ex.stage as? Face.Digit) ?: ex.cards[ex.right] as Face.Digit).value }
+        assertTrue("écrire jusqu'à ${most(writing)}", most(writing) in 40..50)
+        assertTrue("lire jusqu'à ${most(reading)}", most(reading) in 80..100)
+    }
+
+    /** « Les symboles +, − et = » et les schémas en barres sont du CP ; le billet de cinquante euros aussi. Avant, on voit toujours les objets de l'histoire. */
+    @Test
+    fun signsAndBarsWaitForCp() {
+        for (level in SchoolLevel.entries - SchoolLevel.CP) for (skill in level.skills) for (ex in picks(skill, level)) {
+            val seen = ex.faces
+            assertTrue("$level $ex", seen.none { it is Face.Bars || (it is Face.Euros && 50 in it.values) })
+            assertTrue("$level $ex", seen.none { it is Face.Written && it.text in listOf("+", "−", "=") || it is Face.LetterStrip && it.letters.any { mark -> mark in listOf("+", "−", "=") } })
+        }
+    }
+
+    /** Un problème de CP : on voit les objets, puis des barres, puis l'histoire seule. À la première erreur, les objets reviennent. */
+    @Test
+    fun barsReplaceTheObjectsAndGiveThemBackAfterAMistake() {
+        for (ex in picks(Skill.PROBLEM, SchoolLevel.CP)) {
+            val objects = ex.stageAfter(mistakes = 1, isSettled = false)
+            assertTrue("$ex", objects is Face.Group || objects is Face.Shares || objects is Face.Mix)
+            assertTrue("$ex", ex.stage === objects || ex.stage is Face.Bars || ex.stage is Face.Photo)
+            assertEquals("$ex", ex.stage, ex.stageAfter(mistakes = 0, isSettled = false))
+        }
+        val bars = picks(Skill.PROBLEM, SchoolLevel.CP).mapNotNull { it.stage as? Face.Bars }
+        assertTrue(bars.isNotEmpty())
+        for (face in bars) {
+            // « Combien d'assiettes » : ce que l'on cherche est le nombre de barres, pas une longueur.
+            assertEquals("Un seul nombre se cherche : $face", 1, face.rows.flatten().count { it.shown == "?" || it.shown == "…" })
+            for (bar in face.rows.flatten()) assertTrue("$face", bar.length > 0 && (bar.shown.toIntOrNull() ?: bar.length) == bar.length)
+        }
     }
 
     // ---- Le monde ----
