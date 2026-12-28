@@ -34,4 +34,4 @@ fun List<GraphemeProgress>.toStates(): Map<String, GraphemeState> = associate { 
 fun List<GraphemeProgress>.masteredIds(): Set<String> = toStates().filterValues(SpacedReview::isMastered).keys
 
 /** Tous les sons de l'étape [step] sont acquis. */
-fun List<GraphemeProgress>.knowsStep(step: Int): Boolean = masteredIds().containsAll(Progression.stepOf(step).graphemeIds)
+fun List<GraphemeProgress>.knowsStep(step: Int): Boolean = masteredIds().containsAll(Progression.stepOf(step).audible)

@@ -5,7 +5,7 @@ import kotlin.random.Random
 /** Une séance, et en petite section une autre question de chacun de ses savoir-faire ; voir [ExerciseSessionState.spares]. */
 class Composed(val exercises: List<Exercise>, val spares: Map<Skill, Exercise>?)
 
-/** Générateur pur Kotlin de séances progressives, pour chaque classe et toutes les étapes (1 à 6). */
+/** Générateur pur Kotlin de séances progressives, pour chaque classe et toutes les étapes de lecture. */
 object StepGenerator {
     /**
      * [syllables] et [words] : les leçons que la séance fait pratiquer ; aucune syllabe et aucun mot ne vient d'ailleurs au premier tour.
@@ -13,6 +13,7 @@ object StepGenerator {
      * [skills] : ce que l'enfant réussit déjà, pour simplifier ou corser chaque jeu sans sortir de sa classe.
      * [programme] : savoir-faire choisis par les parents pour le bouton « Jouer » ; vide, il suit le programme de la classe.
      * [lately] : ce que les séances d'avant ont demandé.
+     * [reading] : ce que l'enfant sait lire ; celles de l'étape [step], à moins qu'il suive le cahier de sons de sa classe.
      */
     fun buildSession(
         step: Int,
@@ -28,7 +29,8 @@ object StepGenerator {
         skills: SkillBook = SkillBook(),
         programme: Set<Skill> = emptySet(),
         lately: LatelyAsked = LatelyAsked(),
-    ): List<Exercise> = compose(step, mode, sessionMinutes, graphemeStates, nowMs, rng, syllables, words, level, firstName, skills, programme, lately).exercises
+        reading: Reading = Reading.at(step.coerceAtMost(level.maxStep)),
+    ): List<Exercise> = compose(step, mode, sessionMinutes, graphemeStates, nowMs, rng, syllables, words, level, firstName, skills, programme, lately, reading).exercises
 
     /** La même, avec de quoi reprendre autrement ce qui n'aura pas été compris. */
     fun compose(
@@ -45,6 +47,7 @@ object StepGenerator {
         skills: SkillBook = SkillBook(),
         programme: Set<Skill> = emptySet(),
         lately: LatelyAsked = LatelyAsked(),
+        reading: Reading = Reading.at(step.coerceAtMost(level.maxStep)),
     ): Composed {
         val safeStep = Progression.safeStep(step).coerceAtMost(level.maxStep)
         val mine = lettersOfName(firstName)
@@ -52,7 +55,7 @@ object StepGenerator {
             // « Certaines lettres de son prénom » : les trois premières, puis toutes quand l'enfant est à l'aise.
             SchoolLevel.PETITE -> mine.ifEmpty { NURSERY_VOWELS }.let { if (skills.difficulty(Skill.LETTER) == Difficulty.HARD) it else it.take(3) }
             SchoolLevel.MOYENNE -> (mine + NURSERY_VOWELS).distinct()
-            else -> Progression.stepOf(safeStep).graphemeIds
+            else -> reading.learning
         }
         // À partir de la grande section, le « h » ne s'entend pas, donc ne s'acquiert jamais : il prendrait la première place à chaque séance. Il l'a de temps en temps, pour s'écrire.
         val silent = if (level > SchoolLevel.MOYENNE) letters.filter { it == Progression.SILENT_H } else emptyList()
@@ -63,7 +66,7 @@ object StepGenerator {
         val lessons = LessonGames(
             setup = setup,
             soFar = soFar,
-            step = safeStep,
+            reading = reading,
             ordered = if (rng.nextInt(letters.size) == 0) silent + urgent else urgent + silent,
             isWaiting = waiting.isNotEmpty(),
             mastered = graphemeStates.values.filter { SpacedReview.isMastered(it) }.map { it.graphemeId }.toSet(),
@@ -78,7 +81,7 @@ object StepGenerator {
                 else -> it.themed
             }
         }
-        val plan = SessionPlan(setup, soFar, safeStep, lessons)
+        val plan = SessionPlan(setup, soFar, reading, lessons)
         val chosen = level.skills.filter { it in programme }
         val exercises = if (mode == SessionMode.GUIDED && chosen.isNotEmpty()) plan.programme(chosen, count) else plan.compose(mode, count)
         return Composed(exercises, spares = if (setup.youngest) plan.spares(exercises) else null)

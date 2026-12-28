@@ -133,7 +133,9 @@ fun SyllableWordDisplay(
         }
         var start = 0
         word.syllables.forEachIndexed { index, syllable ->
-            val highlighted = highlightAll || highlightedSyllableIndex == index
+            // « nane » dans « ba-na-ne » : les deux morceaux s'éclairent ensemble.
+            val withNext = word.endsSilent && index == word.syllables.lastIndex - 1 && highlightedSyllableIndex == index + 1
+            val highlighted = highlightAll || highlightedSyllableIndex == index || withNext
             val displayed = formatForStyle(syllable, style)
             if (onSyllableTap != null) {
                 val colors = syllableKeyColors(index, highlighted)

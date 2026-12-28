@@ -19,6 +19,7 @@ import com.ivanherboch.klemo.data.AppRelease
 import com.ivanherboch.klemo.data.AppUpdates
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ChildSettings
+import com.ivanherboch.klemo.data.ClassSounds
 import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
@@ -26,8 +27,8 @@ import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.ProgressRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UpdateCheck
-import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.acquiredBefore
+import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.adviceMark
 import com.ivanherboch.klemo.data.knowsStep
 import com.ivanherboch.klemo.data.observeForActive
@@ -79,6 +80,8 @@ data class ParentAreaState(
     val backupMessage: String? = null,
     /** Supprimés depuis peu : les parents peuvent encore les récupérer. */
     val deletedProfiles: List<ChildProfile> = emptyList(),
+    /** Les parents viennent de suivre un conseil qui a changé les leçons de cet enfant. */
+    val canUndoAdvice: Boolean = false,
 ) {
     /** Trouvée à l'instant, ou lors d'une recherche passée et pas encore installée. */
     val hasUpdate: Boolean get() = updateRelease != null || AppUpdates.isNewer(settings.updateAvailable, BuildConfig.VERSION_NAME)
@@ -156,6 +159,7 @@ class ParentViewModel(
             downloadProgress = ex.downloadProgress,
             downloadedApkPath = ex.downloadedApkPath,
             backupMessage = ex.backupMessage,
+            canUndoAdvice = ex.replaced != null && ex.replaced.profileId == profile.active?.id,
         )
     }.flowOn(work).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ParentAreaState())
 
@@ -231,7 +235,26 @@ class ParentViewModel(
 
     private fun updateProgramme(change: (CustomProgramme) -> CustomProgramme) {
         val active = state.value.activeProfile ?: return
+        extra.update { it.copy(replaced = null) }
         viewModelScope.launch { settingsRepo.updateProgramme(active.id, change) }
+    }
+
+    /** Un conseil change les leçons choisies : on garde celles d'avant, le temps de pouvoir annuler. */
+    private fun replaceProgramme(skills: Set<Skill>) {
+        val active = state.value.activeProfile ?: return
+        val before = state.value.settings.programmes[active.id] ?: CustomProgramme()
+        updateProgramme { CustomProgramme(skills, active = true) }
+        extra.update { it.copy(replaced = Replaced(active.id, before)) }
+    }
+
+    fun undoAdvice() {
+        val replaced = extra.value.replaced ?: return
+        if (replaced.profileId == state.value.activeProfile?.id) updateProgramme { replaced.programme }
+    }
+
+    /** Les parents quittent leur espace : ce qu'ils ont choisi est choisi. */
+    fun leave() {
+        extra.update { it.copy(replaced = null) }
     }
 
     // ---- Conseils ----
@@ -242,7 +265,7 @@ class ParentViewModel(
     }
 
     fun follow(advice: Advice) = when (advice) {
-        is Advice.Focus -> updateProgramme { CustomProgramme((advice.skills + advice.bases).toSet(), active = true) }
+        is Advice.Focus -> replaceProgramme((advice.skills + advice.bases).toSet())
         Advice.FullProgramme -> setProgrammeActive(false)
         is Advice.GoUp -> setSchoolLevel(advice.level)
         is Advice.GoDown -> setSchoolLevel(advice.level)
@@ -252,6 +275,13 @@ class ParentViewModel(
         val active = state.value.activeProfile ?: return
         viewModelScope.launch { profileRepo.setUnlockedStep(active.id, step) }
     }
+
+    fun tickSounds(sounds: Collection<String>, studied: Boolean) = updateClassSounds { ClassSounds(if (studied) it.studied + sounds else it.studied - sounds.toSet(), active = true) }
+
+    /** Faux : l'enfant suit l'étape de Klémo, sans oublier ce qui est coché. */
+    fun followClassSounds(follow: Boolean) = updateClassSounds { it.copy(active = follow) }
+
+    private fun updateClassSounds(change: (ClassSounds) -> ClassSounds) = updateChild { it.copy(classSounds = change(it.classSounds ?: ClassSounds())) }
 
     // ---- Réglages ----
 
@@ -400,5 +430,9 @@ class ParentViewModel(
         val downloadProgress: Float? = null,
         val downloadedApkPath: String? = null,
         val backupMessage: String? = null,
+        val replaced: Replaced? = null,
     )
+
+    /** Les leçons choisies pour un enfant, avant qu'un conseil ne les change. */
+    private data class Replaced(val profileId: Long, val programme: CustomProgramme)
 }

@@ -33,9 +33,11 @@ internal class SoundGames(private val setup: GameSetup) {
     fun locateSound(id: String): Exercise {
         val (word, sound, at) = places.next()
         val syllables = OralWords.syllables(word)
+        // Une voyelle se dit ; une consonne se cherche comme au début d'un mot-repère.
+        val heard = WordCatalog.byId[sound]?.let { "le même son qu'au début de ${it.spoken}" } ?: "« $sound »"
         val rank = if (at == syllables.lastIndex) "dernier" else rankWord(at + 1)
         return setup.pick(
-            id, Skill.LOCATE_SOUND, "${spoken(word).capitalized()} : ${syllables.joinToString(", ")}. Dans quel morceau est-ce que tu entends « $sound » ?", "${syllables.joinToString(", ").capitalized()} : on entend « $sound » dans le $rank morceau.",
+            id, Skill.LOCATE_SOUND, "${spoken(word).capitalized()} : ${syllables.joinToString(", ")}. Dans quel morceau est-ce que tu entends $heard ?", "${syllables.joinToString(", ").capitalized()} : on entend $heard dans le $rank morceau.",
             at, (syllables.indices - at).shuffled(rng), stage = Face.Photo(word),
         ) { Face.SoundPlace(syllables.size, it) }
     }
@@ -115,7 +117,7 @@ internal val RHYMES: Map<String, List<String>> = mapOf(
     "on" to listOf("mouton", "maison", "poisson", "camion", "avion", "pantalon", "papillon", "citron"),
     "an" to listOf("dent", "gant", "banc", "maman"),
     "é" to listOf("nez", "bebe", "canape"),
-    "ou" to listOf("chou", "cou"),
+    "ou" to listOf("chou", "cou", "joue", "roue", "loup"),
 )
 
 private val NASAL = setOf("in", "on", "an")
@@ -131,18 +133,21 @@ internal val HEARD_IN: Map<String, List<String>> = mapOf(
     "l" to listOf("velo", "salami", "poule", "olive"),
     "m" to listOf("gomme", "pomme", "camion"),
     "n" to listOf("banane", "canape", "lune"),
-    "s" to listOf("poisson", "bus"),
+    "s" to listOf("poisson", "bus", "ours", "brosse", "trousse", "garcon"),
     "r" to listOf("mur", "four", "poire"),
-    "ch" to listOf("vache", "rocher"),
+    "ch" to listOf("vache", "rocher", "niche", "ruche", "buche"),
     "v" to listOf("olive", "avion", "cheval"),
-    "f" to listOf("girafe", "telephone"),
+    "f" to listOf("girafe", "telephone", "xylophone", "oeuf", "coffre"),
 )
 
-/** Un mot, une voyelle qui ne s'y entend qu'une fois, écrite comme la voix la dit, et le morceau où elle se trouve. */
+/** Un mot, un son qui ne s'y entend qu'une fois, et le morceau où il se trouve : une voyelle, écrite comme la voix la dit, ou un mot qui commence par cette consonne. */
 internal val SOUND_PLACES: List<Triple<String, String, Int>> = listOf(
     Triple("mouton", "ou", 0), Triple("mouton", "on", 1), Triple("lapin", "a", 0), Triple("lapin", "in", 1), Triple("sapin", "in", 1), Triple("velo", "é", 0), Triple("velo", "o", 1),
     Triple("chapeau", "a", 0), Triple("bateau", "o", 1), Triple("gateau", "a", 0), Triple("camion", "on", 1), Triple("avion", "a", 0), Triple("poisson", "on", 1), Triple("maison", "on", 1),
     Triple("papillon", "on", 2), Triple("pantalon", "a", 1), Triple("pantalon", "on", 2), Triple("salami", "i", 2), Triple("canape", "é", 2), Triple("pyjama", "i", 0),
+    Triple("salami", "lune", 1), Triple("salami", "moto", 2), Triple("velo", "vache", 0), Triple("velo", "lune", 1), Triple("camion", "moto", 1), Triple("canape", "nez", 1), Triple("canape", "poule", 2),
+    Triple("lapin", "poule", 1), Triple("chapeau", "poule", 1), Triple("bateau", "table", 1), Triple("mouton", "table", 1), Triple("cheval", "vache", 1), Triple("rocher", "chou", 1), Triple("poisson", "sac", 1),
+    Triple("pantalon", "lune", 2), Triple("pyjama", "moto", 2), Triple("kimono", "nez", 2),
 )
 
 /** Une syllabe enlevée, ajoutée, changée ou déplacée, qui donne un autre mot connu. [from] : le mot de départ, s'il y en a un. [alsoClose] : mots qui troubleraient la réponse. */

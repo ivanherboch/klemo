@@ -1,7 +1,7 @@
 package com.ivanherboch.klemo.content
 
 /** Le jeu et la petite leçon de chaque savoir-faire. */
-internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar, step: Int, private val lessons: LessonGames, private val choice: SkillChoice) {
+internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar, reads: Reading, private val lessons: LessonGames, private val choice: SkillChoice) {
     private val skills = setup.skills
     private val rng = setup.rng
 
@@ -12,7 +12,7 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
     private val world = WorldGames(setup)
     private val looks = Looks(setup)
     private val schoolNumbers = SchoolNumbers(setup, numbers)
-    private val reading = ReadingGames(setup, step)
+    private val reading = ReadingGames(setup, reads)
     private val quizzes = QuizGames(setup)
     private val time = TimeGames(setup, quizzes)
     private val hands = HandGames(setup, reading)

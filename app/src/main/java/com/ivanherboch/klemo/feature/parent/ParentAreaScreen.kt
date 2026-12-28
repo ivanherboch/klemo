@@ -88,6 +88,9 @@ class ParentAreaActions(
     val onEraseProfile: (ChildProfile) -> Unit = {},
     val onSetSchoolLevel: (SchoolLevel) -> Unit = {},
     val onSetUnlockedStep: (Int) -> Unit = {},
+    /** Sons cochés dans le cahier de la classe, ou décochés ; puis suivre ce cahier, ou l'étape de Klémo. */
+    val onTickSounds: (Collection<String>, Boolean) -> Unit = { _, _ -> },
+    val onFollowClassSounds: (Boolean) -> Unit = {},
     val onSetProgrammeActive: (Boolean) -> Unit = {},
     /** Leçons ajoutées au programme de l'enfant, ou enlevées. */
     val onChooseLessons: (Collection<Skill>, Boolean) -> Unit = { _, _ -> },
@@ -98,8 +101,9 @@ class ParentAreaActions(
     val onSetSessionMinutes: (Int) -> Unit = {},
     val onSetPlayRule: (PlayRule) -> Unit = {},
     val onSetIconSleeps: (Boolean) -> Unit = {},
-    /** Suivre le conseil du moment. */
+    /** Suivre le conseil du moment ; et revenir aux leçons d'avant ce conseil. */
     val onFollowAdvice: (Advice) -> Unit = {},
+    val onUndoAdvice: () -> Unit = {},
     /** Réveiller Léo avant la fin de sa pause. */
     /** Cet enfant prend l'écran, tout de suite. */
     val onPlayAs: (ChildProfile) -> Unit = {},
@@ -179,6 +183,8 @@ fun ParentAreaScreen(
     LaunchedEffect(tab, state.advice) { if (tab == ParentTab.CHILD) vm.markAdviceSeen() }
     var deleteCandidate by remember { mutableStateOf<ChildProfile?>(null) }
     var retireCandidate by remember { mutableStateOf<OtherDevice?>(null) }
+    var replacing by remember { mutableStateOf<Advice.Focus?>(null) }
+    DisposableEffect(vm) { onDispose(vm::leave) }
 
     if (inWorkshop) return InkWorkshopScreen(onClose = { inWorkshop = false }, onMessage = { historyMessage = it })
     ParentAreaContent(
@@ -193,6 +199,8 @@ fun ParentAreaScreen(
             onEraseProfile = { child -> check = eraseCheck(child, everywhere = syncState.link.joined) { vm.eraseProfile(child.id) } },
             onSetSchoolLevel = vm::setSchoolLevel,
             onSetUnlockedStep = vm::setUnlockedStep,
+            onTickSounds = vm::tickSounds,
+            onFollowClassSounds = vm::followClassSounds,
             onSetProgrammeActive = vm::setProgrammeActive,
             onChooseLessons = vm::chooseLessons,
             onSetLetterStyle = vm::setLetterStyle,
@@ -202,7 +210,8 @@ fun ParentAreaScreen(
             onSetSessionMinutes = vm::setSessionMinutes,
             onSetPlayRule = { rule -> if (rule.isOn || !state.settings.playRule.isOn) vm.setPlayRule(rule) else check = noLimitCheck(state.settings.levelOf(state.activeProfile)) { vm.setPlayRule(rule) } },
             onSetIconSleeps = vm::setIconSleeps,
-            onFollowAdvice = vm::follow,
+            onFollowAdvice = { advice -> if (advice is Advice.Focus && state.hasChosenLessons) replacing = advice else vm.follow(advice) },
+            onUndoAdvice = vm::undoAdvice,
             onPlayAs = onPlayAs,
             onLetPlay = { check = letPlayCheck(onLetPlay) },
             onSetSoundEffects = vm::setSoundEffectsEnabled,
@@ -267,6 +276,18 @@ fun ParentAreaScreen(
             onDismiss = { deleteCandidate = null },
         )
     }
+    replacing?.let { advice ->
+        ConfirmDialog(
+            title = "Remplacer les leçons choisies ?",
+            text = "« Jouer » fera travailler ${advice.skills.joinToString(" · ") { it.label }}, à la place des leçons que vous aviez choisies. Vous pourrez annuler juste après.",
+            confirmLabel = "Remplacer",
+            onConfirm = {
+                replacing = null
+                vm.follow(advice)
+            },
+            onDismiss = { replacing = null },
+        )
+    }
     check?.let { AdultCheckDialog(it, onDismiss = { check = null }) }
     retireCandidate?.let { device ->
         RetireDialog(
@@ -326,6 +347,7 @@ fun ParentAreaContent(
                     Column(page.padding(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         // Le suivi, les leçons et les réglages sont ceux d'un enfant : on le choisit partout au même endroit.
                         if (state.profiles.size > 1) ChipRow(state.profiles, isSelected = { it.id == state.activeProfile?.id }, label = { it.name }, onSelect = { actions.onSelectProfile(it.id) })
+                        if (state.canUndoAdvice && tab != ParentTab.SETTINGS) UndoCard(actions.onUndoAdvice)
                         when (tab) {
                             ParentTab.CHILD -> {
                                 Notices(state, sync, actions, openSettings = { onTab(ParentTab.SETTINGS) })
@@ -333,8 +355,8 @@ fun ParentAreaContent(
                                 Cockpit(state, report, actions, onOpen = { opened = it }, wide = wide)
                             }
                             ParentTab.LESSONS -> {
-                                ClassCard(state, actions.onSetSchoolLevel, actions.onSetUnlockedStep)
-                                ProgrammeCard(state, actions.onSetProgrammeActive, actions.onChooseLessons)
+                                ClassCard(state, actions)
+                                ProgrammeCard(state, report, actions.onSetProgrammeActive, actions.onChooseLessons)
                                 LetterStyleCard(state.settings.letterStyle, actions.onSetLetterStyle)
                                 PlayTogetherCard(state.settings.levelOf(state.activeProfile))
                             }

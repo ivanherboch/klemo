@@ -4,6 +4,7 @@ import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.LessonKey
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
@@ -658,22 +659,22 @@ class PetitsGestesViewModelTest {
         assertEquals("On n'interroge pas avant d'avoir appris", null, vm.state.value.openMode)
         val firstOpening = vm.state.value.sessionNonce
 
-        vm.playLesson(4)
+        vm.playLesson(LessonKey(1, 4))
         runCurrent()
         assertEquals(SessionMode.SYLLABLES, vm.state.value.openMode)
-        assertEquals(4, vm.state.value.lessonNumber)
+        assertEquals(LessonKey(1, 4), vm.state.value.lesson)
 
         vm.closeSession(finished = false)
         runCurrent()
         assertEquals("Retour à la leçon", SessionMode.SYLLABLES to null, vm.state.value.openLessons to vm.state.value.openMode)
         assertTrue("La leçon s'ouvre de nouveau", vm.state.value.sessionNonce > firstOpening)
 
-        vm.playLesson(4)
+        vm.playLesson(LessonKey(1, 4))
         vm.nextLesson()
         runCurrent()
         assertEquals("Leçon suivante", SessionMode.SYLLABLES to null, vm.state.value.openLessons to vm.state.value.openMode)
 
-        vm.playLesson(5)
+        vm.playLesson(LessonKey(1, 5))
         vm.closeSession(finished = true)
         runCurrent()
         assertEquals("Fini : retour au grand menu", null to null, vm.state.value.openLessons to vm.state.value.openMode)

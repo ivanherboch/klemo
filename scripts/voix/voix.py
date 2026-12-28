@@ -191,7 +191,8 @@ def meilleure(ligne, lire, contexte):
             w = m[1]
         court = resample_poly(w, 1, 3).astype(np.float32)
         prises.append((phrase, w, ecouter(court, voulus, *contexte), len(court) / 16000))
-        if voulus and not seul and defaut(prises[-1][2], voulus) <= BONNE:
+        # Un son seul s'écoute mal : on ne s'arrête qu'à une prise sans aucun défaut, que rien ne peut battre.
+        if voulus and defaut(prises[-1][2], voulus) <= (0 if seul else BONNE):
             break
     if not voulus:
         # Prénom : la prise la plus proche de ce que les auditeurs entendent le plus souvent.

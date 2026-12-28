@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.data.LetterStyle
 
@@ -52,7 +51,7 @@ fun SyllablePieces(
         if (animations) spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow) else snap(),
         label = "syllableGap",
     )
-    val texts = listOf(syllable.consonantId, syllable.vowelId).map(Progression::displayToken)
+    val texts = syllable.pieces.map { it.text }
     Row(
         modifier.padding(horizontal = ((APART - gap) / 2).coerceAtLeast(0.dp)),
         horizontalArrangement = Arrangement.spacedBy(gap.coerceIn(0.dp, APART)),

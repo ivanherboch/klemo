@@ -31,11 +31,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.LessonKey
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.hasLessons
+import com.ivanherboch.klemo.content.key
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoSettings
@@ -332,7 +334,7 @@ private fun ChildRoot(
         openMode != null -> SessionRoot(
             mode = openMode,
             step = state.openStep,
-            lessonNumber = state.lessonNumber,
+            lesson = state.lesson,
             nonce = state.sessionNonce,
             timeLeft = playVm,
             onAlbum = { playVm.onShared(it) },
@@ -460,7 +462,7 @@ private fun LessonRoot(
     onChoosing: (Boolean) -> Unit,
     onChosen: (begin: () -> Unit) -> Unit,
     onBack: () -> Unit,
-    onPlay: (lessonNumber: Int) -> Unit,
+    onPlay: (LessonKey) -> Unit,
 ) {
     val vm: LessonViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
@@ -473,11 +475,11 @@ private fun LessonRoot(
         return
     }
     LaunchedEffect(open.choosing, nonce) { onChoosing(open.choosing) }
-    val lessonNumber = open.lesson.number
+    val lesson = open.lesson.key
     val choose by rememberUpdatedState(onChosen)
     val back by rememberUpdatedState(onBack)
     val play by rememberUpdatedState(onPlay)
-    val actions = remember(vm, lessonNumber) {
+    val actions = remember(vm, lesson) {
         LessonActions(
             onBack = {
                 if (!vm.backToPage()) {
@@ -490,12 +492,12 @@ private fun LessonRoot(
             onNext = vm::nextPage,
             onPlay = {
                 vm.close()
-                play(lessonNumber)
+                play(lesson)
             },
             onPiece = vm::playPiece,
             onWord = vm::playWord,
             onChoose = vm::chooseLesson,
-            onSelect = { lesson -> choose { vm.selectLesson(lesson) } },
+            onSelect = { chosen -> choose { vm.selectLesson(chosen) } },
         )
     }
     ChildZone { LessonScreen(open, actions) }
@@ -510,7 +512,7 @@ private fun LessonRoot(
 private fun SessionRoot(
     mode: SessionMode,
     step: Int,
-    lessonNumber: Int,
+    lesson: LessonKey,
     nonce: Int,
     timeLeft: TimeLeft,
     onAlbum: (Boolean) -> Unit,
@@ -522,7 +524,7 @@ private fun SessionRoot(
     val vm: StepSessionViewModel = viewModel(factory = KlemoViewModels.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
     val spoken = vm.spoken.collectAsStateWithLifecycle()
-    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lessonNumber, timeLeft, opening = nonce) }
+    LaunchedEffect(nonce, step, mode) { vm.startSession(mode, step, lesson, timeLeft, opening = nonce) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppPaused() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppResumed() }
 

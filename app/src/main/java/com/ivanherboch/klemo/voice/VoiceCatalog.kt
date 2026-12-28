@@ -72,7 +72,7 @@ object VoiceCatalog {
         VoiceItem("syl_${it.written}", VoiceCategory.SYLLABLE, it.written, it.spoken, ExpectedSounds.syllables[it.written])
     }
 
-    val words: List<VoiceItem> = (WordCatalog.all + WordCatalog.alphabetWords).map { word ->
+    val words: List<VoiceItem> = WordCatalog.everyWord.map { word ->
         VoiceItem("mot_${word.id}", VoiceCategory.WORD, word.written, word.spoken)
     }
 
@@ -105,6 +105,7 @@ private object ExpectedSounds {
         "xa" to Expected("ksa"),
         "xi" to Expected("ksi", "comme dans taxi"),
         "os" to Expected("oss", "comme un os"),
+        "mail" to Expected("maille", "comme dans émail"),
     )
 
     fun name(letter: String) = Expected(names.getValue(letter), "nom de la lettre")

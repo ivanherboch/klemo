@@ -117,7 +117,7 @@ class RetourDansKlemoTest {
         rule.runOnUiThread { home.openLessons(SessionMode.SYLLABLES) }
         await(described("Syllabe ma."))
         assertEquals(PlayPlace.GAME, play.place)
-        rule.runOnUiThread { home.playLesson(0) }
+        rule.runOnUiThread { home.playLesson(com.ivanherboch.klemo.content.LessonKey(1, 0)) }
         await(described("exercices réussis sur"))
         // Rien ne reste à faire : la fête commence.
         rule.runOnUiThread { vm<StepSessionViewModel>().startSessionForTest(SessionMode.SYLLABLES, emptyList()) }

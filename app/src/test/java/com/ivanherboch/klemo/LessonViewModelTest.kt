@@ -149,7 +149,7 @@ class LessonViewModelTest {
     fun playingALessonToTheEndRecordsIt() = runTest {
         val vm = StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE)
         backgroundScope.launch { vm.state.collect() }
-        vm.startSession(SessionMode.WORDS, step = 1, lessonNumber = 0)
+        vm.startSession(SessionMode.WORDS, step = 1)
         advanceUntilIdle()
         assertEquals("On joue !", spoken.first())
         assertTrue("Léo lit lama avec l'enfant : $spoken", spoken.containsAll(listOf("la", "ma", "Touche la bonne image !")))

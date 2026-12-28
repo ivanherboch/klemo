@@ -10,62 +10,62 @@ sealed interface LessonCard {
 
 /**
  * Petite leçon : deux ou trois syllabes, ou deux ou trois mots, que l'enfant découvre un par un avant de jouer
- * avec ceux-là seulement. [number] compte les leçons de l'étape sans s'arrêter à la dernière : un nouveau tour
- * commence alors ([round]), avec des jeux un peu plus difficiles.
+ * avec ceux-là seulement. [number] : son rang dans l'étape, plus [Lessons.ROUND] chaque fois que l'enfant l'a déjà finie.
  */
-data class Lesson(val mode: SessionMode, val step: Int, val number: Int, val round: Int, val cards: List<LessonCard>) {
-    /** Premier tour : deux choix, aucune lettre ni aucun mot de trop, et Léo lit avec l'enfant. */
-    val isGentle: Boolean get() = round == 0
+data class Lesson(val mode: SessionMode, val step: Int, val number: Int, val cards: List<LessonCard>) {
+    val rank: Int get() = number % Lessons.ROUND
+
+    /** Jamais faite encore : deux choix, aucune lettre ni aucun mot de trop, et Léo lit avec l'enfant. Refaite, elle devient plus difficile, sans attendre les autres. */
+    val isGentle: Boolean get() = number < Lessons.ROUND
     val syllables: List<SyllableOption> get() = cards.filterIsInstance<LessonCard.Syllable>().map { it.syllable }
     val words: List<WordEntry> get() = cards.filterIsInstance<LessonCard.Word>().map { it.word }
 
     /** Les lettres et les sons de cette étape à connaître pour la lire. Une lettre muette ne se travaille pas seule : elle n'y est pas. */
     val newLetters: Set<String>
-        get() = (syllables.flatMap { listOf(it.consonantId, it.vowelId) } + words.flatMap { it.graphemes }).filter { it in Progression.stepOf(step).graphemeIds && it != Progression.SILENT_H }.toSet()
+        get() = (syllables.flatMap { it.graphemes } + words.flatMap { it.graphemes }).filter { it in Progression.stepOf(step).audible }.toSet()
 }
+
+/** Une leçon, de quoi la retrouver d'un écran à l'autre. */
+data class LessonKey(val step: Int, val number: Int)
+
+val Lesson.key: LessonKey get() = LessonKey(step, number)
 
 /** Les modes où l'on apprend avant de jouer. */
 val SessionMode.hasLessons: Boolean get() = this == SessionMode.SYLLABLES || this == SessionMode.WORDS
 
 /** Toutes les leçons de syllabes et de mots, choisies à la main et vérifiées par `LessonsTest`. */
 object Lessons {
-    /** Nombre de leçons d'un tour complet. */
+    /** Ce qui sépare une leçon de la même, refaite : 3, puis 103, puis 203. Deux appareils qui l'ont faite chacun de leur côté ne la comptent ainsi qu'une fois. */
+    const val ROUND = 100
+
+    /** Nombre de leçons d'une étape. */
     fun count(mode: SessionMode, step: Int): Int = table(mode, step).size
 
-    fun at(mode: SessionMode, step: Int, number: Int): Lesson {
-        val lessons = table(mode, step)
-        return Lesson(mode, Progression.safeStep(step), number, round = number / lessons.size, cards = lessons[number % lessons.size])
-    }
+    fun at(mode: SessionMode, step: Int, number: Int): Lesson = table(mode, step).let { Lesson(mode, Progression.safeStep(step), number, it[number % ROUND % it.size]) }
 
-    /** Le tour en cours, du début à la fin, pour choisir une leçon. */
-    fun roundOf(lesson: Lesson): List<Lesson> {
-        val size = count(lesson.mode, lesson.step)
-        return List(size) { at(lesson.mode, lesson.step, lesson.round * size + it) }
-    }
+    /** Celles d'une étape, telles qu'on les découvre. */
+    fun inStep(mode: SessionMode, step: Int): List<Lesson> = List(count(mode, step)) { at(mode, step, it) }
 
     /**
-     * Leçon à proposer quand [done] sont faites, de la plus ancienne à la plus récente : la suivante qui reste à faire.
-     * Le tour d'après, plus difficile, ne commence qu'une fois toutes celles de ce tour-ci faites, même choisies dans le désordre.
+     * Celles que l'enfant peut lire : toute son étape ; ou, s'il suit le cahier de sons de sa classe, celles de toutes les étapes, sans les syllabes ni les mots que sa classe n'a pas vus.
+     * Seule, une syllabe ou un mot ne ferait pas une leçon.
      */
-    fun next(mode: SessionMode, step: Int, done: List<Int>): Lesson {
-        val left = currentRound(mode, step, done) - done.toSet()
-        return at(mode, step, left.firstOrNull { it > (done.lastOrNull() ?: -1) } ?: left.first())
+    fun readable(mode: SessionMode, reading: Reading): List<Lesson> {
+        if (!reading.followsClass) return inStep(mode, reading.step)
+        return (1..Progression.LAST_STEP).flatMap { inStep(mode, it) }.map { it.readBy(reading) }.filter { it.cards.size > 1 }
     }
 
-    /**
-     * Leçons du tour en cours déjà faites, et les [ahead] prochaines : de quoi réviser sans rien montrer de trop loin. Puis toutes celles dont l'enfant a déjà travaillé
-     * chaque lettre ([worked]) : beaucoup ne touchent que le bouton vert, et reverraient sinon les trois mêmes leçons jusqu'à l'étape suivante.
-     */
-    fun nearby(mode: SessionMode, step: Int, done: List<Int>, ahead: Int, worked: Set<String> = emptySet()): List<Lesson> {
-        val (known, left) = currentRound(mode, step, done).partition { it in done }
-        val later = left.drop(ahead).filter { at(mode, step, it).newLetters.all(worked::contains) }
-        return (known + left.take(ahead) + later).map { at(mode, step, it) }
-    }
+    /** La leçon [key], sans ce que l'enfant ne sait pas lire. */
+    fun of(mode: SessionMode, key: LessonKey, reading: Reading): Lesson = at(mode, key.step, key.number).let { if (reading.followsClass) it.readBy(reading) else it }
 
-    private fun currentRound(mode: SessionMode, step: Int, done: List<Int>): List<Int> {
-        val size = count(mode, step)
-        return generateSequence(0) { it + size }.map { start -> List(size) { start + it } }.first { !done.containsAll(it) }
-    }
+    private fun Lesson.readBy(reading: Reading) = copy(
+        cards = cards.filter {
+            when (it) {
+                is LessonCard.Syllable -> reading.reads(it.syllable)
+                is LessonCard.Word -> reading.reads(it.word)
+            }
+        },
+    )
 
     private fun table(mode: SessionMode, step: Int): List<List<LessonCard>> {
         require(mode.hasLessons) { "Pas de leçon pour $mode" }
@@ -96,41 +96,44 @@ object Lessons {
  */
 private val SYLLABLE_LESSONS: Map<Int, List<String>> = mapOf(
     1 to listOf(
-        "ma mi mo", "la li lo", "sa si so", "ra ri ro",
-        "mu mé", "lu lé", "su sé", "ru ré",
-        "al il ol", "ar or ir", "ur os",
+        "ma mi mo", "la li lo", "sa si so", "ra ri ro", "mu mé", "lu lé", "su sé", "ru ré", "al il ol", "ar or ir", "ur os",
     ),
     2 to listOf(
-        "fa fi fo", "va vi vo", "na ni no", "cha chi cho", "ja ji jo", "za zi",
-        "fu fé", "vu vé", "nu né", "chu ché", "ju jé", "zu zé",
-        "fou lou chou", "vou rou", "mou jou sou", "nou zou",
-        "le me se", "fe re che", "ve ne je",
-        "our oul ouf",
+        "fa fi fo", "va vi vo", "na ni no", "cha chi cho", "ja ji jo", "za zi", "fu fé", "vu vé", "nu né", "chu ché", "ju jé", "zu zé",
+        "fou lou chou", "vou rou", "mou jou sou", "nou zou", "le me se", "fe re che", "ve ne je", "our oul ouf",
     ),
     3 to listOf(
-        "pa pi po", "ta ti to", "ba bi bo", "da di do",
-        "pu pé", "tu té", "bu bé", "du dé",
-        "ca cu", "ka ki", "ga gu",
-        "pou dou kou", "tou gou", "bou cou",
-        "pè lè sè", "tè mè", "dè rè", "bè tê",
+        "pa pi po", "ta ti to", "pu pé", "tu té", "ca cu", "ka ki kou", "pou tou", "co cou",
     ),
     4 to listOf(
-        "mon ton ron", "bon son", "pon lon",
-        "roi moi toi", "poi voi", "foi loi",
-        "man tan", "pan van", "ban lan", "ven ten", "den men lun",
-        "pau mau sau", "bau fau", "beau seau", "peau veau",
-        "pin lin vin", "fin min",
+        "da di do", "ba bi bo", "du dé", "bu bé", "ga gu", "bou gou", "pè lè sè", "tè mè rè", "dou dè", "bè tê",
     ),
     5 to listOf(
-        "mai lai fai", "rai pai vai", "nei pei", "rei vei net",
-        "feu neu jeu", "peu veu",
-        "qui que qua", "gui gue", "ça ço çu", "ci ce", "gi ge", "nez let",
+        "bra bri bro", "tra tri trou", "cra cri cro", "pla pli plu", "gra gri gro", "cla clé clou", "bla blé blou", "fra fri frè", "olle omme otte",
+        "appe anne arre",
     ),
     6 to listOf(
-        "pain nain", "bain tein", "main pein",
-        "foin coin", "loin soin",
-        "bien rien chien", "lien tien",
-        "gna gno", "gni gnon", "pha phi", "pho phu", "xi xa", "wi wa",
+        "mon ton ron", "bon son", "pon lon", "roi moi toi", "poi voi", "foi loi", "pau mau sau", "bau fau", "beau seau", "peau veau", "pin lin vin",
+        "fin min", "com bom", "tim sim",
+    ),
+    7 to listOf(
+        "man tan", "pan van", "ban lan", "ven ten", "den men lun", "lam jam", "tem rem",
+    ),
+    8 to listOf(
+        "mai lai fai", "rai pai vai", "nei pei", "rei vei", "feu neu jeu", "peu veu", "qui que qua", "gui gue", "sson sse", "ose ise use",
+        "sœur cœur",
+    ),
+    9 to listOf(
+        "ça ço çu", "ci ce", "gi ge", "gea geo geon", "nez let", "cher ter", "ler ner", "elle ette erre", "ec ef net",
+    ),
+    10 to listOf(
+        "pain nain", "bain tein", "main pein", "foin coin", "loin soin", "bien rien chien", "lien tien", "gna gno", "gni gnon", "pha phi", "pho phu",
+    ),
+    11 to listOf(
+        "fille bille", "mail rail tail", "leil teil", "veille reille", "feuille veuille", "py ly my", "ya yo",
+    ),
+    12 to listOf(
+        "xi xa", "wi wa", "ha hi ho",
     ),
 )
 
@@ -146,7 +149,7 @@ private val SYLLABLE_EXAMPLES: Map<String, String> = mapOf(
     "na" to "banane", "no" to "kimono",
     "cha" to "chat", "che" to "cheval", "chou" to "chou",
     "ja" to "pyjama", "ju" to "jupe", "jou" to "joue", "zé" to "zero",
-    "mou" to "mouton", "rou" to "roue", "our" to "ours", "oul" to "poule",
+    "mou" to "mouton", "rou" to "roue", "trou" to "trousse", "ya" to "kayak", "our" to "ours", "oul" to "poule",
     "pa" to "papa", "pi" to "pigeon", "pu" to "pull", "pé" to "canape", "pou" to "poule",
     "ta" to "table", "to" to "moto", "tu" to "voiture", "té" to "telephone", "tê" to "tete",
     "ba" to "bateau", "bu" to "bus", "bé" to "bebe", "do" to "dos",
@@ -159,6 +162,11 @@ private val SYLLABLE_EXAMPLES: Map<String, String> = mapOf(
     "ci" to "citron", "gi" to "girafe", "nez" to "nez",
     "pain" to "pain", "main" to "main", "pein" to "peinture", "foin" to "foin", "chien" to "chien",
     "pho" to "telephone", "xi" to "taxi", "wi" to "kiwi",
+    "bra" to "bras", "gri" to "gris", "frè" to "frere", "olle" to "colle", "omme" to "pomme", "otte" to "botte", "appe" to "nappe",
+    "com" to "compote", "tim" to "timbre", "lam" to "lampe", "jam" to "jambe", "tem" to "tempete",
+    "sson" to "poisson", "ose" to "rose", "ise" to "chemise", "sœur" to "soeur", "cœur" to "coeur",
+    "geon" to "pigeon", "cher" to "rocher", "ette" to "chaussette", "erre" to "equerre",
+    "fille" to "fille", "bille" to "bille", "tail" to "portail", "leil" to "soleil", "reille" to "oreille", "feuille" to "feuille", "py" to "pyjama",
 )
 
 /**
@@ -168,23 +176,70 @@ private val SYLLABLE_EXAMPLES: Map<String, String> = mapOf(
  * « or », trop courts et trop abstraits pour un débutant, n'y sont pas.
  */
 private val WORD_LESSONS: Map<Int, List<String>> = mapOf(
-    1 to listOf("lama mur sol", "salami ami rue", "mare rame os", "morse iris"),
-    2 to listOf("velo lune mamie", "vache roue chou", "zero joue four", "cheval jus ours", "farine olive"),
+    1 to listOf(
+        "lama mur sol", "salami mare rue", "mamie ami rame",
+    ),
+    2 to listOf(
+        "velo lune", "vache roue chou", "zero joue four", "cheval jus ours", "farine olive",
+    ),
     3 to listOf(
-        "klemo papa moto", "bebe robe poule", "papi jupe sac", "koala pomme lit", "chat banane regle", "table livre dos",
-        "kimono zebre bus", "canape botte tete", "gomme foret bol", "colle nappe bras", "frere gris", "cou pull",
+        "klemo papa moto", "poule chat jupe", "papi sac koala", "canape lit", "cou kimono",
     ),
     4 to listOf(
-        "maman lapin bateau", "mouton sapin avion", "gateau camion roi", "voiture poire etoile", "chapeau lampe dent",
-        "pantalon banc jambe", "manteau tableau oncle", "compote gant ventre", "tante noir blanc", "timbre jaune", "tempete brun",
+        "bebe robe", "tete banane", "dos bol", "foret bus",
     ),
     5 to listOf(
-        "maison girafe fusee", "poisson chaise nez", "bonnet fraise garcon", "citron neige soeur", "pigeon rouge langue",
-        "chemise luge bleu", "fromage trousse coeur", "pouce brosse violet", "chaussette feutre vert", "casquette rocher vague",
-        "casque rose", "equerre orange",
+        "pomme livre table", "gomme botte nappe", "zebre frere colle", "regle bras", "pull gris",
     ),
     6 to listOf(
-        "chien soleil taxi", "papillon train main", "kiwi fille stylo", "telephone pain montagne", "famille cahier wagon",
-        "pyjama bille feuille", "oreille peinture kayak", "ceinture herbe", "portail foin",
+        "lapin bateau mouton", "sapin avion camion", "gateau roi voiture", "poire etoile chapeau", "tableau oncle compote", "noir jaune timbre",
+    ),
+    7 to listOf(
+        "maman lampe dent", "jambe pantalon ventre", "manteau gant banc", "tante blanc", "tempete brun",
+    ),
+    8 to listOf(
+        "maison poisson chaise", "fusee brosse coeur", "langue trousse chemise", "soeur vague feutre", "casque rose", "bleu fraise",
+    ),
+    9 to listOf(
+        "girafe nez rocher", "garcon citron pouce", "bonnet luge pigeon", "neige fromage vert", "rouge chaussette equerre", "casquette orange violet",
+    ),
+    10 to listOf(
+        "chien pain main", "train montagne foin", "telephone ceinture peinture",
+    ),
+    11 to listOf(
+        "soleil fille papillon", "bille kayak feuille", "oreille pyjama stylo", "famille portail",
+    ),
+    12 to listOf(
+        "taxi kiwi", "wagon cahier herbe",
     ),
 )
+
+/**
+ * Les leçons ouvertes à l'enfant, chacune où il en est : à faire, ou à refaire en un peu plus difficile. [done] : pour chaque étape, les numéros de celles qu'il a faites,
+ * de la plus ancienne à la plus récente.
+ */
+class LessonPath(mode: SessionMode, private val reading: Reading, private val done: Map<Int, List<Int>>) {
+    val lessons: List<Lesson> = Lessons.readable(mode, reading).map { it.copy(number = it.number + Lessons.ROUND * timesDone(it)) }
+
+    private fun timesDone(lesson: Lesson): Int = 1 + (done[lesson.step].orEmpty().filter { it % Lessons.ROUND == lesson.number }.maxOfOrNull { it / Lessons.ROUND } ?: -1)
+
+    /** Celle à proposer : parmi les moins souvent faites, la suivante de la dernière. */
+    fun next(): Lesson {
+        val least = lessons.minOf { it.number / Lessons.ROUND }
+        val left = lessons.filter { it.number / Lessons.ROUND == least }
+        val last = if (reading.followsClass) null else done[reading.step]?.lastOrNull()
+        return left.firstOrNull { it.rank > (last ?: -1) % Lessons.ROUND } ?: left.first()
+    }
+
+    /** De quoi choisir : [most] leçons au plus, celles qui entourent [lesson]. */
+    fun around(lesson: Lesson, most: Int): List<Lesson> = (lessons.indexOf(lesson) - most / 2).coerceAtMost(lessons.size - most).coerceAtLeast(0).let { lessons.drop(it).take(most) }
+
+    /**
+     * Celles déjà faites, et les [ahead] prochaines : de quoi réviser sans rien montrer de trop loin. Puis toutes celles dont l'enfant a déjà travaillé
+     * chaque lettre ([worked]) : beaucoup ne touchent que le bouton vert, et reverraient sinon les trois mêmes leçons jusqu'à l'étape suivante.
+     */
+    fun nearby(ahead: Int, worked: Set<String> = emptySet()): List<Lesson> {
+        val (left, known) = lessons.partition { it.isGentle }
+        return known + left.take(ahead) + left.drop(ahead).filter { worked.containsAll(it.newLetters) }
+    }
+}

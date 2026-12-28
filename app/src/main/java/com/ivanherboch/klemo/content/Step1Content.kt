@@ -43,29 +43,14 @@ object Step1Content {
         SyllableOption("os", "os", "o", "s"),
     )
 
-    /** Ordre pédagogique progressif des 13 mots de l'étape 1 (CV simples 2 syllabes → fermées → 3 syllabes). */
-    private val orderedStep1WordIds: List<String> = listOf(
-        "ami", "lama", "ile", "mare", "rame", "rue", "or", "os", "mur", "sol",
-        "iris", "morse", "salami",
-    )
-
-    val decodableWords: List<WordEntry> =
-        orderedStep1WordIds.mapNotNull { WordCatalog.byId[it] }
-            .filter { WordCatalog.isDecodableAt(it, 1) }
-
-    /** Distracteurs de syllabes simples et sans confusion pour construire les mots de l'étape 1. */
-    val syllableDistractors: List<String> = listOf(
-        "la", "ma", "li", "mi", "sa", "si", "ra", "ri", "lo", "mo", "ro", "so", "lu", "mu", "ru", "su",
-    )
-
     /** Associations son initial → mots vérifiés (les plus familiers à 4–5 ans en premier). */
     val initialSoundWords: Map<String, List<String>> = mapOf(
         "a" to listOf("avion", "ami"),
-        "i" to listOf("ile", "iris"),
+        "i" to listOf("ile"),
         "l" to listOf("lapin", "lit", "lampe", "livre", "lama", "langue"),
-        "o" to listOf("oreille", "olive", "os", "or"),
+        "o" to listOf("oreille", "olive", "or"),
         "r" to listOf("robe", "regle", "roue"),
-        "m" to listOf("maison", "main", "mouton", "manteau", "mur", "morse"),
+        "m" to listOf("maison", "main", "mouton", "manteau", "mur"),
         "é" to listOf("etoile", "equerre"),
         "s" to listOf("sac", "stylo", "salami", "sol"),
     )

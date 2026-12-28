@@ -1,28 +1,8 @@
 package com.ivanherboch.klemo.content
 
-/** Ce que montrent les cartes de l'accueil à une étape : deux lettres à fusionner et un mot. */
-data class StepPreview(
-    val slideConsonant: String,
-    val slideVowel: String,
-    val wordId: String,
-)
-
-/**
- * Syllabes, mots et sons de chacune des 6 étapes.
- */
+/** Syllabes, mots et sons de chacune des étapes. */
 object StepContent {
-    private val previews: Map<Int, StepPreview> = mapOf(
-        1 to StepPreview("m", "a", "lama"),
-        2 to StepPreview("ch", "ou", "vache"),
-        3 to StepPreview("p", "ou", WordCatalog.KLEMO_ID),
-        4 to StepPreview("m", "on", "mouton"),
-        5 to StepPreview("m", "ai", "maison"),
-        6 to StepPreview("p", "ain", "papillon"),
-    )
-
-    fun previewForStep(step: Int): StepPreview = previews[step] ?: previews.getValue(1)
-
-    /** Syllabes vérifiées par étape (chaque `consonantId` et `vowelId` appartient à `Progression.graphemeById`). */
+    /** Syllabes vérifiées par étape (chacun de leurs graphèmes appartient à `Progression.graphemeById`). */
     val syllablesByStep: Map<Int, List<SyllableOption>> =
         mapOf(1 to Step1Content.syllables + Step1Content.vcSyllables) + LATER_STEP_SYLLABLES
 
@@ -59,22 +39,6 @@ object StepContent {
         val sameSpelling = sameSound.filter { WordCatalog.byId.getValue(it).graphemes.first() == gid }
         val alphabet = listOfNotNull(AlphabetContent.byLetter[gid]?.exampleWordId).filter { it in sameSound }
         return (alphabet + sameSpelling + sameSound).distinct()
-    }
-
-    /** Mots déchiffrables pour une étape donnée (ceux introduits à `step` en priorité). */
-    fun decodableWordsForStep(step: Int): List<WordEntry> {
-        if (step == 1) return Step1Content.decodableWords
-        val exact = WordCatalog.all.filter { it.step == step && WordCatalog.isDecodableAt(it, step) }
-        val earlier = WordCatalog.all.filter { it.step < step && WordCatalog.isDecodableAt(it, step) }
-        return exact + earlier
-    }
-
-    /** Pool de syllabes distractrices issues des mots déchiffrables jusqu'à `step`. */
-    fun syllableDistractorsForStep(step: Int): List<String> {
-        if (step == 1) return Step1Content.syllableDistractors
-        val fromWords = decodableWordsForStep(step).flatMap { it.syllables }.map { it.lowercase() }
-        val fromSyls = (1..step).flatMap { s -> syllablesByStep[s].orEmpty() }.map { it.written.lowercase() }
-        return (fromWords + fromSyls).distinct()
     }
 
     /** Pools de sons initiaux disposant d'au moins 4 mots pour « Trouve l'intrus ». */

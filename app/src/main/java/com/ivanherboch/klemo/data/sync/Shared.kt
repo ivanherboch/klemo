@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.data.sync
 
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
@@ -48,7 +49,9 @@ data class SharedChild(
         const val NAME = "name"
         const val AVATAR = "avatar"
         const val LEFT_HANDED = "left_handed"
+        /** L'étape de lecture, comptée sur six comme jusqu'à la 0.56, puis sur douze ; voir [readingStep]. */
         const val STEP = "step"
+        const val STAGE = "stage"
         const val LEVEL = "level"
         const val PROGRAMME = "programme"
         const val LETTER_STYLE = "letter_style"
@@ -59,9 +62,11 @@ data class SharedChild(
         const val DAY_MINUTES = "day_minutes"
         const val READING_COMFORT = "reading_comfort"
         const val FAST_MODE = "fast_mode"
+        const val CLASS_SOUNDS = "class_sounds"
 
-        /** Suivi du mode et de l'étape : les leçons faites, de la plus ancienne à la plus récente. */
+        /** Suivi du mode et de l'étape : les leçons faites, de la plus ancienne à la plus récente ; jusqu'à la 0.56, puis depuis. */
         const val LESSONS = "lessons:"
+        const val LEARNED = "learned:"
 
         /** Le temps joué depuis la dernière pause, et dans la journée, datés du dernier instant de jeu ; et la pause de Léo, vide s'il est réveillé. */
         const val PLAYED = "played"
@@ -153,9 +158,9 @@ private inline fun <K, V> join(a: Map<K, V>, b: Map<K, V>, both: (K, V, V) -> V)
 private fun newest(key: String, a: Choice, b: Choice): Choice {
     val newer = maxOf(a, b)
     return when {
-        key.startsWith(SharedChild.LESSONS) -> sumLessons(a, b)
+        key.startsWith(SharedChild.LESSONS) || key.startsWith(SharedChild.LEARNED) -> sumLessons(a, b)
         // Rien ne dit quelle étape est la plus récente : la plus haute est celle que l'enfant a atteinte.
-        key == SharedChild.STEP && minOf(a.at, b.at) == Choice.LONG_AGO -> {
+        (key == SharedChild.STEP || key == SharedChild.STAGE) && minOf(a.at, b.at) == Choice.LONG_AGO -> {
             val highest = maxOf(a, b, compareBy { it.value.toIntOrNull() ?: 0 })
             if (highest.value == newer.value) newer else Choice(highest.value, newer.at + 1)
         }
@@ -184,11 +189,20 @@ private fun sumSounds(a: GraphemeProgress, b: GraphemeProgress): GraphemeProgres
 
 /** Une moitié des sons de l'étape acquise sur chaque appareil : ensemble, elle est finie, et la suivante s'ouvre comme pendant un jeu. */
 private fun openingStep(choices: Map<String, Choice>, sounds: Map<String, GraphemeProgress>, a: Map<String, GraphemeProgress>, b: Map<String, GraphemeProgress>): Map<String, Choice> {
-    val now = choices[SharedChild.STEP] ?: return choices
-    val step = now.value.toIntOrNull() ?: return choices
+    val step = choices.readingStep() ?: return choices
     val level = SchoolLevel.of(choices[SharedChild.LEVEL]?.value) ?: SchoolLevel.suggestedFor(step)
     val finishedTogether = step < level.maxStep && sounds.values.toList().knowsStep(step) && !a.values.toList().knowsStep(step) && !b.values.toList().knowsStep(step)
-    return if (finishedTogether) choices + (SharedChild.STEP to Choice("${step + 1}", now.at + 1)) else choices
+    if (!finishedTogether) return choices
+    val at = listOfNotNull(choices[SharedChild.STEP], choices[SharedChild.STAGE]).maxOf { it.at } + 1
+    return choices + mapOf(SharedChild.STEP to "${Progression.toSix(step + 1)}", SharedChild.STAGE to "${step + 1}").mapValues { Choice(it.value, at) }
+}
+
+/** L'étape de lecture de l'enfant, comptée sur douze. Un appareil resté sur une version d'avant la 0.57 n'en change que l'ancienne, comptée sur six : la dernière qui a changé dit vrai. */
+internal fun Map<String, Choice>.readingStep(): Int? {
+    val old = this[SharedChild.STEP]
+    val stage = this[SharedChild.STAGE]?.let { choice -> choice.value.toIntOrNull()?.let { Progression.safeStep(it) to choice.at } }
+    if (stage != null && (old == null || stage.second >= old.at || old.value == "${Progression.toSix(stage.first)}")) return stage.first
+    return old?.value?.toIntOrNull()?.let(Progression::ofSix)
 }
 
 /** Le journal d'un enfant sur un appareil, à partir du moment où les deux le connaissent. */

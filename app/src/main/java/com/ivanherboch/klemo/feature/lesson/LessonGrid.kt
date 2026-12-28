@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
-import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.key
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.FitInside
@@ -85,10 +85,10 @@ internal fun LessonKey(state: LessonUiState, onClick: () -> Unit, modifier: Modi
     }
 }
 
-/** Toutes les leçons du tour : dorées quand elles sont faites, celle qui est ouverte est entourée. */
+/** Les leçons ouvertes à l'enfant : dorées quand elles sont faites, celle qui est ouverte est entourée. */
 @Composable
 internal fun LessonGrid(state: LessonUiState, onSelect: (Lesson) -> Unit, modifier: Modifier = Modifier) {
-    val lessons = Lessons.roundOf(state.lesson)
+    val lessons = state.lessons
     val gap = adaptive(phone = 10.dp, compact = 8.dp, tablet = 16.dp)
     val padding = adaptive(phone = 10.dp, compact = 6.dp, tablet = 16.dp)
     BoxWithConstraints(modifier) {
@@ -104,8 +104,8 @@ internal fun LessonGrid(state: LessonUiState, onSelect: (Lesson) -> Unit, modifi
                             lesson = lesson,
                             perLine = shape.perLine,
                             style = state.letterStyle,
-                            done = lesson.number in state.done,
-                            selected = lesson.number == state.lesson.number,
+                            done = !lesson.isGentle,
+                            selected = lesson.key == state.lesson.key,
                             padding = padding,
                             onClick = { onSelect(lesson) },
                             modifier = Modifier.weight(1f).fillMaxHeight(),

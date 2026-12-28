@@ -11,6 +11,7 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.LeoPart
+import com.ivanherboch.klemo.content.LessonKey
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
@@ -18,7 +19,9 @@ import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SlateReading
+import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.content.SyllablePiece
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
@@ -140,10 +143,10 @@ class StepSessionViewModel(
     // ---- Vie de la séance ----
 
     /**
-     * [lessonNumber] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots.
+     * [lesson] : la leçon que l'enfant vient d'apprendre, pour les syllabes et les mots.
      * [opening] change à chaque ouverture de l'écran : s'il est déjà connu, Android n'a fait que redessiner l'écran en plein jeu, et la séance continue.
      */
-    fun startSession(mode: SessionMode, step: Int, lessonNumber: Int = 0, timeLeft: TimeLeft? = null, opening: Int? = null) {
+    fun startSession(mode: SessionMode, step: Int, lesson: LessonKey = LessonKey(step, 0), timeLeft: TimeLeft? = null, opening: Int? = null) {
         if (opening != null && opening == opened) return
         opened = opening ?: opened
         val safeStep = Progression.safeStep(step)
@@ -151,7 +154,7 @@ class StepSessionViewModel(
         this.timeLeft = timeLeft
         startJob = viewModelScope.launch {
             // Relus à la source : [state] peut encore porter l'enfant de la séance d'avant.
-            val (player, started) = sessions.open(activeProfile.first(), mode, safeStep, lessonNumber)
+            val (player, started) = sessions.open(activeProfile.first(), mode, safeStep, lesson)
             slate.clear()
             player.isBack()
             this@StepSessionViewModel.player = player
@@ -319,8 +322,7 @@ class StepSessionViewModel(
         // Le mot n'est pas encore complet : l'enfant entend simplement le morceau qu'il vient de poser.
         sessionFlow.value = result.state
         if (ex is Exercise.SyllableBuild) {
-            val graphemeId = graphemeOfTile(ex.target, tile.lowercase())
-            if (graphemeId != null) sounds.pieceOnce(graphemeId) else sounds.textOnce(tile)
+            sounds.pieceOnce(pieceOfTile(ex.target, tile.lowercase()))
         } else {
             sounds.tileOnce(ex.targetWordId, tile)
         }
@@ -409,13 +411,9 @@ class StepSessionViewModel(
         advance()
     }
 
-    /** Une même tuile peut écrire plusieurs graphèmes : ceux de la syllabe cherchée passent d'abord. */
-    private fun graphemeOfTile(target: SyllableOption, tile: String): String? = when (tile) {
-        Progression.displayToken(target.consonantId).lowercase() -> target.consonantId
-        Progression.displayToken(target.vowelId).lowercase() -> target.vowelId
-        in Progression.graphemeById -> tile
-        else -> Progression.graphemes.firstOrNull { it.display.lowercase() == tile }?.id
-    }
+    /** Une même tuile peut s'entendre de plusieurs façons : comme dans la syllabe cherchée d'abord. */
+    private fun pieceOfTile(target: SyllableOption, tile: String): SyllablePiece =
+        (listOf(target) + StepContent.allSyllables).firstNotNullOf { syllable -> syllable.pieces.firstOrNull { it.text.lowercase() == tile } }
 
     /** [first] : ce que Léo dit d'abord de ce que l'enfant vient de toucher. */
     private fun applyResult(ex: Exercise, result: AttemptResult, first: String? = null) {

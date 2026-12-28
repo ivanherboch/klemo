@@ -10,13 +10,13 @@ private val VOWELS_AT_WORD_START = listOf("a", "i", "o", "é")
 
 /**
  * Les jeux tirés des leçons de lecture : lettres, premiers sons, syllabes parlées puis écrites, mots.
- * [ordered] : lettres et sons à travailler, du plus urgent au moins urgent ; [isWaiting] : l'un d'eux attend encore aujourd'hui ; [mastered] : ceux qui sont acquis ;
+ * [reading] : ce que l'enfant sait lire ; [ordered] : lettres et sons à travailler, du plus urgent au moins urgent ; [isWaiting] : l'un d'eux attend encore aujourd'hui ; [mastered] : ceux qui sont acquis ;
  * [syllableLesson] et [wordLesson] : ce que l'enfant vient d'apprendre, ou revoit.
  */
 internal class LessonGames(
     private val setup: GameSetup,
     private val soFar: SoFar,
-    private val step: Int,
+    private val reading: Reading,
     val ordered: List<String>,
     val isWaiting: Boolean,
     private val mastered: Set<String>,
@@ -26,7 +26,6 @@ internal class LessonGames(
     private val level = setup.level
     private val skills = setup.skills
     private val rng = setup.rng
-    private val stepSyllables = StepContent.syllablesByStep[step].orEmpty()
     val letters = LetterGames(setup)
 
     /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
@@ -85,7 +84,7 @@ internal class LessonGames(
             }
         }
         addFrom(ordered.mapNotNull { Progression.graphemeById[it] })
-        if (kept.size < total) addFrom(Progression.graphemes.filter { it.step <= step && it.id != Progression.SILENT_H })
+        if (kept.size < total) addFrom(Progression.graphemes.filter { reading.reads(listOf(it.id)) && it.id != Progression.SILENT_H })
         return kept.map { it.id }.shuffled(rng)
     }
 
@@ -95,7 +94,8 @@ internal class LessonGames(
             spoken.equals(other.spoken, ignoreCase = true)
 
     private fun isConfusable(a: String, b: String, known: Set<String>): Boolean {
-        if (a in known && b in known) return false
+        // Sa classe les a peut-être vues la même semaine : tant qu'il en suit le cahier, elles ne s'opposent jamais.
+        if (a in known && b in known && !reading.followsClass) return false
         if (skills.difficulty(Skill.LETTER) != Difficulty.HARD && skills.mixesUp(Skill.LETTER, letterLabel(a), letterLabel(b))) return true
         return CONFUSABLE_PAIRS.any { (x, y) -> (x == a && y == b) || (x == b && y == a) }
     }
@@ -103,7 +103,7 @@ internal class LessonGames(
     fun matchLetterToPicture(gid: String): Exercise = when {
         gid == Progression.SILENT_H ->
             Exercise.WordMatchPicture(id(), "herbe", listOf("herbe", "lapin", "pomme").shuffled(rng))
-        step == 1 -> firstStepPicture(gid)
+        gid == "u" || gid in Step1Content.initialSoundWords -> firstStepPicture(gid)
         else -> laterStepPicture(gid) ?: listenToLetter(gid, known = emptySet())
     }
 
@@ -141,7 +141,7 @@ internal class LessonGames(
     }
 
     /**
-     * Étapes 2 à 6 : un mot qui commence par ce graphème, sinon un mot où s'entend cette voyelle.
+     * Étapes suivantes : un mot qui commence par ce graphème, sinon un mot où s'entend cette voyelle.
      * Une consonne cachée au milieu d'un mot ne se demande pas : il faudrait la prononcer seule.
      */
     private fun laterStepPicture(gid: String): Exercise? {
@@ -213,19 +213,19 @@ internal class LessonGames(
             .filter { StepContent.wordInitialSoundId(it) != soundId }
             .random(rng)
         val spellings = Progression.graphemes.filter { it.soundId == soundId }
-        val shared = spellings.firstOrNull { it.step <= step } ?: spellings.first()
+        val shared = spellings.firstOrNull { reading.reads(listOf(it.id)) } ?: spellings.first()
         return Exercise.WordOddOneOut(id(), shared.id, odd, (same + odd).shuffled(rng))
     }
 
     /** Son commun aux mots semblables : le son travaillé s'il a assez d'images, sinon un son de l'étape. */
     private fun sharedSound(preferredGid: String?, available: Set<String>): String {
         fun soundOf(gid: String) = Progression.graphemeById[gid]?.soundId
-        if (step == 1) {
+        if (reading.step == 1 && !reading.followsClass) {
             val gid = preferredGid?.takeIf { it in Step1Content.oddOneOutSounds } ?: Step1Content.oddOneOutSounds.random(rng)
             return Progression.graphemeById.getValue(gid).soundId
         }
         preferredGid?.let(::soundOf)?.takeIf { it in available }?.let { return it }
-        val ofThisStep = Progression.stepOf(step).graphemeIds.mapNotNull(::soundOf).filter { it in available }
+        val ofThisStep = reading.learning.mapNotNull(::soundOf).filter { it in available }
         return ofThisStep.ifEmpty { available.toList() }.random(rng)
     }
 
@@ -259,7 +259,7 @@ internal class LessonGames(
     fun listenToSyllable(target: SyllableOption): Exercise {
         val total = written(Skill.SYLLABLE, syllableLesson.isGentle)
         val kept = mutableListOf(target)
-        for (candidate in syllableLesson.syllables.shuffled(rng) + stepSyllables.shuffled(rng)) {
+        for (candidate in syllableLesson.syllables.shuffled(rng) + reading.syllables.shuffled(rng)) {
             if (kept.size >= total) break
             if (kept.none { it.spoken.equals(candidate.spoken, ignoreCase = true) || it.written == candidate.written }) kept += candidate
         }
@@ -267,14 +267,13 @@ internal class LessonGames(
     }
 
     fun buildSyllable(target: SyllableOption): Exercise {
-        val consonant = Progression.displayToken(target.consonantId)
-        val vowel = Progression.displayToken(target.vowelId)
-        val extraConsonant = stepSyllables.map { Progression.displayToken(it.consonantId) }
+        val (consonant, vowel) = target.pieces.map { it.text }
+        val extraConsonant = reading.syllables.map { it.pieces[0].text }
             .filter { it != consonant && it != vowel }
             .distinct()
             .randomOrNull(rng)
             ?: Step1Content.consonants.first { it != consonant }
-        val extraVowel = stepSyllables.map { Progression.displayToken(it.vowelId) }
+        val extraVowel = reading.syllables.map { it.pieces[1].text }
             .filter { it != vowel && it != consonant && it != extraConsonant }
             .distinct()
             .randomOrNull(rng)
@@ -285,12 +284,12 @@ internal class LessonGames(
 
     // ---- Mots ----
 
-    /** Léo lit avec l'enfant au premier tour, et plus tard encore s'il bute ou si le mot contient des sons d'une étape à venir. */
+    /** Léo lit avec l'enfant la première fois, et plus tard encore s'il bute. Le reste du temps, il lit seul : le mot n'a que des lettres déjà apprises. */
     fun matchWordToPicture(word: WordEntry): Exercise = Exercise.WordMatchPicture(
         id = id(),
         wordId = word.id,
         choiceWordIds = wordChoices(word),
-        readAloud = wordLesson.isGentle || skills.isEasy(Skill.WORD) || !WordCatalog.isDecodableAt(word, step),
+        readAloud = wordLesson.isGentle || skills.isEasy(Skill.WORD),
     )
 
     fun findWrittenWord(word: WordEntry): Exercise = Exercise.WordListenChoose(id(), word.id, wordChoices(word))
@@ -299,19 +298,22 @@ internal class LessonGames(
     private fun wordChoices(target: WordEntry): List<String> {
         val total = written(Skill.WORD, wordLesson.isGentle)
         val kept = mutableListOf(target)
-        for (candidate in wordLesson.words.shuffled(rng) + Lessons.roundOf(wordLesson).flatMap { it.words }.shuffled(rng)) {
+        for (candidate in wordLesson.words.shuffled(rng) + otherWords.shuffled(rng)) {
             if (kept.size >= total) break
             if (kept.none { it.initial == candidate.initial }) kept += candidate
         }
         return kept.map { it.id }.shuffled(rng)
     }
 
+    /** Les mots des autres leçons ouvertes à l'enfant. */
+    private val otherWords: List<WordEntry> by lazy { Lessons.readable(SessionMode.WORDS, reading).flatMap { it.words } }
+
     /** Au premier tour, ou si l'enfant bute, seulement les syllabes du mot, à remettre dans l'ordre. */
     fun buildWord(word: WordEntry): Exercise {
         val needed = word.syllables.map { it.lowercase() }
         if (needed.size == 1) return findWrittenWord(word)
         val traps = if (wordLesson.isGentle || skills.isEasy(Skill.WRITE_WORD)) 0 else (4 - needed.size).coerceAtLeast(1)
-        val distractors = StepContent.syllableDistractorsForStep(step).filter { it !in needed }.shuffled(rng).take(traps)
+        val distractors = reading.pieces.filter { it !in needed }.shuffled(rng).take(traps)
         return Exercise.WordBuildSyllables(id(), word.id, (needed + distractors).shuffled(rng))
     }
 
@@ -319,7 +321,7 @@ internal class LessonGames(
     fun isBuildable(word: WordEntry) = word.syllables.size in 2..3 && word.syllables.distinct().size == word.syllables.size
 
     fun longWord(): WordEntry {
-        val learned = wordLesson.words.filter(::isBuildable).ifEmpty { Lessons.roundOf(wordLesson).flatMap { it.words }.filter(::isBuildable) }
+        val learned = wordLesson.words.filter(::isBuildable).ifEmpty { otherWords.filter(::isBuildable) }
         return learned.ifEmpty { wordLesson.words }.random(rng)
     }
 

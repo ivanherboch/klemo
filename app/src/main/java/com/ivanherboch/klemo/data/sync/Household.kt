@@ -160,7 +160,7 @@ internal fun SharedChild.profile(id: Long, key: Long) = ChildProfile(
     name = name,
     avatarId = avatarId,
     createdAt = key,
-    unlockedUpToStep = Progression.safeStep(choices[SharedChild.STEP]?.value?.toIntOrNull() ?: 1),
+    unlockedUpToStep = choices.readingStep() ?: 1,
     leftHanded = choices[SharedChild.LEFT_HANDED]?.value == YES,
     deletedAt = deletedAt,
 )
@@ -191,7 +191,8 @@ private fun choicesOf(profiles: List<ChildProfile>, settings: Map<String, Any>):
             SharedChild.NAME to it.name,
             SharedChild.AVATAR to it.avatarId,
             SharedChild.LEFT_HANDED to if (it.leftHanded) YES else NO,
-            SharedChild.STEP to it.unlockedUpToStep.toString(),
+            SharedChild.STEP to Progression.toSix(it.unlockedUpToStep).toString(),
+            SharedChild.STAGE to it.unlockedUpToStep.toString(),
         ) + more[it.id].orEmpty() + if (it.isDeleted) mapOf(SharedChild.DELETED to "${it.deletedAt}") else emptyMap()
     }
     return Choices(children, sharedSettings(settings))
@@ -211,7 +212,10 @@ internal fun sharedOf(content: UserBackup.Content, playTimes: Map<Long, PlayTime
     val children = content.profiles.associate {
         val before = known.children[it.createdAt]?.choices.orEmpty()
         val chosen = dated(choices.children.getValue(it.createdAt), before, here.children[it.createdAt])
-        val child = rows.getValue(it.id).copy(choices = chosen + playChoices(playTimes[it.id], before, nowMs))
+        // Comptée sur douze depuis la 0.57, la même étape n'est pas un nouveau choix : elle garde la date de l'ancien.
+        val step = before[SharedChild.STEP]?.takeIf { step -> SharedChild.STAGE !in before && step == chosen[SharedChild.STEP] }
+        val stage = if (step == null) emptyMap() else mapOf(SharedChild.STAGE to chosen.getValue(SharedChild.STAGE).copy(at = step.at))
+        val child = rows.getValue(it.id).copy(choices = chosen + stage + playChoices(playTimes[it.id], before, nowMs))
         it.createdAt to child.copy(choices = child.choices + deletionChoice(it.deletedAt, before, here.children[it.createdAt], nowMs))
     }
     val full = content.games.size >= RoomProgressRepository.MOST_GAMES

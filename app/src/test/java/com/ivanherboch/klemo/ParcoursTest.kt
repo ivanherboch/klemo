@@ -99,7 +99,7 @@ class ParcoursTest {
         petiteSection()
         tab("Leçons")
         rule.onNode(hasText("CP")).performScrollTo().performClick()
-        await(hasText("Dernière étape ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
+        await(hasText("Dernière étape de lecture ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
         tab("Réglages")
         tapInPage("Outils d'aide au développement")
         tapInPage("Banc d'écoute")

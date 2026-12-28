@@ -1,7 +1,7 @@
 package com.ivanherboch.klemo
 
-import com.ivanherboch.klemo.content.Cell
 import com.ivanherboch.klemo.content.CLOSE_WORDS
+import com.ivanherboch.klemo.content.Cell
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Domain
 import com.ivanherboch.klemo.content.Emotion
@@ -13,6 +13,7 @@ import com.ivanherboch.klemo.content.Family
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.HEARD_IN
 import com.ivanherboch.klemo.content.LetterStrokes
+import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.RHYMES
@@ -22,7 +23,6 @@ import com.ivanherboch.klemo.content.SYLLABLE_CHANGES
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
-import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SkillState
@@ -43,6 +43,7 @@ import com.ivanherboch.klemo.data.ProgrammesFormat
 import com.ivanherboch.klemo.feature.exercise.sayAnswer
 import com.ivanherboch.klemo.feature.exercise.sayCorrect
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
+import com.ivanherboch.klemo.feature.parent.about
 import com.ivanherboch.klemo.voice.SpeechSequence
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -465,5 +466,17 @@ class SavoirFaireTest {
         assertEquals(chosen, settings(CustomProgramme(chosen, true), SchoolLevel.GRANDE).programmeOf(child))
         assertEquals(emptySet<Skill>(), settings(CustomProgramme(chosen, false)).programmeOf(child))
         assertEquals(emptySet<Skill>(), settings(CustomProgramme(chosen, true)).programmeOf(child.copy(id = 2L)))
+    }
+
+    /** Le nom d'abord ; à défaut, le domaine et ce qu'on y apprend. */
+    @Test
+    fun parentsFindALesson() {
+        val lessons = SchoolLevel.CP.skills
+        assertEquals("Les accents ne comptent pas", listOf(Skill.READ_SENTENCE), lessons.about("LIRE une phrase"))
+        assertTrue(lessons.about("lettre").let { found -> Skill.LETTER in found && found.all { "lettre" in it.label.lowercase() } })
+        val domain = Domain.entries.first { domain -> lessons.none { domain.label.lowercase() in it.label.lowercase() } }
+        assertTrue("À défaut, par le domaine : ${domain.label}", lessons.about(domain.label).containsAll(lessons.filter { it.domain == domain }))
+        assertEquals(lessons, lessons.about(" "))
+        assertEquals(emptyList<Skill>(), lessons.about("trampoline"))
     }
 }

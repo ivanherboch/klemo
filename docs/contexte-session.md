@@ -152,7 +152,10 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   Elle n'est là que s'il y a quelque chose à donner, et sa place est gardée d'avance. Le programme demande de « constituer une collection », donc de s'arrêter soi-même : ne pas remettre d'arrêt automatique.
 - **La boîte à jouets** (`HandGames.skillsOf`) : huit savoir-faire en petite section, dix ensuite, tous vérifiés par `JeuxDeMainsTest` contre les limites de la classe. Dans les autres séances, un savoir-faire de cette liste se joue
   avec les mains la première fois, puis une fois sur deux (trois sur quatre en petite section) ; les cartes à choisir prennent le reste.
-- Au CP, un mot à lire n'a que des lettres déjà apprises à cette étape.
+- **Tout ce que l'enfant lit seul est déchiffrable** (`Reading`, `DecodabiliteTest`, 0.57.0) : syllabes, mots, morceaux et phrases n'ont que des graphèmes et des lettres muettes appris. Le seul mot qui échappe à la règle est lu par Léo (`readAloud` : première fois, aisance faible, ou après une
+  erreur) ; ne jamais s'en servir pour faire passer un mot trop difficile. Deux consonnes de suite (« bra ») attendent l'étape 5 (`BLEND_STEP`).
+- **Le cahier de sons de la classe** (`ClassSounds`, `ClassSoundsFold`, `CahierDeSonsTest`) remplace les étapes quand il est coché et qu'il y a de quoi jouer (`Reading.of`). Quatre garde-fous : ensemble exact, sons confusables jamais opposés, minimum pour jouer avec le compte des mots lisibles, retour à l'étape d'une touche.
+- **Une finale muette ne se dit jamais seule** (`WordEntry.endsSilent`, `WordTileAudio.piece`) : « ba, nane », et les deux morceaux s'éclairent. Un mot dont il ne reste qu'un morceau à dire se dit en entier.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
   Klémo doit plaire par ce qu'on y fait : les tours de Léo et les bulles de fin de séance sont toujours les mêmes, ne se gagnent pas et ne se comptent pas.
 - **Rien n'appelle l'enfant** (0.51.0) : la flèche verte ne bouge qu'en arrivant, la main ne la montre qu'une fois (`HOME_HINT_MS`), « arrêter » et « continuer » ont la même taille (`LeaveSessionOverlay`). La musique de fin suit `Fanfare` ;
@@ -203,8 +206,8 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Léo ne bégaie pas** (`voice/Echo.kt`, `RepetitionTest`) : toute touche qui fait parler passe par `Talk.again`. La même chose se dit trois fois au plus, puis Léo montre la suite, puis se tait jusqu'à huit secondes sans appui ; une phrase en cours n'est jamais relancée.
 - Après une erreur, ce qui est juste reste en place ; aucune étape ne doit attendre un appui que l'enfant ne devinerait pas.
 - Une seule chose à la fois : une page montre un élément à apprendre et quelques gros boutons ; les choix nombreux (26 lettres) restent derrière une touche.
-- Apprendre avant d'interroger : un jeu de syllabes ou de mots suit toujours sa leçon et ne porte, au premier tour, que sur ce qu'elle vient de montrer, avec 2 choix
-  et sans piège (`LessonsTest`). La difficulté ne monte qu'au tour suivant, quand toutes les leçons de l'étape sont faites.
+- Apprendre avant d'interroger : un jeu de syllabes ou de mots suit toujours sa leçon et ne porte, la première fois, que sur ce qu'elle vient de montrer, avec 2 choix
+  et sans piège (`LessonsTest`). Refaite, elle devient plus difficile, elle seule (`LessonPath`).
 - Un texte destiné à l'adulte (nom d'une catégorie) peut s'ajouter à une image, en petit ; l'enfant ne doit jamais en avoir besoin.
 - **Écouter d'abord** : une consigne, une relance ou une aide se dit avec `speakSequence(listen = true)` ; `StepUiState.listening` est alors vrai et aucune réponse n'est
   acceptée. À l'écran, `LocalAnswersOpen` et `Modifier.answer` mettent les réponses en retrait : tout nouvel exercice doit s'en servir. Un son déclenché par l'enfant
@@ -228,10 +231,11 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `KlemoRoot.kt` — aiguillage : premier lancement, zone enfant (accueil, abécédaire, leçons, ardoise, imagier, séance), espaces des parents
   derrière la question parentale ; barres Android, écran allumé, réglages des sons et vibrations.
 - `content/` (pur Kotlin, aucune dépendance Android) :
-  - `Progression.kt` (6 étapes, thèmes), `WordCatalog.kt` (151 mots, et 5 pour l'alphabet seulement), `PictureResources.kt` (photos), `AlphabetContent.kt` (A–Z), `ParentGate.kt`.
+  - `Progression.kt` (12 étapes, thèmes), `Reading.kt` (ce que l'enfant sait lire, à son étape ou avec le cahier de sa classe), `WordCatalog.kt` (151 mots, et 5 pour l'alphabet seulement), `PictureResources.kt` (photos), `AlphabetContent.kt` (A–Z), `ParentGate.kt`.
   - `Step1Content.kt`, `SyllableTables.kt`, `StepContent.kt` — syllabes vérifiées à la main et aperçus des cartes du menu ; `WordTileAudio.kt` — son de chaque tuile de mot.
-  - `Lessons.kt` — leçons de syllabes et de mots des 6 étapes, écrites à la main (tables vérifiées par `LessonsTest`) ; un numéro de leçon qui dépasse le nombre
-    de leçons de l'étape désigne le tour suivant, plus difficile.
+  - `Lessons.kt` — leçons de syllabes et de mots des 12 étapes, écrites à la main (tables vérifiées par `LessonsTest`). Le numéro d'une leçon est son rang, plus `ROUND` (100) à chaque fois qu'elle a été faite.
+    `LessonsBefore057.kt` — les tables d'avant, figées : elles traduisent les leçons finies avant la 0.57.
+  - **Six étapes d'avant, douze d'aujourd'hui** : la base est passée en version 7 (`SIX_STEPS_TO_TWELVE`). Une sauvegarde et la synchronisation écrivent toujours l'étape sur six (`unlockedUpToStep`, `SharedChild.STEP`) pour les anciennes versions, et la vraie à côté (`readingStep`, `SharedChild.STAGE`).
   - `Exercise.kt` — `SessionMode` et les 22 types d'exercice. Chacun y dit tout ce qui le définit : savoir-faire, bonne réponse, tuiles, photos, nom dans le journal, version allégée. Un nouveau type
     s'écrit là ; le compilateur réclame ensuite ses phrases (`ExerciseSpeech.kt`) et son écran (`ExerciseBody`). `SessionEngine.kt` — moteur pur (3 essais, tuiles, fin de séance).
   - Une séance se compose en quatre temps : `StepGenerator.kt` (l'entrée, et le nombre de jeux), `SessionPlan.kt` (le déroulé de chaque activité, et de la séance du jour de chaque classe), `SkillChoice.kt` (quel
@@ -375,8 +379,8 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 061 tests, 1 298 écrans dessinés et contrôlés
-SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 298 captures
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 084 tests, 1 307 écrans dessinés et contrôlés
+SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 307 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```
 

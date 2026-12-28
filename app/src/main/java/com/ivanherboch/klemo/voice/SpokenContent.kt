@@ -18,5 +18,5 @@ val GraphemeDef.spokenName: String get() = AlphabetContent.spelled[id] ?: Alphab
 /** Ce que Léo dit pour nommer le graphème [id], « h » compris. */
 fun nameOf(id: String): String? = if (id == Progression.SILENT_H) SILENT_H_SPOKEN else Progression.graphemeById[id]?.spokenName
 
-/** Un morceau du mot, comme il s'y entend : « zon » dans « maison ». */
-fun WordEntry.spokenTile(tile: String): String = WordTileAudio.of(id, tile).spoken
+/** Le morceau de rang [index], comme il s'entend dans le mot : « zon » dans « maison », « nane » dans « banane ». */
+fun WordEntry.spokenPiece(index: Int): String = WordTileAudio.piece(this, index)

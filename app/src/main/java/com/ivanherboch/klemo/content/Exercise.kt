@@ -23,14 +23,29 @@ enum class SessionMode(val spokenTitle: String) {
     TOYS("La boîte à jouets"),
 }
 
-/** Syllabe avec son texte affiché, ce que Léo dit pour bien la prononcer et les deux graphèmes qu'elle assemble. */
+/** Syllabe avec son texte affiché, ce que Léo dit pour bien la prononcer et les deux morceaux qu'elle assemble ([SyllablePiece]). */
 data class SyllableOption(
     val written: String,
     val spoken: String,
-    val consonantId: String,
-    val vowelId: String,
+    private val start: String,
+    private val end: String,
 ) {
     val id: String get() = written
+    val pieces: List<SyllablePiece> = listOf(SyllablePiece(start), SyllablePiece(end))
+    val graphemes: List<String> get() = pieces.flatMap { it.graphemes }
+
+    /** Ceux qui s'entendent, et que l'enfant travaille en la lisant. */
+    val heard: List<String> get() = pieces.flatMap { it.heard }
+}
+
+/** Un morceau de syllabe : un graphème, ou plusieurs liés par un tiret (`b-r` dans « bra », `s:z-~e` dans « ose »). */
+data class SyllablePiece(private val tokens: String) {
+    val graphemes: List<String> = tokens.split("-")
+    val heard: List<String> get() = graphemes.filterNot { it.startsWith("~") }
+    val text: String get() = graphemes.joinToString("", transform = Progression::displayToken)
+
+    /** Ce qu'on entend du morceau tout seul : une voyelle, son son ; une consonne attend la syllabe entière ([soundAlone]). */
+    val alone: String? get() = heard.singleOrNull()?.let(::soundAlone)
 }
 
 /**
@@ -142,7 +157,7 @@ sealed interface Exercise {
     ) : Exercise {
         override val practises get() = Skill.SYLLABLE
         override val skill: Skill? get() = null
-        override val targetGraphemeIds: List<String> get() = listOf(syllable.consonantId, syllable.vowelId)
+        override val targetGraphemeIds: List<String> get() = syllable.heard
         override fun withId(newId: String) = copy(id = newId)
     }
 
@@ -152,7 +167,7 @@ sealed interface Exercise {
         val choices: List<SyllableOption>,
     ) : Exercise {
         override val practises get() = Skill.SYLLABLE
-        override val targetGraphemeIds: List<String> get() = listOf(target.consonantId, target.vowelId)
+        override val targetGraphemeIds: List<String> get() = target.heard
         override val answers get() = target.id to choices.map { it.id }
         override fun named(choiceId: String) = choiceId
         override fun keeping(ids: Set<String>) = copy(choices = choices.filter { it.id in ids })
@@ -165,8 +180,8 @@ sealed interface Exercise {
         override val tilePool: List<String>,
     ) : Exercise {
         override val practises get() = Skill.WRITE_SYLLABLE
-        override val targetGraphemeIds: List<String> get() = listOf(target.consonantId, target.vowelId)
-        override val expectedTiles get() = listOf(target.consonantId, target.vowelId).map { Progression.displayToken(it).lowercase() }
+        override val targetGraphemeIds: List<String> get() = target.heard
+        override val expectedTiles get() = target.pieces.map { it.text.lowercase() }
         override val item get() = target.written
         override val asks: Any get() = copy(id = "", tilePool = emptyList())
         override fun keeping(ids: Set<String>) = copy(tilePool = tilePool.filter { it.lowercase() in ids })

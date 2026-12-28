@@ -13,18 +13,19 @@ import com.ivanherboch.klemo.content.Step1Content
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.TileAudio
-import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.WordTileAudio
 import com.ivanherboch.klemo.content.model
+import com.ivanherboch.klemo.voice.spokenPiece
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import kotlin.random.Random
-import org.junit.Assert.assertNotNull
 
 /** Tests JVM purs du contenu, du générateur (étapes 1 à 6) et du moteur d'étayage. */
 class StepExercisesTest {
@@ -45,7 +46,7 @@ class StepExercisesTest {
 
         assertEquals(20, Step1Content.syllables.size)
         for (syl in Step1Content.syllables) {
-            assertEquals(syl.written, syl.consonantId + syl.vowelId)
+            assertEquals(syl.written, syl.graphemes.joinToString(""))
             assertTrue(syl.spoken.isNotBlank())
         }
         assertEquals("lot", StepContent.syllableByWritten.getValue("lo").spoken)
@@ -295,28 +296,30 @@ class StepExercisesTest {
             )
         }
         assertFalse("gnu ne doit plus être proposé", StepContent.allSyllables.any { it.written == "gnu" })
-        assertTrue("gnon doit remplacer gnu à l'étape 6", StepContent.syllableByWritten.containsKey("gnon"))
+        assertTrue("gnon doit remplacer gnu", StepContent.syllableByWritten.containsKey("gnon"))
         assertEquals("cul", StepContent.syllableByWritten.getValue("cu").spoken)
 
         // Chaque tuile de chaque mot multi-syllabique du catalogue doit avoir une résolution audio explicite
         for (word in WordCatalog.all.filter { it.syllables.size >= 2 }) {
             for (tile in word.syllables) {
-                assertNotNull("Tuile sans audio explicite : word=${word.id}, tile=$tile", WordTileAudio.explicitRule(word.id, tile))
+                if (!WordTileAudio.isSilent(word.id, tile.lowercase())) assertNotNull("Tuile sans audio explicite : word=${word.id}, tile=$tile", WordTileAudio.explicitRule(word.id, tile))
             }
         }
 
         // Surcharges contextuelles et tuiles problématiques
         assertEquals(TileAudio.Said("va"), WordTileAudio.of("wagon", "wa"))
         assertEquals(TileAudio.Said("zon"), WordTileAudio.of("maison", "son"))
-        assertEquals(TileAudio.Said("zeu"), WordTileAudio.of("chaise", "se"))
+        assertNull("Une finale muette ne se dit pas seule", WordTileAudio.heard("chaise", "se"))
+        assertEquals("La même, seule, est une syllabe", StepContent.syllableByWritten.getValue("se").spoken, WordTileAudio.heard("lama", "se"))
         assertEquals(TileAudio.Said("chez"), WordTileAudio.of("rocher", "cher"))
         assertEquals(TileAudio.Said("yé"), WordTileAudio.of("cahier", "hier"))
         assertEquals(TileAudio.Said("zé"), WordTileAudio.of("fusee", "sée"))
         assertEquals(TileAudio.Sound("i"), WordTileAudio.of("ile", "î"))
         assertEquals(TileAudio.Said("air"), WordTileAudio.of("herbe", "her"))
-        assertEquals(TileAudio.Said("beu"), WordTileAudio.of("jambe", "be"))
-        assertEquals(TileAudio.Said("miille"), WordTileAudio.of("famille", "mil"))
-        assertEquals(TileAudio.Said("quête"), WordTileAudio.of("casquette", "quet"))
+        assertNull(WordTileAudio.heard("jambe", "be"))
+        assertNull("Même quand elle n'est pas dans le mot", WordTileAudio.heard("lama", "be"))
+        assertEquals(listOf("bas", "nane"), WordCatalog.byId.getValue("banane").let { word -> word.heardPieces.map(word::spokenPiece) })
+        assertEquals("Un mot dont il ne reste qu'un morceau à dire se dit en entier", listOf("une robe"), WordCatalog.byId.getValue("robe").let { word -> word.heardPieces.map(word::spokenPiece) })
     }
 
     @Test
@@ -326,7 +329,7 @@ class StepExercisesTest {
         assertEquals(8, Step1Content.vcSyllables.size)
         val step1Syls = StepContent.syllablesByStep.getValue(1)
         for (vc in Step1Content.vcSyllables) {
-            assertEquals(vc.written, vc.consonantId + vc.vowelId)
+            assertEquals(vc.written, vc.graphemes.joinToString(""))
             assertTrue("Syllabe VC ${vc.written} absente de l'étape 1", step1Syls.any { it.written == vc.written })
         }
 
