@@ -509,7 +509,13 @@ class JeuxDeMainsTest {
             hide as Exercise.Arrange
             val cup = hide.board as Board.Cup
             assertTrue("${cup.count} sur ${cup.total}", cup.count in 1 until cup.total && cup.total <= 4)
-            assertEquals("Chaque bille peut aller dessous", cup.total, hide.pieces.size)
+            assertEquals("Chaque bille peut aller dessous, et c'est à l'enfant de s'arrêter", listOf(cup.total, cup.total, cup.count), listOf(hide.pieces.size, cup.spots, hide.goal))
+            var state = start(hide)
+            for (piece in hide.pieces.indices) state = SessionEngine.place(state, piece, hide.spotFor(piece, state.placed)!!).state
+            assertEquals("Tout cacher ne finit pas le jeu", FeedbackKind.NONE, state.feedback)
+            assertEquals(FeedbackKind.TRY_AGAIN, SessionEngine.handOver(state).state.feedback)
+            for (piece in cup.count until cup.total) state = SessionEngine.takeBack(state, piece)
+            assertTrue(SessionEngine.handOver(state).solved)
             assertNull("Cacher ne se juge pas", hide.skill)
             assertEquals(Skill.DECOMPOSE, question.skill)
             val box = (question as Exercise.PickCard).stage as Face.HiddenBox
@@ -602,6 +608,26 @@ class JeuxDeMainsTest {
         testScheduler.advanceTimeBy(6_000L)
         testScheduler.runCurrent()
         assertEquals("et la séance continue, sans y revenir", listOf(1, 2, 1), listOf(session().index, session().queue.size, session().progressCount))
+    }
+
+    /** Au gobelet, pareil : trop de billes ne gagnent pas ; Léo les compte, redemande, puis montre, et la question vient quand même. */
+    @Test
+    fun leoCountsTheHiddenMarbles() = runTest(dispatcher) {
+        val vm = play(hiding(2, total = 4), last)
+        fun heard(act: () -> Unit): List<String> {
+            voice.heard.clear()
+            act()
+            testScheduler.advanceTimeBy(6_000L)
+            testScheduler.runCurrent()
+            return spoken()
+        }
+        for (piece in 0..2) heard { vm.onPiecePlaced(piece, piece) }
+        assertEquals(listOf("trois billes", "Essaie encore !", "Voici quatre billes. Cache deux billes sous le gobelet !"), heard { vm.onHandedOver() })
+        assertEquals("il les compte avec l'enfant", listOf("une bille", "deux billes", "trois billes"), heard { vm.onHandedOver() }.take(3))
+        heard { vm.onHandedOver() }
+        testScheduler.advanceTimeBy(6_000L)
+        testScheduler.runCurrent()
+        assertEquals("la séance continue", 1, vm.state.value.session!!.index)
     }
 
     /** Léo corrige l'assiette en touchant le moins possible à ce que l'enfant a fait. */

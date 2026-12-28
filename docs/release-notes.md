@@ -1,3 +1,15 @@
+## Klémo 0.67.0 — Taper au hasard ne suffit plus
+
+D'après votre bilan de la 0.66.0 : 420 sons bons sur 420, et 583 dessins sur 584.
+
+- **Frapper les syllabes d'un mot** : le jeu se gagne quand l'enfant **s'arrête** au bon moment. Un coup de trop, ou des coups en rafale, et Léo refait le mot en frappant lui-même, puis dit « À toi ! ». La troisième fois, il montre la réponse et l'on passe à la suite.
+- **Les billes sous le gobelet** : l'enfant peut maintenant en cacher trop ; il dit « J'ai fini » avec la flèche verte, comme pour « Donne-moi trois pommes », et Léo les compte avec lui s'il s'est trompé.
+- **Le petit train des comptines** attend que Léo ait fini chaque mot.
+- **Le glacier est redessiné** : une rivière de glace entre deux montagnes, qui se casse en blocs au bord de l'eau.
+- **Les jours où il joue beaucoup**, les mêmes jeux ne reviennent presque plus dans le même ordre, et une comptine ne se redit pas deux fois.
+- **Au banc des jeux et dans le bilan**, les mots sont bien écrits : « chemise » et non « chemize », « la lettre G » et non « la lettre gé ».
+- **Un son ou un dessin devenu bon n'est plus « à corriger »**, même s'il garde une ancienne remarque ; elle se lit parmi les bons.
+
 ## Klémo 0.66.0 — Le banc des jeux
 
 « Derniers jeux » ne disait ni à quoi il servait, ni quel était l'exercice. Il devient le **banc des jeux**, dans « Aide au développement », à côté des sons et des dessins.

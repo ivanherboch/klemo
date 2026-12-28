@@ -220,6 +220,32 @@ class JeuxDeMainsEcranTest {
         node(arrow).assertDoesNotExist()
     }
 
+    /** Au gobelet aussi : on peut cacher trop de billes, en reprendre, et c'est l'enfant qui dit qu'il a fini. Le gobelet ne se pose qu'alors. */
+    @Test
+    fun marblesAreHiddenUntilTheChildSaysSo() {
+        show(hiding(2, total = 4))
+        val arrow = "J'ai fini"
+        fun left() = rule.onAllNodesWithContentDescription("Cacher une bille").fetchSemanticsNodes().size
+        repeat(4) {
+            rule.onAllNodesWithContentDescription("Cacher une bille")[0].performClick()
+            rule.waitForIdle()
+            assertEquals("Rien ne dit que le compte y est", FeedbackKind.NONE, session.feedback)
+        }
+        assertEquals(0, left())
+        node(arrow).performClick()
+        rule.waitForIdle()
+        assertEquals("Tout cacher ne fait pas gagner", FeedbackKind.TRY_AGAIN to 4, session.feedback to session.placed.size)
+        repeat(2) {
+            rule.onAllNodesWithContentDescription("Reprendre une bille")[0].performClick()
+            rule.waitForIdle()
+        }
+        assertEquals(2, left())
+        node(arrow).performClick()
+        rule.waitForIdle()
+        assertEquals(FeedbackKind.CORRECT, session.feedback)
+        node(arrow).assertDoesNotExist()
+    }
+
     /** Une pomme de trop se reprend : touchée dans l'assiette, ou portée dehors, elle revient à sa place sur la table. */
     @Test
     fun anObjectGivenByMistakeComesBack() {

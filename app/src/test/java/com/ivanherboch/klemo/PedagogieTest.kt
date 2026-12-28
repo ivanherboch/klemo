@@ -220,16 +220,19 @@ class PedagogieTest {
     fun drumCountsWhatTheChildHears() {
         var state = SessionEngine.start(SessionMode.EARS, listOf(Exercise.SyllableDrum("d", "pantalon"), Exercise.SyllableCount("c", "pantalon", listOf(1, 3))))
         repeat(2) {
-            val beat = SessionEngine.tapNext(state)
+            val beat = SessionEngine.beat(state)
             assertFalse(beat.solved)
             state = beat.state
         }
         assertEquals(OralWords.syllables("pantalon").take(2), state.assembledTiles)
-        val last = SessionEngine.tapNext(state)
+        assertEquals("Il manque un coup : Léo attend", state, SessionEngine.drumRests(state, hurried = false).state)
+        val all = SessionEngine.beat(state)
+        assertFalse("Le compte y est, mais c'est à l'enfant de s'arrêter", all.solved)
+        val last = SessionEngine.drumRests(all.state, hurried = false)
         assertTrue(last.solved && last.recordSuccess)
 
         state = SessionEngine.advance(last.state)
-        assertEquals("Le tambour ne répond qu'à son jeu", state, SessionEngine.tapNext(state).state)
+        assertEquals("Le tambour ne répond qu'à son jeu", state, SessionEngine.beat(state).state)
         assertTrue(SessionEngine.submitChoice(state, "3").solved)
         assertTrue("Aucune lettre créditée à l'oreille", state.practicedGraphemes.isEmpty())
     }

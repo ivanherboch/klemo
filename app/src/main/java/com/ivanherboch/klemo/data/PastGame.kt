@@ -6,6 +6,7 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.GameWords
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.asWritten
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.ItemReview
 import com.ivanherboch.klemo.review.Judgeable
@@ -21,7 +22,7 @@ data class PastGame(
     val at: Long,
     /** Nul s'il n'existe plus. */
     val skill: Skill?,
-    /** La consigne, telle que l'enfant l'a entendue ; vide si Léo n'a pas eu le temps de la dire. */
+    /** La consigne que l'enfant a entendue ; vide si Léo n'a pas eu le temps de la dire. */
     val asked: String = "",
     /** Le jeu en quelques mots : voir [GameWords]. */
     val words: GameWords = GameWords(),
@@ -72,17 +73,17 @@ data class PastGame(
         internal fun of(line: JSONObject, firstName: String, difficulty: Difficulty?, review: ItemReview?, pictures: List<File>) = PastGame(
             at = line.getLong("leaves"),
             skill = Skill.entries.firstOrNull { it.id == line.optString("skill") },
-            asked = line.optString("asked").ifEmpty { ASKED_BEFORE.within(line) }.naming(firstName),
+            asked = line.optString("asked").ifEmpty { ASKED_BEFORE.within(line) }.asWritten().naming(firstName),
             words = GameWords(
-                stage = line.optString("stage").ifEmpty { null },
-                cards = line.optJSONArray("cards")?.strings().orEmpty(),
-                right = line.optString("right").ifEmpty { ANSWERED_BEFORE.within(line) }.ifEmpty { null },
+                stage = line.optString("stage").ifEmpty { null }?.asWritten(),
+                cards = line.optJSONArray("cards")?.strings().orEmpty().map(String::asWritten),
+                right = line.optString("right").ifEmpty { ANSWERED_BEFORE.within(line) }.ifEmpty { null }?.asWritten(),
             ),
             difficulty = difficulty,
             outcome = Outcome.entries.firstOrNull { it.name == line.optString("outcome") },
             isSettled = line.optBoolean("settled"),
             mistakes = line.optInt("mistakes"),
-            touched = line.optJSONArray("touched")?.strings().orEmpty(),
+            touched = line.optJSONArray("touched")?.strings().orEmpty().map(String::asWritten),
             seconds = line.optInt("seconds"),
             again = line.optInt("again"),
             reminders = line.optInt("reminders"),

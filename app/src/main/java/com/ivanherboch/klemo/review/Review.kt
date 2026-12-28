@@ -106,8 +106,8 @@ class Judged private constructor(val reviews: Map<String, ItemReview>, val outda
 class JudgedBench<out T : Judgeable>(val things: List<T>, val reviews: Map<String, ItemReview>) {
     val counts: ReviewCounts = ReviewCounts.of(things, reviews)
 
-    /** Ce dont il y a quelque chose à dire : jugé mauvais, ou bon avec une remarque. */
-    val flagged: List<T> = things.filter { thing -> reviews[thing.id].let { it != null && (it.verdict == Verdict.BAD || it.remark.isNotEmpty()) } }
+    /** Ce qui est à corriger : jugé mauvais, ou pas encore jugé mais avec une remarque. Ce qui est devenu bon ne l'est plus, même si l'ancien reproche est resté. */
+    val flagged: List<T> = things.filter { thing -> reviews[thing.id].let { it != null && it.verdict != Verdict.GOOD && !it.isEmpty } }
 
     /** Le même, où chaque remarque passe par [how]. */
     fun saying(how: (String) -> String) = JudgedBench(things, reviews.mapValues { (_, review) -> review.copy(comment = how(review.comment)) })
@@ -144,7 +144,7 @@ fun <T : Judgeable> JudgedBench<T>.verdicts(thing: String, unseen: Pair<String, 
         appendLine()
         appendLine("## ${if (verdict == Verdict.GOOD) "Bons" else unseen.first} (${said.size})")
         for ((title, same) in said.groupBy(list)) {
-            appendLine("- $title (${same.size}) : ${if (verdict == Verdict.UNRATED && same.size > MANY) unseen.second else same.joinToString(", ", transform = name)}")
+            appendLine("- $title (${same.size}) : ${if (verdict == Verdict.UNRATED && same.size > MANY) unseen.second else same.joinToString(", ") { name(it) + reviews[it.id]?.remark.orEmpty().let { said -> if (said.isEmpty()) "" else " (« $said »)" } }}")
         }
     }
 }

@@ -41,6 +41,9 @@ private val Exercise.words: Any get() = if (this is Exercise.PickCard) question 
 /** La même chose, en quelques lettres. */
 private val Exercise.mark: String get() = words.toString().hashCode().toUInt().toString(radix = 36)
 
+/** Une comptine se redit une fois, pas huit. */
+internal val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
+
 /** À trois ans, on aime retrouver l'album, la comptine et le tambour de la dernière fois : une séance sur deux, ils peuvent revenir tels quels. */
 internal val RITUALS = setOf(Skill.STORY, Skill.COUNTING, Skill.BEAT_SYLLABLES, Skill.HEAR_NOISE, Skill.SEATS)
 
@@ -93,6 +96,9 @@ internal val SchoolLevel.familiar: Set<Skill>
         SchoolLevel.CP -> setOf(Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.WORD, Skill.WRITE_WORD, Skill.CALCULATE, Skill.NUMBER_LINE)
     }
 
+/** Assez pour que deux tours ne se ressemblent pas, assez peu pour que rien n'attende longtemps. */
+private const val TURNS_MIXED = 5
+
 /** Un enseignant n'ouvre pas dix sujets à la fois : une leçon en cours laisse sa place quand elle tient. */
 internal val SchoolLevel.mostOpen: Int get() = if (this == SchoolLevel.PETITE) 3 else 4
 
@@ -114,11 +120,17 @@ internal class SkillChoice(private val setup: GameSetup, private val soFar: SoFa
 
     fun pool(vararg domains: Domain) = level.skills.filter { it.domain in domains }
 
-    /** Parmi ce que l'enfant a déjà rencontré, ce dont il a le plus besoin aujourd'hui ; au hasard entre deux besoins égaux. Quand tout a servi, chacun revient à son tour. */
+    /**
+     * Parmi ce que l'enfant a déjà rencontré, ce dont il a le plus besoin aujourd'hui ; au hasard entre deux besoins égaux. Quand tout a servi, chacun revient à son tour.
+     * Les jours où il joue beaucoup, plus rien ne presse : l'un des [TURNS_MIXED] qui attendent depuis le plus longtemps, sinon les mêmes jeux se suivraient dans le même ordre
+     * à chaque tour ; et une comptine, toujours pareille, ne se récite pas deux fois.
+     */
     fun next(pool: List<Skill>): Skill {
         val met = pool.filter { isMet(it) || it in used }.ifEmpty { pool }
-        val left = met - used
-        return if (left.isEmpty()) met.minWith(soFar.byTurn) else left.shuffled(rng).minWith(skills.byNeed)
+        val left = (met - used).let { left -> left.filterNot { it in RECITED && skills.isPlayedToday(it) }.ifEmpty { left } }
+        if (left.isEmpty()) return met.minWith(soFar.byTurn)
+        val waiting = left.shuffled(rng).sortedWith(skills.byNeed)
+        return if (skills.need(waiting.first()) != Need.RESTED) waiting.first() else waiting.take(TURNS_MIXED).random(rng)
     }
 
     /** Le savoir-faire s'explique avant de se jouer : il est nouveau, ou il a posé problème un autre jour. Une seule reprise expliquée par séance : trop de leçons lasseraient. */

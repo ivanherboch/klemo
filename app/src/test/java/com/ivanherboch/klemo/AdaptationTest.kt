@@ -25,6 +25,7 @@ import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.buildsOn
+import com.ivanherboch.klemo.content.capitalized
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +40,13 @@ internal fun allSkillsAt(difficulty: Difficulty) = SkillBook(Skill.entries.assoc
 internal fun giving(thing: Countable, count: Int) = Exercise.Arrange(
     "g", Skill.GIVE, Board.Plate(thing, count), List(count + 2) { Piece(Face.Photo(thing.wordId), (0 until count + 2).toSet()) },
     "Donne-moi ${thing.amount(count)} !", "${thing.amount(count)}, merci !",
+)
+
+/** « Cache deux billes sous le gobelet ! » */
+internal fun hiding(count: Int, total: Int) = Exercise.Arrange(
+    "c", Skill.DECOMPOSE, Board.Cup(Countable.MARBLE, count, total), List(total) { Piece(Face.Photo(Countable.MARBLE.wordId), (0 until total).toSet()) },
+    "Voici ${Countable.MARBLE.amount(total)}. Cache ${Countable.MARBLE.amount(count)} sous le gobelet !",
+    "${Countable.MARBLE.amount(count).capitalized()} sous le gobelet, et ${Countable.MARBLE.amount(total - count)} à côté : cela fait ${Countable.MARBLE.amount(total)}.",
 )
 
 /** La même séance, [count] pièces plus loin : chacune est à une place qui lui va. */

@@ -39,9 +39,9 @@ class VoiceReportTest {
 
         val md = report(sounds, reviews)
         assertTrue(md, md.startsWith("- **Jugés** : 3 sons sur ${sounds.size} (2 bons, 1 mauvais)\n"))
-        assertTrue(md.contains("## À corriger (2)"))
+        assertTrue("Un son devenu bon n'est plus à corriger : $md", md.contains("## À corriger (1)"))
         assertTrue(md, md.contains("(`lettre_e`, «\u00A0euh\u00A0», nom de la lettre) → « euh » — autre son, fin trop marquée, on entend è"))
-        assertTrue(md, md.contains("- [Bon] **Klémo** (`mot_klemo`) → « Clémo » — un peu court"))
+        assertTrue("Sa remarque se lit parmi les bons : $md", md.contains(Regex("Klémo[^\\n,]* \\(« un peu court »\\)")))
         assertTrue(md, md.contains("- Lettres et sons (1) : a"))
         assertTrue("Ce qui n'est pas écouté tient en une ligne par liste : $md", md.length < 1_500)
     }

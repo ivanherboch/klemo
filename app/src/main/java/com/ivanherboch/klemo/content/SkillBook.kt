@@ -43,6 +43,8 @@ class SkillBook(
 
     fun lastPlayedAt(skill: Skill): Long = states[skill]?.lastPlayedAt ?: 0L
 
+    fun isPlayedToday(skill: Skill): Boolean = states[skill]?.let { it.lastPlayedAt > 0 && SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
+
     fun hesitationsIn(skill: Skill): Set<String> = hesitations[skill].orEmpty()
 
     fun mixesUp(skill: Skill, one: String, other: String): Boolean = confusions[skill].orEmpty().any { it.pairs(one, other) }
@@ -83,7 +85,7 @@ class SkillBook(
 
     /** Joué du premier coup aujourd'hui, la dernière fois et [times] fois au moins : sa petite leçon n'apprendrait plus rien. */
     fun succeededToday(skill: Skill, times: Int = 1): Boolean =
-        (times == 1 || (aloneToday[skill] ?: 0) >= times) && states[skill]?.let { it.recent.lastOrNull() == Outcome.ALONE && SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
+        (times == 1 || (aloneToday[skill] ?: 0) >= times) && isPlayedToday(skill) && states[skill]?.recent?.lastOrNull() == Outcome.ALONE
 
     /**
      * Léo a dû montrer la réponse la dernière fois, et pour la première fois : à reprendre dès la séance suivante, le plus récent d'abord. S'il a fallu la montrer deux fois de suite,

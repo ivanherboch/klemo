@@ -20,6 +20,7 @@ import com.ivanherboch.klemo.content.LeoPart
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Ride
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
@@ -42,6 +43,9 @@ class JeuxDeMainsScreenshotsTest {
     private fun session(ex: Exercise, change: ExerciseSessionState.() -> ExerciseSessionState = { this }) =
         ExerciseSessionState(SessionMode.TOYS, listOf(ex), totalPlanned = 6).change()
 
+    /** Tout est en place ; l'assiette et le gobelet se rendent encore. */
+    private fun ExerciseSessionState.finished(): ExerciseSessionState = placing((current as Exercise.Arrange).goal).let { if (it.isSettled) it else SessionEngine.handOver(it).state }
+
     /** Un jeu de chaque sorte, le plus chargé de la classe. */
     private fun toysOf(level: SchoolLevel): List<Exercise.Arrange> = (0 until 120).flatMap { seed ->
         StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD))
@@ -52,14 +56,15 @@ class JeuxDeMainsScreenshotsTest {
     /** Moyenne et grande section : chaque plateau à demi rempli, tel qu'on le voit le plus longtemps. */
     private fun laterGames(level: SchoolLevel): List<Pair<String, ExerciseSessionState>> = toysOf(level).filter { ex -> ex.board !is Board.Picture || ex.board.spots == 5 }.flatMap { ex ->
         val name = "toy_${level.id}_${ex.practises.id}" + if (ex.board is Board.Sorting && ex.practises == Skill.SHAPE) "_boxes" else ""
-        listOf(name to session(ex), "${name}_begun" to session(ex) { placing(ex.goal / 2) }, "${name}_done" to session(ex) { placing(ex.goal) })
+        listOf(name to session(ex), "${name}_begun" to session(ex) { placing(ex.goal / 2) }, "${name}_done" to session(ex) { finished() })
     }
 
     private fun games(): List<Pair<String, ExerciseSessionState>> = toys.flatMap { ex ->
         val ride = (ex.board as? Board.Wagon)?.ride?.takeIf { it != Ride.TRAIN }
         val name = "toy_${ex.practises.id}" + ride?.let { "_${it.name.lowercase()}" }.orEmpty()
-        listOf(name to session(ex), "${name}_begun" to session(ex) { placing(ex.goal - 1) }, "${name}_done" to session(ex) { placing(ex.goal) })
+        listOf(name to session(ex), "${name}_begun" to session(ex) { placing(ex.goal - 1) }, "${name}_done" to session(ex) { finished() })
     } + listOf(
+        "toy_decompose_too_many" to session(hiding(2, total = 4)) { SessionEngine.place(SessionEngine.place(placing(2), 2, 2).state, 3, 3).state },
         "toy_leo" to session(Exercise.TouchLeo("t", LeoPart.EARS)),
         "toy_leo_help" to session(Exercise.TouchLeo("t", LeoPart.CHEEKS)) { copy(attemptsOnCurrent = 2, eliminatedIds = LeoPart.entries.map { it.name }.toSet() - setOf("CHEEKS", "PAWS")) },
         "toy_leo_found" to session(Exercise.TouchLeo("t", LeoPart.BELLY)) { copy(feedback = FeedbackKind.CORRECT) },

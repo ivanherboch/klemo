@@ -16,8 +16,11 @@ sealed interface Board {
     /** La place suivante s'impose : un simple appui sur la pièce l'y envoie, sans avoir à montrer où. */
     val goesOnItsOwn: Boolean get() = false
 
+    /** Ce que l'enfant donne ou cache, un par un, jusqu'au nombre demandé. */
+    val counted: Countable? get() = null
+
     /** C'est l'enfant qui dit qu'il a fini, avec la flèche verte ; d'ici là, ce qu'il a posé se reprend. */
-    val isHandedOver: Boolean get() = false
+    val isHandedOver: Boolean get() = counted != null
 
     /** L'enfant trouve en comparant la pièce à sa place : elles ont donc la même taille. Sinon, une pièce qui attend s'agrandit. */
     val isCompared: Boolean get() = false
@@ -86,7 +89,7 @@ sealed interface Board {
     data class Plate(val thing: Countable, val count: Int) : Board {
         override val spots get() = count + SPARE
         override val goesOnItsOwn get() = true
-        override val isHandedOver get() = true
+        override val counted get() = thing
 
         companion object {
             const val SPARE = 2
@@ -95,11 +98,12 @@ sealed interface Board {
 
     /**
      * Un gobelet, et des billes à cacher dessous. C'est l'enfant qui les cache : il sait donc combien il y en a, avant qu'une boîte fermée le lui demande.
-     * [total] : toutes les billes ; celles qui restent se voient encore.
+     * [total] : toutes les billes ; celles qui restent se voient encore. Comme pour [Plate], elles y vont toutes, et c'est à lui de s'arrêter au bon nombre.
      */
     data class Cup(val thing: Countable, val count: Int, val total: Int) : Board {
-        override val spots get() = count
+        override val spots get() = total
         override val goesOnItsOwn get() = true
+        override val counted get() = thing
     }
 
     /** Un goûter à partager : une assiette par invité, et [each] choses dans chacune. */

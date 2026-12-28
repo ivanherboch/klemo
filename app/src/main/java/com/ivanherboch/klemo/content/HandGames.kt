@@ -222,7 +222,7 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
         val total = bySkill(Skill.DECOMPOSE, 2..3, 2..4, 3..4).random(rng)
         val hidden = (1 until total).random(rng)
         val thing = Countable.MARBLE
-        val pieces = List(total) { Piece(Face.Photo(thing.wordId), (0 until hidden).toSet()) }
+        val pieces = List(total) { Piece(Face.Photo(thing.wordId), (0 until total).toSet()) }
         return Exercise.Arrange(
             id, Skill.DECOMPOSE, Board.Cup(thing, hidden, total), pieces, "Voici ${thing.amount(total)}. Cache ${thing.amount(hidden)} sous le gobelet !",
             "${thing.amount(hidden).capitalized()} sous le gobelet, et ${thing.amount(total - hidden)} à côté : cela fait ${thing.amount(total)}.",

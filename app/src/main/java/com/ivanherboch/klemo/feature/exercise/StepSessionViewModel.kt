@@ -88,12 +88,6 @@ class StepSessionViewModel(
     private val said = MutableStateFlow(Spoken())
     private var startJob: Job? = null
 
-    /** Actif juste après un coup de tambour : le suivant viendrait trop vite. */
-    private var drumming: Job? = null
-
-    /** Le jeu de tambour où Léo a déjà invité à ralentir. */
-    private var slowedDown: String? = null
-
     /** L'ouverture de l'écran à laquelle répond la séance en cours. */
     private var opened: Int? = null
     private var appPaused = false
@@ -120,6 +114,7 @@ class StepSessionViewModel(
 
     private val pace = Pace(viewModelScope, talk) { if (timeLeft?.isTogether == true) TOGETHER_DELAY_MS else IDLE_DELAY_MS }
     private val slate = SessionSlate(reader, viewModelScope)
+    private val drumming = Drumming(viewModelScope, ::onDrumRests)
     private val attention = Attention(clockMs)
     private val sessions = SessionOpening(profileRepo, progressRepo, settingsRepo, viewModelScope, clockMs, work, history)
 
@@ -335,12 +330,14 @@ class StepSessionViewModel(
         }
     }
 
-    /** Coup de tambour, objet donné ou wagon ajouté : Léo dit la syllabe frappée, la quantité atteinte (« deux pommes ») ou le jour suivant ; à la fin, il conclut. */
+    /** Coup de tambour ou wagon ajouté : Léo dit la syllabe frappée, ou le jour suivant ; à la fin, il conclut. */
     fun onNextTap() {
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
         if (answersClosed || cur.isSettled) return
-        if (ex is Exercise.SyllableDrum && !leavesTimeToHear(ex.id)) return
+        if (ex is Exercise.SyllableDrum) return onBeat(ex, cur)
+        // La comptine avance au pas de la voix : un doigt pressé n'en saute pas un mot.
+        if (talk.isBusy) return
         val result = SessionEngine.tapNext(cur)
         if (result.solved) {
             applyResult(ex, result)
@@ -350,21 +347,27 @@ class StepSessionViewModel(
         }
     }
 
-    /** Faux si ce coup de tambour suit le précédent de si près qu'aucune syllabe ne s'entendrait. Il ne compte pas, ce n'est pas une erreur ; Léo invite une fois à ralentir. */
-    private fun leavesTimeToHear(id: String): Boolean {
-        if (drumming?.isActive != true) {
-            drumming = viewModelScope.launch { delay(BEAT_MS) }
-            return true
+    private fun onBeat(ex: Exercise.SyllableDrum, cur: ExerciseSessionState) {
+        if (!drumming.isHeard()) return
+        val result = SessionEngine.beat(cur)
+        if (result.feedback == FeedbackKind.NONE) {
+            sessionFlow.value = result.state
+            sounds.textOnce(result.state.assembledTiles.last())
+        } else {
+            drumming.startsOver()
+            applyResult(ex, result, first = "Tu as tapé trop de fois.")
         }
-        if (slowedDown != id) {
-            slowedDown = id
-            viewModelScope.launch {
-                delay(SLOW_DOWN_MS)
-                val now = sessionFlow.value
-                if (now?.current?.id == id && !now.isSettled) sounds.textOnce("Doucement, avec la voix !")
-            }
-        }
-        return false
+    }
+
+    /** L'enfant s'est arrêté de taper. S'il manque des coups, Léo attend la suite. */
+    private fun onDrumRests(hurried: Boolean) {
+        val cur = sessionFlow.value ?: return
+        val ex = cur.current ?: return
+        if (answersClosed) return
+        val result = SessionEngine.drumRests(cur, hurried)
+        if (result.state === cur) return
+        drumming.startsOver()
+        applyResult(ex, result, first = if (hurried) "Doucement, avec la voix !" else null)
     }
 
     fun onRemoveSlot(slotIndex: Int) {
@@ -467,8 +470,8 @@ class StepSessionViewModel(
                 pace.lock(MISTAKE_LOCK_MS)
                 speakSequence(listen = true) {
                     first?.let { say(it) }
-                    if (ex is Exercise.Arrange && ex.board is Board.Plate) sayPlate(ex.board.thing, result.state.placed.size, slowly = result.state.attemptsOnCurrent > 1)
-                    sayTryAgain(ex, result.state.lastWrongId) { card -> said.update { it.copy(named = card) } }
+                    (ex as? Exercise.Arrange)?.board?.counted?.let { sayHowMany(it, result.state.placed.size, slowly = result.state.attemptsOnCurrent > 1) }
+                    sayTryAgain(ex, result.state.lastWrongId, ::showSyllable) { card -> said.update { it.copy(named = card) } }
                 }
             }
             FeedbackKind.FEWER_CHOICES -> {
@@ -481,7 +484,7 @@ class StepSessionViewModel(
             FeedbackKind.SHOW_ANSWER -> {
                 pace.lock(MISTAKE_LOCK_MS)
                 pace.stopReminding()
-                speakSequence(listen = true) { sayAnswer(ex) }
+                speakSequence(listen = true) { sayAnswer(ex, onSyllable = ::showSyllable) }
                 pace.moveOnAfterSpeech(REVEAL_PAUSE_MS, ::advance)
             }
             FeedbackKind.NONE -> Unit
@@ -546,6 +549,7 @@ class StepSessionViewModel(
     private fun cancelTimers() {
         talk.hush()
         slate.waits()
+        drumming.startsOver()
         pace.cancel()
     }
 
@@ -613,6 +617,9 @@ class StepSessionViewModel(
     private fun promptExercise(ex: Exercise?, intro: String? = null, reminder: Boolean = false) {
         if (ex == null) return
         if (reminder) attention.isReminded()
+        // Léo refait tout le mot : l'enfant aussi.
+        drumming.startsOver()
+        sessionFlow.update { it?.let(SessionEngine::forgetBeats) }
         val early = canAnswerEarly(ex)
         if (early) attention.isReady()
         speakSequence(listen = !early) {
@@ -625,7 +632,7 @@ class StepSessionViewModel(
                     if (word != null) named += (ex as? Exercise.PickCard)?.names?.getOrNull(word.toInt()) ?: word
                     said.update { it.copy(named = word) }
                 },
-                onSyllable = { index -> said.update { it.copy(syllable = index) } },
+                onSyllable = ::showSyllable,
                 onShow = slate::showModel,
                 page = sessionFlow.value?.page ?: 0,
                 skipTour = reminder || knowsPictures(ex),
@@ -642,6 +649,9 @@ class StepSessionViewModel(
         if (waits) promptExercise(sess?.current, reminder = true)
         waits
     }
+
+    /** La syllabe que Léo est en train de dire ; sur le tambour, sa patte la frappe. */
+    private fun showSyllable(index: Int?) = said.update { it.copy(syllable = index) }
 
     private fun nextPraise(): String = PRAISES[praiseIndex++ % PRAISES.size]
 
@@ -684,12 +694,6 @@ class StepSessionViewModel(
 
         /** Après une erreur, laisse le temps d'écouter et absorbe les doubles appuis. */
         const val MISTAKE_LOCK_MS = 700L
-
-        /** Deux coups de tambour plus rapprochés ne laissent pas entendre une syllabe. */
-        const val BEAT_MS = 250L
-
-        /** Le tambour se tait, puis Léo invite à ralentir. */
-        private const val SLOW_DOWN_MS = 500L
 
         /** Au changement d'écran, ignore le doigt encore en train de taper. */
         const val NEW_EXERCISE_LOCK_MS = 300L

@@ -105,7 +105,7 @@ internal class BoardPlan(private val board: Board) {
             }
         }
         is Board.Plate -> helpings(board.spots)
-        is Board.Cup -> List(board.spots) { square(CUP_HIDES + (it - (board.spots - 1) / 2f) * 0.145f, 0.45f, 0.14f) }
+        is Board.Cup -> List(board.spots) { val (x, y) = UNDER_THE_CUP[it]; square(CUP_HIDES + x, y, 0.14f) }
         is Board.Share -> List(board.spots) { Rect(it * 0.51f, 0f, it * 0.51f + 0.49f, height) }
         is Board.Stairs -> minOf(0.2f, 0.92f / board.steps).let { width -> List(board.steps) { Rect(Offset(0.5f + (it - board.steps / 2f) * width, 0.05f), Size(width, 0.66f)) } }
         is Board.Story -> List(board.spots) { square(0.17f + it * 0.33f, 0.16f, 0.3f) }
@@ -209,11 +209,11 @@ private fun DrawnBack(board: Board, plan: BoardPlan, next: Int?, modifier: Modif
 /** La feuille d'un des endroits où l'on range, à son échelle. */
 private fun Square.home(plan: BoardPlan, index: Int) = Square(scope, side * homeScale(plan.spots.size), at(plan.spots[index].left, 0f))
 
-/** Ce qui passe devant les pièces posées : le bord d'un panier, une barrière, le flanc du wagon. [filled] : les places déjà prises. */
+/** Ce qui passe devant les pièces posées : le bord d'un panier, une barrière, le flanc du wagon. [filled] : les places déjà prises ; [done] : le jeu est fini, le gobelet se pose. */
 @Composable
-internal fun BoardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: Collection<Int>, modifier: Modifier) = Box(modifier) {
+internal fun BoardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: Collection<Int>, done: Boolean, modifier: Modifier) = Box(modifier) {
     if (ex.board is Board.Ranks || (ex.board as? Board.Wagon)?.ride == Ride.TRAIN) TrainSteam(x = 0.939f, y = 0.365f, Modifier.fillMaxSize())
-    if (ex.board is Board.Cup) CupOverThings(covers = filled.size == ex.board.count, Modifier.fillMaxSize())
+    if (ex.board is Board.Cup) CupOverThings(covers = done, Modifier.fillMaxSize())
     Canvas(Modifier.fillMaxSize()) { boardFront(ex, plan, filled) }
 }
 
@@ -246,7 +246,7 @@ internal fun FinishedBoard(ex: Exercise.Arrange, modifier: Modifier = Modifier) 
             val at = plan.landing(spot, before = placed.count { it.key < piece && it.value == spot })
             Box(Modifier.offset(FINISHED * at.left, FINISHED * at.top).size(FINISHED * at.width, FINISHED * at.height)) { PieceArt(ex, piece, Modifier.fillMaxSize()) }
         }
-        BoardFront(ex, plan, placed.values, Modifier.fillMaxSize())
+        BoardFront(ex, plan, placed.values, done = true, Modifier.fillMaxSize())
     }
 }
 
@@ -463,13 +463,19 @@ private fun Square.wheel(x: Float, y: Float, radius: Float) {
 private const val CUP_HIDES = 0.27f
 private const val CUP_WAITS = 0.74f
 
-/** Un plateau blanc, comme celui où l'on donne des pommes ; un rond y montre où cacher. */
+/** Où vont les billes, d'après ce milieu : deux devant, deux derrière. Le gobelet les recouvre toutes. */
+private val UNDER_THE_CUP = listOf(-0.07f to 0.43f, 0.07f to 0.43f, -0.07f to 0.29f, 0.07f to 0.29f)
+
+/** Un plateau blanc, comme celui où l'on donne des pommes ; des pointillés y montrent où cacher. */
 private fun Square.mat(plan: BoardPlan) {
     dish(plan)
-    oval(Shadowed, CUP_HIDES, 0.475f, 0.46f, 0.13f, alpha = 0.4f)
+    scope.drawRoundRect(
+        Shadowed, at(CUP_HIDES - 0.148f, 0.21f), Size(0.296f * side, 0.305f * side), CornerRadius(0.06f * side),
+        style = dashes(0.012f),
+    )
 }
 
-/** Le gobelet retourné. Quand toutes les billes sont dessous, il passe par-dessus et les couvre : elles sont cachées, pas parties. */
+/** Le gobelet retourné. Quand l'enfant a fini, il passe par-dessus les billes et les couvre : elles sont cachées, pas parties. */
 @Composable
 private fun CupOverThings(covers: Boolean, modifier: Modifier) {
     val animations = rememberAnimationsEnabled()
@@ -512,10 +518,10 @@ private fun Square.strings(board: Board.Thread, plan: BoardPlan, next: Int?) {
     }
 }
 
-private fun Square.ghost(color: Color, center: Offset, radius: Float, width: Float) = scope.drawCircle(
-    color, radius * side, at(center.x, center.y),
-    style = Stroke(width * side, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.03f * side, 0.036f * side))),
-)
+private fun Square.ghost(color: Color, center: Offset, radius: Float, width: Float) = scope.drawCircle(color, radius * side, at(center.x, center.y), style = dashes(width))
+
+/** Le trait pointillé d'une place à prendre. */
+private fun Square.dashes(width: Float) = Stroke(width * side, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.03f * side, 0.036f * side)))
 
 // ---- Table et boîte ----
 

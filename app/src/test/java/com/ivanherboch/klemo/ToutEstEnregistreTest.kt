@@ -43,7 +43,7 @@ class ToutEstEnregistreTest {
             is Exercise.Arrange -> {
                 for (piece in ex.pieces.indices) for (spot in 0 until ex.board.spots) {
                     s.sayMisplaced(ex, piece, spot)
-                    for (n in 1..(if (ex.board is Board.Plate) ex.board.spots else ex.goal)) {
+                    for (n in 1..(if (ex.board.isHandedOver) ex.board.spots else ex.goal)) {
                         val placed = buildMap { put(piece, spot); var k = 0; while (size < n) { val p = 100 + k++; put(p, if (ex.board.isShared) spot else k) } }
                         runCatching { ex.said(piece, placed) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { s.say(it) }
                     }

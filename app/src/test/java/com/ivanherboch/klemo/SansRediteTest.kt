@@ -94,10 +94,11 @@ class SansRediteTest {
         }
     }
 
-    /** Ce que retient l'enfant d'une séance dont il réussit tout. */
-    private fun Map<Skill, SkillState>.after(session: List<Exercise>, now: Long) = session.map { it.practises }.fold(this) { all, skill ->
+    /** Ce que retient l'enfant d'une séance dont il réussit tout, un jeu après l'autre. */
+    private fun Map<Skill, SkillState>.after(session: List<Exercise>, now: Long) = session.map { it.practises }.foldIndexed(this) { index, all, skill ->
         val state = all[skill] ?: SkillState(skill)
-        all + (skill to if (skill.isGesture) state.practised(now) else state.after(Outcome.ALONE, now))
+        val at = now + index * 5_000L
+        all + (skill to if (skill.isGesture) state.practised(at) else state.after(Outcome.ALONE, at))
     }
 
     /** Un vrai enfant fait huit séances en dix minutes, et a déjà tout vu : chaque jeu attend que les autres aient eu leur tour, et les questions aussi. */
@@ -122,7 +123,12 @@ class SansRediteTest {
             }
             val games = sessions.flatten().filter { it !is Exercise.Look && it !is Exercise.Album }
             val others = games.filter { it.practises !in always }
-            assertTrue("$level : ${others.map { it.practises.id }}", others.map { it.practises }.toSet().size * 10 >= (level.skills - always).size * 9)
+            assertTrue("$level : ${others.map { it.practises.id }}", others.map { it.practises }.toSet().size * 10 >= (level.skills - always - RECITED).size * 9)
+            assertTrue("$level, $seed : une comptine déjà dite aujourd'hui attend demain", others.none { it.practises in RECITED })
+            // Deux jeux qui se suivent ne se suivent pas à chaque tour : ce serait toujours la même séance.
+            val pairs = sessions.flatMap { session -> session.filter { it !is Exercise.Look && it !is Exercise.Album }.map { it.practises }.zipWithNext().filter { (one, next) -> one != next } }
+            val chained = pairs.size - pairs.toSet().size
+            assertTrue("$level, $seed : $chained enchaînements déjà vus sur ${pairs.size}", chained * 5 <= pairs.size)
             val again = others.size - others.map { it.asks }.toSet().size
             assertTrue("$level, $seed : $again questions reposées sur ${others.size}", again * 20 <= others.size)
         }

@@ -132,7 +132,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
-| Frapper les syllabes d'un mot | PS seule | « Frapper les syllabes d'un mot dans ses mains » (p. 12) | Léo dit la syllabe à chaque coup ; on ne compte pas |
+| Frapper les syllabes d'un mot | PS seule | « Frapper les syllabes d'un mot dans ses mains » (p. 12) | Léo dit la syllabe à chaque coup ; on ne compte pas, mais il faut s'arrêter à la fin du mot : un coup de trop ou une rafale, et Léo refait le mot |
 | Reconnaître un bruit ou un instrument | PS seule | « Discriminer et identifier des sons familiers » (p. 12), « reconnaitre, à l'écoute seulement, les sons du quotidien » (p. 32), « faire sonner quelques petits instruments » (p. 31) | Huit bruits enregistrés ; un vrai tambour vaut toujours mieux |
 | Compter les syllabes | MS | « Dénombrer les syllabes de mots familiers » (p. 13) | Jamais de mot en « e » muet |
 | Réunir des syllabes | MS | « Fusion » (p. 13) | — |
@@ -168,7 +168,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Écrire un nombre en chiffres | MS | « Représenter par une écriture chiffrée une quantité » (p. 39 et 41) | Toujours après avoir compté des objets ; 6 en MS, 9 ensuite |
 | Réciter les nombres | PS | « De un à six » (p. 38), « à douze » (p. 39), « à trente » et à rebours (p. 41) | Les mêmes |
 | Un de plus, un de moins | PS | Le nombre suivant (p. 37-40) | « De moins » en GS |
-| Trouver ce qui est caché | PS | Parties et tout (p. 44) ; « deux, trois, voire quatre » avant 4 ans (p. 38) | Total de 4 en PS, 6 en MS, 10 ensuite. En PS, l'enfant cache d'abord lui-même des billes sous un gobelet, puis la question porte sur elles |
+| Trouver ce qui est caché | PS | Parties et tout (p. 44) ; « deux, trois, voire quatre » avant 4 ans (p. 38) | Total de 4 en PS, 6 en MS, 10 ensuite. En PS, l'enfant cache d'abord lui-même des billes sous un gobelet et dit quand il a fini, puis la question porte sur elles |
 | Ajouter et enlever | GS | Problèmes d'ajout et de retrait (p. 43-45) | Soustractions au CP |
 | Partager en parts égales | MS | « Six gâteaux à partager équitablement entre deux poupées » (p. 45) | Entre deux |
 | Suivre la suite des nombres | MS | Suite orale et bande numérique (p. 39-42) | 6 en MS, 10 ensuite |
