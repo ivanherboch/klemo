@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.60.1` (`versionCode = 78`), publiée en release GitHub `v0.60.1`.
+- **Version actuelle du code** : `0.61.0` (`versionCode = 79`), publiée en release GitHub `v0.61.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -323,6 +323,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - **Sous chaque lettre et chaque son du banc, ce que Léo doit dire** (demande de l'auteur, 0.48.1) : `VoiceItem.expected` (« deux l », épelé ; « i grec », nom de la lettre ; « yeu », comme dans kayak). Une lettre se dit par son nom, deux consonnes s'épellent, les autres groupes de lettres se disent par leur son. Un nouveau son doit avoir le sien (`VoiceCatalogTest`).
   Un enregistrement ne se juge qu'une fois, même s'il sert à plusieurs écritures. Chaque avis garde l'empreinte du son jugé (`Voice.print`) : un son refait revient en premier, avec l'ancien reproche.
   « D'abord » vient de `assets/voix/douteux.txt`, écrit par `scripts/voix/douteux.py`.
+- **Ce qui reste à revoir au banc** (demande de l'auteur, 0.61.0) : `ReviewCounts.left`, à écouter ou jugé mauvais. Le rond rouge de l'Espace parents (`AppContainer.soundsLeft`, `CountBadge`) et le banc comptent avec le même `Judged.of`. Le pouce rouge du haut ouvre la liste des mauvais, et le banc s'ouvre dessus quand il ne reste qu'eux.
 - **La vitesse de la voix** est dans les réglages, et seul `ChildHomeViewModel` la donne à la voix : ni l'Espace parents ni le banc d'écoute n'en ont une autre.
 - **L'enfant qui joue** (`feature/exercise/Player.kt`) est fixé à l'ouverture de la séance : progrès, journal, leçon finie et étape suivante passent par lui, jamais par `state`.
 - **Les lèvres et les gestes suivent `Voice.playing`** (`LocalPlaying`) : ce qui s'entend, et depuis combien de millisecondes, vitesse comprise. On ne le lit qu'en dessinant, jamais en composant. `Lips.kt` lit les lèvres de chaque enregistrement (`assets/voix/levres.bin`, un pas = un paquet Opus de 20 ms) ; un prénom dit par l'appareil est épelé des lèvres.

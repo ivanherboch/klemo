@@ -38,6 +38,26 @@ data class ReviewCounts(
 ) {
     val rated: Int get() = good + bad
     val unrated: Int get() = (total - rated).coerceAtLeast(0)
+
+    /** Ce qui attend quelqu'un : à écouter, ou à refaire. */
+    val left: Int get() = unrated + bad
+}
+
+/** Les avis donnés, rangés par [BenchSound.id] : [reviews], ceux qui valent encore ; [outdated], ceux d'avant, sur un son refait depuis. */
+class Judged private constructor(val reviews: Map<String, ItemReview>, val outdated: Map<String, ItemReview>) {
+    companion object {
+        fun of(sounds: List<BenchSound>, all: Map<String, ItemReview>): Judged {
+            val valid = mutableMapOf<String, ItemReview>()
+            val outdated = mutableMapOf<String, ItemReview>()
+            for (sound in sounds) {
+                val (old, current) = sound.items.mapNotNull { all[it.id] }.partition(sound::isNewerThan)
+                // Avant, on jugeait « so » et « seau » à part : le reproche l'emporte.
+                val best = current.minByOrNull { listOf(Verdict.BAD, Verdict.GOOD, Verdict.UNRATED).indexOf(it.verdict) }
+                if (best != null) valid[sound.id] = best else old.firstOrNull()?.let { outdated[sound.id] = it }
+            }
+            return Judged(valid, outdated)
+        }
+    }
 }
 
 /** Le bilan à envoyer (partage ou presse-papiers), sans dépendance Android : ce qui est à refaire d'abord, le reste en une ligne par liste. */

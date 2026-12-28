@@ -77,7 +77,7 @@ internal fun SearchResults(state: VoiceLabState, actions: VoiceLabActions, modif
     val found = remember(state.sounds, state.reviews, state.query, state.filter) { state.found }
     if (found.isEmpty()) {
         Box(modifier.padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-            Text("Aucun son ne correspond.", color = LocalKlemo.current.muted, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text(if (state.showsBad && state.counts.bad == 0) "Plus aucun son mauvais." else "Aucun son ne correspond.", color = LocalKlemo.current.muted, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         }
         return
     }
@@ -92,7 +92,7 @@ private fun SoundRow(sound: BenchSound, state: VoiceLabState, actions: VoiceLabA
     val review = state.reviewOf(sound)
     val written = sound.written()
     val playing = state.playingId == sound.id
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).heightIn(min = 56.dp).clickable(onClickLabel = "écouter", role = Role.Button) { actions.onPlay(sound) },
             verticalAlignment = Alignment.CenterVertically,

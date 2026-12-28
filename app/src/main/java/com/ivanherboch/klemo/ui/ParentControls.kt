@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -32,9 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,6 +101,23 @@ fun <T> ChipRow(
                 accent = accent(option) ?: LocalKlemo.current.blue,
             )
         }
+    }
+}
+
+/** Un petit rond rouge et son nombre, au coin d'un bouton : ce qui attend. Rien quand rien n'attend. [said] : ce que lit TalkBack, si le bouton ne le dit pas déjà. */
+@Composable
+fun CountBadge(count: Int, modifier: Modifier = Modifier, said: String? = null) {
+    if (count <= 0) return
+    val red = LocalKlemo.current.redRole
+    Box(
+        modifier
+            .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+            .background(red.fill, CircleShape)
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .clearAndSetSemantics { if (said != null) contentDescription = said },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("$count", color = red.onFill, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

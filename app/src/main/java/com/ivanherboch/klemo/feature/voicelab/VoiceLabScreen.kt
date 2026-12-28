@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
@@ -40,10 +42,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.ui.ConfirmDialog
+import com.ivanherboch.klemo.ui.CountBadge
 import com.ivanherboch.klemo.ui.EmptyState
 import com.ivanherboch.klemo.ui.KeepScreenOn
 import com.ivanherboch.klemo.ui.KlemoIconButton
@@ -51,6 +55,7 @@ import com.ivanherboch.klemo.ui.KlemoTabs
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.icons.DeleteOutline
+import com.ivanherboch.klemo.ui.icons.ThumbDown
 import com.ivanherboch.klemo.ui.icons.ThumbUp
 import com.ivanherboch.klemo.voice.BenchSound
 import com.ivanherboch.klemo.voice.Flaw
@@ -61,6 +66,7 @@ import com.ivanherboch.klemo.voice.Verdict
 class VoiceLabActions(
     val onBack: () -> Unit = {},
     val onSelectPage: (LabPage) -> Unit = {},
+    val onShowBad: () -> Unit = {},
     val onUnmute: () -> Unit = {},
     val onStartOrPause: () -> Unit = {},
     val onReplaySeries: () -> Unit = {},
@@ -92,7 +98,7 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshVoiceStatus() }
     // La série s'arrête avec l'écran : sinon elle continuerait par-dessus les jeux de l'enfant.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stop() }
-    DisposableEffect(vm) { onDispose { vm.stop() } }
+    DisposableEffect(vm) { onDispose(vm::leave) }
     KeepScreenOn(state.running)
 
     VoiceLabContent(
@@ -102,6 +108,7 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
             VoiceLabActions(
                 onBack = onBack,
                 onSelectPage = vm::setPage,
+                onShowBad = vm::showBad,
                 onUnmute = vm::unmute,
                 onStartOrPause = vm::startOrPause,
                 onReplaySeries = vm::replaySeries,
@@ -222,6 +229,8 @@ private fun Sounds(state: VoiceLabState, columns: Int, actions: VoiceLabActions,
 private fun Header(state: VoiceLabState, actions: VoiceLabActions) {
     val c = LocalKlemo.current
     val counts = state.counts
+    // Le pouce rouge dit combien sont mauvais. Dans « Chercher », le choix « Mauvais » est déjà là.
+    val showsThumb = counts.bad > 0 && state.page != LabPage.SEARCH
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", actions.onBack, accent = c.blue)
@@ -234,12 +243,23 @@ private fun Header(state: VoiceLabState, actions: VoiceLabActions) {
                     maxLines = 1,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(
-                    if (state.sounds.isEmpty()) "Ouverture des sons…" else "${counts.rated} sur ${counts.total}, ${counts.bad} mauvais",
-                    color = c.muted,
-                    style = MaterialTheme.typography.bodySmall,
+                val style = MaterialTheme.typography.bodySmall
+                BasicText(
+                    when {
+                        state.sounds.isEmpty() -> "Ouverture des sons…"
+                        counts.bad == 0 || showsThumb -> "${counts.rated} sur ${counts.total}"
+                        else -> "${counts.rated} sur ${counts.total}, ${counts.bad} mauvais"
+                    },
+                    style = style.copy(color = c.muted),
                     maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
                 )
+            }
+            if (showsThumb) {
+                Box {
+                    KlemoIconButton(Icons.Rounded.ThumbDown, if (counts.bad == 1) "Voir le son mauvais" else "Voir les ${counts.bad} sons mauvais", actions.onShowBad, accent = c.red)
+                    CountBadge(counts.bad, Modifier.align(Alignment.TopEnd))
+                }
             }
             if (state.page == LabPage.SEARCH && counts.rated > 0) {
                 KlemoIconButton(Icons.Rounded.DeleteOutline, "Effacer tous les avis", actions.onAskClear, accent = c.red)

@@ -52,6 +52,7 @@ import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.ChipRow
+import com.ivanherboch.klemo.ui.CountBadge
 import com.ivanherboch.klemo.ui.EqualRow
 import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoIconButton
@@ -401,14 +402,17 @@ internal fun BackupCard(message: String?, onExport: () -> Unit, onImport: () -> 
 
 /** Ce dont une famille n'a pas besoin pour jouer, mais qui aide à améliorer Klémo : juger la voix, garder l'historique des jeux, montrer comment écrit un enfant. */
 @Composable
-internal fun HelpKlemoCard(state: ParentAreaState, history: HistoryState, actions: ParentAreaActions) {
+internal fun HelpKlemoCard(state: ParentAreaState, history: HistoryState, soundsLeft: Int, actions: ParentAreaActions) {
     val c = LocalKlemo.current
     ParentCard("Aider à améliorer Klémo") {
         if (history.message != null) Caption(history.message, color = c.blueText)
         Fold("Outils d'aide au développement") {
             SectionTitle("La voix")
             Caption("Chaque lettre, syllabe et mot, à écouter et à juger.")
-            KlemoButton("Banc d'écoute", actions.onOpenVoiceLab, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Hearing)
+            Box {
+                KlemoButton("Banc d'écoute", actions.onOpenVoiceLab, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Hearing)
+                CountBadge(soundsLeft, Modifier.align(Alignment.TopEnd), said = if (soundsLeft == 1) "Un son à revoir" else "$soundsLeft sons à revoir")
+            }
             SectionTitle("Les jeux")
             ToggleRow("Garder l'historique des jeux", state.settings.keepsHistory, actions.onSetKeepsHistory)
             Caption(

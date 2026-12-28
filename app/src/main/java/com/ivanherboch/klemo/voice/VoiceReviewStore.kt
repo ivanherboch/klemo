@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ivanherboch.klemo.data.sturdyStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,9 @@ private val Context.voiceLabStore: DataStore<Preferences> by sturdyStore("klemo_
 interface VoiceReviewStore {
     val reviews: StateFlow<Map<String, ItemReview>>
 
+    /** Les mêmes, sans rien dire tant qu'ils ne sont pas lus. */
+    val saved: Flow<Map<String, ItemReview>> get() = reviews
+
     /** [change] part toujours des derniers avis enregistrés : deux appuis rapides comptent tous les deux. Un avis vide n'est pas gardé. */
     suspend fun update(change: (Map<String, ItemReview>) -> Map<String, ItemReview>)
 }
@@ -30,10 +34,9 @@ class DataStoreVoiceReviewStore(
     /** Les avis donnés sur une autre voix, rangés sous son nom, ne disent rien de celle-ci. */
     private val reviewsKey = stringPreferencesKey("reviews_${Recordings.VOICE_NAME.lowercase()}")
 
-    override val reviews: StateFlow<Map<String, ItemReview>> =
-        context.voiceLabStore.data
-            .map { prefs -> decodeReviews(prefs[reviewsKey].orEmpty()) }
-            .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+    override val saved: Flow<Map<String, ItemReview>> = context.voiceLabStore.data.map { prefs -> decodeReviews(prefs[reviewsKey].orEmpty()) }
+
+    override val reviews: StateFlow<Map<String, ItemReview>> = saved.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     override suspend fun update(change: (Map<String, ItemReview>) -> Map<String, ItemReview>) {
         context.voiceLabStore.edit { prefs ->

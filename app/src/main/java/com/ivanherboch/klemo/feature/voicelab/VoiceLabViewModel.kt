@@ -8,6 +8,7 @@ import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.voice.BenchSound
 import com.ivanherboch.klemo.voice.Flaw
 import com.ivanherboch.klemo.voice.ItemReview
+import com.ivanherboch.klemo.voice.Judged
 import com.ivanherboch.klemo.voice.ReviewCounts
 import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.Voice
@@ -82,6 +83,9 @@ data class VoiceLabState(
     val query: String = "",
     val filter: ReviewFilter = ReviewFilter.ALL,
 ) {
+    /** Ce qu'on regarde : la liste des mauvais. */
+    val showsBad: Boolean get() = page == LabPage.SEARCH && filter == ReviewFilter.BAD
+
     val counts: ReviewCounts get() = VoiceReport.counts(sounds, reviews)
 
     fun reviewOf(sound: BenchSound): ItemReview = reviews[sound.id] ?: ItemReview()
@@ -111,7 +115,7 @@ data class VoiceLabState(
 }
 
 private data class LocalUiState(
-    /** La page choisie ; sinon, la première où il reste à juger. */
+    /** La page choisie ; sinon, la première où il reste à juger, puis les mauvais. */
     val page: LabPage? = null,
     val playedId: String? = null,
     val series: Series? = null,
@@ -119,7 +123,8 @@ private data class LocalUiState(
     val previous: Pair<LabPage, Series>? = null,
     val running: Boolean = false,
     val query: String = "",
-    val filter: ReviewFilter = ReviewFilter.ALL,
+    /** Le choix fait dans « Chercher » ; sinon, tous, ou les mauvais quand ils sont tout ce qui reste. */
+    val filter: ReviewFilter? = null,
 )
 
 /** Les enregistrements du banc, et ceux à faire écouter d'abord. */
@@ -143,29 +148,23 @@ class VoiceLabViewModel(
     private var chain: Job? = null
 
     val state: StateFlow<VoiceLabState> = combine(ui, store.reviews, voice.engineInfo, voice.speaking, bench) { local, reviews, info, speaking, bench ->
-        val valid = mutableMapOf<String, ItemReview>()
-        val outdated = mutableMapOf<String, ItemReview>()
-        for (sound in bench.sounds) {
-            val (old, current) = sound.items.mapNotNull { reviews[it.id] }.partition(sound::isNewerThan)
-            // Avant, on jugeait « so » et « seau » à part : le reproche l'emporte.
-            val best = current.minByOrNull { listOf(Verdict.BAD, Verdict.GOOD, Verdict.UNRATED).indexOf(it.verdict) }
-            if (best != null) valid[sound.id] = best else old.firstOrNull()?.let { outdated[sound.id] = it }
-        }
+        val judged = Judged.of(bench.sounds, reviews)
         val shown = VoiceLabState(
             sounds = bench.sounds,
             doubtful = bench.doubtful,
-            reviews = valid,
-            outdated = outdated,
+            reviews = judged.reviews,
+            outdated = judged.outdated,
             engineInfo = info,
             playingId = local.playedId.takeIf { speaking },
             running = local.running,
             canGoBack = local.previous != null,
             query = local.query,
-            filter = local.filter,
         )
-        val page = local.page ?: shown.nextPage ?: LabPage.FIRST
+        val onlyBadLeft = local.page == null && shown.nextPage == null && shown.counts.bad > 0
+        val page = local.page ?: shown.nextPage ?: if (onlyBadLeft) LabPage.SEARCH else LabPage.FIRST
+        val filter = local.filter ?: if (onlyBadLeft) ReviewFilter.BAD else ReviewFilter.ALL
         // Tant qu'on n'a rien écouté, la série suit les avis ; ensuite, elle ne bouge plus.
-        shown.copy(page = page, series = local.series ?: seriesOf(shown.left(page)))
+        shown.copy(page = page, filter = filter, series = local.series ?: seriesOf(shown.left(page)))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceLabState())
 
     init {
@@ -184,6 +183,12 @@ class VoiceLabViewModel(
         }
     }
 
+    /** On quitte le banc. En revenant, une série entamée attend où elle en était ; sinon, on repart de ce qui reste à faire. */
+    fun leave() {
+        stop()
+        ui.update { if (it.series?.heard.isNullOrEmpty()) LocalUiState() else it }
+    }
+
     fun refreshVoiceStatus() = voice.refreshStatus()
 
     fun unmute() = voice.unmute()
@@ -193,9 +198,15 @@ class VoiceLabViewModel(
         ui.update { it.copy(page = page, series = null, previous = null) }
     }
 
-    fun setQuery(query: String) = ui.update { it.copy(query = query) }
+    /** Tous les sons jugés mauvais, quelle que soit la page. */
+    fun showBad() {
+        setPage(LabPage.SEARCH)
+        ui.update { it.copy(query = "", filter = ReviewFilter.BAD) }
+    }
 
-    fun setFilter(filter: ReviewFilter) = ui.update { it.copy(filter = filter) }
+    fun setQuery(query: String) = ui.update { it.copy(page = LabPage.SEARCH, query = query) }
+
+    fun setFilter(filter: ReviewFilter) = ui.update { it.copy(page = LabPage.SEARCH, filter = filter) }
 
     // ---- La série ----
 
@@ -292,9 +303,13 @@ class VoiceLabViewModel(
     }
 
     /** Le même avis une seconde fois le retire. */
-    fun setVerdict(sound: BenchSound, verdict: Verdict) = change(sound) {
-        val chosen = if (it.verdict == verdict) Verdict.UNRATED else verdict
-        it.copy(verdict = chosen, flaws = if (chosen == Verdict.BAD) it.flaws else emptySet())
+    fun setVerdict(sound: BenchSound, verdict: Verdict) {
+        // La liste des mauvais, ouverte d'elle-même, reste là : juger ne fait pas changer de page sous le doigt.
+        if (state.value.showsBad) ui.update { it.copy(page = LabPage.SEARCH, filter = ReviewFilter.BAD) }
+        change(sound) {
+            val chosen = if (it.verdict == verdict) Verdict.UNRATED else verdict
+            it.copy(verdict = chosen, flaws = if (chosen == Verdict.BAD) it.flaws else emptySet())
+        }
     }
 
     fun toggleFlaw(sound: BenchSound, flaw: Flaw) = change(sound) { it.copy(flaws = if (flaw in it.flaws) it.flaws - flaw else it.flaws + flaw) }

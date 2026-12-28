@@ -1,3 +1,9 @@
+## Klémo 0.61.0 — Ce qui reste à revoir au banc d'écoute
+
+- **Un rond rouge sur « Banc d'écoute »** (« Réglages », « Outils d'aide au développement ») dit combien de sons sont à écouter ou jugés mauvais. Tout est écouté et bon : pas de rond.
+- **Les sons mauvais en un appui** : un pouce rouge, en haut du banc, ouvre leur liste, avec ce que Léo doit dire et ce qu'on leur reproche. Un appui sur le pouce vert, et le son est bon.
+- **S'il ne reste que des sons mauvais, le banc s'ouvre directement sur eux.** Une série commencée, elle, reprend où elle en était.
+
 ## Klémo 0.60.1 — Les sons jugés au banc d'écoute
 
 Les 420 sons ont été écoutés un par un sur un téléphone : 412 sont bons. Les 8 autres sont corrigés.
