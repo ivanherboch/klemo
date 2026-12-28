@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -24,14 +23,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** L'épaisseur du coussin au-dessus de l'herbe, en part de sa taille : elle règle son ombre. */
-private const val DEPTH = 0.05f
-
 /** Le temps que la flèche se pose sur l'écran, quand on y arrive. */
 private const val ARRIVES_MS = 600
 
 /**
- * La flèche verte de l'accueil, ce que l'enfant touche le plus : un gros coussin en peluche ([PlushArrow]), rond, qui montre de lui-même qu'on peut appuyer dessus.
+ * La flèche verte de l'accueil, ce que l'enfant touche le plus : un gros pouf en peluche ([PlushArrow]) qui montre de lui-même qu'on peut appuyer dessus.
  * [showHand] : l'enfant hésite, une main la montre.
  */
 @Composable
@@ -48,8 +44,7 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
                 .graphicsLayer {
                     scaleX = arrival.value
                     scaleY = arrival.value
-                }
-                .thick(CircleShape, size * DEPTH) { Color.Transparent },
+                },
         ) {
             PlushArrow(source, Modifier.fillMaxSize())
             // Rond comme elle, et par-dessus : coupés au bord, ses poils auraient l'air rasés.

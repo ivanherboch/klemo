@@ -1,73 +1,100 @@
-"""La flèche verte de l'accueil : un bouton en peluche, rendu image par image pour que son pelage bouge pour de vrai.
+"""La flèche verte de l'accueil : un pouf en peluche, rendu à quelques instants de son appui et sous la brise.
 
-L'image 0 est au repos ; les suivantes, aux instants PUSH_MS, forment l'appui : le coussin s'enfonce, ses poils se couchent, puis il remonte et ils se redressent avec un
-temps de retard. L'application les enchaîne en fondu et ajoute la brise elle-même (`ui/PlushArrow.kt`), où les mêmes instants et le même ressort sont recopiés.
+Les règles de l'animation 3D qu'il suit :
+- écraser et étirer : tout le pouf s'aplatit d'un bloc et ses flancs se bombent d'autant, comme s'il gardait son volume. Rien ne s'enfonce dans rien ;
+- anticiper : quand il appuie tout seul, il se gonfle un peu avant de descendre ;
+- ralentir et dépasser : c'est un ressort, il remonte plus haut que son repos, puis se calme ;
+- suivre avec retard : la pointe des poils reste en arrière de leur racine, puis la dépasse.
 
-Usage : fleche.py dossier taille échantillons [numéros d'images…], puis fleche.py ranger dossier dossier_des_images
+L'application (`ui/PlushArrow.kt`) passe d'une image à l'autre en les déformant l'une vers l'autre, poil sur poil. Le mouvement et ces déformations sont écrits ici, une
+seule fois, dans `res/raw/plush_motion.bin`.
+
+Usage :
+    fleche.py rendre dossier taille échantillons [numéros d'images…]
+    fleche.py apercu dossier taille échantillons pas_en_ms [part du tour, nombre de parts]
+    fleche.py ranger dossier dossier_res
 """
-import os, sys
+import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from etabli import *
+from scipy.ndimage import gaussian_filter, shift
+from scipy.spatial import cKDTree
 
-CREAM, CREAM_UNDER, GREEN_FUR, GREEN_UNDER = 'FFFEFA', 'FFF8EA', '46D273', '35B264'
-WINDOW, LEAN = 2.44, 24
+# La pointe des poils, et leur racine plus soutenue : c'est elle qui donne de la profondeur au pelage.
+CREAM, GREEN = ('F7E3C2', 'FFFCF4'), ('0B7A3C', '2FC464')
+# Le cadre des images, sa hauteur, et de combien le pouf est couché : on en voit le dessus et le flanc.
+WINDOW, MIDDLE, LEAN, TILT, BRIGHT = 2.76, 0.24, 46, 14, 1.25
 
 # ---- Le mouvement ----
 
-# Les instants de l'appui, en millisecondes : serrés quand le poil fouette, plus larges quand il se calme.
-PUSH_MS = [60, 120, 180, 250, 340, 375, 410, 450, 510, 580, 660, 760]
-RELEASED_MS, END_MS = 330, 1_000
+# (jusqu'à, vers quel écrasement, battements par seconde, amortissement) : ce que fait le doigt invisible, et le ressort qui répond.
+PHASES = [(150, -0.22, 3.0, 0.80), (540, 1.0, 3.3, 0.62), (1_400, 0.0, 2.5, 0.36)]
+HELD_MS, END_MS = PHASES[1][0], PHASES[2][0]
 
 
-def presses(ms):
-    """De combien le coussin est enfoncé à chaque milliseconde : il descend sous un doigt invisible, puis remonte comme un ressort."""
-    down, wave, damping = 200, 2 * math.pi * 3.0, 0.40
-    t = np.arange(ms) / 1000
-    ease = np.clip(t * 1000 / down, 0, 1)
-    p = ease * ease * (3 - 2 * ease)
-    s = np.clip(t - RELEASED_MS / 1000, 0, None)
-    free = wave * math.sqrt(1 - damping ** 2)
-    back = np.exp(-damping * wave * s) * (np.cos(free * s) + damping * wave / free * np.sin(free * s))
-    # Le ressort s'éteint tout à fait à la fin : la suite recommence sans à-coup.
-    calm = 1 - step(END_MS / 1000 - 0.25, END_MS / 1000, t)
-    return np.where(t * 1000 < RELEASED_MS, p, back * calm)
+def spring():
+    """De combien le pouf est écrasé à chaque milliseconde : 1 au fond, 0 au repos, moins que 0 quand il s'étire."""
+    p, v, out = 0.0, 0.0, []
+    for ms in range(END_MS + 1):
+        out.append(p)
+        _, goal, hertz, damping = next(f for f in PHASES if ms < f[0] or f is PHASES[-1])
+        w = 2 * math.pi * hertz
+        v += (w * w * (goal - p) - 2 * damping * w * v) * 1e-3
+        p += v * 1e-3
+    # Tout à fait calme à la fin : la suite recommence sans à-coup.
+    return np.array(out) * (1 - step(END_MS - 300, END_MS, np.arange(END_MS + 1)))
 
 
-def lag(p, hertz, damping=0.20):
-    """Les poils suivent avec retard : leur pointe reste en arrière quand le coussin part, puis dépasse quand il s'arrête. De -1 (couchés) à 1 (dressés)."""
-    push = np.gradient(np.gradient(p, 1e-3), 1e-3)
-    push = np.convolve(push, np.ones(25) / 25, 'same')
+def drag(p, hertz, damping=0.28):
+    """L'écart entre la pointe d'un poil et sa racine : il tient à elle par un petit ressort, et la suit donc avec retard."""
+    push = np.convolve(np.gradient(np.gradient(p, 1e-3), 1e-3), np.ones(31) / 31, 'same')
     w = 2 * math.pi * hertz
-    q, v, out = 0.0, 0.0, []
+    e, v, out = 0.0, 0.0, []
     for a in push:
-        v += (0.011 * w * a * 0.5 - w * w * q - 2 * damping * w * v) * 1e-3
-        q += v * 1e-3
-        out.append(q)
-    out = np.array(out)
-    return out * (1 - step(END_MS - 220, END_MS, np.arange(len(p))))
+        out.append(e)
+        v += (-a - w * w * e - 2 * damping * w * v) * 1e-3
+        e += v * 1e-3
+    return np.array(out) * (1 - step(END_MS - 250, END_MS, np.arange(len(p))))
 
 
-PRESS = presses(END_MS + 1)
-# Des poils plus ou moins raides, qui ne se balancent pas tous ensemble.
-STIFF = np.linspace(3.4, 5.4, 9)
-SWINGS = np.stack([lag(PRESS, h) for h in STIFF])
-SWINGS /= np.abs(SWINGS).max()
+PRESS = spring()
+# Des mèches plus ou moins raides, qui ne se balancent pas toutes ensemble.
+DRAGS = np.stack([drag(PRESS, h) for h in np.linspace(5.5, 8.5, 8)])
 
 
-# ---- Les formes, au repos ----
+def moments():
+    """Les instants à dessiner : le repos, chaque fois que le pouf change de sens, et assez d'images entre deux pour que ses poils se suivent."""
+    turns = [0] + [k for k in range(1, END_MS) if (PRESS[k] - PRESS[k - 1]) * (PRESS[k + 1] - PRESS[k]) < 0 and abs(PRESS[k]) > 0.02] + [HELD_MS, END_MS]
+    turns = sorted(set(turns))
+    out = []
+    for a, b in zip(turns, turns[1:]):
+        cuts = max(1, int(round(abs(PRESS[b] - PRESS[a]) / 0.42)))
+        goals = PRESS[a] + (PRESS[b] - PRESS[a]) * np.arange(cuts) / cuts
+        out += [a] + [a + int(np.argmin(np.abs(PRESS[a:b] - g))) for g in goals[1:]]
+    # Deux instants presque confondus n'en font qu'un, et le dernier frémissement ne se voit pas.
+    return [ms for k, ms in enumerate(out) if ms == 0 or (ms - out[k - 1] > 15 and not (ms > HELD_MS and abs(PRESS[ms]) < 0.05))]
+
+
+MOMENTS = moments()
+# Après elles, deux images au repos : tous les poils penchés à gauche, puis à droite. La brise est faite des trois.
+WINDS = [-1, 1]
+FRAMES = [(ms, 0) for ms in MOMENTS] + [(0, wind) for wind in WINDS]
+
+
+# ---- Les formes, au repos : x à droite, z vers le haut du dessin, et -y en s'éloignant du sol ----
 
 def disc(p, r):
     return np.hypot(p[..., 0], p[..., 2]) - r
 
 
-def puff(d, y, big, thick):
+def puff(d, h, big, thick):
     """Un coussin : le contour `d`, gonflé de `thick` de chaque côté, le bord arrondi sur `big`."""
-    return np.hypot(np.maximum(d + big, 0), y * big / thick) - big
+    return np.hypot(np.maximum(d + big, 0), h * big / thick) - big
 
 
-def play(p, k=0.92, r=0.12, x=-0.02, melt=0.10):
-    """La distance au triangle « jouer » : ses trois côtés fondent l'un dans l'autre, il se gonfle donc sans arête."""
-    pts = np.array([(-0.30, 0.43), (0.45, 0.0), (-0.30, -0.43)]) * k + np.array([x, 0])
+def play(p, k=0.86, r=0.13, x=-0.03, melt=0.10, tall=1.14):
+    """La distance au triangle « jouer » : ses trois côtés fondent l'un dans l'autre. Un peu haut, parce que le pouf couché le raccourcit."""
+    pts = np.array([(-0.30, 0.43 * tall), (0.47, 0.0), (-0.30, -0.43 * tall)]) * k + np.array([x, 0])
     total = 0
     for a, b in zip(pts, np.roll(pts, -1, 0)):
         e = b - a
@@ -76,129 +103,226 @@ def play(p, k=0.92, r=0.12, x=-0.02, melt=0.10):
     return melt * np.log(total)
 
 
-def sink(v, p):
-    """Le coussin et sa flèche s'enfoncent dans leur collier, le milieu plus que les bords."""
-    r2 = (v[:, 0] ** 2 + v[:, 2] ** 2) / 0.84 ** 2
-    out = v.copy()
-    out[:, 1] += 0.31 * p * (1 - 0.40 * np.clip(r2, 0, 1))
-    out[:, [0, 2]] *= 1 + 0.025 * p
-    return out
+def dome(p):
+    """La hauteur du dessus vert : la flèche en épouse la courbe."""
+    r = np.hypot(p[..., 0], p[..., 2])
+    return 0.32 + 0.50 * np.sqrt(np.clip(1 - (np.maximum(r - 0.12, 0) / 0.74) ** 2, 0, 1))
 
 
-def swell(v, p):
-    """Le collier se gonfle un peu quand le coussin le pousse."""
-    r = np.hypot(v[:, 0], v[:, 2])
-    out = v.copy()
-    out[:, [0, 2]] *= ((0.86 + (r - 0.86) * (1 + 0.10 * p)) * (1 + 0.012 * p) / np.maximum(r, 1e-6))[:, None]
-    out[:, 1] *= 1 + 0.10 * p
-    return out
-
-
-def outward(p):
-    return np.column_stack([p[:, 0] * 0.9, np.full(len(p), -0.1), p[:, 2] * 0.9 - 0.12])
-
-
-def downward(p):
-    return np.column_stack([p[:, 0] * 0.3, np.full(len(p), -0.2), p[:, 2] * 0.2 - 0.5])
+def press(v, p):
+    """Le pouf écrasé de `p` : sa hauteur baisse, au milieu surtout, et ses flancs se bombent. Une seule déformation pour toutes ses pièces : elles ne se quittent jamais."""
+    r, h = np.hypot(v[:, 0], v[:, 2]), -v[:, 1]
+    middle = 1 - 0.18 * step(0.45, 1.05, r)
+    belly = 0.80 + 0.20 * np.sin(np.pi * np.clip(h / 0.8, 0, 1))
+    wide = 1 + 0.12 * p * belly
+    return np.column_stack([v[:, 0] * wide, -h * (1 - 0.52 * p * middle), v[:, 2] * wide])
 
 
 # ---- Le pelage ----
 
+def hair_material():
+    """Un poil laisse passer la lumière : c'est ce qui garde le blanc propre, sans ombre noire entre les poils."""
+    m = bpy.data.materials.get('poil')
+    if m:
+        return m
+    m = bpy.data.materials.new('poil')
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, hair, tint = nt.nodes.new('ShaderNodeOutputMaterial'), nt.nodes.new('ShaderNodeBsdfHairPrincipled'), nt.nodes.new('ShaderNodeAttribute')
+    hair.parametrization = 'COLOR'
+    tint.attribute_name = 'teinte'
+    hair.inputs['Roughness'].default_value = 0.45
+    hair.inputs['Radial Roughness'].default_value = 0.70
+    hair.inputs['Random Roughness'].default_value = 0.20
+    nt.links.new(tint.outputs['Color'], hair.inputs['Color'])
+    nt.links.new(hair.outputs[0], out.inputs[0])
+    return m
+
+
 class Plush:
-    """Un coussin et ses poils. Les racines et le caractère de chaque poil sont tirés une fois : d'une image à l'autre, ce sont les mêmes."""
-    def __init__(self, field, color, under, count, length, comb, bend, step_=0.018, supple=1.0, points=5):
-        self.ob = clay(field, (-1.35, -1.0, -1.35), (1.35, 0.5, 1.35), matte(under), step=step_)
+    """Une pièce du pouf et ses poils, tirés une seule fois : d'une image à l'autre, ce sont les mêmes."""
+    def __init__(self, field, colors, count, length, step_=0.02, flat=0.45, clump=34, points=5):
+        root, tip = [np.array(srgb(c)[:3]) for c in colors]
+        self.ob = clay(field, (-1.35, -1.15, -1.35), (1.35, 0.35, 1.35), matte(colors[1]), step=step_)
         self.rest = arrays(self.ob)[0].astype(np.float64)
-        self.move, self.points, self.supple = bend, points, supple
+        count = int(count * float(os.environ.get('POILS', 1)))
         pos, nor = scatter(self.ob, count)
         if (nor * unit(pos - pos.mean(0))).sum(1).mean() < 0:
             nor = -nor
-        self.pos, self.nor = pos.astype(np.float64), nor
-        self.size = length * (0.75 + 0.5 * RNG.random(count))
-        self.wild = RNG.normal(0, 0.30, (count, 3))
-        self.mood = RNG.random(count)
-        flow = comb(self.pos)
-        self.flow = flow - (flow * nor).sum(1, keepdims=True) * nor
+        # Pas de poils sous le pouf, il est posé dessus.
+        keep = pos[:, 1] < -0.03
+        pos, nor = pos[keep].astype(np.float64), nor[keep]
+        n = len(pos)
+        flow = np.column_stack([pos[:, 0], np.full(n, 0.12), pos[:, 2] - 0.15])
+        flow = unit(flow - (flow * nor).sum(1, keepdims=True) * nor)
+        size = length * (0.8 + 0.4 * RNG.random(n))
+        own = pos + size[:, None] * unit(nor * (1 - flat) + flow * flat + RNG.normal(0, 0.20, (n, 3)))
+        # Des mèches : les poils voisins se rejoignent un peu vers la pointe.
+        lead = RNG.choice(n, max(int(n / clump), 1), replace=False)
+        near = cKDTree(pos[lead]).query(pos)[1]
+        ends = pos[lead] + length * unit(nor[lead] * (1 - flat) + flow[lead] * flat + RNG.normal(0, 0.16, (len(lead), 3)))
+        self.pos, self.size = pos, size
+        self.tip = own + (ends[near] - own) * (0.25 + 0.45 * RNG.random(n))[:, None]
+        self.mid = pos + 0.5 * (own - pos) + nor * size[:, None] * 0.10
+        self.stiff = RNG.integers(0, len(DRAGS), len(lead))[near]
+        self.supple = 0.75 + 0.5 * RNG.random(n)
+        self.ts = np.linspace(0, 1, points)
         cu = bpy.data.hair_curves.new('poil')
-        cu.add_curves([points] * count)
-        ts = np.linspace(0, 1, points)
-        cu.points.foreach_set('radius', np.tile(0.0058 + (0.0016 - 0.0058) * ts ** 1.4, count).astype(np.float32))
-        at = cu.attributes.new('teinte', 'FLOAT_COLOR', 'CURVE')
-        col = np.clip(np.array(srgb(color)[:3]) * (0.9 + 0.2 * RNG.random((count, 1))), 0, 1)
-        at.data.foreach_set('color', np.column_stack([col, np.ones(count)]).reshape(-1).astype(np.float32))
-        m = bpy.data.materials.get('poil') or material('poil', rough=0.8, sheen=0.5, attribute='teinte', spec=0.2)
-        cu.materials.append(m)
+        cu.add_curves([points] * n)
+        cu.points.foreach_set('radius', np.tile(0.0028 + (0.0008 - 0.0028) * self.ts ** 1.6, n).astype(np.float32))
+        tone = (0.93 + 0.14 * RNG.random(len(lead)))[near] * (0.96 + 0.08 * RNG.random(n))
+        k = (self.ts ** 0.8)[None, :, None]
+        col = np.clip((root * (1 - k) + tip * k) * tone[:, None, None], 0, 0.97)
+        cu.attributes.new('teinte', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.concatenate([col, np.ones((n, points, 1))], 2).reshape(-1).astype(np.float32))
+        cu.materials.append(hair_material())
         self.hair = cu
         o = bpy.data.objects.new('poil', cu)
         bpy.context.collection.objects.link(o)
         self.objects = [self.ob, o]
 
-    def show(self, ms):
-        """Place le coussin et chaque poil, à l'instant `ms` de l'appui."""
+    def show(self, ms, wind=0):
+        """Place la pièce et chacun de ses poils à l'instant `ms` de l'appui, sous un vent de `wind` : -1 vers la gauche, 1 vers la droite."""
+        p = PRESS[ms]
         me = self.ob.data
-        me.vertices.foreach_set('co', self.move(self.rest, PRESS[ms]).reshape(-1).astype(np.float32))
+        me.vertices.foreach_set('co', press(self.rest, p).reshape(-1).astype(np.float32))
         me.update()
-        x, z = self.pos[:, 0], self.pos[:, 2]
-        # Le mouvement part du milieu et gagne les bords.
-        late = np.clip(ms - 70 * np.hypot(x, z) - 25 * self.mood, 0, END_MS).astype(int)
-        swing = SWINGS[(self.mood * 8.999).astype(int), late] * self.supple
-        flow = unit(self.flow)
-        stand = np.clip(0.56 + 0.42 * swing, 0.06, 0.97)[:, None]
-        start = unit(self.nor * stand + flow * (1 - stand) + self.wild * (0.55 + 0.45 * stand))
-        root = self.move(self.pos, PRESS[ms])
-        co = np.stack([root + self.size[:, None] * (start * t + flow * 0.5 * (1 - stand) * t * t - np.array([0, 0, 0.10]) * t * t) for t in np.linspace(0, 1, self.points)], axis=1)
+        root = press(self.pos, p)
+        # Là où va la racine quand le pouf s'écrase ; le mouvement part du milieu et gagne les bords.
+        way = (press(self.pos, p + 0.05) - press(self.pos, p - 0.05)) / 0.1
+        late = np.clip(ms - 45 * np.hypot(self.pos[:, 0], self.pos[:, 2]), 0, END_MS).astype(int)
+        lag = way * (DRAGS[self.stiff, late] * self.supple)[:, None] + np.array([0.62 * wind, 0, 0.11 * wind]) * (self.size * self.supple)[:, None]
+        far = np.linalg.norm(lag, axis=1, keepdims=True)
+        most = 0.85 * self.size[:, None]
+        lag = lag / np.maximum(far, 1e-9) * most * np.tanh(far / most)
+        # Un poil se couche, il ne raccourcit pas.
+        tip = root + unit(unit(press(self.tip, p) - root) * self.size[:, None] + lag) * np.linalg.norm(self.tip - self.pos, axis=1, keepdims=True)
+        mid = root + unit(press(self.mid, p) - root) * np.linalg.norm(self.mid - self.pos, axis=1, keepdims=True) + 0.22 * lag
+        co = np.stack([(1 - t) ** 2 * root + 2 * t * (1 - t) * mid + t * t * tip for t in self.ts], axis=1)
         self.hair.points.foreach_set('position', co.reshape(-1).astype(np.float32))
         self.hair.update_tag()
 
 
 def build():
-    ring_ = Plush(lambda p: puff(np.abs(disc(p, 0.86)) - 0.18, p[..., 1], 0.18, 0.27), CREAM, CREAM_UNDER, 110_000, 0.062, outward, swell, supple=0.8)
-    pad = Plush(lambda p: puff(disc(p, 0.84), p[..., 1] + 0.06, 0.80, 0.52), GREEN_FUR, GREEN_UNDER, 140_000, 0.070, outward, sink)
-    arrow = Plush(lambda p: puff(play(p), p[..., 1] + 0.50, 0.34, 0.26), CREAM, CREAM_UNDER, 70_000, 0.046, downward, sink, step_=0.014, supple=0.8)
-    turn = euler((-LEAN, 0, 0))
-    for part in (ring_, pad, arrow):
-        for o in part.objects:
-            o.matrix_world = turn @ o.matrix_world
+    ring_ = Plush(lambda p: puff(np.abs(disc(p, 0.80)) - 0.25, -p[..., 1] - 0.30, 0.25, 0.30), CREAM, 340_000, 0.075)
+    pad = Plush(lambda p: puff(disc(p, 0.86), -p[..., 1] - 0.32, 0.74, 0.50), GREEN, 340_000, 0.075)
+    arrow = Plush(lambda p: puff(play(p), -p[..., 1] - dome(p) - 0.03, 0.17, 0.13), CREAM, 200_000, 0.050, step_=0.014, flat=0.35)
+    # Le sol n'est pas dessiné : il ne garde que l'ombre.
+    bpy.ops.mesh.primitive_plane_add(size=12, rotation=(math.pi / 2, 0, 0))
+    ground = bpy.context.object
+    ground.is_shadow_catcher = True
+    bpy.context.view_layer.update()
+    for o in [o for part in (ring_, pad, arrow) for o in part.objects] + [ground]:
+        o.matrix_world = euler((-LEAN, 0, 0)) @ o.matrix_world
     return ring_, pad, arrow
 
 
-FRAMES = [0] + PUSH_MS
-
-
-def pack(source, out):
-    """Range les images dans l'application, `plush_00.webp` et suivantes. Les poils crème sont éclaircis : entre eux, l'ombre les fait paraître gris de loin."""
-    from PIL import Image
-    for k in range(len(FRAMES)):
-        a = np.asarray(Image.open(os.path.join(source, f'fleche_{k:02d}.png')).convert('RGBA')).astype(np.float32) / 255
-        rgb = a[..., :3]
-        pale = 1 - np.clip((rgb.max(-1) - rgb.min(-1)) / np.maximum(rgb.max(-1), 1e-3) / 0.35, 0, 1)
-        light = (1 - (1 - rgb) ** 1.6) * np.array([1.0, 0.992, 0.965], np.float32)
-        a = np.dstack([rgb + (light - rgb) * pale[..., None], a[..., 3:]])
-        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, f'plush_{k:02d}.webp'), quality=84, method=4)
-
-
-def main():
-    if sys.argv[1] == 'ranger':
-        return pack(*sys.argv[2:4])
-    out, size, samples, wanted = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), [int(a) for a in sys.argv[4:]] or range(len(FRAMES))
-    os.makedirs(out, exist_ok=True)
+def studio(size, samples):
     sc = scene(size, size, samples)
     sc.render.threads = int(os.environ.get('FILS', 4))
     sc.render.use_persistent_data = True
-    parts = build()
-    ready = False
-    for k in wanted:
-        ms = FRAMES[k]
-        for part in parts:
-            part.show(ms)
-        path = os.path.join(out, f'fleche_{k:02d}.png')
-        if ready:
-            sc.render.filepath = path
-            bpy.ops.render.render(write_still=True)
+    sc.cycles.max_bounces = sc.cycles.transmission_bounces = 12
+    sc.cycles_curves.shape = 'RIBBONS'
+    return build()
+
+
+def take(parts, path, size, samples, ms, wind, first):
+    for part in parts:
+        part.show(ms, wind)
+    if first:
+        shoot(path, size=size, samples=samples, tilt=TILT, window=(0, MIDDLE, WINDOW), bright=BRIGHT)
+    else:
+        bpy.context.scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+    print('IMAGE', os.path.basename(path), ms, 'ms, écrasé de', round(float(PRESS[ms]), 3), flush=True)
+
+
+# ---- D'une image à l'autre ----
+
+# Un filet tendu sur l'image, dont chaque nœud suit le point du pouf qui est dessous.
+MESH = 32
+SHADE = 0.70
+
+
+def spots(q):
+    """Où tombent des points du pouf sur l'image, de 0 à 1, et leur profondeur : la plus grande est devant. Le même cadre que `shoot`."""
+    a = math.radians(TILT)
+    q = q @ np.array(euler((-LEAN, 0, 0)).to_3x3()).T - np.array([0, 0, MIDDLE])
+    return np.column_stack([0.5 + q[:, 0] / WINDOW, 0.5 - (q[:, 1] * math.sin(a) + q[:, 2] * math.cos(a)) / WINDOW]), -q[:, 1] * math.cos(a) + q[:, 2] * math.sin(a)
+
+
+def drift(rest, p, then):
+    """De combien glisse chaque nœud du filet quand le pouf passe de l'écrasement `p` à `then`. Autour de lui, l'ombre suit, de moins en moins."""
+    here, depth = spots(press(rest, p))
+    move = spots(press(rest, then))[0] - here
+    u, v = np.meshgrid(np.linspace(0, 1, MESH + 1), np.linspace(0, 1, MESH + 1))
+    nodes = np.column_stack([u.ravel(), v.ravel()])
+    tree = cKDTree(here)
+    out = np.zeros((len(nodes), 2))
+    far, near = tree.query(nodes)
+    for k, close in enumerate(tree.query_ball_point(nodes, 0.018)):
+        if close:
+            close = np.array(close)
+            front = close[depth[close] > depth[close].max() - 0.10]
+            out[k] = move[front].mean(0)
         else:
-            shoot(path, size=size, samples=samples, tilt=14, window=(0, 0, WINDOW), bright=1.28)
-            ready = True
-        print('IMAGE', k, 'appui', round(float(PRESS[ms]), 3), flush=True)
+            out[k] = move[near[k]] * math.exp(-max(far[k] - 0.03, 0) / 0.06)
+    return gaussian_filter(out.reshape(MESH + 1, MESH + 1, 2), (0.6, 0.6, 0))
+
+
+def breeze(source):
+    """De combien le vent déplace le pelage d'une image à l'autre, mesuré sur elles : le glissement qui les superpose le mieux."""
+    from PIL import Image
+    calm, left, right = [np.asarray(Image.open(os.path.join(source, f'fleche_{k:02d}.png')).convert('RGBA')).astype(np.float32) for k in (0, len(MOMENTS), len(MOMENTS) + 1)]
+    grey = [i[..., :3].mean(-1) for i in (left, calm, right)]
+    inside = calm[..., 3] > 250
+    inside[:, :20] = inside[:, -20:] = False
+    def slide(a, b):
+        return min((np.abs(shift(a, (0, d), order=1) - b)[inside].mean(), d) for d in np.arange(0, 12, 0.5))[1]
+    one, two = slide(grey[0], grey[1]), slide(grey[1], grey[2])
+    print('BRISE', one, 'puis', two, 'pixels')
+    return (one + two) / 2 / len(calm)
+
+
+def pack(source, res):
+    """Range les images dans l'application, et écrit à côté le mouvement qui les relie."""
+    from PIL import Image
+    for k in range(len(FRAMES)):
+        a = np.asarray(Image.open(os.path.join(source, f'fleche_{k:02d}.png')).convert('RGBA')).astype(np.float32) / 255
+        # L'ombre, noire et transparente, est adoucie, et s'éteint avant le bord du cadre : coupée net, elle y dessinerait un carré.
+        shade = 1 - step(0.02, 0.12, a[..., :3].max(-1))
+        x, y = np.meshgrid(np.linspace(0, 1, a.shape[1]), np.linspace(0, 1, a.shape[0]))
+        edge = step(0.0, 0.11, np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)))
+        a[..., 3] *= 1 - shade * (1 - SHADE * edge)
+        Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(os.path.join(res, 'drawable-nodpi', f'plush_{k:02d}.webp'), quality=86, method=6)
+    os.environ['POILS'] = '0.001'
+    parts = studio(64, 1)
+    rest = np.concatenate([part.rest[part.rest[:, 1] < -0.01] for part in parts])
+    deep = PRESS[MOMENTS]
+    n = len(MOMENTS)
+    shorts = lambda a, k: struct.pack(f'>{np.size(a)}h', *np.clip(np.round(np.ravel(a) * k), -32767, 32767).astype(int))
+    with open(os.path.join(res, 'raw', 'plush_motion.bin'), 'wb') as f:
+        f.write(shorts([MESH, n, HELD_MS, END_MS], 1) + shorts(MOMENTS, 1) + shorts(PRESS[::10], 10_000))
+        for k in range(n):
+            f.write(shorts(drift(rest, deep[k], deep[(k + 1) % n]), 30_000) + shorts(drift(rest, deep[k], deep[k - 1]), 30_000))
+        f.write(shorts([breeze(source)], 30_000))
+    print('RANGÉ', len(FRAMES), 'images, aux instants', MOMENTS)
+
+
+def main():
+    what, out = sys.argv[1:3]
+    if what == 'ranger':
+        return pack(out, sys.argv[3])
+    os.makedirs(out, exist_ok=True)
+    size, samples = int(sys.argv[3]), int(sys.argv[4])
+    if what == 'rendre':
+        wanted = [(f'fleche_{k:02d}.png', *FRAMES[k]) for k in ([int(a) for a in sys.argv[5:]] or range(len(FRAMES)))]
+    else:
+        part, parts_ = [int(a) for a in sys.argv[6:8]] or (0, 1)
+        wanted = [(f'apercu_{ms:04d}.png', ms, 0) for ms in range(0, END_MS, int(sys.argv[5]))][part::parts_]
+    parts = studio(size, samples)
+    for n, (name, ms, wind) in enumerate(wanted):
+        take(parts, os.path.join(out, name), size, samples, ms, wind, n == 0)
 
 
 if __name__ == '__main__':

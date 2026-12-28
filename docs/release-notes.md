@@ -1,3 +1,13 @@
+## Klémo 0.69.1 — La flèche en peluche, refaite
+
+La flèche en peluche de la 0.69.0 n'était pas réussie, surtout enfoncée : le vert tombait dans un trou et le blanc se tachait de noir. Elle est entièrement remodelée, d'après les règles de l'animation 3D.
+
+- **Un vrai pouf, bien rebondi**, posé dans l'herbe et vu d'un peu plus haut : on voit son épaisseur, donc on comprend qu'il s'enfonce.
+- **Il s'écrase d'un seul bloc** : il s'aplatit et ses flancs se bombent, comme un coussin sur lequel on appuie. Plus rien ne s'enfonce dans rien.
+- **Il prend son élan, rebondit, puis se calme** : il se gonfle un peu avant de descendre, et remonte plus haut que son repos avant de s'arrêter. Sous le doigt, il descend tout de suite.
+- **Un pelage fin et propre** : les poils laissent passer la lumière, comme de vrais poils. Le blanc reste blanc, sans points noirs, même enfoncé.
+- **La brise penche vraiment les poils**, par vagues. Avant, elle déformait toute l'image.
+
 ## Klémo 0.69.0 — Une flèche en peluche, qui donne envie d'appuyer
 
 - **La flèche verte de l'accueil est un gros coussin en peluche**, vert dans un collier blanc, modelé en 3D comme Léo.

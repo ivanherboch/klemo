@@ -13,7 +13,7 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `pays.py` | Les pays des jeux, un par activité : une longue bande qui boucle, en deux plans, le lointain (`loin`) et la colline de Léo (`pres`). |
 | `exporter_pays.py` | Les range dans l'application (`pays_*.webp`) et donne la couleur du sol de chacun, à recopier dans `Land.kt`. |
 | `cartes.py` | Les objets des cartes d'activités, sans les lettres : l'application les écrit dans l'écriture de l'enfant. |
-| `fleche.py` | La flèche verte de l'accueil : un coussin en peluche, au repos puis à douze instants de l'appui. Les mêmes poils dans chaque image ; ils suivent le coussin avec un temps de retard. La brise, elle, est ajoutée par l'application (`PlushArrow.kt`). |
+| `fleche.py` | La flèche verte de l'accueil : un pouf en peluche, à dix instants de l'appui puis sous le vent de gauche et de droite. Les mêmes poils dans chaque image ; ils suivent le pouf avec un temps de retard. `fleche.py ranger` écrit aussi le mouvement qui relie les images (`res/raw/plush_motion.bin`), lu par `PlushArrow.kt`. |
 | `icone.py` | L'icône de l'application, éveillée et endormie. Le lit de l'icône endormie (`icon_pillow`, `icon_quilt`, `icon_z`) est dans `objets_chambre.py` ; il ne va pas dans l'application tel quel. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
 | `etabli.py` | De quoi modeler vite un objet d'exercice : boîtes, tubes, plaques, pâte, matières, cadrage, ombre au sol. |

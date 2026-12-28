@@ -37,8 +37,8 @@ import com.ivanherboch.klemo.feature.rest.PlayTimeState
 import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.ui.ChildZone
-import com.ivanherboch.klemo.ui.PLUSH_END_MS
 import com.ivanherboch.klemo.ui.PLUSH_REST_MS
+import com.ivanherboch.klemo.ui.plushMotion
 import com.ivanherboch.klemo.ui.sway
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -117,7 +117,7 @@ class FluiditeTest {
         rule.mainClock.autoAdvance = false
         rule.prepare(Device.PHONE) { ChildZone { ChildHomeScreen(home, HomeActions()) } }
         rule.mainClock.advanceTimeBy(PLUSH_REST_MS)
-        assertEquals("rien n'est recomposé", emptyList<String>(), redone { rule.mainClock.advanceTimeBy(PLUSH_END_MS.toLong()) })
+        assertEquals("rien n'est recomposé", emptyList<String>(), redone { rule.mainClock.advanceTimeBy(plushMotion.endMs.toLong()) })
     }
 
     @Test
