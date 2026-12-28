@@ -1,12 +1,13 @@
 package com.ivanherboch.klemo.data
 
-import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.openLessons
+import com.ivanherboch.klemo.content.told
 import java.io.File
 import java.time.ZoneId
 import java.util.UUID
@@ -24,12 +25,15 @@ import org.json.JSONObject
  *
  * Le journal des jeux dit seulement ce qui a été joué, et s'il a fallu aider. Ici, une ligne par séance qui s'ouvre (son plan, et le besoin auquel répond chaque jeu), par exercice (sa
  * question, ses cartes, ce que l'enfant a fait, et s'il a attendu, touché trop tôt ou redemandé la consigne), par séance qui finit ou s'arrête en route, et par page visitée.
+ * S'y ajoute ce que les parents disent d'un jeu en le revoyant ([games], [says]).
  *
  * Rien ne s'écrit tant que les parents ne l'ont pas demandé ([enabled]). Un fichier par enfant dans [folder], sous un nom tiré au hasard, sur cet appareil seulement : ni la
  * sauvegarde d'Android ni la synchronisation ne l'emportent. Le prénom n'y est jamais, et chaque ligne s'efface au bout de [KEPT_DAYS] jours.
+ * À côté, un dossier du même nom garde l'image des derniers jeux ([picture]). Le prénom peut s'y lire : elles ne sortent donc jamais d'ici, pas même par [export].
  * Rien de tout cela ne doit gêner un jeu : on écrit à part, et un disque plein ne se voit pas.
  *
- * Pour s'en passer : supprimer ce fichier, `HistoryState`, `rememberHistoryFile` et ce que le compilateur réclame ensuite, puis le dossier sur les appareils.
+ * Pour s'en passer : supprimer ce fichier, `PastGame`, `feature/pastgames`, `KeepPictures`, `HistoryState`, `rememberHistoryFile` et ce que le compilateur réclame ensuite, puis le
+ * dossier sur les appareils.
  */
 class GameHistory(
     private val folder: File,
@@ -49,14 +53,17 @@ class GameHistory(
             .put("plan", JSONArray(session.queue.map { JSONArray(listOf(it.id, it.practises.id, skills.need(it.practises).name, skills.difficulty(it.practises).name)) }))
     }
 
-    /** L'exercice de [session] quitte l'écran, fini ou non. */
-    fun leaves(child: ChildProfile, session: ExerciseSessionState, seconds: Int, outcome: Outcome?, attention: Map<String, Any>, now: Long) {
+    /** L'exercice de [session] quitte l'écran, fini ou non. [asked] : la consigne, telle que Léo l'a dite. [seen] : ce qui retrouve ses images, voir [picture]. */
+    fun leaves(child: ChildProfile, session: ExerciseSessionState, seconds: Int, outcome: Outcome?, attention: Map<String, Any>, now: Long, asked: String = "", seen: Long = now) {
         val game = session.current ?: return
         note(child) {
             JSONObject(attention).put("leaves", now).put("id", game.id).put("skill", game.practises.id).put("seconds", seconds).put("outcome", outcome?.name)
                 .put("settled", session.isSettled)
                 .put("mistakes", session.attemptsOnCurrent)
                 .put("wrong", JSONArray(session.triedWrongIds))
+                .put("touched", JSONArray(session.triedWrongIds.mapNotNull(game::told)))
+                .put("asked", asked.hiding(child.name))
+                .put("seen", seen)
                 .put("game", game.without(child.name))
         }
     }
@@ -69,6 +76,44 @@ class GameHistory(
     /** L'enfant quitte une page de Klémo, ou Klémo tout court, après y avoir passé [seconds] secondes. */
     fun visited(child: ChildProfile, page: String, seconds: Long, now: Long) = note(child) {
         JSONObject().put("visited", now).put("page", page).put("seconds", seconds)
+    }
+
+    /** Les parents l'ont demandé : tout ce qui se joue se garde. */
+    suspend fun isOn(): Boolean = enabled()
+
+    /**
+     * L'écran que l'enfant a devant lui, en petit : la question, ou la réponse une fois trouvée ou montrée ([after]). [seen] rattache l'image à son jeu.
+     * Les séances ouvrent toujours le fichier avant : sans lui, il n'y a rien à illustrer.
+     */
+    fun picture(child: ChildProfile, seen: Long, after: Boolean, jpeg: ByteArray) {
+        scope.launch(oneByOne) {
+            if (enabled()) runCatching {
+                val album = albumOf(fileOf(child) ?: return@launch)
+                album.mkdirs()
+                File(album, pictureName(seen, after)).writeBytes(jpeg)
+                album.keepLatest()
+            }
+        }
+    }
+
+    /** Les derniers jeux de [child], du plus récent au plus ancien ; et, plus loin encore, ceux dont les parents ont dit quelque chose. */
+    suspend fun games(child: ChildProfile): List<PastGame> = withContext(oneByOne) {
+        val lines = linesOf(child)
+        val album = fileOf(child)?.let(::albumOf)
+        val said = lines.filter { it.has("says") }.associate { it.getLong("about") to reviewOf(it, child.name) }
+        var plan = emptyMap<String, Difficulty?>()
+        val games = lines.mapNotNull { line ->
+            line.optJSONArray("plan")?.let { games -> plan = List(games.length(), games::getJSONArray).associate { game -> game.getString(0) to Difficulty.entries.firstOrNull { it.name == game.getString(3) } } }
+            if (!line.has("leaves")) return@mapNotNull null
+            val pictures = if (line.has("seen")) listOf(false, true).map { after -> File(album, pictureName(line.getLong("seen"), after)) }.filter { it.exists() } else emptyList()
+            PastGame.of(line, child.name, plan[line.optString("id")], said[line.getLong("leaves")], pictures)
+        }
+        games.asReversed().filterIndexed { rank, game -> rank < MOST_GAMES || game.isFlagged }
+    }
+
+    /** Ce que les parents pensent de [game], à la place de ce qu'ils en disaient ; même s'ils ont éteint l'historique depuis. */
+    fun says(child: ChildProfile, game: PastGame, now: Long) {
+        scope.launch(oneByOne) { fileOf(child)?.let { file -> runCatching { file.add("${game.review.toLine(game, child.name, now)}\n") } } }
     }
 
     private fun note(child: ChildProfile, line: () -> JSONObject) {
@@ -92,14 +137,14 @@ class GameHistory(
 
     /** Un enfant effacé ne laisse rien ici. */
     suspend fun forget(child: ChildProfile) {
-        withContext(oneByOne) { fileOf(child)?.delete() }
+        withContext(oneByOne) { fileOf(child)?.deleteWithAlbum() }
     }
 
     /** Rien de trop vieux, et rien d'un enfant effacé d'un autre appareil. */
     suspend fun tidy(children: List<ChildProfile>, now: Long) = withContext(oneByOne) {
         if (!folder.exists()) return@withContext
-        val mine = children.mapNotNull(::fileOf).toSet()
-        for (file in folder.listFiles().orEmpty()) if (file != names && file !in mine) file.delete()
+        val mine = children.mapNotNull(::fileOf).flatMap { listOf(it, albumOf(it)) }.toSet()
+        for (file in folder.listFiles().orEmpty()) if (file != names && file !in mine) file.deleteRecursively()
         dropOld(now)
     }
 
@@ -116,7 +161,24 @@ class GameHistory(
 
     private fun knownNames(): Map<Long, String> = ByChildFormat.read(if (names.exists()) names.readText() else null)
 
-    private fun files(): List<File> = folder.listFiles().orEmpty().filter { it != names }
+    private fun files(): List<File> = folder.listFiles().orEmpty().filter { it.isFile && it != names }
+
+    /** Les images des derniers jeux de cet enfant, à côté de son fichier. */
+    private fun albumOf(file: File) = File(folder, file.nameWithoutExtension)
+
+    private fun pictureName(seen: Long, after: Boolean) = "$seen-${if (after) "reponse" else "question"}.jpg"
+
+    private fun File.deleteWithAlbum() {
+        albumOf(this).deleteRecursively()
+        delete()
+    }
+
+    /** Dans un album : les images des derniers jeux, et aucune d'avant [since]. */
+    private fun File.keepLatest(since: Long = 0L) {
+        val bySeen = listFiles().orEmpty().groupBy { it.name.substringBefore('-').toLongOrNull() ?: 0L }
+        val kept = bySeen.keys.filter { it >= since }.sortedDescending().take(MOST_GAMES).toSet()
+        for ((seen, files) in bySeen) if (seen !in kept) files.forEach(File::delete)
+    }
 
     /** Nul s'il n'y a rien de cet enfant. Avant la 0.52, le nom du fichier était la date de création de son profil : ce fichier-là prend un nouveau nom. */
     private fun fileOf(child: ChildProfile): File? {
@@ -138,9 +200,10 @@ class GameHistory(
         val since = now - KEPT_DAYS * SpacedReview.DAY_MS
         fun String.isRecent() = runCatching { JSONObject(this) }.getOrNull()?.let { line -> MOMENTS.any { line.optLong(it) >= since } } == true
         for (file in files()) {
+            albumOf(file).keepLatest(since)
             if (file.useLines { it.firstOrNull()?.isRecent() } == true) continue
             val recent = file.readLines().dropWhile { !it.isRecent() }
-            if (recent.isEmpty()) file.delete() else file.replaceWith(recent)
+            if (recent.isEmpty()) file.deleteWithAlbum() else file.replaceWith(recent)
         }
     }
 
@@ -164,24 +227,12 @@ class GameHistory(
         const val KEPT_DAYS = 30
 
         /** Le moment d'une ligne, selon ce qu'elle raconte. */
-        private val MOMENTS = listOf("opens", "leaves", "ends", "visited")
+        private val MOMENTS = listOf("opens", "leaves", "ends", "visited", "says")
+
+        /** Les jeux qu'on revoit, avec leurs images : une bonne journée de jeu, au rythme du premier historique réel. */
+        const val MOST_GAMES = 120
 
         /** Par enfant : plus d'un mois de jeu. Au-delà, la moitié la plus ancienne s'en va. */
         const val MOST_BYTES = 3L * 1024 * 1024
     }
-}
-
-/** L'exercice en entier. S'il cite le prénom de l'enfant, ou l'épelle, il n'en reste que la sorte et la question. */
-private fun Exercise.without(firstName: String): String {
-    val all = toString()
-    val name = firstName.trim().ifEmpty { return all }
-    val quoted = Regex("(?<!\\p{L})${Regex.escape(name)}(?!\\p{L})", RegexOption.IGNORE_CASE)
-    if (!quoted.containsMatchIn(all)) return all
-    val question = when (this) {
-        is Exercise.PickCard -> question
-        is Exercise.Arrange -> question
-        is Exercise.WriteSign -> question
-        else -> ""
-    }
-    return "${all.substringBefore('(')}(${question.replace(quoted, "…")})"
 }

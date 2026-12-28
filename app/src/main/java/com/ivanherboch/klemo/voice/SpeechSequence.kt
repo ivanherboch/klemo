@@ -13,6 +13,14 @@ import kotlinx.coroutines.delay
 class SpeechSequence(private val voice: Voice) {
     private var first = true
 
+    /** Reçoit tout ce qui est dit, à mesure ; un bruit y a son nom, entre crochets. */
+    var onSaid: (String) -> Unit = {}
+
+    private fun speak(text: String) {
+        onSaid(text)
+        voice.say(text)
+    }
+
     private suspend fun pauseBetween(ms: Long = SENTENCE_PAUSE_MS + voice.breathMs) {
         if (!first) {
             voice.awaitIdle()
@@ -23,7 +31,7 @@ class SpeechSequence(private val voice: Voice) {
 
     suspend fun say(text: String) {
         pauseBetween()
-        voice.say(text)
+        speak(text)
     }
 
     /** Le son d'une voyelle ; d'une consonne, Léo ne dit rien ([soundAlone]). */
@@ -56,7 +64,7 @@ class SpeechSequence(private val voice: Voice) {
             for (index in word.heardPieces) {
                 pauseBetween(SYLLABLE_PAUSE_MS)
                 onSyllable(index)
-                voice.say(if (word.heardPieces.size == 1) word.spokenWithArticle else word.spokenPiece(index))
+                speak(if (word.heardPieces.size == 1) word.spokenWithArticle else word.spokenPiece(index))
                 voice.awaitIdle()
             }
         } finally {
@@ -86,7 +94,7 @@ class SpeechSequence(private val voice: Voice) {
             OralWords.syllables(wordId).forEachIndexed { index, syllable ->
                 pauseBetween(ROBOT_PAUSE_MS)
                 onSyllable(index)
-                voice.say(syllable)
+                speak(syllable)
                 voice.awaitIdle()
             }
         } finally {
@@ -97,6 +105,7 @@ class SpeechSequence(private val voice: Voice) {
     /** Un bruit enregistré, à sa place dans ce que dit Léo. */
     suspend fun playNoise(noise: Noise) {
         pauseBetween()
+        onSaid("[${noise.spoken}]")
         voice.play(noise)
     }
 
@@ -126,7 +135,7 @@ class SpeechSequence(private val voice: Voice) {
             stops.forEachIndexed { index, (id, name) ->
                 pauseBetween(PICTURE_PAUSE_MS + voice.breathMs)
                 onHighlight(id)
-                voice.say(name)
+                speak(name)
                 voice.awaitIdle()
                 noises.getOrNull(index)?.let {
                     playNoise(it)

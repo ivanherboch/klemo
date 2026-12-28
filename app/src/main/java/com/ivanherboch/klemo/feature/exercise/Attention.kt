@@ -8,6 +8,19 @@ internal class Attention(private val clockMs: () -> Long) {
     private var early = 0
     private var again = 0
     private var reminders = 0
+    private var words = emptyList<String>()
+
+    /** La consigne, d'un bout à l'autre : « Un lama, une vache. Touche… ». */
+    val asked: String
+        get() = words.zipWithNext { said, next ->
+            val pause = when {
+                said.last() in ".!?:" -> " "
+                next.first().isUpperCase() -> ". "
+                said.first().isUpperCase() -> " "
+                else -> ", "
+            }
+            pause + next
+        }.joinToString("", prefix = words.firstOrNull().orEmpty())
 
     /** Un autre exercice arrive à l'écran. */
     fun starts() {
@@ -18,6 +31,16 @@ internal class Attention(private val clockMs: () -> Long) {
         early = 0
         again = 0
         reminders = 0
+        words = emptyList()
+    }
+
+    /** Léo donne la consigne : ce qu'il dit, à mesure. Redite, elle ne compte que si elle va plus loin que la première fois. */
+    fun isAsked(): (String) -> Unit {
+        var heard = emptyList<String>()
+        return { text ->
+            if (text.isNotEmpty()) heard = heard + text
+            if (heard.size > words.size) words = heard
+        }
     }
 
     /** Léo a fini la consigne : l'enfant peut répondre. */

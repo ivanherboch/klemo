@@ -1,3 +1,12 @@
+## Klémo 0.63.0 — Revoir les derniers jeux
+
+- **Les dernières questions posées à votre enfant, telles qu'il les a vues** : « Réglages », « Outils d'aide au développement », « Revoir les derniers jeux ». Chaque jeu a son image, la consigne que Léo a dite, et ce que l'enfant a répondu : du premier coup, après avoir touché autre chose, ou montré par Léo.
+- **Touchez celui qui ne va pas et dites pourquoi** : trop dur, répétitif, dessin pas clair, consigne confuse. On peut aussi l'écrire. L'écran de la question et celui de la réponse sont côte à côte ; toucher l'un d'eux l'agrandit.
+- **« Envoyer le bilan »** donne la question exacte de chaque jeu signalé, et combien de fois elle est revenue. Ni le prénom ni les images n'y sont.
+- **Il faut avoir activé « Garder l'historique des jeux ».** L'écran le propose si ce n'est pas fait. Si vous l'aviez déjà activé, les images commencent avec cette version : celles des 120 derniers jeux, sur cet appareil seulement, 30 jours au plus. « Effacer » les supprime aussi. Ce que l'enfant écrit au doigt n'y est jamais.
+
+Rien ne change pour l'enfant.
+
 ## Klémo 0.62.0 — Le banc des dessins
 
 - **Un banc pour juger les images**, à côté du banc d'écoute (« Réglages », « Outils d'aide au développement »). Il montre tout ce que voit votre enfant : 584 dessins, des photos des mots aux décors, des albums aux jeux, de Léo aux images de profil.

@@ -34,6 +34,7 @@ import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.ParentDoor
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
+import com.ivanherboch.klemo.feature.pastgames.PastGamesViewModel
 import com.ivanherboch.klemo.feature.rest.LauncherIcon
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.slate.PatientReader
@@ -185,6 +186,10 @@ object KlemoViewModels {
         initializer {
             val c = container()
             DrawingLabViewModel(c.drawingReviewStore, drawings = c::drawings)
+        }
+        initializer {
+            val c = container()
+            PastGamesViewModel(c.profiles, c.settings, c.history)
         }
         initializer {
             val c = container()

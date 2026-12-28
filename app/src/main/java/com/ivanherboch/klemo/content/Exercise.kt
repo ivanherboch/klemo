@@ -500,6 +500,9 @@ sealed interface Exercise {
     }
 }
 
+/** L'enfant y écrit ou y dessine au doigt : Klémo ne garde jamais son geste. */
+internal val Exercise.isDrawn: Boolean get() = this is Exercise.LetterTrace || this is Exercise.DigitTrace || this is Exercise.LineTrace || this is Exercise.WriteSign
+
 private val Face.photoWordIds: List<String>
     get() = when (this) {
         is Face.Photo -> listOf(wordId)

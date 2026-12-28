@@ -1,6 +1,6 @@
 # Klémo : confidentialité
 
-Dernière mise à jour : 27 décembre 2026, pour Klémo 0.52.0.
+Dernière mise à jour : 28 décembre 2026, pour Klémo 0.63.0.
 
 **En bref** : pas de publicité, pas de statistiques, pas de suivi, pas de microphone. Le créateur de Klémo ne reçoit rien : ni le prénom de votre enfant, ni ses progrès, ni votre adresse.
 
@@ -19,10 +19,11 @@ Ces deux outils sont dans l'Espace parents, « Réglages », « Outils d'aide au
 
 **L'historique des jeux** est éteint tant que vous ne l'activez pas. Rien ne s'écrit avant.
 
-- **Ce qu'il garde** : les questions posées, les réponses et les erreurs, le temps mis, les pages ouvertes et l'heure. Le fichier téléchargé contient aussi les progrès, la classe, vos réglages et votre fuseau horaire.
-- **Le prénom n'y est pas**, mais les premières lettres travaillées sont celles de ce prénom : on pourrait donc le deviner. Donnez ce fichier seulement à qui vous voulez.
+- **Ce qu'il garde** : les questions posées, les réponses et les erreurs, le temps mis, les pages ouvertes, l'heure, et ce que vous dites d'un jeu dans « Revoir les derniers jeux ». Le fichier téléchargé contient aussi les progrès, la classe, vos réglages et votre fuseau horaire.
+- **Une petite image de l'écran** pour chacun des 120 derniers jeux : la question, puis la réponse. Le prénom peut s'y lire. Ces images ne quittent jamais l'appareil : elles ne sont ni dans le fichier téléchargé, ni dans le bilan. Quand l'enfant écrit au doigt, son geste n'y est pas.
+- **Le prénom n'est pas dans le fichier**, mais les premières lettres travaillées sont celles de ce prénom : on pourrait donc le deviner. Donnez ce fichier seulement à qui vous voulez.
 - **Combien de temps** : trente jours au plus. « Effacer » supprime tout, tout de suite.
-- **Où** : sur cet appareil seulement, dans un fichier au nom tiré au hasard. Ni la sauvegarde d'Android ni la synchronisation ne l'emportent.
+- **Où** : sur cet appareil seulement, dans un fichier et un dossier au nom tiré au hasard. Ni la sauvegarde d'Android ni la synchronisation ne l'emportent.
 
 **« Aider Léo à mieux lire »** : votre enfant écrit de cinq à dix lettres. Klémo en fait de toutes petites images, que vous voyez et que vous pouvez retirer une par une. Le fichier ne contient que ces images, la lettre et le style d'écriture : ni prénom, ni âge, ni date. Rien ne reste dans Klémo, même si vous fermez sans enregistrer.
 

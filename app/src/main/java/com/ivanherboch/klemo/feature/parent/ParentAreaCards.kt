@@ -67,6 +67,7 @@ import com.ivanherboch.klemo.ui.card
 import com.ivanherboch.klemo.ui.icons.DeleteOutline
 import com.ivanherboch.klemo.ui.icons.Download
 import com.ivanherboch.klemo.ui.icons.Hearing
+import com.ivanherboch.klemo.ui.icons.History
 import com.ivanherboch.klemo.ui.icons.Palette
 import com.ivanherboch.klemo.ui.icons.Upload
 import com.ivanherboch.klemo.ui.icons.VolumeUp
@@ -163,7 +164,7 @@ internal fun eraseCheck(profile: ChildProfile, everywhere: Boolean, onErase: () 
     onErase,
 )
 
-internal fun clearHistoryCheck(onClear: () -> Unit) = AdultCheck("Effacer l'historique ?", "Pour tous les enfants. Leurs progrès, eux, restent.", onClear)
+internal fun clearHistoryCheck(onClear: () -> Unit) = AdultCheck("Effacer l'historique ?", "Pour tous les enfants, avec les images des derniers jeux et ce que vous en avez dit. Leurs progrès, eux, restent.", onClear)
 
 internal fun letPlayCheck(onLetPlay: () -> Unit) = AdultCheck("Laisser rejouer maintenant ?", "La pause s'arrête là, et son temps de jeu repart de zéro.", onLetPlay)
 
@@ -417,10 +418,12 @@ internal fun HelpKlemoCard(state: ParentAreaState, history: HistoryState, left: 
             Caption("Chaque image que voit votre enfant, à regarder et à juger.")
             BenchButton("Banc des dessins", actions.onOpenDrawingLab, Icons.Rounded.Palette, left.drawings, "dessin")
             SectionTitle("Les jeux")
+            Caption("Les dernières questions posées à votre enfant, telles qu'il les a vues, avec sa réponse. Touchez celle qui ne va pas.")
+            KlemoButton("Revoir les derniers jeux", actions.onOpenPastGames, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.History)
             ToggleRow("Garder l'historique des jeux", state.settings.keepsHistory, actions.onSetKeepsHistory)
             Caption(
-                "Sur cet appareil seulement, ${GameHistory.KEPT_DAYS} jours au plus : les questions posées, les réponses et les erreurs, les pages ouvertes, l'heure et le fuseau horaire. " +
-                    "Le prénom n'y est pas, mais les premières lettres travaillées sont les siennes : on pourrait le deviner. Donnez ce fichier seulement à qui vous voulez.",
+                "Sur cet appareil seulement, ${GameHistory.KEPT_DAYS} jours au plus : les questions posées et l'image des derniers jeux, les réponses et les erreurs, les pages ouvertes, l'heure et le fuseau horaire. " +
+                    "Le fichier à télécharger ne contient ni les images ni le prénom, mais les premières lettres travaillées sont les siennes : on pourrait le deviner. Donnez-le seulement à qui vous voulez.",
             )
             if (state.settings.keepsHistory || !history.isEmpty) EqualRow {
                 KlemoButton("Télécharger", actions.onDownloadHistory, Modifier.weight(1f), accent = c.green, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Download)

@@ -52,6 +52,9 @@ internal class Player(
 
     /** Pour le journal : depuis quand l'exercice est à l'écran, et comment il s'est fini. */
     private var shownAt = clockMs()
+
+    /** Pour « Derniers jeux » : ce qui rattache ses images à l'exercice en cours. */
+    private var seen = clockMs()
     private var outcome: Outcome? = null
 
     /** Un exercice réussi : ses sons et son mot. */
@@ -98,18 +101,26 @@ internal class Player(
 
     /**
      * L'exercice de [session] quitte l'écran : il entre au journal, avec le temps passé dessus. Un appareil oublié sur la table ne compte pas des heures.
-     * [attention] : voir [Attention].
      */
-    fun leaves(session: ExerciseSessionState, attention: Map<String, Any>) {
+    fun leaves(session: ExerciseSessionState, attention: Attention) {
         val id = id ?: return
         val ex = session.current ?: return
         val now = clockMs()
         val seconds = ((now - shownAt) / 1_000L).coerceIn(0L, MOST_SECONDS)
         val game = playedGame(id, level, ex, now, seconds.toInt(), outcome, session.triedWrongIds.firstOrNull())
-        child.active?.let { history?.leaves(it, session, seconds.toInt(), outcome, attention, now) }
+        child.active?.let { history?.leaves(it, session, seconds.toInt(), outcome, attention.told(), now, attention.asked, seen) }
         shownAt = now
+        seen = now
         outcome = null
         scope.launch { progressRepo.saveGame(game) }
+    }
+
+    /** Où ranger une image de l'exercice en cours ; voir [GameHistory.picture]. Nul si les parents n'ont pas activé l'historique. */
+    suspend fun album(after: Boolean): ((jpeg: ByteArray) -> Unit)? {
+        val game = seen
+        val child = child.active ?: return null
+        val history = history?.takeIf { it.isOn() } ?: return null
+        return { jpeg -> history.picture(child, game, after, jpeg) }
     }
 
     /** [session] est finie, ou l'enfant s'en va. */
