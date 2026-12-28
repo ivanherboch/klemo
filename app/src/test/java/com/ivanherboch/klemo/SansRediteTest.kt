@@ -95,10 +95,8 @@ class SansRediteTest {
     }
 
     /** Ce que retient l'enfant d'une séance dont il réussit tout, un jeu après l'autre. */
-    private fun Map<Skill, SkillState>.after(session: List<Exercise>, now: Long) = session.map { it.practises }.foldIndexed(this) { index, all, skill ->
-        val state = all[skill] ?: SkillState(skill)
-        val at = now + index * 5_000L
-        all + (skill to if (skill.isGesture) state.practised(at) else state.after(Outcome.ALONE, at))
+    private fun Map<Skill, SkillState>.after(session: List<Exercise>, level: SchoolLevel, now: Long) = session.foldIndexed(this) { index, all, ex ->
+        all + (ex.practises to (all[ex.practises] ?: SkillState(ex.practises)).after(ex, level, Outcome.ALONE, now + index * 5_000L))
     }
 
     /** Un vrai enfant fait huit séances en dix minutes, et a déjà tout vu : chaque jeu attend que les autres aient eu leur tour, et les questions aussi. */
@@ -114,7 +112,7 @@ class SansRediteTest {
             val sessions = List(8) { n ->
                 now += 75_000L
                 StepGenerator.buildSession(1, SessionMode.GUIDED, 5, letters, now, Random(10 * seed + n), level = level, firstName = "Lina", skills = SkillBook(states, now), lately = lately)
-                    .also { lately.add(it); states = states.after(it, now) }
+                    .also { lately.add(it); states = states.after(it, level, now) }
             }
             // Rien ne revient tant qu'il reste autre chose ; en petite section, un jeu où l'on prend et pose, parce que chaque séance en a un.
             for ((before, next) in sessions.map { games -> games.map { it.practises }.toSet() - always }.zipWithNext()) {
@@ -184,14 +182,28 @@ class SansRediteTest {
     fun everyListOfQuestionsLastsASession() {
         for (level in SchoolLevel.entries) for ((skill, quizzes) in QUIZZES.groupBy { it.skill }) if (skill in level.skills && skill !in SHARED) {
             val known = quizzes.count { it.from <= level }
-            assertTrue("$level, $skill : $known questions", known >= if (level == SchoolLevel.PETITE) 4 else 6)
+            assertTrue("$level, $skill : $known questions", known >= if (level <= SchoolLevel.MOYENNE) 10 else 6)
+        }
+    }
+
+    /** Une leçon jugée revient jusqu'à quarante fois par mois : quel que soit son jeu, elle a au moins dix choses différentes à demander en petite et en moyenne section. */
+    @Test
+    fun everyLessonHasTenThingsToAsk() {
+        for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE)) for (skill in level.skills.filter { !it.isGesture && it !in FEW }) {
+            val asked = (0 until 60).flatMap {
+                StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill))
+            }.filter { it.practises == skill && it !is Exercise.Look && it !is Exercise.Album }.map { it.asks }.toSet()
+            assertTrue("$level, $skill : ${asked.size}", asked.size >= 10)
         }
     }
 
     private companion object {
         val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
 
-        /** Leur liste ne fait qu'une partie de leurs jeux. */
-        val SHARED = setOf(Skill.LIFE_CYCLE, Skill.MAKING, Skill.DAY_MOMENTS, Skill.SENSES, Skill.SAFETY, Skill.ALPHABET, Skill.AGREEMENT, Skill.PUNCTUATION)
+        /** Elles ne peuvent pas en avoir dix : un seul prénom ; peu de lettres tant qu'on n'en connaît pas d'autres ; une piste de quelques cases. */
+        val FEW = setOf(Skill.FIRST_NAME, Skill.LETTER, Skill.MOVE)
+
+        /** Leur liste ne fait qu'une partie de leurs jeux : [everyLessonHasTenThingsToAsk] compte le reste. */
+        val SHARED = setOf(Skill.LIFE_CYCLE, Skill.MAKING, Skill.DAY_MOMENTS, Skill.PLANTS, Skill.BODY, Skill.ALPHABET, Skill.AGREEMENT, Skill.PUNCTUATION)
     }
 }

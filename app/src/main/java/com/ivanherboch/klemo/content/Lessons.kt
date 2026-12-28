@@ -1,5 +1,7 @@
 package com.ivanherboch.klemo.content
 
+import kotlin.random.Random
+
 /** Ce que montre une page de leçon : une syllabe ou un mot, jamais plus. */
 sealed interface LessonCard {
     /** [example] : mot illustré où l'on entend la syllabe, quand le catalogue en a un qui convient. */
@@ -24,6 +26,9 @@ data class Lesson(val mode: SessionMode, val step: Int, val number: Int, val car
     val newLetters: Set<String>
         get() = (syllables.flatMap { it.graphemes } + words.flatMap { it.graphemes }).filter { it in Progression.stepOf(step).audible }.toSet()
 }
+
+/** Ce que ses cartes donnent à lire, comme le journal le nomme ([GameTrace.item]). */
+private val Lesson.items: List<String> get() = syllables.map { it.written } + words.map { it.written }
 
 /** Une leçon, de quoi la retrouver d'un écran à l'autre. */
 data class LessonKey(val step: Int, val number: Int)
@@ -216,12 +221,16 @@ private val WORD_LESSONS: Map<Int, List<String>> = mapOf(
 
 /**
  * Les leçons ouvertes à l'enfant, chacune où il en est : à faire, ou à refaire en un peu plus difficile. [done] : pour chaque étape, les numéros de celles qu'il a faites,
- * de la plus ancienne à la plus récente.
+ * de la plus ancienne à la plus récente. [alone] : ce qu'il a lu du premier coup avec la seule flèche verte, et quels jours ; voir [daysAlone].
  */
-class LessonPath(mode: SessionMode, private val reading: Reading, private val done: Map<Int, List<Int>>) {
+class LessonPath(mode: SessionMode, private val reading: Reading, private val done: Map<Int, List<Int>>, private val alone: Map<String, Set<Long>> = emptyMap()) {
     val lessons: List<Lesson> = Lessons.readable(mode, reading).map { it.copy(number = it.number + Lessons.ROUND * timesDone(it)) }
 
-    private fun timesDone(lesson: Lesson): Int = 1 + (done[lesson.step].orEmpty().filter { it % Lessons.ROUND == lesson.number }.maxOfOrNull { it / Lessons.ROUND } ?: -1)
+    private fun timesDone(lesson: Lesson): Int =
+        (1 + (done[lesson.step].orEmpty().filter { it % Lessons.ROUND == lesson.number }.maxOfOrNull { it / Lessons.ROUND } ?: -1)).coerceAtLeast(if (isReadAlone(lesson)) 1 else 0)
+
+    /** Une de ses cartes réussie du premier coup, deux jours différents : elle n'a plus à rester aussi douce qu'au premier tour. */
+    private fun isReadAlone(lesson: Lesson): Boolean = lesson.items.flatMap { alone[it].orEmpty() }.distinct().size >= DAYS_READ_ALONE
 
     /** Celle à proposer : parmi les moins souvent faites, la suivante de la dernière. */
     fun next(): Lesson {
@@ -242,4 +251,19 @@ class LessonPath(mode: SessionMode, private val reading: Reading, private val do
         val (left, known) = lessons.partition { it.isGentle }
         return known + left.take(ahead) + left.drop(ahead).filter { worked.containsAll(it.newLetters) }
     }
+
+    private companion object {
+        const val DAYS_READ_ALONE = 2
+    }
 }
+
+/** Leçons à venir que la séance « Jouer » peut déjà faire découvrir. */
+private const val NEARBY_LESSONS = 3
+
+/**
+ * La leçon que révise la flèche verte : une de celles que l'enfant a déjà faites, des suivantes toutes proches ou de celles dont il connaît les lettres ([worked]).
+ * Les séances varient ainsi sans rien montrer de trop loin. Qui ne touche que ce bouton ne finit jamais une leçon ([done]) : c'est son [journal] qui dit
+ * laquelle il sait lire, sans quoi il garderait toujours deux cartes et la voix de Léo, et n'aurait jamais rien acquis.
+ */
+fun lessonToReview(mode: SessionMode, reading: Reading, done: Map<Int, List<Int>>, journal: List<GameTrace>, worked: Set<String>, rng: Random = Random.Default): Lesson =
+    LessonPath(mode, reading, done, journal.daysAlone(if (mode == SessionMode.SYLLABLES) Skill.SYLLABLE else Skill.WORD)).nearby(NEARBY_LESSONS, worked).random(rng)

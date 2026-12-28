@@ -162,7 +162,16 @@ internal class NumberGames(private val setup: GameSetup) {
         val right = setup.draw(Skill.DIGIT, amounts(Skill.DIGIT), Int::toString)
         // Le 6 et le 9 se retournent l'un dans l'autre : pas ensemble.
         val wrong = (1..if (youngest) amounts(Skill.DIGIT).last else most).filter { it != right && it + right != 15 }.shuffled(rng)
-        return setup.pick(id, Skill.DIGIT, "Où est écrit le nombre ${numberWord(right)} ?", "C'est le nombre ${numberWord(right)}.", right, wrong, card = Face::Digit)
+        val word = numberWord(right)
+        val asked = "Où est écrit le nombre $word ?"
+        // Les mêmes nombres, demandés autrement : tout seuls, avec ce que l'on compte, avec le dé, ou avec un âge.
+        val (question, stage) = when (if (young) rng.nextInt(if (right == 1) 3 else 4) else 0) {
+            1 -> things.next().let { "Voici ${it.amount(right)}. $asked" to group(right, it, Skill.DIGIT) }
+            2 -> "Regarde le dé : il montre $word. $asked" to Face.Group(right)
+            3 -> "Zoé a $word ans. Où est écrit son âge ?" to null
+            else -> asked to null
+        }
+        return setup.pick(id, Skill.DIGIT, question, "C'est le nombre $word.", right, wrong, stage, card = Face::Digit)
     }
 
     /** « Lire les nombres entiers jusqu'à cent » : le piège est le même nombre à une dizaine près, ou ses deux chiffres retournés. */

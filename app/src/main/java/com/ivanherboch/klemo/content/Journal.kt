@@ -79,6 +79,10 @@ fun List<GameTrace>.latestOutcomes(): List<Outcome> = sortedBy { it.playedAt }.m
 fun List<GameTrace>.aloneToday(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Map<Skill, Int> =
     filter { it.outcome == Outcome.ALONE && SpacedReview.dayOf(it.playedAt, zone) == SpacedReview.dayOf(nowMs, zone) }.groupingBy { it.skill }.eachCount()
 
+/** Les jours où il a réussi du premier coup chaque chose à reconnaître dans [skill]. */
+fun List<GameTrace>.daysAlone(skill: Skill, zone: ZoneId = ZoneId.systemDefault()): Map<String, Set<Long>> =
+    filter { it.skill == skill && it.outcome == Outcome.ALONE && it.item != null }.groupBy({ it.item!! }, { SpacedReview.dayOf(it.playedAt, zone) }).mapValues { it.value.toSet() }
+
 /** « 9 » avant « 10 ». */
 internal val NATURAL: Comparator<String> = compareBy({ it.toIntOrNull() ?: Int.MAX_VALUE }, { it })
 

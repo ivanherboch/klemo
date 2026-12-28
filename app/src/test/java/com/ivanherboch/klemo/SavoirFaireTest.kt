@@ -168,7 +168,7 @@ class SavoirFaireTest {
                 val fresh = session.filterIsInstance<Exercise.Look>().map { it.taught }
                 assertTrue("$level : deux nouveautés au plus, ici $fresh", fresh.size <= 2)
                 for ((i, ex) in session.withIndex()) if (ex is Exercise.Look) assertEquals("$level : le jeu suit sa leçon", ex.taught, session[i + 1].practises)
-                for (ex in session) if (ex.skill != null || ex.practises.isGesture) met[ex.practises] = succeeded(met[ex.practises], ex.practises, now)
+                for (ex in session) if (ex.skill != null || ex.practises.isGesture) met[ex.practises] = succeeded(met[ex.practises], ex, level, now)
                 sessions++
             }
             assertEquals("$level : jamais rencontrés", emptySet<Skill>(), level.skills.toSet() - met.keys)
@@ -186,8 +186,8 @@ class SavoirFaireTest {
         for (ex in games) (ex.stage as? Face.Crowd)?.let { stage -> assertEquals("$ex", stage.wordIds.map(Face::Photo), ex.cards) }
     }
 
-    private fun succeeded(before: SkillState?, skill: Skill, now: Long) =
-        (before ?: SkillState(skill)).let { if (skill.isGesture) it.practised(now) else it.after(Outcome.ALONE, now) }
+    private fun succeeded(before: SkillState?, exercise: Exercise, level: SchoolLevel, now: Long) =
+        (before ?: SkillState(exercise.practises)).after(exercise, level, Outcome.ALONE, now)
 
     /** Choisies en nombre, les leçons passent toutes, quelques-unes à la fois : les suivantes viennent quand celles-ci tiennent. */
     @Test
@@ -200,8 +200,9 @@ class SavoirFaireTest {
             val today = session.map { it.practises }.distinct()
             assertEquals("Peu de leçons à la fois", 4, today.size)
             for (skill in today) {
-                assertTrue("$skill : deux jeux au moins", session.count { it !is Exercise.Look && it.practises == skill } >= 2)
-                played[skill] = succeeded(played[skill], skill, now)
+                val games = session.filter { it !is Exercise.Look && it.practises == skill }
+                assertTrue("$skill : deux jeux au moins", games.size >= 2)
+                played[skill] = succeeded(played[skill], games.first(), SchoolLevel.MOYENNE, now)
             }
         }
         assertEquals(chosen, played.keys)

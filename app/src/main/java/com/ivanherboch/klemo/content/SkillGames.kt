@@ -9,11 +9,11 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
     private val sounds = SoundGames(setup)
     private val letters = lessons.letters
     private val numbers = NumberGames(setup)
-    private val world = WorldGames(setup)
     private val looks = Looks(setup)
     private val schoolNumbers = SchoolNumbers(setup, numbers)
     private val reading = ReadingGames(setup, reads)
     private val quizzes = QuizGames(setup)
+    private val world = WorldGames(setup, quizzes)
     private val time = TimeGames(setup, quizzes)
     private val hands = HandGames(setup, reading)
     val handSkills = HandGames.skillsOf(setup.level)
@@ -60,7 +60,8 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
             Skill.EMOTIONS -> speech.emotion(id())
             Skill.STORY -> speech.story(id())
             Skill.SENTENCE, Skill.SYNONYMS, Skill.MEANINGS, Skill.WORD_FAMILY, Skill.CHARACTERS, Skill.OPPOSITES, Skill.WRITINGS, Skill.SOLIDS, Skill.DURATION, Skill.PAST, Skill.TOWN, Skill.PLAN, Skill.GLOBE,
-            Skill.YOUNG_ANIMALS, Skill.ANIMAL_LIFE, Skill.LIVING, Skill.JOINTS, Skill.FOOD, Skill.TOOLS, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.RULES, Skill.PICTURES, Skill.FRANCE,
+            Skill.ANIMALS, Skill.YOUNG_ANIMALS, Skill.ANIMAL_LIFE, Skill.LIVING, Skill.JOINTS, Skill.FOOD, Skill.TOOLS, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.RULES, Skill.PICTURES, Skill.FRANCE,
+            Skill.HEALTH, Skill.THINGS, Skill.MATTER, Skill.SENSES, Skill.SAFETY,
             -> quizzes.ask(id(), skill)
             Skill.LIFE_CYCLE, Skill.MAKING -> if (rng.nextInt(3) == 0) quizzes.ask(id(), skill) else world.sequence(id(), skill)
             Skill.BEAT_SYLLABLES -> Exercise.SyllableDrum(id(), lessons.oralWord((2..OralWords.maxCount).random(rng)), Skill.BEAT_SYLLABLES)
@@ -138,8 +139,6 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
             Skill.PLANTS -> world.plant(id())
             Skill.COLORS -> world.color(id())
             Skill.BODY -> world.body(id())
-            Skill.ANIMALS, Skill.HEALTH, Skill.THINGS, Skill.MATTER -> world.fact(id(), skill)
-            Skill.SENSES, Skill.SAFETY -> if (rng.nextBoolean()) quizzes.ask(id(), skill) else world.fact(id(), skill)
         }
     }
 

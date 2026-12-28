@@ -2,10 +2,10 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
-import com.ivanherboch.klemo.content.FACTS
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.HEARD
 import com.ivanherboch.klemo.content.HEARD_IN
+import com.ivanherboch.klemo.content.MOMENTS
 import com.ivanherboch.klemo.content.MONTHS
 import com.ivanherboch.klemo.content.ORDERED
 import com.ivanherboch.klemo.content.OralWords
@@ -43,7 +43,7 @@ class LeconsDuProgrammeTest {
 
     @Test
     fun everyQuizHasOneRightCardWithItsPicture() {
-        for (quiz in QUIZZES) {
+        for (quiz in QUIZZES + MOMENTS) {
             val where = "${quiz.skill} : ${quiz.question}"
             assertTrue("$where : il faut un piège, et aucune carte en double", quiz.wrong.isNotEmpty() && (quiz.wrong + quiz.right).distinct().size == quiz.wrong.size + 1)
             assertTrue(where, quiz.question.endsWith("?") && quiz.answer.last() in ".!" && quiz.answer.first().let { it.isUpperCase() || it == '«' })
@@ -62,17 +62,6 @@ class LeconsDuProgrammeTest {
         is Face.Crowd -> face.wordIds
         is Face.Framed -> photos(face.image)
         else -> emptyList()
-    }
-
-    /** « Aucune ne revient tant qu'il en reste » : encore faut-il qu'il y en ait assez, dès la première classe où la leçon arrive. */
-    @Test
-    fun aLessonNeverAsksTheSameThingAgainAndAgain() {
-        for (level in SchoolLevel.entries) for ((skill, quizzes) in QUIZZES.groupBy { it.skill }) {
-            if (skill !in level.skills) continue
-            // Ceux-là ont surtout d'autres jeux : des images à remettre dans l'ordre, le matin, le midi et le soir à reconnaître, ou l'oreille, le nez et la langue.
-            val enough = if (skill in setOf(Skill.LIFE_CYCLE, Skill.MAKING, Skill.DAY_MOMENTS, Skill.SENSES)) 2 else 3
-            assertTrue("$level, $skill : ${quizzes.count { it.from <= level }} questions", quizzes.count { it.from <= level } >= enough)
-        }
     }
 
     // ---- Les sons, les lettres et les phrases ----
@@ -226,7 +215,7 @@ class LeconsDuProgrammeTest {
     /** « Qui n'est pas… », « qu'est-ce qu'on ne peut plus… » : avant la grande section, un enfant répond à la question sans la négation. Et il n'en retient pas une trop longue. */
     @Test
     fun questionsAreShortAndNeverNegativeBeforeTheLastYear() {
-        val asked = QUIZZES.filter { it.from < SchoolLevel.GRANDE }.map { it.question } + FACTS.filter { it.from < SchoolLevel.GRANDE }.map { it.question } +
+        val asked = QUIZZES.filter { it.from < SchoolLevel.GRANDE }.map { it.question } + MOMENTS.filter { it.from < SchoolLevel.GRANDE }.map { it.question } +
             listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE).flatMap { picks(Skill.CATEGORY, it) }.map { it.question }
         assertEquals(emptyList<String>(), asked.filter { Regex("(^| )(ne|n'\\p{L}+) ").containsMatchIn(it.replace("n'est-ce", "")) })
         assertEquals(emptyList<String>(), asked.filter { it.split(' ').size > 18 })

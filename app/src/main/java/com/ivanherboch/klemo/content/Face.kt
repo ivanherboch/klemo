@@ -125,7 +125,7 @@ sealed interface Face {
 
     /** Une fleur ou un arbre en entier, dont seule la partie [part] est en couleurs. */
     data class Plant(val part: PlantPart) : Face
-    data class Mood(val emotion: Emotion) : Face
+    data class Mood(val emotion: Emotion, val ofGirl: Boolean = false) : Face
 
     /** Une horloge à l'heure juste. */
     data class Clock(val hour: Int) : Face
@@ -313,22 +313,21 @@ enum class Model(val spoken: String, val parts: List<String>) {
 }
 
 /**
- * Petites histoires en trois images : [steps] les nomme dans l'ordre. [daily] : ce que vit l'enfant, dès la petite section.
+ * Petites histoires en trois images : [steps] les nomme dans l'ordre.
  * [skill] : ce qu'elles apprennent ; [pictures] : leurs images, si ce ne sont pas des dessins faits pour elles.
  */
 enum class Tale(
     val opening: String,
     val steps: List<String>,
     val told: String,
-    val daily: Boolean = false,
     val skill: Skill = Skill.SEQUENCE,
     val pictures: List<Face> = emptyList(),
 ) {
-    BATH("C'est l'heure du bain.", listOf("la baignoire vide", "l'eau qui coule", "le bain plein de mousse"), "D'abord la baignoire est vide, ensuite l'eau coule, et enfin le bain est prêt.", daily = true),
+    BATH("C'est l'heure du bain.", listOf("la baignoire vide", "l'eau qui coule", "le bain plein de mousse"), "D'abord la baignoire est vide, ensuite l'eau coule, et enfin le bain est prêt."),
     FLOWER("Une fleur pousse.", listOf("la graine", "la tige", "la fleur"), "D'abord la graine, ensuite la tige, et enfin la fleur."),
-    APPLE("On mange une pomme.", listOf("la pomme entière", "la pomme croquée", "le trognon"), "D'abord la pomme entière, ensuite la pomme croquée, et enfin le trognon.", daily = true),
+    APPLE("On mange une pomme.", listOf("la pomme entière", "la pomme croquée", "le trognon"), "D'abord la pomme entière, ensuite la pomme croquée, et enfin le trognon."),
     CANDLE("Une bougie brûle.", listOf("la grande bougie", "la bougie moyenne", "la petite bougie"), "D'abord la grande bougie. Elle fond, et à la fin elle est toute petite."),
-    SNOWMAN("On fait un bonhomme de neige.", listOf("une boule", "deux boules", "le bonhomme fini"), "D'abord une boule, ensuite deux boules, et enfin le bonhomme fini.", daily = true),
+    SNOWMAN("On fait un bonhomme de neige.", listOf("une boule", "deux boules", "le bonhomme fini"), "D'abord une boule, ensuite deux boules, et enfin le bonhomme fini."),
 
     DAY(
         "Voici une journée.", listOf("le matin", "le midi", "le soir"), "D'abord le matin, ensuite le midi, et enfin le soir.", skill = Skill.DAY_MOMENTS,
@@ -403,11 +402,14 @@ enum class PlantPart(val spoken: String, val explained: String, val ofTree: Bool
     FOLIAGE("le feuillage", "Le feuillage, ce sont toutes les feuilles de l'arbre.", ofTree = true),
 }
 
-/** Les six émotions du programme. [label] : son nom dans le bilan des parents ; [from] : la première classe où on la reconnaît. */
-enum class Emotion(val label: String, val asked: String, val explained: String, val from: SchoolLevel = SchoolLevel.PETITE) {
-    JOY("joie", "Qui est joyeux ?", "Il est joyeux : il sourit."),
-    SADNESS("tristesse", "Qui est triste ?", "Il est triste : il pleure."),
-    ANGER("colère", "Qui est en colère ?", "Il est en colère : il fronce les sourcils."),
+/**
+ * Les six émotions du programme. [label] : son nom dans le bilan des parents ; [from] : la première classe où on la reconnaît.
+ * [askedToo] : une autre façon de la demander ; [girl] : la réponse quand c'est une petite fille, pour celles dont on a dessiné les deux visages.
+ */
+enum class Emotion(val label: String, val asked: String, val explained: String, val from: SchoolLevel = SchoolLevel.PETITE, val askedToo: String? = null, val girl: String? = null) {
+    JOY("joie", "Qui est joyeux ?", "Il est joyeux : il sourit.", askedToo = "Qui est content ?", girl = "Elle est joyeuse : elle sourit."),
+    SADNESS("tristesse", "Qui est triste ?", "Il est triste : il pleure.", askedToo = "Qui est-ce qui pleure ?", girl = "Elle est triste : elle pleure."),
+    ANGER("colère", "Qui est en colère ?", "Il est en colère : il fronce les sourcils.", askedToo = "Qui est fâché ?", girl = "Elle est en colère : elle fronce les sourcils."),
     FEAR("peur", "Qui a peur ?", "Il a peur : il ouvre grand les yeux.", SchoolLevel.GRANDE),
     SURPRISE("surprise", "Qui est surpris ?", "Il est surpris : sa bouche fait un rond.", SchoolLevel.CP),
     DISGUST("dégoût", "Qui est dégoûté ?", "Il est dégoûté : il plisse le nez et tire la langue.", SchoolLevel.CP),

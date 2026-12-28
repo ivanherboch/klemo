@@ -1,4 +1,4 @@
-"""Les six émotions : le même visage rond, dont seuls les yeux, les sourcils et la bouche changent."""
+"""Les six émotions : le même visage rond, dont seuls les yeux, les sourcils et la bouche changent. Trois d'entre elles se voient aussi sur le visage d'une petite fille."""
 from objets import *
 
 INKY = '22304F'
@@ -35,6 +35,27 @@ def head(skin='FFCB3D', cheeks='FF9A5C'):
         oval(x, 0.585, 0.14, 0.09, cheeks, deep=0.02, rough=0.6)
 
 
+def girl(skin=SKIN, cheeks='FF9E9E'):
+    """La petite fille : le même visage, avec un nez, des oreilles et deux macarons."""
+    clay(lambda p: ellipsoid(p, (0, 0, 0), (1, 0.8, 1)), (-1.1, -0.9, -1.1), (1.1, 0.9, 1.1), paint_mat(skin, rough=0.5, coat=0.1, sss=0.12), step=0.03)
+    for x in (0.23, 0.77):
+        oval(x, 0.60, 0.13, 0.085, cheeks, deep=0.02, rough=0.6)
+    oval(0.5, 0.535, 0.062, 0.05, SKIN_DARK, deep=0.06, rough=0.5)
+
+    for k in (-1, 1):
+        orb((0.99 * k, 0.02, -0.06), (0.13, 0.10, 0.17), paint_mat(skin, rough=0.5, coat=0.1, sss=0.12))
+
+    def hair(p):
+        shell = ellipsoid(p, (0, 0.05, 0.05), (1.09, 0.95, 1.10))
+        shell = carve(shell, ellipsoid(p, (0, -1.0, -0.36), (1.07, 1.04, 1.22)), 0.05)
+        # Rien sous les oreilles : le menton reste dégagé.
+        shell = carve(shell, p[..., 2] - 0.06, 0.06)
+        return shell + 0.008 * np.sin(p[..., 0] * 20)
+    clay(hair, (-1.25, -1.15, -0.2), (1.25, 1.15, 1.30), matte('6B4226'), step=0.025)
+    for k in (-1, 1):
+        orb((0.80 * k, 0.10, 1.10), (0.36, 0.34, 0.34), matte('6B4226'))
+        ring((0.64 * k, 0.09, 0.88), 0.24, 0.07, paint_mat('F0506E', rough=0.4), axis=(0.6 * k, 0, 0.8))
+
 def eyes(w=0.1, h=0.14, white=False, y=0.42):
     for x in (0.34, 0.66):
         if white:
@@ -64,7 +85,10 @@ def mouth_shape(points, color, lift, deep=0.05):
 @drawing(tilt=3, margin=0.04)
 def mood_joy():
     """Joyeux : les yeux rient, la bouche est grande ouverte."""
-    head()
+    head(), joyful()
+
+
+def joyful():
     for x in (0.34, 0.66):
         stroke([(x - 0.08, 0.44), (x, 0.355), (x + 0.08, 0.44)], 0.05)
     t = np.linspace(0, math.pi, 30)
@@ -77,8 +101,13 @@ def mood_joy():
 @drawing(tilt=3, margin=0.04)
 def mood_sadness():
     """Triste : les sourcils et la bouche tombent, une larme coule."""
-    head(), eyes()
-    stroke([(0.22, 0.325), (0.31, 0.27), (0.41, 0.235)], 0.042), stroke([(0.78, 0.325), (0.69, 0.27), (0.59, 0.235)], 0.042)
+    head(), sorrowful()
+
+
+def sorrowful(high=0.0):
+    eyes()
+    for s in (-1, 1):
+        stroke([(0.5 + s * (0.28 - high), 0.325 + high * 0.3), (0.5 + s * (0.19 - high * 0.5), 0.27 + high * 0.5), (0.5 + s * 0.09, 0.235 + high * 0.5)], 0.042)
     stroke([(0.36, 0.755), (0.5, 0.665), (0.64, 0.755)], 0.05)
     tear(0.27, 0.62, 1.0)
 
@@ -86,8 +115,15 @@ def mood_sadness():
 @drawing(tilt=3, margin=0.04)
 def mood_anger():
     """En colère : les sourcils se froncent, la bouche se serre. Il en devient tout rouge."""
-    head('F07B5F', 'D9543F'), eyes(0.1, 0.125, y=0.435)
-    stroke([(0.19, 0.245), (0.31, 0.30), (0.43, 0.365)], 0.07, lift=0.03), stroke([(0.81, 0.245), (0.69, 0.30), (0.57, 0.365)], 0.07, lift=0.03)
+    head('F07B5F', 'D9543F'), furious()
+
+
+def furious(out=0.31):
+    """[out] : jusqu'où vont les sourcils, à partir du milieu. Sous une frange, ils s'arrêtent avant les cheveux."""
+    eyes(0.1, 0.125, y=0.435)
+    k = (out - 0.07) / 0.24
+    for s in (-1, 1):
+        stroke([(0.5 + s * out, 0.365 - 0.12 * k), (0.5 + s * (0.07 + 0.12 * k), 0.365 - 0.065 * k), (0.5 + s * 0.07, 0.365)], 0.07, lift=0.03)
     stroke([(0.34, 0.75), (0.5, 0.675), (0.66, 0.75)], 0.058)
 
 
@@ -137,3 +173,22 @@ def mood_disgust():
     clay(tongue, a - 0.3 - [0, 0, 0.35], a + 0.3, paint_mat('F2606A', rough=0.3), step=0.014)
     stroke([(0.577, 0.745), (0.579, 0.785), (0.58, 0.825)], 0.016, 'C9404F', lift=0.165)
     stroke(lip, 0.055, lift=0.13)
+
+
+GIRL = dict(tilt=3, margin=0.03)
+
+
+@drawing(**GIRL)
+def mood_girl_joy():
+    girl(), joyful()
+
+
+@drawing(**GIRL)
+def mood_girl_sadness():
+    girl(), sorrowful(high=0.04)
+
+
+@drawing(**GIRL)
+def mood_girl_anger():
+    """En colère, elle rougit, mais reste de la couleur d'une peau."""
+    girl('F39A7F', 'E0523F'), furious(out=0.255)

@@ -90,6 +90,9 @@ sealed interface Exercise {
     /** La question n'a que deux réponses possibles : la gauche ou la droite, plus ou moins, oui ou non. */
     val isTwoSided: Boolean get() = false
 
+    /** Le hasard suffit à y répondre. En petite section, deux cartes sont la règle ; ensuite, elles ne prouvent quelque chose que si la question n'a que deux réponses. */
+    fun isLuckyIn(level: SchoolLevel, difficulty: Difficulty): Boolean = level != SchoolLevel.PETITE && isCoinToss && (!isTwoSided || difficulty == Difficulty.EASY)
+
     /** Pour le journal : ce que l'enfant devait reconnaître, en un mot ; nul quand il n'y a rien à nommer. */
     val item: String? get() = answers?.first?.let(::named)
 

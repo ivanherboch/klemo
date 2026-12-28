@@ -423,7 +423,7 @@ class JeuxDeMainsTest {
             assertEquals("Tous les bruits familiers reviennent", Noise.FAMILIAR.toSet(), games.mapNotNull { it.noise }.toSet())
             for (ex in games) {
                 val heard = ex.noise!!
-                val shown = ex.cards.map { card -> Noise.entries.single { it.face == card } }
+                val shown = ex.cards.map { card -> Noise.FAMILIAR.single { it.face == card } }
                 assertEquals("$ex", heard, shown[ex.right])
                 assertTrue("Un bruit qui ressemble : $ex", shown.none { it != heard && heard.soundsLike(it) })
             }
@@ -433,17 +433,23 @@ class JeuxDeMainsTest {
     /** Fort ou doux, aigu ou grave, rapide ou lent, court ou long : une seule chose change, et les deux cartes disent les deux contraires. */
     @Test
     fun oneSoundQualityAtATime() {
-        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet() - setOf(Noise.USUAL, Noise.MARSEILLAISE, Noise.FRERE_JACQUES, Noise.CLAIR_DE_LUNE), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
+        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet() - setOf(Noise.USUAL, Noise.DRUM_USUAL, Noise.MARSEILLAISE, Noise.FRERE_JACQUES, Noise.CLAIR_DE_LUNE), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
         for (level in SchoolLevel.entries.filter { Skill.NUANCE in it.skills }) {
             val games = (0 until 40).flatMap {
                 StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.NUANCE))
             }.filterIsInstance<Exercise.PickCard>().filter { it.skill == Skill.NUANCE }
             assertEquals("$level", Noise.CONTRASTS.flatMap { it.toList() }.toSet(), games.mapNotNull { it.noise }.toSet())
             for (ex in games) {
-                val pair = ex.cards.map { card -> Noise.entries.single { it.face == card } }.toSet()
-                assertTrue("$ex", Noise.CONTRASTS.any { it.toList().toSet() == pair })
+                val (one, other) = Noise.CONTRASTS.map { it.toList() }.single { ex.noise in it }
+                assertEquals("$ex", setOf(one.face, other.face), ex.cards.toSet())
+                assertEquals("Le même instrument : $ex", one.instrument, other.instrument)
                 assertEquals("$ex", ex.noise!!.face, ex.cards[ex.right])
-                assertEquals("Fort ou doux par rapport à quoi ? $ex", Noise.USUAL.takeIf { ex.noise == Noise.LOUD || ex.noise == Noise.SOFT }, ex.reference)
+                assertEquals("Fort ou doux par rapport à quoi ? $ex", when (ex.noise) {
+                    Noise.LOUD, Noise.SOFT -> Noise.USUAL
+                    Noise.DRUM_LOUD, Noise.DRUM_SOFT -> Noise.DRUM_USUAL
+                    else -> null
+                }, ex.reference)
+                assertTrue("Sur le même instrument : $ex", ex.reference?.let { it.instrument == ex.noise!!.instrument } ?: true)
             }
         }
     }

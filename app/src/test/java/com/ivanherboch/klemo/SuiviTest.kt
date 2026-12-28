@@ -151,6 +151,21 @@ class SuiviTest {
         }
     }
 
+    /** Qui réussit presque tout a de la place pour deux leçons de plus ; neuf jeux ne suffisent pas pour le dire. */
+    @Test
+    fun aThrivingChildHasRoomForTwoMore() {
+        for (level in SchoolLevel.entries) {
+            fun book(open: Int, alone: Int, of: Int = 10) = SkillBook(
+                (level.judged() - level.familiar).take(open).associateWith { played(it, Outcome.ALONE) }, NOW, latest = List(of) { if (it < alone) Outcome.ALONE else Outcome.HELPED },
+            )
+            for ((alone, more) in listOf(8 to 0, 9 to 2, 10 to 2)) {
+                assertTrue("$level, $alone sur 10", book(level.mostOpen + more - 1, alone).hasRoom(level))
+                assertFalse("$level, $alone sur 10 : plein", book(level.mostOpen + more, alone).hasRoom(level))
+            }
+            assertFalse("$level : neuf jeux seulement", book(level.mostOpen, 9, of = 9).hasRoom(level))
+        }
+    }
+
     /** Quand beaucoup de choses résistent, on n'en ajoute pas : on reprend d'abord. */
     @Test
     fun anOverloadedChildReviewsFirst() {

@@ -46,9 +46,9 @@ object Step1Content {
     /** Associations son initial → mots vérifiés (les plus familiers à 4–5 ans en premier). */
     val initialSoundWords: Map<String, List<String>> = mapOf(
         "a" to listOf("avion", "ami"),
-        "i" to listOf("ile"),
+        "i" to listOf("ile", "iris"),
         "l" to listOf("lapin", "lit", "lampe", "livre", "lama", "langue"),
-        "o" to listOf("oreille", "olive", "or"),
+        "o" to listOf("oreille", "olive", "or", "os"),
         "r" to listOf("robe", "regle", "roue"),
         "m" to listOf("maison", "main", "mouton", "manteau", "mur"),
         "é" to listOf("etoile", "equerre"),

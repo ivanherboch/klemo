@@ -19,6 +19,10 @@ val Noise.sound: Int
         Noise.CLOCK -> R.raw.noise_clock
         Noise.TRAIN -> R.raw.noise_train
         Noise.CAR -> R.raw.noise_car
+        Noise.DOG -> R.raw.noise_dog
+        Noise.CAT -> R.raw.noise_cat
+        Noise.COW -> R.raw.noise_cow
+        Noise.ROOSTER -> R.raw.noise_rooster
         Noise.LOUD -> R.raw.noise_loud
         Noise.SOFT -> R.raw.noise_soft
         Noise.HIGH -> R.raw.noise_high
@@ -28,6 +32,15 @@ val Noise.sound: Int
         Noise.BRIEF -> R.raw.noise_brief
         Noise.HELD -> R.raw.noise_held
         Noise.USUAL -> R.raw.noise_usual
+        Noise.DRUM_LOUD -> R.raw.noise_drum_loud
+        Noise.DRUM_SOFT -> R.raw.noise_drum_soft
+        Noise.TRUMPET_HIGH -> R.raw.noise_trumpet_high
+        Noise.TRUMPET_LOW -> R.raw.noise_trumpet_low
+        Noise.DRUM_QUICK -> R.raw.noise_drum_quick
+        Noise.DRUM_SLOW -> R.raw.noise_drum_slow
+        Noise.TRUMPET_BRIEF -> R.raw.noise_trumpet_brief
+        Noise.TRUMPET_HELD -> R.raw.noise_trumpet_held
+        Noise.DRUM_USUAL -> R.raw.noise_drum_usual
         Noise.MARSEILLAISE -> R.raw.noise_marseillaise
         Noise.FRERE_JACQUES -> R.raw.noise_frere_jacques
         Noise.CLAIR_DE_LUNE -> R.raw.noise_clair_de_lune

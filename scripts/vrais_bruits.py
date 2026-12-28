@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fabrique les huit bruits de tous les jours (`Noise.FAMILIAR`) à partir de vrais enregistrements du domaine public (CC0).
+"""Fabrique les douze bruits de tous les jours (`Noise.FAMILIAR`) à partir de vrais enregistrements du domaine public (CC0), et les nuances du tambour (`Noise.DRUM_LOUD`…).
 
     python3 scripts/vrais_bruits.py [dossier où garder les enregistrements] [bruits à refaire, tous sinon]
 
-Écrit app/src/main/res/raw/noise_{drum,bell,maracas,xylophone,telephone,clock,train,car}.wav (mono, 16 bits ; 22,05 kHz, et 44,1 kHz pour les maracas,
+Écrit app/src/main/res/raw/noise_{drum,bell,maracas,xylophone,telephone,clock,train,car,dog,cat,cow,rooster}.wav (mono, 16 bits ; 22,05 kHz, et 44,1 kHz pour les maracas,
 dont la moitié du son est plus aiguë que 8 kHz). Demande numpy et ffmpeg.
 Les sons à comparer (fort ou doux, aigu ou grave…) et les airs restent fabriqués par `gen_noises.py` : là, une seule qualité doit changer d'un son à l'autre.
 
@@ -12,7 +12,7 @@ Les coups gardent les instants de `Rhythm.kt`, pour que Léo bouge avec eux. Tou
 
 Enregistrements, tous CC0 1.0 :
   Joseph Sardin, bigsoundbank.com : 2304 et 2307 (caisse claire), 0292 (clochette), 3299 (téléphone Socotel S63), 0007 (horloge),
-                                    3310 (machine à vapeur), 3321 (sifflet de train)
+                                    3310 (machine à vapeur), 3321 (sifflet de train), 2954 (chien), 0098 (chat), 2386 (vache), 0104 (coq)
   freesound.org : 420501, mooncubedesign (petit xylophone d'enfant) ; 263884, JarredGibb (grande maraca) ; 119829, kbnevel (voiture qui démarre et s'en va)
 """
 import math
@@ -91,7 +91,7 @@ def write(path, track, rate):
         f.writeframes((np.clip(track, -1, 1) * 32_000).astype("<i2").tobytes())
 
 
-def save(name, track, fade=0.06, rate=RATE):
+def save(name, track, fade=0.06, rate=RATE, level=1.0):
     f = int(fade * rate)
     track = track.copy()
     track[-f:] *= np.linspace(1, 0, f)
@@ -103,6 +103,7 @@ def save(name, track, fade=0.06, rate=RATE):
     louder = track * gain
     if np.abs(louder).max() > PEAK:
         louder = PEAK * np.tanh(louder / PEAK * 1.15) / math.tanh(1.15 * max(1.0, np.abs(louder).max() / PEAK))
+    louder *= level
     write(path, louder, rate)
     print(f"noise_{name}.wav : {len(track) / rate:.2f} s, {loudness(path):.1f} LUFS, pointe {np.abs(louder).max():.2f}")
 
@@ -111,6 +112,17 @@ def drum():
     hits = [band(source(n), 160) for n in ("2304", "2307")]
     hits = [cut(h, onset(h), min(len(h) / RATE, onset(h) + 0.7), fade=0.2) for h in hits]
     save("drum", assemble(1.9, [(t, hits[i % 2], g) for i, (t, g) in enumerate(((0.0, 1.0), (0.4, 0.9), (0.8, 0.75), (1.0, 0.8), (1.2, 1.0)))]))
+
+
+def drum_nuances():
+    """Le même tambour, coup par coup : seule la force ou la vitesse change, comme pour le bloc de bois de `gen_noises.py`."""
+    hit = band(source("2304"), 160)
+    hit = cut(hit, onset(hit), onset(hit) + 0.7, fade=0.2)
+    steady = assemble(1.9, [(i * 0.4, hit, 1.0) for i in range(4)])
+    for name, level in (("loud", 1.0), ("usual", 0.53), ("soft", 0.28)):
+        save(f"drum_{name}", steady, level=level)
+    save("drum_quick", assemble(1.9, [(i * 0.13, hit, 1.0) for i in range(14)]))
+    save("drum_slow", assemble(1.9, [(i * 0.85, hit, 1.0) for i in range(3)]))
 
 
 def bell():
@@ -159,7 +171,29 @@ def car():
     save("car", cut(band(source("119829"), 120), 0.38, 3.7, fade=0.7, attack=0.02))
 
 
+def dog():
+    """Deux fois deux aboiements."""
+    sound = source("2954")
+    save("dog", assemble(2.1, [(0.0, cut(sound, 0.0, 0.95, fade=0.2), 1.0), (1.1, cut(sound, 0.0, 0.95, fade=0.2), 1.0)]))
+
+
+def cat():
+    """Trois miaulements de suite."""
+    save("cat", cut(source("0098"), 0.05, 2.5, fade=0.15, attack=0.02))
+
+
+def cow():
+    save("cow", cut(source("2386"), 0.35, 2.4, fade=0.2, attack=0.05))
+
+
+def rooster():
+    """« Cocorico ! », d'un seul tenant."""
+    sound = source("0104")
+    start = onset(sound, 1.0)
+    save("rooster", cut(sound, start, start + 3.1, fade=0.3))
+
+
 if __name__ == "__main__":
-    makers = {make.__name__: make for make in (drum, bell, maracas, xylophone, telephone, clock, train, car)}
+    makers = {make.__name__: make for make in (drum, drum_nuances, bell, maracas, xylophone, telephone, clock, train, car, dog, cat, cow, rooster)}
     for name in sys.argv[2:] or makers:
         makers[name]()

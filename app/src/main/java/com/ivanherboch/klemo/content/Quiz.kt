@@ -20,7 +20,7 @@ internal class Quiz(
 }
 
 /** Toutes les questions à images, dans l'ordre des domaines. Celles qui se fabriquent (nombres, heures, jours) sont dans leurs jeux. */
-internal val QUIZZES: List<Quiz> by lazy { LANGUAGE_QUIZZES + SPACE_TIME_QUIZZES + WORLD_QUIZZES + SOLID_QUIZZES }
+internal val QUIZZES: List<Quiz> by lazy { LANGUAGE_QUIZZES + SPACE_TIME_QUIZZES + WORLD_QUIZZES + SOLID_QUIZZES + FACTS }
 
 /** Pose les questions de [QUIZZES] de la classe de l'enfant, chacune à son tour. */
 internal class QuizGames(private val setup: GameSetup) {
@@ -28,9 +28,11 @@ internal class QuizGames(private val setup: GameSetup) {
 
     fun has(skill: Skill): Boolean = skill in left
 
-    fun ask(id: String, skill: Skill): Exercise = left.getValue(skill).next().let { quiz ->
+    fun ask(id: String, skill: Skill): Exercise = ask(id, left.getValue(skill).next())
+
+    fun ask(id: String, quiz: Quiz): Exercise {
         val name: ((Face) -> String)? = if (quiz.names.isEmpty()) null else quiz::nameOf
-        setup.pick(id, skill, quiz.question, quiz.answer, quiz.right, quiz.wrong.shuffled(setup.rng), quiz.stage ?: quiz.noise?.instrument?.let { Face.Instrument(it) }, name = name) { it }.copy(noise = quiz.noise)
+        return setup.pick(id, quiz.skill, quiz.question, quiz.answer, quiz.right, quiz.wrong.shuffled(setup.rng), quiz.stage ?: quiz.noise?.instrument?.let { Face.Instrument(it) }, name = name) { it }.copy(noise = quiz.noise)
     }
 }
 

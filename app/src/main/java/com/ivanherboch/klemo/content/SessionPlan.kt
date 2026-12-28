@@ -322,7 +322,8 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         val letterAgain = when {
             count <= 6 -> emptyList()
             heardLast -> listOf(lessons.traceOrWrite(letter)).also { used += setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER) }
-            needsSound -> listOf(lessons.matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
+            // Certaines lettres n'ouvrent aucun mot illustré : leur son se cherche alors dans le mot, et c'est ce jeu-là qui a eu son tour.
+            needsSound -> listOf(lessons.matchLetterToPicture(letter)).also { games -> used += games.map { it.practises } + Skill.FIRST_SOUND }
             else -> emptyList()
         }
         if (count > 8) used += Skill.SYLLABLE
@@ -399,7 +400,8 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         return course(
             count,
             start = listOfNotNull(
-                if (lessons.isWaiting) lessons.listenToLetter(g0) else null,
+                // Lire des syllabes repousse le tour de chaque lettre : sans regarder aussi le savoir-faire, le jeu ne reviendrait plus, et « reconnaître une lettre » pourrait n'être jamais acquis.
+                if (lessons.isWaiting || needs(Skill.LETTER)) lessons.listenToLetter(g0) else null,
                 if (lessons.isWaiting) lessons.traceOrWrite(g0) else null,
                 // Glisser pour réunir deux sons sert à qui apprend encore : quand la syllabe se lit bien, on la lit seulement.
                 Exercise.SyllableSlideBlend(id(), syllable).takeIf { lessons.syllableLesson.isGentle || needs(Skill.SYLLABLE) },

@@ -306,6 +306,13 @@ data class SkillState(
         }
     }
 
+    /**
+     * [exercise] vient de se finir par [outcome], dans la classe [level]. D'un geste, on ne retient que la date.
+     * [isSoftened] : l'enfant peinait, et le jeu était un cran plus facile que sa difficulté ([SkillBook.isSoftened]) ; le réussir ne prouve rien non plus.
+     */
+    fun after(exercise: Exercise, level: SchoolLevel, outcome: Outcome, nowMs: Long, isSoftened: Boolean = false): SkillState =
+        if (skill.isGesture) practised(nowMs) else after(outcome, nowMs, byChance = isSoftened || exercise.isLuckyIn(level, difficulty))
+
     /** Un dernier jour « à venir », d'une date mal réglée puis corrigée, vaut aujourd'hui : demain comptera de nouveau. */
     private fun succeeded(nowMs: Long, day: Long, wasDue: Boolean): SkillState {
         val won = copy(

@@ -24,6 +24,7 @@ import com.ivanherboch.klemo.feature.exercise.sayAnswer
 import com.ivanherboch.klemo.feature.exercise.sayCorrect
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
 import com.ivanherboch.klemo.voice.SpeechSequence
+import com.ivanherboch.klemo.content.skills
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -187,21 +188,13 @@ class ProgrammeTest {
     }
 
     @Test
-    fun factsUseKnownPicturesAndNeverHideASecondAnswer() {
-        for (fact in FACTS) {
-            assertTrue("${fact.question} : il faut deux pièges", fact.wrong.distinct().size >= 2)
-            for (id in fact.wrong + fact.right) assertTrue("$id : pas de photo", WordCatalog.byId[id]?.pictureKey in PICTURE_RES)
-            val alsoRight = FACTS.filter { it.question == fact.question }.map { it.right }
-            assertTrue("${fact.question} : une autre bonne réponse parmi les pièges", fact.wrong.none { it in alsoRight })
-        }
-    }
-
-    @Test
     fun theWorldFollowsTheClass() {
         val young = allPicks(SchoolLevel.MOYENNE, SessionMode.DISCOVER)
         val moments = young.flatMap { it.cards }.filterIsInstance<Face.Scene>().map { it.moment }.toSet()
         assertEquals("Les moments de la journée, l'été et l'hiver", setOf(Moment.DAY, Moment.NIGHT, Moment.MORNING, Moment.NOON, Moment.EVENING, Moment.SUMMER, Moment.WINTER), moments)
-        fun places(level: SchoolLevel) = allPicks(level, SessionMode.DISCOVER).flatMap { it.cards }.filterIsInstance<Face.BallAt>().map { it.place.family }.toSet()
+        fun places(level: SchoolLevel) = (0 until 150).flatMap {
+            StepGenerator.buildSession(1, SessionMode.DISCOVER, 10, emptyMap(), 0L, Random(it), level = level, skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.PLACE, Skill.LEFT_RIGHT) intersect level.skills)
+        }.filterIsInstance<Exercise.PickCard>().flatMap { it.cards }.filterIsInstance<Face.BallAt>().map { it.place.family }.toSet()
         val first = setOf(PlaceFamily.TABLE, PlaceFamily.BOX, PlaceFamily.DISTANCE)
         assertEquals("« Dans, dehors, à côté, au loin, tout près, devant, derrière »", first, places(SchoolLevel.PETITE))
         assertEquals("« Entre, plus haut, plus bas »", first + PlaceFamily.HEIGHT + PlaceFamily.ROW, places(SchoolLevel.MOYENNE))
