@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.65.0` (`versionCode = 83`), publiée en release GitHub `v0.65.0`.
+- **Version actuelle du code** : `0.66.0` (`versionCode = 84`), publiée en release GitHub `v0.66.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -273,8 +273,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `rest/` : `PlayTimeViewModel.kt` (compte le temps, prévient, endort Léo entre deux jeux ; `TimeLeft` pour les séances), `RestScreen.kt` (la lampe, la nuit, l'annonce), `LauncherIcon.kt` (l'icône du téléphone et son alarme).
   - `voicelab/` : `VoiceLabViewModel.kt`, `VoiceLabScreen.kt` (`VoiceLabActions`), `SeriesBoard.kt` (la série à juger).
   - `drawinglab/` : `DrawingCatalog.kt` (tout ce qui se voit dans Klémo), `DrawingSamples.kt` (une carte et un plateau de chaque sorte), `DrawingLabViewModel.kt`, `DrawingLabScreen.kt` (`DrawingLabActions`), `DrawingSheet.kt` (la feuille à juger, un dessin en grand).
-  - `pastgames/` : `PastGamesViewModel.kt`, `PastGamesScreen.kt` (`PastGamesActions`), `PastGamesReport.kt` (les jeux, dans le bilan, et ce que l'enfant a fait en mots) — revoir les derniers jeux.
-  - `bench/` : ce que les bancs et les derniers jeux partagent — `BenchHeader.kt` (avancement, pouce rouge, pages), `BenchSearch.kt` (chercher, dire ce qui ne va pas).
+  - `pastgames/` : `PastGamesViewModel.kt`, `PastGamesScreen.kt` (`PastGamesActions`), `PastGamesReport.kt` (les jeux, dans le bilan, et ce que l'enfant a fait en mots) — le banc des jeux. Chaque carte se dit en mots dans `content/GameWords.kt` (`Face.inWords`).
+  - `bench/` : ce que les trois bancs partagent — `BenchHeader.kt` (avancement, pouce rouge, pages), `BenchSearch.kt` (chercher, dire ce qui ne va pas).
   - `devtools/` : l'aide au développement — `DevToolsScreen.kt` (`DevToolsActions`, `DevTool` : le menu, et l'outil ouvert par-dessus), `DevToolsViewModel.kt`, `DevReport.kt` (le seul bilan), `ReportSheet.kt` (le partager, l'enregistrer, le copier, le lire), `InkWorkshop.kt` (« Aider Léo à mieux lire »).
 - `ui/` — briques communes :
   - Fondations : `Theme.kt` (couleurs nommées, polices, tailles d'écran), `Adaptive.kt` (`adaptive(phone, tablet)`), `Animations.kt`, `AutoText.kt`, `Feedback.kt` (vibrations et bruitages).
@@ -335,10 +335,13 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   Premier bilan de l'auteur (0.65.0) : 564 bons sur 584, 20 refaits. Ce qu'il a repris : **ce qui flotte ou se traverse** (la coquille posée sur l'escargot, l'abattant dans le réservoir, la langue des deux côtés de la lèvre, une onde qui touche la clochette), **une partie d'une autre couleur que le reste** (la queue du dinosaure), et **une chose posée sur rien** : une flaque ou des papiers par terre ne se comprennent que sur un vrai sol, qui remplit l'image.
   Un portrait suit son animal : refaire l'un, c'est refaire l'autre, sauf si l'auteur aime l'un des deux (le chaton et le portrait du chat).
 - **L'écharpe et la chenille à comparer** sont des images dans les quatre couleurs de `Hue` (`longueur_*`), mises à la bonne longueur par `FaceArt.kt` : l'écharpe est très longue et on n'en montre que le bas ; la chenille ajoute des anneaux entre sa tête et le sol. Le ruban et le crayon, jugés bons, restent tracés.
-- **Revoir les derniers jeux** (demande de l'auteur, 0.63.0) : la question telle que l'enfant l'a vue et entendue, sa réponse, un appui pour dire ce qui ne va pas, et la question exacte dans le bilan. Tout vient de `GameHistory` : rien ne se garde sans l'interrupteur des parents.
+- **Le banc des jeux** (demande de l'auteur, 0.63.0 ; refait en 0.66.0, car « Derniers jeux » ne disait ni à quoi il servait, ni quel était l'exercice) : Klémo montre d'abord ce qui a gêné l'enfant, avec l'image, la question, la bonne réponse et ce qu'il a touché ; ses parents disent si **le jeu** est mal fait, ou d'un appui qu'il est bien fait, et le suivant s'ouvre.
+  `PastGame.isToCheck` choisit : Léo a dû montrer la réponse, deux erreurs, consigne redite deux fois, trois appuis avant la fin de la consigne, la même question trois fois dans la journée (`same`) ou déjà ratée. Une seule erreur est normale : elle n'y est pas. Sans image, on ne pourrait pas en juger : le jeu reste dans « Tous ».
+  Un jeu joué avant la 0.63 n'a pas d'image ; sa question et sa réponse se lisent dans le champ `game`. Celui dont on ne sait rien ne se montre pas. Une carte nouvelle doit se dire en mots : `Face.inWords` est un `when` complet, et `BancDesJeuxTest` essaie tous les jeux des quatre classes.
+  Tout vient de `GameHistory` : rien ne se garde sans l'interrupteur des parents.
   L'image est une vraie copie de l'écran (`PixelCopy`, hors du fil de l'écran), une seconde après la question puis une fois la réponse là ; l'enfant ne voit rien et rien n'attend. Elle peut montrer le prénom : elle ne quitte jamais l'appareil. **Ce que l'enfant écrit au doigt ne se garde jamais**, comme le promet `confidentialite.md` (`Exercise.isDrawn`).
   Ce que les parents disent d'un jeu est une ligne `says` de l'historique : elle part avec lui, s'efface avec lui, et `scripts/historique.py` la lit.
-- **Un seul bilan, un seul menu** (demande de l'auteur, 0.64.0) : l'Espace parents n'a qu'un bouton, « Aide au développement ». Son écran tient en deux cartes : ce qui se juge (sons, dessins, derniers jeux) avec « Envoyer le bilan » juste dessous ; puis ce qui aide davantage (l'historique, l'écriture).
+- **Un seul bilan, un seul menu** (demande de l'auteur, 0.64.0) : l'Espace parents n'a qu'un bouton, « Aide au développement ». Son écran tient en deux cartes : ce qui se juge (sons, dessins, jeux) avec « Envoyer le bilan » juste dessous ; puis ce qui aide davantage (l'historique, l'écriture).
   Le bouton d'envoi de chaque banc ouvre ce même bilan. **Un nouvel outil** s'ajoute à `DevTool`, une ligne dans une des deux cartes, et sa partie dans `DevReport` : jamais un autre fichier à envoyer.
   Aucun prénom n'y entre, même dans une remarque ou celui d'un frère ou d'une sœur (`AideAuDeveloppementTest`). L'historique n'y est que s'il est activé, sur la seule ligne qui commence par une accolade. « Copier » le laisse de côté : un presse-papiers trop plein fait planter Android.
   L'écriture garde son fichier à part, parce qu'il promet ni date ni appareil.

@@ -616,8 +616,8 @@ class StepSessionViewModel(
         val early = canAnswerEarly(ex)
         if (early) attention.isReady()
         speakSequence(listen = !early) {
-            if (!reminder) onSaid = attention.isAsked()
             if (intro != null) say(intro)
+            if (!reminder) onSaid = attention.isAsked()
             sayPrompt(
                 ex,
                 reminder,

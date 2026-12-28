@@ -17,11 +17,11 @@ Si la sauvegarde d'Android est activée sur votre appareil, Android en garde une
 
 Tout est dans l'Espace parents, « Réglages », « Aide au développement ». Rien ne part tout seul : Klémo prépare un fichier, que vous pouvez lire, enregistrer où vous voulez et envoyer vous-même, ou pas.
 
-**« Envoyer le bilan »** réunit dans un seul fichier vos avis sur les sons, les dessins et les derniers jeux, la version de Klémo, le modèle de l'appareil, la version d'Android et la date. L'historique des jeux y est aussi, seulement si vous l'avez activé. Quand vous touchez « Partager », Klémo garde une copie de ce fichier le temps de l'envoi ; elle s'efface au démarrage suivant de Klémo, ou avec l'historique.
+**« Envoyer le bilan »** réunit dans un seul fichier vos avis sur les sons, les dessins et les jeux, la version de Klémo, le modèle de l'appareil, la version d'Android et la date. L'historique des jeux y est aussi, seulement si vous l'avez activé. Quand vous touchez « Partager », Klémo garde une copie de ce fichier le temps de l'envoi ; elle s'efface au démarrage suivant de Klémo, ou avec l'historique.
 
 **L'historique des jeux** est éteint tant que vous ne l'activez pas. Rien ne s'écrit avant.
 
-- **Ce qu'il garde** : les questions posées, les réponses et les erreurs, le temps mis, les pages ouvertes, l'heure, et ce que vous dites d'un jeu dans « Derniers jeux ». Dans le bilan, il ajoute les progrès, la classe, vos réglages et votre fuseau horaire.
+- **Ce qu'il garde** : les questions posées, les cartes proposées, les réponses et les erreurs, le temps mis, les pages ouvertes, l'heure, et ce que vous dites d'un jeu au « Banc des jeux ». Dans le bilan, il ajoute les progrès, la classe, vos réglages et votre fuseau horaire.
 - **Une petite image de l'écran** pour chacun des 120 derniers jeux : la question, puis la réponse. Le prénom peut s'y lire. Ces images ne quittent jamais l'appareil : elles ne sont pas dans le bilan. Quand l'enfant écrit au doigt, son geste n'y est pas.
 - **Le prénom n'est pas dans le bilan**, mais les premières lettres travaillées sont celles de ce prénom : on pourrait donc le deviner. Donnez ce fichier seulement à qui vous voulez.
 - **Combien de temps** : trente jours au plus. « Effacer l'historique » supprime tout, tout de suite.

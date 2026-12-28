@@ -1,11 +1,13 @@
 package com.ivanherboch.klemo.data
 
 import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SpacedReview
+import com.ivanherboch.klemo.content.inWords
 import com.ivanherboch.klemo.content.openLessons
 import com.ivanherboch.klemo.content.told
 import java.io.File
@@ -57,15 +59,22 @@ class GameHistory(
     fun leaves(child: ChildProfile, session: ExerciseSessionState, seconds: Int, outcome: Outcome?, attention: Map<String, Any>, now: Long, asked: String = "", seen: Long = now) {
         val game = session.current ?: return
         note(child) {
+            val whole = game.without(child.name)
             JSONObject(attention).put("leaves", now).put("id", game.id).put("skill", game.practises.id).put("seconds", seconds).put("outcome", outcome?.name)
                 .put("settled", session.isSettled)
                 .put("mistakes", session.attemptsOnCurrent)
                 .put("wrong", JSONArray(session.triedWrongIds))
-                .put("touched", JSONArray(session.triedWrongIds.mapNotNull(game::told)))
                 .put("asked", asked.hiding(child.name))
                 .put("seen", seen)
-                .put("game", game.without(child.name))
+                .put("game", whole)
+                // Les cartes d'un jeu sur le prénom de l'enfant le diraient.
+                .apply { if (whole == game.toString()) putWords(game, session.triedWrongIds) }
         }
+    }
+
+    private fun JSONObject.putWords(game: Exercise, touched: Set<String>) {
+        val words = game.inWords()
+        put("touched", JSONArray(touched.mapNotNull(game::told))).put("stage", words.stage).put("cards", JSONArray(words.cards)).put("right", words.right).put("same", game.asks.toString().hashCode())
     }
 
     /** Une séance se termine ; ou l'enfant s'en va avant la fin, à l'exercice « at ». */
@@ -96,19 +105,32 @@ class GameHistory(
         }
     }
 
-    /** Les derniers jeux de [child], du plus récent au plus ancien ; et, plus loin encore, ceux dont les parents ont dit quelque chose. */
+    /**
+     * Les derniers jeux de [child], du plus récent au plus ancien ; et, plus loin encore, ceux que les parents ont signalés.
+     * Un jeu dont on ne sait ni la question ni l'image n'apprend rien : il n'y est pas.
+     */
     suspend fun games(child: ChildProfile): List<PastGame> = withContext(oneByOne) {
         val lines = linesOf(child)
         val album = fileOf(child)?.let(::albumOf)
         val said = lines.filter { it.has("says") }.associate { it.getLong("about") to reviewOf(it, child.name) }
         var plan = emptyMap<String, Difficulty?>()
+        val seen = mutableMapOf<Int, List<PastGame>>()
         val games = lines.mapNotNull { line ->
             line.optJSONArray("plan")?.let { games -> plan = List(games.length(), games::getJSONArray).associate { game -> game.getString(0) to Difficulty.entries.firstOrNull { it.name == game.getString(3) } } }
             if (!line.has("leaves")) return@mapNotNull null
             val pictures = if (line.has("seen")) listOf(false, true).map { after -> File(album, pictureName(line.getLong("seen"), after)) }.filter { it.exists() } else emptyList()
-            PastGame.of(line, child.name, plan[line.optString("id")], said[line.getLong("leaves")], pictures)
+            val game = PastGame.of(line, child.name, plan[line.optString("id")], said[line.getLong("leaves")], pictures)
+            if (game.asked.isEmpty() && pictures.isEmpty() && !game.isFlagged) return@mapNotNull null
+            if (line.has("same")) game.counted(line.getInt("same"), seen) else game
         }
         games.asReversed().filterIndexed { rank, game -> rank < MOST_GAMES || game.isFlagged }
+    }
+
+    /** Le même, où l'on sait ce que cette question avait déjà donné. [before] : les jeux d'avant, d'après ce qu'ils demandaient. */
+    private fun PastGame.counted(same: Int, before: MutableMap<Int, List<PastGame>>): PastGame {
+        val all = before[same].orEmpty() + this
+        before[same] = all
+        return copy(times = all.count { SpacedReview.dayOf(it.at) == SpacedReview.dayOf(at) }, failures = all.count { it.isMissed })
     }
 
     /** Ce que les parents pensent de [game], à la place de ce qu'ils en disaient ; même s'ils ont éteint l'historique depuis. */

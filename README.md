@@ -21,7 +21,7 @@ Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 12 �
 - **Un pays par activité** : la plage des lettres, la jungle des mots, les cerisiers des nombres… Léo y avance d'un pas à chaque jeu, puis plus rien ne bouge pendant que l'enfant réfléchit.
 - **On écoute avant de répondre** : les réponses s'ouvrent quand Léo a fini de parler.
 - **On apprend avant de jouer** : de courtes leçons de syllabes et de mots, puis un jeu sur ce qui vient d'être vu.
-- **Une voix choisie pour Léo** : Clara, une voix de synthèse enregistrée d'avance, dit toutes les phrases sans Internet ni installation. Un banc d'écoute permet de juger chaque lettre, syllabe et mot ; un banc des dessins, chaque image ; et les parents qui le veulent revoient les derniers jeux tels que l'enfant les a vus.
+- **Une voix choisie pour Léo** : Clara, une voix de synthèse enregistrée d'avance, dit toutes les phrases sans Internet ni installation. Un banc d'écoute permet de juger chaque lettre, syllabe et mot ; un banc des dessins, chaque image ; et un banc des jeux montre aux parents qui le veulent ce qui a gêné l'enfant, pour dire si le jeu est mal fait.
 - **Léo parle et montre** : bonjour à l'ouverture, consigne redite en cas d'hésitation, main animée pour les gestes nouveaux.
 - **Gaucher ou droitier** : chaque enfant a son réglage. Ce qu'il touche passe du côté de sa main, ce qu'il regarde reste visible ; on lit et on écrit toujours de gauche à droite.
 - **Les gestes maladroits sont acceptés** : paume posée, doigt qui glisse, appuis répétés (Léo ne redit pas dix fois la même lettre).

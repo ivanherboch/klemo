@@ -1,6 +1,6 @@
 package com.ivanherboch.klemo.review
 
-/** Avis donné à un banc, celui des sons ou celui des dessins ; ou, sans verdict, à un jeu que l'enfant vient de jouer. */
+/** Avis donné à un banc : celui des sons, celui des dessins ou celui des jeux. */
 enum class Verdict(val label: String) {
     UNRATED("Pas jugé"),
     GOOD("Bon"),
@@ -15,7 +15,7 @@ enum class Flaw(val label: String) {
     HEAVY_END("Fin trop marquée"),
     UNNATURAL("Pas naturel"),
 
-    // Un dessin
+    // Un dessin ; une erreur peut aussi être dans un jeu
     UNCLEAR("Pas clair"),
     UGLY("Moche"),
     MISTAKE("Erreur"),
@@ -30,7 +30,7 @@ enum class Flaw(val label: String) {
     companion object {
         val OF_SOUND = listOf(OTHER_SOUND, CUT, HEAVY_END, UNNATURAL)
         val OF_DRAWING = listOf(UNCLEAR, UGLY, MISTAKE)
-        val OF_GAME = listOf(TOO_HARD, REPETITIVE, UNCLEAR_PICTURE, CONFUSING)
+        val OF_GAME = listOf(TOO_HARD, REPETITIVE, UNCLEAR_PICTURE, CONFUSING, MISTAKE)
     }
 }
 

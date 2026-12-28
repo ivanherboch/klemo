@@ -39,8 +39,9 @@ data class DevToolsState(
     val childName: String = "",
     val sounds: ReviewCounts? = null,
     val drawings: ReviewCounts? = null,
-    /** Les derniers jeux de l'enfant actif, et ceux que l'on a signalés. */
+    /** Les derniers jeux de l'enfant actif, ceux qui l'ont gêné et que personne n'a encore regardés, et ceux que l'on trouve mal faits. */
     val games: Int? = null,
+    val gamesToCheck: Int = 0,
     val flaggedGames: Int = 0,
     val keepsHistory: Boolean = false,
     /** Il n'y a rien à effacer. */
@@ -65,7 +66,7 @@ class DevToolsViewModel(
     private val kept = MutableStateFlow(Kept())
 
     val state: StateFlow<DevToolsState> = combine(activeProfile, settingsRepo.settings, kept, counting(soundBench), counting(drawingBench)) { profile, settings, kept, sounds, drawings ->
-        DevToolsState(profile.active?.name.orEmpty(), sounds, drawings, kept.games?.size, kept.games.orEmpty().count { it.isFlagged }, settings.keepsHistory, kept.nothing)
+        DevToolsState(profile.active?.name.orEmpty(), sounds, drawings, kept.games?.size, kept.games.orEmpty().count { it.isToCheck }, kept.games.orEmpty().count { it.isFlagged }, settings.keepsHistory, kept.nothing)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DevToolsState())
 
     /** Compter prend un instant : le reste de l'écran ne l'attend pas. */
