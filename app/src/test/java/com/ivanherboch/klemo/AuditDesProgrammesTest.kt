@@ -48,6 +48,7 @@ class AuditDesProgrammesTest {
     @Test
     fun onlySoundsThatCanBeHeldAreSaidAlone() {
         assertEquals(setOf("f", "l", "m", "n", "r", "s", "z"), AlphabetContent.heldSounds.keys)
+        assertTrue("« ch » n'est pas une lettre, et la voix de Léo dit mal V, J et CH tout seuls", listOf("ch", "v", "j").none { it in AlphabetContent.heldSounds })
         for (letter in AlphabetContent.letters) assertEquals("« ${letter.letter} »", letter.letter in AlphabetContent.heldSounds, letter.heard.startsWith("Elle fait : "))
     }
 

@@ -285,7 +285,7 @@ class StepSessionViewModel(
         sessionFlow.value = shown
         pace.lock(MISTAKE_LOCK_MS)
         speakSequence(listen = true) {
-            say("Regarde la bonne réponse !")
+            say(if (ex.board is Board.Picture) "Regarde, elle va là !" else "Regarde la bonne réponse !")
             for (piece in shown.placed.keys - before) ex.said(piece, shown.placed).takeIf { it.isNotEmpty() }?.let { say(it) }
         }
     }
@@ -443,7 +443,7 @@ class StepSessionViewModel(
                 speakSequence(listen = true) {
                     first?.let { say(it) }
                     if (ex is Exercise.Arrange && ex.board is Board.Plate) sayPlate(ex.board.thing, result.state.placed.size, slowly = result.state.attemptsOnCurrent > 1)
-                    sayTryAgain(ex)
+                    sayTryAgain(ex, result.state.lastWrongId) { card -> said.update { it.copy(named = card) } }
                 }
             }
             FeedbackKind.FEWER_CHOICES -> {

@@ -59,4 +59,18 @@ class FinDeSeanceTest {
         assertTrue(celebrationPhrase(end, SchoolLevel.CP).endsWith("Pour continuer, touche la flèche verte !"))
         assertEquals("À bientôt !", celebrationPhrase(end.copy(hasTime = false), SchoolLevel.CP).takeLast(11))
     }
+
+    /** L'écran s'arrête, et la suite se passe ailleurs : avec ses doigts, ses jouets ou un grand. Au CP, seulement sur une feuille. Quand Léo s'endort, il ne dit que cela. */
+    @Test
+    fun theNurseryGoesOnAwayFromTheScreen() {
+        fun end(mode: SessionMode) = ExerciseSessionState(mode, emptyList())
+        for (level in SchoolLevel.entries.filter { it.isNursery }) {
+            assertTrue("Maintenant, compte tes doigts avec un grand !" in celebrationPhrase(end(SessionMode.NUMBERS), level))
+            assertTrue("Maintenant, joue avec tes vrais jouets !" in celebrationPhrase(end(SessionMode.TOYS), level))
+            assertTrue("Maintenant, raconte ton jeu à un grand !" in celebrationPhrase(end(SessionMode.GUIDED), level))
+            assertFalse("Maintenant" in celebrationPhrase(end(SessionMode.GUIDED).copy(isLast = true), level))
+        }
+        assertFalse("Maintenant" in celebrationPhrase(end(SessionMode.NUMBERS), SchoolLevel.CP))
+        assertTrue("Maintenant, essaie sur une feuille" in celebrationPhrase(end(SessionMode.WRITING), SchoolLevel.CP))
+    }
 }

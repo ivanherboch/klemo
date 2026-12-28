@@ -2,20 +2,22 @@ package com.ivanherboch.klemo.voice
 
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.GraphemeDef
+import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
 
-/** Les trois listes du banc d'écoute. */
+/** Les listes du banc d'écoute. */
 enum class VoiceCategory(val label: String) {
     SOUND("Lettres et sons"),
     SYLLABLE("Syllabes"),
     WORD("Mots"),
+    NOISE("Bruits"),
 }
 
 /**
  * Ce qu'on écoute et qu'on juge au banc d'écoute. [written] (ce qui est affiché) et [spoken] (ce que Léo dit) sont séparés : « lo » se dit « lot », « pull » se dit « pule ».
- * [id] range l'avis donné : il ne change jamais. [expected] : ce que Léo doit dire ; nul quand ce qui est écrit suffit.
+ * [id] range l'avis donné : il ne change jamais. [expected] : ce que Léo doit dire ; nul quand ce qui est écrit suffit. [noise] : un bruit à reconnaître, et non une parole.
  */
 data class VoiceItem(
     val id: String,
@@ -23,6 +25,7 @@ data class VoiceItem(
     val written: String,
     val spoken: String,
     val expected: Expected? = null,
+    val noise: Noise? = null,
 )
 
 /**
@@ -42,6 +45,7 @@ data class Expected(val said: String, val why: String = "") {
 data class BenchSound(val items: List<VoiceItem>, val print: Int? = null) {
     val id: String get() = items.first().id
     val spoken: String get() = items.first().spoken
+    val noise: Noise? get() = items.first().noise
 
     /** Ce qu'il faut écrire dans la liste [category], puis les autres écritures du même son. */
     fun written(category: VoiceCategory? = null): List<String> = from(category).map { it.written }.distinctBy { it.lowercase() }
@@ -56,7 +60,7 @@ data class BenchSound(val items: List<VoiceItem>, val print: Int? = null) {
     companion object {
         /** [items] rangés par enregistrement ; [print] donne l'empreinte de ce qui se dit. */
         fun of(items: List<VoiceItem>, print: (String) -> Int?): List<BenchSound> =
-            items.groupBy { print(it.spoken) ?: it.spoken }.map { (key, same) -> BenchSound(same, key as? Int) }
+            items.groupBy { if (it.noise != null) it.id else print(it.spoken) ?: it.spoken }.map { (key, same) -> BenchSound(same, key as? Int) }
     }
 }
 
@@ -76,7 +80,10 @@ object VoiceCatalog {
         VoiceItem("mot_${word.id}", VoiceCategory.WORD, word.written, word.spoken)
     }
 
-    val all: List<VoiceItem> = sounds + syllables + words
+    /** Aucune machine ne remplace une oreille : les bruits se font écouter en premier. */
+    val noises: List<VoiceItem> = Noise.entries.map { VoiceItem("bruit_${it.name.lowercase()}", VoiceCategory.NOISE, it.spoken, it.spoken, Expected(it.spoken, "un bruit"), it) }
+
+    val all: List<VoiceItem> = sounds + syllables + words + noises
 }
 
 /** Une lettre se dit par son nom, deux consonnes s'épellent, et les autres groupes de lettres se disent par leur son ([spokenName]). */

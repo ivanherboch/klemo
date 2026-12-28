@@ -133,7 +133,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Frapper les syllabes d'un mot | PS seule | « Frapper les syllabes d'un mot dans ses mains » (p. 12) | Léo dit la syllabe à chaque coup ; on ne compte pas |
-| Reconnaître un bruit ou un instrument | PS seule | « Discriminer et identifier des sons familiers » (p. 12), « reconnaitre, à l'écoute seulement, les sons du quotidien » (p. 32), « faire sonner quelques petits instruments » (p. 31) | Huit bruits fabriqués par calcul ; un vrai tambour vaut mieux |
+| Reconnaître un bruit ou un instrument | PS seule | « Discriminer et identifier des sons familiers » (p. 12), « reconnaitre, à l'écoute seulement, les sons du quotidien » (p. 32), « faire sonner quelques petits instruments » (p. 31) | Huit bruits enregistrés ; un vrai tambour vaut toujours mieux |
 | Compter les syllabes | MS | « Dénombrer les syllabes de mots familiers » (p. 13) | Jamais de mot en « e » muet |
 | Réunir des syllabes | MS | « Fusion » (p. 13) | — |
 | Entendre la même première syllabe | MS | « Discriminer une syllabe » et classer (p. 13) | Pièges proches si l'enfant est à l'aise |

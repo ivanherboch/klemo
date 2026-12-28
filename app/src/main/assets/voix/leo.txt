@@ -9678,3 +9678,151 @@ vont,	2879
 vélo: c'est le nom.	2557
 où est mon étiquette?	3044
 où est ton étiquette?	2830
+et maintenant, raconte cette histoire à un grand!	8632
+là, c'est de la pâte.	2595
+là, c'est de la viande.	3293
+là, c'est du beurre.	2587
+là, c'est du bois.	2251
+là, c'est du miel.	2096
+là, c'est du sel.	2158
+là, c'est l'abeille.	2494
+là, c'est l'agneau.	2271
+là, c'est l'automne.	2513
+là, c'est l'escargot.	2748
+là, c'est l'hiver.	2368
+là, c'est l'hôpital.	2593
+là, c'est l'ogre.	2188
+là, c'est l'été.	2370
+là, c'est la bibliothèque.	3261
+là, c'est la campagne.	3596
+là, c'est la caserne des pompiers.	5117
+là, c'est la mairie.	2753
+là, c'est la mer.	2091
+là, c'est la pharmacie.	3418
+là, c'est la piscine.	2956
+là, c'est la pluie.	2311
+là, c'est la poste.	2498
+là, c'est la princesse.	3382
+là, c'est la racine.	2771
+là, c'est la sorcière.	3161
+là, c'est la terre.	2483
+là, c'est la ville.	2513
+là, c'est le bélier.	2785
+là, c'est le chaton.	2557
+là, c'est le chiot.	2153
+là, c'est le dessin de l'éclair.	4358
+là, c'est le dessin de la flamme.	4772
+là, c'est le dessin de la tête de mort.	5515
+là, c'est le dragon.	2511
+là, c'est le feuillage.	3438
+là, c'est le nid.	2096
+là, c'est le passage piéton.	3985
+là, c'est le porcelet.	3278
+là, c'est le printemps.	2930
+là, c'est le renard.	2669
+là, c'est le serpent.	2809
+là, c'est un aimant.	2693
+là, c'est un arrosoir.	3399
+là, c'est un balai.	2472
+là, c'est un ballon gonflé.	3824
+là, c'est un bouchon de liège.	4065
+là, c'est un cadeau.	2589
+là, c'est un calendrier.	3246
+là, c'est un carrosse.	3004
+là, c'est un chapeau pointu.	4409
+là, c'est un château fort.	3475
+là, c'est un couteau pointu.	3844
+là, c'est un cône.	2297
+là, c'est un dinosaure.	2988
+là, c'est un glacier.	2835
+là, c'est un glaçon.	2507
+là, c'est un lit vu d'en haut.	3902
+là, c'est un livre d'histoires.	4249
+là, c'est un livre sur les animaux.	5433
+là, c'est un maillot propre.	3814
+là, c'est un maillot sale.	3495
+là, c'est un marteau.	2688
+là, c'est un menu.	2489
+là, c'est un miroir.	2807
+là, c'est un moulin à vent.	3792
+là, c'est un pinceau.	2889
+là, c'est un robinet fermé.	4011
+là, c'est un robinet ouvert.	4610
+là, c'est un réveil.	2779
+là, c'est un sablier.	2971
+là, c'est un sucre.	2723
+là, c'est un téléphone d'aujourd'hui.	4918
+là, c'est un téléphone qui appelle le 112.	8100
+là, c'est un verre plein.	3721
+là, c'est un verre vide.	3153
+là, c'est un vieux téléphone.	4366
+là, c'est une affiche.	3027
+là, c'est une boussole.	3155
+là, c'est une brique.	2708
+là, c'est une carotte.	2932
+là, c'est une chaise vue d'en haut.	4485
+là, c'est une chanson.	3474
+là, c'est une corde.	2588
+là, c'est une cuillère.	2856
+là, c'est une feuille de papier.	4284
+là, c'est une flaque d'eau.	3174
+là, c'est une glace à manger.	3829
+là, c'est une grande assiette pleine.	5885
+là, c'est une lampe à huile.	3760
+là, c'est une lettre.	2778
+là, c'est une liste de courses.	4529
+là, c'est une main levée.	3410
+là, c'est une maison vue d'en haut.	4561
+là, c'est une montre.	2879
+là, c'est une pelle.	2502
+là, c'est une pelote de laine.	4293
+là, c'est une pièce de monnaie.	4131
+là, c'est une pièce de puzzle.	4069
+là, c'est une plante en pot.	4269
+là, c'est une plume et son encrier.	4899
+là, c'est une porte fermée.	3555
+là, c'est une porte ouverte.	3715
+là, c'est une poubelle.	3621
+là, c'est une prise électrique.	4195
+là, c'est une pyramide.	3254
+là, c'est une recette.	3035
+là, c'est une souris d'ordinateur.	4904
+là, c'est une souris.	2924
+là, c'est une table vue d'en haut.	4561
+là, c'est une vitre.	2604
+là, c'est une voiture vue d'en haut.	5049
+là, c'est une éponge.	2917
+là, c'est,	1352
+là, ce sont des allumettes.	4804
+là, ce sont des ciseaux.	3877
+là, ce sont des médicaments.	4259
+là, ce sont des papiers par terre.	5885
+là, ce sont des œufs, de la farine et du beurre.	8517
+là, ce sont les branches.	3880
+là, ce sont les yeux.	3118
+là, ce sont,	1855
+là, elle est en bas de l'arbre.	4120
+là, elle est en haut de l'arbre.	4132
+là, elle est entre les deux arbres.	6071
+là, elle est loin de la maison.	4366
+là, elle est tout près de la maison.	5632
+là, elle est à côté des deux arbres.	6061
+là, elle est à droite de la boîte.	5017
+là, elle est à gauche de la boîte.	5000
+là, il a peur.	2434
+là, il est dégoûté.	3135
+là, il est en colère.	3085
+là, il est joyeux.	2827
+là, il est midi.	2701
+là, il est surpris.	2943
+là, il est triste.	2845
+là, il fait jour.	2581
+là, il fait nuit.	2709
+là, il y a,	1835
+maintenant, compte tes doigts avec un grand!	7753
+maintenant, joue avec tes vrais jouets!	7536
+maintenant, raconte ton jeu à un grand!	6223
+maintenant, écoute les bruits autour de toi!	8048
+on cherche encore!	2591
+regarde, elle va là!	3007
+écoute d'abord ce son.	3213

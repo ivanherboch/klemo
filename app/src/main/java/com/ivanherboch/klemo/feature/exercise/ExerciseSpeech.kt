@@ -111,6 +111,10 @@ internal suspend fun SpeechSequence.sayPrompt(
         }
         is Exercise.PickCard -> {
             if (!skipTour) tourCards(ex.names, onHighlight)
+            ex.reference?.let {
+                say("Écoute d'abord ce son.")
+                playNoise(it)
+            }
             ex.noise?.let { hearNoise(it) }
             say(ex.question)
         }
@@ -138,10 +142,11 @@ internal suspend fun SpeechSequence.sayPrompt(
     }
 }
 
-/** Léo raconte la page [page] ; à la première, il dit comment la tourner. */
+/** Léo raconte la page [page] ; à la première, il dit comment la tourner ; à la dernière, l'histoire passe à l'enfant et à l'adulte. */
 internal suspend fun SpeechSequence.sayPage(ex: Exercise.Album, page: Int) {
     say(ex.book.told[page])
     if (page == 0) say("Touche la flèche verte pour tourner la page !")
+    if (page == ex.book.told.lastIndex) say("Et maintenant, raconte cette histoire à un grand !")
 }
 
 private suspend fun SpeechSequence.hearNoise(noise: Noise) {
@@ -208,20 +213,31 @@ private suspend fun SpeechSequence.sayBareWord(wordId: String) {
     WordCatalog.byId[wordId]?.let { say(it.spoken) }
 }
 
-/** 1re erreur : on encourage et on redonne juste ce qu'il faut réécouter. */
-internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise) {
+/**
+ * 1re erreur : Léo dit ce que l'enfant a touché ([wrongId]), puis redonne juste ce qu'il faut réécouter. Jamais « non », jamais « faux ».
+ * [onHighlight] : la carte dont il parle.
+ */
+internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise, wrongId: String? = null, onHighlight: (String?) -> Unit = {}) {
+    val seen = wrongId?.let(ex::seenAt)
+    if (seen != null) {
+        onHighlight(wrongId)
+        say(seen)
+        finish()
+        onHighlight(null)
+    }
+    val again = if (seen == null) "Essaie encore !" else "On cherche encore !"
     if (ex !is Exercise.WordMatchPicture || ex.readAloud) {
-        say("Essaie encore !")
+        say(again)
         sayCue(ex)
         return
     }
     val word = WordCatalog.byId[ex.wordId]
     if (word != null && word.syllables.size >= 2) {
-        say("Essaie encore ! Écoute le début :")
+        say("$again Écoute le début :")
         sayWordTile(word.id, word.syllables.first())
         say("Touche les syllabes pour écouter la suite !")
     } else {
-        say("Essaie encore ! Regarde bien les lettres.")
+        say("$again Regarde bien les lettres.")
     }
 }
 
@@ -344,6 +360,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
         is Exercise.WordOddOneOut -> say("Cherche celui qui ne commence pas pareil.")
         is Exercise.SyllableDrum, is Exercise.SyllableCount, is Exercise.RobotWord -> ex.targetWordId?.let { sayOralSyllables(it) }
         is Exercise.PickCard -> {
+            ex.reference?.let { playNoise(it) }
             ex.noise?.let { playNoise(it) }
             say(ex.question)
         }
@@ -361,13 +378,23 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
  * En maternelle, la séance s'arrête là : Léo dit au revoir au lieu de proposer la suite. Quand le temps de jeu est passé, il le dit aussi.
  */
 internal fun celebrationPhrase(session: ExerciseSessionState, level: SchoolLevel): String {
-    val bravo = if (session.mode == SessionMode.WRITING && !session.isLast) "${bravoPhrase(session)} $ON_PAPER" else bravoPhrase(session)
+    val bravo = listOfNotNull(bravoPhrase(session), afterScreen(session, level).takeUnless { session.isLast }).joinToString(" ")
     return when {
         session.isLast -> "$bravo $LAST_GAME"
         !session.canGoOn(level) -> "$bravo À bientôt !"
         session.lesson != null && !session.celebratedKlemo -> "$bravo $NEXT_LESSON"
         else -> bravo
     }
+}
+
+/** L'écran s'arrête là : en maternelle, Léo renvoie l'enfant aux vraies choses et aux vraies personnes. Au CP, seulement à la feuille. */
+private fun afterScreen(session: ExerciseSessionState, level: SchoolLevel): String? = when {
+    session.mode == SessionMode.WRITING -> ON_PAPER
+    !level.isNursery -> null
+    session.mode == SessionMode.EARS -> "Maintenant, écoute les bruits autour de toi !"
+    session.mode == SessionMode.NUMBERS -> "Maintenant, compte tes doigts avec un grand !"
+    session.mode == SessionMode.TOYS -> "Maintenant, joue avec tes vrais jouets !"
+    else -> "Maintenant, raconte ton jeu à un grand !"
 }
 
 private fun bravoPhrase(session: ExerciseSessionState): String = when {

@@ -37,6 +37,7 @@ class ToutEstEnregistreTest {
         val pages = if (ex is Exercise.Album) ex.book.pages else 1
         for (page in 0 until pages) for (reminder in listOf(false, true)) s.sayPrompt(ex, reminder, {}, {}, {}, page)
         s.sayTryAgain(ex); s.sayFewerChoices(ex); s.sayAnswer(ex)
+        ex.answers?.let { (right, choices) -> for (choice in choices) if (choice != right) s.sayTryAgain(ex, choice) }
         s.sayCorrect(ex) { "Bravo !" }
         when (ex) {
             is Exercise.Arrange -> {
@@ -86,7 +87,7 @@ class ToutEstEnregistreTest {
     @Test
     fun everyLetterSyllableAndWord() {
         val voice = Listener("mots")
-        VoiceCatalog.all.forEach { voice.say(it.spoken) }
+        VoiceCatalog.all.filter { it.noise == null }.forEach { voice.say(it.spoken) }
         AlphabetContent.letters.forEach { voice.say(it.spokenExample); voice.say(it.heard) }
         AlphabetContent.letters.filter { it.letter in AlphabetContent.heldSounds }.forEach { voice.say(it.soundAndExample) }
         for (word in WordCatalog.all) {
@@ -103,6 +104,27 @@ class ToutEstEnregistreTest {
             marks.indices.forEach { voice.say(marks[it].removeSuffix(".")); voice.say(Board.Line(marks, spelled = false).wrongSpot(it)) }
         }
         NAMES.filter { it.isNotEmpty() }.forEach { voice.say("Bonjour $it !") }
+        assertNothingIsMissing()
+    }
+
+    /** Tout ce que l'enfant peut toucher de travers, et que Léo nomme : les tirages ci-dessus n'en voient qu'une partie. */
+    @Test
+    fun everythingThatCanBeTouchedByMistake() {
+        val voice = Listener("touché")
+        val faces = (WordCatalog.all.map { it.id } + OralWords.all).distinct().map(Face::Photo) + Sketch.entries.map(Face::Drawing) + Form.entries.map { Face.Figure(it, Hue.RED) } +
+            Emotion.entries.map(Face::Mood) + Moment.entries.map(Face::Scene) + Landscape.entries.map(Face::Land) + PlantPart.entries.map(Face::Plant) + Place.entries.map(Face::BallAt) + (0..100).map { Face.Digit(it) }
+        for (face in faces) Exercise.PickCard("n", Skill.VOCABULARY, "", "", listOf(face, face), right = 0).seenAt("1")?.let(voice::say)
+        assertNothingIsMissing()
+    }
+
+    /** Ce que Léo dit entre les jeux : la fin d'une séance, la fin d'un album, la pièce qu'il place lui-même. */
+    @Test
+    fun everyEndOfSession() {
+        val voice = Listener("fin")
+        for (level in SchoolLevel.entries) for (mode in SessionMode.entries) for (last in listOf(false, true)) {
+            voice.say(celebrationPhrase(ExerciseSessionState(mode, emptyList(), isLast = last), level))
+        }
+        for (said in listOf("Regarde, elle va là !", "Regarde la bonne réponse !")) voice.say(said)
         assertNothingIsMissing()
     }
 

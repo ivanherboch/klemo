@@ -1,7 +1,7 @@
 package com.ivanherboch.klemo.content
 
 /**
- * Les coups et les notes d'un bruit, en millisecondes depuis son début, tels que les joue `scripts/gen_noises.py` : Léo bouge avec eux.
+ * Les coups et les notes d'un bruit, en millisecondes depuis son début, tels que les jouent `scripts/vrais_bruits.py` et `scripts/gen_noises.py` : Léo bouge avec eux.
  * [holdMs] : combien de temps chaque note est tenue ; sinon, jusqu'à la suivante.
  */
 class Rhythm internal constructor(val beats: List<Int>, private val holdMs: Int? = null) {
@@ -26,14 +26,14 @@ private fun tune(pace: Int, vararg lengths: Double) = Rhythm(lengths.runningFold
 private val RHYTHMS: Map<Noise, Rhythm> = Noise.entries.associateWith {
     when (it) {
         Noise.DRUM -> Rhythm(listOf(0, 400, 800, 1_000, 1_200))
-        Noise.BELL -> Rhythm(steady(4, 300))
-        Noise.MARACAS -> Rhythm(steady(10, 180, first = 20))
+        Noise.BELL -> Rhythm(listOf(0, 160, 750, 910))
+        Noise.MARACAS -> Rhythm(steady(9, 200, first = 120))
         Noise.XYLOPHONE -> Rhythm(steady(8, 150) + 1_350)
         Noise.TELEPHONE -> Rhythm(steady(4, 180) + steady(4, 180, first = 1_050))
         Noise.CLOCK -> Rhythm(steady(5, 420))
-        Noise.TRAIN -> Rhythm(listOf(0, 240, 480, 750, 1_180))
+        Noise.TRAIN -> Rhythm(listOf(0, 180, 400, 550, 750, 960, 1_260))
         Noise.CAR -> Rhythm(listOf(0, 450))
-        Noise.LOUD, Noise.SOFT -> Rhythm(steady(4, 400))
+        Noise.LOUD, Noise.SOFT, Noise.USUAL -> Rhythm(steady(4, 400))
         Noise.HIGH, Noise.LOW -> Rhythm(steady(3, 650), holdMs = 450)
         Noise.QUICK -> Rhythm(steady(14, 130))
         Noise.SLOW -> Rhythm(steady(3, 850))

@@ -446,6 +446,7 @@ internal fun AboutCard(onReadPrivacy: () -> Unit) {
                 "• Outfit, Playwrite France Traditionnelle et Google Sans (SIL OFL 1.1)\n" +
                     "• Photos, dessins et mascotte Léo : visuels originaux Klémo\n" +
                     "• Voix de Léo : « ${Recordings.VOICE_NAME} », voix de synthèse, par Supertonic 3 de Supertone (OpenRAIL-M)\n" +
+                    "• Bruits : Joseph Sardin (bigsoundbank.com) et mooncubedesign (freesound.org), domaine public (CC0)\n" +
                     "• Prénoms : fichier des prénoms de l'Insee (Licence Ouverte)\n" +
                     "• Icônes Material (Apache 2.0)",
             )

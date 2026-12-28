@@ -7,14 +7,18 @@ import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.Book
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Difficulty
+import com.ivanherboch.klemo.content.Emotion
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Home
+import com.ivanherboch.klemo.content.Hue
+import com.ivanherboch.klemo.content.Landscape
 import com.ivanherboch.klemo.content.LeoPart
 import com.ivanherboch.klemo.content.Model
+import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Piece
@@ -23,6 +27,7 @@ import com.ivanherboch.klemo.content.PlaceFamily
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Sketch
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.StepGenerator
@@ -32,9 +37,14 @@ import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.exercise.Tabletop
 import com.ivanherboch.klemo.feature.exercise.leoPartAt
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
+import com.ivanherboch.klemo.feature.exercise.sayTryAgain
+import com.ivanherboch.klemo.feature.exercise.seenAt
 import com.ivanherboch.klemo.ui.partsOf
-import com.ivanherboch.klemo.voice.sound
 import com.ivanherboch.klemo.voice.SpeechSequence
+import com.ivanherboch.klemo.voice.sound
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.log10
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -421,7 +431,7 @@ class JeuxDeMainsTest {
     /** Fort ou doux, aigu ou grave, rapide ou lent, court ou long : une seule chose change, et les deux cartes disent les deux contraires. */
     @Test
     fun oneSoundQualityAtATime() {
-        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet() - setOf(Noise.MARSEILLAISE, Noise.FRERE_JACQUES, Noise.CLAIR_DE_LUNE), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
+        assertEquals(Noise.entries.toSet() - Noise.FAMILIAR.toSet() - setOf(Noise.USUAL, Noise.MARSEILLAISE, Noise.FRERE_JACQUES, Noise.CLAIR_DE_LUNE), Noise.CONTRASTS.flatMap { it.toList() }.toSet())
         for (level in SchoolLevel.entries.filter { Skill.NUANCE in it.skills }) {
             val games = (0 until 40).flatMap {
                 StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(Skill.NUANCE))
@@ -431,6 +441,7 @@ class JeuxDeMainsTest {
                 val pair = ex.cards.map { card -> Noise.entries.single { it.face == card } }.toSet()
                 assertTrue("$ex", Noise.CONTRASTS.any { it.toList().toSet() == pair })
                 assertEquals("$ex", ex.noise!!.face, ex.cards[ex.right])
+                assertEquals("Fort ou doux par rapport à quoi ? $ex", Noise.USUAL.takeIf { ex.noise == Noise.LOUD || ex.noise == Noise.SOFT }, ex.reference)
             }
         }
     }
@@ -608,14 +619,48 @@ class JeuxDeMainsTest {
             vm.onInteractiveCompleted()
             testScheduler.advanceTimeBy(4_000L)
             assertEquals(page, vm.state.value.session!!.page)
-            assertEquals(Book.BATH.told[page], spoken().last())
+            assertTrue("$page : ${spoken()}", Book.BATH.told[page] in spoken().takeLast(2))
         }
+        assertEquals("L'histoire finie passe à l'enfant et à l'adulte", "Et maintenant, raconte cette histoire à un grand !", spoken().last())
         voice.heard.clear()
         vm.onInteractiveCompleted()
         testScheduler.advanceTimeBy(4_000L)
         val now = vm.state.value.session!!
         assertEquals(listOf(1, 0), listOf(now.index, now.page))
         assertTrue("${spoken()}", spoken().none { "Bravo" in it })
+    }
+
+    /** Après une erreur, Léo dit ce que l'enfant a touché, sans le juger, puis ce que l'on cherche. Une carte qui répond pour l'image ne se nomme pas. */
+    @Test
+    fun leoSaysWhatWasTouched() = runTest(dispatcher) {
+        fun seen(face: Face, skill: Skill = Skill.VOCABULARY) = Exercise.PickCard("n", skill, "?", "!", listOf(Face.Photo("sapin"), face), right = 0).seenAt("1")
+        assertEquals("Là, c'est un lapin.", seen(Face.Photo("lapin")))
+        assertEquals("Là, il y a deux pommes.", seen(Face.Group(2, Countable.APPLE)))
+        assertEquals("Là, c'est un carré.", seen(Face.Figure(Form.SQUARE, Hue.RED)))
+        assertEquals("Là, il est triste.", seen(Face.Mood(Emotion.SADNESS)))
+        assertEquals("Là, il fait nuit.", seen(Face.Scene(Moment.NIGHT)))
+        assertEquals("Là, c'est la mer.", seen(Face.Land(Landscape.SEA)))
+        assertNull(seen(Noise.DRUM.face, Skill.HEAR_NOISE))
+        assertNull(seen(Noise.LOUD.face, Skill.NUANCE))
+        assertNull(seen(Face.Drawing(Sketch.NO)))
+
+        var lit: String? = null
+        SpeechSequence(voice).sayTryAgain(Exercise.PickCard("n", Skill.VOCABULARY, "Où est le sapin ?", "!", listOf(Face.Photo("sapin"), Face.Photo("lapin")), right = 0), "1") { lit = it ?: lit }
+        assertEquals(listOf("Là, c'est un lapin.", "On cherche encore !", "Où est le sapin ?"), voice.heard)
+        assertEquals("La carte s'allume pendant qu'il en parle", "1", lit)
+    }
+
+    /** « Fort » ou « doux » se comparent à un bruit ordinaire ; onze décibels les séparent, et les deux s'entendent. */
+    @Test
+    fun loudAndSoftAreHeardAgainstAnUsualSound() = runTest(dispatcher) {
+        val game = Exercise.PickCard("n", Skill.NUANCE, "Est-il fort, ou doux ?", "C'est doux.", listOf(Noise.LOUD, Noise.SOFT).map { it.face }, right = 1, noise = Noise.SOFT, reference = Noise.USUAL)
+        SpeechSequence(voice).sayPrompt(game, reminder = false, onHighlight = {}, onSyllable = {})
+        assertEquals(listOf("Écoute d'abord ce son.", "♪ USUAL", "Écoute bien !", "♪ SOFT", "Est-il fort, ou doux ?"), voice.heard)
+
+        fun peak(noise: Noise) = File("src/main/res/raw/noise_${noise.name.lowercase()}.wav").readBytes().drop(44).chunked(2) { (low, high) -> abs((high.toInt() shl 8) or (low.toInt() and 0xFF)) }.max()
+        fun gap(a: Noise, b: Noise) = 20 * log10(peak(a).toDouble() / peak(b))
+        assertEquals(11.0, gap(Noise.LOUD, Noise.SOFT), 1.0)
+        assertEquals("Le bruit ordinaire est à mi-chemin", gap(Noise.LOUD, Noise.USUAL), gap(Noise.USUAL, Noise.SOFT), 1.0)
     }
 
     /** Le bruit s'entend avant la question ; dans la leçon, juste après le nom de l'instrument. */
