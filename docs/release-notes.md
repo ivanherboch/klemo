@@ -1,3 +1,14 @@
+## Klémo 0.62.0 — Le banc des dessins
+
+- **Un banc pour juger les images**, à côté du banc d'écoute (« Réglages », « Outils d'aide au développement »). Il montre tout ce que voit votre enfant : 584 dessins, des photos des mots aux décors, des albums aux jeux, de Léo aux images de profil.
+- **Douze dessins à la fois, sans rien faire défiler.** Touchez ceux qui ne vont pas, puis « Les autres sont bons » : la suite arrive. Un appui long montre un dessin en grand.
+- **Dire pourquoi en un appui** : pas clair, moche ou erreur. On peut aussi l'écrire.
+- **Le même rond rouge** dit combien de dessins restent à voir ou sont jugés mauvais, et le pouce rouge ouvre leur liste. « Envoyer le bilan » marche comme pour les sons.
+- **Un dessin refait revient de lui-même en premier**, dans une prochaine version.
+- **En revenant d'un banc**, l'Espace parents se retrouve comme on l'a laissé, déplié et à la même hauteur.
+
+Rien ne change pour l'enfant. Vos avis sur les sons sont gardés.
+
 ## Klémo 0.61.0 — Ce qui reste à revoir au banc d'écoute
 
 - **Un rond rouge sur « Banc d'écoute »** (« Réglages », « Outils d'aide au développement ») dit combien de sons sont à écouter ou jugés mauvais. Tout est écouté et bon : pas de rond.

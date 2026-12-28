@@ -25,6 +25,10 @@ import com.ivanherboch.klemo.data.sync.DataStoreSyncMemory
 import com.ivanherboch.klemo.data.sync.Household
 import com.ivanherboch.klemo.data.sync.PlayServicesAccess
 import com.ivanherboch.klemo.data.sync.Sync
+import com.ivanherboch.klemo.feature.drawinglab.Drawing
+import com.ivanherboch.klemo.feature.drawinglab.DrawingCatalog
+import com.ivanherboch.klemo.feature.drawinglab.DrawingLabViewModel
+import com.ivanherboch.klemo.feature.drawinglab.fingerprint
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.feature.lesson.LessonViewModel
@@ -35,24 +39,27 @@ import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
+import com.ivanherboch.klemo.review.BenchesLeft
+import com.ivanherboch.klemo.review.DataStoreReviewStore
+import com.ivanherboch.klemo.review.Judgeable
+import com.ivanherboch.klemo.review.Judged
+import com.ivanherboch.klemo.review.ReviewCounts
+import com.ivanherboch.klemo.review.ReviewStore
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.Renders
 import com.ivanherboch.klemo.ui.prepareLeo
 import com.ivanherboch.klemo.ui.prepareOutside
 import com.ivanherboch.klemo.voice.AndroidVoice
 import com.ivanherboch.klemo.voice.BenchSound
-import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
-import com.ivanherboch.klemo.voice.Judged
 import com.ivanherboch.klemo.voice.Recordings
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceCatalog
-import com.ivanherboch.klemo.voice.VoiceReport
-import com.ivanherboch.klemo.voice.VoiceReviewStore
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -98,16 +105,29 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val parentDoor = ParentDoor()
     private val voiceLazy = lazy { AndroidVoice(appContext) }
     val voice: Voice get() = voiceLazy.value
-    val reviewStore: VoiceReviewStore by lazy { DataStoreVoiceReviewStore(appContext, scope) }
+    /** Les avis donnés sur une autre voix, rangés sous son nom, ne disent rien de celle-ci. */
+    val reviewStore: ReviewStore by lazy { DataStoreReviewStore(appContext, scope, shelf = "reviews_${Recordings.VOICE_NAME.lowercase()}") }
 
     /** Ce que le banc d'écoute propose de juger en premier. */
     fun doubtfulSounds(): List<String> = appContext.assets.open(Recordings.DOUBTFUL_FILE).bufferedReader().use { it.readLines() }
 
-    /** Combien de sons du banc d'écoute sont à écouter, ou jugés mauvais. */
-    val soundsLeft: Flow<Int> = flow {
-        val sounds = BenchSound.of(VoiceCatalog.all, voice::print)
-        emitAll(reviewStore.saved.map { VoiceReport.counts(sounds, Judged.of(sounds, it).reviews).left })
+    val drawingReviewStore: ReviewStore by lazy { DataStoreReviewStore(appContext, scope, shelf = "reviews_dessins") }
+
+    /** Tous les dessins à juger. À demander hors du fil de l'écran : leurs empreintes se relèvent dans les fichiers. */
+    val drawings: List<Drawing> by lazy { DrawingCatalog.of(appContext.resources::fingerprint) }
+
+    /** Combien de sons et de dessins sont à juger, ou jugés mauvais. */
+    val benchesLeft: Flow<BenchesLeft> = combine(
+        leftAtBench({ reviewStore }) { BenchSound.of(VoiceCatalog.all, voice::print) },
+        leftAtBench({ drawingReviewStore }) { drawings },
+        ::BenchesLeft,
+    )
+
+    private fun leftAtBench(store: () -> ReviewStore, things: () -> List<Judgeable>): Flow<Int> = flow {
+        val judged = things()
+        emitAll(store().saved.map { ReviewCounts.of(judged, Judged.of(judged, it).reviews).left })
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
     private val feedbackLazy = lazy { Feedback(appContext) }
     val feedback: Feedback by feedbackLazy
 
@@ -161,6 +181,10 @@ object KlemoViewModels {
         initializer {
             val c = container()
             VoiceLabViewModel(c.voice, c.reviewStore, c.settings, doubtful = c::doubtfulSounds)
+        }
+        initializer {
+            val c = container()
+            DrawingLabViewModel(c.drawingReviewStore, drawings = c::drawings)
         }
         initializer {
             val c = container()

@@ -1,10 +1,11 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.review.DataStoreReviewStore
+import com.ivanherboch.klemo.review.Flaw
+import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.ReviewCounts
+import com.ivanherboch.klemo.review.Verdict
 import com.ivanherboch.klemo.voice.BenchSound
-import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
-import com.ivanherboch.klemo.voice.Flaw
-import com.ivanherboch.klemo.voice.ItemReview
-import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
@@ -31,7 +32,7 @@ class VoiceReportTest {
             "lettre_e" to ItemReview(Verdict.BAD, comment = "on entend è", flaws = setOf(Flaw.HEAVY_END, Flaw.OTHER_SOUND)),
             "mot_klemo" to ItemReview(Verdict.GOOD, comment = "un peu court"),
         )
-        val counts = VoiceReport.counts(sounds, reviews)
+        val counts = ReviewCounts.of(sounds, reviews)
         assertEquals(sounds.size, counts.total)
         assertEquals(2, counts.good)
         assertEquals(1, counts.bad)
@@ -60,11 +61,11 @@ class VoiceReportTest {
     @Test
     fun reviewsSurviveTheUpdate() {
         val old = """{"lettre_a":{"verdict":"GOOD"},"syl_so":{"verdict":"BAD","comment":"trop court"}}"""
-        val read = DataStoreVoiceReviewStore.decodeReviews(old)
+        val read = DataStoreReviewStore.decodeReviews(old)
         assertEquals(mapOf("lettre_a" to ItemReview(Verdict.GOOD), "syl_so" to ItemReview(Verdict.BAD, "trop court")), read)
 
-        val full = read + ("mot_seau" to ItemReview(Verdict.BAD, "", setOf(Flaw.CUT, Flaw.UNNATURAL), sound = -12))
-        assertEquals(full, DataStoreVoiceReviewStore.decodeReviews(DataStoreVoiceReviewStore.encodeReviews(full)))
-        assertFalse(DataStoreVoiceReviewStore.encodeReviews(read).contains("sound"))
+        val full = read + ("mot_seau" to ItemReview(Verdict.BAD, "", setOf(Flaw.CUT, Flaw.UNNATURAL), print = -12))
+        assertEquals(full, DataStoreReviewStore.decodeReviews(DataStoreReviewStore.encodeReviews(full)))
+        assertFalse(DataStoreReviewStore.encodeReviews(read).contains("sound"))
     }
 }

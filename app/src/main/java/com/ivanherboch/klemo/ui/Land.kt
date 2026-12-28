@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -237,8 +239,15 @@ internal fun LandBackdrop(land: Land, stage: Stage, walk: Walk? = null, distant:
     )
 }
 
+/** Un bout de pays et rien d'autre, avec Léo à la place [leo], pour le regarder seul. [mini] : en vignette. */
+@Composable
+internal fun LandView(land: Land, mini: Boolean, modifier: Modifier, leo: (Size) -> Rect, steps: () -> Float) = Canvas(modifier) {
+    val at = leo(size)
+    draw(land, at, at.height / LEO_TALL, steps(), mirrored = false, mini = mini)
+}
+
 /** [meter] : un mètre de Léo, à sa taille habituelle, même quand il est montré en grand. */
-private fun DrawScope.draw(land: Land, leo: Rect, meter: Float, steps: Float, mirrored: Boolean) {
+private fun DrawScope.draw(land: Land, leo: Rect, meter: Float, steps: Float, mirrored: Boolean, mini: Boolean = false) {
     val horizon = leo.top + leo.height * LEO_FEET
     drawRect(Brush.verticalGradient(land.sky, endY = (horizon - meter * 0.8f).coerceAtLeast(1f)))
     // Sur une grande tablette couchée, deux nuages habitent le haut du ciel ; ailleurs, les arbres l'occupent déjà.
@@ -252,8 +261,8 @@ private fun DrawScope.draw(land: Land, leo: Rect, meter: Float, steps: Float, mi
     if (foot < size.height) drawRect(Brush.verticalGradient(listOf(land.ground, land.ground.deep(0.05f)), startY = foot, endY = size.height), Offset(0f, foot), Size(size.width, size.height - foot))
     scale(if (mirrored) -1f else 1f, 1f, pivot = Offset(size.width / 2f, 0f)) {
         val x = if (mirrored) size.width - leo.center.x else leo.center.x
-        strip(land.far, land.tint, x - steps * STRIDE * meter * FAR_SPEED, horizon - FAR_TOP * meter, meter)
-        strip(land.near, land.tint, x - steps * STRIDE * meter, horizon - NEAR_TOP * meter, meter)
+        strip(if (mini) Renders.mini(land.far) else Renders.land(land.far), land.tint, x - steps * STRIDE * meter * FAR_SPEED, horizon - FAR_TOP * meter, meter)
+        strip(if (mini) Renders.mini(land.near) else Renders.land(land.near), land.tint, x - steps * STRIDE * meter, horizon - NEAR_TOP * meter, meter)
     }
 }
 
@@ -264,8 +273,7 @@ private fun DrawScope.cloud(@DrawableRes res: Int, across: Float, at: Float, wid
 }
 
 /** Une bande qui boucle, son début en [start]. Tombée sur des pixels entiers, elle n'a pas de couture. */
-private fun DrawScope.strip(@DrawableRes res: Int, tint: Color?, start: Float, top: Float, meter: Float) {
-    val image = Renders.land(res)
+private fun DrawScope.strip(image: ImageBitmap, tint: Color?, start: Float, top: Float, meter: Float) {
     val width = (LONG * meter).roundToInt()
     if (width <= 0) return
     val height = width * image.height / image.width.toFloat()

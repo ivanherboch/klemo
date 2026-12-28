@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -109,10 +110,27 @@ class ParcoursTest {
         await(hasText("Pause"))
         tap(described("Retour à l'Espace parents"))
         await(hasText("Tester la voix")) // On retrouve la page que l'on avait quittée.
+        bancDesDessins()
         tap(described("Retour"))
         await(described("Jouer tout de suite"))
         cp()
         historique()
+    }
+
+    /** Deux dessins à refaire sur la première page, et le rond rouge compte ce qui reste. */
+    private fun bancDesDessins() {
+        val all = ApplicationProvider.getApplicationContext<KlemoApp>().container.drawings.size
+        await(described("$all dessins à revoir"))
+        tapInPage("Banc des dessins")
+        await(hasText("Tout est bon"))
+        rule.onAllNodes(hasStateDescription("pas marqué"))[4].performClick()
+        await(hasText("Les 11 autres sont bons"))
+        tap(hasText("Moche"))
+        rule.onAllNodes(hasStateDescription("pas marqué"))[0].performClick()
+        tap(hasText("Les 10 autres sont bons"))
+        await(hasText("12 sur $all"))
+        tap(described("Retour à l'Espace parents"))
+        await(described("${all - 10} dessins à revoir"))
     }
 
     /** Provisoire : tout ce parcours est dans l'historique, sans le prénom. */

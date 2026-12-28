@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.ui
 
 import android.content.res.Resources
+import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
@@ -11,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.imageResource
@@ -25,6 +27,10 @@ private const val KEPT_DRAWINGS = 24
 /** Le pays de la flèche verte et un autre, de deux bandes chacun. */
 private const val KEPT_STRIPS = 4
 
+/** Une page de vignettes du banc des dessins, à deux bandes chacune ; dix fois moins lourdes qu'en vrai. */
+private const val KEPT_MINIS = 24
+private const val MINI = 4
+
 /**
  * Les dessins modelés en 3D (`scripts/dessins`). Léo, le ciel et les objets des cartes de l'accueil sont lus une seule fois, puis gardés. Des paysages, bien plus
  * grands, on ne garde que le dernier ; des deux cents dessins des exercices, les derniers vus. Lisible de n'importe quel fil : l'application les prépare hors du
@@ -36,6 +42,7 @@ internal object Renders {
     private val recent = LruCache<Int, ImageBitmap>(KEPT_DRAWINGS)
     private var landscape: Pair<Int, ImageBitmap>? = null
     private val lands = LruCache<Int, ImageBitmap>(KEPT_STRIPS)
+    private val minis = LruCache<Int, ImageBitmap>(KEPT_MINIS)
 
     fun open(resources: Resources) {
         this.resources = resources
@@ -51,6 +58,9 @@ internal object Renders {
 
     /** Une des deux bandes d'un pays des jeux. Voir [Land]. */
     fun land(@DrawableRes res: Int): ImageBitmap = lands.get(res) ?: read(res).also { lands.put(res, it) }
+
+    /** Un paysage ou une bande, quatre fois moins large : assez pour une vignette, et toute une page tient en mémoire. */
+    fun mini(@DrawableRes res: Int): ImageBitmap = minis.get(res) ?: BitmapFactory.decodeResource(resources, res, BitmapFactory.Options().apply { inSampleSize = MINI }).asImageBitmap().also { minis.put(res, it) }
 
     // Avec ses copies réduites, une image reste nette même dessinée toute petite.
     private fun read(res: Int) = ImageBitmap.imageResource(resources, res).also { it.asAndroidBitmap().setHasMipMap(true) }

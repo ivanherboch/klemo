@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo.feature.voicelab
 
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,22 +11,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -38,28 +31,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ivanherboch.klemo.feature.bench.BenchHeader
+import com.ivanherboch.klemo.feature.bench.BenchTabs
+import com.ivanherboch.klemo.feature.bench.ExportReportSheet
+import com.ivanherboch.klemo.feature.bench.RemarkSheet
+import com.ivanherboch.klemo.feature.bench.ReviewFilter
+import com.ivanherboch.klemo.feature.bench.ReviewRow
+import com.ivanherboch.klemo.feature.bench.SearchControls
+import com.ivanherboch.klemo.feature.bench.SearchResults
+import com.ivanherboch.klemo.feature.bench.deviceInfo
+import com.ivanherboch.klemo.review.Flaw
+import com.ivanherboch.klemo.review.Verdict
+import com.ivanherboch.klemo.ui.ButtonVariant
+import com.ivanherboch.klemo.ui.Caption
 import com.ivanherboch.klemo.ui.ConfirmDialog
-import com.ivanherboch.klemo.ui.CountBadge
 import com.ivanherboch.klemo.ui.EmptyState
 import com.ivanherboch.klemo.ui.KeepScreenOn
-import com.ivanherboch.klemo.ui.KlemoIconButton
-import com.ivanherboch.klemo.ui.KlemoTabs
+import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.LocalIsTwoPane
 import com.ivanherboch.klemo.ui.LocalKlemo
-import com.ivanherboch.klemo.ui.icons.DeleteOutline
-import com.ivanherboch.klemo.ui.icons.ThumbDown
+import com.ivanherboch.klemo.ui.icons.GraphicEq
 import com.ivanherboch.klemo.ui.icons.ThumbUp
+import com.ivanherboch.klemo.ui.icons.VolumeOff
+import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.voice.BenchSound
-import com.ivanherboch.klemo.voice.Flaw
-import com.ivanherboch.klemo.voice.Verdict
 
 /** Tout ce qu'on peut faire au banc d'écoute. */
 @Immutable
@@ -132,16 +131,25 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
 
     remarkOn?.let { sound ->
         RemarkSheet(
-            sound = sound,
+            title = "Ce qui ne va pas dans « ${sound.written().first()} »",
+            of = sound,
             review = state.reviewOf(sound),
-            onPlay = { vm.play(sound) },
+            flaws = Flaw.OF_SOUND,
             onToggleFlaw = { vm.toggleFlaw(sound, it) },
             onComment = { vm.setComment(sound, it) },
             onClose = { remarkOn = null },
+            top = { sound.expected()?.let { Caption("Léo doit dire $it.") } },
+            bottom = {
+                Spacer(Modifier.height(12.dp))
+                KlemoButton("Réécouter", { vm.play(sound) }, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Rounded.VolumeUp)
+            },
         )
     }
     if (showExport) {
         ExportReportSheet(
+            title = "Bilan d'écoute voix",
+            purpose = "il dit quels sons sont à enregistrer de nouveau.",
+            file = "klemo-bilan-voix.md",
             report = remember(state.reviews, state.engineInfo) { vm.buildReport(deviceInfo()) },
             onClose = { showExport = false },
         )
@@ -160,9 +168,6 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun deviceInfo() =
-    "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})"
-
 /** Version sans état du banc d'écoute, directement testable sous Robolectric / Roborazzi. */
 @Composable
 fun VoiceLabContent(state: VoiceLabState, isTwoPane: Boolean, actions: VoiceLabActions) {
@@ -178,7 +183,7 @@ fun VoiceLabContent(state: VoiceLabState, isTwoPane: Boolean, actions: VoiceLabA
                     Header(state, actions)
                     Tabs(state, actions)
                     when {
-                        state.page == LabPage.SEARCH -> SearchControls(state, actions)
+                        state.page == LabPage.SEARCH -> Search(state, actions)
                         state.series != null -> {
                             SeriesHint(state, actions)
                             BadSounds(state, actions, Modifier.weight(1f))
@@ -192,7 +197,7 @@ fun VoiceLabContent(state: VoiceLabState, isTwoPane: Boolean, actions: VoiceLabA
             Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Header(state, actions)
                 Tabs(state, actions)
-                if (state.page == LabPage.SEARCH) SearchControls(state, actions) else if (state.series != null) SeriesHint(state, actions)
+                if (state.page == LabPage.SEARCH) Search(state, actions) else if (state.series != null) SeriesHint(state, actions)
                 Sounds(state, columns = 3, actions, Modifier.weight(1f).fillMaxWidth())
                 if (state.page != LabPage.SEARCH && state.series != null) {
                     if (state.askingWhy) BadSounds(state, actions, Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp / 5).dp))
@@ -209,7 +214,7 @@ private fun Sounds(state: VoiceLabState, columns: Int, actions: VoiceLabActions,
     val series = state.series
     when {
         state.sounds.isEmpty() -> Spacer(modifier)
-        state.page == LabPage.SEARCH -> SearchResults(state, actions, modifier)
+        state.page == LabPage.SEARCH -> Found(state, actions, modifier)
         series != null -> SeriesBoard(series, columns, state, actions.onTouch, modifier)
         else -> Box(modifier, contentAlignment = Alignment.Center) {
             val next = state.nextPage
@@ -224,68 +229,58 @@ private fun Sounds(state: VoiceLabState, columns: Int, actions: VoiceLabActions,
     }
 }
 
-/** Le retour, l'avancée et le bilan, sur une seule ligne. */
 @Composable
-private fun Header(state: VoiceLabState, actions: VoiceLabActions) {
-    val c = LocalKlemo.current
-    val counts = state.counts
-    // Le pouce rouge dit combien sont mauvais. Dans « Chercher », le choix « Mauvais » est déjà là.
-    val showsThumb = counts.bad > 0 && state.page != LabPage.SEARCH
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", actions.onBack, accent = c.blue)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "Banc d'écoute",
-                    color = c.text,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = Modifier.semantics { heading() },
-                )
-                val style = MaterialTheme.typography.bodySmall
-                BasicText(
-                    when {
-                        state.sounds.isEmpty() -> "Ouverture des sons…"
-                        counts.bad == 0 || showsThumb -> "${counts.rated} sur ${counts.total}"
-                        else -> "${counts.rated} sur ${counts.total}, ${counts.bad} mauvais"
-                    },
-                    style = style.copy(color = c.muted),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
-                )
-            }
-            if (showsThumb) {
-                Box {
-                    KlemoIconButton(Icons.Rounded.ThumbDown, if (counts.bad == 1) "Voir le son mauvais" else "Voir les ${counts.bad} sons mauvais", actions.onShowBad, accent = c.red)
-                    CountBadge(counts.bad, Modifier.align(Alignment.TopEnd))
-                }
-            }
-            if (state.page == LabPage.SEARCH && counts.rated > 0) {
-                KlemoIconButton(Icons.Rounded.DeleteOutline, "Effacer tous les avis", actions.onAskClear, accent = c.red)
-            }
-            KlemoIconButton(Icons.Rounded.Share, "Envoyer le bilan", actions.onOpenExport, accent = c.green)
-        }
-        LinearProgressIndicator(
-            progress = { if (counts.total == 0) 0f else counts.rated.toFloat() / counts.total },
-            modifier = Modifier.fillMaxWidth(),
-            color = c.green,
-            trackColor = c.surfaceHi,
-            drawStopIndicator = {},
-        )
+private fun Header(state: VoiceLabState, actions: VoiceLabActions) = BenchHeader(
+    title = "Banc d'écoute",
+    thing = "son",
+    counts = state.counts,
+    searching = state.page == LabPage.SEARCH,
+    onBack = actions.onBack,
+    onShowBad = actions.onShowBad,
+    onAskClear = actions.onAskClear,
+    onOpenExport = actions.onOpenExport,
+)
+
+@Composable
+private fun Tabs(state: VoiceLabState, actions: VoiceLabActions) = BenchTabs(
+    pages = LabPage.entries,
+    page = state.page,
+    onSelect = actions.onSelectPage,
+    label = { it.label },
+    left = remember(state.sounds, state.doubtful, state.reviews, state.outdated) { LabPage.entries.associateWith { page -> state.left(page).size.takeIf { page != LabPage.SEARCH } } },
+    ready = state.sounds.isNotEmpty(),
+)
+
+/** Le mot cherché, quels avis montrer, et le son à remettre s'il est coupé. */
+@Composable
+private fun Search(state: VoiceLabState, actions: VoiceLabActions) = Column {
+    SearchControls(state.query, "Une lettre, une syllabe ou un mot", actions.onSearch, state.filter, actions.onSelectFilter)
+    if (state.engineInfo.mediaVolumeZero) {
+        KlemoButton("Remettre le son", actions.onUnmute, Modifier.fillMaxWidth(), accent = LocalKlemo.current.red, icon = Icons.AutoMirrored.Rounded.VolumeOff, variant = ButtonVariant.PRIMARY)
     }
 }
 
-/** Les pages, avec ce qui reste à juger dans chacune. */
+/** Tous les sons trouvés : toucher une ligne fait entendre le son. */
 @Composable
-private fun Tabs(state: VoiceLabState, actions: VoiceLabActions) {
-    val left = remember(state.sounds, state.doubtful, state.reviews, state.outdated) { LabPage.entries.associateWith { state.left(it).size } }
-    KlemoTabs(LabPage.entries, state.page, actions.onSelectPage, label = { it.label }) { page, ink ->
-        val count = left.getValue(page)
-        when {
-            page == LabPage.SEARCH -> Icon(Icons.Rounded.Search, contentDescription = null, tint = ink)
-            count == 0 && state.sounds.isNotEmpty() -> Icon(Icons.Rounded.Check, contentDescription = "Tout est jugé", tint = ink)
-            else -> Text("$count", color = ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+private fun Found(state: VoiceLabState, actions: VoiceLabActions, modifier: Modifier) {
+    val found = remember(state.sounds, state.reviews, state.query, state.filter) { state.found }
+    SearchResults(found, none = if (state.showsBad && state.counts.bad == 0) "Plus aucun son mauvais." else "Aucun son ne correspond.", modifier) { sound ->
+        ReviewRow(
+            names = sound.written(),
+            hint = sound.expected()?.toString(),
+            review = state.reviewOf(sound),
+            outdated = state.outdated[sound.id],
+            onOpenLabel = "écouter",
+            onOpen = { actions.onPlay(sound) },
+            onRemark = { actions.onOpenRemark(sound) },
+            onSetVerdict = { actions.onSetVerdict(sound, it) },
+        ) {
+            Icon(
+                if (state.playingId == sound.id) Icons.Rounded.GraphicEq else Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = null,
+                tint = LocalKlemo.current.blueText,
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }

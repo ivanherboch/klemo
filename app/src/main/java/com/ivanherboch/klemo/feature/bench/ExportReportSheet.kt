@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature.voicelab
+package com.ivanherboch.klemo.feature.bench
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -34,15 +34,15 @@ import com.ivanherboch.klemo.ui.SectionTitle
 import com.ivanherboch.klemo.ui.icons.ContentCopy
 import java.io.File
 
-/** Bilan des avis, à copier ou à partager. */
+/** Bilan des avis, à copier ou à partager : [title] « Bilan d'écoute voix », [purpose] ce qu'il dit, et le nom du [file] joint. */
 @Composable
-internal fun ExportReportSheet(report: String, onClose: () -> Unit) {
+internal fun ExportReportSheet(title: String, purpose: String, file: String, report: String, onClose: () -> Unit) {
     val c = LocalKlemo.current
     val context = LocalContext.current
     val shape = RoundedCornerShape(KlemoRadius.M)
-    KlemoSheet(title = "Bilan d'écoute voix", onClose = onClose) {
+    KlemoSheet(title = title, onClose = onClose) {
         Text(
-            "Partagez ou copiez ce bilan : il dit quels sons sont à enregistrer de nouveau.",
+            "Partagez ou copiez ce bilan : $purpose",
             color = c.muted,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -51,14 +51,14 @@ internal fun ExportReportSheet(report: String, onClose: () -> Unit) {
             KlemoPillButton(
                 label = "Partager",
                 color = KlemoBlue,
-                onClick = { shareReport(context, report) },
+                onClick = { shareReport(context, title, file, report) },
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.Share,
             )
             KlemoPillButton(
                 label = "Copier",
                 color = KlemoGreen,
-                onClick = { copyReport(context, report) },
+                onClick = { copyReport(context, title, report) },
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.ContentCopy,
             )
@@ -80,25 +80,25 @@ internal fun ExportReportSheet(report: String, onClose: () -> Unit) {
     }
 }
 
-private fun copyReport(context: Context, report: String) {
+private fun copyReport(context: Context, title: String, report: String) {
     context.getSystemService(ClipboardManager::class.java)
-        ?.setPrimaryClip(ClipData.newPlainText("Bilan voix Klémo", report))
+        ?.setPrimaryClip(ClipData.newPlainText(title, report))
     Toast.makeText(context, "Bilan copié dans le presse-papiers.", Toast.LENGTH_SHORT).show()
 }
 
 /** Partage le bilan en texte, avec le fichier `.md` joint quand il a pu être écrit. */
-private fun shareReport(context: Context, report: String) {
+private fun shareReport(context: Context, title: String, name: String, report: String) {
     val share = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "Klémo — Bilan d'écoute voix")
+        putExtra(Intent.EXTRA_SUBJECT, "Klémo — $title")
         putExtra(Intent.EXTRA_TEXT, report)
     }
     runCatching {
-        val file = File(File(context.cacheDir, "share").apply { mkdirs() }, "klemo-bilan-voix.md")
+        val file = File(File(context.cacheDir, "share").apply { mkdirs() }, name)
         file.writeText(report)
         FileProvider.getUriForFile(context, "${context.packageName}.share", file)
     }.onSuccess { uri ->
         share.putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(share, "Partager le bilan d'écoute"))
+    context.startActivity(Intent.createChooser(share, "Partager le bilan"))
 }

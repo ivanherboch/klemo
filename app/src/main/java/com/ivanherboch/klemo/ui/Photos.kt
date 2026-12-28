@@ -24,6 +24,11 @@ private val decodedPhotos = LruCache<Int, ImageBitmap>(KEPT_PHOTOS)
 private fun decodedPhoto(resources: Resources, @DrawableRes res: Int): ImageBitmap =
     decodedPhotos.get(res) ?: ImageBitmap.imageResource(resources, res).also { decodedPhotos.put(res, it) }
 
+/** Lit une photo d'avance ; à appeler hors du fil de l'écran. */
+internal fun preparePhoto(resources: Resources, @DrawableRes res: Int) {
+    decodedPhoto(resources, res)
+}
+
 /** Photo prête à dessiner. Lue une seule fois : la revoir ne ralentit plus l'affichage de l'écran. */
 @Composable
 fun rememberPhoto(@DrawableRes res: Int): Painter {
