@@ -50,6 +50,7 @@ import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.Renders
 import com.ivanherboch.klemo.ui.prepareLeo
 import com.ivanherboch.klemo.ui.prepareOutside
+import com.ivanherboch.klemo.ui.preparePlush
 import com.ivanherboch.klemo.voice.AndroidVoice
 import com.ivanherboch.klemo.voice.BenchSound
 import com.ivanherboch.klemo.voice.Recordings
@@ -145,6 +146,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
         scope.launch { prepareOutside() }
         scope.launch {
             prepareLeo()
+            preparePlush()
             StepGenerator.buildSession(step = 1, mode = SessionMode.GUIDED, sessionMinutes = 7, graphemeStates = emptyMap(), nowMs = System.currentTimeMillis())
         }
     }

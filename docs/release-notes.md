@@ -1,3 +1,14 @@
+## Klémo 0.69.0 — Une flèche en peluche, qui donne envie d'appuyer
+
+- **La flèche verte de l'accueil est un gros coussin en peluche**, vert dans un collier blanc, modelé en 3D comme Léo.
+- **Elle montre le geste** : toutes les trois secondes, elle s'enfonce toute seule puis remonte comme un ressort. L'enfant voit qu'on peut appuyer dessus, sans un mot ni un signe de plus.
+- **Son pelage vit** : une brise passe dans les poils, touffe par touffe. Quand le coussin s'enfonce, ils se couchent ; quand il remonte, ils se redressent avec un petit temps de retard.
+- **Sous le doigt**, elle s'enfonce de la même façon, et reste au fond tant qu'il est posé.
+- **Sur un écran large**, elle est posée par terre, à côté des pattes de Léo ; elle flottait un peu.
+- Si Android supprime les animations, elle reste immobile et ne bouge que sous le doigt.
+
+Elle est au banc des dessins, parmi les jeux ; un appui long la montre en grand, en mouvement.
+
 ## Klémo 0.68.1 — Une vraie trompette, un vrai « miaou »
 
 D'après votre bilan de la 0.68.0 : 427 sons bons sur 433, et tous les dessins.

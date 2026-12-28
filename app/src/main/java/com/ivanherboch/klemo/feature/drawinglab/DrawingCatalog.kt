@@ -4,6 +4,7 @@ import android.content.res.Resources
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,10 +71,13 @@ import com.ivanherboch.klemo.ui.MoonPath
 import com.ivanherboch.klemo.ui.NightBlue
 import com.ivanherboch.klemo.ui.NumbersArt
 import com.ivanherboch.klemo.ui.Outside
+import com.ivanherboch.klemo.ui.PLUSH_FRAMES
 import com.ivanherboch.klemo.ui.Performance
 import com.ivanherboch.klemo.ui.Picture
+import com.ivanherboch.klemo.ui.PlushArrow
 import com.ivanherboch.klemo.ui.PuzzleArt
 import com.ivanherboch.klemo.ui.ROOM_COLORS
+import com.ivanherboch.klemo.ui.Render
 import com.ivanherboch.klemo.ui.Renders
 import com.ivanherboch.klemo.ui.Scenery
 import com.ivanherboch.klemo.ui.SlateArt
@@ -89,6 +94,7 @@ import com.ivanherboch.klemo.ui.landOf
 import com.ivanherboch.klemo.ui.landscapeOf
 import com.ivanherboch.klemo.ui.mouthOf
 import com.ivanherboch.klemo.ui.preparePhoto
+import com.ivanherboch.klemo.ui.preparePlush
 import com.ivanherboch.klemo.ui.rememberCalmTime
 import com.ivanherboch.klemo.ui.wideMouth
 import com.ivanherboch.klemo.voice.LipShape
@@ -181,6 +187,7 @@ class DrawingCatalog private constructor(private val printOf: (Int) -> Int) {
         }
         leo()
         doors()
+        plush()
         decors()
         for (who in PROFILE_PICTURES) {
             add(who.id, DrawingPage.GAMES, listOf(who.label), "Image de profil", listOf(who.picture), prepare = { preparePhoto(it, who.picture) }) { modifier, _ -> Sized(modifier) { Avatar(who.id, it) } }
@@ -223,6 +230,13 @@ class DrawingCatalog private constructor(private val printOf: (Int) -> Int) {
         decor("nuit_fenetre", "la fenêtre de Léo", bedtime, listOf(R.drawable.dessin_night_window, R.drawable.dessin_night_hills, R.drawable.ciel_lune, R.drawable.ciel_soleil, R.drawable.ciel_etoile)) { Wide(it.on(NightBlue)) { place -> MoonPath(0.5f, place) } }
         decor("nuit_soleil_lune", "le soleil, puis la lune", bedtime) { Wide(it) { place -> SunThenMoon(place) } }
         decor("nuit_lune_soir", "la lune après le soleil", bedtime) { Wide(it) { place -> MoonAfterSunset(place) } }
+    }
+
+    /** La flèche en peluche ; en grand, elle bouge comme sur l'accueil. */
+    private fun plush() = add("fleche_verte", DrawingPage.GAMES, listOf(ARROW), "Sur l'accueil", PLUSH_FRAMES.map { it.res }, prepare = { preparePlush() }) { modifier, large ->
+        Sized(modifier.on(Sky)) { side ->
+            if (large) PlushArrow(remember { MutableInteractionSource() }, Modifier.size(side * 0.88f)) else Render(PLUSH_FRAMES.first().res, Modifier.size(side))
+        }
     }
 
     /** Les cartes de l'accueil. */

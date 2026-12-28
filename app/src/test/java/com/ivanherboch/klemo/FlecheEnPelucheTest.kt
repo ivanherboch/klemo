@@ -1,0 +1,130 @@
+package com.ivanherboch.klemo
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.ui.HeroPlayButton
+import com.ivanherboch.klemo.ui.PLUSH_END_MS
+import com.ivanherboch.klemo.ui.PLUSH_FRAMES
+import com.ivanherboch.klemo.ui.PLUSH_HELD_MS
+import com.ivanherboch.klemo.ui.PLUSH_REST_MS
+import com.ivanherboch.klemo.ui.plushDepth
+import java.io.File
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** La flèche verte en peluche : son pelage vit, elle montre d'elle-même qu'on peut appuyer, et elle obéit au doigt. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = PHONE)
+class FlecheEnPelucheTest {
+    @get:Rule val rule = createComposeRule()
+
+    private var played = 0
+
+    private fun show(animations: Boolean = true) {
+        val context = ApplicationProvider.getApplicationContext<KlemoApp>()
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (animations) 1f else 0f)
+        rule.mainClock.autoAdvance = false
+        rule.prepare(Device.PHONE) { Box(Modifier.background(Color(0xFFCFE7FA))) { HeroPlayButton(200.dp, onClick = { played++ }) } }
+        rule.mainClock.advanceTimeBy(ARRIVED_MS)
+    }
+
+    private fun after(ms: Long): IntArray {
+        rule.mainClock.advanceTimeBy(ms)
+        return picture()
+    }
+
+    private fun picture(): IntArray {
+        val view = (rule.onAllNodes(isRoot()).fetchSemanticsNodes().first().root as ViewRootForTest).view
+        val image = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread { view.draw(Canvas(image)) }
+        return IntArray(SIDE * SIDE).also { image.getPixels(it, 0, SIDE, 0, 0, SIDE, SIDE) }
+    }
+
+    private fun green(color: Int) = color shr 8 and 0xFF
+
+    /** Ce qui a changé d'une image à l'autre, poil par poil : en moyenne, sur 255. */
+    private infix fun IntArray.hairs(other: IntArray): Double = indices.sumOf { abs(green(this[it]) - green(other[it])).toDouble() } / size
+
+    /** Ce qu'on voit du coussin vert. Enfoncé, il disparaît en partie derrière son collier ; la brise, elle, n'y change presque rien. */
+    private fun IntArray.cushion(): Double = count { green(it) > 1.6f * (it shr 16 and 0xFF) }.toDouble()
+
+    @Test
+    fun itSinksThenSpringsBack() {
+        assertEquals(0f, plushDepth(0f), 0f)
+        assertEquals(1f, plushDepth(PLUSH_HELD_MS - 1f), 0.001f)
+        assertEquals("sans à-coup quand le doigt lâche", 1f, plushDepth(PLUSH_HELD_MS), 0.001f)
+        assertTrue("elle rebondit", (400..700).minOf { plushDepth(it.toFloat()) } in -0.4f..-0.1f)
+        assertEquals(0f, plushDepth(PLUSH_END_MS), 0f)
+        assertEquals("ses images se suivent", PLUSH_FRAMES.sortedBy { it.ms }.distinctBy { it.res }, PLUSH_FRAMES)
+        assertTrue(PLUSH_FRAMES.first().ms == 0 && PLUSH_FRAMES.last().ms < PLUSH_END_MS)
+    }
+
+    /** Les instants et le ressort sont écrits deux fois : dans le script qui rend les images, et ici. */
+    @Test
+    fun itsPicturesWereMadeForTheseInstants() {
+        val script = File("../scripts/dessins/fleche.py").readText()
+        val instants = checkNotNull(Regex("PUSH_MS = \\[([0-9, ]+)]").find(script)).groupValues[1].split(", ").map { it.toInt() }
+        assertEquals(listOf(0) + instants, PLUSH_FRAMES.map { it.ms })
+        assertTrue("RELEASED_MS, END_MS = ${PLUSH_HELD_MS.toInt()}, 1_000" in script && PLUSH_END_MS == 1_000f)
+    }
+
+    @Test
+    fun itsFurSwaysAndItPressesItselfAllAlone() {
+        show()
+        val still = picture()
+        val breeze = after(BREEZE_MS)
+        assertTrue("la brise passe dans les poils", breeze hairs still > 5.0)
+        assertEquals("sans rien enfoncer", 1.0, breeze.cushion() / still.cushion(), 0.05)
+        val pressed = after(PLUSH_REST_MS - ARRIVED_MS - BREEZE_MS + PLUSH_HELD_MS.toLong())
+        assertTrue("elle s'enfonce : ${pressed.cushion()} sur ${still.cushion()}", pressed.cushion() < 0.8 * still.cushion())
+        assertEquals("puis elle remonte", 1.0, after(PLUSH_END_MS.toLong()).cushion() / still.cushion(), 0.05)
+        assertEquals("Elle montre, elle ne joue pas à la place de l'enfant", 0, played)
+    }
+
+    @Test
+    fun itStaysDownUnderTheFinger() {
+        show()
+        val still = picture()
+        val button = rule.onNodeWithContentDescription("Jouer tout de suite avec Léo")
+        button.performTouchInput { down(center) }
+        repeat(2) { assertTrue("au fond tant que le doigt est posé", after(1_500L).cushion() < 0.8 * still.cushion()) }
+        assertEquals(0, played)
+        button.performTouchInput { up() }
+        rule.mainClock.advanceTimeByFrame()
+        assertEquals("l'appui compte dès que le doigt se lève", 1, played)
+        assertEquals("puis elle remonte", 1.0, after(PLUSH_END_MS.toLong()).cushion() / still.cushion(), 0.05)
+    }
+
+    @Test
+    fun withoutAnimationsNothingMovesByItself() {
+        show(animations = false)
+        val still = picture()
+        assertEquals(0.0, after(5_000L) hairs still, 0.0)
+        rule.onNodeWithContentDescription("Jouer tout de suite avec Léo").performTouchInput { down(center) }
+        assertTrue("sous le doigt, elle s'enfonce quand même", after(500L).cushion() < 0.8 * still.cushion())
+    }
+
+    private companion object {
+        const val SIDE = 600
+        const val ARRIVED_MS = 700L
+        const val BREEZE_MS = 900L
+    }
+}
