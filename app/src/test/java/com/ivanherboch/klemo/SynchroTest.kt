@@ -416,7 +416,7 @@ class SynchroTest {
         // La nouvelle a tout perdu, et le retrouve chez l'ancienne.
         new.db.openHelper.writableDatabase.execSQL("DELETE FROM skill_progress")
         new.meet(T0 + 500)
-        assertEquals(99, new.knows().children.getValue(T0).choices[SharedChild.STEP]?.value?.toInt())
+        assertEquals(99, new.knows().children.getValue(T0).choices[SharedChild.STAGE]?.value?.toInt())
         assertTrue(new.db.progress().allSkills().any { it.copy(profileId = id) == future })
         assertEquals("$id:on:future.skill.shape", new.prefs.values[SettingName.PROGRAMMES])
         assertEquals(2, new.db.progress().allGames().size)

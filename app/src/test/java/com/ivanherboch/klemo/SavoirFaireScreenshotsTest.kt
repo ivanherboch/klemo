@@ -3,34 +3,43 @@ package com.ivanherboch.klemo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.SchoolLevel
-import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.ClassSounds
 import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepUiState
+import com.ivanherboch.klemo.feature.parent.ClassCard
+import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
 import com.ivanherboch.klemo.feature.parent.ProgrammeCard
+import com.ivanherboch.klemo.feature.parent.UndoCard
 import com.ivanherboch.klemo.ui.ChildZone
 import kotlin.random.Random
 import org.junit.Rule
@@ -86,7 +95,7 @@ class SavoirFaireScreenshotsTest {
 
     private fun programme(name: String, device: Device, programme: CustomProgramme, open: String? = null) {
         val settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to SchoolLevel.MOYENNE), programmes = mapOf(1L to programme))
-        rule.prepare(device) { Box(Modifier.padding(16.dp)) { ProgrammeCard(ParentAreaState(listOf(lina), lina, settings), {}, { _, _ -> }) } }
+        rule.prepare(device) { Box(Modifier.padding(16.dp)) { ProgrammeCard(ParentAreaState(listOf(lina), lina, settings), null, {}, { _, _ -> }) } }
         open?.let { rule.onNode(hasText(it) and hasClickAction()).performClick() }
         rule.capture(name)
     }
@@ -101,6 +110,38 @@ class SavoirFaireScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun chosenPhone() = programme("programme_chosen_phone", Device.PHONE, some, open = "Formes, tailles et motifs")
+
+    /** Chercher une leçon parmi toutes celles de la classe. */
+    @Test @Config(qualifiers = PHONE)
+    fun searchedPhone() {
+        programme("programme_open_phone", Device.PHONE, some)
+        rule.onNode(hasSetTextAction()).performTextInput("lettre")
+        rule.capture("programme_searched_phone")
+    }
+
+    private fun classBook(name: String, device: Device, sounds: ClassSounds) {
+        val settings = KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to SchoolLevel.CP), classSounds = sounds)
+        rule.prepare(device) { Box(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { ClassCard(ParentAreaState(listOf(lina), lina.copy(unlockedUpToStep = 4), settings), ParentAreaActions()) } }
+        rule.onNode(hasText("Cahier de sons de la classe", substring = true) and hasClickAction()).performClick()
+        rule.capture(name)
+        rule.onNodeWithText("Voyelles").performScrollTo()
+        rule.onNode(hasText("euill")).performScrollTo()
+        rule.capture("${name}_sounds")
+    }
+
+    private val inClass = "a e i o u é l m r s t p ch ou on an".split(" ").toSet()
+
+    @Test @Config(qualifiers = PHONE)
+    fun classBookPhone() = classBook("class_book_phone", Device.PHONE, ClassSounds(inClass, active = true))
+
+    @Test @Config(qualifiers = PHONE)
+    fun classBookEmptyPhone() = classBook("class_book_empty_phone", Device.PHONE, ClassSounds())
+
+    @Test @Config(qualifiers = TABLET)
+    fun classBookTablet() = classBook("class_book_tab_s11_land", Device.TABLET, ClassSounds(inClass + setOf("p", "b"), active = true))
+
+    @Test @Config(qualifiers = PHONE)
+    fun adviceUndonePhone() = rule.shoot("programme_undo_phone", Device.PHONE) { Box(Modifier.padding(16.dp)) { UndoCard {} } }
 
     @Test @Config(qualifiers = TABLET)
     fun chosenTablet() = programme("programme_chosen_tab_s11_land", Device.TABLET, some, open = "Les nombres")

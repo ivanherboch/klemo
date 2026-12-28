@@ -5,19 +5,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
-import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.LessonPath
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.WordEntry
-import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.activeProfileFlow
+import com.ivanherboch.klemo.data.of
 import com.ivanherboch.klemo.voice.SpeechSequence
 import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.spokenTile
+import com.ivanherboch.klemo.voice.spokenPiece
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,8 +35,8 @@ data class LessonUiState(
     val page: Int = 0,
     /** Vrai pendant le choix parmi toutes les leçons. */
     val choosing: Boolean = false,
-    /** Leçons déjà faites, dorées dans le choix. */
-    val done: Set<Int> = emptySet(),
+    /** Les leçons ouvertes à l'enfant : ce que montre le choix. */
+    val lessons: List<Lesson> = listOf(lesson),
     val letterStyle: LetterStyle = LetterStyle.UPPERCASE,
     /** Morceau qu'on entend : son rang, ou [SpeechSequence.WHOLE] quand Léo dit la syllabe ou le mot en entier. */
     val spokenPiece: Int? = null,
@@ -87,7 +87,7 @@ class LessonViewModel(
                 lesson = it.lesson,
                 page = it.page,
                 choosing = it.choosing,
-                done = it.done,
+                lessons = it.lessons,
                 letterStyle = profile.settings.letterStyle,
                 spokenPiece = piece,
                 canTurn = !reading,
@@ -97,15 +97,16 @@ class LessonViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Ouvre la prochaine leçon que l'enfant n'a pas encore faite. Un [opening] déjà connu : Android n'a fait que redessiner l'écran, l'enfant garde sa page. */
+    /** Ouvre, à l'étape [step], la prochaine leçon que l'enfant n'a pas encore faite. Un [opening] déjà connu : Android n'a fait que redessiner l'écran, l'enfant garde sa page. */
     fun open(mode: SessionMode, step: Int, opening: Int? = null) {
         if (opening != null && opening == opened) return
         close()
         opened = opening
         openJob = viewModelScope.launch {
             val profile = activeProfile.first()
-            val done = profile.active?.let { profile.settings.lessonsDone[LessonTrack(it.id, mode, step)] }.orEmpty()
-            nav.value = Nav(Lessons.next(mode, step, done), done = done.toSet())
+            val path = LessonPath(mode, profile.settings.readingOf(profile.active, step), profile.settings.lessonsDone.of(profile.active?.id, mode))
+            val next = path.next()
+            nav.value = Nav(next, path.around(next, MOST_CHOICES))
             openPage(before = if (mode == SessionMode.SYLLABLES) "On apprend des syllabes !" else "On apprend des mots !")
         }
     }
@@ -182,8 +183,8 @@ class LessonViewModel(
             talk.tell {
                 light(index) {
                     when (card) {
-                        is LessonCard.Syllable -> sayPiece(if (index == 0) card.syllable.consonantId else card.syllable.vowelId)
-                        is LessonCard.Word -> card.word.syllables.getOrNull(index)?.let { say(card.word.spokenTile(it)) }
+                        is LessonCard.Syllable -> card.syllable.pieces[index].let { piece -> piece.alone?.let { say(it) } ?: piece.heard.forEach { sayLetter(it) } }
+                        is LessonCard.Word -> say(card.word.spokenPiece(index))
                     }
                 }
             }
@@ -202,7 +203,7 @@ class LessonViewModel(
     private fun currentCard(): LessonCard? = nav.value?.let { it.lesson.cards[it.page] }
 
     /** Une voyelle se fait entendre ; une consonne se présente par son nom, bien annoncé : « la lettre… aime ». */
-    private suspend fun SpeechSequence.sayPiece(graphemeId: String) {
+    private suspend fun SpeechSequence.sayLetter(graphemeId: String) {
         val piece = Progression.graphemeById.getValue(graphemeId)
         if (!piece.isConsonant) return saySound(graphemeId)
         if (piece.display.length == 1) say("La lettre")
@@ -224,16 +225,14 @@ class LessonViewModel(
             when (card) {
                 is LessonCard.Syllable -> {
                     // La voyelle connue, puis la syllabe : l'enfant entend ce que la consonne ajoute, sans son nom.
-                    listOf(card.syllable.consonantId, card.syllable.vowelId).forEachIndexed { index, id ->
-                        if (!Progression.graphemeById.getValue(id).isConsonant) light(index) { saySound(id) }
-                    }
+                    card.syllable.pieces.forEachIndexed { index, piece -> piece.alone?.let { light(index) { say(it) } } }
                     light(SpeechSequence.WHOLE) { saySyllable(card.syllable) }
                     reading.value = false
                     card.example?.let { say("comme dans ${it.spoken}") }
                 }
                 is LessonCard.Word -> {
                     sayWhole(card.word)
-                    if (card.word.syllables.size > 1) {
+                    if (card.word.heardPieces.size > 1) {
                         readSyllables(card.word) {
                             if (it != null) beHeard()
                             spokenPiece.value = it
@@ -280,11 +279,14 @@ class LessonViewModel(
         }
     }
 
-    private data class Nav(val lesson: Lesson, val done: Set<Int>, val page: Int = 0, val choosing: Boolean = false)
+    private data class Nav(val lesson: Lesson, val lessons: List<Lesson>, val page: Int = 0, val choosing: Boolean = false)
 
     private companion object {
         const val CHOOSE = "Que veux-tu apprendre ?"
         const val READING_MOST_MS = 6_000L
+
+        /** Assez pour toutes les leçons d'une étape, et l'écran les montre sans défiler. */
+        const val MOST_CHOICES = 20
 
         // Ce que l'enfant peut faire redire, voir [Talk.again] ; un morceau est désigné par son rang.
         const val PAGE = "page"

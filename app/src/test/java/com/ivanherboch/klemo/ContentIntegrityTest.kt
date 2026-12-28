@@ -40,9 +40,9 @@ class ContentIntegrityTest {
     fun allWordsReconstructAndRespectDecodableRule() {
         assertEquals(150, WordCatalog.themedWords.size)
         assertEquals(151, WordCatalog.all.size)
-        assertEquals(13, WordCatalog.all.count { it.step == 1 })
+        assertEquals(14, WordCatalog.all.count { it.step == 1 })
 
-        val everyWord = WordCatalog.all + WordCatalog.alphabetWords
+        val everyWord = WordCatalog.everyWord
         val ids = everyWord.map { it.id }
         assertEquals("Identifiants de mots dupliqués", ids.size, ids.toSet().size)
         val writtens = everyWord.map { it.written.lowercase() }
@@ -77,7 +77,7 @@ class ContentIntegrityTest {
 
     @Test
     fun everyPictureRoomAndAvatarExistsBijectively() {
-        val picKeys = (WordCatalog.all + WordCatalog.alphabetWords).map { it.pictureKey }.toSet()
+        val picKeys = WordCatalog.everyWord.map { it.pictureKey }.toSet()
         assertEquals("PICTURE_RES doit correspondre exactement au catalogue", picKeys, PICTURE_RES.keys)
         assertEquals("ROOM_RES doit couvrir les 10 pièces", ThemeId.entries.toSet(), ROOM_RES.keys)
         val pictures = PROFILE_PICTURES

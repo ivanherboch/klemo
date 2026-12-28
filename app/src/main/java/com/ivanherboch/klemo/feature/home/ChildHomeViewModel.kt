@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.AlphabetLetter
+import com.ivanherboch.klemo.content.Lesson
+import com.ivanherboch.klemo.content.LessonKey
+import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
@@ -24,10 +27,10 @@ import com.ivanherboch.klemo.data.activeProfileFlow
 import com.ivanherboch.klemo.data.masteredIds
 import com.ivanherboch.klemo.data.observeForActive
 import com.ivanherboch.klemo.ui.LeoTrick
-import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.SILENT_H_SPOKEN
+import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.Voice
-import com.ivanherboch.klemo.voice.spokenTile
+import com.ivanherboch.klemo.voice.spokenPiece
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +59,7 @@ data class ChildHomeState(
     val openStep: Int = 1,
     /** Leçons ouvertes (syllabes ou mots) ; elles attendent derrière la séance qui les fait pratiquer. */
     val openLessons: SessionMode? = null,
-    val lessonNumber: Int = 0,
+    val lesson: LessonKey = LessonKey(1, 0),
     /** Change à chaque ouverture d'une séance ou d'une leçon, pour repartir d'un écran neuf. */
     val sessionNonce: Int = 0,
     val openAlphabet: Boolean = false,
@@ -86,9 +89,12 @@ data class ChildHomeState(
 
     val activeTargetStep: Int
         get() = (1..Progression.LAST_STEP).firstOrNull { step ->
-            val ids = Progression.stepOf(step).graphemeIds
+            val ids = Progression.stepOf(step).audible
             step <= unlockedStep && ids.count { it in masteredGraphemes } < ids.size
         } ?: Progression.safeStep(unlockedStep)
+
+    /** De quoi illustrer la carte des syllabes ou des mots : ce que l'enfant sait lire. */
+    fun firstLesson(mode: SessionMode): Lesson = Lessons.readable(mode, settings.readingOf(activeProfile, activeTargetStep)).first()
 }
 
 /** Du côté des mots, puis de l'écriture, des nombres et des mains, et enfin du monde : le même ordre dans toutes les classes. */
@@ -145,7 +151,7 @@ class ChildHomeViewModel(
             openMode = n.openMode,
             openStep = n.openStep,
             openLessons = n.openLessons,
-            lessonNumber = n.lessonNumber,
+            lesson = n.lesson,
             sessionNonce = n.sessionNonce,
             openAlphabet = n.openAlphabet,
             allLetters = n.allLetters,
@@ -323,9 +329,9 @@ class ChildHomeViewModel(
         sayWhere()
     }
 
-    /** L'enfant a vu toute la leçon [number] : il joue avec ce qu'il vient d'apprendre. */
-    fun playLesson(number: Int) {
-        navigate { copy(openMode = openLessons, lessonNumber = number, sessionNonce = sessionNonce + 1) }
+    /** L'enfant a vu toute la leçon [lesson] : il joue avec ce qu'il vient d'apprendre. */
+    fun playLesson(lesson: LessonKey) {
+        navigate { copy(openMode = openLessons, lesson = lesson, sessionNonce = sessionNonce + 1) }
     }
 
     /** La séance est finie et l'enfant continue : la leçon suivante s'ouvre. */
@@ -503,9 +509,9 @@ class ChildHomeViewModel(
         }
     }
 
-    /** Prononce une syllabe isolée d'un mot de l'imagier en respectant le contexte phonétique. */
-    fun speakWordSyllable(word: WordEntry, syllable: String) = again(word.id to syllable, NEXT_PICTURE) {
-        talk.say(word.spokenTile(syllable))
+    /** Prononce la syllabe de rang [index] d'un mot de l'imagier, comme elle s'entend dans le mot. */
+    fun speakWordSyllable(word: WordEntry, index: Int) = again(word.id to index, NEXT_PICTURE) {
+        talk.say(word.spokenPiece(index))
     }
 
     /** [play] : le temps de jeu, si les parents en ont choisi un autre que celui conseillé. */
@@ -533,7 +539,7 @@ class ChildHomeViewModel(
         val openMode: SessionMode? = null,
         val openStep: Int = 1,
         val openLessons: SessionMode? = null,
-        val lessonNumber: Int = 0,
+        val lesson: LessonKey = LessonKey(1, 0),
         val sessionNonce: Int = 0,
         val openAlphabet: Boolean = false,
         val allLetters: Boolean = false,

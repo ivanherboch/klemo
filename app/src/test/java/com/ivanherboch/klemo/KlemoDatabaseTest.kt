@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Ease
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SpacedReview
@@ -123,7 +124,7 @@ class KlemoDatabaseTest {
         createDatabase(context, version = 4)
         val updated = KlemoDatabase.create(context)
         try {
-            val tom = ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 4)
+            val tom = ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 7)
             assertEquals(listOf(tom), updated.profiles().all())
             updated.profiles().edit(7L, "Tom", "avatar_ours", leftHanded = true)
             assertEquals(listOf(tom.copy(leftHanded = true)), updated.profiles().all())
@@ -140,9 +141,26 @@ class KlemoDatabaseTest {
         val updated = KlemoDatabase.create(context)
         try {
             val repository = RoomProfileRepository(updated)
-            val tom = ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 4, leftHanded = true)
+            val tom = ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 7, leftHanded = true)
             assertEquals(listOf(tom), repository.profiles.first())
             assertEquals(emptyList<ChildProfile>(), repository.deleted.first())
+        } finally {
+            updated.close()
+        }
+    }
+
+    /** Depuis la 0.56.0 : six étapes de lecture sont devenues douze, et l'enfant garde toutes les lettres qu'il lisait. */
+    @Test
+    fun updatingFromTheSixthDatabaseKeepsEveryLetter() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        createDatabase(context, version = 6) { base ->
+            for (step in 1..6) base.execSQL("INSERT INTO child_profiles (id, name, avatarId, createdAt, unlockedUpToStep, leftHanded, deletedAt) VALUES (${10 + step}, 'E$step', 'avatar_ours', ${2000 + step}, $step, 0, 0)")
+        }
+        val updated = KlemoDatabase.create(context)
+        try {
+            val steps = updated.profiles().all().filter { it.id > 10 }.sortedBy { it.id }.map { it.unlockedUpToStep }
+            assertEquals((1..6).map(Progression::ofSix), steps)
+            assertEquals(listOf(1, 2, 5, 7, 9, 12), steps)
         } finally {
             updated.close()
         }
@@ -155,7 +173,7 @@ class KlemoDatabaseTest {
         createDatabase(context, version = 1)
         val updated = KlemoDatabase.create(context)
         try {
-            assertEquals(listOf(ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 4)), updated.profiles().all())
+            assertEquals(listOf(ChildProfile(7L, "Tom", "avatar_ours", 1_000L, unlockedUpToStep = 7)), updated.profiles().all())
             assertEquals(listOf(GraphemeProgress(7L, "a", 3, 10L, 10_000L, 2, 12_000L, 11_000L)), updated.progress().allGraphemes())
             assertEquals(listOf(WordProgress(7L, "lama", 2, 10_500L)), updated.progress().allWords())
             assertTrue(updated.progress().allSkills().isEmpty())

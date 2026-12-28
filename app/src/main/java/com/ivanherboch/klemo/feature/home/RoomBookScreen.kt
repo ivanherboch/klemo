@@ -74,7 +74,7 @@ fun RoomBookScreen(
     onNext: () -> Unit,
     onSpeakWord: (WordEntry) -> Unit,
     onRepeat: () -> Unit,
-    onSpeakSyllable: ((WordEntry, String) -> Unit)? = null,
+    onSpeakSyllable: ((WordEntry, Int) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
     val word = state.currentWord ?: return
@@ -106,7 +106,7 @@ fun RoomBookScreen(
                 onPrev = onPrev,
                 onNext = onNext,
                 onSpeakWord = { onSpeakWord(word) },
-                onSpeakSyllable = onSpeakSyllable?.let { speak -> { syllable -> speak(word, syllable) } },
+                onSpeakSyllable = onSpeakSyllable?.let { speak -> { index -> speak(word, index) } },
             )
         }
         NextButton("Mot suivant", onNext, enabled = state.canTurn, showHand = state.pointsNext)
@@ -172,7 +172,7 @@ private fun WordPage(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onSpeakWord: () -> Unit,
-    onSpeakSyllable: ((String) -> Unit)?,
+    onSpeakSyllable: ((Int) -> Unit)?,
 ) {
     val animations = rememberAnimationsEnabled()
     val scope = rememberCoroutineScope()
@@ -220,9 +220,9 @@ private fun WordPage(
             highlightedSyllableIndex = spotlight.index,
             highlightAll = spotlight.wholeWord,
             onSyllableTap = onSpeakSyllable?.let { speak ->
-                { index, syllable ->
+                { index, _ ->
                     spotlight.tap(index)
-                    speak(syllable)
+                    speak(index)
                 }
             },
         )

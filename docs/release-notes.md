@@ -1,3 +1,30 @@
+## Klémo 0.57.0 — Au CP, l'enfant ne lit que ce qu'il a appris
+
+**Une lecture entièrement déchiffrable**
+
+- **Douze étapes au lieu de six.** Chacune apprend moins de sons, et « p » et « b », « t » et « d », « c » et « g » n'arrivent plus ensemble. Votre enfant garde tout ce qu'il lisait déjà : son étape est convertie toute seule.
+- **Plus une seule lettre inconnue.** Les syllabes, les mots et les phrases que l'enfant lit seul n'utilisent que des sons déjà vus. Il y a maintenant de petites phrases dès la première étape : « Mamie a la rame. »
+- **Le « e » muet ne s'entend plus.** « Banane » se lit « ba, nane », et plus « ba, na, neu ». Les deux derniers morceaux s'éclairent ensemble.
+- **« Fille », « feuille » et « brosse » ne se coupent plus** au milieu d'un son.
+
+**Le cahier de sons de la classe**
+
+- **La classe suit un autre ordre ?** Dans « Leçons », « Sa classe », cochez les sons que votre enfant a déjà étudiés : il ne lira plus que des mots faits avec eux.
+- Klémo dit combien de mots et de phrases cela ouvre, prévient quand deux sons se confondent, et ne les oppose jamais dans un même jeu.
+- **« Revenir à l'étape de Klémo »** est toujours là, et vos coches sont gardées. Le cahier suit votre enfant sur vos autres appareils.
+
+**Des leçons qui avancent une par une**
+
+- Une leçon réussie devient un peu plus difficile la fois suivante, **elle seule**. Avant, il fallait finir toute l'étape.
+- **Les sons s'écoutent aussi au CP** : chaque séance « Jouer » garde un jeu d'oreille. L'enfant y cherche maintenant aussi une consonne : « le même son qu'au début de lune ».
+
+**Dans l'Espace parents**
+
+- **Chercher une leçon** par son nom, ou n'afficher que celles à reprendre, en cours ou acquises.
+- **Un conseil ne remplace plus vos leçons sans prévenir** : Klémo demande d'abord, et « Annuler » les rend.
+
+**Plusieurs appareils** : mettez-les à jour tous les deux. En attendant, l'étape suit sur les deux, mais l'ancien ne voit pas les leçons finies sur le nouveau.
+
 ## Klémo 0.56.0 — La cursive du cahier, et des lettres à l'endroit
 
 **La cursive aux bonnes hauteurs**

@@ -47,6 +47,7 @@ import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.content.SyllablePiece
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.ui.ChildBackButton
 import com.ivanherboch.klemo.ui.ChildRepeatButton
@@ -80,7 +81,7 @@ class ExerciseActions(
     val onExit: () -> Unit = {},
     val onRepeat: () -> Unit = {},
     val onPlayLetterName: (String) -> Unit = {},
-    val onPlaySyllablePiece: (String) -> Unit = {},
+    val onPlaySyllablePiece: (SyllablePiece) -> Unit = {},
     val onPlaySyllable: (SyllableOption) -> Unit = {},
     val onPlayWordHint: (String) -> Unit = {},
     /** Syllabe touchée dans un mot : identifiant du mot, puis syllabe. */

@@ -16,6 +16,9 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SpacedReview
 import kotlinx.coroutines.flow.Flow
 
@@ -256,11 +259,11 @@ interface ProgressDao {
  * Base Room locale de Klémo. Les schémas sont exportés dans `app/schemas/`.
  * v2 (0.17.0) : ajoute `skill_progress`, sans toucher aux autres tables. v3 (0.25.0) : y ajoute `recent`.
  * v4 (0.27.0) : y ajoute ce qui dit qu'un savoir-faire est acquis, et crée le journal `played_games`. v5 (0.31.0) : la main de chaque enfant.
- * v6 (0.48.0) : un enfant supprimé reste quelque temps.
+ * v6 (0.48.0) : un enfant supprimé reste quelque temps. v7 (0.57.0) : l'étape de lecture se compte sur douze, et plus sur six.
  */
 @Database(
     entities = [ChildProfile::class, GraphemeProgress::class, WordProgress::class, SkillProgress::class, PlayedGame::class],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
     ],
@@ -272,6 +275,14 @@ abstract class KlemoDatabase : RoomDatabase() {
 
     companion object {
         fun create(context: Context): KlemoDatabase =
-            Room.databaseBuilder(context.applicationContext, KlemoDatabase::class.java, "klemo.db").build()
+            Room.databaseBuilder(context.applicationContext, KlemoDatabase::class.java, "klemo.db").addMigrations(SIX_STEPS_TO_TWELVE).build()
+
+        /** Voir [Progression.ofSix] : rien de ce que l'enfant lisait ne se referme. */
+        internal val SIX_STEPS_TO_TWELVE = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val twelve = (1..Progression.OLD_LAST_STEP).joinToString(" ") { "WHEN $it THEN ${Progression.ofSix(it)}" }
+                db.execSQL("UPDATE child_profiles SET unlockedUpToStep = CASE unlockedUpToStep $twelve ELSE unlockedUpToStep END")
+            }
+        }
     }
 }

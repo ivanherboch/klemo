@@ -61,6 +61,14 @@ internal fun FocusAdvice(advice: Advice.Focus, replacesChoice: Boolean, onFollow
     )
 }
 
+/** Le conseil vient d'être suivi : on peut encore revenir à ce que « Jouer » faisait avant. */
+@Composable
+internal fun UndoCard(onUndo: () -> Unit) {
+    ParentCard("« Jouer » suit maintenant ce conseil") {
+        KlemoButton("Annuler", onUndo, Modifier.fillMaxWidth(), variant = ButtonVariant.OUTLINED)
+    }
+}
+
 @Composable
 private fun FollowButton(label: String, onClick: () -> Unit) = KlemoButton(label, onClick, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.PRIMARY)
 

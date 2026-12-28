@@ -11,8 +11,10 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.LessonCard
+import com.ivanherboch.klemo.content.LessonPath
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.Reading
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
@@ -51,7 +53,7 @@ class LessonScreenshotsTest {
         page: Int = 0,
         change: LessonUiState.() -> LessonUiState = { this },
     ) = shoot(name, device) {
-        LessonScreen(LessonUiState(Lessons.at(mode, step, number), page = page, done = (0 until number).toSet()).change(), LessonActions())
+        LessonScreen(LessonPath(mode, Reading.at(step), mapOf(step to (0 until number).toList())).let { path -> LessonUiState(path.lessons[number], page = page, lessons = path.lessons).change() }, LessonActions())
     }
 
     private fun game(name: String, exercise: Exercise, device: Device = Device.PHONE, change: ExerciseSessionState.() -> ExerciseSessionState = { this }) {
@@ -112,7 +114,7 @@ class LessonScreenshotsTest {
     @Test @Config(qualifiers = PHONE)
     fun longestWordPhone() {
         val word = longestWord()
-        val lesson = Lessons.roundOf(Lessons.at(SessionMode.WORDS, word.step, 0)).first { word in it.words }
+        val lesson = Lessons.inStep(SessionMode.WORDS, word.step).first { word in it.words }
         lesson("lesson_word_long_phone", SessionMode.WORDS, step = word.step, number = lesson.number, page = lesson.words.indexOf(word))
     }
 
@@ -124,7 +126,7 @@ class LessonScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun longSyllablesPhone() {
-        val lesson = Lessons.roundOf(Lessons.at(SessionMode.SYLLABLES, 2, 0)).maxBy { l -> l.syllables.sumOf { it.written.length } }
+        val lesson = Lessons.inStep(SessionMode.SYLLABLES, 2).maxBy { l -> l.syllables.sumOf { it.written.length } }
         lesson("lesson_syllable_long_phone", SessionMode.SYLLABLES, step = 2, number = lesson.number, page = 2)
     }
 
@@ -207,7 +209,7 @@ class LessonScreenshotsTest {
 
     /** Première syllabe de l'étape 4 qu'aucune photo n'illustre : sa leçon et sa page. */
     private fun lessonWithoutPhoto(): Pair<Int, Int> {
-        for (lesson in Lessons.roundOf(Lessons.at(SessionMode.SYLLABLES, 4, 0))) {
+        for (lesson in Lessons.inStep(SessionMode.SYLLABLES, 4)) {
             val page = lesson.cards.indexOfFirst { it is LessonCard.Syllable && it.example == null }
             if (page >= 0) return lesson.number to page
         }

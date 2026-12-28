@@ -93,7 +93,9 @@ class UserBackup(private val household: Household) {
                             .put("name", it.name)
                             .put("avatarId", it.avatarId)
                             .put("createdAt", it.createdAt)
-                            .put("unlockedUpToStep", it.unlockedUpToStep)
+                            // Une version d'avant la 0.57 compte six étapes.
+                            .put("unlockedUpToStep", Progression.toSix(it.unlockedUpToStep))
+                            .put("readingStep", it.unlockedUpToStep)
                             .put("leftHanded", it.leftHanded)
                     },
                 ),
@@ -187,7 +189,7 @@ class UserBackup(private val household: Household) {
                         name = it.getString("name"),
                         avatarId = it.getString("avatarId"),
                         createdAt = it.getLong("createdAt"),
-                        unlockedUpToStep = Progression.safeStep(it.getInt("unlockedUpToStep")),
+                        unlockedUpToStep = if (it.has("readingStep")) Progression.safeStep(it.getInt("readingStep")) else Progression.ofSix(it.getInt("unlockedUpToStep")),
                         // Absent des sauvegardes d'avant la 0.31.0.
                         leftHanded = it.optBoolean("leftHanded", false),
                     )

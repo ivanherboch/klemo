@@ -252,7 +252,7 @@ Un test (`ProgrammeOfficielTest`) relit ce tableau à chaque modification : chaq
 
 | Ce que demande le programme | Page | Dans Klémo |
 |---|---|---|
-| Décoder : associer lettres et sons, lire des syllabes et des mots | 4-5 | Reconnaître une lettre · Reconnaître une syllabe écrite · Reconnaître un mot écrit · Entendre le début d'un mot · Entendre un son dans un mot |
+| Décoder : associer lettres et sons, lire des syllabes et des mots | 4-5 | Reconnaître une lettre · Reconnaître une syllabe écrite · Reconnaître un mot écrit · Entendre le début d'un mot · Entendre un son dans un mot · Situer un son dans un mot |
 | Lire à voix haute avec aisance | 5 | Hors de l'écran : il faut parler à quelqu'un ; Klémo n'écoute pas l'enfant |
 | Comprendre une phrase, un texte : de qui on parle, ce qui n'est pas dit | 5 | Lire une phrase · Comprendre qui fait quoi, quand et pourquoi · Comprendre une petite histoire · Hors de l'écran : les textes longs et les livres se lisent avec un adulte |
 | Connaitre des personnages et des récits | 5 | Les personnages des contes · Hors de l'écran : les œuvres se lisent en entier, en classe ou le soir |

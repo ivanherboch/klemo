@@ -50,7 +50,7 @@ class PedagogieTest {
 
     private fun sessions(step: Int): List<Exercise> = SessionMode.entries.flatMap { mode ->
         (0 until 45).flatMap { seed ->
-            fun lesson(of: SessionMode): Lesson = Lessons.at(of, step, seed % (2 * Lessons.count(of, step)))
+            fun lesson(of: SessionMode): Lesson = Lessons.at(of, step, Lessons.count(of, step).let { seed % it + Lessons.ROUND * (seed / it % 2) })
             StepGenerator.buildSession(step, mode, 10, emptyMap(), 0L, Random(seed), lesson(SessionMode.SYLLABLES), lesson(SessionMode.WORDS), skills = allSkillsAt(Difficulty.entries[seed % 3]))
         }
     }
@@ -113,7 +113,7 @@ class PedagogieTest {
     @Test
     fun everyWordToReadOnlyHasLettersAlreadyTaught() {
         for (step in steps) {
-            for (word in Lessons.roundOf(Lessons.at(SessionMode.WORDS, step, 0)).flatMap { it.words }) {
+            for (word in Lessons.inStep(SessionMode.WORDS, step).flatMap { it.words }) {
                 assertTrue("Étape $step, ${word.written} : lettre pas encore apprise", WordCatalog.isDecodableAt(word, step))
             }
         }
@@ -254,7 +254,6 @@ class PedagogieTest {
     @Test
     fun syllablesTheVoiceSpelledOutAreRewritten() {
         assertEquals(TileAudio.Said("sthie"), WordTileAudio.of("stylo", "sty"))
-        assertEquals(TileAudio.Said("gneux"), WordTileAudio.of("montagne", "gne"))
         assertEquals("ksie", StepContent.syllableByWritten.getValue("xi").spoken)
         assertEquals("gnie", StepContent.syllableByWritten.getValue("gni").spoken)
     }

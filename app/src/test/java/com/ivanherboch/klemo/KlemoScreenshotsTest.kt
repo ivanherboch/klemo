@@ -38,7 +38,6 @@ import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.FeedbackKind
-import com.ivanherboch.klemo.content.GraphemeState
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.ParentCode

@@ -7,7 +7,6 @@ import com.ivanherboch.klemo.content.GameTrace
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.SchoolLevel
-import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillReport

@@ -53,10 +53,10 @@ class SpeechSequence(private val voice: Voice) {
      */
     suspend fun readSyllables(word: WordEntry, onSyllable: (Int?) -> Unit) {
         try {
-            word.syllables.forEachIndexed { index, syllable ->
+            for (index in word.heardPieces) {
                 pauseBetween(SYLLABLE_PAUSE_MS)
                 onSyllable(index)
-                voice.say(if (word.syllables.size == 1) word.spokenWithArticle else word.spokenTile(syllable))
+                voice.say(if (word.heardPieces.size == 1) word.spokenWithArticle else word.spokenPiece(index))
                 voice.awaitIdle()
             }
         } finally {
@@ -67,9 +67,9 @@ class SpeechSequence(private val voice: Voice) {
     /** Lit un mot syllabe par syllabe, puis en entier : [onPiece] reçoit la syllabe qu'on entend, puis [WHOLE], puis `null`. D'une seule syllabe, il se dit d'un coup. */
     suspend fun readWord(word: WordEntry, onPiece: (Int?) -> Unit) {
         try {
-            if (word.syllables.size > 1) word.syllables.forEachIndexed { index, syllable ->
+            if (word.heardPieces.size > 1) for (index in word.heardPieces) {
                 onPiece(index)
-                say(word.spokenTile(syllable))
+                say(word.spokenPiece(index))
                 pause(SYLLABLE_PAUSE_MS)
             }
             onPiece(WHOLE)

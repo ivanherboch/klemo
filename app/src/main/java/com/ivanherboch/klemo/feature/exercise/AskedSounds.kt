@@ -2,12 +2,13 @@ package com.ivanherboch.klemo.feature.exercise
 
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.content.SyllablePiece
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordTileAudio
-import com.ivanherboch.klemo.content.soundAlone
 import com.ivanherboch.klemo.voice.Talk
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.nameOf
+import com.ivanherboch.klemo.voice.spokenPiece
 
 /**
  * Les petits sons que l'enfant demande en touchant une lettre, une syllabe, un mot ou une carte. Ils remplacent ce que Léo disait, mais ne coupent jamais une consigne
@@ -23,12 +24,16 @@ class AskedSounds(
     fun letterName(graphemeId: String) = again("letter_$graphemeId") { nameOf(graphemeId)?.let(voice::say) }
 
     /** Un morceau de syllabe que l'enfant touche : la voyelle se fait entendre, la consonne attend la syllabe entière. */
-    fun syllablePiece(graphemeId: String) = again("piece_$graphemeId") { pieceOnce(graphemeId) }
+    fun syllablePiece(piece: SyllablePiece) = again(piece) { pieceOnce(piece) }
 
     fun syllable(syllable: SyllableOption) = again(syllable) { voice.say(syllable.spoken) }
 
     /** Prononce une syllabe précise à l'intérieur d'un mot en respectant les règles contextuelles vérifiées. */
-    fun wordSyllable(wordId: String, syllable: String) = again(wordId to syllable.lowercase()) { tileOnce(wordId, syllable) }
+    fun wordSyllable(wordId: String, syllable: String) {
+        val word = WordCatalog.byId[wordId] ?: return
+        val index = word.syllables.indexOfLast { it.equals(syllable, ignoreCase = true) }
+        if (index >= 0) again(wordId to index) { once { voice.say(word.spokenPiece(index)) } }
+    }
 
     /** Dans les jeux d'oreille ([alone]), le mot est dit sans article : « un » compterait pour une syllabe de plus. */
     fun word(wordId: String, alone: Boolean) {
@@ -44,7 +49,7 @@ class AskedSounds(
 
     // ---- Ce qui fait avancer le jeu s'entend toujours ----
 
-    fun pieceOnce(graphemeId: String) = once { soundAlone(graphemeId)?.let(voice::say) }
+    fun pieceOnce(piece: SyllablePiece) = once { piece.alone?.let(voice::say) }
 
     fun tileOnce(wordId: String?, tile: String) = once { WordTileAudio.heard(wordId, tile)?.let(voice::say) }
 

@@ -16,8 +16,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.LatelyAsked
+import com.ivanherboch.klemo.content.LessonsBefore057
 import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.PlayTime
+import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.Reading
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
@@ -103,6 +106,32 @@ internal object LessonsDoneFormat {
     }.toMap()
 }
 
+/** Celles d'un enfant dans un mode, étape par étape. */
+fun LessonsDone.of(profileId: Long?, mode: SessionMode): Map<Int, List<Int>> = filterKeys { it.profileId == profileId && it.mode == mode }.mapKeys { it.key.step }
+
+/** Celles d'avant la 0.57 ([before]), rangées comme aujourd'hui, puis les suivantes. */
+private fun allLessons(before: LessonsDone, since: LessonsDone): LessonsDone {
+    val old = before.keys.map { it.profileId to it.mode }.distinct().flatMap { (child, mode) ->
+        LessonsBefore057.today(mode, before.of(child, mode)).map { (step, numbers) -> LessonTrack(child, mode, step) to numbers }
+    }.toMap()
+    return (old.keys + since.keys).associateWith { track -> since[track].orEmpty().let { old[track].orEmpty() - it.toSet() + it } }
+}
+
+/**
+ * Le cahier de sons de la classe : les graphèmes que la maîtresse a déjà fait étudier, cochés par les parents. [active] faux : l'enfant suit les étapes de Klémo, et ce qui est coché
+ * est gardé pour plus tard.
+ */
+data class ClassSounds(val studied: Set<String> = emptySet(), val active: Boolean = false) {
+    /** Tel qu'on l'écrit : `on.a.l.s:z`. */
+    internal fun written(): String = (listOf(if (active) ON else OFF) + studied.sorted()).joinToString(".")
+
+    companion object {
+        internal fun of(text: String?): ClassSounds? = text?.split(".")?.let { parts -> ClassSounds(parts.drop(1).filter { it in Progression.graphemeById }.toSet(), parts[0] == ON) }
+        private const val ON = "on"
+        private const val OFF = "off"
+    }
+}
+
 /** Classe de chaque enfant, sur une ligne : `1:ms,2:cp`. Ce qui n'est pas lisible est ignoré. */
 internal object SchoolLevelsFormat {
     fun write(levels: Map<Long, SchoolLevel>): String = levels.entries.joinToString(",") { (profileId, level) -> "$profileId:${level.id}" }
@@ -157,6 +186,7 @@ data class ChildSettings(
     val dayMinutes: Int? = null,
     val readingComfort: Boolean? = null,
     val fastMode: Boolean? = null,
+    val classSounds: ClassSounds? = null,
 ) {
     /** Tel qu'on l'écrit : une ligne par réglage, « 1:cursive,2:script ». */
     internal fun written(): Map<String, String?> = mapOf(
@@ -168,6 +198,7 @@ data class ChildSettings(
         SettingName.DAYS_MINUTES to dayMinutes?.toString(),
         SettingName.READING_COMFORTS to readingComfort?.toString(),
         SettingName.FAST_MODES to fastMode?.toString(),
+        SettingName.CLASSES_SOUNDS to classSounds?.written(),
     )
 
     companion object {
@@ -181,6 +212,7 @@ data class ChildSettings(
             dayMinutes = read(SettingName.DAYS_MINUTES)?.toIntOrNull()?.takeIf { it in PlayRule.DAY_CHOICES },
             readingComfort = read(SettingName.READING_COMFORTS)?.toBooleanStrictOrNull(),
             fastMode = read(SettingName.FAST_MODES)?.toBooleanStrictOrNull(),
+            classSounds = ClassSounds.of(read(SettingName.CLASSES_SOUNDS)),
         )
     }
 }
@@ -224,6 +256,8 @@ data class KlemoSettings(
     val readingComfort: Boolean = false,
     /** Pour un enfant qui sait déjà : il peut répondre pendant que Léo pose la question. Demandé enfant par enfant ; voir [isFast]. */
     val fastMode: Boolean = false,
+    /** Pour un enfant qui apprend à lire dans un autre ordre, à l'école : le cahier de sons de sa classe. Demandé enfant par enfant ; voir [readingOf]. */
+    val classSounds: ClassSounds = ClassSounds(),
 ) {
     /** Les réglages, vus par cet enfant de cette classe ; à demander à ceux de la famille, jamais à ceux d'un autre enfant. */
     fun forChild(id: Long?, level: SchoolLevel? = schoolLevels[id]): KlemoSettings {
@@ -235,6 +269,7 @@ data class KlemoSettings(
             playRule = playRuleOf(his, level?.advisedPlay ?: PlayRule()),
             readingComfort = his.readingComfort ?: false,
             fastMode = his.fastMode ?: false,
+            classSounds = his.classSounds ?: ClassSounds(),
         )
     }
 
@@ -254,6 +289,10 @@ data class KlemoSettings(
 
     /** Dernière étape ouverte à l'enfant : sa classe la limite, sans rien effacer de ce qu'il avait déjà atteint. */
     fun openStepOf(profile: ChildProfile?): Int = (profile?.unlockedUpToStep ?: 1).coerceAtMost(levelOf(profile).maxStep)
+
+    /** Ce que l'enfant sait lire : ce que sa classe a étudié, si ses parents l'ont coché ; sinon les étapes de Klémo, jusqu'à [step]. */
+    fun readingOf(profile: ChildProfile?, step: Int = openStepOf(profile)): Reading =
+        if (classSounds.active && levelOf(profile).learnsToRead) Reading.of(classSounds.studied, step) else Reading.at(step)
 
     /** Savoir-faire que le bouton « Jouer » fait travailler, dans la limite de la classe ; vide : tout le programme de la classe. */
     fun programmeOf(profile: ChildProfile?): Set<Skill> {
@@ -307,7 +346,9 @@ internal object SettingName {
     const val LETTER_STYLE = "letter_style"
     const val SPEECH_RATE = "speech_rate"
     const val SESSION_MINUTES = "session_minutes"
+    /** Jusqu'à la 0.56, sur six étapes : on ne l'écrit plus, voir [LESSONS_LEARNED]. */
     const val LESSONS_DONE = "lessons_done"
+    const val LESSONS_LEARNED = "lessons_learned"
     const val SCHOOL_LEVELS = "school_levels"
     const val PROGRAMMES = "programmes"
     const val PLAY_MINUTES = "play_minutes"
@@ -322,6 +363,7 @@ internal object SettingName {
     const val DAYS_MINUTES = "child_day_minutes"
     const val READING_COMFORTS = "child_reading_comfort"
     const val FAST_MODES = "child_fast_mode"
+    const val CLASSES_SOUNDS = "child_class_sounds"
 }
 
 /** Une valeur par enfant sur une même ligne : `1:cursive,2:script`. */
@@ -351,6 +393,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     private val kHaptics = booleanPreferencesKey("haptics_enabled")
     private val kUpdateAvailable = stringPreferencesKey("update_available")
     private val kLessonsDone = stringPreferencesKey(SettingName.LESSONS_DONE)
+    private val kLessonsLearned = stringPreferencesKey(SettingName.LESSONS_LEARNED)
     private val kSchoolLevels = stringPreferencesKey(SettingName.SCHOOL_LEVELS)
     private val kProgrammes = stringPreferencesKey(SettingName.PROGRAMMES)
     private val kPlayMinutes = intPreferencesKey(SettingName.PLAY_MINUTES)
@@ -370,7 +413,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             soundEffectsEnabled = p[kSoundEffects] ?: true,
             hapticsEnabled = p[kHaptics] ?: true,
             updateAvailable = p[kUpdateAvailable].orEmpty(),
-            lessonsDone = LessonsDoneFormat.read(p[kLessonsDone]),
+            lessonsDone = allLessons(LessonsDoneFormat.read(p[kLessonsDone]), LessonsDoneFormat.read(p[kLessonsLearned])),
             schoolLevels = SchoolLevelsFormat.read(p[kSchoolLevels]),
             programmes = ProgrammesFormat.read(p[kProgrammes]),
             familyPlay = if (p[kPlayMinutes] == null && p[kRestMinutes] == null) null else PlayRule(p[kPlayMinutes] ?: PlayRule.DEFAULT_PLAY, p[kRestMinutes] ?: PlayRule.DEFAULT_REST),
@@ -420,7 +463,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
 
     override suspend fun finishLesson(track: LessonTrack, number: Int) {
         context.klemoSettingsStore.edit {
-            it[kLessonsDone] = LessonsDoneFormat.write(LessonsDoneFormat.read(it[kLessonsDone]).finishing(track, number))
+            it[kLessonsLearned] = LessonsDoneFormat.write(LessonsDoneFormat.read(it[kLessonsLearned]).finishing(track, number))
         }
     }
 
@@ -481,7 +524,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     override suspend fun snapshot(): Map<String, Any> {
         val p = context.klemoSettingsStore.data.first()
         val saved = listOf(
-            kActiveProfile, kLetterStyle, kSpeechRate, kSessionMinutes, kSoundEffects, kHaptics, kLessonsDone, kSchoolLevels, kProgrammes, kPlayMinutes, kRestMinutes,
+            kActiveProfile, kLetterStyle, kSpeechRate, kSessionMinutes, kSoundEffects, kHaptics, kLessonsDone, kLessonsLearned, kSchoolLevels, kProgrammes, kPlayMinutes, kRestMinutes,
         ) + kChildren
         return saved.mapNotNull { key -> p[key]?.let { key.name to it } }.toMap()
     }
@@ -493,6 +536,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             (values[kSpeechRate.name] as? Float)?.let { p[kSpeechRate] = it.coerceIn(SPEECH_RATES) }
             (values[kSessionMinutes.name] as? Int)?.let { p[kSessionMinutes] = it.coerceIn(SESSION_MINUTES) }
             (values[kLessonsDone.name] as? String)?.let { p[kLessonsDone] = it }
+            (values[kLessonsLearned.name] as? String)?.let { p[kLessonsLearned] = it }
             (values[kSchoolLevels.name] as? String)?.let { p[kSchoolLevels] = it }
             (values[kProgrammes.name] as? String)?.let { p[kProgrammes] = it }
             (values[kPlayMinutes.name] as? Int)?.takeIf { it in PlayRule.PLAY_CHOICES }?.let { p[kPlayMinutes] = it }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,10 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SessionMode
-import com.ivanherboch.klemo.content.StepContent
-import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.WordEntry
 import com.ivanherboch.klemo.content.initialOfName
 import com.ivanherboch.klemo.content.photo
@@ -114,7 +112,6 @@ private fun DoorCard(door: Door, named: Boolean, modifier: Modifier) {
 @Composable
 private fun doorTo(mode: SessionMode, state: ChildHomeState, actions: HomeActions): Door {
     val style = state.letterStyle
-    val preview = StepContent.previewForStep(state.activeTargetStep)
     val play = { actions.onOpenGame(mode) }
     val learn = { actions.onOpenLessons(mode) }
     return when (mode) {
@@ -122,9 +119,12 @@ private fun doorTo(mode: SessionMode, state: ChildHomeState, actions: HomeAction
         SessionMode.LETTERS -> Door(World.LETTERS, "Lettres", "Les lettres : les écouter et les tracer", actions.onOpenAlphabet) { CubesArt(style, artSize()) }
         SessionMode.EARS -> Door(World.EARS, "Écouter les sons", "Jouer avec les sons et les syllabes, à l'oreille", play) { EarArt(artSize()) }
         SessionMode.SYLLABLES -> Door(World.SYLLABLES, "Syllabes", "Apprendre les syllabes", learn) {
-            PuzzleArt(Progression.displayToken(preview.slideConsonant), Progression.displayToken(preview.slideVowel), style, artSize())
+            val (consonant, vowel) = remember(state.settings, state.activeTargetStep) { state.firstLesson(mode).syllables.first().pieces.map { it.text } }
+            PuzzleArt(consonant, vowel, style, artSize())
         }
-        SessionMode.WORDS -> Door(World.WORDS, "Mots", "Apprendre les mots", learn) { WordCatalog.byId[preview.wordId]?.let { WordArt(it, style, artSize()) } }
+        SessionMode.WORDS -> Door(World.WORDS, "Mots", "Apprendre les mots", learn) {
+            WordArt(remember(state.settings, state.activeTargetStep) { state.firstLesson(mode).words.first() }, style, artSize())
+        }
         SessionMode.WRITING -> Door(World.SLATE, "Écrire et dessiner", "L'ardoise magique : écrire et dessiner, Léo reconnaît", actions.onOpenSlate) {
             SlateArt(initialOfName(state.activeProfile?.name.orEmpty()).letter, artSize())
         }

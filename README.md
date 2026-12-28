@@ -6,7 +6,7 @@ Elle reprend les principes d'ingénierie, d'accessibilité et le style « mode e
 
 ## Ce que fait Klémo
 
-Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 6 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
+Les jeux d'oreille, les nombres et les formes, la découverte du monde, les 12 étapes de lecture, l'abécédaire et l'imagier sont jouables hors-ligne. Tout se comprend sans savoir lire, et se joue de préférence avec un adulte :
 - **La même méthode qu'à l'école** : le contenu suit la classe de l'enfant et les programmes de la rentrée 2026, de la petite section au CP ([audit](docs/audit-pedagogique.md)).
 - **113 savoir-faire en 7 domaines**, du langage aux nombres et à la découverte du monde, chacun avec sa petite leçon et ses jeux. [Le programme officiel, point par point](docs/programme-officiel.md), dit lequel travaille quoi, et ce qui reste hors de l'écran.
 - **Un programme au choix des parents** : toute la classe, ou seulement certaines leçons.
@@ -37,7 +37,7 @@ Le détail de chaque version est dans [`docs/release-notes.md`](docs/release-not
 ## Compilation et tests
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 1 061 tests, 1 298 écrans dessinés et contrôlés
+./gradlew :app:testDebugUnitTest      # 1 084 tests, 1 307 écrans dessinés et contrôlés
 ./gradlew :app:assembleRelease        # APK minifié (R8) et signé
 ```
 

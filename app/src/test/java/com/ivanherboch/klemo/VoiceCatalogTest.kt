@@ -23,7 +23,7 @@ class VoiceCatalogTest {
         AlphabetContent.letters.forEach { assertTrue("lettre ${it.letter}", it.spokenName in offered) }
         Progression.graphemes.forEach { assertTrue("son ${it.id}", it.spokenName in offered) }
         StepContent.syllableByWritten.values.forEach { assertTrue("syllabe ${it.written}", it.spoken in offered) }
-        assertEquals((WordCatalog.all + WordCatalog.alphabetWords).map { it.spoken }, VoiceCatalog.words.map { it.spoken })
+        assertEquals(WordCatalog.everyWord.map { it.spoken }, VoiceCatalog.words.map { it.spoken })
         assertEquals("Le même son deux fois", VoiceCatalog.sounds.size, VoiceCatalog.sounds.map { it.spoken }.toSet().size)
         VoiceCatalog.all.forEach { RecordedVoice.check(it.spoken) }
 
@@ -49,11 +49,11 @@ class VoiceCatalogTest {
         assertEquals(Expected("p, h", "épelé"), expected["son_ph"])
         assertEquals(Expected("c cédille", "nom de la lettre"), expected["son_ç"])
         assertEquals(Expected("i grec", "nom de la lettre"), expected["lettre_y"])
-        assertEquals(Expected("yeu", "comme dans kayak"), expected["son_y:j"])
+        assertEquals(Expected("yeu", "comme dans bille"), expected["son_ill"])
         assertEquals(Expected("esse", "nom de la lettre"), expected["lettre_s"])
         assertEquals(Expected("zeu", "comme dans rose"), expected["son_s:z"])
         assertEquals("«\u00A0zeu\u00A0», comme dans rose", "${expected["son_s:z"]}")
-        assertEquals("Les syllabes qu'on pourrait lire autrement", setOf("gu", "gui", "gna", "gno", "gnon", "wa", "wi", "xa", "xi", "os"), VoiceCatalog.syllables.filter { it.expected != null }.map { it.written }.toSet())
+        assertEquals("Les syllabes qu'on pourrait lire autrement", setOf("gu", "gui", "gna", "gno", "gnon", "wa", "wi", "xa", "xi", "os", "mail"), VoiceCatalog.syllables.filter { it.expected != null }.map { it.written }.toSet())
     }
 
     /** Ce que dit chaque son du banc et le nom de son enregistrement, un par ligne, pour `scripts/voix/douteux.py` : BANC=/un/fichier. */

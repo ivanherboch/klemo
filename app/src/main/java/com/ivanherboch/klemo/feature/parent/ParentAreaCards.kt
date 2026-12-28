@@ -256,20 +256,21 @@ internal fun Fold(title: String, note: String? = null, noted: Boolean = false, o
 
 /** Sa classe et, au CP, l'étape de lecture ouverte. */
 @Composable
-internal fun ClassCard(state: ParentAreaState, onSetSchoolLevel: (SchoolLevel) -> Unit, onSetUnlockedStep: (Int) -> Unit) {
+internal fun ClassCard(state: ParentAreaState, actions: ParentAreaActions) {
     val level = state.settings.levelOf(state.activeProfile)
     val unlockedStep = state.settings.openStepOf(state.activeProfile)
     ParentCard("Sa classe") {
-        SchoolLevelChoice(level, onSetSchoolLevel)
-        if (level != SchoolLevel.CP) return@ParentCard
-        SectionTitle("Dernière étape ouverte")
-        Caption("La suivante s'ouvre toute seule. Choisissez une autre étape si la classe avance plus vite ou plus lentement.")
+        SchoolLevelChoice(level, actions.onSetSchoolLevel)
+        if (!level.learnsToRead) return@ParentCard
+        SectionTitle("Dernière étape de lecture ouverte")
+        Caption("L'étape $unlockedStep apprend : ${Progression.stepOf(unlockedStep).graphemeIds.map(Progression::displayToken).distinct().joinToString(", ")}. La suivante s'ouvre toute seule ; choisissez-en une autre si la classe avance plus vite ou plus lentement.")
         ChipRow(
             options = 1..Progression.LAST_STEP,
             isSelected = { it == unlockedStep },
             label = { "Étape $it" },
-            onSelect = onSetUnlockedStep,
+            onSelect = actions.onSetUnlockedStep,
         )
+        ClassSoundsFold(state, actions.onTickSounds, actions.onFollowClassSounds)
     }
 }
 

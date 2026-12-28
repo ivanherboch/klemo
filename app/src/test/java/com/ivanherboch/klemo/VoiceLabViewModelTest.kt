@@ -24,7 +24,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
@@ -261,7 +260,7 @@ class VoiceLabViewModelTest {
     /** Tout marquer mauvais dans la première page ne la fait pas changer sous le doigt. */
     @Test
     fun thePageStaysWhileJudging() = runTest {
-        val vm = bench(doubtful = listOf("poids", "queue"))
+        val vm = bench(doubtful = listOf("poids", "gneau"))
         vm.startOrPause()
         advanceUntilIdle()
         vm.series.sounds.forEach(vm::touch)

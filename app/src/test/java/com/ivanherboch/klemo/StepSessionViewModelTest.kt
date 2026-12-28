@@ -2,7 +2,6 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Progression
-import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepContent

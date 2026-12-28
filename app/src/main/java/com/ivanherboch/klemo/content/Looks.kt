@@ -55,7 +55,7 @@ internal class Looks(private val setup: GameSetup) {
         }
         Skill.ALPHABET -> look(id, skill, "Les lettres ont toujours le même ordre : c'est l'alphabet.", Face.LetterStrip(listOf("a", "b", "c", "d"), missing = -1) to "A, bé, cé, dé.")
         Skill.AGREEMENT -> look(id, skill, "Quand il y en a plusieurs, on écrit un s à la fin.", Face.Written("la pomme") to "la pomme", Face.Written("les pommes") to "les pommes")
-        Skill.READ_SENTENCE -> look(id, skill, "On lit les mots l'un après l'autre, jusqu'au point.", Face.Written("Le lama a vu la lune.") to "Le lama a vu la lune.", Face.Crowd(listOf("lama", "lune")) to "le lama, et la lune")
+        Skill.READ_SENTENCE -> look(id, skill, "On lit les mots l'un après l'autre, jusqu'au point.", Face.Written("Mamie a la rame.") to "Mamie a la rame.", Face.Crowd(listOf("mamie", "rame")) to "mamie, et la rame")
         Skill.ORDER_SENTENCE -> look(id, skill, "Le mot qui a une majuscule est le premier. Le mot suivi d'un point est le dernier.", Face.Written("Ali") to "Ali", Face.Written("a") to "a", Face.Written("ri.") to "ri")
         Skill.PUNCTUATION -> look(id, skill, "Une phrase commence par une majuscule, et finit par un point.", Face.Written("Lola a lu.") to "Lola a lu.")
         Skill.WORD -> look(id, skill, "Quand on sait lire les lettres, on peut lire le mot.", Face.Label("lama") to "lama", Face.Photo("lama") to "un lama")

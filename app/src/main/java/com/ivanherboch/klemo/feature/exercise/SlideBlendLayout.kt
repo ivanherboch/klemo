@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Exercise
-import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SyllableOption
+import com.ivanherboch.klemo.content.SyllablePiece
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.ui.HandHint
 import com.ivanherboch.klemo.ui.KEY_DEPTH
@@ -115,7 +115,7 @@ internal fun SlideBlendLayout(
     blended: Boolean,
     style: LetterStyle,
     onLeoClick: () -> Unit,
-    onPlayPiece: (String) -> Unit,
+    onPlayPiece: (SyllablePiece) -> Unit,
     onBlended: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,7 +135,7 @@ internal fun SlideBlendLayout(
         if (slide.autoSliding && !slide.merged) {
             // Un glissement commencé se termine tout seul, depuis l'endroit où le doigt a lâché.
             slide.auto.snapTo(slide.autoStart)
-            if (slide.autoStart == 0f) onPlayPiece(ex.syllable.consonantId)
+            if (slide.autoStart == 0f) onPlayPiece(ex.syllable.pieces[0])
             slide.auto.animateTo(1f, tween(if (animations) AUTO_SLIDE_MS else 0))
             merge()
         }
@@ -175,8 +175,8 @@ private fun BlendedSyllable(syllable: SyllableOption, style: LetterStyle) {
     val fontSize = if (syllable.written.length >= 4) adaptive(phone = 64.sp, tablet = 76.sp) else adaptive(phone = 80.sp, tablet = 96.sp)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LearningText(Progression.displayToken(syllable.consonantId), style, fontSize)
-            LearningText(Progression.displayToken(syllable.vowelId), style, fontSize, color = c.blue)
+            LearningText(syllable.pieces[0].text, style, fontSize)
+            LearningText(syllable.pieces[1].text, style, fontSize, color = c.blue)
         }
         Canvas(Modifier.width(adaptive(phone = 150.dp, tablet = 190.dp)).height(18.dp)) {
             val stroke = 5.dp.toPx()
@@ -195,14 +195,13 @@ private fun SlideTrack(
     ex: Exercise.SyllableSlideBlend,
     slide: SlideState,
     style: LetterStyle,
-    onPlayPiece: (String) -> Unit,
+    onPlayPiece: (SyllablePiece) -> Unit,
     onMerge: () -> Unit,
 ) {
     val open = LocalAnswersOpen.current
     val canStart by rememberUpdatedState(open)
     val density = LocalDensity.current
-    val consonant = Progression.displayToken(ex.syllable.consonantId)
-    val vowel = Progression.displayToken(ex.syllable.vowelId)
+    val (consonant, vowel) = ex.syllable.pieces.map { it.text }
     val tileHeight = adaptive(phone = 96.dp, tablet = 118.dp)
     val tileWidth = if (consonant.length >= 3 || vowel.length >= 3) adaptive(phone = 114.dp, tablet = 142.dp) else adaptive(phone = 96.dp, tablet = 118.dp)
     val showHand = rememberIdle(ex.id to slide.dragging, GESTURE_HINT_MS, enabled = open && slide.waiting && !slide.dragging)
@@ -273,7 +272,7 @@ private fun SlideTrack(
                         onDragStart = {
                             if (canStart && slide.waiting) {
                                 slide.dragging = true
-                                onPlayPiece(ex.syllable.consonantId)
+                                onPlayPiece(ex.syllable.pieces[0])
                             }
                         },
                         onDragCancel = finishSlide,

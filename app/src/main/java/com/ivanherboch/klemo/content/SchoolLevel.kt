@@ -16,6 +16,9 @@ enum class SchoolLevel(val id: String, val label: String, val maxStep: Int, val 
 
     val isNursery: Boolean get() = this != CP
 
+    /** Au CP, l'enfant lit seul des mots et des phrases. */
+    val learnsToRead: Boolean get() = this == CP
+
     companion object {
         fun of(id: String?): SchoolLevel? = entries.firstOrNull { it.id == id }
 

@@ -4,9 +4,12 @@ import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
+import com.ivanherboch.klemo.content.LessonPath
 import com.ivanherboch.klemo.content.Lessons
+import com.ivanherboch.klemo.content.LessonsBefore057
 import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.Reading
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.StepContent
@@ -15,17 +18,16 @@ import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LessonsDoneFormat
 import com.ivanherboch.klemo.data.finishing
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
-/** Contenu des leçons, et promesse faite à l'enfant : au premier tour, on ne lui demande que ce qu'il vient d'apprendre. */
+/** Contenu des leçons, et promesse faite à l'enfant : la première fois, on ne lui demande que ce qu'il vient d'apprendre. */
 class LessonsTest {
     private val steps = 1..Progression.LAST_STEP
 
-    private fun firstRound(mode: SessionMode, step: Int): List<Lesson> = Lessons.roundOf(Lessons.at(mode, step, 0))
 
     private fun play(lesson: Lesson, minutes: Int, seed: Int = 1): List<Exercise> = StepGenerator.buildSession(
         step = lesson.step,
@@ -41,14 +43,14 @@ class LessonsTest {
     @Test
     fun everySyllableIsTaughtOnceInSmallLessonsWithoutHomophones() {
         for (step in steps) {
-            val lessons = firstRound(SessionMode.SYLLABLES, step)
+            val lessons = Lessons.inStep(SessionMode.SYLLABLES, step)
             val taught = lessons.flatMap { it.syllables }.map { it.written }
             assertEquals("Étape $step", StepContent.syllablesByStep.getValue(step).map { it.written }.sorted(), taught.sorted())
             for (lesson in lessons) {
                 val names = lesson.syllables.map { it.written }
                 assertTrue("$names", names.size in 2..3)
                 assertEquals("S'entendent pareil : $names", names.size, lesson.syllables.map { it.spoken.lowercase() }.toSet().size)
-                val vowels = lesson.syllables.map { it.vowelId }.toSet()
+                val vowels = lesson.syllables.flatMap { it.graphemes }.toSet()
                 assertFalse("« u » et « ou » ensemble : $names", "u" in vowels && "ou" in vowels)
             }
         }
@@ -57,11 +59,10 @@ class LessonsTest {
     @Test
     fun syllableExamplesReallyContainTheSyllable() {
         for (step in steps) {
-            for (card in firstRound(SessionMode.SYLLABLES, step).flatMap { it.cards }) {
+            for (card in Lessons.inStep(SessionMode.SYLLABLES, step).flatMap { it.cards }) {
                 val (syllable, example) = card as LessonCard.Syllable
                 if (example == null) continue
-                val pair = listOf(syllable.consonantId, syllable.vowelId)
-                assertTrue("${syllable.written} absent de ${example.written}", example.graphemes.windowed(2).any { it == pair })
+                assertTrue("${syllable.written} absent de ${example.written}", example.graphemes.windowed(syllable.graphemes.size).any { it == syllable.graphemes })
                 assertTrue("Pas de photo pour ${example.id}", example.pictureKey in PICTURE_RES)
             }
         }
@@ -70,7 +71,7 @@ class LessonsTest {
     @Test
     fun wordsOfALessonNeverLookAlike() {
         for (step in steps) {
-            val lessons = firstRound(SessionMode.WORDS, step)
+            val lessons = Lessons.inStep(SessionMode.WORDS, step)
             for (lesson in lessons) {
                 val names = lesson.words.map { it.written }
                 assertTrue("$names", names.size in 2..3)
@@ -79,23 +80,23 @@ class LessonsTest {
             }
             val taught = lessons.flatMap { it.words }.map { it.id }
             assertEquals("Mot en double à l'étape $step", taught.size, taught.toSet().size)
-            if (step > 1) assertEquals("Étape $step", WordCatalog.all.filter { it.step == step }.map { it.id }.sorted(), taught.sorted())
+            assertEquals("Étape $step", WordCatalog.all.filter { it.step == step && it.id !in NOT_TAUGHT }.map { it.id }.sorted(), taught.sorted())
         }
     }
 
     /** Retour d'un enfant de 4 ans : « île », « or », « ami » dès la première question, c'était trop. */
     @Test
     fun firstWordsStartWithTheEasiest() {
-        val words = firstRound(SessionMode.WORDS, 1).flatMap { it.words }.map { it.id }
+        val words = Lessons.inStep(SessionMode.WORDS, 1).flatMap { it.words }.map { it.id }
         assertEquals(listOf("lama", "mur", "sol"), words.take(3))
         for (id in listOf("ile", "or")) assertFalse(id, id in words)
     }
 
     @Test
-    fun firstRoundOnlyAsksWhatWasJustTaughtWithTwoChoices() {
+    fun aNewLessonOnlyAsksWhatWasJustTaughtWithTwoChoices() {
         for (step in steps) {
             for (minutes in listOf(5, 7, 10)) {
-                for (lesson in firstRound(SessionMode.SYLLABLES, step)) {
+                for (lesson in Lessons.inStep(SessionMode.SYLLABLES, step)) {
                     val taught = lesson.syllables.toSet()
                     val games = play(lesson, minutes)
                     assertTrue("On fabrique avant de reconnaître", games.first() is Exercise.SyllableSlideBlend)
@@ -107,12 +108,12 @@ class LessonsTest {
                                 assertTrue("$ex", taught.containsAll(ex.choices))
                                 ex.target
                             }
-                            else -> error("Trop difficile au premier tour : $ex")
+                            else -> error("Trop difficile la première fois : $ex")
                         }
                     }
                     assertEquals("Une syllabe oubliée", taught, asked.toSet())
                 }
-                for (lesson in firstRound(SessionMode.WORDS, step)) {
+                for (lesson in Lessons.inStep(SessionMode.WORDS, step)) {
                     val taught = lesson.words.map { it.id }.toSet()
                     val games = play(lesson, minutes)
                     for (ex in games) {
@@ -128,7 +129,7 @@ class LessonsTest {
                             }
                             is Exercise.WordBuildSyllables ->
                                 assertEquals("Morceau de trop : $ex", WordCatalog.byId.getValue(ex.wordId).syllables.map { it.lowercase() }.sorted(), ex.tilePool.sorted())
-                            else -> error("Trop difficile au premier tour : $ex")
+                            else -> error("Trop difficile la première fois : $ex")
                         }
                     }
                     assertEquals("Un mot oublié", taught, games.mapNotNull { it.targetWordId }.toSet())
@@ -138,11 +139,10 @@ class LessonsTest {
     }
 
     @Test
-    fun secondRoundIsALittleHarder() {
+    fun aLessonDoneAgainIsALittleHarder() {
         for (step in steps) {
             for (mode in listOf(SessionMode.SYLLABLES, SessionMode.WORDS)) {
-                val size = Lessons.count(mode, step)
-                val again = Lessons.at(mode, step, size)
+                val again = Lessons.at(mode, step, Lessons.ROUND)
                 assertEquals(Lessons.at(mode, step, 0).cards, again.cards)
                 assertFalse(again.isGentle)
                 val games = play(again, minutes = 10)
@@ -178,35 +178,66 @@ class LessonsTest {
         assertTrue(Exercise.WordMatchPicture("b", "lama", listOf("velo", "lama")).targetGraphemeIds.isNotEmpty())
     }
 
-    /** Un doigt de quatre ans peut ouvrir la dernière leçon par hasard : les suivantes ne doivent pas devenir difficiles pour autant. */
+    private fun path(mode: SessionMode, step: Int, done: List<Int> = emptyList()) = LessonPath(mode, Reading.at(step), mapOf(step to done))
+
+    /** Refaite, une leçon devient plus difficile, elle seule : un doigt de quatre ans peut ouvrir la dernière par hasard, et les suivantes restent des découvertes. */
     @Test
-    fun difficultyOnlyRisesOnceEveryLessonIsDone() {
+    fun eachLessonGrowsOnItsOwn() {
         val mode = SessionMode.SYLLABLES
         val size = Lessons.count(mode, 1)
-        fun next(vararg done: Int) = Lessons.next(mode, 1, done.toList())
+        fun next(vararg done: Int) = path(mode, 1, done.toList()).next()
 
         assertEquals(0, next().number)
         assertEquals("À la suite de celle qui vient d'être faite", 5, next(4).number)
-        assertEquals("Refaire la première ne fait pas tout refaire", 3, next(1, 2, 0).number)
+        assertEquals("Refaire la première ne fait pas tout refaire", 3, next(1, 2, Lessons.ROUND).number)
         val lastByAccident = next(size - 1)
         assertEquals(0, lastByAccident.number)
         assertTrue(lastByAccident.isGentle)
-        assertFalse("Tout est fait : second tour", Lessons.next(mode, 1, (0 until size).shuffled()).isGentle)
+        val twice = path(mode, 1, listOf(0, 2)).lessons
+        assertEquals("Celles déjà faites, et elles seules, sont un peu plus difficiles", listOf(0, 2), twice.filterNot { it.isGentle }.map { it.rank })
+        assertEquals(listOf(Lessons.ROUND, 1, Lessons.ROUND + 2, 3), twice.take(4).map { it.number })
+        assertFalse("Tout est fait : on recommence, en plus difficile", path(mode, 1, (0 until size).shuffled()).next().isGentle)
+        assertEquals("Faite trois fois", 3 * Lessons.ROUND, path(mode, 1, listOf(0, Lessons.ROUND, 2 * Lessons.ROUND)).lessons.first().number)
 
-        assertEquals(listOf(0, 1, 2), Lessons.nearby(mode, 1, emptyList(), ahead = 3).map { it.number })
-        assertEquals(setOf(0, 7, 1, 2, 3), Lessons.nearby(mode, 1, listOf(0, 7), ahead = 3).map { it.number }.toSet())
-        assertTrue(Lessons.nearby(mode, 1, (0 until size).toList(), ahead = 3).none { it.isGentle })
+        assertEquals(listOf(0, 1, 2), path(mode, 1).nearby(ahead = 3).map { it.rank })
+        assertEquals(setOf(0, 7, 1, 2, 3), path(mode, 1, listOf(0, 7)).nearby(ahead = 3).map { it.rank }.toSet())
+        assertTrue(path(mode, 1, (0 until size).toList()).nearby(ahead = 3).none { it.isGentle })
     }
 
     /** Qui ne touche que le bouton vert n'ouvre jamais une leçon : les suivantes viennent à lui dès qu'il en connaît les lettres. */
     @Test
     fun lessonsOpenWithTheirLetters() {
-        fun nearby(mode: SessionMode, step: Int, vararg worked: String) = Lessons.nearby(mode, step, emptyList(), ahead = 3, worked = worked.toSet())
+        fun nearby(mode: SessionMode, step: Int, vararg worked: String) = path(mode, step).nearby(ahead = 3, worked = worked.toSet())
         assertEquals("ra ri ro et ar or ir, mais pas mu mé", listOf(0, 1, 2, 3, 9), nearby(SessionMode.SYLLABLES, 1, "r", "a", "i", "o", "m").map { it.number })
-        assertEquals("toutes ses lettres", Lessons.count(SessionMode.SYLLABLES, 1), nearby(SessionMode.SYLLABLES, 1, *Progression.stepOf(1).graphemeIds.toTypedArray()).size)
-        for (step in 1..Progression.LAST_STEP) for (mode in listOf(SessionMode.SYLLABLES, SessionMode.WORDS)) {
-            assertEquals("$mode, étape $step", Lessons.count(mode, step), nearby(mode, step, *Progression.stepOf(step).graphemeIds.toTypedArray()).size)
+        for (step in steps) for (mode in listOf(SessionMode.SYLLABLES, SessionMode.WORDS)) {
+            assertEquals("$mode, étape $step", Lessons.count(mode, step), nearby(mode, step, *Progression.stepOf(step).audible.toTypedArray()).size)
         }
+    }
+
+    /** L'écran du choix les montre toutes sans défiler. */
+    @Test
+    fun theChoiceStaysOnOneScreen() {
+        for (step in steps) for (mode in listOf(SessionMode.SYLLABLES, SessionMode.WORDS)) assertTrue("$mode, étape $step : ${Lessons.count(mode, step)}", Lessons.count(mode, step) in 2..20)
+        val all = LessonPath(SessionMode.SYLLABLES, Reading.withSounds(Progression.graphemes.map { it.id }.toSet()), emptyMap())
+        assertTrue(all.lessons.size > 60)
+        for (lesson in all.lessons) assertTrue(all.around(lesson, 20).let { it.size == 20 && lesson in it })
+    }
+
+    /** Les leçons faites avant la 0.57 le restent, rangées dans les étapes d'aujourd'hui. */
+    @Test
+    fun lessonsDoneBeforeAreStillDone() {
+        fun words(vararg done: Pair<Int, List<Int>>) = LessonsBefore057.today(SessionMode.WORDS, done.toMap())
+        fun List<Int>.names(step: Int) = map { number -> Lessons.at(SessionMode.WORDS, step, number).words.map { it.id } }
+        assertTrue(words().isEmpty())
+        assertEquals("lama, mur et sol", mapOf(1 to listOf(0)), words(1 to listOf(0)))
+        // Étape 3 d'avant, tout entière : elle couvre les étapes 3, 4 et 5.
+        val third = words(3 to (0 until 12).toList())
+        for (step in 3..5) assertEquals("Étape $step", Lessons.count(SessionMode.WORDS, step), third.getValue(step).size)
+        assertTrue(third.getValue(5).names(5).flatten().contains("table"))
+        assertEquals("Faites deux fois", listOf(0, Lessons.ROUND), words(1 to listOf(0, 4)).getValue(1))
+        val syllables = LessonsBefore057.today(SessionMode.SYLLABLES, (1..6).associateWith { (0 until 40).toList() })
+        // Les syllabes des étapes 5 (« bra ») et 11 (« mail ») n'existaient pas.
+        assertEquals(steps - 5 - 11, syllables.keys.sorted())
     }
 
     @Test
@@ -221,5 +252,10 @@ class LessonsTest {
             mapOf(LessonTrack(1L, SessionMode.WORDS, 2) to listOf(3, 5)),
             LessonsDoneFormat.read("abc,1:WORDS=2,1:AUTRE:1=2,1:WORDS:2=3.x.-1.3.5,1:WORDS:x=1"),
         )
+    }
+
+    private companion object {
+        /** Trop rares ou trop courts pour une leçon ; l'imagier et l'abécédaire les gardent. */
+        val NOT_TAUGHT = setOf("morse", "os", "iris", "ile", "or", "xylophone")
     }
 }

@@ -5209,7 +5209,6 @@ mickael!
 midi.	3816
 mie.	2573
 miguel!	1833
-miille.	4518
 mikaïl!	1768
 mikail!
 mike!	1724
@@ -9205,3 +9204,142 @@ la vache est à gauche, du côté de ta main gauche.	8267
 le mouton est à droite, du côté de ta main droite.	8715
 la poule est à droite, du côté de ta main droite.	8169
 quand tu as fini, touche la flèche verte!	6403
+appe.	2783
+bla.	3965
+blou.	4733
+blé.	2619
+brie.	2967
+broc.	3066
+bûche.	3613
+cette.	3532
+cla.	2330
+clou.	4047
+coffre.	3548
+cra.	2815
+cri.	3107
+croc.	2706
+dans quel morceau est-ce que tu entends le même son qu'au début de chou?	11004
+dans quel morceau est-ce que tu entends le même son qu'au début de lune?	11449
+dans quel morceau est-ce que tu entends le même son qu'au début de moto?	11201
+dans quel morceau est-ce que tu entends le même son qu'au début de nez?	11235
+dans quel morceau est-ce que tu entends le même son qu'au début de poule?	11420
+dans quel morceau est-ce que tu entends le même son qu'au début de sac?	11232
+dans quel morceau est-ce que tu entends le même son qu'au début de table?	11550
+dans quel morceau est-ce que tu entends le même son qu'au début de vache?	11395
+ec.	2921
+ette.	3036
+fra.	3535
+fri.	2966
+gras.	4222
+gros.	3101
+gue.	2865
+homme.	3009
+hotte.	1719
+il a sali la rue.	2767
+ise.	4562
+la fille a vu le papillon.	3779
+la girafe a vu le pigeon.	4005
+la girafe mange.	2590
+la vache a vu le poisson.	3677
+le chat a lu.	2013
+le chat a vu le koala.	3464
+le chien mange du pain.	3139
+le lapin court vite.	2948
+le roi a une voiture.	2931
+le taxi roule.	2578
+le zèbre a vu la pomme.	3450
+le zèbre court.	2057
+live.	4562
+lola a mal.	1984
+léo a vu la lune.	2551
+mage.	3320
+maille.	3049
+maman coupe le pain.	2848
+mamie a la rame.	2473
+mamie a ramé.	2141
+mamie a sali la rue.	2951
+mamie a une robe.	2555
+mamie a vu le vélo.	2664
+mamie aime la maison.	2986
+mamie, et la rame.	2662
+marie a ri.	1937
+mise.	4422
+miye.	4576
+nane.	4796
+niche.	3431
+on entend le même son qu'au début de chou dans le dernier morceau.	11067
+on entend le même son qu'au début de lune dans le dernier morceau.	11335
+on entend le même son qu'au début de lune dans le deuxième morceau.	11315
+on entend le même son qu'au début de moto dans le dernier morceau.	10618
+on entend le même son qu'au début de nez dans le dernier morceau.	10983
+on entend le même son qu'au début de nez dans le deuxième morceau.	11063
+on entend le même son qu'au début de poule dans le dernier morceau.	11393
+on entend le même son qu'au début de sac dans le dernier morceau.	10710
+on entend le même son qu'au début de table dans le dernier morceau.	11322
+on entend le même son qu'au début de vache dans le dernier morceau.	11420
+on entend le même son qu'au début de vache dans le premier morceau.	11287
+ose.	2972
+papa a un gant.	2541
+papa a une moto.	2420
+papa lit le livre.	2863
+papi a une poire.	2292
+papi a vu le taxi.	2998
+papi lit le livre.	2464
+phone.	3583
+plat.	2119
+pli.	3908
+plu.	2963
+pote.	1952
+pète.	1905
+qu'est-ce qui rime avec joue?	3526
+qu'est-ce qui rime avec loup?	3156
+qu'est-ce qui rime avec roue?	3479
+que.	3160
+quette.	1999
+qui, mot, no,	1602
+qui, mot, no.	1821
+quère.	3519
+raffe.	4017
+raille.	3265
+range.	4456
+rine.	4724
+ruche.	3114
+tagne.	3284
+teille.	3146
+toile.	3576
+tra.	2475
+tri.	4238
+trou.	2525
+ture.	3832
+un coffre.	1642
+un œuf.	1938
+une bûche.	2011
+une niche.	2435
+une ruche.	1781
+use.	4286
+veille.	3283
+veuille.	3238
+ya.	3293
+yo.	2695
+œuf.	3114
+brille.	2855
+il a sali la.	2144
+il a sali.	2095
+le chat a.	1754
+le chien mange du.	2557
+le chien mange.	2145
+le lapin court.	2299
+le roi a une.	2396
+le roi a.	1902
+léo a vu la.	2120
+léo a vu.	1805
+léo a.	2072
+mamie a une.	2118
+mamie a.	1696
+mange.	3591
+papi lit le.	1904
+papi lit.	1649
+ramé.	3471
+roule.	3345
+sali.	3468
+vite.	4696

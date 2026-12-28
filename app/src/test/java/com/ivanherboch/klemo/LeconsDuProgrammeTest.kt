@@ -81,7 +81,10 @@ class LeconsDuProgrammeTest {
         for ((word, sound, at) in SOUND_PLACES) {
             val syllables = OralWords.syllables(word)
             assertTrue("$word, $sound", at in syllables.indices && syllables.size >= 2)
-            val soundId = Progression.graphemes.first { it.spoken == sound || it.display == sound }.soundId
+            // Une consonne se cherche comme au début d'un mot-repère, qui a sa photo et n'est pas la réponse.
+            val model = WordCatalog.byId[sound]
+            val soundId = if (model == null) Progression.graphemes.first { it.spoken == sound || it.display == sound }.soundId else StepContent.wordInitialSoundId(sound)!!
+            assertTrue("$sound, repère de $word", model == null || model.pictureKey in PICTURE_RES && sound != word)
             assertTrue("$word : on n'y entend pas « $sound »", soundId in StepContent.wordSoundIds(word))
             assertEquals("$word : « $sound » s'y entend deux fois", 1, WordCatalog.byId.getValue(word).graphemes.count { StepContent.soundIdOf(it) == soundId })
         }

@@ -28,7 +28,11 @@ private val CHILD_SETTINGS = mapOf(
     SettingName.DAYS_MINUTES to SharedChild.DAY_MINUTES,
     SettingName.READING_COMFORTS to SharedChild.READING_COMFORT,
     SettingName.FAST_MODES to SharedChild.FAST_MODE,
+    SettingName.CLASSES_SOUNDS to SharedChild.CLASS_SOUNDS,
 )
+
+/** Les leçons faites, `1:SYLLABLES:1=0.1.2` : l'enfant, le mode, l'étape, puis les leçons. */
+private val LESSON_SETTINGS = mapOf(SettingName.LESSONS_DONE to SharedChild.LESSONS, SettingName.LESSONS_LEARNED to SharedChild.LEARNED)
 
 internal fun sharedSettings(settings: Map<String, Any>): Map<String, String> = settings.filterKeys { it in FAMILY_SETTINGS }.mapValues { it.value.toString() }
 
@@ -39,8 +43,7 @@ internal fun childChoices(settings: Map<String, Any>): Map<Long, Map<String, Str
         choices.getOrPut(child.toLongOrNull() ?: return) { mutableMapOf() }[key] = value
     }
     for ((setting, key) in CHILD_SETTINGS) entries(settings[setting]) { add(it.substringBefore(":"), key, it.substringAfter(":")) }
-    // `1:SYLLABLES:1=0.1.2` : l'enfant, le mode, l'étape, puis les leçons.
-    entries(settings[SettingName.LESSONS_DONE]) { add(it.substringBefore(":"), SharedChild.LESSONS + it.substringAfter(":").substringBefore("="), it.substringAfter("=")) }
+    for ((setting, prefix) in LESSON_SETTINGS) entries(settings[setting]) { add(it.substringBefore(":"), prefix + it.substringAfter(":").substringBefore("="), it.substringAfter("=")) }
     return choices
 }
 
@@ -51,6 +54,8 @@ internal fun settingsOf(total: Shared, ids: Map<Long, Long>): Map<String, Any> {
     fun line(entry: (id: Long, choices: Map<String, Choice>) -> List<String>) = total.children.entries.flatMap { (key, child) -> entry(ids.getValue(key), child.choices) }.joinToString(",")
     val family = FAMILY_SETTINGS.mapNotNull { (name, read) -> total.settings[name]?.let { read(it.value) }?.let { name to it } }
     val children = CHILD_SETTINGS.map { (name, key) -> name to line { id, choices -> listOfNotNull(choices[key]?.let { "$id:${it.value}" }) } }
-    val lessons = line { id, choices -> choices.filterKeys { it.startsWith(SharedChild.LESSONS) }.map { (key, lessons) -> "$id:${key.removePrefix(SharedChild.LESSONS)}=${lessons.value}" } }
-    return (family + children + (SettingName.LESSONS_DONE to lessons)).toMap()
+    val lessons = LESSON_SETTINGS.map { (name, prefix) ->
+        name to line { id, choices -> choices.filterKeys { it.startsWith(prefix) }.map { (key, lessons) -> "$id:${key.removePrefix(prefix)}=${lessons.value}" } }
+    }
+    return (family + children + lessons).toMap()
 }

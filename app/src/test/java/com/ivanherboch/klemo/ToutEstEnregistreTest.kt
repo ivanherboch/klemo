@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo
 
-import com.ivanherboch.klemo.content.Board
 import com.ivanherboch.klemo.content.*
 import com.ivanherboch.klemo.feature.exercise.*
 import com.ivanherboch.klemo.voice.*
@@ -58,7 +57,7 @@ class ToutEstEnregistreTest {
             is Exercise.SyllableDrum -> OralWords.syllables(ex.wordId).forEach { s.say(it) }
             else -> Unit
         }
-        ex.targetWordId?.let { WordCatalog.byId[it] }?.let { w -> w.syllables.forEach { voice.say(w.spokenTile(it)) } }
+        ex.targetWordId?.let { WordCatalog.byId[it] }?.let { w -> w.syllables.indices.forEach { index -> voice.say(w.spokenPiece(index)) } }
     }
 
     /** Le même jeu selon les progrès de l'enfant : mot lu par Léo ou non, modèle montré ou non. */
@@ -92,7 +91,16 @@ class ToutEstEnregistreTest {
         AlphabetContent.letters.filter { it.letter in AlphabetContent.heldSounds }.forEach { voice.say(it.soundAndExample) }
         for (word in WordCatalog.all) {
             voice.say(word.spokenWithArticle)
-            word.syllables.forEach { voice.say(word.spokenTile(it)) }
+            word.syllables.indices.forEach { voice.say(word.spokenPiece(it)) }
+            word.syllables.forEach { tile -> WordTileAudio.heard(word.id, tile)?.let(voice::say) }
+        }
+        for (sentence in READ + ORDERED) voice.say(sentence.text)
+        for (sentence in READ) voice.say("Lis avec moi : ${sentence.text} Quelle image va avec ?")
+        for (sentence in ORDERED) {
+            voice.say("Écoute : ${sentence.text} Remets les mots dans l'ordre !")
+            // Chaque mot que l'enfant touche, et le début de la phrase que Léo redit avec lui.
+            val marks = sentence.text.split(" ")
+            marks.indices.forEach { voice.say(marks[it].removeSuffix(".")); voice.say(Board.Line(marks, spelled = false).wrongSpot(it)) }
         }
         NAMES.filter { it.isNotEmpty() }.forEach { voice.say("Bonjour $it !") }
         assertNothingIsMissing()

@@ -1,7 +1,6 @@
 package com.ivanherboch.klemo.content
 
 private val NUMBERS = arrayOf(Domain.NUMBERS, Domain.SHAPES)
-private val WRITTEN = arrayOf(Domain.SOUNDS, Domain.READING)
 private val WRITTEN_NUMBERS = setOf(Skill.DRAW_SHAPE, Skill.WRITE_NUMBER)
 private val WORLD = arrayOf(Domain.SPEECH, Domain.SPACE_TIME, Domain.WORLD)
 
@@ -16,13 +15,13 @@ private const val SKILLS_AT_ONCE = 4
 private val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
 
 /** Les séances, une par activité, et celle du jour pour chaque classe. */
-internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFar, private val step: Int, private val lessons: LessonGames) {
+internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFar, reads: Reading, private val lessons: LessonGames) {
     private val level = setup.level
     private val skills = setup.skills
     private val rng = setup.rng
     private val used get() = soFar.used
     private val choice = SkillChoice(setup, soFar)
-    private val games = SkillGames(setup, soFar, step, lessons, choice)
+    private val games = SkillGames(setup, soFar, reads, lessons, choice)
 
     fun compose(mode: SessionMode, count: Int): List<Exercise> = when (mode) {
         SessionMode.LETTERS -> letters(count)
@@ -390,14 +389,13 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     }
 
     /**
-     * Séance de CP : une lettre à reconnaître et à tracer, une syllabe à fabriquer puis à lire, un jeu de nombres, un mot à lire, un jeu d'un autre domaine, et le mot à retrouver.
+     * Séance de CP : une lettre à reconnaître et à tracer, une syllabe à fabriquer puis à lire, un jeu de nombres, un mot à lire, un jeu d'oreille, un jeu d'un autre domaine, et le mot à retrouver.
      * Quand la syllabe ou le mot se lit déjà bien, un seul jeu suffit, et la place revient à ce qu'il faut reprendre. De même quand toutes ses lettres ont eu leur tour aujourd'hui.
      */
     private fun guided(count: Int): List<Exercise> {
         val g0 = lessons.ordered[0]
         val syllable = lessons.syllable
-        // À l'étape 3, l'enfant lit toujours le nom de son jeu.
-        val word = (if (step == 3) WordCatalog.byId[WordCatalog.KLEMO_ID] else null) ?: lessons.word
+        val word = lessons.word
         used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WORD)
         fun needs(skill: Skill) = skills.need(skill) != Need.RESTED
         return course(
@@ -408,7 +406,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
                 Exercise.SyllableSlideBlend(id(), syllable),
                 if (needs(Skill.SYLLABLE)) lessons.listenToSyllable(syllable) else null,
             ),
-            turns = listOf(turnOf(*NUMBERS), Turn(emptyList()) { listOf(soFar.remember(lessons.matchWordToPicture(word))) }, turnOf(*WORLD, *WRITTEN)),
+            turns = listOf(turnOf(*NUMBERS), Turn(emptyList()) { listOf(soFar.remember(lessons.matchWordToPicture(word))) }, turnOf(Domain.SOUNDS), turnOf(*WORLD, Domain.READING)),
             end = { if (count > 8 && needs(Skill.WORD)) listOf(lessons.findWrittenWord(word)) else emptyList() },
         )
     }
