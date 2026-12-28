@@ -37,6 +37,8 @@ import com.ivanherboch.klemo.feature.rest.PlayTimeState
 import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.ui.ChildZone
+import com.ivanherboch.klemo.ui.PLUSH_END_MS
+import com.ivanherboch.klemo.ui.PLUSH_REST_MS
 import com.ivanherboch.klemo.ui.sway
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,11 +72,11 @@ class FluiditeTest {
 
     private var backgrounds = 0
 
-    /** Regarde [FRAMES] images de [content] : combien sont redessinées. Le fond de l'écran, lui, ne doit jamais l'être. */
-    private fun redrawn(content: @Composable () -> Unit): Int {
+    /** Regarde [FRAMES] images de [content], [after] millisecondes après son arrivée : combien sont redessinées. Le fond de l'écran, lui, ne doit jamais l'être. */
+    private fun redrawn(after: Long = 2_000L, content: @Composable () -> Unit): Int {
         rule.mainClock.autoAdvance = false
         rule.prepare(Device.PHONE) { Box(Modifier.fillMaxSize().drawBehind { backgrounds++ }) { ChildZone(content = content) } }
-        rule.mainClock.advanceTimeBy(2_000L)
+        rule.mainClock.advanceTimeBy(after)
         val view = (rule.onAllNodes(isRoot()).fetchSemanticsNodes().first().root as ViewRootForTest).view
         val shadow = Shadow.extract<ShadowView>(view)
         // Les calques ne servent que sur une toile matérielle, comme sur l'appareil.
@@ -107,7 +109,16 @@ class FluiditeTest {
     private fun Game(session: ExerciseSessionState) = StepExerciseScreen(StepUiState(session = session), session, ExerciseActions())
 
     @Test
-    fun homeRestsBetweenSlowMotions() = atRest(redrawn { ChildHomeScreen(home, HomeActions()) })
+    fun homeRestsBetweenSlowMotions() = atRest(redrawn(after = 900L) { ChildHomeScreen(home, HomeActions()) })
+
+    /** La flèche en peluche s'enfonce toute seule : elle seule se redessine, le paysage et le reste de l'accueil jamais. */
+    @Test
+    fun plushPressesItselfWithoutRedrawingTheHome() {
+        rule.mainClock.autoAdvance = false
+        rule.prepare(Device.PHONE) { ChildZone { ChildHomeScreen(home, HomeActions()) } }
+        rule.mainClock.advanceTimeBy(PLUSH_REST_MS)
+        assertEquals("rien n'est recomposé", emptyList<String>(), redone { rule.mainClock.advanceTimeBy(PLUSH_END_MS.toLong()) })
+    }
 
     @Test
     fun sleepingLeoLeavesHisRoomAlone() = atRest(redrawn { RestScreen(PlayTimeState(loaded = true, resting = true, nightDone = 0.4f), RestActions()) })
