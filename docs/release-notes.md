@@ -1,3 +1,14 @@
+## Klémo 0.68.1 — Une vraie trompette, un vrai « miaou »
+
+D'après votre bilan de la 0.68.0 : 427 sons bons sur 433, et tous les dessins.
+
+- **La trompette** (aigu, grave, court, long) est jouée par un vrai musicien ; elle était fabriquée par ordinateur. De l'aigu au grave, seule la hauteur change ; du court au long, seule la durée.
+- **Le chat** dit deux « miaou » bien clairs.
+- **Le tambour « ordinaire »**, que Léo fait entendre avant « fort » ou « doux », reprend les deux coups du tambour que vous aviez trouvé bon. Le banc d'écoute précise maintenant qu'il n'est ni fort ni doux.
+- **Banc des jeux** : chaque jeu porte sa date avec son heure, dans la liste et une fois ouvert, et chaque jour son titre (« Hier, dimanche 27 décembre »).
+
+Ces six sons reviennent en tête du banc d'écoute, à juger de nouveau.
+
 ## Klémo 0.68.0 — Moins de répétitions, et des jeux mieux dosés
 
 Quatre améliorations tirées d'une simulation : des enfants virtuels de vingt caractères différents ont joué un mois avec les vraies règles de Klémo.

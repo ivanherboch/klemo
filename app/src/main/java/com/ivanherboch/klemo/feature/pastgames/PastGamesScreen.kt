@@ -58,8 +58,7 @@ import com.ivanherboch.klemo.data.PastGame
 import com.ivanherboch.klemo.feature.bench.BenchTitle
 import com.ivanherboch.klemo.feature.bench.RemarkSheet
 import com.ivanherboch.klemo.feature.devtools.counted
-import com.ivanherboch.klemo.feature.parent.dayLabel
-import com.ivanherboch.klemo.feature.rest.clockTime
+import com.ivanherboch.klemo.feature.parent.dateLabel
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.Verdict
 import com.ivanherboch.klemo.ui.ButtonVariant
@@ -215,13 +214,16 @@ private fun Games(games: List<PastGame>, now: Long, onOpen: (PastGame) -> Unit, 
     val days = remember(games) { games.groupBy { dayOf(it.at, zone) } }
     LazyVerticalGrid(GridCells.Adaptive(320.dp), modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((day, played) in days) {
-            item(key = day.toEpochDay(), span = { GridItemSpan(maxLineSpan) }) { SectionTitle(dayLabel(day, today).replaceFirstChar { it.uppercase() }) }
+            item(key = day.toEpochDay(), span = { GridItemSpan(maxLineSpan) }) { SectionTitle(dateLabel(day, today).replaceFirstChar { it.uppercase() }) }
             items(played, key = { it.id }) { GameRow(it, zone) { onOpen(it) } }
         }
     }
 }
 
 private fun dayOf(at: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+
+/** En gros caractères, « 11 h 59 » passe à la ligne d'un bloc, et « 28 décembre » aussi. */
+private fun String.unbroken() = replace(" ", "\u00A0").replace(",\u00A0", ", ")
 
 /** Le jeu en image, la question, ce que l'enfant a fait, et ce que les parents en ont dit. */
 @Composable
@@ -252,7 +254,8 @@ private fun GameRow(game: PastGame, zone: ZoneId, onOpen: () -> Unit) {
             if (game.isMissed || game.pictures.isEmpty()) game.solution?.let { Text(it.tied(), color = c.text, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             Text(game.result.tied(), color = if (game.isMissed) c.text else if (game.isSettled) c.greenText else c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (game.isToCheck) Caption(game.manner)
-            Caption(listOfNotNull(clockTime(game.at, zone), game.title.takeIf { game.asked.isNotEmpty() }).joinToString(", "))
+            if (game.asked.isNotEmpty()) Caption(game.title)
+            Caption(game.moment(zone).unbroken())
             if (game.isFlagged) Caption(game.review.remark, color = c.redText) else if (game.review.verdict == Verdict.GOOD) Caption("Vérifié : bien fait", color = c.greenText)
         }
     }
@@ -273,6 +276,7 @@ internal fun PastGameSheet(game: PastGame, hasNext: Boolean, onToggleFlaw: (Flaw
         onComment = onComment,
         onClose = onClose,
         top = {
+            Caption("Joué le ${game.moment().unbroken()}.")
             if (game.asked.isNotEmpty()) Text("Léo : « ${game.asked} »".tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
             if (game.pictures.isEmpty() && game.words.cards.isNotEmpty()) Caption("Les cartes : ${game.words.cards.joinToString(", ")}.")
             Pictures(game.pictures)

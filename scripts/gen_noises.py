@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Génère les sons à comparer (fort ou doux, aigu ou grave…), puis trois airs : tous synthétisés, sans échantillon tiers.
+"""Génère les sons à comparer au bloc de bois et à la flûte (fort ou doux, aigu ou grave…), puis trois airs : tous synthétisés, sans échantillon tiers.
 
     python3 scripts/gen_noises.py
 
 Écrit app/src/main/res/raw/noise_*.wav (mono, 22,05 kHz, 16 bits). Bibliothèque standard uniquement ; toujours le même résultat.
-Ils restent fabriqués : d'un son à l'autre de la paire, une seule qualité doit changer. Les bruits de tous les jours, eux, sont de vrais enregistrements (`vrais_bruits.py`).
+D'un son à l'autre de la paire, une seule qualité change. Les bruits de tous les jours, le tambour et la trompette à comparer, eux, sont de vrais enregistrements (`vrais_bruits.py`).
 Les airs, du CP, durent sept secondes ; ils sont tous du domaine public (La Marseillaise, 1792 ; Frère Jacques et Au clair de la lune, dix-huitième siècle).
 """
 import math
@@ -101,10 +101,6 @@ def nuances():
     knocks("noise_slow", (0.0, 0.85, 1.7))
     notes("noise_brief", 523.25, (0.0,), 0.14)
     notes("noise_held", 523.25, (0.0,), 1.8)
-    trumpet("noise_trumpet_high", 1046.5, (0.0, 0.65, 1.3), 0.45)
-    trumpet("noise_trumpet_low", 196.0, (0.0, 0.65, 1.3), 0.45)
-    trumpet("noise_trumpet_brief", 466.16, (0.0,), 0.16)
-    trumpet("noise_trumpet_held", 466.16, (0.0,), 1.8)
 
 
 def brass(freq, held):
@@ -116,13 +112,6 @@ def brass(freq, held):
         return level * sum(amp * bright ** (n - 1) * math.sin(TAU * freq * n * t) for n, amp in ((1, 1.0), (2, 0.8), (3, 0.6), (4, 0.4), (5, 0.25), (6, 0.12)))
 
     return sound
-
-
-def trumpet(name, freq, starts, held):
-    track = Track(1.9)
-    for start in starts:
-        track.add(start, held, brass(freq, held))
-    track.save(name)
 
 
 def tune(name, line, pace):

@@ -53,6 +53,7 @@ import com.ivanherboch.klemo.feature.exercise.KeepPictures
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.exercise.StepUiState
+import com.ivanherboch.klemo.feature.parent.dateLabel
 import com.ivanherboch.klemo.feature.pastgames.GamePage
 import com.ivanherboch.klemo.feature.pastgames.PastGameSheet
 import com.ivanherboch.klemo.feature.pastgames.PastGamesActions
@@ -61,6 +62,7 @@ import com.ivanherboch.klemo.feature.pastgames.PastGamesScreen
 import com.ivanherboch.klemo.feature.pastgames.PastGamesState
 import com.ivanherboch.klemo.feature.pastgames.PastGamesViewModel
 import com.ivanherboch.klemo.feature.pastgames.gamesReport
+import com.ivanherboch.klemo.feature.pastgames.moment
 import com.ivanherboch.klemo.feature.pastgames.result
 import com.ivanherboch.klemo.feature.pastgames.solution
 import com.ivanherboch.klemo.review.Flaw
@@ -70,6 +72,7 @@ import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.tied
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Collections
@@ -448,6 +451,18 @@ class BancDesJeuxTest {
         assertEquals(listOf("Écoute bien. Où est la fille ?", "Bonne réponse : C'est la fille.", "Trouvé, après une erreur"), listOf(girl.asked, girl.solution, girl.result))
     }
 
+    /** « Il y a trois jours » oblige à compter : chaque jour porte sa date. */
+    @Test
+    fun everyDayHasItsDate() {
+        val today = LocalDate.of(2027, 1, 2)
+        assertEquals(
+            listOf("aujourd'hui, samedi 2 janvier", "hier, vendredi 1er janvier", "jeudi 31 décembre", "samedi 26 décembre"),
+            listOf(today, today.minusDays(1), today.minusDays(2), today.minusDays(7)).map { dateLabel(it, today) },
+        )
+        val zone = ZoneId.of("Europe/Paris")
+        assertEquals("1er janvier, 9 h 05", sample(0, Skill.LETTER).copy(at = ZonedDateTime.of(2027, 1, 1, 9, 5, 0, 0, zone).toInstant().toEpochMilli()).moment(zone))
+    }
+
     // ---- L'écran ----
 
     private val noon = ZonedDateTime.of(2026, 12, 28, 12, 0, 0, 0, ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -496,6 +511,8 @@ class BancDesJeuxTest {
         rule.waitUntil(5_000) { rule.onAllNodes(hasText(games[0].question.tied(), substring = true)).fetchSemanticsNodes().isNotEmpty() }
         Thread.sleep(1_000) // Les images se lisent hors du fil de l'écran.
         rule.capture("past_games_$name")
+        rule.onNodeWithText("Aujourd'hui, lundi 28 décembre").assertExists()
+        rule.onNodeWithText("28\u00A0décembre, 11\u00A0h\u00A059").assertExists()
         state = PastGamesState("Lina", games = past)
         rule.waitForIdle()
         Thread.sleep(1_000)
@@ -505,6 +522,7 @@ class BancDesJeuxTest {
         rule.waitForIdle()
         Thread.sleep(1_000)
         rule.capture("past_game_to_check_$name")
+        rule.onNodeWithText("Joué le 28\u00A0décembre, 11\u00A0h\u00A053.").assertExists()
         rule.onNodeWithText("Non, il est bien fait").assertExists()
         open = null
         state = PastGamesState("Lina", games = past, chosen = GamePage.ALL)

@@ -145,15 +145,21 @@ internal fun dayLabel(day: LocalDate, today: LocalDate): String = when (val ago 
     else -> "le ${dayOfMonth(day)}"
 }
 
+/** « aujourd'hui, lundi 28 décembre », « hier, dimanche 27 décembre », « samedi 26 décembre » : pour retrouver un jour, sans compter. */
+internal fun dateLabel(day: LocalDate, today: LocalDate): String =
+    listOfNotNull(if (day >= today.minusDays(1)) dayLabel(day, today) else null, "${WEEKDAY.format(day)} ${dayOfMonth(day)}").joinToString(", ")
+
 private fun sinceLabel(day: LocalDate, today: LocalDate): String = if (day >= today.minusDays(1)) dayLabel(day, today) else "le ${dayOfMonth(day)}"
 
-private fun dayOfMonth(day: LocalDate): String = if (day.dayOfMonth == 1) "1er ${MONTH.format(day)}" else "${day.dayOfMonth} ${MONTH.format(day)}"
+/** « 28 décembre », « 1er janvier ». */
+internal fun dayOfMonth(day: LocalDate): String = if (day.dayOfMonth == 1) "1er ${MONTH.format(day)}" else "${day.dayOfMonth} ${MONTH.format(day)}"
 
 /** « moyenne section », « CP » : au milieu d'une phrase. */
 internal val SchoolLevel.inSentence: String get() = if (this == SchoolLevel.CP) label else label.lowercase()
 
 private val CLOCK = DateTimeFormatter.ofPattern("H 'h' mm")
 private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.FRANCE)
+private val WEEKDAY = DateTimeFormatter.ofPattern("EEEE", Locale.FRANCE)
 private const val MANY_WEAK = 5
 private const val MOST_SHAKY = 3
 private const val MOST_IDEAS = 3
