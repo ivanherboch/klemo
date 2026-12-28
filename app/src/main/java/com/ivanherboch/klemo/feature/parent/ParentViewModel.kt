@@ -303,10 +303,6 @@ class ParentViewModel(
         viewModelScope.launch { settingsRepo.updateChild(active.id, change) }
     }
 
-    fun setKeepsHistory(keeps: Boolean) {
-        viewModelScope.launch { settingsRepo.setKeepsHistory(keeps) }
-    }
-
     fun setIconSleeps(sleeps: Boolean) {
         viewModelScope.launch { settingsRepo.setIconSleeps(sleeps) }
     }

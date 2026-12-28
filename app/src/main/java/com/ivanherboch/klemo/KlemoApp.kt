@@ -25,6 +25,7 @@ import com.ivanherboch.klemo.data.sync.DataStoreSyncMemory
 import com.ivanherboch.klemo.data.sync.Household
 import com.ivanherboch.klemo.data.sync.PlayServicesAccess
 import com.ivanherboch.klemo.data.sync.Sync
+import com.ivanherboch.klemo.feature.devtools.DevToolsViewModel
 import com.ivanherboch.klemo.feature.drawinglab.Drawing
 import com.ivanherboch.klemo.feature.drawinglab.DrawingCatalog
 import com.ivanherboch.klemo.feature.drawinglab.DrawingLabViewModel
@@ -40,11 +41,10 @@ import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.slate.PatientReader
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
-import com.ivanherboch.klemo.review.BenchesLeft
 import com.ivanherboch.klemo.review.DataStoreReviewStore
 import com.ivanherboch.klemo.review.Judgeable
 import com.ivanherboch.klemo.review.Judged
-import com.ivanherboch.klemo.review.ReviewCounts
+import com.ivanherboch.klemo.review.JudgedBench
 import com.ivanherboch.klemo.review.ReviewStore
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.Renders
@@ -60,8 +60,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -117,17 +115,17 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     /** Tous les dessins à juger. À demander hors du fil de l'écran : leurs empreintes se relèvent dans les fichiers. */
     val drawings: List<Drawing> by lazy { DrawingCatalog.of(appContext.resources::fingerprint) }
 
-    /** Combien de sons et de dessins sont à juger, ou jugés mauvais. */
-    val benchesLeft: Flow<BenchesLeft> = combine(
-        leftAtBench({ reviewStore }) { BenchSound.of(VoiceCatalog.all, voice::print) },
-        leftAtBench({ drawingReviewStore }) { drawings },
-        ::BenchesLeft,
-    )
+    /** Tout ce qui se juge aux deux bancs, et ce qu'on en a dit. */
+    val soundBench: Flow<JudgedBench<BenchSound>> = benchOf({ reviewStore }) { BenchSound.of(VoiceCatalog.all, voice::print) }
+    val drawingBench: Flow<JudgedBench<Drawing>> = benchOf({ drawingReviewStore }) { drawings }
 
-    private fun leftAtBench(store: () -> ReviewStore, things: () -> List<Judgeable>): Flow<Int> = flow {
-        val judged = things()
-        emitAll(store().saved.map { ReviewCounts.of(judged, Judged.of(judged, it).reviews).left })
-    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+    private fun <T : Judgeable> benchOf(store: () -> ReviewStore, things: () -> List<T>): Flow<JudgedBench<T>> = flow {
+        val all = things()
+        emitAll(store().saved.map { JudgedBench(all, Judged.of(all, it).reviews) })
+    }.flowOn(Dispatchers.Default)
+
+    /** Où se pose le bilan que l'on partage. Il n'y reste que le temps de l'envoyer : Klémo le retire au prochain démarrage. */
+    val outbox = File(appContext.cacheDir, "share")
 
     private val feedbackLazy = lazy { Feedback(appContext) }
     val feedback: Feedback by feedbackLazy
@@ -142,6 +140,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
             settings.settings.first()
             household.tidy(System.currentTimeMillis())
             history.tidy(db.profiles().all(), System.currentTimeMillis())
+            outbox.deleteRecursively()
         }
         scope.launch { prepareOutside() }
         scope.launch {
@@ -190,6 +189,10 @@ object KlemoViewModels {
         initializer {
             val c = container()
             PastGamesViewModel(c.profiles, c.settings, c.history)
+        }
+        initializer {
+            val c = container()
+            DevToolsViewModel(c.profiles, c.settings, c.history, c.soundBench, c.drawingBench, c.voice, c.outbox)
         }
         initializer {
             val c = container()

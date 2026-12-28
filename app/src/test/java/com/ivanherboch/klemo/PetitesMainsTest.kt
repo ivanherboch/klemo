@@ -16,11 +16,11 @@ import com.ivanherboch.klemo.content.InkReader
 import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.StrokePoint
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.devtools.InkSample
+import com.ivanherboch.klemo.feature.devtools.InkWorkshop
+import com.ivanherboch.klemo.feature.devtools.clearHistoryCheck
+import com.ivanherboch.klemo.feature.devtools.fileOf
 import com.ivanherboch.klemo.feature.parent.AdultCheckDialog
-import com.ivanherboch.klemo.feature.parent.InkSample
-import com.ivanherboch.klemo.feature.parent.InkWorkshop
-import com.ivanherboch.klemo.feature.parent.clearHistoryCheck
-import com.ivanherboch.klemo.feature.parent.fileOf
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

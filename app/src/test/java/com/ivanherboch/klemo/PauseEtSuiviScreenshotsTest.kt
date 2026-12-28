@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -18,7 +17,6 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -52,7 +50,6 @@ import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.parent.AdultCheckDialog
 import com.ivanherboch.klemo.feature.parent.FirstLaunchScreen
-import com.ivanherboch.klemo.feature.parent.HistoryState
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
@@ -64,7 +61,6 @@ import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestNotice
 import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
 import com.ivanherboch.klemo.feature.rest.RestScreen
-import com.ivanherboch.klemo.review.BenchesLeft
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Outside
 import java.time.ZoneId
@@ -365,41 +361,14 @@ class PauseEtSuiviScreenshotsTest {
         rule.runOnIdle { assertEquals(listOf(usual.copy(playMinutes = 20), usual.copy(dayMinutes = 45), SchoolLevel.MOYENNE.advisedPlay, usual.copy(restMinutes = PlayRule.UNTIL_TOMORROW)), rules) }
     }
 
-    /** Un rond rouge sur chaque banc dit combien de sons ou de dessins attendent ; rien quand tout est bon. */
+    /** Les réglages d'une famille ne montrent de l'aide au développement qu'un bouton. */
     @Test @Config(qualifiers = PHONE)
-    fun theBenchesSayHowMuchIsWaiting() {
-        var left by mutableIntStateOf(1)
-        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(), ParentTab.SETTINGS, benchesLeft = BenchesLeft(sounds = left, drawings = left)) }
-        rule.onNode(hasText("Outils d'aide au développement") and hasClickAction()).performScrollTo().performClick()
-        rule.onNode(hasText("Banc d'écoute") and hasClickAction()).performScrollTo()
-        rule.onNodeWithContentDescription("Un son à revoir").assertExists()
-        rule.onNodeWithContentDescription("Un dessin à revoir").assertExists()
-        rule.capture("parent_bench_one_phone")
-        left = 420
-        rule.onNodeWithContentDescription("420 sons à revoir").assertExists()
-        rule.onNodeWithContentDescription("420 dessins à revoir").assertExists()
-        rule.capture("parent_bench_all_phone")
-        left = 0
-        rule.waitForIdle()
-        rule.onNodeWithContentDescription("à revoir", substring = true).assertDoesNotExist()
-    }
-
-    @Test @Config(qualifiers = PHONE)
-    fun historyIsKeptOnlyIfParentsAsk() {
-        var history by mutableStateOf(HistoryState())
-        var state by mutableStateOf(parent(null))
-        val actions = ParentAreaActions(
-            onSetKeepsHistory = { state = state.copy(settings = state.settings.copy(keepsHistory = it)) },
-            onDownloadHistory = { history = HistoryState(isEmpty = false, message = "Historique enregistré.") },
-        )
-        rule.prepare(Device.PHONE) { ParentAreaContent(state, actions, ParentTab.SETTINGS, history = history) }
-        rule.onNode(hasText("Outils d'aide au développement") and hasClickAction()).performScrollTo().performClick()
-        rule.onNodeWithText("Télécharger").assertDoesNotExist()
-        rule.onNode(hasText("Garder l'historique des jeux", substring = true) and isToggleable()).performScrollTo().performClick()
-        rule.onNode(hasText("Effacer") and hasClickAction()).performScrollTo().assertIsNotEnabled()
-        rule.onNode(hasText("Télécharger") and hasClickAction()).performClick()
-        rule.onNodeWithText("Historique enregistré.").assertExists()
-        rule.onNode(hasText("Aider Léo à mieux lire") and hasClickAction()).performScrollTo()
-        rule.capture("parent_history_phone")
+    fun developmentHelpIsOneButton() {
+        var opened = 0
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onOpenDevTools = { opened++ }), ParentTab.SETTINGS) }
+        rule.onNode(hasText("Aide au développement") and hasClickAction()).performScrollTo()
+        rule.capture("parent_dev_help_phone")
+        rule.onNode(hasText("Aide au développement") and hasClickAction()).performClick()
+        rule.runOnIdle { assertEquals(1, opened) }
     }
 }

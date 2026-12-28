@@ -1,6 +1,8 @@
 package com.ivanherboch.klemo
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
@@ -26,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.ParentGate
 import com.ivanherboch.klemo.content.ThemeId
 import com.ivanherboch.klemo.feature.slate.PatientReader
+import com.ivanherboch.klemo.ui.tied
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -38,6 +41,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
@@ -103,16 +107,18 @@ class ParcoursTest {
         rule.onNode(hasText("CP")).performScrollTo().performClick()
         await(hasText("Dernière étape de lecture ouverte")) // Le choix des étapes s'ajoute et décale la suite de la page.
         tab("Réglages")
-        tapInPage("Outils d'aide au développement")
+        tapInPage("Aide au développement")
         await(described("sons à revoir")) // Personne n'a encore rien écouté.
         tapInPage("Banc d'écoute")
         tap(hasText("Remettre le son")) // L'appareil des tests démarre sans volume.
         tap(hasText("Écouter les", substring = true))
         await(hasText("Pause"))
-        tap(described("Retour à l'Espace parents"))
-        await(hasText("Tester la voix")) // On retrouve la page que l'on avait quittée.
+        tap(described("Retour"))
         bancDesDessins()
         derniersJeux()
+        unSeulBilan()
+        tap(described("Retour"))
+        await(hasText("Aide au développement")) // On retrouve la page que l'on avait quittée, à la même hauteur.
         tap(described("Retour"))
         await(described("Jouer tout de suite"))
         cp()
@@ -131,7 +137,7 @@ class ParcoursTest {
         rule.onAllNodes(hasStateDescription("pas marqué"))[0].performClick()
         tap(hasText("Les 10 autres sont bons"))
         await(hasText("12 sur $all"))
-        tap(described("Retour à l'Espace parents"))
+        tap(described("Retour"))
         await(described("${all - 10} dessins à revoir"))
     }
 
@@ -141,17 +147,33 @@ class ParcoursTest {
         ApplicationProvider.getApplicationContext<KlemoApp>().noBackupFilesDir.walk().any { it.extension == "jpg" }
     }
 
-    /** Ce que Lina vient de jouer se revoit, en images, et se signale ; la page des parents est restée où on l'avait laissée. */
+    /** Ce que Lina vient de jouer se revoit, en images, et se signale. */
     private fun derniersJeux() {
-        tapInPage("Revoir les derniers jeux")
+        tapInPage("Derniers jeux")
         await(described("Envoyer le bilan"))
         rule.onAllNodes(hasClickAction() and (hasText("Trouvé", substring = true) or hasText("Pas fini", substring = true))).onFirst().performClick()
         await(hasText("Ce qui ne va pas"))
         rule.onNode(hasText("Répétitif")).performScrollTo().performClick()
         tap(described("Fermer"))
         await(hasText("répétitif"))
-        tap(described("Retour à l'Espace parents"))
-        await(hasText("Revoir les derniers jeux"))
+        tap(described("Retour"))
+        await(hasText("1 signalé", substring = true))
+    }
+
+    /** Tout ce que l'on vient de juger part ensemble, sans le prénom ; et rien n'en reste au prochain démarrage. */
+    private fun unSeulBilan() {
+        val app = ApplicationProvider.getApplicationContext<KlemoApp>()
+        tapInPage("Envoyer le bilan")
+        await(hasText("À corriger : 2 dessins, 1 jeu.".tied()))
+        tap(hasText("Partager"))
+        rule.waitUntil(WAIT_MS) { shadowOf(app).peekNextStartedActivity() != null }
+        val sent = shadowOf(app).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+        val text = sent.getStringExtra(Intent.EXTRA_TEXT)!!
+        for (part in listOf("# Les sons", "# Les dessins", "— moche", "# Les jeux de l'enfant 1", "- **Reproche** : répétitif")) assertTrue("$part\n---\n$text", part in text)
+        val file = app.contentResolver.openInputStream(sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)!!)!!.use { it.readBytes().decodeToString() }
+        assertTrue("l'historique est dans le fichier", file.startsWith(text) && "\"REPETITIVE\"" in file)
+        assertFalse("Lina" in file)
+        tap(described("Fermer"))
     }
 
     /** Provisoire : tout ce parcours est dans l'historique, sans le prénom. */

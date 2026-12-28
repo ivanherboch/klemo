@@ -30,12 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.feature.bench.BenchHeader
 import com.ivanherboch.klemo.feature.bench.BenchTabs
-import com.ivanherboch.klemo.feature.bench.ExportReportSheet
 import com.ivanherboch.klemo.feature.bench.ReviewFilter
 import com.ivanherboch.klemo.feature.bench.ReviewRow
 import com.ivanherboch.klemo.feature.bench.SearchControls
 import com.ivanherboch.klemo.feature.bench.SearchResults
-import com.ivanherboch.klemo.feature.bench.deviceInfo
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.Verdict
 import com.ivanherboch.klemo.ui.ConfirmDialog
@@ -58,16 +56,15 @@ class DrawingLabActions(
     val onToggleFlaw: (Drawing, Flaw) -> Unit = { _, _ -> },
     val onSearch: (String) -> Unit = {},
     val onSelectFilter: (ReviewFilter) -> Unit = {},
-    val onOpenExport: () -> Unit = {},
+    val onSend: () -> Unit = {},
     val onAskClear: () -> Unit = {},
 )
 
-/** Banc des dessins, réservé aux adultes : douze dessins à la fois, on ne touche que ceux qui ne vont pas, et le bilan dit lesquels refaire. */
+/** Banc des dessins, réservé aux adultes : douze dessins à la fois, on ne touche que ceux qui ne vont pas, et le bilan ([onSend]) dit lesquels refaire. */
 @Composable
-fun DrawingLabScreen(vm: DrawingLabViewModel, onBack: () -> Unit) {
+fun DrawingLabScreen(vm: DrawingLabViewModel, onBack: () -> Unit, onSend: () -> Unit) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
-    var showExport by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var enlarged by remember { mutableStateOf<Drawing?>(null) }
     DisposableEffect(vm) { onDispose(vm::leave) }
@@ -75,7 +72,7 @@ fun DrawingLabScreen(vm: DrawingLabViewModel, onBack: () -> Unit) {
     DrawingLabContent(
         state = state,
         isTwoPane = LocalIsTwoPane.current,
-        actions = remember(vm, onBack) {
+        actions = remember(vm, onBack, onSend) {
             DrawingLabActions(
                 onBack = onBack,
                 onSelectPage = vm::setPage,
@@ -88,7 +85,7 @@ fun DrawingLabScreen(vm: DrawingLabViewModel, onBack: () -> Unit) {
                 onToggleFlaw = vm::toggleFlaw,
                 onSearch = vm::setQuery,
                 onSelectFilter = vm::setFilter,
-                onOpenExport = { showExport = true },
+                onSend = onSend,
                 onAskClear = { confirmClear = true },
             )
         },
@@ -102,15 +99,6 @@ fun DrawingLabScreen(vm: DrawingLabViewModel, onBack: () -> Unit) {
             onToggleFlaw = { vm.toggleFlaw(drawing, it) },
             onComment = { vm.setComment(drawing, it) },
             onClose = { enlarged = null },
-        )
-    }
-    if (showExport) {
-        ExportReportSheet(
-            title = "Bilan des dessins",
-            purpose = "il dit quels dessins sont à refaire.",
-            file = "klemo-bilan-dessins.md",
-            report = remember(state.reviews) { vm.buildReport(deviceInfo()) },
-            onClose = { showExport = false },
         )
     }
     if (confirmClear) {
@@ -169,7 +157,7 @@ private fun ColumnScope.Top(state: DrawingLabState, actions: DrawingLabActions) 
         onBack = actions.onBack,
         onShowBad = actions.onShowBad,
         onAskClear = actions.onAskClear,
-        onOpenExport = actions.onOpenExport,
+        onSend = actions.onSend,
     )
     BenchTabs(
         pages = DrawingPage.entries,
@@ -200,7 +188,7 @@ private fun Drawings(state: DrawingLabState, columns: Int, actions: DrawingLabAc
                 title = "Tout est jugé ici",
                 message = if (next != null) "Il reste des dessins à regarder dans « ${next.label} »." else "Vous avez regardé tous les dessins. Il ne reste qu'à envoyer le bilan.",
                 actionLabel = if (next != null) "Continuer" else "Voir le bilan",
-                onAction = { if (next != null) actions.onSelectPage(next) else actions.onOpenExport() },
+                onAction = { if (next != null) actions.onSelectPage(next) else actions.onSend() },
             )
         }
     }

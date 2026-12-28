@@ -182,7 +182,7 @@ class BancDesDessinsTest {
     fun aWholeSheetByTouch() {
         val store = FakeReviewStore()
         val vm = DrawingLabViewModel(store, { drawings }, work = Dispatchers.Unconfined)
-        rule.prepare(Device.PHONE) { DrawingLabScreen(vm, onBack = {}) }
+        rule.prepare(Device.PHONE) { DrawingLabScreen(vm, onBack = {}, onSend = {}) }
         val sheet = drawings.take(SHEET_SIZE)
         rule.onNodeWithText(sheet[1].name).performClick()
         rule.onNodeWithText("Moche").performClick()

@@ -85,9 +85,6 @@ data class ReviewCounts(val total: Int, val good: Int, val bad: Int) {
     }
 }
 
-/** Ce qui attend quelqu'un à chaque banc : voir [ReviewCounts.left]. */
-data class BenchesLeft(val sounds: Int = 0, val drawings: Int = 0)
-
 /** Les avis donnés, rangés par [Judgeable.id] : [reviews], ceux qui valent encore ; [outdated], ceux d'avant, sur ce qui a été refait depuis. */
 class Judged private constructor(val reviews: Map<String, ItemReview>, val outdated: Map<String, ItemReview>) {
     companion object {
@@ -105,6 +102,17 @@ class Judged private constructor(val reviews: Map<String, ItemReview>, val outda
     }
 }
 
+/** Un banc : tout ce qu'on y juge, et les avis qui valent encore. */
+class JudgedBench<out T : Judgeable>(val things: List<T>, val reviews: Map<String, ItemReview>) {
+    val counts: ReviewCounts = ReviewCounts.of(things, reviews)
+
+    /** Ce dont il y a quelque chose à dire : jugé mauvais, ou bon avec une remarque. */
+    val flagged: List<T> = things.filter { thing -> reviews[thing.id].let { it != null && (it.verdict == Verdict.BAD || it.remark.isNotEmpty()) } }
+
+    /** Le même, où chaque remarque passe par [how]. */
+    fun saying(how: (String) -> String) = JudgedBench(things, reviews.mapValues { (_, review) -> review.copy(comment = how(review.comment)) })
+}
+
 /** Tous les avis, où celui de [thing] a changé. Il va à tout ce que [thing] juge d'un coup ; ce qui est refait se juge à neuf. */
 fun Map<String, ItemReview>.judging(thing: Judgeable, change: (ItemReview) -> ItemReview): Map<String, ItemReview> {
     val known = thing.ids.mapNotNull(::get).filterNot(thing::isNewerThan)
@@ -117,24 +125,18 @@ fun Map<String, ItemReview>.othersAreGood(things: List<Judgeable>): Map<String, 
     things.fold(this) { all, thing -> all.judging(thing) { if (it.verdict == Verdict.BAD) it else it.copy(verdict = Verdict.GOOD, flaws = emptySet()) } }
 
 /**
- * Le corps d'un bilan à envoyer : ce qui est à refaire d'abord, [line] par [line], puis le reste, [name] après [name], en une ligne par [list].
- * [unseen] : le titre de ce qui n'est pas jugé, et ce qu'il reste à en faire.
+ * Ce banc dans le bilan : où il en est, ce qui est à refaire d'abord, [line] par [line], puis le reste, [name] après [name], en une ligne par [list].
+ * [thing] : « son » ou « dessin ». [unseen] : le titre de ce qui n'est pas jugé, et ce qu'il reste à en faire.
  */
-fun <T : Judgeable> StringBuilder.appendVerdicts(
-    things: List<T>,
-    reviews: Map<String, ItemReview>,
-    unseen: Pair<String, String>,
-    list: (T) -> String,
-    name: (T) -> String,
-    line: (T) -> String,
-) {
-    val flagged = things.filter { thing -> reviews[thing.id].let { it != null && (it.verdict == Verdict.BAD || it.remark.isNotEmpty()) } }
+fun <T : Judgeable> JudgedBench<T>.verdicts(thing: String, unseen: Pair<String, String>, list: (T) -> String, name: (T) -> String, line: (T) -> String): String = buildString {
+    appendLine("- **Jugés** : ${counts.rated} ${thing}s sur ${counts.total} (${counts.good} bons, ${counts.bad} mauvais)")
+    if (counts.rated == 0 && flagged.isEmpty()) return@buildString
     appendLine()
     appendLine("## À corriger (${flagged.size})")
     if (flagged.isEmpty()) appendLine("Rien pour l'instant.")
-    for (thing in flagged) {
-        val review = reviews.getValue(thing.id)
-        appendLine("- [${review.verdict.label}] ${line(thing)}" + review.remark.let { if (it.isEmpty()) "" else " — $it" })
+    for (item in flagged) {
+        val review = reviews.getValue(item.id)
+        appendLine("- [${review.verdict.label}] ${line(item)}" + review.remark.let { if (it.isEmpty()) "" else " — $it" })
     }
     for (verdict in listOf(Verdict.GOOD, Verdict.UNRATED)) {
         val said = (things - flagged.toSet()).filter { (reviews[it.id]?.verdict ?: Verdict.UNRATED) == verdict }

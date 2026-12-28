@@ -92,7 +92,7 @@ class VoiceLabRobolectricTest {
         val voice = FakeVoice().apply { holdsSpeech = true }
         val vm = VoiceLabViewModel(voice, FakeReviewStore(), FakeSettings(), { emptyList() }, work = Dispatchers.Unconfined)
         var shown by mutableStateOf(true)
-        rule.setContent { KlemoTheme { if (shown) VoiceLabScreen(vm, onBack = {}) } }
+        rule.setContent { KlemoTheme { if (shown) VoiceLabScreen(vm, onBack = {}, onSend = {}) } }
         rule.onNode(hasText("Écouter les 18 sons")).performClick()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         rule.waitForIdle()
@@ -112,7 +112,8 @@ class VoiceLabRobolectricTest {
         val voice = FakeVoice()
         val store = FakeReviewStore()
         val vm = VoiceLabViewModel(voice, store, FakeSettings(), { emptyList() }, work = Dispatchers.Unconfined)
-        rule.setContent { KlemoTheme { VoiceLabScreen(vm, onBack = {}) } }
+        var sent = 0
+        rule.setContent { KlemoTheme { VoiceLabScreen(vm, onBack = {}, onSend = { sent++ }) } }
         fun wait() {
             repeat(3) {
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
@@ -133,8 +134,10 @@ class VoiceLabRobolectricTest {
         assertEquals(setOf("bruit_drum"), store.reviews.value.filterValues { it.flaws == setOf(Flaw.CUT) }.keys)
         assertTrue("La suite s'enchaîne", voice.heard.size > 18 + 1)
         rule.onNodeWithContentDescription("Envoyer le bilan").performClick()
-        rule.waitForIdle()
-        rule.capture("bilan")
+        rule.runOnIdle { assertEquals(1, sent) }
+        val heard = voice.heard.size
+        wait()
+        assertEquals("On prépare le bilan : la série se tait", heard, voice.heard.size)
     }
 
     @Test

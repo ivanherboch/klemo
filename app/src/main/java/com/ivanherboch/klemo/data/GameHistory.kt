@@ -20,7 +20,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Provisoire : toutes les parties jouées, dans un fichier que les parents enregistrent où ils veulent. L'analyser sert à rendre les jeux plus agréables et l'apprentissage meilleur
+ * Provisoire : toutes les parties jouées, pour le bilan que les parents envoient à qui ils veulent. L'analyser sert à rendre les jeux plus agréables et l'apprentissage meilleur
  * (`scripts/historique.py`).
  *
  * Le journal des jeux dit seulement ce qui a été joué, et s'il a fallu aider. Ici, une ligne par séance qui s'ouvre (son plan, et le besoin auquel répond chaque jeu), par exercice (sa
@@ -32,7 +32,7 @@ import org.json.JSONObject
  * À côté, un dossier du même nom garde l'image des derniers jeux ([picture]). Le prénom peut s'y lire : elles ne sortent donc jamais d'ici, pas même par [export].
  * Rien de tout cela ne doit gêner un jeu : on écrit à part, et un disque plein ne se voit pas.
  *
- * Pour s'en passer : supprimer ce fichier, `PastGame`, `feature/pastgames`, `KeepPictures`, `HistoryState`, `rememberHistoryFile` et ce que le compilateur réclame ensuite, puis le
+ * Pour s'en passer : supprimer ce fichier, `PastGame`, `feature/pastgames`, `KeepPictures`, ce qu'en dit `feature/devtools` et ce que le compilateur réclame ensuite, puis le
  * dossier sur les appareils.
  */
 class GameHistory(
@@ -127,8 +127,13 @@ class GameHistory(
         val all = content().present()
         dropOld(now)
         val nameless = all.copy(profiles = all.profiles.mapIndexed { i, child -> child.copy(name = "Enfant ${i + 1}") })
-        val proposed = all.profiles.map { child -> JSONObject().put("profileId", child.id).put("lines", JSONArray(linesOf(child))) }
+        val proposed = all.profiles.map { child -> JSONObject().put("profileId", child.id).put("lines", JSONArray(linesOf(child).onEach { it.hideAll(all.profiles) })) }
         UserBackup.encode(nameless, appVersion, now).put("format", FORMAT).put("zone", ZoneId.systemDefault().id).put("proposed", JSONArray(proposed)).toString()
+    }
+
+    /** Une remarque peut parler d'un frère ou d'une sœur. */
+    private fun JSONObject.hideAll(children: List<ChildProfile>) {
+        if (has("says")) put("comment", children.fold(optString("comment")) { text, child -> text.hiding(child.name) })
     }
 
     /** Une ligne coupée, parce que l'appareil s'est éteint, ne fait pas perdre les autres. */
@@ -148,7 +153,7 @@ class GameHistory(
         dropOld(now)
     }
 
-    /** Il y a quelque chose à télécharger ou à effacer. */
+    /** Il y a quelque chose à effacer. */
     suspend fun isEmpty(): Boolean = withContext(oneByOne) { files().isEmpty() }
 
     /** Efface tout, pour tous les enfants. */

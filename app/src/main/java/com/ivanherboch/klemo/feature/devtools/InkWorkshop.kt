@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.feature.parent
+package com.ivanherboch.klemo.feature.devtools
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.content.Ink
 import com.ivanherboch.klemo.content.InkReader
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.parent.written
 import com.ivanherboch.klemo.feature.slate.SlatePad
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption

@@ -49,10 +49,10 @@ import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.pastgames.PastGameSheet
 import com.ivanherboch.klemo.feature.pastgames.PastGamesActions
 import com.ivanherboch.klemo.feature.pastgames.PastGamesContent
-import com.ivanherboch.klemo.feature.pastgames.PastGamesReport
 import com.ivanherboch.klemo.feature.pastgames.PastGamesScreen
 import com.ivanherboch.klemo.feature.pastgames.PastGamesState
 import com.ivanherboch.klemo.feature.pastgames.PastGamesViewModel
+import com.ivanherboch.klemo.feature.pastgames.gamesReport
 import com.ivanherboch.klemo.feature.pastgames.result
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.ItemReview
@@ -296,9 +296,6 @@ class DerniersJeuxTest {
             vm.showOnlyFlagged(true)
             advanceUntilIdle()
             assertEquals(listOf(10L), vm.state.value.shown.map { it.at })
-            val report = vm.buildReport("essai")
-            assertFalse(report, "Lina" in report)
-            assertTrue(report, "répétitif, {prénom} a déjà eu ce jeu" in report)
             vm.leave()
 
             val again = open()
@@ -334,10 +331,8 @@ class DerniersJeuxTest {
     @Test
     fun theReportHoldsTheExactQuestion() {
         val flagged = sample(1, Skill.COUNT_SYLLABLES).copy(review = ItemReview(flaws = setOf(Flaw.TOO_HARD, Flaw.CONFUSING), comment = "trop long"))
-        val state = PastGamesState("Lina", SchoolLevel.PETITE, games = listOf(sample(3, Skill.COUNT_SYLLABLES), sample(2, Skill.LETTER), flagged))
-        val report = PastGamesReport.of(state, "Tablette", "0.63.0", ZoneId.of("Europe/Paris"))
+        val report = gamesReport(listOf(sample(3, Skill.COUNT_SYLLABLES), sample(2, Skill.LETTER), flagged), ZoneId.of("Europe/Paris"))
         for (line in listOf(
-            "- **Classe** : Petite section",
             "## À corriger (1)",
             "- **Reproche** : trop dur, consigne confuse, trop long",
             "- **Consigne** : « ${flagged.asked} »",
@@ -428,7 +423,7 @@ class DerniersJeuxTest {
     @Test @Config(qualifiers = PHONE)
     fun nothingIsShownUntilParentsAsk() {
         val vm = PastGamesViewModel(profiles, settings, history)
-        rule.prepare(Device.PHONE) { PastGamesScreen(vm, onBack = {}) }
+        rule.prepare(Device.PHONE) { PastGamesScreen(vm, onBack = {}, onSend = {}) }
         rule.waitUntil(5_000) { rule.onAllNodes(hasText("Klémo ne garde pas encore les jeux")).fetchSemanticsNodes().isNotEmpty() }
         rule.capture("past_games_off_phone")
         rule.onNodeWithContentDescription("Envoyer le bilan").assertDoesNotExist()
@@ -443,7 +438,8 @@ class DerniersJeuxTest {
     fun flagInTwoTouches() {
         history.leaves(lina, ExerciseSessionState(SessionMode.GUIDED, listOf(LETTER)), 5, Outcome.ALONE, emptyMap(), System.currentTimeMillis(), asked = "Touche la lettre o")
         val vm = PastGamesViewModel(profiles, settings, history)
-        rule.prepare(Device.PHONE) { PastGamesScreen(vm, onBack = {}) }
+        var sent = 0
+        rule.prepare(Device.PHONE) { PastGamesScreen(vm, onBack = {}, onSend = { sent++ }) }
         rule.waitUntil(5_000) { rule.onAllNodes(hasText("Touche la lettre o")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Touche la lettre o").performClick()
         rule.onNodeWithText("Consigne confuse").performScrollTo().performClick()
@@ -454,7 +450,7 @@ class DerniersJeuxTest {
         rule.onNodeWithText("consigne confuse, o ou au ?".tied()).assertIsDisplayed()
         rule.onNodeWithText("Signalés").performClick()
         rule.onNodeWithContentDescription("Envoyer le bilan").performClick()
-        rule.onNode(hasText("consigne confuse, o ou au ?", substring = true) and hasText("LetterListenChoose", substring = true)).assertExists()
+        rule.runOnIdle { assertEquals(1, sent) }
         assertEquals("o ou au ?", runBlocking { history.games(lina).single().review.comment })
     }
 

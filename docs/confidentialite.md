@@ -1,6 +1,6 @@
 # Klémo : confidentialité
 
-Dernière mise à jour : 28 décembre 2026, pour Klémo 0.63.0.
+Dernière mise à jour : 28 décembre 2026, pour Klémo 0.64.0.
 
 **En bref** : pas de publicité, pas de statistiques, pas de suivi, pas de microphone. Le créateur de Klémo ne reçoit rien : ni le prénom de votre enfant, ni ses progrès, ni votre adresse.
 
@@ -15,17 +15,19 @@ Si la sauvegarde d'Android est activée sur votre appareil, Android en garde une
 
 ## Pour aider à améliorer Klémo, si vous le voulez
 
-Ces deux outils sont dans l'Espace parents, « Réglages », « Outils d'aide au développement ». Rien ne part tout seul : chacun fabrique un fichier, que vous enregistrez où vous voulez et que vous envoyez vous-même, ou pas.
+Tout est dans l'Espace parents, « Réglages », « Aide au développement ». Rien ne part tout seul : Klémo prépare un fichier, que vous pouvez lire, enregistrer où vous voulez et envoyer vous-même, ou pas.
+
+**« Envoyer le bilan »** réunit dans un seul fichier vos avis sur les sons, les dessins et les derniers jeux, la version de Klémo, le modèle de l'appareil, la version d'Android et la date. L'historique des jeux y est aussi, seulement si vous l'avez activé. Quand vous touchez « Partager », Klémo garde une copie de ce fichier le temps de l'envoi ; elle s'efface au démarrage suivant de Klémo, ou avec l'historique.
 
 **L'historique des jeux** est éteint tant que vous ne l'activez pas. Rien ne s'écrit avant.
 
-- **Ce qu'il garde** : les questions posées, les réponses et les erreurs, le temps mis, les pages ouvertes, l'heure, et ce que vous dites d'un jeu dans « Revoir les derniers jeux ». Le fichier téléchargé contient aussi les progrès, la classe, vos réglages et votre fuseau horaire.
-- **Une petite image de l'écran** pour chacun des 120 derniers jeux : la question, puis la réponse. Le prénom peut s'y lire. Ces images ne quittent jamais l'appareil : elles ne sont ni dans le fichier téléchargé, ni dans le bilan. Quand l'enfant écrit au doigt, son geste n'y est pas.
-- **Le prénom n'est pas dans le fichier**, mais les premières lettres travaillées sont celles de ce prénom : on pourrait donc le deviner. Donnez ce fichier seulement à qui vous voulez.
-- **Combien de temps** : trente jours au plus. « Effacer » supprime tout, tout de suite.
+- **Ce qu'il garde** : les questions posées, les réponses et les erreurs, le temps mis, les pages ouvertes, l'heure, et ce que vous dites d'un jeu dans « Derniers jeux ». Dans le bilan, il ajoute les progrès, la classe, vos réglages et votre fuseau horaire.
+- **Une petite image de l'écran** pour chacun des 120 derniers jeux : la question, puis la réponse. Le prénom peut s'y lire. Ces images ne quittent jamais l'appareil : elles ne sont pas dans le bilan. Quand l'enfant écrit au doigt, son geste n'y est pas.
+- **Le prénom n'est pas dans le bilan**, mais les premières lettres travaillées sont celles de ce prénom : on pourrait donc le deviner. Donnez ce fichier seulement à qui vous voulez.
+- **Combien de temps** : trente jours au plus. « Effacer l'historique » supprime tout, tout de suite.
 - **Où** : sur cet appareil seulement, dans un fichier et un dossier au nom tiré au hasard. Ni la sauvegarde d'Android ni la synchronisation ne l'emportent.
 
-**« Aider Léo à mieux lire »** : votre enfant écrit de cinq à dix lettres. Klémo en fait de toutes petites images, que vous voyez et que vous pouvez retirer une par une. Le fichier ne contient que ces images, la lettre et le style d'écriture : ni prénom, ni âge, ni date. Rien ne reste dans Klémo, même si vous fermez sans enregistrer.
+**« Aider Léo à mieux lire »** donne un fichier à part. Votre enfant écrit de cinq à dix lettres. Klémo en fait de toutes petites images, que vous voyez et que vous pouvez retirer une par une. Le fichier ne contient que ces images, la lettre et le style d'écriture : ni prénom, ni âge, ni date. Rien ne reste dans Klémo, même si vous fermez sans enregistrer.
 
 ## La synchronisation, si vous l'activez
 
@@ -49,7 +51,7 @@ Sans Internet, tous les jeux marchent.
 
 - **Un enfant** : Espace parents, « Réglages », la corbeille à côté de son profil. Il disparaît de Klémo, mais ses progrès attendent 30 jours dans « Profils supprimés », au cas où ce serait une erreur. Ensuite, tout s'efface. Pour ne pas attendre, touchez « Supprimer définitivement ». S'il est synchronisé, il s'efface aussi des autres appareils, au prochain échange de chacun.
 - **Un appareil qui ne sert plus** : Espace parents, « Réglages », « Synchronisation », « Retirer ». Son fichier s'efface de votre Google Drive ; les progrès qu'il a partagés restent dans ceux de vos autres appareils.
-- **L'historique des jeux** : Espace parents, « Réglages », « Outils d'aide au développement », « Effacer ».
+- **L'historique des jeux** : Espace parents, « Réglages », « Aide au développement », « Ce qu'il garde, comment l'effacer », « Effacer l'historique ».
 - **Tout l'appareil** : désinstallez Klémo.
 - **Arrêter la synchronisation** : Espace parents, « Réglages », « Synchronisation », « Arrêter ». L'appareil garde ce qu'il sait.
 - **La copie dans Google Drive** : sur un ordinateur, ouvrez [drive.google.com](https://drive.google.com), puis Paramètres, Gérer les applications. À côté de Klémo, touchez Options, puis « Déconnecter de Drive ».

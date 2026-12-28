@@ -17,10 +17,7 @@ import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.feature.exercise.Attention
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
-import com.ivanherboch.klemo.feature.parent.exportTo
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.IOException
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -280,19 +277,16 @@ class HistoriqueTest {
         assertTrue(history.isEmpty())
     }
 
-    /** Un disque plein ne se voit pas en plein jeu ; mais le téléchargement, lui, n'annonce que ce qui est écrit. */
+    /** Un disque plein ne se voit pas en plein jeu. */
     @Test
     fun aFullDiskDisturbsNothing() = runBlocking {
         folder.writeText("un fichier à la place du dossier : rien ne peut s'y écrire")
         history.leaves(lina, SessionEngine.start(SessionMode.GUIDED, listOf(Exercise.LetterListenChoose("s1_0", "a", listOf("a", "o")))), 5, null, emptyMap(), 1L)
         assertEquals(emptyList<JSONObject>(), exported().lines())
 
-        val written = ByteArrayOutputStream()
-        assertEquals("Historique enregistré.", exportTo(history) { written })
-        assertEquals("Impossible d'enregistrer l'historique.", exportTo(history) { throw IOException("plus de place") })
-        assertEquals("Impossible d'enregistrer l'historique.", exportTo(history) { null })
         // Importé par erreur, ce fichier n'est pas pris pour une sauvegarde.
-        val refused = assertThrows(BackupFormatException::class.java) { UserBackup.decode(written.toString()) }
+        val file = exported().toString()
+        val refused = assertThrows(BackupFormatException::class.java) { UserBackup.decode(file) }
         assertEquals("Ce fichier n'est pas une sauvegarde Klémo.", refused.message)
     }
 }

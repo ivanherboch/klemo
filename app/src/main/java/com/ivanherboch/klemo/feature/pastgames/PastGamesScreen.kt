@@ -51,9 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.PastGame
 import com.ivanherboch.klemo.feature.bench.BenchTitle
-import com.ivanherboch.klemo.feature.bench.ExportReportSheet
 import com.ivanherboch.klemo.feature.bench.RemarkSheet
-import com.ivanherboch.klemo.feature.bench.deviceInfo
 import com.ivanherboch.klemo.feature.parent.dayLabel
 import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.review.Flaw
@@ -82,16 +80,15 @@ data class PastGamesActions(
     val onOpen: (PastGame) -> Unit = {},
     val onKeepGames: () -> Unit = {},
     val onShowOnlyFlagged: (Boolean) -> Unit = {},
-    val onOpenExport: () -> Unit = {},
+    val onSend: () -> Unit = {},
 )
 
 /** Les dernières questions posées à l'enfant, telles qu'il les a vues, avec sa réponse. Les parents touchent celle qui ne va pas, disent pourquoi, et envoient le bilan. */
 @Composable
-fun PastGamesScreen(vm: PastGamesViewModel, onBack: () -> Unit) {
+fun PastGamesScreen(vm: PastGamesViewModel, onBack: () -> Unit, onSend: () -> Unit) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf<String?>(null) }
-    var showExport by remember { mutableStateOf(false) }
     DisposableEffect(vm) {
         vm.open()
         onDispose(vm::leave)
@@ -100,7 +97,7 @@ fun PastGamesScreen(vm: PastGamesViewModel, onBack: () -> Unit) {
 
     PastGamesContent(
         state,
-        remember(vm, onBack) { PastGamesActions(onBack, onOpen = { opened = it.id }, vm::keepGames, vm::showOnlyFlagged, onOpenExport = { showExport = true }) },
+        remember(vm, onBack, onSend) { PastGamesActions(onBack, onOpen = { opened = it.id }, vm::keepGames, vm::showOnlyFlagged, onSend) },
     )
 
     state.games?.firstOrNull { it.id == opened }?.let { game ->
@@ -112,15 +109,6 @@ fun PastGamesScreen(vm: PastGamesViewModel, onBack: () -> Unit) {
                 opened = null
                 vm.save()
             },
-        )
-    }
-    if (showExport) {
-        ExportReportSheet(
-            title = "Bilan des jeux",
-            purpose = "il contient la question exacte de chaque jeu signalé, sans le prénom ni les images.",
-            file = "klemo-bilan-jeux.md",
-            report = remember(state) { vm.buildReport(deviceInfo()) },
-            onClose = { showExport = false },
         )
     }
 }
@@ -136,14 +124,10 @@ fun PastGamesContent(state: PastGamesState, actions: PastGamesActions, now: Long
     ) {
         BenchTitle(
             title = "Derniers jeux",
-            subtitle = listOfNotNull(
-                state.childName.ifEmpty { null },
-                games?.size?.takeIf { it > 0 }?.let { if (it == 1) "1 jeu" else "$it jeux" },
-                state.flagged.size.takeIf { it > 0 }?.let { if (it == 1) "1 signalé" else "$it signalés" },
-            ).joinToString(", "),
+            subtitle = gamesSubtitle(state.childName, games.orEmpty().size, state.flagged.size),
             onBack = actions.onBack,
         ) {
-            if (!games.isNullOrEmpty()) KlemoIconButton(Icons.Rounded.Share, "Envoyer le bilan", actions.onOpenExport, accent = c.green)
+            if (!games.isNullOrEmpty()) KlemoIconButton(Icons.Rounded.Share, "Envoyer le bilan", actions.onSend, accent = c.green)
         }
         when {
             games == null -> Unit
@@ -163,6 +147,14 @@ fun PastGamesContent(state: PastGamesState, actions: PastGamesActions, now: Long
         }
     }
 }
+
+/** « Lina, 38 jeux, 2 signalés » : seulement ce qu'il y a. */
+internal fun gamesSubtitle(firstName: String, games: Int, flagged: Int): String =
+    listOfNotNull(
+        firstName.ifEmpty { null },
+        if (games > 1) "$games jeux" else if (games == 1) "1 jeu" else null,
+        if (flagged > 1) "$flagged signalés" else if (flagged == 1) "1 signalé" else null,
+    ).joinToString(", ")
 
 @Composable
 private fun NothingYet(state: PastGamesState, onKeepGames: () -> Unit) = if (state.keeps) {

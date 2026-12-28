@@ -37,13 +37,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ivanherboch.klemo.feature.bench.BenchHeader
 import com.ivanherboch.klemo.feature.bench.BenchTabs
-import com.ivanherboch.klemo.feature.bench.ExportReportSheet
 import com.ivanherboch.klemo.feature.bench.RemarkSheet
 import com.ivanherboch.klemo.feature.bench.ReviewFilter
 import com.ivanherboch.klemo.feature.bench.ReviewRow
 import com.ivanherboch.klemo.feature.bench.SearchControls
 import com.ivanherboch.klemo.feature.bench.SearchResults
-import com.ivanherboch.klemo.feature.bench.deviceInfo
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.Verdict
 import com.ivanherboch.klemo.ui.ButtonVariant
@@ -78,18 +76,15 @@ class VoiceLabActions(
     val onOpenRemark: (BenchSound) -> Unit = {},
     val onSearch: (String) -> Unit = {},
     val onSelectFilter: (ReviewFilter) -> Unit = {},
-    val onOpenExport: () -> Unit = {},
+    val onSend: () -> Unit = {},
     val onAskClear: () -> Unit = {},
 )
 
-/**
- * Banc d'écoute, réservé aux adultes : les sons s'enchaînent par séries, on ne touche que ceux qui ne vont pas, et le bilan dit lesquels refaire.
- */
+/** Banc d'écoute, réservé aux adultes : les sons s'enchaînent par séries, on ne touche que ceux qui ne vont pas, et le bilan ([onSend]) dit lesquels refaire. */
 @Composable
-fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
+fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit, onSend: () -> Unit) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
-    var showExport by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var remarkOn by remember { mutableStateOf<BenchSound?>(null) }
 
@@ -103,7 +98,7 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
     VoiceLabContent(
         state = state,
         isTwoPane = LocalIsTwoPane.current,
-        actions = remember(vm, onBack) {
+        actions = remember(vm, onBack, onSend) {
             VoiceLabActions(
                 onBack = onBack,
                 onSelectPage = vm::setPage,
@@ -120,9 +115,9 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
                 onOpenRemark = { remarkOn = it },
                 onSearch = vm::setQuery,
                 onSelectFilter = vm::setFilter,
-                onOpenExport = {
+                onSend = {
                     vm.stop()
-                    showExport = true
+                    onSend()
                 },
                 onAskClear = { confirmClear = true },
             )
@@ -143,15 +138,6 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, onBack: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 KlemoButton("Réécouter", { vm.play(sound) }, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Rounded.VolumeUp)
             },
-        )
-    }
-    if (showExport) {
-        ExportReportSheet(
-            title = "Bilan d'écoute voix",
-            purpose = "il dit quels sons sont à enregistrer de nouveau.",
-            file = "klemo-bilan-voix.md",
-            report = remember(state.reviews, state.engineInfo) { vm.buildReport(deviceInfo()) },
-            onClose = { showExport = false },
         )
     }
     if (confirmClear) {
@@ -223,7 +209,7 @@ private fun Sounds(state: VoiceLabState, columns: Int, actions: VoiceLabActions,
                 title = "Tout est jugé ici",
                 message = if (next != null) "Il reste des sons à écouter dans « ${next.label} »." else "Vous avez écouté tous les sons. Il ne reste qu'à envoyer le bilan.",
                 actionLabel = if (next != null) "Continuer" else "Voir le bilan",
-                onAction = { if (next != null) actions.onSelectPage(next) else actions.onOpenExport() },
+                onAction = { if (next != null) actions.onSelectPage(next) else actions.onSend() },
             )
         }
     }
@@ -238,7 +224,7 @@ private fun Header(state: VoiceLabState, actions: VoiceLabActions) = BenchHeader
     onBack = actions.onBack,
     onShowBad = actions.onShowBad,
     onAskClear = actions.onAskClear,
-    onOpenExport = actions.onOpenExport,
+    onSend = actions.onSend,
 )
 
 @Composable
