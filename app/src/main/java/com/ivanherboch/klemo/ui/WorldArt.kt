@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.R
+import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Heading
 import com.ivanherboch.klemo.content.Hue
@@ -67,7 +68,7 @@ private val Faint = Color(0xFFDDE2EA)
 /** Des objets que l'on voit, et une boîte fermée qui en cache d'autres. Une fois la réponse connue, elle s'ouvre et on les voit sortir. */
 @Composable
 internal fun HiddenBoxArt(face: Face.HiddenBox, modifier: Modifier, paper: Color?) =
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (face.cup) CupArt(face, modifier) else Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         ThingsArt(face.visible, face.thing, Modifier.weight(1.2f).fillMaxHeight(), paper = paper)
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             if (face.inside == 0) Drawing(checkNotNull(face.image), Modifier.fillMaxSize()) else OpenBox(face, Modifier.aspectRatio(1f).fillMaxSize())
@@ -84,6 +85,31 @@ private fun OpenBox(face: Face.HiddenBox, modifier: Modifier) = Box(modifier) {
     // Le devant du carton cache ce qui n'est pas encore sorti.
     Drawing(R.drawable.dessin_carton_front, Modifier.fillMaxSize())
 }
+
+/** À gauche, les billes qui se voient ; à droite, le gobelet, qui se lève sur celles qu'il cachait. Une bille a la même taille des deux côtés. */
+@Composable
+private fun CupArt(face: Face.HiddenBox, modifier: Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val animations = rememberAnimationsEnabled()
+    val up = remember { Animatable(if (animations) 0f else 1f) }
+    if (face.inside > 0) LaunchedEffect(Unit) { up.animateTo(1f, tween(COMES_OUT_MS)) }
+    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        Box(Modifier.aspectRatio(CUP_RATIO)) { Marbles(face.visible, face.thing, Modifier.align(Alignment.BottomCenter)) }
+    }
+    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        Box(Modifier.aspectRatio(CUP_RATIO)) {
+            if (face.inside > 0) Marbles(face.inside, face.thing, Modifier.align(Alignment.BottomCenter))
+            val lift = if (face.inside > 0) up.value else 0f
+            Drawing(R.drawable.dessin_cup, Modifier.align(Alignment.BottomCenter).fillMaxWidth().aspectRatio(1f).graphicsLayer { translationY = -lift * size.height * 0.42f })
+        }
+    }
+}
+
+/** Trois billes au plus tiennent dans la largeur : une seule n'est donc pas plus grosse. */
+@Composable
+private fun Marbles(count: Int, thing: Countable, modifier: Modifier) = ThingsArt(count, thing, modifier.fillMaxWidth(count / 3f).aspectRatio(count.toFloat()), perRow = count)
+
+/** De la place au-dessus du gobelet, pour qu'il se lève. */
+private const val CUP_RATIO = 0.76f
 
 private const val COMES_OUT_MS = 700
 

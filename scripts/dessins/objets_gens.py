@@ -343,3 +343,30 @@ def raised_hand():
         box((0, 0, 0), (0.60, 0.42, 0.04), paint_mat(WHITE), 0.01)
         box((0, 0, 0.022), (0.02, 0.42, 0.01), matte('C9CEDA'), 0.002)
     pipe([(0.32, -0.80, -0.58), (0.62, -0.62, -0.58)], 0.032, paint_mat(YELLOW), n=10)
+
+
+@drawing(tilt=10, floor=False)
+def skin():
+    """Le toucher : une main ouverte, et une plume douce qui lui caresse la paume."""
+    s = paint_mat(SKIN, rough=0.5, coat=0.1, sss=0.12)
+    fingers = [((-0.40, 0.18), (-0.58, 0.86), 0.125), ((-0.15, 0.28), (-0.20, 1.10), 0.135), ((0.12, 0.28), (0.18, 1.06), 0.135), ((0.36, 0.18), (0.52, 0.82), 0.120), ((0.42, -0.42), (0.98, 0.10), 0.145)]
+
+    def field(p):
+        d = np.linalg.norm(np.maximum(np.abs(p - np.array([0, 0, -0.22])) - np.array([0.32, 0.05, 0.36]), 0), axis=-1) - 0.20
+        d = union(d, round_cone(p, (0, 0, -0.6), (0, 0, -1.35), 0.33, 0.30), 0.16)
+        for (x, z), (u, w), r in fingers:
+            d = union(d, round_cone(p, (x, 0, z), (u, -0.05, w), r * 1.06, r * 0.92), 0.075)
+        return d
+    clay(field, (-1.0, -0.6, -1.5), (1.4, 0.5, 1.5), s, step=0.022)
+    # Les plis de la paume.
+    for line in (((-0.30, -0.06), (0.0, 0.04), (0.33, 0.0)), ((-0.26, -0.22), (0.02, -0.18), (0.24, -0.44)), ((0.30, -0.10), (0.10, -0.32), (0.12, -0.62))):
+        pipe([(x, -0.245, z) for x, z in line], 0.012, matte('E08F72'), n=14)
+    # La plume, tenue par personne : elle se pose en travers.
+    with placed((-0.10, -0.52, -0.25), rot=(-12, -52, 0)):
+        pipe([(0, 0, -1.02), (0.02, 0, -0.2), (0.06, 0, 0.92)], [0.030, 0.026, 0.010], matte('F2F5FB'))
+        for side in (-1, 1):
+            for i in range(34):
+                k = i / 33
+                z = -0.62 + 1.5 * k
+                long = 0.34 * math.sin(math.pi * min(1, 0.16 + 0.84 * k)) ** 0.7 + 0.03
+                pipe([(0.03, 0, z), (0.03 + side * long * 0.6, -0.02, z + 0.13), (0.03 + side * long, 0.0, z + 0.26)], [0.030, 0.034, 0.012], matte('6FC3F2' if i % 2 else '8CD2F7'), n=10)

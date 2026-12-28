@@ -2,6 +2,7 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
+import com.ivanherboch.klemo.content.FACTS
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.HEARD
 import com.ivanherboch.klemo.content.HEARD_IN
@@ -13,10 +14,10 @@ import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.QUIZZES
 import com.ivanherboch.klemo.content.READ
 import com.ivanherboch.klemo.content.SOUND_PLACES
+import com.ivanherboch.klemo.content.SPELLED
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
-import com.ivanherboch.klemo.content.SPELLED
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
@@ -204,7 +205,7 @@ class LeconsDuProgrammeTest {
         }
     }
 
-    /** Deux colliers faits pareil avec d'autres couleurs ; et, en moyenne section, un seul collier qui recommence toujours pareil. */
+    /** Deux colliers faits pareil avec d'autres couleurs ; le collier qui recommence toujours pareil, parmi d'autres qui se trompent, attend aussi la grande section. */
     @Test
     fun necklacesOfTheSameKindAreFoundWhateverTheirColours() {
         fun rule(face: Face) = (face as Face.Necklace).beads.let { beads -> beads.joinToString("") { if (it == beads[0]) "A" else "B" } }
@@ -218,8 +219,17 @@ class LeconsDuProgrammeTest {
             assertEquals("$level", level >= SchoolLevel.GRANDE, twins.isNotEmpty())
             val steady = asked.filter { it.stage == null && it.cards.first() is Face.Necklace }
             for (ex in steady) assertTrue("$ex", ex.cards.indices.all { (rule(ex.cards[it]) == "ABABAB") == (it == ex.right) })
-            assertEquals("$level", level == SchoolLevel.MOYENNE, steady.isNotEmpty())
+            assertEquals("$level", level >= SchoolLevel.GRANDE, steady.isNotEmpty())
         }
+    }
+
+    /** « Qui n'est pas… », « qu'est-ce qu'on ne peut plus… » : avant la grande section, un enfant répond à la question sans la négation. Et il n'en retient pas une trop longue. */
+    @Test
+    fun questionsAreShortAndNeverNegativeBeforeTheLastYear() {
+        val asked = QUIZZES.filter { it.from < SchoolLevel.GRANDE }.map { it.question } + FACTS.filter { it.from < SchoolLevel.GRANDE }.map { it.question } +
+            listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE).flatMap { picks(Skill.CATEGORY, it) }.map { it.question }
+        assertEquals(emptyList<String>(), asked.filter { Regex("(^| )(ne|n'\\p{L}+) ").containsMatchIn(it.replace("n'est-ce", "")) })
+        assertEquals(emptyList<String>(), asked.filter { it.split(' ').size > 18 })
     }
 
     /** « Identifier un mot donné à l'oral dans une phrase » : le mot est dans la phrase, et aucune autre carte ne l'est. */

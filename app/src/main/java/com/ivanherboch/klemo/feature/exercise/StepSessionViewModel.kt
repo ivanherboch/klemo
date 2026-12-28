@@ -87,6 +87,12 @@ class StepSessionViewModel(
     private val said = MutableStateFlow(Spoken())
     private var startJob: Job? = null
 
+    /** Actif juste après un coup de tambour : le suivant viendrait trop vite. */
+    private var drumming: Job? = null
+
+    /** Le jeu de tambour où Léo a déjà invité à ralentir. */
+    private var slowedDown: String? = null
+
     /** L'ouverture de l'écran à laquelle répond la séance en cours. */
     private var opened: Int? = null
     private var appPaused = false
@@ -333,6 +339,7 @@ class StepSessionViewModel(
         val cur = sessionFlow.value ?: return
         val ex = cur.current ?: return
         if (answersClosed || cur.isSettled) return
+        if (ex is Exercise.SyllableDrum && !leavesTimeToHear(ex.id)) return
         val result = SessionEngine.tapNext(cur)
         if (result.solved) {
             applyResult(ex, result)
@@ -340,6 +347,23 @@ class StepSessionViewModel(
             sessionFlow.value = result.state
             result.state.assembledTiles.lastOrNull()?.let(sounds::textOnce)
         }
+    }
+
+    /** Faux si ce coup de tambour suit le précédent de si près qu'aucune syllabe ne s'entendrait. Il ne compte pas, ce n'est pas une erreur ; Léo invite une fois à ralentir. */
+    private fun leavesTimeToHear(id: String): Boolean {
+        if (drumming?.isActive != true) {
+            drumming = viewModelScope.launch { delay(BEAT_MS) }
+            return true
+        }
+        if (slowedDown != id) {
+            slowedDown = id
+            viewModelScope.launch {
+                delay(SLOW_DOWN_MS)
+                val now = sessionFlow.value
+                if (now?.current?.id == id && !now.isSettled) sounds.textOnce("Doucement, avec la voix !")
+            }
+        }
+        return false
     }
 
     fun onRemoveSlot(slotIndex: Int) {
@@ -647,6 +671,12 @@ class StepSessionViewModel(
 
         /** Après une erreur, laisse le temps d'écouter et absorbe les doubles appuis. */
         const val MISTAKE_LOCK_MS = 700L
+
+        /** Deux coups de tambour plus rapprochés ne laissent pas entendre une syllabe. */
+        const val BEAT_MS = 250L
+
+        /** Le tambour se tait, puis Léo invite à ralentir. */
+        private const val SLOW_DOWN_MS = 500L
 
         /** Au changement d'écran, ignore le doigt encore en train de taper. */
         const val NEW_EXERCISE_LOCK_MS = 300L

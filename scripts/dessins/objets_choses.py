@@ -639,3 +639,14 @@ def castle():
     for x, y, z, c in ((-0.92, -0.42, 0.40, RED), (0.92, -0.42, 0.40, RED), (0, 0.45, 0.62, BLUE)):
         cyl((x, y, z), (x, y, z + 0.62), 0.018, matte('8A5A33'), bevel=0)
         flat([(0.0, 0.62), (0.40, 0.48), (0.0, 0.34)], 0.03, paint_mat(c), (x + 0.01, y, z), r=0.008)
+
+
+@drawing(tilt=12)
+def cup():
+    """Un gobelet en plastique, posé à l'envers : on peut cacher des billes dessous."""
+    m = paint_mat('3E8BEF', rough=0.3, coat=0.7)
+    lathe([(0, 0.98), (0.62, 0.98), (0.66, 0.90), (0.90, -0.80), (0.98, -0.84), (0.98, -0.98), (0.88, -0.98), (0.88, -0.90), (0, -0.90)], m, r=0.04)
+    # Deux cannelures et le fond, en creux, comme sur un vrai gobelet.
+    for z in (0.30, 0.12):
+        ring((0, 0, z), 0.755 - (z - 0.12) * 0.14, 0.026, paint_mat('6BB0FA', rough=0.3, coat=0.7))
+    ring((0, 0, 0.985), 0.50, 0.03, paint_mat('2F74D0', rough=0.35))

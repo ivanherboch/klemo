@@ -68,7 +68,7 @@ internal class Looks(private val setup: GameSetup) {
         Skill.ONE_MORE -> look(id, skill, "Avec une pomme de plus, deux devient trois.", group(2) to "deux pommes", group(3) to "trois pommes")
         Skill.DECOMPOSE -> look(
             id, skill, "Deux billes, et une cachée, cela fait trois billes.",
-            Face.Group(3, Countable.MARBLE, Spread.ROWS) to "Voici trois billes.", Face.HiddenBox(Countable.MARBLE, 2) to "J'en cache une dans la boîte.",
+            Face.Group(3, Countable.MARBLE, Spread.ROWS) to "Voici trois billes.", Face.HiddenBox(Countable.MARBLE, 2, cup = setup.youngest) to if (setup.youngest) "J'en cache une sous le gobelet." else "J'en cache une dans la boîte.",
         )
         Skill.CALCULATE -> look(id, skill, "Ajouter, c'est en mettre plus. Enlever, c'est en avoir moins.", Face.Group(3, Countable.APPLE, Spread.ROWS, added = 1) to "Trois pommes, et encore une : quatre pommes.", Face.Group(3, Countable.APPLE, Spread.ROWS, removed = 1) to "Trois pommes, j'en enlève une : deux pommes.")
         Skill.SHARE -> look(id, skill, "Partager, c'est donner autant à chacun.", Face.Shares(Countable.APPLE, listOf(2, 2)) to "Deux et deux : c'est juste.", Face.Shares(Countable.APPLE, listOf(3, 1)) to "Trois et un : ce n'est pas juste.")
@@ -130,7 +130,7 @@ internal class Looks(private val setup: GameSetup) {
         Skill.PAST -> look(id, skill, "Autrefois, on ne vivait pas comme aujourd'hui.", drawn(Sketch.CARRIAGE) to "Autrefois, on voyageait en carrosse.", seen("voiture") to "Aujourd'hui, on voyage en voiture.")
         Skill.CLOCK -> look(id, skill, "Quand la grande aiguille est sur le douze, la petite montre l'heure.", *listOf(1, 3, 6).map { Face.Clock(it) to "Il est ${hourWord(it)}." }.toTypedArray())
         Skill.TOWN -> if (setup.youngest) {
-            look(id, skill, "Dans l'école, chaque endroit sert à quelque chose.", seen("lit") to "Au dortoir, on se repose.", drawn(Sketch.MEAL) to "À la cantine, on mange.", Face.Ball to "Dans la cour, on joue.")
+            look(id, skill, "Dans l'école, chaque endroit sert à quelque chose.", seen("lit") to "Au dortoir, on se repose.", drawn(Sketch.CANTEEN) to "À la cantine, on mange.", Face.Ball to "Dans la cour, on joue.")
         } else look(id, skill, "Regarde bien les bâtiments de ton quartier !", drawn(Sketch.SCHOOL) to "l'école", drawn(Sketch.BAKERY) to "la boulangerie", drawn(Sketch.PHARMACY) to "la pharmacie, avec sa croix verte")
         Skill.PLAN -> look(id, skill, "Sur un plan, on voit tout d'en haut, comme un oiseau.", seen("table") to "une table", drawn(Sketch.TABLE_FROM_ABOVE) to "la même table, vue d'en haut")
         Skill.GLOBE -> look(id, skill, "Sur la carte du monde, on voit les mers et les continents.", drawn(Sketch.EARTH) to "La Terre est une boule.", Face.World(Continent.EUROPE) to "Voici l'Europe.", Face.Flag(Country.FRANCE) to "La France est en Europe.")

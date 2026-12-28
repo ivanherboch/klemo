@@ -18,8 +18,8 @@ private fun shorter(right: Pair<String, String>, wrong: Pair<String, String>, an
     Quiz(Skill.DURATION, "Qu'est-ce qui dure le moins longtemps ?", seen(right.first), answer, listOf(seen(wrong.first)), from = GS, names = listOf(right.second, wrong.second))
 
 /** En moyenne section, on ne compare pas encore deux durées : on dit d'une seule qu'elle est longue ou courte. */
-private fun lasts(what: String, stage: String, isLong: Boolean, answer: String) = Quiz(
-    Skill.DURATION, "$what, est-ce que c'est long ou court ?", drawn(if (isLong) Sketch.HELD else Sketch.BRIEF), answer, listOf(drawn(if (isLong) Sketch.BRIEF else Sketch.HELD)), seen(stage), MS,
+private fun lasts(what: String, stage: String, isLong: Boolean, answer: String, from: SchoolLevel = MS) = Quiz(
+    Skill.DURATION, "$what, est-ce que c'est long ou court ?", drawn(if (isLong) Sketch.HELD else Sketch.BRIEF), answer, listOf(drawn(if (isLong) Sketch.BRIEF else Sketch.HELD)), seen(stage), from,
     if (isLong) listOf("long", "court") else listOf("court", "long"),
 )
 
@@ -30,9 +30,9 @@ private val DURATIONS = listOf(
     lasts("Éternuer", "nez", false, "Éternuer, c'est très court : atchoum, et c'est fini."),
     lasts("Construire une maison", "maison", true, "Construire une maison, c'est très long."),
     lasts("Se laver les mains", "main", false, "Se laver les mains, c'est court."),
-    lasts("Pour une petite graine, devenir un grand arbre", "sapin", true, "Devenir un grand arbre, c'est très long : il faut des années."),
+    lasts("Pour une petite graine, devenir un grand arbre", "sapin", true, "Devenir un grand arbre, c'est très long : il faut des années.", GS),
     lasts("Croquer dans une pomme", "pomme", false, "Croquer dans une pomme, c'est très court."),
-    Quiz(Skill.DURATION, "Le gâteau cuit dans le four. Pendant ce temps, Lina lit. Que fait Lina pendant que le gâteau cuit ?", seen("livre"), "Pendant que le gâteau cuit, Lina lit un livre.", listOf(Face.Ball, seen("lit")), from = MS, names = listOf("Elle lit.", "Elle joue.", "Elle dort.")),
+    Quiz(Skill.DURATION, "Le gâteau cuit dans le four. Pendant ce temps, Lina lit. Que fait Lina pendant que le gâteau cuit ?", seen("livre"), "Pendant que le gâteau cuit, Lina lit un livre.", listOf(Face.Ball, seen("lit")), from = GS, names = listOf("Elle lit.", "Elle joue.", "Elle dort.")),
     longer("lit" to "dormir toute la nuit", "main" to "se laver les mains", "Dormir toute la nuit, c'est très long. Se laver les mains, c'est court."),
     longer("gateau" to "préparer un gâteau", "pomme" to "croquer dans une pomme", "Préparer un gâteau, c'est plus long que croquer dans une pomme."),
     shorter("nez" to "éternuer", "lit" to "dormir toute la nuit", "Éternuer, c'est très court : atchoum, et c'est fini."),
@@ -80,9 +80,9 @@ private fun atSchool(question: String, right: Face, answer: String, vararg wrong
 
 private val TOWN = listOf(
     atSchool("À l'école, on se repose au dortoir. Qu'est-ce qu'on y trouve ?", seen("lit"), "Au dortoir, il y a de petits lits pour se reposer.", seen("four"), seen("voiture")),
-    atSchool("À l'école, on déjeune à la cantine. Qu'est-ce qu'on y trouve ?", drawn(Sketch.MEAL), "À la cantine, il y a une assiette pour chacun.", seen("lit"), seen("livre")),
+    atSchool("À l'école, où est-ce qu'on mange à midi ?", drawn(Sketch.CANTEEN), "On mange à la cantine : il y a une assiette pour chacun.", seen("lit"), drawn(Sketch.TOILET)),
     atSchool("À l'école, on joue dehors, dans la cour. Qu'est-ce qu'on y trouve ?", Face.Ball, "Dans la cour, on joue au ballon.", seen("lit"), drawn(Sketch.MEAL)),
-    atSchool("À l'école, on se lave les mains aux toilettes. Qu'est-ce qu'on y trouve ?", drawn(Sketch.TAP_OFF), "Aux toilettes, il y a un robinet pour se laver les mains.", seen("livre"), seen("lit")),
+    atSchool("À l'école, où est-ce qu'on va faire pipi ?", drawn(Sketch.TOILET), "On va aux toilettes. Après, on se lave les mains.", drawn(Sketch.CANTEEN), seen("lit")),
     atSchool("À l'école, on écoute des histoires à la bibliothèque. Qu'est-ce qu'on y trouve ?", seen("livre"), "À la bibliothèque, il y a plein de livres.", drawn(Sketch.MEAL), Face.Ball),
     atSchool("À l'école, on peint dans la classe. Qu'est-ce qu'on y trouve ?", drawn(Sketch.PAINTBRUSH), "Dans la classe, il y a des pinceaux pour peindre.", seen("four"), seen("voiture")),
     atSchool("À l'école, on range ses affaires dans le couloir, en arrivant. Qu'est-ce qu'on y accroche ?", seen("manteau"), "Dans le couloir, chacun accroche son manteau.", seen("lit"), drawn(Sketch.MEAL)),
@@ -157,20 +157,21 @@ internal val SPACE_TIME_QUIZZES: List<Quiz> = DAY_MOMENTS + DURATIONS + PAST + T
 
 private fun shapeOf(question: String, right: Sketch, answer: String, vararg wrong: Sketch, from: SchoolLevel = SchoolLevel.MOYENNE) = Quiz(Skill.SOLIDS, question, drawn(right), answer, wrong.map { drawn(it) }, from = from)
 
-private fun print(thing: String, stage: Sketch, right: Form, answer: String, vararg wrong: Form, from: SchoolLevel = MS) = Quiz(
-    Skill.SOLIDS, "Je trempe $thing dans la peinture, et j'appuie sur la feuille. Quelle trace est-ce que je vois ?", Face.Figure(right, Hue.BLUE), answer, wrong.map { Face.Figure(it, Hue.BLUE) }, drawn(stage), from = from,
+private fun print(thing: String, stage: Sketch, right: Form, answer: String, vararg wrong: Form) = Quiz(
+    Skill.SOLIDS, "Je trempe $thing dans la peinture, et j'appuie sur la feuille. Quelle trace est-ce que je vois ?", Face.Figure(right, Hue.BLUE), answer, wrong.map { Face.Figure(it, Hue.BLUE) }, drawn(stage), from = GS,
 )
 
-/** En maternelle, les solides sont des objets que l'on a eus en main ; on ne les dessine en perspective et sans décor qu'au CP. */
+/** Cube, boule, pyramide et cylindre en moyenne section ; le cône et les empreintes ensuite. En maternelle, ce sont des objets que l'on a eus en main ; on ne les dessine en perspective et sans décor qu'au CP. */
 internal val SOLID_QUIZZES: List<Quiz> = listOf(
     Quiz(Skill.SOLIDS, "Qu'est-ce qui roule dans tous les sens ?", Face.Ball, "La balle roule dans tous les sens : c'est une boule.", drawn(Sketch.DIE, Sketch.GIFT)),
-    shapeOf("Qu'est-ce qui a la forme d'un cube ?", Sketch.DIE, "Le dé est un cube : toutes ses faces sont des carrés.", Sketch.CAN, Sketch.PARTY_HAT),
-    shapeOf("Qu'est-ce qui a la même forme que le dé ?", Sketch.GIFT, "Le cadeau aussi est un cube.", Sketch.CAN, Sketch.PARTY_HAT),
+    Quiz(Skill.SOLIDS, "Qu'est-ce qui a la forme d'une boule ?", Face.Ball, "La balle est une boule.", drawn(Sketch.CAN, Sketch.BRICK)),
+    shapeOf("Qu'est-ce qui a la forme d'un cube ?", Sketch.DIE, "Le dé est un cube : toutes ses faces sont des carrés.", Sketch.CAN, Sketch.PYRAMID),
+    shapeOf("Qu'est-ce qui a la même forme que le dé ?", Sketch.GIFT, "Le cadeau aussi est un cube.", Sketch.CAN, Sketch.PYRAMID),
     shapeOf("Qu'est-ce qui est tout rond en haut et en bas, et qu'on peut faire rouler ?", Sketch.CAN, "C'est la boîte de conserve : on dit que c'est un cylindre.", Sketch.GIFT, Sketch.BRICK),
     shapeOf("Qu'est-ce qui finit par une pointe ?", Sketch.PYRAMID, "La pyramide finit par une pointe.", Sketch.DIE, Sketch.CAN),
     print("un dé", Sketch.DIE, Form.SQUARE, "Le dé laisse un carré : toutes ses faces sont des carrés.", Form.DISC, Form.TRIANGLE),
     print("une boîte de conserve", Sketch.CAN, Form.DISC, "La boîte de conserve laisse un disque.", Form.SQUARE, Form.TRIANGLE),
-    print("le grand côté de la brique", Sketch.BRICK, Form.RECTANGLE, "La brique laisse un rectangle.", Form.DISC, Form.TRIANGLE, from = GS),
+    print("le grand côté de la brique", Sketch.BRICK, Form.RECTANGLE, "La brique laisse un rectangle.", Form.DISC, Form.TRIANGLE),
     shapeOf("Qu'est-ce qui a la forme d'un cône ?", Sketch.PARTY_HAT, "Le chapeau pointu est un cône : un disque en bas, une pointe en haut.", Sketch.DIE, Sketch.CAN, from = GS),
     shapeOf("Où est le cube ?", Sketch.SOLID_CUBE, "C'est un cube : il a six faces carrées.", Sketch.SOLID_CYLINDER, Sketch.SOLID_BOX, from = CP),
     shapeOf("Où est le cylindre ?", Sketch.SOLID_CYLINDER, "C'est un cylindre : il a deux disques, et il roule.", Sketch.SOLID_CONE, Sketch.SOLID_CUBE, from = CP),

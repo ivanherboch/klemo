@@ -11,10 +11,14 @@ import androidx.compose.ui.graphics.drawscope.inset
 import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Book
 import com.ivanherboch.klemo.content.Hue
+import kotlin.math.cos
+import kotlin.math.sin
 
 // Les albums de Léo : trois pages par histoire. Le héros est toujours le même, au milieu et bien visible ; le décor dit où il est.
 
 private val Ink = Color(0xFF22304F)
+/** Le bout de la patte de Léo, quand elle tient quelque chose. */
+private val Paw = Color(0xFF43302F)
 private val Mud = Color(0xFF8A5A33)
 private val Rainy = Color(0xFF7FA3C4)
 private val Tiles = Color(0xFFCDEBF2)
@@ -23,7 +27,7 @@ private val Bedroom = Color(0xFFD9CFF6)
 /** Un mur vert d'eau : la pomme s'y détache, entière ou en trognon. */
 private val Kitchen = Color(0xFFBFE3D6)
 private val Night = Color(0xFF27316B)
-private val Drops = Color(0xFF4B8FD6)
+internal val Drops = Color(0xFF4B8FD6)
 private val Foam = Color(0xFFCFE2FA)
 
 internal fun Square.page(book: Book, number: Int) = when (book) {
@@ -31,6 +35,10 @@ internal fun Square.page(book: Book, number: Int) = when (book) {
     Book.BEDTIME -> listOf<Square.() -> Unit>({ pyjama() }, { teeth() }, { asleep() })[number]()
     Book.SNACK -> listOf<Square.() -> Unit>({ hungry() }, { bite() }, { core() })[number]()
     Book.RAIN -> listOf<Square.() -> Unit>({ atTheWindow() }, { umbrella() }, { puddle() })[number]()
+    Book.SCHOOL -> listOf<Square.() -> Unit>({ toSchool() }, { painting() }, { playground() })[number]()
+    Book.SNOW -> listOf<Square.() -> Unit>({ warmClothes() }, { bigSnowball() }, { snowman() })[number]()
+    Book.TIDY -> listOf<Square.() -> Unit>({ toysEverywhere() }, { intoTheBox() }, { allTidy() })[number]()
+    Book.BIRTHDAY -> listOf<Square.() -> Unit>({ birthdayCake() }, { candlesOut() }, { present() })[number]()
 }
 
 /** Léo, dont le carré de dessin a pour coin ([x], [y]) et pour côté [size]. Son repère va de 0 à 240, voir `drawLeo`. */
@@ -164,7 +172,7 @@ private fun Square.teeth() {
     line(Hue.RED.color, 0.8f to 0.66f, 0.53f to 0.585f, 0.034f)
     line(Color.White, 0.8f to 0.655f, 0.62f to 0.605f, 0.008f, alpha = 0.7f)
     rect(Color.White, 0.5f, 0.535f, 0.055f, 0.045f, corner = 0.01f)
-    ball(Color(0xFFE06F1F), 0.79f, 0.67f, 0.036f)
+    ball(Paw, 0.79f, 0.67f, 0.036f)
     for ((x, y, radius) in listOf(Triple(0.46f, 0.6f, 0.02f), Triple(0.43f, 0.57f, 0.013f), Triple(0.52f, 0.61f, 0.015f))) circle(Color.White, x, y, radius)
     // Le lavabo et le gobelet.
     block(Color.White, 0.68f, 0.82f, 0.36f, 0.24f, corner = 0.06f, thick = 0.02f)
@@ -264,7 +272,7 @@ private fun Square.umbrella() {
     leo(0.18f, 0.3f, 0.64f, boots = true)
     // Le manche passe devant l'épaule ; la toile couvre toute la tête.
     line(Wood.deep(0.2f), 0.76f to 0.2f, 0.72f to 0.79f, 0.022f)
-    ball(Color(0xFFE06F1F), 0.727f, 0.72f, 0.038f)
+    ball(Paw, 0.727f, 0.72f, 0.038f)
     val top = at(0.52f, 0.06f)
     val dome = Path().apply {
         moveTo(at(0.06f, 0.35f).x, at(0.06f, 0.35f).y)
@@ -299,4 +307,244 @@ private fun Square.puddle() {
         }
         scope.drawPath(arc, Color.White, alpha = 0.8f, style = Stroke(0.016f * side, cap = StrokeCap.Round))
     }
+}
+
+// ---- L'école ----
+
+private fun Square.toSchool() {
+    sky()
+    sun(0.14f, 0.13f, 0.07f)
+    cloud(0.42f, 0.12f, 0.7f)
+    hill(Grass.lit(0.25f), 0.2f, 0.62f, 1.3f)
+    hill(Grass, 0.7f, 0.68f, 1.8f)
+    picture(R.drawable.dessin_school, 0.55f, 0.24f, 0.44f)
+    // Le chemin mène à la porte.
+    wedge(Color(0xFFF0DDB4), 0.73f to 0.64f, 0.82f to 0.64f, 0.8f to 1f, 0.36f to 1f, corner = 0.01f, thick = 0f)
+    // Le sac dépasse de chaque côté du dos, et ses bretelles passent devant les épaules.
+    block(Hue.RED.color, 0.2f, 0.56f, 0.4f, 0.27f, corner = 0.08f, thick = 0.016f)
+    leo(0.03f, 0.22f, 0.72f)
+    for (x in listOf(0.3f, 0.5f)) curve(Hue.RED.color.deep(0.12f), x to 0.63f, x + (if (x < 0.4f) -0.015f else 0.015f) to 0.72f, x to 0.8f, 0.03f)
+}
+
+/** La classe : un mur jaune pâle, et des dessins accrochés. */
+private fun Square.classroom() {
+    room(Color(0xFFFBE7B2), Parquet)
+    for ((x, color) in listOf(0.06f to Hue.GREEN.color, 0.24f to Hue.BLUE.color)) {
+        block(Color.White, x, 0.07f, 0.15f, 0.15f, corner = 0.01f, thick = 0.008f)
+        circle(color, x + 0.075f, 0.145f, 0.042f)
+    }
+}
+
+private fun Square.painting() {
+    classroom()
+    // Le chevalet et sa grande feuille.
+    for ((from, to) in listOf(0.68f to 0.6f, 0.86f to 0.94f)) line(Wood.deep(0.15f), from to 0.2f, to to 0.95f, 0.028f)
+    block(Color.White, 0.58f, 0.24f, 0.38f, 0.42f, corner = 0.015f, thick = 0.012f)
+    block(Wood, 0.55f, 0.66f, 0.44f, 0.045f, corner = 0.02f, thick = 0.012f)
+    for (i in 0 until 8) {
+        val angle = Math.PI / 4 * i
+        val (dx, dy) = cos(angle).toFloat() to sin(angle).toFloat()
+        line(SunYellow, 0.77f + dx * 0.105f to 0.44f + dy * 0.105f, 0.77f + dx * 0.15f to 0.44f + dy * 0.15f, 0.022f)
+    }
+    circle(SunYellow, 0.77f, 0.44f, 0.08f)
+    leo(-0.06f, 0.2f, 0.72f, mouthOpen = 0.6f)
+    // Le pinceau va de la patte à la feuille.
+    line(Hue.RED.color, 0.59f to 0.72f, 0.67f to 0.57f, 0.026f)
+    line(Color(0xFFC9D2E4), 0.665f to 0.58f, 0.68f to 0.552f, 0.028f)
+    line(SunYellow, 0.683f to 0.546f, 0.7f to 0.515f, 0.03f)
+    ball(Paw, 0.597f, 0.7f, 0.036f)
+}
+
+private fun Square.playground() {
+    sky()
+    cloud(0.24f, 0.13f, 0.8f)
+    hill(Grass.lit(0.15f), 0.5f, 0.6f, 2f)
+    picture(R.drawable.dessin_school, 0f, 0.2f, 0.42f)
+    rect(Color(0xFFEFD9B0), 0f, 0.74f, 1f, 0.26f, corner = 0f)
+    rect(Color(0xFFD9BE8E), 0f, 0.74f, 1f, 0.014f, corner = 0f)
+    leo(0.14f, 0.24f, 0.7f, mouthOpen = 1f, cheering = true)
+    picture(R.drawable.dessin_ball, 0.7f, 0.04f, 0.26f)
+    for (i in 0..1) curve(Color.White, 0.72f - i * 0.05f to 0.36f + i * 0.02f, 0.7f - i * 0.05f to 0.3f, 0.7f - i * 0.05f to 0.24f, 0.012f, alpha = 0.8f)
+}
+
+// ---- La neige ----
+
+private fun Square.snowyGarden() {
+    fade(Color(0xFF8FBCE6), Color(0xFFDDEEFA))
+    hill(Color(0xFFEAF4FD), 0.85f, 0.6f, 1.3f)
+    hill(Color(0xFFF7FBFF), 0.3f, 0.7f, 1.9f)
+    for ((x, y, radius) in listOf(Triple(0.1f, 0.12f, 0.016f), Triple(0.3f, 0.06f, 0.012f), Triple(0.52f, 0.13f, 0.015f), Triple(0.74f, 0.07f, 0.013f), Triple(0.92f, 0.16f, 0.017f), Triple(0.05f, 0.4f, 0.014f), Triple(0.95f, 0.42f, 0.013f), Triple(0.86f, 0.3f, 0.011f))) {
+        circle(Color.White, x, y, radius)
+    }
+}
+
+/** Léo en bonnet et en écharpe : les mêmes vêtements sur les trois pages. */
+private fun Square.leoInWinter(x: Float, y: Float, size: Float, mouthOpen: Float = 0f, cheering: Boolean = false) {
+    leo(x, y, size, mouthOpen = mouthOpen, cheering = cheering)
+    within(x, y, size) {
+        val wool = Hue.BLUE.color
+        // L'écharpe fait le tour du cou, un bout pend.
+        block(Hue.RED.color, 0.52f, 0.62f, 0.105f, 0.2f, corner = 0.03f, thick = 0.012f)
+        block(Hue.RED.color, 0.31f, 0.575f, 0.38f, 0.085f, corner = 0.042f, thick = 0.014f)
+        for (dx in listOf(0.38f, 0.5f)) line(Color.White, dx to 0.585f, dx - 0.012f to 0.645f, 0.02f, alpha = 0.9f)
+        line(Color.White, 0.53f to 0.75f, 0.615f to 0.75f, 0.018f, alpha = 0.9f)
+        // Le bonnet et son pompon.
+        val dome = Path().apply {
+            at(0.27f, 0.215f).let { moveTo(it.x, it.y) }
+            cubicTo(at(0.28f, 0f).x, at(0f, 0.045f).y, at(0.72f, 0f).x, at(0f, 0.045f).y, at(0.73f, 0f).x, at(0f, 0.215f).y)
+            close()
+        }
+        scope.piece(dome, wool, 0.012f * side, shadow = false)
+        ball(Color.White, 0.5f, 0.055f, 0.055f)
+        block(Color(0xFFEAF1FF), 0.235f, 0.185f, 0.53f, 0.075f, corner = 0.036f, thick = 0.012f)
+        for (i in 0..7) line(wool.lit(0.5f), 0.29f + i * 0.06f to 0.2f, 0.29f + i * 0.06f to 0.245f, 0.009f, alpha = 0.7f)
+    }
+}
+
+private fun Square.warmClothes() {
+    room(Color(0xFFC9E4DC), Parquet)
+    window(0.66f, 0.08f, 0.27f) { snowyGarden() }
+    oval(Hue.RED.color.lit(0.35f), 0.42f, 0.91f, 0.7f, 0.12f)
+    leoInWinter(0.05f, 0.17f, 0.74f)
+}
+
+private fun Square.bigSnowball() {
+    snowyGarden()
+    leoInWinter(0f, 0.2f, 0.68f, mouthOpen = 0.6f)
+    // La trace de la boule, puis la boule qu'il pousse.
+    oval(Color(0xFFCFE0F0), 0.76f, 0.93f, 0.4f, 0.06f)
+    ball(Color(0xFFF4F9FF), 0.76f, 0.74f, 0.2f)
+    for ((dx, dy) in listOf(0.7f to 0.66f, 0.83f to 0.72f, 0.74f to 0.83f)) circle(Color(0xFFD6E6F5), dx, dy, 0.014f)
+    ball(Paw, 0.585f, 0.72f, 0.036f)
+}
+
+private fun Square.snowman() {
+    snowyGarden()
+    leoInWinter(-0.05f, 0.24f, 0.66f, mouthOpen = 1f, cheering = true)
+    oval(Color(0xFFCFE0F0), 0.77f, 0.94f, 0.36f, 0.06f)
+    ball(Color(0xFFF4F9FF), 0.77f, 0.79f, 0.155f)
+    ball(Color(0xFFF4F9FF), 0.77f, 0.55f, 0.115f)
+    ball(Color(0xFFF4F9FF), 0.77f, 0.36f, 0.09f)
+    for (side in listOf(-1, 1)) {
+        line(WoodDark, 0.77f + side * 0.1f to 0.54f, 0.77f + side * 0.2f to 0.45f, 0.014f)
+        circle(Ink, 0.77f + side * 0.032f, 0.345f, 0.012f)
+    }
+    polygon(Color(0xFFF08A24), 0.765f to 0.36f, 0.765f to 0.385f, 0.69f to 0.385f)
+    curve(Ink, 0.735f to 0.405f, 0.77f to 0.43f, 0.805f to 0.405f, 0.009f)
+    for (y in listOf(0.51f, 0.57f)) circle(Ink, 0.77f, y, 0.013f)
+    block(Hue.RED.color, 0.69f, 0.43f, 0.16f, 0.04f, corner = 0.02f, thick = 0.008f)
+    rect(Ink.lit(0.1f), 0.69f, 0.255f, 0.16f, 0.028f, corner = 0.012f)
+    block(Ink.lit(0.1f), 0.715f, 0.15f, 0.11f, 0.115f, corner = 0.015f, thick = 0.006f)
+    rect(Hue.RED.color, 0.715f, 0.225f, 0.11f, 0.028f, corner = 0f)
+}
+
+// ---- Les jouets à ranger ----
+
+private fun Square.playroom() {
+    room(Color(0xFFCFE3FB), Parquet)
+    window(0.06f, 0.07f, 0.22f) {
+        sky()
+        cloud(0.5f, 0.5f, 1.6f)
+    }
+    oval(Color(0xFFBDE3C3), 0.5f, 0.9f, 0.96f, 0.16f)
+}
+
+/** La caisse à jouets, ce qu'elle contient, puis son devant qui le cache à moitié. */
+private inline fun Square.toyBox(x: Float, y: Float, size: Float, inside: Square.() -> Unit) = within(x, y, size) {
+    picture(R.drawable.dessin_carton_open)
+    inside()
+    picture(R.drawable.dessin_carton_front)
+}
+
+private fun Square.toysEverywhere() {
+    playroom()
+    leo(0.16f, 0.1f, 0.68f)
+    picture(R.drawable.dessin_dinosaur, 0f, 0.55f, 0.27f)
+    picture(R.drawable.dessin_ball, 0.77f, 0.56f, 0.2f)
+    picture(R.drawable.dessin_drum, 0.7f, 0.76f, 0.24f)
+    picture(R.drawable.dessin_solid_cube, 0.08f, 0.82f, 0.15f)
+    picture(R.drawable.dessin_duck, 0.4f, 0.8f, 0.18f)
+}
+
+private fun Square.intoTheBox() {
+    playroom()
+    leo(0f, 0.16f, 0.68f)
+    toyBox(0.55f, 0.46f, 0.46f) {
+        picture(R.drawable.dessin_solid_cube, 0.24f, 0.2f, 0.26f)
+        picture(R.drawable.dessin_duck, 0.48f, 0.12f, 0.34f)
+    }
+    // Le ballon descend dans la caisse.
+    picture(R.drawable.dessin_ball, 0.6f, 0.2f, 0.2f)
+    for (dx in listOf(0.64f, 0.7f, 0.76f)) line(Ink, dx to 0.13f, dx to 0.18f, 0.009f, alpha = 0.25f)
+    picture(R.drawable.dessin_drum, 0.36f, 0.78f, 0.22f)
+}
+
+private fun Square.allTidy() {
+    playroom()
+    leo(-0.02f, 0.12f, 0.7f, mouthOpen = 1f, cheering = true)
+    toyBox(0.5f, 0.42f, 0.52f) {
+        picture(R.drawable.dessin_dinosaur, 0.12f, 0f, 0.46f)
+        picture(R.drawable.dessin_ball, 0.52f, 0.13f, 0.3f)
+        picture(R.drawable.dessin_solid_cube, 0.37f, 0.24f, 0.22f)
+    }
+    for ((x, y) in listOf(0.62f to 0.24f, 0.93f to 0.34f, 0.8f to 0.14f)) star(Color.White, x, y, 0.032f)
+}
+
+// ---- L'anniversaire ----
+
+private fun Square.party() {
+    room(Color(0xFFF9D0DD), Parquet)
+    // Une guirlande de fanions.
+    curve(Color.White, 0f to 0.05f, 0.5f to 0.17f, 1f to 0.05f, 0.009f)
+    for (i in 0..6) {
+        val x = 0.05f + i * 0.143f
+        val y = 0.055f + 0.055f * (1f - ((x + 0.02f - 0.5f) / 0.5f).let { it * it })
+        polygon(listOf(Hue.RED, Hue.YELLOW, Hue.BLUE, Hue.GREEN)[i % 4].color, x to y, x + 0.075f to y, x + 0.0375f to y + 0.085f)
+    }
+}
+
+/** Un gâteau à la crème et ses trois bougies. */
+private fun Square.cake(lit: Boolean) = within(0.55f, 0.36f, 0.4f) {
+    oval(Color.White, 0.5f, 0.93f, 1.04f, 0.13f)
+    oval(Color(0xFFD7E3F6), 0.5f, 0.92f, 0.92f, 0.09f)
+    block(Color(0xFF8A5136), 0.1f, 0.56f, 0.8f, 0.34f, corner = 0.08f, thick = 0.03f)
+    rect(Color(0xFFFFF4E2), 0.1f, 0.7f, 0.8f, 0.045f, corner = 0f)
+    block(Color(0xFFFFF4E2), 0.07f, 0.5f, 0.86f, 0.12f, corner = 0.06f, thick = 0.02f)
+    for (i in 0..5) ball(Hue.RED.color, 0.16f + i * 0.136f, 0.5f, 0.042f)
+    for ((x, hue) in listOf(0.28f to Hue.BLUE, 0.5f to Hue.GREEN, 0.72f to Hue.YELLOW)) {
+        block(hue.color, x - 0.026f, 0.28f, 0.052f, 0.2f, corner = 0.015f, thick = 0.008f)
+        line(Ink, x to 0.28f, x to 0.245f, 0.012f)
+        if (lit) {
+            oval(SunYellow, x, 0.18f, 0.085f, 0.15f)
+            oval(Color(0xFFFFF3C4), x, 0.2f, 0.042f, 0.08f)
+        } else curve(Color.White, x + 0.01f to 0.23f, x + 0.07f to 0.16f, x + 0.03f to 0.08f, 0.024f, alpha = 0.85f)
+    }
+}
+
+private fun Square.birthdayCake() {
+    party()
+    leo(-0.05f, 0.15f, 0.72f, mouthOpen = 1f, cheering = true)
+    cake(lit = true)
+    counterTop()
+}
+
+private fun Square.candlesOut() {
+    party()
+    leo(-0.05f, 0.15f, 0.72f, mouthOpen = 0.35f)
+    // Le souffle va de la bouche aux bougies.
+    for ((y, length) in listOf(0.5f to 0.13f, 0.535f to 0.17f, 0.57f to 0.12f)) line(Color.White, 0.42f to y, 0.42f + length to y - 0.02f, 0.014f, alpha = 0.9f)
+    cake(lit = false)
+    counterTop()
+}
+
+private fun Square.present() {
+    party()
+    leo(-0.03f, 0.16f, 0.7f, mouthOpen = 1f, cheering = true)
+    picture(R.drawable.dessin_balloon, 0.72f, 0.12f, 0.28f)
+    // La boîte ouverte : le dinosaure en sort, le couvercle est posé à côté.
+    picture(R.drawable.dessin_dinosaur, 0.57f, 0.4f, 0.36f)
+    block(Hue.BLUE.color, 0.56f, 0.68f, 0.36f, 0.25f, corner = 0.02f, thick = 0.02f)
+    rect(SunYellow, 0.71f, 0.68f, 0.055f, 0.25f, corner = 0f)
+    block(Hue.BLUE.color.lit(0.12f), 0.4f, 0.87f, 0.2f, 0.055f, corner = 0.015f, thick = 0.012f)
+    rect(SunYellow, 0.485f, 0.87f, 0.03f, 0.055f, corner = 0f)
 }

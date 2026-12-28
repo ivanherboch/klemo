@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.59.0` (`versionCode = 76`), publiée en release GitHub `v0.59.0`.
+- **Version actuelle du code** : `0.60.0` (`versionCode = 77`), publiée en release GitHub `v0.60.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -138,9 +138,11 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Programme personnalisé** (`CustomProgramme` dans `Prefs.kt`) : il ne change que le bouton « Jouer », ne propose que les savoir-faire de la classe et des classes d'avant,
   et, vide, laisse le programme de la classe. Il est compris dans la sauvegarde.
 - **Questions à images** (`Quiz.kt`, `LanguageQuizzes.kt`, `SpaceTimeQuizzes.kt`, `WorldQuizzes.kt`) : une question, une bonne réponse, une phrase qui l'explique, un ou deux pièges, et la première classe où elle se pose (`from`). Trois questions au moins par savoir-faire et par classe
-  (`LeconsDuProgrammeTest`). Les calculs, la monnaie, l'heure et les mesures sont fabriqués par `SchoolNumbers.kt` et `TimeGames.kt`, les phrases du CP par `ReadingGames.kt`.
+  (`LeconsDuProgrammeTest`). En petite et moyenne section, une phrase courte et jamais « n'est pas » : le cône, les empreintes et l'intrus attendent la grande section. Les calculs, la monnaie, l'heure et les mesures sont fabriqués par `SchoolNumbers.kt` et `TimeGames.kt`, les phrases du CP par `ReadingGames.kt`.
 - **Dessins** (`Sketch.kt`, `ui/Drawings.kt`, `ui/SignArt.kt`, `ui/SchoolArt.kt`, `ui/WorldArt.kt`) : ce qui n'a pas de photo a une image modelée en 3D (`Face.image`) ou, s'il se compte, se mesure ou se lit, se dessine avec la feuille `Square`.
   Un dessin montre une seule chose, entière, de la couleur qu'elle a en vrai, et se reconnaît à la taille d'une carte sur un petit téléphone. `DessinsTest` les dessine tous sur six planches et vérifie qu'aucun n'est vide ni pareil à un autre.
+- **Le gobelet** (`HandGames.cup`, `Board.Cup`) : en petite section, « décomposer » commence par des billes que l'enfant cache lui-même. Il ne peut pas se tromper, donc rien n'est jugé (`Exercise.Arrange.skill`) ; la question qui suit
+  porte sur les mêmes billes (`SkillGames.played`), et c'est elle qui compte. Une chose longue à comparer est un `LongThing` ; ce qui part quand chaque siège est pris, un `Ride`.
 - Les activités physiques et artistiques, les solides à prendre en main, la langue parlée par l'enfant et la cursive à écrire restent hors de l'écran, avec des idées pour les parents (`OFF_SCREEN`).
 - **L'accueil n'a qu'une chose à toucher : la flèche verte** (`HeroStage`, `HeroPlayButton`, demande de l'auteur). Ne rien ajouter à cette page. Les activités sont sur l'autre page (`ChildHomeScreen` : un `HorizontalPager` qui tourne en rond, si bien que
   les deux sens marchent) ; `ChildHomeState.atGames` s'en souvient tant que l'enfant joue, puis Klémo se rouvre toujours sur la flèche. Un petit doigt qui glisse en appuyant reste un appui (`ChildZone`, `AccueilTest`).
@@ -386,7 +388,7 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 096 tests, 1 338 écrans dessinés et contrôlés
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 104 tests, 1 399 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 307 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 20 bruits WAV, 497 WebP)
 ```
@@ -399,7 +401,7 @@ Rien de cela ne se vérifie avec les tests.
 
 1. **Avec un enfant**
    - Accueil : trouve-t-il les activités en glissant ? Glisse-t-il sans le vouloir en visant la flèche verte ? Écoute-t-il Léo nommer les cartes ?
-   - Dessins : nomme-t-il chaque objet sans aide, surtout le pinceau, l'éponge, la lampe à huile et le bouchon de liège ? Reconnaît-il la peur et le dégoût, l'oreille et « 1 2 3 » sur les cartes ?
+   - Dessins : nomme-t-il chaque objet sans aide, surtout les toilettes, la cantine, la main et la plume, la lampe à huile et le bouchon de liège ? Reconnaît-il la colère, le dégoût et surtout la peur (redessinée sans dents ni larme : elle ne passera en petite section que si trois enfants de 3 à 4 ans la nomment sans être inquiets, `Emotion.FEAR.from`), l'oreille et « 1 2 3 » sur les cartes ?
    - Jeux : le tambour, le robot, « donne-moi trois pommes », le partage, l'escalier de crayons et la bande des nombres sont-ils compris sans aide ? Gauche et droite, chemins fléchés, objets cachés et syllabe enlevée sont les plus difficiles.
    - Leçons et séances : sont-elles trop longues ? Une leçon regardée avant le jeu l'aide-t-elle, ou veut-il la passer ? Les consignes à trois images l'impatientent-elles ?
    - Écrire : Léo lit-il son écriture ? Arrive-t-il à suivre une lettre en cursive sans lever le doigt ? L'encre colle-t-elle au doigt et au stylet ?

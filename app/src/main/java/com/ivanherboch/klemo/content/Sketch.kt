@@ -74,6 +74,8 @@ enum class Sketch(val spoken: String) {
     // Quartier
     TOWN_HALL("la mairie"),
     SCHOOL("l'école"),
+    CANTEEN("la cantine"),
+    TOILET("les toilettes"),
     HOSPITAL("l'hôpital"),
     PHARMACY("la pharmacie"),
     BAKERY("la boulangerie"),
@@ -175,6 +177,7 @@ enum class Sketch(val spoken: String) {
     RAISED_HAND("une main levée"),
 
     // La Terre et le corps
+    SKIN("la peau"),
     EARTH("la Terre"),
     EYES("les yeux"),
 

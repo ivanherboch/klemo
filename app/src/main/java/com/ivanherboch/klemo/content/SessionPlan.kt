@@ -112,7 +112,8 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
     /** Une autre question de chaque savoir-faire de la séance : de quoi reprendre celle que Léo aura dû montrer. */
     fun spares(session: List<Exercise>): Map<Skill, Exercise> = session.mapNotNull { it.skill }.distinct().associateWith(::game).filter { (skill, game) -> game.skill == skill }
 
-    private fun games(exercises: List<Exercise>): Int = exercises.count { it !is Exercise.Look && it !is Exercise.Album }
+    /** Les jeux où l'enfant répond : une leçon, un album ou des billes à cacher ne font que préparer la question qui suit. */
+    private fun games(exercises: List<Exercise>): Int = exercises.count { it !is Exercise.Look && it !is Exercise.Album && (it as? Exercise.Arrange)?.board !is Board.Cup }
 
     /**
      * Ce qui manque encore à une séance pour toucher à tout : en petite section, prendre et poser (toucher Léo, mettre la balle sous la table, ranger des couleurs) ;
@@ -166,7 +167,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
             skills.succeededToday(skill, times = if (setup.young) 2 else 1) -> false
             else -> !skills.holds(skill) && !skills.wasAcquiredBefore(skill) || skills.awaitsReview(skill)
         }
-        return listOfNotNull(if (isExplained) games.lesson(skill) else null, game(skill))
+        return listOfNotNull(if (isExplained) games.lesson(skill) else null) + games.played(skill)
     }
 
     /** Jusqu'à [count] jeux que l'enfant connaît déjà, un de chaque : ceux des domaines de [today] d'abord, puis les autres, d'après ce dont il a besoin. */

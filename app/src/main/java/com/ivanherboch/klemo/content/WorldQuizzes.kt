@@ -138,12 +138,13 @@ private fun experiment(question: String, right: Face, answer: String, wrong: Lis
 /** Ce que l'on a essayé en classe : l'aimant, l'eau, la lumière, l'air. À refaire à la maison pour de vrai. */
 private val EXPERIMENTS = listOf(
     experiment("Qu'est-ce que l'aimant attire ?", drawn(Sketch.NAIL), "L'aimant attire le clou, parce qu'il est en fer.", listOf(drawn(Sketch.CORK), seen("gomme"), seen("feuille")), drawn(Sketch.MAGNET)),
-    experiment("Qu'est-ce que l'aimant n'attire pas ?", drawn(Sketch.CORK), "L'aimant n'attire pas le bouchon : il n'est pas en fer.", listOf(drawn(Sketch.NAIL)), drawn(Sketch.MAGNET)),
+    experiment("Qu'est-ce que l'aimant n'attire pas ?", drawn(Sketch.CORK), "L'aimant n'attire pas le bouchon : il n'est pas en fer.", listOf(drawn(Sketch.NAIL)), drawn(Sketch.MAGNET), GS),
     experiment("À travers quoi est-ce qu'on peut voir ?", drawn(Sketch.WINDOW), "La vitre est transparente : on voit à travers.", listOf(drawn(Sketch.CARTON), seen("livre"))),
     experiment("Qu'est-ce qui disparaît quand on le remue dans l'eau ?", drawn(Sketch.SUGAR), "Le sucre se dissout dans l'eau : on ne le voit plus, mais l'eau est sucrée.", listOf(seen("bille"), drawn(Sketch.CORK))),
     experiment("Qu'est-ce qui boit l'eau quand on le pose dans une flaque ?", drawn(Sketch.SPONGE), "L'éponge absorbe l'eau.", listOf(seen("bille"), drawn(Sketch.SPOON))),
-    experiment("À travers quoi est-ce qu'on ne peut pas voir ?", drawn(Sketch.CARTON), "Le carton n'est pas transparent : on ne voit pas à travers.", drawn(Sketch.WINDOW, Sketch.GLASS_EMPTY)),
+    experiment("À travers quoi est-ce qu'on ne peut pas voir ?", drawn(Sketch.CARTON), "Le carton n'est pas transparent : on ne voit pas à travers.", drawn(Sketch.WINDOW, Sketch.GLASS_EMPTY), from = GS),
     experiment("Qu'est-ce qui devient plus gros quand on souffle dedans ?", drawn(Sketch.BALLOON), "Le ballon se gonfle : on le remplit d'air.", listOf(drawn(Sketch.SPOON), seen("rocher"))),
+    experiment("Qu'est-ce qui tourne quand on souffle dessus ?", drawn(Sketch.PINWHEEL), "Le moulin tourne quand on souffle dessus.", listOf(seen("rocher"), drawn(Sketch.SPOON))),
     experiment("Qu'est-ce qui flotte sur l'eau ?", drawn(Sketch.CORK), "Le bouchon de liège flotte.", listOf(drawn(Sketch.NAIL), seen("bille"), seen("rocher")), from = GS),
     experiment("Qu'est-ce qui coule au fond de l'eau ?", seen("bille"), "La bille est en verre : elle coule.", drawn(Sketch.CORK, Sketch.LOG), from = GS),
     experiment("Le petit clou est en fer. La grosse bûche est en bois. Laquelle de ces deux choses flotte ?", drawn(Sketch.LOG), "La bûche flotte, même si elle est lourde : elle est en bois. Le clou coule, même s'il est petit.", listOf(drawn(Sketch.NAIL)), from = GS),
@@ -219,13 +220,14 @@ private val FRANCE = listOf(
 /** La vue, que les photos de [FACTS] ne montrent pas. */
 private val SENSES = listOf(
     Quiz(Skill.SENSES, "Avec quoi est-ce qu'on voit ?", drawn(Sketch.EYES), "On voit avec les yeux.", seen("oreille", "nez", "main"), from = MS),
-    Quiz(Skill.SENSES, "Voici les yeux. Qu'est-ce qu'on ne peut plus faire quand on les ferme ?", drawn(Sketch.WINDOW), "Les yeux fermés, on ne voit plus. Mais on entend toujours !", listOf(seen("oreille")), drawn(Sketch.EYES), MS, listOf("regarder dehors", "entendre")),
+    Quiz(Skill.SENSES, "Avec quoi est-ce qu'on sent si c'est doux ou si cela pique ?", drawn(Sketch.SKIN), "On le sent avec la peau, surtout celle des mains : c'est le toucher.", seen("oreille", "nez", "dent"), from = MS),
+    Quiz(Skill.SENSES, "Voici les yeux. Qu'est-ce qu'on ne peut plus faire quand on les ferme ?", drawn(Sketch.WINDOW), "Les yeux fermés, on ne voit plus. Mais on entend toujours !", listOf(seen("oreille")), drawn(Sketch.EYES), GS, listOf("regarder dehors", "entendre")),
 )
 
 /** Ce que la photo ne montre pas : les dessins des dangers, et le numéro qui sauve. Ils s'ajoutent à [FACTS]. */
 private val SAFETY = listOf(
-    Quiz(Skill.SAFETY, "Qu'est-ce qu'on ne prend jamais sans un adulte ?", drawn(Sketch.MEDICINE), "On ne prend jamais un médicament tout seul.", seen("pomme", "pain")),
-    Quiz(Skill.SAFETY, "Dans quoi est-ce qu'on ne met jamais les doigts ?", drawn(Sketch.SOCKET), "Jamais les doigts dans une prise : c'est très dangereux.", seen("gant", "sac")),
+    Quiz(Skill.SAFETY, "Qu'est-ce qu'on prend seulement avec un adulte ?", drawn(Sketch.MEDICINE), "On ne prend jamais un médicament tout seul.", seen("pomme", "pain")),
+    Quiz(Skill.SAFETY, "Où est-ce qu'il est très dangereux de mettre les doigts ?", drawn(Sketch.SOCKET), "Jamais les doigts dans une prise : c'est très dangereux.", seen("gant", "sac")),
     Quiz(Skill.SAFETY, "Qu'est-ce qui coupe, et qu'on laisse aux adultes ?", drawn(Sketch.KNIFE), "Le couteau pointu coupe : on le laisse aux adultes.", drawn(Sketch.SPOON, Sketch.SPONGE)),
     Quiz(Skill.SAFETY, "Quel dessin veut dire : attention, poison ?", drawn(Sketch.POISON_SIGN), "La tête de mort veut dire poison : on ne touche pas, et on ne goûte pas.", drawn(Sketch.FIRE_SIGN, Sketch.SHOCK_SIGN), from = GS),
     Quiz(Skill.SAFETY, "Quel dessin veut dire : attention, cela peut prendre feu ?", drawn(Sketch.FIRE_SIGN), "La flamme veut dire que cela brûle très vite.", drawn(Sketch.POISON_SIGN, Sketch.SHOCK_SIGN), from = GS),

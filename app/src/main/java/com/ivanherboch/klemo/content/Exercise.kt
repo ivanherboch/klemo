@@ -425,7 +425,9 @@ sealed interface Exercise {
         val answer: String,
     ) : Exercise {
         override val practises get() = arranged
-        override val skill get() = arranged.takeUnless { it.isGesture }
+
+        /** Sous le gobelet, toutes les billes vont : rien ne se juge. C'est la question d'après qui dit si l'enfant a compris. */
+        override val skill get() = arranged.takeUnless { it.isGesture || board is Board.Cup }
         override val faces get() = pieces.map { it.face }
         override val photoWordIds get() = super.photoWordIds + (board as? Board.Share)?.guests.orEmpty() + listOfNotNull((board as? Board.Line)?.wordId)
 
@@ -457,6 +459,7 @@ sealed interface Exercise {
         fun said(piece: Int, placed: Map<Int, Int>): String = when (board) {
             is Board.Wagon -> if (placed.size == 1) "un voyageur" else "${numberWord(placed.size)} voyageurs"
             is Board.Plate -> if (placed.isEmpty()) "" else board.thing.amount(placed.size)
+            is Board.Cup -> board.thing.amount(placed.size)
             is Board.Share -> placed.getValue(piece).let { spot -> "${board.thing.amount(placed.values.count { it == spot })} pour ${entry(board.guests[spot]).spokenWithThe}" }
             else -> pieces[piece].said
         }

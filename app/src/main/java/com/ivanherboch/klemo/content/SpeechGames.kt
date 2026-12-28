@@ -16,16 +16,16 @@ internal class SpeechGames(private val setup: GameSetup) {
             val family = NAMED_THEMES.map { WordCatalog.wordsByTheme(it) }.first { words -> words.any { it.id == word } }.map { it.id }
             return setup.photos(id, Skill.VOCABULARY, "Écoute bien. $sentence De quoi est-ce que j'ai parlé ?", "J'ai parlé ${of(entry(word).spokenWithThe)}.", word, family.filter { it != word && it !in sentence })
         }
-        val family = WordCatalog.wordsByTheme(NAMED_THEMES.random(rng)).shuffled(rng)
+        val family = WordCatalog.wordsByTheme(NAMED_THEMES.random(rng)).filter { !setup.youngest || it.id !in RARE_WORDS }.shuffled(rng)
         return whereIs(id, Skill.VOCABULARY, family.first().id, family.drop(1).map { it.id })
     }
 
-    /** D'abord « qu'est-ce qui est un animal ? » ; ensuite, à partir de la grande section ou si l'enfant est à l'aise, l'intrus de la famille. */
+    /** D'abord « qu'est-ce qui est un animal ? » ; ensuite, à partir de la grande section, l'intrus de la famille : « qui n'est pas » se comprend tard. */
     fun category(id: String): Exercise {
         val (family, other) = Family.entries.shuffled(rng)
         val members = family.wordIds.shuffled(rng)
         val hard = setup.skills.difficulty(Skill.CATEGORY) == Difficulty.HARD
-        val oddOne = hard || (!setup.young && !setup.skills.isEasy(Skill.CATEGORY) && rng.nextBoolean())
+        val oddOne = !setup.young && (hard || !setup.skills.isEasy(Skill.CATEGORY) && rng.nextBoolean())
         if (oddOne) {
             val odd = other.wordIds.random(rng)
             val answer = "L'intrus, c'est ${entry(odd).spokenWithThe} : ce n'est pas ${family.one}."
@@ -79,6 +79,9 @@ internal class SpeechGames(private val setup: GameSetup) {
     private companion object {
         /** Familles dont chaque photo ne peut porter qu'un seul nom. */
         val NAMED_THEMES = listOf(ThemeId.ANIMAUX, ThemeId.NOURRITURE, ThemeId.VETEMENTS)
+
+        /** Des mots qu'un enfant de trois ans n'entend presque jamais. */
+        val RARE_WORDS = setOf("salami")
     }
 }
 

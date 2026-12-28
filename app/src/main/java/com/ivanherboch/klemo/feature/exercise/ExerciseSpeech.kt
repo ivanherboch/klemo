@@ -8,6 +8,7 @@ import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
+import com.ivanherboch.klemo.content.Ride
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
@@ -326,8 +327,9 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.LineTrace -> say("Tu as tracé ${ex.line.spoken}.")
         is Exercise.WriteSign -> say(ex.answer)
         is Exercise.Arrange -> {
-            // Le train siffle avant de partir.
-            if (ex.board is Board.Wagon || ex.board is Board.Ranks) playNoise(Noise.TRAIN)
+            // Le train siffle avant de partir, et le bus klaxonne.
+            if (ex.board is Board.Ranks || (ex.board as? Board.Wagon)?.ride == Ride.TRAIN) playNoise(Noise.TRAIN)
+            if ((ex.board as? Board.Wagon)?.ride == Ride.BUS) playNoise(Noise.CAR)
             say(ex.answer)
         }
         // Le corps s'apprend sur soi : l'écran renvoie l'enfant à lui-même.

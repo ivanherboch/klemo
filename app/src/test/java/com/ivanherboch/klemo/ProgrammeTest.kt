@@ -112,6 +112,7 @@ class ProgrammeTest {
                     is Exercise.Arrange -> when (val board = ex.board) {
                         is Board.Plate -> listOf(board.count)
                         is Board.Wagon -> listOf(board.seats)
+                        is Board.Cup -> listOf(board.total)
                         is Board.Share -> listOf(board.each * 2)
                         is Board.Ranks -> listOf(board.seats)
                         is Board.Strip -> board.values

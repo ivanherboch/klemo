@@ -1,6 +1,9 @@
 package com.ivanherboch.klemo.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -38,9 +41,12 @@ import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Home
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Place
+import com.ivanherboch.klemo.content.Ride
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
+import kotlin.math.PI
+import kotlin.math.sin
 
 // Les plateaux des jeux de mains : la planche à encastrement, le modèle à refaire, les caisses, le train, le collier, la table et la boîte,
 // les assiettes, l'escalier de crayons, l'histoire en images, la bande des nombres, et les cases où l'on range des lettres ou des mots.
@@ -68,6 +74,7 @@ internal class BoardPlan(private val board: Board) {
         is Board.Thread -> if (board.begun == 0) 0.56f else 0.32f
         is Board.Around -> 0.98f
         is Board.Plate -> 0.6f
+        is Board.Cup -> 0.6f
         is Board.Share -> 0.78f
         is Board.Stairs -> 0.86f
         is Board.Story -> 0.44f
@@ -97,6 +104,7 @@ internal class BoardPlan(private val board: Board) {
             }
         }
         is Board.Plate -> helpings(board.spots)
+        is Board.Cup -> List(board.spots) { square(CUP_HIDES + (it - (board.spots - 1) / 2f) * 0.145f, 0.45f, 0.14f) }
         is Board.Share -> List(board.spots) { Rect(it * 0.51f, 0f, it * 0.51f + 0.49f, height) }
         is Board.Stairs -> minOf(0.2f, 0.92f / board.steps).let { width -> List(board.steps) { Rect(Offset(0.5f + (it - board.steps / 2f) * width, 0.05f), Size(width, 0.66f)) } }
         is Board.Story -> List(board.spots) { square(0.17f + it * 0.33f, 0.16f, 0.3f) }
@@ -186,10 +194,11 @@ private fun DrawnBack(board: Board, plan: BoardPlan, next: Int?, modifier: Modif
         is Board.Holes -> sheet.plank(plan) { board.forms.forEachIndexed { index, form -> hole(form, plan.spots[index]) } }
         is Board.Picture -> sheet.pattern(board)
         is Board.Sorting -> board.homes.forEachIndexed { index, home -> sheet.home(plan, index).homeBack(home) }
-        is Board.Wagon, is Board.Ranks -> sheet.seats(plan)
+        is Board.Wagon, is Board.Ranks -> sheet.seats(plan, (board as? Board.Wagon)?.ride ?: Ride.TRAIN)
         is Board.Thread -> sheet.strings(board, plan, next)
         is Board.Around -> sheet.around(board, plan)
         is Board.Plate -> sheet.dish(plan)
+        is Board.Cup -> sheet.mat(plan)
         is Board.Stairs -> sheet.stairs(plan)
         is Board.Story -> sheet.frames(plan)
         is Board.Share, is Board.Strip, is Board.Line -> Unit
@@ -202,7 +211,8 @@ private fun Square.home(plan: BoardPlan, index: Int) = Square(scope, side * home
 /** Ce qui passe devant les pièces posées : le bord d'un panier, une barrière, le flanc du wagon. [filled] : les places déjà prises. */
 @Composable
 internal fun BoardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: Collection<Int>, modifier: Modifier) = Box(modifier) {
-    if (ex.board is Board.Wagon || ex.board is Board.Ranks) TrainSteam(x = 0.939f, y = 0.365f, Modifier.fillMaxSize())
+    if (ex.board is Board.Ranks || (ex.board as? Board.Wagon)?.ride == Ride.TRAIN) TrainSteam(x = 0.939f, y = 0.365f, Modifier.fillMaxSize())
+    if (ex.board is Board.Cup) CupOverThings(covers = filled.size == ex.board.count, Modifier.fillMaxSize())
     Canvas(Modifier.fillMaxSize()) { boardFront(ex, plan, filled) }
 }
 
@@ -210,7 +220,8 @@ private fun DrawScope.boardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: 
     val sheet = Square(this, size.width, Offset.Zero)
     when (val board = ex.board) {
         is Board.Sorting -> board.homes.forEachIndexed { index, home -> sheet.home(plan, index).homeFront(home) }
-        is Board.Wagon, is Board.Ranks -> sheet.train()
+        is Board.Wagon -> sheet.vehicle(board.ride)
+        is Board.Ranks -> sheet.train()
         is Board.Around -> if (Place.IN in board.places) {
             // Une balle posée derrière la boîte est cachée par elle tout entière.
             val behind = board.places.indexOf(Place.BEHIND) in filled
@@ -227,7 +238,7 @@ internal fun PieceArt(ex: Exercise.Arrange, piece: Int, modifier: Modifier) {
     val face = ex.pieces[piece].face
     when {
         ex.board is Board.Thread && face is Face.Figure -> Canvas(modifier) { marble(face.color.color, center, size.minDimension * 0.45f) }
-        face is Face.Photo && (ex.board is Board.Plate || ex.board is Board.Share) -> FaceArt(face, modifier.clip(RoundedCornerShape(30)))
+        face is Face.Photo && (ex.board is Board.Plate || ex.board is Board.Share || ex.board is Board.Cup) -> FaceArt(face, modifier.clip(RoundedCornerShape(30)))
         face is Face.Digit || face is Face.Letter || face is Face.Written -> Box(modifier.padding(1.dp).numberTile(12.dp).padding(6.dp)) { FaceArt(face, Modifier.fillMaxSize()) }
         face is Face.Photo || face is Face.Step || face is Face.Drawing -> Box(modifier.padding(2.dp).card(shape = RoundedCornerShape(26), depth = 4.dp).padding(6.dp)) { FaceArt(face, Modifier.fillMaxSize()) }
         else -> FaceArt(face, modifier)
@@ -346,8 +357,22 @@ private fun Square.boxInside(color: Color) = polygon(color.deep(0.45f), 0.05f to
 
 // ---- Train ----
 
-private fun Square.seats(plan: BoardPlan) {
-    line(Color(0xFFB9C2D6), 0f to 0.565f, 1f to 0.565f, 0.016f)
+private fun Square.seats(plan: BoardPlan, ride: Ride) {
+    when (ride) {
+        Ride.TRAIN -> line(Color(0xFFB9C2D6), 0f to 0.565f, 1f to 0.565f, 0.016f)
+        // Le bus : son toit, et les fenêtres derrière lesquelles on s'assied.
+        Ride.BUS -> {
+            line(Color(0xFF9AA6BD), 0f to 0.572f, 1f to 0.572f, 0.022f)
+            block(Hue.GREEN.color, 0.02f, 0.09f, 0.95f, 0.4f, corner = 0.07f, thick = 0.018f)
+            rect(SkyDay, 0.05f, 0.155f, 0.69f, 0.3f, corner = 0.03f)
+        }
+        Ride.BOAT -> Unit
+        // Le toit rayé du manège, et son mât.
+        Ride.CAROUSEL -> {
+            block(Hue.RED.color, 0.83f, 0.08f, 0.045f, 0.4f, corner = 0.02f, thick = 0.01f)
+            for (i in 0..5) rect(if (i % 2 == 0) Hue.RED.color else Color.White, 0.04f + i * 0.155f, 0.02f, 0.155f, 0.085f, corner = 0.02f)
+        }
+    }
     for (spot in plan.spots) {
         // Un dossier vide se voit bien : c'est lui qu'il faut remplir.
         block(Hue.YELLOW.color, spot.left + spot.width * 0.1f, spot.top + spot.height * 0.02f, spot.width * 0.8f, spot.height * 1.05f, corner = 0.05f, thick = 0.012f)
@@ -366,6 +391,81 @@ private fun Square.train() {
     }
     Square(scope, 0.235f * side, at(0.765f, 0.34f)).locomotive()
 }
+
+/** Ce qui part : un wagon, un bus, un bateau ou un manège. Le voyageur est assis derrière. */
+private fun Square.vehicle(ride: Ride) = when (ride) {
+    Ride.TRAIN -> train()
+    Ride.BUS -> bus()
+    Ride.BOAT -> boat()
+    Ride.CAROUSEL -> carousel()
+}
+
+/** Le bas du bus, devant les voyageurs : une bande blanche, la porte, un phare. */
+private fun Square.bus() {
+    block(Hue.GREEN.color, 0.02f, 0.38f, 0.95f, 0.14f, corner = 0.05f, thick = 0.018f)
+    block(Color.White, 0.785f, 0.155f, 0.13f, 0.3f, corner = 0.025f, thick = 0f)
+    for (x in listOf(0.797f, 0.854f)) rect(SkyDay, x, 0.17f, 0.049f, 0.27f, corner = 0.016f)
+    line(Color.White, 0.06f to 0.44f, 0.72f to 0.44f, 0.022f, alpha = 0.9f)
+    ball(SunYellow, 0.94f, 0.42f, 0.022f)
+    for (x in listOf(0.2f, 0.8f)) wheel(x, 0.52f, 0.062f)
+}
+
+/** Une barque à la coque ronde, sur trois petites vagues. */
+private fun Square.boat() {
+    wedge(Hue.RED.color, 0.01f to 0.4f, 0.97f to 0.33f, 0.8f to 0.55f, 0.12f to 0.55f, corner = 0.06f, thick = 0.018f)
+    line(Color.White, 0.06f to 0.425f, 0.89f to 0.385f, 0.02f, alpha = 0.9f)
+    for (x in listOf(0.24f, 0.42f, 0.6f)) {
+        circle(Color.White, x, 0.485f, 0.026f)
+        circle(SkyDay, x, 0.485f, 0.017f)
+    }
+    // Le fanion, devant.
+    line(Wood.deep(0.2f), 0.87f to 0.37f, 0.87f to 0.13f, 0.016f)
+    polygon(SunYellow, 0.875f to 0.13f, 0.99f to 0.175f, 0.875f to 0.22f)
+    for (i in 0..4) curve(Drops, i * 0.2f to 0.55f, i * 0.2f + 0.1f to 0.6f, i * 0.2f + 0.2f to 0.55f, 0.018f)
+}
+
+/** Le plancher rayé d'un manège, et son mât à droite. */
+private fun Square.carousel() {
+    block(Hue.YELLOW.color, 0.02f, 0.42f, 0.95f, 0.12f, corner = 0.06f, thick = 0.022f)
+    for (i in 0..6) ball(if (i % 2 == 0) Hue.RED.color else Color.White, 0.09f + i * 0.135f, 0.48f, 0.026f)
+}
+
+private fun Square.wheel(x: Float, y: Float, radius: Float) {
+    circle(Ink, x, y, radius)
+    circle(Color(0xFFC9D2E4), x, y, radius * 0.56f)
+    circle(SunYellow, x, y, radius * 0.28f)
+}
+
+// ---- Gobelet ----
+
+/** Au milieu de quoi le gobelet se pose, et où il attend. */
+private const val CUP_HIDES = 0.27f
+private const val CUP_WAITS = 0.74f
+
+/** Un plateau blanc, comme celui où l'on donne des pommes ; un rond y montre où cacher. */
+private fun Square.mat(plan: BoardPlan) {
+    dish(plan)
+    oval(Shadowed, CUP_HIDES, 0.475f, 0.46f, 0.13f, alpha = 0.4f)
+}
+
+/** Le gobelet retourné. Quand toutes les billes sont dessous, il passe par-dessus et les couvre : elles sont cachées, pas parties. */
+@Composable
+private fun CupOverThings(covers: Boolean, modifier: Modifier) {
+    val animations = rememberAnimationsEnabled()
+    val moved = animateFloatAsState(if (covers) 1f else 0f, if (animations) tween(CUP_MS, delayMillis = CUP_WAIT_MS) else snap(), label = "gobelet")
+    Canvas(modifier) {
+        val sheet = Square(this, size.width, Offset.Zero)
+        val x = CUP_WAITS + (CUP_HIDES - CUP_WAITS) * moved.value
+        // Il se lève pour passer au-dessus des billes, puis redescend.
+        val lift = sin(moved.value * PI.toFloat()) * 0.2f
+        sheet.picture(R.drawable.dessin_cup, x - 0.26f, 0.04f - lift, 0.52f)
+    }
+}
+
+private const val CUP_MS = 800
+
+/** La dernière bille arrive avant que le gobelet bouge. */
+private const val CUP_WAIT_MS = 450
 
 // ---- Collier ----
 

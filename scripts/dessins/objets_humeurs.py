@@ -28,10 +28,11 @@ def oval(x, y, w, h, color, lift=0.0, deep=0.05, rough=0.2):
         orb((0, 0, 0), (w / 0.88, deep, h / 0.88), paint_mat(color, rough=rough), n=40)
 
 
-def head():
-    clay(lambda p: ellipsoid(p, (0, 0, 0), (1, 0.8, 1)), (-1.1, -0.9, -1.1), (1.1, 0.9, 1.1), paint_mat('FFCB3D', rough=0.35, coat=0.5), step=0.03)
+def head(skin='FFCB3D', cheeks='FF9A5C'):
+    """Le visage rond. Il ne change de couleur que là où l'on en change en vrai : on devient rouge de colère, vert de dégoût."""
+    clay(lambda p: ellipsoid(p, (0, 0, 0), (1, 0.8, 1)), (-1.1, -0.9, -1.1), (1.1, 0.9, 1.1), paint_mat(skin, rough=0.35, coat=0.5), step=0.03)
     for x in (0.2, 0.8):
-        oval(x, 0.585, 0.14, 0.09, 'FF9A5C', deep=0.02, rough=0.6)
+        oval(x, 0.585, 0.14, 0.09, cheeks, deep=0.02, rough=0.6)
 
 
 def eyes(w=0.1, h=0.14, white=False, y=0.42):
@@ -85,26 +86,26 @@ def mood_sadness():
 @drawing(tilt=3, margin=0.04)
 def mood_anger():
     """En colère : les sourcils se froncent, la bouche se serre. Il en devient tout rouge."""
-    head(), eyes(0.1, 0.125, y=0.435)
+    head('F07B5F', 'D9543F'), eyes(0.1, 0.125, y=0.435)
     stroke([(0.19, 0.245), (0.31, 0.30), (0.43, 0.365)], 0.07, lift=0.03), stroke([(0.81, 0.245), (0.69, 0.30), (0.57, 0.365)], 0.07, lift=0.03)
     stroke([(0.34, 0.75), (0.5, 0.675), (0.66, 0.75)], 0.058)
 
 
 @drawing(tilt=3, margin=0.04)
 def mood_fear():
-    """Il a peur : les yeux grands ouverts, il claque des dents."""
-    head(), eyes(0.085, 0.095, white=True)
-    stroke([(0.20, 0.265), (0.30, 0.195), (0.42, 0.20)], 0.038), stroke([(0.80, 0.265), (0.70, 0.195), (0.58, 0.20)], 0.038)
-    wave = lambda x: 0.013 * math.sin((x - 0.3) * 48)
-    xs = np.linspace(0.31, 0.69, 34)
-    mouth_shape([(x, 0.645 + wave(x)) for x in xs] + [(x, 0.80 + wave(x)) for x in xs[::-1]], '5B2333', 0.0, 0.08)
-    X, Y, Z = on(0.5, 0.7225)
-    slope = math.asin(-Z)
-    for r in (1, -1):
-        for c in range(4):
-            u = r * 0.078
-            box((X + (c - 1.5) * 0.183, Y - 0.05 - u * math.sin(slope) * 0.8, Z + u), (0.172, 0.06, 0.142), paint_mat('FFFFFF', rough=0.2), 0.03, rot=(math.degrees(slope), 0, 0))
-    tear(0.87, 0.40, 0.72)
+    """Il a peur : tout pâle, les sourcils qui se serrent, un petit « oh ! », et les mains sur les joues. Ni dents, ni larme : un enfant de trois ans doit pouvoir le regarder."""
+    head('FFE29A', 'F9B98A'), eyes(0.075, 0.085, white=True, y=0.44)
+    stroke([(0.19, 0.285), (0.30, 0.235), (0.43, 0.165)], 0.040), stroke([(0.81, 0.285), (0.70, 0.235), (0.57, 0.165)], 0.040)
+    oval(0.5, 0.735, 0.125, 0.165, INKY, deep=0.045)
+    oval(0.5, 0.739, 0.092, 0.130, '7A2C3E', lift=0.03, deep=0.03)
+    skin = paint_mat('FFD775', rough=0.4, coat=0.4)
+    for s in (-1, 1):
+        # Une main ronde, les doigts vers les yeux.
+        orb((0.70 * s, -0.70, -0.62), (0.21, 0.13, 0.20), skin)
+        for k, (dx, dz, tilt) in enumerate(((-0.13, 0.13, -20), (-0.02, 0.19, -4), (0.09, 0.15, 12))):
+            a = math.radians(tilt)
+            x, z = 0.70 + dx, -0.62 + dz
+            pipe([(x * s, -0.76, z - 0.06), ((x + 0.13 * math.sin(a)) * s, -0.74, z + 0.13 * math.cos(a))], 0.062, skin, n=10)
 
 
 @drawing(tilt=3, margin=0.04)
@@ -119,12 +120,12 @@ def mood_surprise():
 
 @drawing(tilt=3, margin=0.04)
 def mood_disgust():
-    """Dégoûté : il plisse les yeux et le nez, et tire la langue. Il verdit un peu."""
-    head()
+    """Dégoûté : il plisse les yeux et le nez, et tire la langue. Il en devient tout vert."""
+    head('A3BF62', '88A548')
     for s in (-1, 1):
         stroke([(0.5 + s * 0.24, 0.40), (0.5 + s * 0.16, 0.445), (0.5 + s * 0.075, 0.43)], 0.05)
         stroke([(0.5 + s * 0.28, 0.285), (0.5 + s * 0.18, 0.305), (0.5 + s * 0.07, 0.365)], 0.046, lift=0.02)
-        stroke([(0.5 + s * 0.028, 0.47), (0.5 + s * 0.05, 0.505), (0.5 + s * 0.052, 0.545)], 0.022, 'C98A1E')
+        stroke([(0.5 + s * 0.028, 0.47), (0.5 + s * 0.05, 0.505), (0.5 + s * 0.052, 0.545)], 0.022, '6C8A2C')
     a, b = np.array(on(0.575, 0.70, 0.0)), np.array(on(0.58, 0.80, 0.05))
     clay(lambda p: round_cone(p, a, b, 0.135, 0.150), a - 0.3 - [0, 0, 0.3], a + 0.3, paint_mat('F2606A', rough=0.3), step=0.02)
     stroke([(0.577, 0.72), (0.58, 0.80)], 0.016, 'C9404F', lift=0.185)
