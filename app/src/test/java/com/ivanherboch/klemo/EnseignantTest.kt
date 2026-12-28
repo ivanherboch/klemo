@@ -118,13 +118,16 @@ class EnseignantTest {
 
     /**
      * Rien n'est hors d'atteinte pour qui ne touche que la flèche verte, dans aucune classe. Jusqu'à la 0.67, « reconnaître une syllabe » et « reconnaître un mot » l'étaient :
-     * toujours deux cartes, donc jamais une vraie réussite.
+     * toujours deux cartes, donc jamais une vraie réussite. Au CP, « reconnaître une lettre » l'était pour un enfant sur quatre, d'où huit enfants par classe : trois n'auraient rien vu.
      */
     @Test
     fun everythingCanBeAcquiredWithTheGreenArrowAlone() {
-        for (child in children(100)) {
-            repeat(200) { child.play() }
-            assertEquals(child.name, emptyList<Skill>(), child.judged.filter { child.states[it]?.isAcquired != true })
+        for (level in SchoolLevel.entries) for (seed in 0 until 8) {
+            val child = Child(level, 100, seed)
+            fun missing() = child.judged.filter { child.states[it]?.isAcquired != true }
+            var days = 0
+            while (days++ < 200 && missing().isNotEmpty()) child.play()
+            assertEquals(child.name, emptyList<Skill>(), missing())
         }
     }
 

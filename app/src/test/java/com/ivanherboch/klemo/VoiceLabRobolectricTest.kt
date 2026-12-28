@@ -224,7 +224,7 @@ class VoiceLabRobolectricTest {
     @Config(qualifiers = PHONE)
     fun phoneBad() {
         render(onlyBad())
-        rule.onNodeWithText("420 sur 420, 2 mauvais").assertIsDisplayed()
+        rule.onNodeWithText("${sounds.size} sur ${sounds.size}, 2 mauvais").assertIsDisplayed()
         rule.onNodeWithText("com").assertIsDisplayed()
         rule.onNodeWithText("le tambour").assertDoesNotExist()
         rule.capture("phone_mauvais")

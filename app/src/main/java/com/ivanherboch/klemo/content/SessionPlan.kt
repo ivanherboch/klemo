@@ -400,7 +400,8 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         return course(
             count,
             start = listOfNotNull(
-                if (lessons.isWaiting) lessons.listenToLetter(g0) else null,
+                // Lire des syllabes repousse le tour de chaque lettre : sans regarder aussi le savoir-faire, le jeu ne reviendrait plus, et « reconnaître une lettre » pourrait n'être jamais acquis.
+                if (lessons.isWaiting || needs(Skill.LETTER)) lessons.listenToLetter(g0) else null,
                 if (lessons.isWaiting) lessons.traceOrWrite(g0) else null,
                 // Glisser pour réunir deux sons sert à qui apprend encore : quand la syllabe se lit bien, on la lit seulement.
                 Exercise.SyllableSlideBlend(id(), syllable).takeIf { lessons.syllableLesson.isGentle || needs(Skill.SYLLABLE) },

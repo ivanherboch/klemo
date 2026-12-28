@@ -3,7 +3,7 @@
 Quatre améliorations tirées d'une simulation : des enfants virtuels de vingt caractères différents ont joué un mois avec les vraies règles de Klémo.
 
 - **Beaucoup plus de questions**, surtout en petite et en moyenne section, où chaque leçon a maintenant au moins dix choses différentes à demander (sauf le prénom, les lettres et le chemin). Les émotions se lisent sur un second visage ; le chien, le chat, la vache et le coq se reconnaissent à leur cri ; « fort ou doux » et « grave ou aigu » s'entendent aussi au tambour et à la trompette ; un nombre se cherche avec des fruits, un dé ou un âge. Dans la simulation, les questions déjà posées dans la semaine passent de 46 à 31 sur 100 en petite section.
-- **Lire avec la flèche verte** (grande section et CP) : les syllabes et les mots peuvent enfin être acquis. Klémo traitait toujours l'enfant comme un débutant. Après deux jours de réussite, il a trois cartes au lieu de deux et lit seul le mot, et la suite du CP s'ouvre.
+- **Lire avec la flèche verte** (grande section et CP) : les syllabes et les mots peuvent enfin être acquis. Klémo traitait toujours l'enfant comme un débutant. Après deux jours de réussite, il a trois cartes au lieu de deux et lit seul le mot, et la suite du CP s'ouvre. Au CP, « reconnaître une lettre » revient aussi jusqu'à être acquis.
 - **Un enfant très à l'aise**, qui réussit 9 jeux sur 10, découvre des leçons nouvelles plus vite.
 - **Un enfant qui peine** reçoit tout de suite des jeux un peu plus faciles, le temps qu'il aille mieux. Les réussir ne compte pas comme un acquis : la règle ne change pas.
 
