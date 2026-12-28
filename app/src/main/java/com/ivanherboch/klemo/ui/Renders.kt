@@ -85,7 +85,7 @@ internal fun Drawing(@DrawableRes res: Int, modifier: Modifier = Modifier) = Can
 /** Lit d'avance, hors du fil principal, les dessins de [faces], qu'on verra juste après. */
 @Composable
 internal fun PreloadDrawings(faces: List<Face>) = LaunchedEffect(faces) {
-    withContext(Dispatchers.Default) { for (face in faces) face.image?.let(Renders::drawing) }
+    withContext(Dispatchers.Default) { for (face in faces) face.images.forEach(Renders::drawing) }
 }
 
 /** Un objet de l'accueil, en entier et sans le déformer, au milieu de la place donnée par [modifier]. */

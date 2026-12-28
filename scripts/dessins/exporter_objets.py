@@ -34,6 +34,18 @@ def export(name):
         target = f'{RES}/drawable-nodpi/{name}.webp'
         Image.open(f'{SOURCE}/{name}.png').convert('RGBA').resize((256, 256), Image.LANCZOS).save(target, 'WEBP', quality=88, alpha_quality=92, method=6)
         return os.path.getsize(target)
+    if name.startswith('mot_'):
+        # L'image d'un mot : comme les photos, sur fond blanc et dans leur taille.
+        target = f'{RES}/drawable-nodpi/pic_{name[4:]}.webp'
+        im = soft_edges(Image.open(f'{SOURCE}/{name}.png').convert('RGBA'))
+        Image.alpha_composite(Image.new('RGBA', im.size, 'white'), im).convert('RGB').resize((320, 320), Image.LANCZOS).save(target, 'WEBP', quality=88, method=6)
+        return os.path.getsize(target)
+    if name.startswith('longueur_'):
+        # Une pièce que l'application met à la bonne longueur : rognée au plus juste, pour que ses bords soient ceux de l'image.
+        target = f'{RES}/drawable-nodpi/{name}.webp'
+        im = Image.open(f'{SOURCE}/{name}.png').convert('RGBA')
+        im.crop(im.getchannel('A').point(lambda a: 255 * (a > 40)).getbbox()).save(target, 'WEBP', quality=86, alpha_quality=92, method=6)
+        return os.path.getsize(target)
     target = f'{RES}/drawable-nodpi/dessin_{name}.webp'
     soft_edges(Image.open(f'{SOURCE}/{name}.png').convert('RGBA')).save(target, 'WEBP', quality=86, alpha_quality=92, method=6)
     return os.path.getsize(target)

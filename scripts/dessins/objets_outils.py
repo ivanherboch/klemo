@@ -1,5 +1,6 @@
 """Les outils, ce qui sert aux expériences, et les dangers."""
 from objets import *
+from scipy.spatial import cKDTree
 
 WATER = lambda: paint_mat('58AFF6', rough=0.08, coat=1.0)
 
@@ -73,37 +74,53 @@ def broom():
         box((0, 0, -0.16), (0.80, 0.33, 0.05), RED, 0.02)
 
 
-@drawing(tilt=24)
+@drawing(tilt=30, fine=True)
 def sponge():
-    """Une éponge rose de cuisine, serrée à la taille, couverte de mousse : jaune et trouée, on la prenait pour du fromage."""
+    """L'éponge de la cuisine : jaune et pleine de petits trous, le côté vert qui gratte, un peu de mousse. Sans le vert, on la prenait pour du fromage."""
     rng = np.random.default_rng(5)
-    holes = [(np.array([rng.uniform(-1.05, 1.05), -0.62, rng.uniform(0.12, 0.62)]), rng.uniform(0.018, 0.045)) for _ in range(34)]
-    holes += [(np.array([rng.uniform(-1.05, 1.05), rng.uniform(-0.55, 0.55), 0.70]), rng.uniform(0.02, 0.05)) for _ in range(40)]
-    holes += [(np.array([1.14, rng.uniform(-0.5, 0.5), rng.uniform(0.12, 0.6)]), rng.uniform(0.018, 0.045)) for _ in range(22)]
+    holes = []
+    for _ in range(80):
+        holes.append((np.array([rng.uniform(-1.05, 1.05), -0.70, rng.uniform(-0.36, 0.20)]), rng.uniform(0.018, 0.052)))
+    for _ in range(34):
+        holes.append((np.array([1.16, rng.uniform(-0.6, 0.6), rng.uniform(-0.36, 0.20)]), rng.uniform(0.018, 0.052)))
+    spots, radii = np.array([c for c, _ in holes]), np.array([r for _, r in holes])
 
-    def waist(x):
-        return 0.52 + 0.13 * np.clip(np.abs(x) / 0.8, 0, 1) ** 2
+    def slab(p, z, h, grow=0.0, r=0.10):
+        # Un pavé aux coins ronds, un peu creusé là où la main le tient.
+        side = 0.70 - 0.085 * np.exp(-(p[..., 0] / 0.42) ** 2) + grow
+        q = np.abs(p - np.array([0, 0, z])) - np.stack([np.full(p.shape[:-1], 1.16 + grow), side, np.full(p.shape[:-1], h)], -1) + r
+        return np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - r
 
-    def field(p):
-        q = np.abs(p - np.array([0, 0, 0.35])) - np.stack([np.full(p.shape[:-1], 1.14), waist(p[..., 0]), np.full(p.shape[:-1], 0.36)], -1) + 0.17
-        d = np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - 0.17
-        for c, r in holes:
-            d = carve(d, np.linalg.norm(p - c, axis=-1) - r, 0.03)
-        return d
+    def soft(p):
+        d = slab(p, -0.08, 0.36)
+        near = np.abs(d) < 0.12
+        k = np.zeros(d.shape)
+        if near.any():
+            gap, who = cKDTree(spots).query(p[near], k=4)
+            k[near] = np.max(radii[who] - gap, axis=-1)
+        return np.maximum(d, np.where(near, k, -1))
 
     def tint(v):
-        near = np.min([np.linalg.norm(v - c, axis=1) - r for c, r in holes], axis=0)
-        return blend(srgb('D9608A'), srgb('F990B4'), step(-0.02, 0.05, near))
-    with placed(rot=(0, 0, -20)):
-        clay(field, (-1.3, -0.8, -0.15), (1.3, 0.8, 0.85), step=0.018, tint=tint, rough=0.85, coat=0)
-        box((0, 0, -0.12), (2.30, 1.26, 0.24), matte('2E9E63'), 0.08)
-        # La mousse coule du dessus vers le devant, et quelques bulles s'en échappent.
-        foam = [(rng.uniform(-0.95, 0.75), rng.uniform(-0.60, 0.30), rng.uniform(0.70, 0.92), rng.uniform(0.12, 0.23)) for _ in range(30)]
-        foam += [(x, -0.66, z, r) for x, z, r in ((-0.80, 0.55, 0.17), (-0.62, 0.36, 0.14), (-0.40, 0.60, 0.16), (0.02, 0.62, 0.13), (0.30, 0.52, 0.16), (0.42, 0.36, 0.11))]
-        clay(lambda p: np.min([np.linalg.norm(p - np.array([x, y, z]), axis=-1) - r for x, y, z, r in foam], axis=0), (-1.3, -0.95, 0.1), (1.1, 0.65, 1.25), paint_mat(WHITE, rough=0.35, coat=0.4, sss=0.2), step=0.022)
-        for x, y, z, r in ((-0.70, -0.1, 1.30, 0.17), (0.35, -0.1, 1.22, 0.20), (0.02, 0.0, 1.55, 0.12)):
-            orb((x, y, z), r, glass('9FD4F8', 0.25, 0.95))
-            orb((x - r * 0.4, y - r * 0.8, z + r * 0.45), r * 0.16, glow(WHITE, 1.2))
+        gap, who = cKDTree(spots).query(v, k=4)
+        k = np.max(radii[who] - gap, axis=-1)
+        return mix(flatly('FFD23A', len(v)), 'D99A12', step(-0.012, 0.004, k) * 0.85)
+    with placed(rot=(0, 0, -24)):
+        clay(soft, (-1.3, -0.85, -0.55), (1.3, 0.85, 0.35), step=0.016, tint=tint, rough=0.7, coat=0)
+
+        def scour(p):
+            g = np.sin(p[..., 0] * 61 + 3 * np.sin(p[..., 1] * 37)) * np.sin(p[..., 1] * 67 + 3 * np.sin(p[..., 0] * 41))
+            return slab(p, 0.375, 0.115, 0.012, 0.05) - 0.010 * g
+
+        def fibres(v):
+            g = np.sin(v[:, 0] * 61 + 3 * np.sin(v[:, 1] * 37)) * np.sin(v[:, 1] * 67 + 3 * np.sin(v[:, 0] * 41))
+            return mix(flatly('1F8A4C', len(v)), '35B56B', step(-0.5, 0.8, g))
+        clay(scour, (-1.3, -0.85, 0.2), (1.3, 0.85, 0.55), step=0.014, tint=fibres, rough=0.9, coat=0)
+        # La mousse, sur un coin et à ses pieds.
+        foam = paint_mat('FFFFFF', rough=0.12, coat=1.0, sss=0.2)
+        for x, y, z, r in ((-0.98, -0.52, 0.52, 0.19), (-0.72, -0.62, 0.50, 0.14), (-1.14, -0.30, 0.48, 0.15), (-0.80, -0.38, 0.60, 0.15), (-1.16, -0.62, 0.36, 0.14), (-0.55, -0.56, 0.52, 0.085), (-0.96, -0.74, 0.34, 0.10), (-1.20, -0.76, -0.30, 0.15), (-0.98, -0.88, -0.34, 0.11), (-1.36, -0.62, -0.36, 0.10), (-0.80, -0.90, -0.38, 0.07)):
+            orb((x, y, z), r, foam)
+        for x, y, z, r in ((-0.60, -0.80, 0.86, 0.11), (-1.30, -0.50, 0.92, 0.075)):
+            orb((x, y, z), r, glass('9AD8FF', 0.30, 0.95))
 
 
 @drawing(tilt=16)

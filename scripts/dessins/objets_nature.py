@@ -35,24 +35,20 @@ def cork():
 
 @drawing(tilt=24)
 def sugar():
-    """Des morceaux de sucre, tout en grains, sur une soucoupe bleue."""
-    lathe([(0, -0.62), (0.6, -0.62), (1.30, -0.40), (1.30, -0.35), (0.7, -0.54), (0, -0.54)], paint_mat('4C86EE'), r=0.03)
+    """Un sucrier plein de morceaux de sucre, et un morceau devant, avec quelques grains."""
+    blue = paint_mat('4C86EE', rough=0.2, coat=0.9)
+    with placed((0.16, 0.45, 0)):
+        # Un bol tout simple, son bord blanc.
+        lathe([(0, -0.78), (0.40, -0.78), (0.42, -0.70), (0.66, -0.50), (0.84, -0.18), (0.88, 0.10), (0.80, 0.10), (0.76, -0.14), (0.60, -0.40), (0, -0.50)], blue, r=0.03)
+        ring((0, 0, 0.11), 0.84, 0.052, paint_mat(WHITE, rough=0.2, coat=0.9))
+        for c, a, b in (((-0.38, -0.30, 0.18), 24, 14), ((0.34, -0.32, 0.17), -30, 8), ((-0.02, 0.30, 0.20), 80, 0), ((-0.50, 0.22, 0.16), -50, 10), ((0.50, 0.24, 0.16), 40, -8), ((0.0, -0.08, 0.50), 10, -6), ((0.02, -0.42, 0.24), -4, 26)):
+            sugar_lump(c, a, b)
+    # Celui de devant, plus grand : c'est lui qu'on nomme.
+    sugar_lump((-0.52, -0.78, -0.46), 28, 0, 1.55)
     rng = np.random.default_rng(9)
-    def lump(c, turn):
-        with placed(c, rot=(0, 0, turn)):
-            def field(p):
-                q = np.abs(p) - np.array([0.48, 0.32, 0.26]) + 0.05
-                d = np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - 0.05
-                cell = np.floor(p / 0.036).astype(int)
-                g = ((cell[..., 0] * 73856093 ^ cell[..., 1] * 19349663 ^ cell[..., 2] * 83492791) & 1023) / 1023
-                return d + 0.016 * g
-            clay(field, (-0.6, -0.45, -0.38), (0.6, 0.45, 0.38), paint_mat('FFFFFF', rough=0.5, coat=0.1), step=0.012)
-    lump((-0.48, 0.10, -0.27), 18)
-    lump((0.52, 0.02, -0.27), -26)
-    lump((0.02, 0.04, 0.26), 6)
-    for i in range(46):
-        a, r = rng.uniform(0, 6.28), rng.uniform(0.5, 0.95)
-        orb((r * math.cos(a), r * math.sin(a) - 0.1, -0.52 + 0.24 * max(0, r - 0.7)), 0.02, paint_mat(WHITE), n=8)
+    grain = paint_mat(WHITE, rough=0.3)
+    for i in range(34):
+        orb((rng.uniform(-0.25, 0.95), rng.uniform(-1.15, -0.72), -0.765), rng.uniform(0.014, 0.024), grain, n=8)
 
 
 def window_frame(w=2.1, h=2.1):
@@ -144,22 +140,6 @@ def ice_cube():
                 orb((x, y, z), r, glass('FFFFFF', 0.5, 1.0), n=20)
             box((-0.30, -0.575, 0.20), (0.10, 0.01, 0.50), glow(WHITE, 0.8), 0.004)
             box((-0.14, -0.575, 0.30), (0.05, 0.01, 0.28), glow(WHITE, 0.8), 0.004)
-
-
-@drawing(tilt=36, floor=False)
-def puddle():
-    """Une flaque sur le chemin, et des gouttes qui y tombent en faisant des ronds."""
-    out = [(1.35 * math.cos(t) * (1 + 0.10 * math.sin(3 * t + 1) + 0.06 * math.sin(5 * t)), 0.95 * math.sin(t) * (1 + 0.12 * math.sin(2 * t + 2) + 0.05 * math.sin(4 * t))) for t in np.linspace(0, 2 * math.pi, 40, endpoint=False)]
-    flat([(x * 1.17, z * 1.20) for x, z in out], 0.14, matte('C89B6A'), (0, 0, -0.10), rot=(-90, 0, 0), r=0.06, smooth=True)
-    flat(out, 0.10, paint_mat('4FA9F6', rough=0.05, coat=1.0), (0, 0, -0.045), rot=(-90, 0, 0), r=0.045, smooth=True)
-    for c, rs in (((-0.42, 0.05), (0.13, 0.27, 0.41)), ((0.55, -0.22), (0.10, 0.21))):
-        for r in rs:
-            ring((*c, 0.012), r, 0.016, paint_mat('CDE9FF', rough=0.1))
-    for x, y, z, r in ((-0.42, 0.05, 0.42, 0.115), (0.55, -0.22, 0.78, 0.13), (0.10, 0.40, 1.05, 0.10), (0.98, 0.10, 0.45, 0.085)):
-        drop((x, y, z), r)
-    for a in range(0, 360, 60):
-        t = math.radians(a)
-        orb((-0.42 + 0.20 * math.cos(t), 0.05 + 0.20 * math.sin(t), 0.14), 0.035, WATER(), n=14)
 
 
 def puff(c, r, m):
@@ -340,29 +320,30 @@ def paper_ball(c, r, seed, m=None):
     return add(ob, m or matte('F7F8FC'), Matrix.Translation(c) @ Matrix.Diagonal((r, r, r, 1)), angle=14)
 
 
-@drawing(tilt=30)
+@drawing(tilt=50, sky=('7DB85B', '7DB85B'), fine=True, margin=0, window=(0, 0, 3.0))
 def litter():
-    """L'herbe salie : papiers froissés, canette, emballage de bonbon, trognon."""
-    lathe([(0, -0.10), (1.65, -0.10), (1.70, 0.0), (1.55, 0.08), (0, 0.10)], matte('74C365'), r=0.05)
+    """L'herbe du parc salie : des feuilles froissées, des boules de papier et un emballage déchiré, jetés par terre. Le sol remplit l'image."""
+    box((0, 0, -0.10), (5.0, 6.0, 0.2), matte('6DBB55'), 0.02)
     rng = np.random.default_rng(8)
-    for i in range(70):
-        a, r = rng.uniform(0, 6.28), 1.5 * math.sqrt(rng.uniform(0.02, 1))
-        x, y = r * math.cos(a), r * math.sin(a)
-        pipe([(x, y, 0.06), (x + rng.normal(0, 0.04), y, 0.22)], [0.022, 0.004], matte('4FA548'), n=10, caps=False)
-    paper_ball((-0.72, -0.28, 0.36), 0.38, 1)
-    paper_ball((0.30, 0.62, 0.32), 0.32, 2, matte('FFE9A8'))
-    paper_ball((-0.35, 0.72, 0.26), 0.24, 3)
-    with placed((0.62, -0.40, 0.30), rot=(0, 84, 28)):
-        lathe([(0, -0.46), (0.19, -0.46), (0.235, -0.40), (0.235, 0.38), (0.19, 0.46), (0, 0.45)], paint_mat(RED, rough=0.2, coat=0.6), r=0.02)
-        lathe([(0, 0.455), (0.185, 0.46), (0.19, 0.48), (0.17, 0.48)], metal(), r=0.01)
-        lathe([(0.24, -0.10), (0.24, 0.10)], paint_mat(WHITE), r=0)
-    with placed((-0.02, -0.92, 0.17), rot=(0, 90, -14)):
-        lathe([(0, -0.15), (0.11, -0.11), (0.13, 0), (0.11, 0.11), (0, 0.15)], paint_mat(PURPLE), r=0.04)
-        for s in (-1, 1):
-            lathe([(0.02, 0.12), (0.16, 0.30), (0.14, 0.31), (0.0, 0.16)], paint_mat('A97BE0'), local=Matrix.Diagonal((1, 1, s, 1)), r=0)
-    with placed((1.12, 0.35, 0.14), rot=(0, 0, 30)):
-        box((0, 0, 0), (0.55, 0.42, 0.03), matte(BLUE), 0.01, rot=(8, -10, 0))
-        box((0.02, -0.01, 0.025), (0.30, 0.14, 0.02), matte(YELLOW), 0.005, rot=(8, -10, 0))
+    # Des touffes d'herbe et deux pâquerettes.
+    v, f = [], []
+    for i in range(5200):
+        x, y = rng.uniform(-1.9, 1.9), rng.uniform(-2.4, 2.4)
+        a, h = rng.uniform(0, math.pi), rng.uniform(0.07, 0.17)
+        dx, dy, lx, ly = 0.013 * math.cos(a), 0.013 * math.sin(a), rng.normal(0, 0.035), rng.normal(0, 0.035)
+        k = len(v)
+        v += [(x - dx, y - dy, 0), (x + dx, y + dy, 0), (x + lx, y + ly, h)]
+        f.append((k, k + 1, k + 2))
+    ob = mesh(v, f, material('herbe', rough=0.7, attribute='teinte'), angle=180)
+    tone = np.repeat(rng.uniform(0, 1, len(v) // 3), 3)
+    paint(ob, lambda q: mix(mix(flatly('4E9F3F', len(q)), '9BD66B', tone), '3F8C38', step(0.05, 0.0, q[:, 2]) * 0.6))
+    lines = lambda u, k: step(0.30, 0.16, np.abs(((k + 2) * 4.6) % 1 - 0.5)) * (np.abs(u) < 0.76) * (np.abs(k) < 0.86) * 0.9
+    creased(1.35, 1.10, (-0.62, 0.72, 0.10), 22, 3, ('4F7FD8', lines), rough=0.13)
+    paper_ball((0.80, 0.86, 0.38), 0.42, 1)
+    paper_ball((-0.88, -0.74, 0.29), 0.33, 3)
+    paper_ball((0.16, -0.02, 0.22), 0.25, 5, matte('FFE48C'))
+    stripes = lambda u, k: step(0.05, 0.12, np.abs(((u + k * 0.4 + 3) * 2.6) % 1 - 0.5) - 0.13)
+    creased(1.05, 0.78, (0.72, -0.88, 0.09), -28, 11, ('F0453F', stripes), rough=0.16, curl=0.42)
 
 
 @drawing(tilt=16)
@@ -619,3 +600,38 @@ def ingredients():
     for x, y, t in ((-0.35, -0.62, -20), (0.12, -0.80, 30), (0.52, -0.62, 80)):
         with placed((x, y, -0.60), rot=(0, 68, t)):
             lathe([tuple(p) for p in smooth_line([(0, -0.24), (0.16, -0.19), (0.225, -0.03), (0.20, 0.13), (0.11, 0.27), (0, 0.33)], 40)], paint_mat('F3C79C', rough=0.45, coat=0.15), r=0)
+
+
+def sugar_lump(c, turn, lean=0.0, k=1.0):
+    """Un morceau de sucre : blanc, les bords doux, tout en petits grains."""
+    with placed(c, rot=(lean, 0, turn), scale=k):
+        def field(p):
+            q = np.abs(p) - np.array([0.30, 0.215, 0.20]) + 0.045
+            d = np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - 0.045
+            cell = np.floor(p / 0.026).astype(int)
+            g = ((cell[..., 0] * 73856093 ^ cell[..., 1] * 19349663 ^ cell[..., 2] * 83492791) & 1023) / 1023
+            return d + 0.009 * g
+        clay(field, (-0.36, -0.28, -0.26), (0.36, 0.28, 0.26), paint_mat('FFFFFF', rough=0.45, coat=0.2, sss=0.25), step=0.0085)
+
+
+def creased(w, h, at, turn, seed, ink=None, rough=0.10, curl=0.22):
+    """Une feuille froissée puis à moitié rouverte, posée au sol : des plis francs, les coins qui se relèvent. `ink(u, v)` : ce qui y est écrit."""
+    rng = np.random.default_rng(seed)
+    n = 110
+    u, k = (g.reshape(-1) for g in np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)))
+    x, y = u * w / 2, k * h / 2
+    z = np.zeros(len(x))
+    for i in range(11):
+        a, off = rng.uniform(0, math.pi), rng.uniform(-0.45, 0.45)
+        z += rough * rng.choice((-1, 1)) * np.abs(x * math.cos(a) + y * math.sin(a) - off)
+    z = z - z.min() * 0.6 + curl * (np.maximum(np.abs(u) - 0.35, 0) ** 2 + np.maximum(np.abs(k) - 0.35, 0) ** 2)
+    v = np.column_stack([x * 0.94, y * 0.94, z])
+    f = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(n - 1) for i in range(n - 1)]
+    m = material('feuille', rough=0.8, attribute='teinte')
+    m.use_backface_culling = False
+    with placed(at, rot=(0, 0, turn)):
+        ob = mesh(v.tolist(), f, m, angle=12)
+    paint(ob, lambda _: flatly('FFFFFF', len(v)) if ink is None else mix(flatly('FFFFFF', len(v)), ink[0], ink[1](u, k)))
+    e = ob.modifiers.new('epaisseur', 'SOLIDIFY')
+    e.thickness = 0.012
+    return ob

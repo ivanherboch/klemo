@@ -615,13 +615,14 @@ def bell_alone():
 
 @drawing(tilt=10, floor=False)
 def handbell():
-    """La clochette dorée, penchée comme quand on la sonne."""
+    """La clochette dorée, penchée comme quand on la sonne ; deux ondes de chaque côté, bien écartées d'elle."""
     with placed(rot=(0, 24, 0)):
         bell_alone()
-    for s, x, z in ((1, 1.02, -0.55), (-1, -1.02, -0.62)):
+    # Autour du bas de la cloche, là d'où part le son.
+    for s in (-1, 1):
         for k in (0, 1):
-            R = 0.30 + 0.20 * k
-            pipe([(x - 0.18 * s + s * R * math.cos(t), -0.1, z + R * math.sin(t)) for t in np.linspace(-0.7, 0.7, 10)], 0.034, paint_mat(YELLOW), n=20)
+            R = 1.16 + 0.24 * k
+            pipe([(-0.36 + s * R * math.cos(t), -0.1, -0.72 + R * math.sin(t)) for t in np.linspace(-0.30, 0.42, 12)], 0.036, paint_mat(YELLOW), n=24)
 
 
 def maraca(c, handle=0.95):

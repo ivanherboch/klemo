@@ -23,6 +23,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.Sketch
 import com.ivanherboch.klemo.content.Spread
 import com.ivanherboch.klemo.content.Tale
+import com.ivanherboch.klemo.ui.images
 
 // Les cartes et les plateaux que le jeu compose à chaque partie : un exemple de chaque sorte suffit pour les juger.
 
@@ -42,7 +43,7 @@ private val FRUITS = listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA)
 internal val SAMPLE_CARDS: List<SampleCard> =
     Form.entries.map { SampleCard("forme_${it.name.lowercase()}", "un ${it.spoken}", Face.Figure(it, Hue.entries[it.ordinal])) } +
         Model.entries.map { SampleCard("modele_${it.name.lowercase()}", it.spoken, Face.Assembly(it, hues(it.pieces))) } +
-        LongThing.entries.map { SampleCard("longueur_${it.name.lowercase()}", it.named(longest = true).substringBefore(" l"), Face.Pencil(1f, Hue.BLUE, it)) } +
+        LongThing.entries.map { SampleCard("longueur_${it.name.lowercase()}", it.named(longest = true).substringBefore(" l"), Face.Pencil(1f, Hue.BLUE, it), Hue.entries.flatMap(it::images).distinct()) } +
         listOf(
             SampleCard("nombre_de", "un dé", Face.Dice(listOf(5))),
             SampleCard("nombre_deux_des", "deux dés", Face.Dice(listOf(3, 2))),

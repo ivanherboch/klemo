@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import com.ivanherboch.klemo.R
 import com.ivanherboch.klemo.content.Emotion
 import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Landscape
+import com.ivanherboch.klemo.content.LongThing
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.content.PlantPart
@@ -270,6 +272,40 @@ internal val Sounding.image: Int
         Sounding.TRUMPET -> R.drawable.dessin_trumpet
     }
 
+@get:DrawableRes
+internal val Hue.scarf: Int
+    get() = when (this) {
+        Hue.RED -> R.drawable.longueur_scarf_red
+        Hue.BLUE -> R.drawable.longueur_scarf_blue
+        Hue.YELLOW -> R.drawable.longueur_scarf_yellow
+        Hue.GREEN -> R.drawable.longueur_scarf_green
+    }
+
+@get:DrawableRes
+internal val Hue.caterpillarHead: Int
+    get() = when (this) {
+        Hue.RED -> R.drawable.longueur_head_red
+        Hue.BLUE -> R.drawable.longueur_head_blue
+        Hue.YELLOW -> R.drawable.longueur_head_yellow
+        Hue.GREEN -> R.drawable.longueur_head_green
+    }
+
+@get:DrawableRes
+internal val Hue.caterpillarRing: Int
+    get() = when (this) {
+        Hue.RED -> R.drawable.longueur_ring_red
+        Hue.BLUE -> R.drawable.longueur_ring_blue
+        Hue.YELLOW -> R.drawable.longueur_ring_yellow
+        Hue.GREEN -> R.drawable.longueur_ring_green
+    }
+
+/** Les images de cette chose de couleur [hue] ; vide si elle est tracée par le code. */
+internal fun LongThing.images(hue: Hue): List<Int> = when (this) {
+    LongThing.PENCIL, LongThing.RIBBON -> emptyList()
+    LongThing.SCARF -> listOf(hue.scarf)
+    LongThing.CATERPILLAR -> listOf(hue.caterpillarHead, hue.caterpillarRing, R.drawable.longueur_ring_cream)
+}
+
 /** Les trois images d'une histoire dessinée pour elle ; vide si elle en emprunte ailleurs ([Tale.pictures]). */
 private val Tale.images: List<Int>
     get() = when (this) {
@@ -299,4 +335,12 @@ internal val Face.image: Int?
         Face.Ball -> R.drawable.dessin_ball
         Face.NoiseBox -> R.drawable.dessin_noise_box
         else -> null
+    }
+
+/** Tout ce qu'une carte dessine et qu'on peut lire d'avance. */
+internal val Face.images: List<Int>
+    get() = when (this) {
+        is Face.Pencil -> kind.images(color)
+        is Face.PencilRow -> pencils.flatMap { it.images }
+        else -> listOfNotNull(image)
     }

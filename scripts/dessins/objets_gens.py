@@ -282,27 +282,53 @@ def fox():
         pipe([(-0.04, -0.80, 0.17), (0.08, -0.78, 0.15), (0.20, -0.66, 0.24)], 0.02, matte('5A2A1A'), n=16)
 
 
-@drawing(tilt=0, floor=False, fine=True)
+@drawing(tilt=0, sky=('F7C9A4', 'F7C9A4'), margin=0, window=(0, 0.12, 2.62), fine=True)
 def two_eyes():
-    """Deux yeux grands ouverts, avec leurs paupières, leurs cils et leurs sourcils."""
-    skin = paint_mat(SKIN, rough=0.5, coat=0.1, sss=0.12)
+    """Les deux yeux d'un enfant, vus de tout près : le front, les sourcils et le haut du nez les entourent, comme sur un vrai visage."""
+    R, gap = 0.47, 0.66
+
+    def slit(x, z):
+        # L'ouverture en amande : ronde en haut, plus plate en bas.
+        u = np.clip(x / 0.50, -1, 1)
+        high = 0.315 * np.sqrt(np.clip(1 - u ** 2, 0, 1)) ** 1.05
+        low = -0.235 * np.sqrt(np.clip(1 - u ** 2, 0, 1)) ** 1.15
+        return np.maximum(np.maximum(z - high, low - z), np.abs(x) - 0.50) * 0.85
+
+    def skin(p):
+        q = mirror(p)
+        d = ellipsoid(p, (0, 1.60, -0.10), (2.5, 2.0, 2.6))
+        d = union(d, ellipsoid(q, (gap, 0.02, 0.0), (0.66, 0.40, 0.50)), 0.10)
+        # Le nez, qui commence entre les yeux.
+        d = union(d, tube(p, *curve([(0, -0.30, 0.10), (0, -0.42, -0.36), (0, -0.58, -0.74), (0, -0.64, -0.90)], [0.09, 0.12, 0.19, 0.23], 20)), 0.24)
+        d = union(d, ellipsoid(q, (0.19, -0.44, -0.94), (0.14, 0.15, 0.12)), 0.10)
+        d = carve(d, np.maximum(slit(q[..., 0] - gap, p[..., 2]), p[..., 1] - 0.15), 0.035)
+        return d
+
+    def tint(v):
+        c = flatly(SKIN, len(v))
+        c = mix(c, 'FF9E9E', step(1.0, 0.1, np.hypot((np.abs(v[:, 0]) - 0.98) / 0.52, (v[:, 2] + 0.92) / 0.36)) * 0.55)
+        # Un trait doux au ras de l'œil, plus marqué en haut.
+        near = slit(np.abs(v[:, 0]) - gap, v[:, 2])
+        return mix(c, '6B3F2A', step(0.055, 0.015, near) * step(-0.02, 0.10, v[:, 2]) * 0.95)
+    clay(skin, (-1.75, -1.1, -1.65), (1.75, 0.7, 1.65), step=0.018, tint=tint, rough=0.5, coat=0.1, sss=0.12)
     for k in (-1, 1):
-        c = np.array([0.74 * k, 0, 0])
-        orb(tuple(c), (0.60, 0.40, 0.44), paint_mat('FFFFFF', rough=0.15, coat=0.9))
-        front = lambda r, y, m: orb((c[0], y, 0.0), (r, 0.06, r), m)
-        front(0.30, -0.375, paint_mat('2C6FD6', rough=0.12, coat=1.0))
-        front(0.22, -0.405, paint_mat('5AA2F5', rough=0.12, coat=1.0))
-        front(0.145, -0.435, paint_mat('1B1D2E', rough=0.08, coat=1.0))
-        orb((c[0] - 0.08, -0.49, 0.10), 0.055, glow(WHITE, 1.2), n=18)
-        lid = [(c[0] + 0.66 * math.cos(t), -0.20 - 0.17 * math.sin(t), 0.47 * math.sin(t)) for t in np.linspace(0.0, math.pi, 26)]
-        under = [(c[0] + 0.66 * math.cos(t), -0.20 + 0.17 * math.sin(t), 0.47 * math.sin(t)) for t in np.linspace(math.pi, 2 * math.pi, 26)]
-        pipe(lid, 0.075, skin), pipe(under, 0.060, skin)
-        pipe([(x, y - 0.055, z - 0.03) for x, y, z in lid[2:-2]], 0.032, matte('2B2430'))
-        for t in np.linspace(0.45, math.pi - 0.45, 7):
-            a = np.array([c[0] + 0.66 * math.cos(t), -0.40, 0.49 * math.sin(t)])
-            d = np.array([math.cos(t) * 0.75, -0.45, math.sin(t)])
-            pipe([tuple(a), tuple(a + d * 0.10 + np.array([0, 0, 0.02])), tuple(a + d * 0.17 + np.array([0, 0, 0.05]))], [0.018, 0.013, 0.004], matte('2B2430'), n=10)
-        pipe([(c[0] - 0.46 * k, -0.30, 0.86), (c[0], -0.34, 1.00), (c[0] + 0.54 * k, -0.26, 0.86)], [0.045, 0.055, 0.018], matte('7A4B2A'))
+        orb((gap * k, 0.08, 0.02), (0.56, 0.40, 0.50), paint_mat('FFFFFF', rough=0.12, coat=1.0))
+        x = gap * k
+        front = lambda r, y, m: orb((x, y, 0.03), (r, 0.05, r), m)
+        front(0.285, -0.290, paint_mat('5B3420', rough=0.1, coat=1.0)), front(0.250, -0.305, paint_mat('9A5F36', rough=0.1, coat=1.0)), front(0.155, -0.330, paint_mat('17131A', rough=0.08, coat=1.0))
+        orb((x - 0.085, -0.375, 0.125), (0.062, 0.03, 0.062), glow(WHITE, 1.3), n=20), orb((x + 0.085, -0.365, -0.07), (0.030, 0.02, 0.030), glow(WHITE, 1.0), n=16)
+        # Des cils courts, couchés vers l'extérieur.
+        for u in (0.40, 0.62, 0.82):
+            z = 0.315 * math.sqrt(1 - u * u) + 0.02
+            a = np.array([x + k * u * 0.50, -0.335 + 0.10 * u, z])
+            pipe([tuple(a), tuple(a + (k * 0.05, -0.05, 0.035)), tuple(a + (k * 0.115, -0.07, 0.09))], [0.022, 0.018, 0.006], matte('4A2B1D'), n=12)
+        brow = [(x - k * 0.40, -0.44, 0.60), (x - k * 0.12, -0.45, 0.73), (x + k * 0.20, -0.40, 0.74), (x + k * 0.50, -0.26, 0.60)]
+        pipe(brow, [0.045, 0.062, 0.052, 0.02], matte('9A6540'), n=30)
+    # La frange, peignée sur le côté.
+    hair = paint_mat('8B5530', rough=0.45, coat=0.2)
+    for i in range(9):
+        x = -1.75 + 0.42 * i
+        pipe([(x - 0.30, -0.10 - 0.02 * i, 1.85), (x, -0.42 - 0.02 * i, 1.50), (x + 0.26, -0.52 - 0.02 * i, 1.24), (x + 0.44, -0.50 - 0.02 * i, 1.12)], [0.30, 0.27, 0.17, 0.05], hair, n=28)
 
 
 def kid(shirt, shorts, hair, arms, skin=SKIN, legs=True, long=0.0, shoes=RED, walk=0.0, face_=True, sleeves=0.45):

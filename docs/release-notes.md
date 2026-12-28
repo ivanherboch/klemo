@@ -1,3 +1,16 @@
+## Klémo 0.65.0 — Vingt dessins refaits
+
+Tous ceux que vous avez jugés mauvais au banc des dessins.
+
+- **Les animaux** : le poussin est tout rond, avec un vrai bec ; le dinosaure a une seule couleur, du museau au bout de la queue, et une vraie tête. Leurs images de profil suivent. Le chat et le dragon des profils sont refaits aussi.
+- **Les objets** : les toilettes avec leur réservoir, l'abattant bien devant lui, et le papier ; l'éponge jaune et son côté vert ; les morceaux de sucre dans leur bol ; la clochette, dont les ondes ne la touchent plus.
+- **Dehors** : la flaque est sur un chemin, avec le ciel qui s'y reflète ; les papiers froissés sont sur l'herbe ; le glacier descend entre les montagnes et finit en mur de glace au bord de l'eau.
+- **Le visage** : les deux yeux sont ceux d'un enfant vu de tout près. Au dégoût, la langue sort sous la lèvre, et d'un seul côté.
+- **Trois mots de l'imagier** : l'escargot, l'usine et le yaourt.
+- **Comparer les longueurs** : l'écharpe est tricotée et pend à une barre, la chenille a une bonne tête et des anneaux de deux couleurs.
+
+Au banc des dessins, ces vingt dessins reviennent en premier, avec votre ancienne remarque. Vos avis sur les 564 autres sont gardés.
+
 ## Klémo 0.64.0 — Un seul bilan à envoyer
 
 - **« Aide au développement » est devenu un écran à part**, court et rangé. « Réglages » n'a plus qu'un bouton pour l'ouvrir.

@@ -393,6 +393,17 @@ def clay(field, lo, hi, m=None, step=0.025, tint=None, rough=0.42, coat=0.3, **m
     return add(ob, m, angle=180)
 
 
+def mix(c, color, k):
+    """Les couleurs `c`, une par point, tirées vers `color` selon `k`."""
+    k = np.clip(k, 0, 1)[:, None]
+    return c * (1 - k) + np.array(srgb(color)[:3]) * k
+
+
+def flatly(color, n):
+    """La même couleur pour `n` points."""
+    return np.tile(np.array(srgb(color)[:3]), (n, 1))
+
+
 def cut(ob, tool):
     """Creuse `ob` avec `tool`, qui disparaît."""
     b = ob.modifiers.new('trou', 'BOOLEAN')

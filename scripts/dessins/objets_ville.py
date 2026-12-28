@@ -703,21 +703,47 @@ def solid_box():
         box((0, 0, 0), (2.4, 1.15, 1.0), paint_mat(PURPLE, **SOLID), 0.03)
 
 
-@drawing(tilt=20)
+@drawing(tilt=24, fine=True)
 def toilet():
-    """Les toilettes de l'école : petites, l'abattant levé."""
-    white = paint_mat('F7FAFF', rough=0.15, coat=1.0)
-    # Le réservoir, son couvercle et le bouton.
-    box((0, 0.62, 0.42), (1.24, 0.42, 0.86), white, 0.10)
-    box((0, 0.61, 0.90), (1.36, 0.52, 0.13), white, 0.05)
-    cyl((0, 0.58, 0.95), (0, 0.58, 1.01), 0.13, metal('B4BFD3', 0.2))
-    # La cuvette : large en haut, plus étroite au pied.
-    lathe([(0, -1.05), (0.52, -1.05), (0.46, -0.85), (0.40, -0.55), (0.62, -0.22), (0.74, 0.0), (0.74, 0.06), (0.50, 0.06), (0.42, -0.12), (0, -0.25)], white, a=(0, -0.15, 0), b=(0, -0.15, 1), r=0.04)
-    orb((0, -0.15, -0.12), (0.40, 0.40, 0.05), paint_mat('8CCBFB', rough=0.05, coat=1.0))
-    # Le siège, et l'abattant relevé contre le réservoir.
-    ring((0, -0.15, 0.10), 0.60, 0.125, paint_mat('3E8BEF', rough=0.3, coat=0.7), squash=0.55)
-    with placed((0, 0.35, 0.62), rot=(-8, 0, 0)):
-        cyl((0, -0.03, 0), (0, 0.03, 0), 0.60, paint_mat('3E8BEF', rough=0.3, coat=0.7))
+    """Les toilettes, vues de côté : le réservoir et son bouton, l'abattant levé bien devant lui, le siège, l'eau au fond, et le papier."""
+    white = paint_mat('F4F8FF', rough=0.12, coat=1.0)
+    blue = paint_mat('3E8BEF', rough=0.25, coat=0.8)
+    t = np.linspace(0, 2 * math.pi, 60, endpoint=False)
+    egg = lambda a, b: [(a * math.cos(k), b * math.sin(k) * (1.0 if math.sin(k) < 0 else 0.86)) for k in t]
+    with placed(rot=(0, 0, 34)):
+        # Le réservoir, son couvercle et le bouton de la chasse d'eau.
+        box((0, 1.26, 0.62), (1.22, 0.42, 1.24), white, 0.11, taper=(1.06, 1.06))
+        box((0, 1.26, 1.29), (1.40, 0.56, 0.13), white, 0.055)
+        cyl((0, 1.24, 1.34), (0, 1.24, 1.42), 0.17, metal('AEBBD0', 0.18))
+        cyl((0, 1.24, 1.40), (0, 1.24, 1.445), 0.10, metal('D5DDEA', 0.18))
+
+        def bowl(p):
+            z = np.clip((p[..., 2] + 1.05) / 1.05, 0, 1)
+            wide = 0.36 - 0.10 * np.sin(math.pi * np.clip(z / 0.75, 0, 1)) + 0.21 * z ** 3
+            y = p[..., 1] + 0.14 + 0.14 * z
+            deep = wide * (1.36 + 0.06 * z)
+            d = (np.hypot(p[..., 0] / wide, y / deep) - 1) * wide * 0.8
+            d = np.maximum(d, np.maximum(p[..., 2] - 0.0, -1.05 - p[..., 2]))
+            d = union(d, np.max(np.stack([np.abs(p[..., 0]) - 0.24, np.abs(p[..., 1] - 0.74) - 0.70, np.abs(p[..., 2] + 0.55) - 0.48]), 0), 0.10)
+            return carve(d, ellipsoid(p, (0, -0.30, 0.02), (0.41, 0.60, 0.44)), 0.05)
+        clay(bowl, (-0.8, -1.3, -1.2), (0.8, 1.6, 0.15), white, step=0.022)
+        with placed((0, -0.30, -0.20)):
+            lathe([(0, 0), (0.345, 0), (0.345, -0.02), (0, -0.02)], paint_mat('5DB4F5', rough=0.05, coat=1.0), local=Matrix.Diagonal((1, 1.45, 1, 1)), r=0)
+        # Le siège, posé sur la cuvette.
+        flat(egg(0.60, 0.86), 0.10, blue, (0, -0.26, 0.055), rot=(-90, 0, 0), r=0.045, holes=[egg(0.37, 0.60)])
+        # L'abattant, relevé contre le réservoir.
+        flat([(x, z + 0.60) for x, z in egg(0.55, 0.62)], 0.12, paint_mat('5B9FF5', rough=0.25, coat=0.8), (0, 0.45, 0.08), rot=(3, 0, 0), r=0.045)
+        for s in (-1, 1):
+            cyl((0.22 * s - 0.07, 0.44, 0.10), (0.22 * s + 0.07, 0.44, 0.10), 0.055, metal('C5CFDF', 0.25))
+    # Le papier, sur son pied.
+    steel, roll = metal('B4BFD3', 0.25), matte('FFFFFF')
+    with placed((1.42, 0.10, 0)):
+        lathe([(0, -1.05), (0.30, -1.05), (0.30, -0.99), (0, -0.96)], steel, r=0.02)
+        pipe([(0, 0, -1.0), (0, 0, 0.42), (0, -0.10, 0.52), (0, -0.20, 0.52)], 0.032, steel)
+        with placed((0, -0.12, 0.16), rot=(0, 0, 12)):
+            lathe([(0.10, -0.25), (0.31, -0.25), (0.31, 0.25), (0.10, 0.25)], roll, a=(0, 0, 0), b=(1, 0, 0), r=0.02)
+            lathe([(0.075, -0.255), (0.10, -0.255), (0.10, 0.255), (0.075, 0.255), (0.075, -0.255)], matte('C79B6A'), a=(0, 0, 0), b=(1, 0, 0), r=0)
+            ribbon([(0, -0.30, 0.05), (0, -0.325, -0.15), (0, -0.33, -0.40), (0, -0.36, -0.62)], lambda u: 0.245, roll, t=0.012)
 
 
 @drawing(tilt=22)

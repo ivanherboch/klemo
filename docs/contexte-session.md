@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.64.0` (`versionCode = 82`), publiée en release GitHub `v0.64.0`.
+- **Version actuelle du code** : `0.65.0` (`versionCode = 83`), publiée en release GitHub `v0.65.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -200,7 +200,7 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   La coche est un coin du cadre (« un petit cercle vert vole au bord de la case, c'est moche ») : rien ne se pose à cheval sur un bord. Une carte qui se regarde seulement reste sans cadre.
 - Une touche répond en s'écrasant (`Modifier.squish`). Le blanc est réservé aux cartes, sur un fond coloré.
 - Une photo posée sur une couleur reçoit `Picture(paper = couleur)` : les photos ont toutes un fond blanc pur, elles s'y fondent.
-  Celles de l'escargot, de la quille, de l'usine, du xylophone et du yaourt sont des images de synthèse (SDXL-Lightning, licence OpenRAIL++), faites hors ligne ; les quatre dernières partent d'un croquis dessiné pour Klémo. 320 × 320, WebP.
+  Celles de la quille et du xylophone sont des images de synthèse (SDXL-Lightning, licence OpenRAIL++), faites hors ligne ; celles de l'escargot, de l'usine et du yaourt sont modelées en 3D (`scripts/dessins/objets_mots.py`). 320 × 320, WebP.
 - Une carte de l'accueil montre ce qu'on trouve derrière, avec de vrais éléments de l'application ; `FitInside` l'ajuste d'un bloc à la place disponible, `FitEither` choisit d'abord entre une disposition couchée et une debout.
 - Léo est assemblé dans `LeoDrawing.kt` (repère 240 × 240) à partir de douze calques ; les deux `ic_launcher_*foreground.webp` montrent la même peluche (`scripts/dessins/icone.py`). Les icônes monochromes d'Android 13 restent des tracés.
 
@@ -332,6 +332,9 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - **Le banc des dessins** (demande de l'auteur, 0.62.0) marche comme le banc d'écoute : une feuille de 12, un appui sur ce qui ne va pas, un appui pour dire que le reste est bon. Un appui long montre le dessin en grand, et la feuille ne défile jamais.
   On juge ce que voit l'enfant, une carte ou un décor entier, avec le vrai code de dessin, jamais un morceau d'image. **Une image ajoutée à `res/drawable-nodpi` doit être dans un dessin de `DrawingCatalog`** (`BancDesDessinsTest`).
   L'empreinte vient des fichiers : une image refaite revient en premier. Un dessin tracé par le code n'a pas de fichier : augmenter son `take` quand on le refait. Les identifiants sont enregistrés avec les avis : ils ne changent jamais.
+  Premier bilan de l'auteur (0.65.0) : 564 bons sur 584, 20 refaits. Ce qu'il a repris : **ce qui flotte ou se traverse** (la coquille posée sur l'escargot, l'abattant dans le réservoir, la langue des deux côtés de la lèvre, une onde qui touche la clochette), **une partie d'une autre couleur que le reste** (la queue du dinosaure), et **une chose posée sur rien** : une flaque ou des papiers par terre ne se comprennent que sur un vrai sol, qui remplit l'image.
+  Un portrait suit son animal : refaire l'un, c'est refaire l'autre, sauf si l'auteur aime l'un des deux (le chaton et le portrait du chat).
+- **L'écharpe et la chenille à comparer** sont des images dans les quatre couleurs de `Hue` (`longueur_*`), mises à la bonne longueur par `FaceArt.kt` : l'écharpe est très longue et on n'en montre que le bas ; la chenille ajoute des anneaux entre sa tête et le sol. Le ruban et le crayon, jugés bons, restent tracés.
 - **Revoir les derniers jeux** (demande de l'auteur, 0.63.0) : la question telle que l'enfant l'a vue et entendue, sa réponse, un appui pour dire ce qui ne va pas, et la question exacte dans le bilan. Tout vient de `GameHistory` : rien ne se garde sans l'interrupteur des parents.
   L'image est une vraie copie de l'écran (`PixelCopy`, hors du fil de l'écran), une seconde après la question puis une fois la réponse là ; l'enfant ne voit rien et rien n'attend. Elle peut montrer le prénom : elle ne quitte jamais l'appareil. **Ce que l'enfant écrit au doigt ne se garde jamais**, comme le promet `confidentialite.md` (`Exercise.isDrawn`).
   Ce que les parents disent d'un jeu est une ligne `says` de l'historique : elle part avec lui, s'efface avec lui, et `scripts/historique.py` la lit.
