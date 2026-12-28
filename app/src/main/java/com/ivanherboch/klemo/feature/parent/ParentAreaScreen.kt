@@ -115,6 +115,7 @@ class ParentAreaActions(
     val onTestVoice: () -> Unit = {},
     val onOpenVoiceLab: () -> Unit = {},
     val onOpenDrawingLab: () -> Unit = {},
+    val onOpenPastGames: () -> Unit = {},
     val onInstallVoice: () -> Unit = {},
     val onSayName: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
@@ -169,6 +170,7 @@ fun ParentAreaScreen(
     onBack: () -> Unit,
     onOpenVoiceLab: () -> Unit,
     onOpenDrawingLab: () -> Unit,
+    onOpenPastGames: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
@@ -226,6 +228,7 @@ fun ParentAreaScreen(
             onTestVoice = vm::testVoice,
             onOpenVoiceLab = onOpenVoiceLab,
             onOpenDrawingLab = onOpenDrawingLab,
+            onOpenPastGames = onOpenPastGames,
             onInstallVoice = { openFrenchVoiceInstaller(context) },
             onSayName = vm::sayName,
             onExportBackup = backupFiles.export,

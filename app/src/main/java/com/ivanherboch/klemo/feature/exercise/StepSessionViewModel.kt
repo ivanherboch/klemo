@@ -22,6 +22,7 @@ import com.ivanherboch.klemo.content.SlateReading
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.SyllableOption
 import com.ivanherboch.klemo.content.SyllablePiece
+import com.ivanherboch.klemo.content.isDrawn
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.LetterStyle
@@ -489,7 +490,18 @@ class StepSessionViewModel(
 
     /** L'exercice quitte l'écran. */
     private fun writeInJournal() {
-        sessionFlow.value?.let { player?.leaves(it, attention.told()) }
+        sessionFlow.value?.let { player?.leaves(it, attention) }
+    }
+
+    /**
+     * Où ranger une image du jeu à l'écran ([after] : la réponse est là), pour que les parents le revoient ; nul s'ils ne l'ont pas demandé.
+     * Ce que l'enfant écrit ou dessine au doigt ne se garde jamais : de ces jeux, il ne reste que la question, tant que Léo la pose encore.
+     */
+    internal suspend fun album(after: Boolean): ((jpeg: ByteArray) -> Unit)? {
+        val isDrawn = sessionFlow.value?.current?.isDrawn == true
+        if (isDrawn && after) return null
+        val keep = player?.album(after) ?: return null
+        return if (isDrawn) { jpeg -> if (said.value.listening) keep(jpeg) } else keep
     }
 
     // ---- Enchaînement, verrous et relances ----
@@ -604,6 +616,7 @@ class StepSessionViewModel(
         val early = canAnswerEarly(ex)
         if (early) attention.isReady()
         speakSequence(listen = !early) {
+            if (!reminder) onSaid = attention.isAsked()
             if (intro != null) say(intro)
             sayPrompt(
                 ex,

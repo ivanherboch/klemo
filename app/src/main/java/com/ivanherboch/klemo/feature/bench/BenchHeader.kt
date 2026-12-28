@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -51,29 +52,15 @@ internal fun BenchHeader(
     // Le pouce rouge dit combien sont mauvais. Dans « Chercher », le choix « Mauvais » est déjà là.
     val showsThumb = counts.bad > 0 && !searching
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", onBack, accent = c.blue)
-            Column(Modifier.weight(1f)) {
-                val big = MaterialTheme.typography.titleMedium
-                BasicText(
-                    title,
-                    style = big.copy(color = c.text, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = big.fontSize, stepSize = 0.5.sp),
-                    modifier = Modifier.semantics { heading() },
-                )
-                val style = MaterialTheme.typography.bodySmall
-                BasicText(
-                    when {
-                        counts.total == 0 -> "Ouverture des ${thing}s…"
-                        counts.bad == 0 || showsThumb -> "${counts.rated} sur ${counts.total}"
-                        else -> "${counts.rated} sur ${counts.total}, ${counts.bad} mauvais"
-                    },
-                    style = style.copy(color = c.muted),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
-                )
-            }
+        BenchTitle(
+            title,
+            subtitle = when {
+                counts.total == 0 -> "Ouverture des ${thing}s…"
+                counts.bad == 0 || showsThumb -> "${counts.rated} sur ${counts.total}"
+                else -> "${counts.rated} sur ${counts.total}, ${counts.bad} mauvais"
+            },
+            onBack,
+        ) {
             if (showsThumb) {
                 Box {
                     KlemoIconButton(Icons.Rounded.ThumbDown, if (counts.bad == 1) "Voir le $thing mauvais" else "Voir les ${counts.bad} ${thing}s mauvais", onShowBad, accent = c.red)
@@ -90,6 +77,28 @@ internal fun BenchHeader(
             trackColor = c.surfaceHi,
             drawStopIndicator = {},
         )
+    }
+}
+
+/** Le retour, le nom de l'écran, et une ligne plus petite qui dit où l'on en est ; à droite, ses [actions]. Rien n'est coupé, même en grands caractères. */
+@Composable
+internal fun BenchTitle(title: String, subtitle: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
+    val c = LocalKlemo.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", onBack, accent = c.blue)
+        Column(Modifier.weight(1f)) {
+            val big = MaterialTheme.typography.titleMedium
+            BasicText(
+                title,
+                style = big.copy(color = c.text, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = big.fontSize, stepSize = 0.5.sp),
+                modifier = Modifier.semantics { heading() },
+            )
+            val small = MaterialTheme.typography.bodySmall
+            BasicText(subtitle, style = small.copy(color = c.muted), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = small.fontSize, stepSize = 0.5.sp))
+        }
+        actions()
     }
 }
 

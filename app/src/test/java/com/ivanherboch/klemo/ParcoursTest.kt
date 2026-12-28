@@ -13,6 +13,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -111,6 +112,7 @@ class ParcoursTest {
         tap(described("Retour à l'Espace parents"))
         await(hasText("Tester la voix")) // On retrouve la page que l'on avait quittée.
         bancDesDessins()
+        derniersJeux()
         tap(described("Retour"))
         await(described("Jouer tout de suite"))
         cp()
@@ -133,12 +135,32 @@ class ParcoursTest {
         await(described("${all - 10} dessins à revoir"))
     }
 
+    /** Le jeu à l'écran se garde en image, sans que rien n'attende. */
+    private fun photographie() = rule.waitUntil(10_000) {
+        rule.mainClock.advanceTimeBy(100)
+        ApplicationProvider.getApplicationContext<KlemoApp>().noBackupFilesDir.walk().any { it.extension == "jpg" }
+    }
+
+    /** Ce que Lina vient de jouer se revoit, en images, et se signale ; la page des parents est restée où on l'avait laissée. */
+    private fun derniersJeux() {
+        tapInPage("Revoir les derniers jeux")
+        await(described("Envoyer le bilan"))
+        rule.onAllNodes(hasClickAction() and (hasText("Trouvé", substring = true) or hasText("Pas fini", substring = true))).onFirst().performClick()
+        await(hasText("Ce qui ne va pas"))
+        rule.onNode(hasText("Répétitif")).performScrollTo().performClick()
+        tap(described("Fermer"))
+        await(hasText("répétitif"))
+        tap(described("Retour à l'Espace parents"))
+        await(hasText("Revoir les derniers jeux"))
+    }
+
     /** Provisoire : tout ce parcours est dans l'historique, sans le prénom. */
     private fun historique() {
         val text = runBlocking { ApplicationProvider.getApplicationContext<KlemoApp>().container.history.export("essai") }
         assertFalse("Lina" in text)
         val lines = JSONObject(text).getJSONArray("proposed").getJSONObject(0).getJSONArray("lines").let { all -> List(all.length(), all::getJSONObject) }
         for (what in listOf("opens", "leaves", "ends")) assertTrue("$what : ${lines.size} lignes", lines.count { it.has(what) } > 5)
+        assertEquals("ce que les parents ont signalé", listOf("REPETITIVE"), lines.filter { it.has("says") }.map { it.getJSONArray("flaws").getString(0) })
         val pages = lines.filter { it.has("visited") }.map { it.getString("page") }.toSet()
         assertEquals(setOf("HOME", "GAME", "LESSONS", "SLATE", "ALPHABET", "IMAGIER", "ROOM", "PARENTS"), pages)
     }
@@ -231,6 +253,7 @@ class ParcoursTest {
         ardoiseMagique()
         tap(described("Jouer avec les nombres et les formes"))
         await(described("Donner "))
+        photographie()
         rule.onAllNodes(described("Donner "))[0].performClick()
         tap(described("Retour"))
         tap(described("La boîte à jouets : "))

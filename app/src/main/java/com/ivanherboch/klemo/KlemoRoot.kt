@@ -45,6 +45,7 @@ import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.sync.SyncState
 import com.ivanherboch.klemo.feature.drawinglab.DrawingLabScreen
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
+import com.ivanherboch.klemo.feature.exercise.KeepPictures
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.AlphabetActions
@@ -67,6 +68,7 @@ import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.parent.rememberSyncActions
 import com.ivanherboch.klemo.feature.parent.rememberUpdateActions
+import com.ivanherboch.klemo.feature.pastgames.PastGamesScreen
 import com.ivanherboch.klemo.feature.rest.PlayPlace
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.rest.RestActions
@@ -94,7 +96,7 @@ import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.world
 import kotlinx.coroutines.awaitCancellation
 
-private enum class RootScreen { CHILD, PARENT, VOICE_LAB, DRAWING_LAB }
+private enum class RootScreen { CHILD, PARENT, VOICE_LAB, DRAWING_LAB, PAST_GAMES }
 
 /** Aiguillage de l'application : premier lancement, zone enfant, et espaces des parents derrière la question parentale. [onReady] : il y a un vrai écran à montrer. */
 @Composable
@@ -109,7 +111,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
 
     var screen by remember { mutableStateOf(RootScreen.CHILD) }
     var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
-    // En revenant d'un banc, les parents retrouvent la page comme ils l'ont laissée : dépliée, à la même hauteur.
+    // En revenant d'un banc ou des derniers jeux, les parents retrouvent la page comme ils l'ont laissée : dépliée, à la même hauteur.
     val parentPlace = rememberSaveableStateHolder()
     var parentCode by remember { mutableStateOf<ParentCode?>(null) }
 
@@ -167,6 +169,10 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     vm = viewModel(factory = KlemoViewModels.Factory),
                     onBack = { screen = RootScreen.PARENT },
                 )
+                screen == RootScreen.PAST_GAMES -> PastGamesScreen(
+                    vm = viewModel(factory = KlemoViewModels.Factory),
+                    onBack = { screen = RootScreen.PARENT },
+                )
                 screen == RootScreen.PARENT -> parentPlace.SaveableStateProvider(RootScreen.PARENT) {
                     ParentAreaScreen(
                         vm = parentVm,
@@ -193,6 +199,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                         onBack = { screen = RootScreen.CHILD },
                         onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
                         onOpenDrawingLab = { screen = RootScreen.DRAWING_LAB },
+                        onOpenPastGames = { screen = RootScreen.PAST_GAMES },
                     )
                 }
                 play.resting -> ChildZone {
@@ -548,6 +555,7 @@ private fun SessionRoot(
         return
     }
     LaunchedEffect(session.finished) { onFinished(session.finished) }
+    KeepPictures(session, vm::album)
     if (session.current is Exercise.Album) DisposableEffect(Unit) {
         onAlbum(true)
         onDispose { onAlbum(false) }

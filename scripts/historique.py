@@ -6,7 +6,7 @@
 Provisoire, comme `GameHistory` dans l'application. Deux parties :
 - le journal, qui remonte à un an : quels savoir-faire reviennent, et au bout de combien de temps ;
 - ce qui a été proposé depuis la 0.49.0 : les questions exactes, le besoin auquel répondait chaque jeu, et comment l'enfant l'a vécu (il s'arrête en route, touche trop tôt,
-  redemande la consigne, met longtemps à répondre).
+  redemande la consigne, met longtemps à répondre) ; et, depuis la 0.63.0, la consigne entendue et les jeux que les parents ont signalés.
 Les chiffres montrent où regarder ; ils ne disent pas pourquoi. Avec un seul enfant et peu de jeux, une différence peut être due au hasard.
 """
 import collections
@@ -96,6 +96,17 @@ def lived(lines):
         )
 
 
+def flagged(lines):
+    """Les jeux que les parents ont signalés en les revoyant, avec leur question exacte ; pour chaque jeu, seul leur dernier avis compte."""
+    said = {line["about"]: line for line in lines if "says" in line}
+    games = {line["leaves"]: line for line in lines if "leaves" in line}
+    for at, line in sorted(said.items()):
+        if at in games and (line["flaws"] or line["comment"]):
+            game = games[at]
+            print(f"  Signalé : {game['skill']}, {', '.join(line['flaws'] + [line['comment']] * bool(line['comment']))}")
+            print(f"    « {game.get('asked', '')} » {game.get('outcome', 'sans avis')}, {game['mistakes']} erreurs : {game['game']}")
+
+
 def main(path):
     with open(path, encoding="utf-8") as file:
         data = json.load(file)
@@ -130,6 +141,7 @@ def main(path):
             print("    besoins : " + ", ".join(f"{need} {n}" for need, n in needs.most_common()))
             returns("Questions", [(s, d, what) for s, d, _, what in games])
         lived(proposed["lines"])
+        flagged(proposed["lines"])
 
 
 if __name__ == "__main__":
