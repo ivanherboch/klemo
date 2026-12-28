@@ -202,7 +202,7 @@ class AideAuDeveloppementTest {
 
     // ---- L'écran ----
 
-    private val usual = DevToolsState("Lina", ReviewCounts(420, 412, 8), ReviewCounts(584, 0, 0), games = 38, flaggedGames = 2, keepsHistory = true, historyEmpty = false)
+    private val usual = DevToolsState("Lina", ReviewCounts(420, 412, 8), ReviewCounts(584, 0, 0), games = 38, gamesToCheck = 3, flaggedGames = 2, keepsHistory = true, historyEmpty = false)
 
     private fun menu(name: String, device: Device, state: DevToolsState = usual, fontScale: Float = 1f) {
         rule.prepare(device) {
@@ -218,7 +218,8 @@ class AideAuDeveloppementTest {
         rule.onNodeWithContentDescription("584 dessins à revoir").assertExists()
         rule.onNodeWithText("412 bons, 8 mauvais").assertExists()
         rule.onNodeWithText("584 dessins, aucun jugé").assertExists()
-        rule.onNodeWithText("Lina, 38 jeux, 2 signalés").assertExists()
+        rule.onNodeWithText("3 jeux où Lina a buté").assertExists()
+        rule.onNodeWithContentDescription("3 jeux à revoir").assertExists()
     }
 
     /** Tout est bon : plus de rond rouge. Et l'historique éteint se dit. */
@@ -249,7 +250,7 @@ class AideAuDeveloppementTest {
         var state by mutableStateOf(DevToolsState())
         val actions = DevToolsActions(onOpen = { opened += it }, onSend = { sent++ }, onSetKeepsHistory = { state = state.copy(keepsHistory = it) }, onClearHistory = { cleared++ })
         rule.prepare(Device.PHONE) { DevToolsContent(state, actions) }
-        for (tool in listOf("Banc d'écoute", "Banc des dessins", "Derniers jeux", "Aider Léo à mieux lire")) rule.onNode(hasText(tool) and hasClickAction()).performScrollTo().performClick()
+        for (tool in listOf("Banc d'écoute", "Banc des dessins", "Banc des jeux", "Aider Léo à mieux lire")) rule.onNode(hasText(tool) and hasClickAction()).performScrollTo().performClick()
         rule.onNode(hasText("Envoyer le bilan") and hasClickAction()).performScrollTo().performClick()
         rule.onNode(hasText("Garder l'historique des jeux") and isToggleable()).performScrollTo().performClick()
         rule.runOnIdle {

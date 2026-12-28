@@ -398,7 +398,7 @@ internal fun BackupCard(message: String?, onExport: () -> Unit, onImport: () -> 
 /** La porte de l'aide au développement : une famille n'en a pas besoin pour jouer. */
 @Composable
 internal fun HelpKlemoCard(onOpenDevTools: () -> Unit) = ParentCard("Aider à améliorer Klémo") {
-    Caption("Jugez les sons, les dessins et les derniers jeux, puis envoyez votre bilan.")
+    Caption("Jugez les sons, les dessins et les jeux, puis envoyez votre bilan.")
     KlemoButton("Aide au développement", onOpenDevTools, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED, icon = Icons.Rounded.Build)
 }
 

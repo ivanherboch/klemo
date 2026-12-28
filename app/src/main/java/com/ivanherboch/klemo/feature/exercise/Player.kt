@@ -53,7 +53,7 @@ internal class Player(
     /** Pour le journal : depuis quand l'exercice est à l'écran, et comment il s'est fini. */
     private var shownAt = clockMs()
 
-    /** Pour « Derniers jeux » : ce qui rattache ses images à l'exercice en cours. */
+    /** Pour le banc des jeux : ce qui rattache ses images à l'exercice en cours. */
     private var seen = clockMs()
     private var outcome: Outcome? = null
 

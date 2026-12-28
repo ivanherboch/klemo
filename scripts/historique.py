@@ -99,9 +99,12 @@ def lived(lines):
 
 
 def flagged(lines):
-    """Les jeux que les parents ont signalés en les revoyant, avec leur question exacte ; pour chaque jeu, seul leur dernier avis compte."""
+    """Les jeux que les parents trouvent mal faits en les revoyant, avec leur question exacte ; pour chaque jeu, seul leur dernier avis compte."""
     said = {line["about"]: line for line in lines if "says" in line}
     games = {line["leaves"]: line for line in lines if "leaves" in line}
+    good = sum(line.get("good", False) for line in said.values())
+    if good:
+        print(f"  Vérifiés et trouvés bien faits : {good}")
     for at, line in sorted(said.items()):
         if at in games and (line["flaws"] or line["comment"]):
             game = games[at]

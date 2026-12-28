@@ -152,16 +152,20 @@ private val TWO_COLUMNS = 700.dp
 private fun JudgeCard(state: DevToolsState, actions: DevToolsActions) = ParentCard("Dire ce qui ne va pas") {
     ToolRow("Banc d'écoute", state.sounds.told("son"), Icons.Rounded.Hearing, { actions.onOpen(DevTool.SOUNDS) }, state.sounds?.left ?: 0, "son")
     ToolRow("Banc des dessins", state.drawings.told("dessin"), Icons.Rounded.Palette, { actions.onOpen(DevTool.DRAWINGS) }, state.drawings?.left ?: 0, "dessin")
-    val games = when {
-        state.games == null -> "…"
-        state.games > 0 -> gamesSubtitle(state.childName, state.games, state.flaggedGames)
-        state.keepsHistory -> "Aucun jeu pour l'instant"
-        else -> "L'historique est éteint"
-    }
-    ToolRow("Derniers jeux", games, Icons.Rounded.History, { actions.onOpen(DevTool.GAMES) })
+    ToolRow("Banc des jeux", state.gamesTold, Icons.Rounded.History, { actions.onOpen(DevTool.GAMES) }, state.gamesToCheck, "jeu")
     KlemoButton("Envoyer le bilan", actions.onSend, Modifier.fillMaxWidth(), accent = LocalKlemo.current.green, variant = ButtonVariant.PRIMARY, icon = Icons.Rounded.Share)
     Caption("${if (state.keepsHistory) "Sons, dessins, jeux signalés et historique" else "Sons, dessins et jeux signalés"}, dans un seul fichier. Sans le prénom, sans les images.")
 }
+
+/** Le banc des jeux en une ligne : ce qui a gêné l'enfant d'abord, puis ce que l'on a signalé. */
+private val DevToolsState.gamesTold: String
+    get() = when {
+        games == null -> "…"
+        games == 0 -> if (keepsHistory) "Aucun jeu pour l'instant" else "L'historique est éteint"
+        gamesToCheck > 0 -> if (childName.isEmpty()) "${counted(gamesToCheck, "jeu")} à vérifier" else "${counted(gamesToCheck, "jeu")} où $childName a buté"
+        flaggedGames > 0 -> "${gamesSubtitle(childName, games)}, $flaggedGames à corriger"
+        else -> "${gamesSubtitle(childName, games)}, rien à vérifier"
+    }
 
 /** « 200 sons jugés sur 420, 8 mauvais » ; une fois tout jugé, « 412 bons, 8 mauvais ». */
 private fun ReviewCounts?.told(thing: String): String = when {
@@ -176,7 +180,7 @@ private fun ReviewCounts?.told(thing: String): String = when {
 @Composable
 private fun FurtherCard(state: DevToolsState, actions: DevToolsActions) = ParentCard("Aider encore plus") {
     ToggleRow("Garder l'historique des jeux", state.keepsHistory, actions.onSetKeepsHistory)
-    Caption("Il permet de revoir les derniers jeux, et complète le bilan. Il reste sur cet appareil, ${GameHistory.KEPT_DAYS} jours au plus.")
+    Caption("Le banc des jeux en a besoin, et il complète le bilan. Il reste sur cet appareil, ${GameHistory.KEPT_DAYS} jours au plus.")
     Fold("Ce qu'il garde, comment l'effacer") {
         Caption("Les questions posées, l'image des derniers jeux, les réponses et les erreurs, les pages ouvertes, l'heure et le fuseau horaire.")
         KlemoButton(
@@ -192,7 +196,7 @@ private fun FurtherCard(state: DevToolsState, actions: DevToolsActions) = Parent
     ToolRow("Aider Léo à mieux lire", "Quelques lettres écrites par votre enfant, dans un fichier à part", Icons.Rounded.Edit, { actions.onOpen(DevTool.WRITING) })
 }
 
-/** Un outil, et où il en est ; le rond rouge, en haut à droite, dit combien de choses y attendent. [thing] : « son » ou « dessin ». */
+/** Un outil, et où il en est ; le rond rouge, en haut à droite, dit combien de choses y attendent. [thing] : « son », « dessin » ou « jeu ». */
 @Composable
 private fun ToolRow(title: String, note: String, icon: ImageVector, onClick: () -> Unit, left: Int = 0, thing: String = "") = Box {
     val c = LocalKlemo.current
@@ -216,5 +220,5 @@ private fun ToolRow(title: String, note: String, icon: ImageVector, onClick: () 
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.muted)
     }
-    CountBadge(left, Modifier.align(Alignment.TopEnd), said = if (left == 1) "Un $thing à revoir" else "$left ${thing}s à revoir")
+    CountBadge(left, Modifier.align(Alignment.TopEnd), said = if (left == 1) "Un $thing à revoir" else "${counted(left, thing)} à revoir")
 }

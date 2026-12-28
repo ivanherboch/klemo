@@ -36,10 +36,6 @@ private val NAMED_BY_PHOTO = setOf(Skill.VOCABULARY, Skill.CLOSE_WORDS, Skill.CO
 /** Le nom de cette carte dans un jeu de [skill] ; nul s'il ne dirait rien aux parents. */
 internal fun Face.nameIn(skill: Skill): String? = name.takeIf { skill in if (this is Face.Photo) NAMED_BY_PHOTO else NAMED }
 
-/** Ce que l'enfant a touché, en un mot, pour ses parents : à la différence de [Exercise.named], même quand cela ne se compare à rien. */
-internal fun Exercise.told(choiceId: String): String? =
-    named(choiceId) ?: WordCatalog.byId[choiceId]?.written ?: (this as? Exercise.PickCard)?.let { game -> choiceId.toIntOrNull()?.let { game.names.getOrNull(it) ?: game.cards.getOrNull(it)?.name } }
-
 internal fun letterLabel(graphemeId: String) = Progression.displayToken(graphemeId).uppercase()
 
 private val Face.name: String?

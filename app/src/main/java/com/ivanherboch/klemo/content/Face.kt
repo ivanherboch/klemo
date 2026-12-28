@@ -192,6 +192,9 @@ enum class LongThing(private val one: String, private val many: String, private 
     /** « le crayon le plus long », « la chenille la plus courte ». */
     fun named(longest: Boolean): String = if (isFeminine) "$one la plus ${if (longest) "longue" else "courte"}" else "$one le plus ${if (longest) "long" else "court"}"
 
+    /** « le crayon bleu », « l'écharpe bleue ». */
+    fun painted(hue: Hue): String = "$one ${if (isFeminine) hue.feminine else hue.spoken}"
+
     val sameAsked: String get() = "Où les deux $many ont-${if (isFeminine) "elles" else "ils"} la même longueur ?"
     val sameTold: String get() = if (isFeminine) "Elles ont la même longueur : aucune ne dépasse." else "Ils ont la même longueur : aucun ne dépasse."
 }

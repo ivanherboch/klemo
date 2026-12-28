@@ -2,6 +2,7 @@ package com.ivanherboch.klemo.feature.pastgames
 
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.data.PastGame
+import com.ivanherboch.klemo.review.Verdict
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -33,6 +34,8 @@ internal val PastGame.manner: String
         "consigne redemandée $again fois".takeIf { again > 0 },
         "Léo a relancé $reminders fois".takeIf { reminders > 0 },
         "$early appuis avant la fin de la consigne".takeIf { early > 1 },
+        "posé $times fois ce jour-là".takeIf { times > 1 },
+        "raté $failures fois".takeIf { isMissed && failures > 1 },
     ).joinToString(", ", postfix = ".")
 
 /** Le savoir-faire, en clair. */
@@ -40,7 +43,10 @@ internal val PastGame.title: String get() = skill?.label ?: "Un jeu retiré depu
 
 private val MOMENT = DateTimeFormatter.ofPattern("d MMMM, H 'h' mm", Locale.FRANCE)
 
-/** Dans le bilan, les derniers jeux d'un enfant, du plus récent au plus ancien : ce qui ne va pas d'abord, avec la question exacte, puis ce qui a été joué. */
+/** « Bonne réponse : une bille. » Une phrase entière garde son point ; nul s'il n'y avait rien à trouver. */
+internal val PastGame.solution: String? get() = words.right?.let { "Bonne réponse : ${it.trimEnd('.')}." }
+
+/** Dans le bilan, les derniers jeux d'un enfant, du plus récent au plus ancien : ce qui est mal fait d'abord, avec la question exacte, ce qui l'a gêné, puis tout ce qui a été joué. */
 internal fun gamesReport(games: List<PastGame>, zone: ZoneId): String = buildString {
     fun moment(game: PastGame) = MOMENT.format(Instant.ofEpochMilli(game.at).atZone(zone))
     if (games.isEmpty()) {
@@ -48,7 +54,10 @@ internal fun gamesReport(games: List<PastGame>, zone: ZoneId): String = buildStr
         return@buildString
     }
     val flagged = games.filter { it.isFlagged }
+    val toCheck = games.filter { it.isToCheck }
     appendLine("- **Jeux gardés** : ${games.size}, du ${moment(games.last())} au ${moment(games.first())}")
+    appendLine("- **Avec leur image** : ${games.count { it.pictures.isNotEmpty() }}")
+    appendLine("- **Trouvés bien faits** : ${games.count { it.review.verdict == Verdict.GOOD }}")
     appendLine()
     appendLine("## À corriger (${flagged.size})")
     if (flagged.isEmpty()) appendLine("Rien pour l'instant.")
@@ -57,10 +66,18 @@ internal fun gamesReport(games: List<PastGame>, zone: ZoneId): String = buildStr
         appendLine("### ${game.title} (`${game.skill?.id}`), le ${moment(game)}")
         appendLine("- **Reproche** : ${game.review.remark}")
         if (game.asked.isNotEmpty()) appendLine("- **Consigne** : « ${game.asked} »")
+        game.words.stage?.let { appendLine("- **Grande image** : $it") }
+        if (game.words.cards.isNotEmpty()) appendLine("- **Cartes** : ${game.words.cards.joinToString(", ")}")
+        game.solution?.let { appendLine("- $it") }
         appendLine("- **Résultat** : ${game.result}. ${game.manner}")
         if (game.difficulty != null) appendLine("- **Difficulté** : ${game.difficulty}")
         appendLine("- **Dans ces ${games.size} jeux** : ${games.count { it.skill == game.skill }} fois ce savoir-faire, ${games.count { it.skill == game.skill && it.asked == game.asked }} fois cette consigne")
         appendLine("- **Jeu** : `${game.game}`")
+    }
+    if (toCheck.isNotEmpty()) {
+        appendLine()
+        appendLine("## Ce qui a gêné l'enfant, pas encore vérifié (${toCheck.size})")
+        for (game in toCheck) appendLine("- `${game.skill?.id}` « ${game.asked} » ${listOfNotNull(game.solution, "${game.result}.", game.manner).joinToString(" ")}")
     }
     appendLine()
     appendLine("## Tous les jeux, par savoir-faire")

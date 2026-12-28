@@ -115,7 +115,7 @@ class ParcoursTest {
         await(hasText("Pause"))
         tap(described("Retour"))
         bancDesDessins()
-        derniersJeux()
+        bancDesJeux()
         unSeulBilan()
         tap(described("Retour"))
         await(hasText("Aide au développement")) // On retrouve la page que l'on avait quittée, à la même hauteur.
@@ -148,16 +148,22 @@ class ParcoursTest {
     }
 
     /** Ce que Lina vient de jouer se revoit, en images, et se signale. */
-    private fun derniersJeux() {
-        tapInPage("Derniers jeux")
+    private fun bancDesJeux() {
+        tapInPage("Banc des jeux")
         await(described("Envoyer le bilan"))
+        // La vraie voix a dit les questions, et le vrai écran s'est laissé photographier.
+        val container = ApplicationProvider.getApplicationContext<KlemoApp>().container
+        val games = runBlocking { container.history.games(container.profiles.profiles.first().first { it.name == "Lina" }) }
+        val told = "${games.map { listOf(it.asked, it.words.right, it.pictures.size) }}"
+        assertTrue(told, games.any { it.asked.isNotEmpty() && it.words.right != null && it.pictures.isNotEmpty() })
+        assertTrue("« C'est parti ! » n'est pas la question : $told", games.none { game -> listOf("C'est parti", "La boîte à jouets", "Les nombres et les formes").any { it in game.asked } })
         rule.onAllNodes(hasClickAction() and (hasText("Trouvé", substring = true) or hasText("Pas fini", substring = true))).onFirst().performClick()
-        await(hasText("Ce qui ne va pas"))
+        await(hasText("Ce jeu est-il mal fait ?"))
         rule.onNode(hasText("Répétitif")).performScrollTo().performClick()
         tap(described("Fermer"))
         await(hasText("répétitif"))
         tap(described("Retour"))
-        await(hasText("1 signalé", substring = true))
+        await(hasText("1 à corriger", substring = true))
     }
 
     /** Tout ce que l'on vient de juger part ensemble, sans le prénom ; et rien n'en reste au prochain démarrage. */

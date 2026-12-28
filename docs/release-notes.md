@@ -1,3 +1,15 @@
+## Klémo 0.66.0 — Le banc des jeux
+
+« Derniers jeux » ne disait ni à quoi il servait, ni quel était l'exercice. Il devient le **banc des jeux**, dans « Aide au développement », à côté des sons et des dessins.
+
+- **À quoi il sert** : quand un enfant bute, est-ce normal, ou est-ce le jeu qui est mal fait ? Vous seul pouvez le dire.
+- **Klémo choisit pour vous** les jeux à vérifier : la réponse qu'il a fallu montrer, deux erreurs, une consigne à répéter, une question qui revient trop. Une seule erreur est normale, elle n'y est pas. Le rond rouge les compte.
+- **L'exercice exact** : une grande image, la question de Léo, la bonne réponse et ce que l'enfant a touché.
+- **Un appui suffit** : « Non, il est bien fait », et le jeu suivant s'ouvre. Sinon, dites ce qui ne va pas ; vous pouvez maintenant signaler une erreur.
+- **Le bilan** dit aussi les cartes proposées, la bonne réponse, et ce qui a gêné l'enfant même si vous n'avez pas tout vérifié.
+
+Klémo ne prend l'image d'un jeu que depuis la 0.63 : ceux d'avant montrent leur question et leur réponse, sans image. Rien ne change pour l'enfant, et ces images ne quittent toujours pas l'appareil.
+
 ## Klémo 0.65.0 — Vingt dessins refaits
 
 Tous ceux que vous avez jugés mauvais au banc des dessins.
