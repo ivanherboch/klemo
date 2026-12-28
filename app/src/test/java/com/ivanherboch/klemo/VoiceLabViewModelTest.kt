@@ -1,19 +1,19 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Noise
+import com.ivanherboch.klemo.feature.bench.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.LabPage
-import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.Series
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabViewModel
+import com.ivanherboch.klemo.review.Flaw
+import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.ReviewStore
+import com.ivanherboch.klemo.review.Verdict
 import com.ivanherboch.klemo.voice.BenchSound
-import com.ivanherboch.klemo.voice.Flaw
-import com.ivanherboch.klemo.voice.ItemReview
-import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
-import com.ivanherboch.klemo.voice.VoiceReviewStore
 import com.ivanherboch.klemo.voice.take
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,7 +37,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-internal class FakeReviewStore(first: Map<String, ItemReview> = emptyMap()) : VoiceReviewStore {
+internal class FakeReviewStore(first: Map<String, ItemReview> = emptyMap()) : ReviewStore {
     private val _reviews = MutableStateFlow(first)
     override val reviews: StateFlow<Map<String, ItemReview>> = _reviews.asStateFlow()
 
@@ -231,7 +231,7 @@ class VoiceLabViewModelTest {
         val vm = bench(store, doubtful = listOf("poids"))
         assertEquals(2, vm.state.value.counts.rated)
         assertEquals(listOf("poids"), vm.state.value.left(LabPage.FIRST).map { it.spoken })
-        assertTrue("L'empreinte est notée", store.reviews.value.values.all { it.sound != null })
+        assertTrue("L'empreinte est notée", store.reviews.value.values.all { it.print != null })
 
         voice.prints = { text -> if (text == "chat") 1 else RecordedVoice.recordings.print(text) }
         val later = VoiceLabViewModel(voice, store, FakeSettings(), { listOf("poids") }, work = dispatcher)
@@ -243,7 +243,7 @@ class VoiceLabViewModelTest {
         assertEquals(1, later.state.value.counts.rated)
         later.setVerdict(again, Verdict.GOOD)
         advanceUntilIdle()
-        assertEquals("Un son refait se juge à neuf", ItemReview(Verdict.GOOD, sound = 1), later.state.value.reviews[again.id])
+        assertEquals("Un son refait se juge à neuf", ItemReview(Verdict.GOOD, print = 1), later.state.value.reviews[again.id])
         assertTrue(later.state.value.outdated.isEmpty())
     }
 
@@ -262,7 +262,7 @@ class VoiceLabViewModelTest {
         val maracas = vm.series.sounds.single { it.noise == Noise.MARACAS }
         vm.setVerdict(maracas, Verdict.GOOD)
         advanceUntilIdle()
-        assertEquals(ItemReview(Verdict.GOOD, sound = Noise.MARACAS.take), store.reviews.value["bruit_maracas"])
+        assertEquals(ItemReview(Verdict.GOOD, print = Noise.MARACAS.take), store.reviews.value["bruit_maracas"])
         assertEquals(again - Noise.MARACAS, vm.state.value.left(LabPage.FIRST).map { it.noise })
     }
 

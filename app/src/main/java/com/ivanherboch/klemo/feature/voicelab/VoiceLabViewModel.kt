@@ -5,20 +5,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.data.SettingsRepository
+import com.ivanherboch.klemo.feature.bench.ReviewFilter
+import com.ivanherboch.klemo.feature.bench.Wanted
+import com.ivanherboch.klemo.review.Flaw
+import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.Judged
+import com.ivanherboch.klemo.review.ReviewCounts
+import com.ivanherboch.klemo.review.ReviewStore
+import com.ivanherboch.klemo.review.Verdict
+import com.ivanherboch.klemo.review.judging
+import com.ivanherboch.klemo.review.othersAreGood
 import com.ivanherboch.klemo.voice.BenchSound
-import com.ivanherboch.klemo.voice.Flaw
-import com.ivanherboch.klemo.voice.ItemReview
-import com.ivanherboch.klemo.voice.Judged
-import com.ivanherboch.klemo.voice.ReviewCounts
-import com.ivanherboch.klemo.voice.Verdict
 import com.ivanherboch.klemo.voice.Voice
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
 import com.ivanherboch.klemo.voice.VoiceReport
-import com.ivanherboch.klemo.voice.VoiceReviewStore
-import java.text.Normalizer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,14 +43,6 @@ enum class LabPage(val label: String, val category: VoiceCategory? = null) {
     SYLLABLES("Syllabes", VoiceCategory.SYLLABLE),
     WORDS("Mots", VoiceCategory.WORD),
     SEARCH("Chercher"),
-}
-
-/** Quels avis montrer dans la page « Chercher ». */
-enum class ReviewFilter(val label: String, val verdict: Verdict?) {
-    ALL("Tous", null),
-    BAD("Mauvais", Verdict.BAD),
-    GOOD("Bons", Verdict.GOOD),
-    UNRATED("À écouter", Verdict.UNRATED),
 }
 
 /** Des sons qui s'enchaînent, à juger ensemble : on touche ceux qui ne vont pas, puis un seul appui dit que les autres sont bons. */
@@ -86,7 +81,7 @@ data class VoiceLabState(
     /** Ce qu'on regarde : la liste des mauvais. */
     val showsBad: Boolean get() = page == LabPage.SEARCH && filter == ReviewFilter.BAD
 
-    val counts: ReviewCounts get() = VoiceReport.counts(sounds, reviews)
+    val counts: ReviewCounts get() = ReviewCounts.of(sounds, reviews)
 
     fun reviewOf(sound: BenchSound): ItemReview = reviews[sound.id] ?: ItemReview()
 
@@ -103,15 +98,8 @@ data class VoiceLabState(
     /** La première page où il reste à juger, sinon null. */
     val nextPage: LabPage? get() = LabPage.entries.firstOrNull { left(it).isNotEmpty() }
 
-    /** Les sons de la page « Chercher » : « fe » trouve « fé ». */
-    val found: List<BenchSound>
-        get() {
-            val wanted = plain(query)
-            return sounds.filter { sound -> (filter.verdict == null || reviewOf(sound).verdict == filter.verdict) && (wanted.isEmpty() || sound.written().any { wanted in plain(it) }) }
-        }
-
-    /** Sans majuscules ni accents, pour chercher sans y penser. */
-    private fun plain(text: String) = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).filter { it.isLetter() }
+    /** Les sons de la page « Chercher ». */
+    val found: List<BenchSound> get() = Wanted(query, filter).let { wanted -> sounds.filter { wanted.fits(reviewOf(it).verdict, it.written()) } }
 }
 
 private data class LocalUiState(
@@ -136,7 +124,7 @@ private class Bench(val sounds: List<BenchSound> = emptyList(), val doubtful: Li
  */
 class VoiceLabViewModel(
     private val voice: Voice,
-    private val store: VoiceReviewStore,
+    private val store: ReviewStore,
     settings: SettingsRepository,
     private val doubtful: () -> List<String>,
     private val items: List<VoiceItem> = VoiceCatalog.all,
@@ -178,7 +166,7 @@ class VoiceLabViewModel(
             }
             // Un avis d'avant les empreintes porte sur le son d'aujourd'hui : on le note, pour savoir plus tard si ce son a été refait. Un bruit n'a d'empreinte que refait.
             val prints = ready.sounds.filter { it.noise == null }.flatMap { sound -> sound.items.map { it.id to sound.print } }.toMap()
-            store.update { all -> all.mapValues { (id, review) -> if (review.sound == null) review.copy(sound = prints[id]) else review } }
+            store.update { all -> all.mapValues { (id, review) -> if (review.print == null) review.copy(print = prints[id]) else review } }
             bench.value = ready
         }
     }
@@ -258,7 +246,7 @@ class VoiceLabViewModel(
         val now = state.value
         val series = now.series?.takeIf { it.finished && !ui.value.running } ?: return
         viewModelScope.launch {
-            store.update { all -> all + series.sounds.flatMap { sound -> changed(all, sound) { if (it.verdict == Verdict.BAD) it else ItemReview(Verdict.GOOD) } } }
+            store.update { it.othersAreGood(series.sounds) }
             fun next(page: LabPage) = seriesOf(state.value.left(page) - series.sounds.toSet())
             val before = now.page to series
             ui.update { it.copy(previous = before) }
@@ -302,29 +290,18 @@ class VoiceLabViewModel(
         voice.stop()
     }
 
-    /** Le même avis une seconde fois le retire. */
     fun setVerdict(sound: BenchSound, verdict: Verdict) {
         // La liste des mauvais, ouverte d'elle-même, reste là : juger ne fait pas changer de page sous le doigt.
         if (state.value.showsBad) ui.update { it.copy(page = LabPage.SEARCH, filter = ReviewFilter.BAD) }
-        change(sound) {
-            val chosen = if (it.verdict == verdict) Verdict.UNRATED else verdict
-            it.copy(verdict = chosen, flaws = if (chosen == Verdict.BAD) it.flaws else emptySet())
-        }
+        change(sound) { it.toggled(verdict) }
     }
 
-    fun toggleFlaw(sound: BenchSound, flaw: Flaw) = change(sound) { it.copy(flaws = if (flaw in it.flaws) it.flaws - flaw else it.flaws + flaw) }
+    fun toggleFlaw(sound: BenchSound, flaw: Flaw) = change(sound) { it.toggled(flaw) }
 
     fun setComment(sound: BenchSound, comment: String) = change(sound) { it.copy(comment = comment) }
 
     private fun change(sound: BenchSound, change: (ItemReview) -> ItemReview) {
-        viewModelScope.launch { store.update { all -> all + changed(all, sound, change) } }
-    }
-
-    /** Un même son, un même avis : il va à tout ce que cet enregistrement sert à dire. Un son refait se juge à neuf. */
-    private fun changed(all: Map<String, ItemReview>, sound: BenchSound, change: (ItemReview) -> ItemReview): List<Pair<String, ItemReview>> {
-        val known = sound.items.mapNotNull { all[it.id] }.filterNot(sound::isNewerThan)
-        val review = change(known.firstOrNull { it.verdict == Verdict.BAD } ?: known.firstOrNull() ?: ItemReview()).copy(sound = sound.print)
-        return sound.items.map { it.id to review }
+        viewModelScope.launch { store.update { it.judging(sound, change) } }
     }
 
     fun clearAllReviews() {

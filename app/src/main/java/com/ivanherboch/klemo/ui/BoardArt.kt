@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -231,6 +232,26 @@ private fun DrawScope.boardFront(ex: Exercise.Arrange, plan: BoardPlan, filled: 
         else -> Unit
     }
 }
+
+/** Un plateau fini, chaque pièce à sa place, tel qu'on le voit quand le jeu est réussi. */
+@Composable
+internal fun FinishedBoard(ex: Exercise.Arrange, modifier: Modifier = Modifier) = FitInside(modifier) {
+    val plan = remember(ex) { BoardPlan(ex.board) }
+    val placed = remember(ex) {
+        ex.pieces.indices.take(ex.goal).fold(emptyMap<Int, Int>()) { placed, piece -> placed + (piece to ex.pieces[piece].fits.first { ex.isFree(it, placed) && ex.accepts(piece, it, placed) }) }
+    }
+    Box(Modifier.size(FINISHED, FINISHED * plan.height)) {
+        BoardBack(ex, plan, next = null, Modifier.fillMaxSize())
+        for ((piece, spot) in placed) {
+            val at = plan.landing(spot, before = placed.count { it.key < piece && it.value == spot })
+            Box(Modifier.offset(FINISHED * at.left, FINISHED * at.top).size(FINISHED * at.width, FINISHED * at.height)) { PieceArt(ex, piece, Modifier.fillMaxSize()) }
+        }
+        BoardFront(ex, plan, placed.values, Modifier.fillMaxSize())
+    }
+}
+
+/** La largeur d'un plateau sur un téléphone. */
+private val FINISHED = 340.dp
 
 /** Une pièce à prendre : une photo ou une image est collée sur un carré de bois peint en blanc, sauf ce qui se donne et se partage, posé sur du blanc. */
 @Composable

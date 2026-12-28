@@ -51,7 +51,7 @@ internal const val LEO_FEET = 0.965f
 private const val DRIFT_MS = 24_000
 
 @DrawableRes
-private fun landscapeOf(outside: Outside): Int = when (outside.season) {
+internal fun landscapeOf(outside: Outside): Int = when (outside.season) {
     Moment.SUMMER -> if (outside.night) R.drawable.decor_ete_nuit else R.drawable.decor_ete_jour
     Moment.AUTUMN -> if (outside.night) R.drawable.decor_automne_nuit else R.drawable.decor_automne_jour
     Moment.WINTER -> if (outside.night) R.drawable.decor_hiver_nuit else R.drawable.decor_hiver_jour
@@ -75,10 +75,10 @@ internal fun prepareOutside(outside: Outside = Outside.at(LocalDateTime.now())) 
 
 /**
  * Le paysage derrière l'accueil, à l'échelle de Léo : [leo] est la place qu'il occupe, et la colline passe sous ses pieds, quel que soit l'écran.
- * Pour un gaucher, sur un écran large, Léo se tient à droite de sa flèche : le paysage se retourne avec lui.
+ * Pour un gaucher, sur un écran large, Léo se tient à droite de sa flèche : le paysage se retourne avec lui. [mini] : en vignette.
  */
 @Composable
-internal fun Scenery(outside: Outside, leo: () -> Rect) = Box(Modifier.fillMaxSize()) {
+internal fun Scenery(outside: Outside, mini: Boolean = false, leo: () -> Rect) = Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().sky(outside, leo))
     if (!outside.night) {
         val time = rememberCalmTime()
@@ -94,7 +94,7 @@ internal fun Scenery(outside: Outside, leo: () -> Rect) = Box(Modifier.fillMaxSi
             )
         }
     }
-    Box(Modifier.fillMaxSize().drawBehind { ground(outside, leo()) })
+    Box(Modifier.fillMaxSize().drawBehind { ground(outside, leo(), mini) })
 }
 
 private class Cloud(@DrawableRes val res: Int, val across: Float, val down: Float, val width: Float) {
@@ -159,9 +159,9 @@ private val STARS = listOf(
 )
 
 /** La prairie, l'arbre, la forêt et la maison. */
-private fun DrawScope.ground(outside: Outside, stage: Rect) {
+private fun DrawScope.ground(outside: Outside, stage: Rect, mini: Boolean) {
     if (stage.isEmpty) return
-    val image = Renders.landscape(landscapeOf(outside))
+    val image = landscapeOf(outside).let { if (mini) Renders.mini(it) else Renders.landscape(it) }
     val at = landscapeIn(size, stage, image.width / image.height.toFloat())
     scale(if (isMirrored(stage, size)) -1f else 1f, 1f, pivot = at.center) { render(image, at.left, at.top, at.width, at.height) }
 }

@@ -144,7 +144,7 @@ internal fun Rhythm.blow(ms: Long): Float {
 
 // ---- Les notes qui s'envolent ----
 
-private val NOTES = listOf(R.drawable.dessin_note_red, R.drawable.dessin_note_blue, R.drawable.dessin_note_green)
+internal val MUSIC_NOTES = listOf(R.drawable.dessin_note_red, R.drawable.dessin_note_blue, R.drawable.dessin_note_green)
 
 /** Plus rapprochées, elles feraient un essaim. */
 private const val NOTES_APART_MS = 340
@@ -157,8 +157,8 @@ private const val NOTE_SIDE = 34f
  */
 private fun DrawScope.notes(rhythm: Rhythm, ms: Long, still: Boolean, from: Offset) {
     if (still) {
-        note(NOTES[0], from + Offset(-4f, -26f), 1f, 1f)
-        note(NOTES[1], from + Offset(14f, -58f), 0.9f, 1f)
+        note(MUSIC_NOTES[0], from + Offset(-4f, -26f), 1f, 1f)
+        note(MUSIC_NOTES[1], from + Offset(14f, -58f), 0.9f, 1f)
         return
     }
     var shown = 0
@@ -175,7 +175,7 @@ private fun DrawScope.notes(rhythm: Rhythm, ms: Long, still: Boolean, from: Offs
         val grown = (since / 140f).coerceAtMost(1f)
         val side = if (number % 2 == 0) -1f else 1f
         val at = from + Offset(side * (6f + 14f * flight) + 3f * sin(since / 110f), -14f - 6f * grown - 74f * flight)
-        note(NOTES[number % NOTES.size], at, (0.55f + 0.45f * grown) * (1f - 0.25f * flight), (1.6f * (1f - flight)).coerceAtMost(1f))
+        note(MUSIC_NOTES[number % MUSIC_NOTES.size], at, (0.55f + 0.45f * grown) * (1f - 0.25f * flight), (1.6f * (1f - flight)).coerceAtMost(1f))
     }
 }
 

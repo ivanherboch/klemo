@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivanherboch.klemo.feature.bench.othersAreGoodLabel
+import com.ivanherboch.klemo.review.Flaw
+import com.ivanherboch.klemo.review.Verdict
 import com.ivanherboch.klemo.ui.KlemoBlue
 import com.ivanherboch.klemo.ui.KlemoButton
 import com.ivanherboch.klemo.ui.KlemoChip
@@ -59,8 +62,6 @@ import com.ivanherboch.klemo.ui.icons.ThumbUp
 import com.ivanherboch.klemo.ui.icons.VolumeOff
 import com.ivanherboch.klemo.ui.icons.VolumeUp
 import com.ivanherboch.klemo.voice.BenchSound
-import com.ivanherboch.klemo.voice.Flaw
-import com.ivanherboch.klemo.voice.Verdict
 
 private val GAP = 6.dp
 
@@ -180,16 +181,10 @@ internal fun SeriesHint(state: VoiceLabState, actions: VoiceLabActions) {
 @Composable
 internal fun SeriesButton(state: VoiceLabState, actions: VoiceLabActions) {
     val series = state.series ?: return
-    val good = series.sounds.size - state.badInSeries.size
     val (label, icon, color) = when {
         state.running -> Triple("Pause", Icons.Rounded.Pause, KlemoBlue)
         series.finished -> Triple(
-            when {
-                state.badInSeries.isEmpty() -> "Tout est bon"
-                good == 0 -> "Série suivante"
-                good == 1 -> "L'autre est bon"
-                else -> "Les $good autres sont bons"
-            },
+            othersAreGoodLabel(series.sounds.size, state.badInSeries.size, next = "Série suivante"),
             Icons.Rounded.ThumbUp,
             KlemoGreen,
         )
@@ -224,7 +219,7 @@ internal fun BadSounds(state: VoiceLabState, actions: VoiceLabActions, modifier:
                 KlemoIconButton(Icons.AutoMirrored.Rounded.VolumeUp, "Réécouter $written", { actions.onPlay(sound) }, accent = c.blue)
                 Text(written, color = c.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(56.dp))
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (flaw in Flaw.entries) KlemoChip(flaw.label, flaw in review.flaws, { actions.onToggleFlaw(sound, flaw) }, c.red)
+                    for (flaw in Flaw.OF_SOUND) KlemoChip(flaw.label, flaw in review.flaws, { actions.onToggleFlaw(sound, flaw) }, c.red)
                     KlemoIconButton(Icons.Rounded.Edit, "Écrire une remarque sur $written", { actions.onOpenRemark(sound) }, selected = review.comment.isNotBlank(), accent = c.blue)
                 }
             }

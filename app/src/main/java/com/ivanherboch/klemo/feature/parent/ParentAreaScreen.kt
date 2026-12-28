@@ -62,6 +62,7 @@ import com.ivanherboch.klemo.data.sync.OtherDevice
 import com.ivanherboch.klemo.data.sync.SameChild
 import com.ivanherboch.klemo.data.sync.Sync
 import com.ivanherboch.klemo.data.sync.SyncState
+import com.ivanherboch.klemo.review.BenchesLeft
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
@@ -113,6 +114,7 @@ class ParentAreaActions(
     val onSetHaptics: (Boolean) -> Unit = {},
     val onTestVoice: () -> Unit = {},
     val onOpenVoiceLab: () -> Unit = {},
+    val onOpenDrawingLab: () -> Unit = {},
     val onInstallVoice: () -> Unit = {},
     val onSayName: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
@@ -151,7 +153,7 @@ fun ParentAreaScreen(
     backup: UserBackup,
     history: GameHistory,
     /** Ce qui reste à écouter ou à refaire au banc d'écoute. */
-    soundsLeft: Flow<Int>,
+    benchesLeft: Flow<BenchesLeft>,
     updates: UpdateActions,
     sync: Sync,
     syncState: SyncState,
@@ -166,6 +168,7 @@ fun ParentAreaScreen(
     onTab: (ParentTab) -> Unit,
     onBack: () -> Unit,
     onOpenVoiceLab: () -> Unit,
+    onOpenDrawingLab: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
@@ -177,7 +180,7 @@ fun ParentAreaScreen(
     var historyMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val historyFile = rememberHistoryFile(history, onMessage = { historyMessage = it })
     val historyEmpty by produceState(true, tab, historyMessage) { value = history.isEmpty() }
-    val soundsWaiting by produceState(0, tab) { if (tab == ParentTab.SETTINGS) soundsLeft.collect { value = it } }
+    val waiting by produceState(BenchesLeft(), tab) { if (tab == ParentTab.SETTINGS) benchesLeft.collect { value = it } }
     var check by remember { mutableStateOf<AdultCheck?>(null) }
     var inWorkshop by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -222,6 +225,7 @@ fun ParentAreaScreen(
             onSetHaptics = vm::setHapticsEnabled,
             onTestVoice = vm::testVoice,
             onOpenVoiceLab = onOpenVoiceLab,
+            onOpenDrawingLab = onOpenDrawingLab,
             onInstallVoice = { openFrenchVoiceInstaller(context) },
             onSayName = vm::sayName,
             onExportBackup = backupFiles.export,
@@ -251,7 +255,7 @@ fun ParentAreaScreen(
         report = report,
         sync = syncState,
         history = HistoryState(historyEmpty, historyMessage),
-        soundsLeft = soundsWaiting,
+        benchesLeft = waiting,
         together = together,
     )
 
@@ -321,7 +325,7 @@ fun ParentAreaContent(
     sync: SyncState = SyncState(),
     history: HistoryState = HistoryState(),
     /** Sons à écouter ou jugés mauvais, au banc d'écoute. */
-    soundsLeft: Int = 0,
+    benchesLeft: BenchesLeft = BenchesLeft(),
     /** Un parent joue avec l'enfant en ce moment. */
     together: Boolean = false,
 ) {
@@ -376,7 +380,7 @@ fun ParentAreaContent(
                                 EffectsCard(state, actions)
                                 ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
                                 BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
-                                HelpKlemoCard(state, history, soundsLeft, actions)
+                                HelpKlemoCard(state, history, benchesLeft, actions)
                                 AboutCard(actions.onReadPrivacy)
                             }
                         }

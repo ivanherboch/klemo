@@ -64,6 +64,7 @@ import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestNotice
 import com.ivanherboch.klemo.feature.rest.RestNoticeOverlay
 import com.ivanherboch.klemo.feature.rest.RestScreen
+import com.ivanherboch.klemo.review.BenchesLeft
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Outside
 import java.time.ZoneId
@@ -364,21 +365,23 @@ class PauseEtSuiviScreenshotsTest {
         rule.runOnIdle { assertEquals(listOf(usual.copy(playMinutes = 20), usual.copy(dayMinutes = 45), SchoolLevel.MOYENNE.advisedPlay, usual.copy(restMinutes = PlayRule.UNTIL_TOMORROW)), rules) }
     }
 
-    /** Un rond rouge sur « Banc d'écoute » dit combien de sons attendent ; rien quand tout est bon. */
+    /** Un rond rouge sur chaque banc dit combien de sons ou de dessins attendent ; rien quand tout est bon. */
     @Test @Config(qualifiers = PHONE)
-    fun theBenchSaysHowManySoundsAreWaiting() {
+    fun theBenchesSayHowMuchIsWaiting() {
         var left by mutableIntStateOf(1)
-        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(), ParentTab.SETTINGS, soundsLeft = left) }
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(), ParentTab.SETTINGS, benchesLeft = BenchesLeft(sounds = left, drawings = left)) }
         rule.onNode(hasText("Outils d'aide au développement") and hasClickAction()).performScrollTo().performClick()
         rule.onNode(hasText("Banc d'écoute") and hasClickAction()).performScrollTo()
         rule.onNodeWithContentDescription("Un son à revoir").assertExists()
+        rule.onNodeWithContentDescription("Un dessin à revoir").assertExists()
         rule.capture("parent_bench_one_phone")
         left = 420
         rule.onNodeWithContentDescription("420 sons à revoir").assertExists()
+        rule.onNodeWithContentDescription("420 dessins à revoir").assertExists()
         rule.capture("parent_bench_all_phone")
         left = 0
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("sons à revoir", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("à revoir", substring = true).assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = PHONE)

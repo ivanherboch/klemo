@@ -1,4 +1,4 @@
-package com.ivanherboch.klemo.voice
+package com.ivanherboch.klemo.review
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -14,10 +14,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.json.JSONObject
 
-private val Context.voiceLabStore: DataStore<Preferences> by sturdyStore("klemo_voice_lab")
+/** Son nom date du premier banc, celui des sons. */
+private val Context.reviewStore: DataStore<Preferences> by sturdyStore("klemo_voice_lab")
 
-/** Les avis donnés au banc d'écoute, gardés sur l'appareil. */
-interface VoiceReviewStore {
+/** Les avis donnés à un banc, gardés sur l'appareil. */
+interface ReviewStore {
     val reviews: StateFlow<Map<String, ItemReview>>
 
     /** Les mêmes, sans rien dire tant qu'ils ne sont pas lus. */
@@ -27,19 +28,16 @@ interface VoiceReviewStore {
     suspend fun update(change: (Map<String, ItemReview>) -> Map<String, ItemReview>)
 }
 
-class DataStoreVoiceReviewStore(
-    private val context: Context,
-    scope: CoroutineScope,
-) : VoiceReviewStore {
-    /** Les avis donnés sur une autre voix, rangés sous son nom, ne disent rien de celle-ci. */
-    private val reviewsKey = stringPreferencesKey("reviews_${Recordings.VOICE_NAME.lowercase()}")
+/** [shelf] : sous quel nom ranger les avis de ce banc. Il ne change jamais. */
+class DataStoreReviewStore(private val context: Context, scope: CoroutineScope, shelf: String) : ReviewStore {
+    private val reviewsKey = stringPreferencesKey(shelf)
 
-    override val saved: Flow<Map<String, ItemReview>> = context.voiceLabStore.data.map { prefs -> decodeReviews(prefs[reviewsKey].orEmpty()) }
+    override val saved: Flow<Map<String, ItemReview>> = context.reviewStore.data.map { prefs -> decodeReviews(prefs[reviewsKey].orEmpty()) }
 
     override val reviews: StateFlow<Map<String, ItemReview>> = saved.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     override suspend fun update(change: (Map<String, ItemReview>) -> Map<String, ItemReview>) {
-        context.voiceLabStore.edit { prefs ->
+        context.reviewStore.edit { prefs ->
             prefs[reviewsKey] = encodeReviews(change(decodeReviews(prefs[reviewsKey].orEmpty())).filterValues { !it.isEmpty })
         }
     }
@@ -52,7 +50,7 @@ class DataStoreVoiceReviewStore(
                 o.put("verdict", r.verdict.name)
                 if (r.comment.isNotEmpty()) o.put("comment", r.comment)
                 if (r.flaws.isNotEmpty()) o.put("flaws", r.flaws.joinToString(" ") { it.name })
-                if (r.sound != null) o.put("sound", r.sound)
+                if (r.print != null) o.put("sound", r.print)
                 root.put(id, o)
             }
             return root.toString()

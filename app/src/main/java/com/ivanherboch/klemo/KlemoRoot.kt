@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.sync.SyncState
+import com.ivanherboch.klemo.feature.drawinglab.DrawingLabScreen
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
@@ -92,7 +94,7 @@ import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.world
 import kotlinx.coroutines.awaitCancellation
 
-private enum class RootScreen { CHILD, PARENT, VOICE_LAB }
+private enum class RootScreen { CHILD, PARENT, VOICE_LAB, DRAWING_LAB }
 
 /** Aiguillage de l'application : premier lancement, zone enfant, et espaces des parents derrière la question parentale. [onReady] : il y a un vrai écran à montrer. */
 @Composable
@@ -107,6 +109,8 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
 
     var screen by remember { mutableStateOf(RootScreen.CHILD) }
     var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
+    // En revenant d'un banc, les parents retrouvent la page comme ils l'ont laissée : dépliée, à la même hauteur.
+    val parentPlace = rememberSaveableStateHolder()
     var parentCode by remember { mutableStateOf<ParentCode?>(null) }
 
     val sync by container.sync.state.collectAsStateWithLifecycle(SyncState())
@@ -159,31 +163,38 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     vm = viewModel(factory = KlemoViewModels.Factory),
                     onBack = { screen = RootScreen.PARENT },
                 )
-                screen == RootScreen.PARENT -> ParentAreaScreen(
-                    vm = parentVm,
-                    backup = container.backup,
-                    history = container.history,
-                    soundsLeft = container.soundsLeft,
-                    updates = updates,
-                    sync = container.sync,
-                    syncState = sync,
-                    restUntilMs = play.restUntilMs.takeIf { play.resting },
-                    siblings = rememberSiblings(playVm, childState, play.resting),
-                    onPlayAs = {
-                        parentVm.selectProfile(it.id)
-                        screen = RootScreen.CHILD
-                    },
-                    onLetPlay = playVm::letPlay,
-                    together = play.together,
-                    onPlayTogether = {
-                        playVm.playTogether(it)
-                        if (it) screen = RootScreen.CHILD
-                    },
-                    tab = parentTab,
-                    onTab = { parentTab = it },
-                    onBack = { screen = RootScreen.CHILD },
-                    onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
+                screen == RootScreen.DRAWING_LAB -> DrawingLabScreen(
+                    vm = viewModel(factory = KlemoViewModels.Factory),
+                    onBack = { screen = RootScreen.PARENT },
                 )
+                screen == RootScreen.PARENT -> parentPlace.SaveableStateProvider(RootScreen.PARENT) {
+                    ParentAreaScreen(
+                        vm = parentVm,
+                        backup = container.backup,
+                        history = container.history,
+                        benchesLeft = container.benchesLeft,
+                        updates = updates,
+                        sync = container.sync,
+                        syncState = sync,
+                        restUntilMs = play.restUntilMs.takeIf { play.resting },
+                        siblings = rememberSiblings(playVm, childState, play.resting),
+                        onPlayAs = {
+                            parentVm.selectProfile(it.id)
+                            screen = RootScreen.CHILD
+                        },
+                        onLetPlay = playVm::letPlay,
+                        together = play.together,
+                        onPlayTogether = {
+                            playVm.playTogether(it)
+                            if (it) screen = RootScreen.CHILD
+                        },
+                        tab = parentTab,
+                        onTab = { parentTab = it },
+                        onBack = { screen = RootScreen.CHILD },
+                        onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
+                        onOpenDrawingLab = { screen = RootScreen.DRAWING_LAB },
+                    )
+                }
                 play.resting -> ChildZone {
                     RestScreen(
                         state = play,
@@ -220,6 +231,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     onSuccess = {
                         parentCode = null
                         parentTab = ParentTab.CHILD
+                        parentPlace.removeState(RootScreen.PARENT)
                         screen = RootScreen.PARENT
                     },
                     onDismiss = { parentCode = null },

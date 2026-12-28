@@ -6,6 +6,8 @@ import com.ivanherboch.klemo.content.Noise
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.Judgeable
 
 /** Les listes du banc d'écoute. */
 enum class VoiceCategory(val label: String) {
@@ -42,8 +44,9 @@ data class Expected(val said: String, val why: String = "") {
  * Un enregistrement à juger, avec tout ce qu'il sert à dire : « so », « sau » et « seau » s'entendent pareil, un seul avis suffit.
  * [print] : son empreinte, qui change quand il est refait.
  */
-data class BenchSound(val items: List<VoiceItem>, val print: Int? = null) {
-    val id: String get() = items.first().id
+data class BenchSound(val items: List<VoiceItem>, override val print: Int? = null) : Judgeable {
+    override val id: String get() = items.first().id
+    override val ids: List<String> get() = items.map { it.id }
     val spoken: String get() = items.first().spoken
     val noise: Noise? get() = items.first().noise
 
@@ -57,8 +60,8 @@ data class BenchSound(val items: List<VoiceItem>, val print: Int? = null) {
 
     operator fun contains(category: VoiceCategory): Boolean = items.any { it.category == category }
 
-    /** Cet enregistrement a été refait depuis [review], qui ne dit rien du nouveau. */
-    fun isNewerThan(review: ItemReview): Boolean = if (noise != null) review.sound != print else review.sound != null && print != null && review.sound != print
+    /** Un avis d'avant les empreintes porte sur le son d'aujourd'hui. */
+    override fun isNewerThan(review: ItemReview): Boolean = if (noise != null) review.print != print else review.print != null && print != null && review.print != print
 
     companion object {
         /** [items] rangés par enregistrement ; [print] donne l'empreinte de ce qui se dit. Celle d'un bruit est son [take]. */
