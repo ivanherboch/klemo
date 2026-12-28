@@ -222,6 +222,9 @@ private fun Games(games: List<PastGame>, now: Long, onOpen: (PastGame) -> Unit, 
 
 private fun dayOf(at: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
 
+/** En gros caractères, « 11 h 59 » passe à la ligne d'un bloc, et « 28 décembre » aussi. */
+private fun String.unbroken() = replace(" ", "\u00A0").replace(",\u00A0", ", ")
+
 /** Le jeu en image, la question, ce que l'enfant a fait, et ce que les parents en ont dit. */
 @Composable
 private fun GameRow(game: PastGame, zone: ZoneId, onOpen: () -> Unit) {
@@ -252,7 +255,7 @@ private fun GameRow(game: PastGame, zone: ZoneId, onOpen: () -> Unit) {
             Text(game.result.tied(), color = if (game.isMissed) c.text else if (game.isSettled) c.greenText else c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (game.isToCheck) Caption(game.manner)
             if (game.asked.isNotEmpty()) Caption(game.title)
-            Caption(game.moment(zone))
+            Caption(game.moment(zone).unbroken())
             if (game.isFlagged) Caption(game.review.remark, color = c.redText) else if (game.review.verdict == Verdict.GOOD) Caption("Vérifié : bien fait", color = c.greenText)
         }
     }
@@ -273,7 +276,7 @@ internal fun PastGameSheet(game: PastGame, hasNext: Boolean, onToggleFlaw: (Flaw
         onComment = onComment,
         onClose = onClose,
         top = {
-            Caption("Joué le ${game.moment()}.")
+            Caption("Joué le ${game.moment().unbroken()}.")
             if (game.asked.isNotEmpty()) Text("Léo : « ${game.asked} »".tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
             if (game.pictures.isEmpty() && game.words.cards.isNotEmpty()) Caption("Les cartes : ${game.words.cards.joinToString(", ")}.")
             Pictures(game.pictures)

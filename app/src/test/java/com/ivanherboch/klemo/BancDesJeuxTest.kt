@@ -512,7 +512,7 @@ class BancDesJeuxTest {
         Thread.sleep(1_000) // Les images se lisent hors du fil de l'écran.
         rule.capture("past_games_$name")
         rule.onNodeWithText("Aujourd'hui, lundi 28 décembre").assertExists()
-        rule.onNodeWithText("28 décembre, 11 h 59".tied()).assertExists()
+        rule.onNodeWithText("28\u00A0décembre, 11\u00A0h\u00A059").assertExists()
         state = PastGamesState("Lina", games = past)
         rule.waitForIdle()
         Thread.sleep(1_000)
@@ -522,7 +522,7 @@ class BancDesJeuxTest {
         rule.waitForIdle()
         Thread.sleep(1_000)
         rule.capture("past_game_to_check_$name")
-        rule.onNodeWithText("Joué le 28 décembre, 11 h 53.".tied()).assertExists()
+        rule.onNodeWithText("Joué le 28\u00A0décembre, 11\u00A0h\u00A053.").assertExists()
         rule.onNodeWithText("Non, il est bien fait").assertExists()
         open = null
         state = PastGamesState("Lina", games = past, chosen = GamePage.ALL)
