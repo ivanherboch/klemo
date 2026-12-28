@@ -357,7 +357,9 @@ class SavoirFaireTest {
     fun theFirstNameIsFoundAmongOthers() {
         for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE)) for (name in listOf("Lina", "Zoé", "Marie-Lou", "Al", "")) for (ex in (0 until 30).flatMap { only(Skill.FIRST_NAME, level, it, firstName = name) }.filterIsInstance<Exercise.PickCard>()) {
             val shown = name.ifEmpty { "Léo" }
-            assertTrue("$ex", shown in ex.question && shown in ex.answer)
+            // Son nom, ou « son étiquette », comme en arrivant à l'école ; sans prénom, c'est celle de Léo.
+            assertTrue("$ex", shown in ex.question || ex.question == if (name.isEmpty()) "Où est mon étiquette ?" else "Où est ton étiquette ?")
+            assertTrue("$ex", shown in ex.answer)
             when (val stage = ex.stage) {
                 is Face.LetterStrip -> assertEquals("$ex", stage.letters[stage.missing], ex.right<Face.Letter>().letter)
                 else -> assertEquals("$ex", shown, ex.right<Face.Label>().text)
