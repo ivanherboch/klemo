@@ -103,10 +103,13 @@ private const val TURNS_MIXED = 5
 internal val SchoolLevel.mostOpen: Int get() = if (this == SchoolLevel.PETITE) 3 else 4
 
 /** Les leçons en cours : les nouvelles qui ne tiennent pas encore, et ce que sa classe suppose connu mais qui lui résiste. */
-internal fun SkillBook.openLessons(level: SchoolLevel): List<Skill> = level.skills.filter { isOpen(it) && (it !in level.familiar || isEasy(it)) }
+internal fun SkillBook.openLessons(level: SchoolLevel): List<Skill> = level.skills.filter { isOpen(it) && (it !in level.familiar || isResisting(it)) }
+
+/** Deux leçons en cours de plus pour qui réussit presque tout : sinon, il refait surtout ce qu'il sait déjà. */
+internal fun SkillBook.mostOpen(level: SchoolLevel): Int = level.mostOpen + if (isThriving) 2 else 0
 
 /** Une nouveauté s'ajoute s'il reste de la place, et si l'enfant réussit assez en ce moment. [opened] : ce que la séance vient déjà d'ouvrir. */
-internal fun SkillBook.hasRoom(level: SchoolLevel, opened: Int = 0): Boolean = isConfident && openLessons(level).size + opened < level.mostOpen
+internal fun SkillBook.hasRoom(level: SchoolLevel, opened: Int = 0): Boolean = isConfident && openLessons(level).size + opened < mostOpen(level)
 
 /** Ce que la séance fait travailler : une nouveauté s'il y a de la place, et ce que l'enfant a le plus besoin de reprendre, d'affermir ou de revoir. */
 internal class SkillChoice(private val setup: GameSetup, private val soFar: SoFar) {

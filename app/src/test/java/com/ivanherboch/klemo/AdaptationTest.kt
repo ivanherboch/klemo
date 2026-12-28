@@ -287,6 +287,32 @@ class AdaptationTest {
         assertEquals("Le faux pas est oublié", 0, stumbled.after(Outcome.ALONE, nowMs = 2 * day, byChance = true).stumbles)
     }
 
+    /** Il peine : ce où rien n'est encore gagné s'adoucit d'un cran, sans que sa vraie difficulté change ; ce qu'il a déjà réussi un autre jour, non. */
+    @Test
+    fun gamesSoftenWhileTheChildStruggles() {
+        fun book(alone: Int, state: SkillState) = SkillBook(mapOf(state.skill to state), nowMs = 9 * day, latest = List(10) { if (it < alone) Outcome.ALONE else Outcome.HELPED })
+        val missed = SkillState(Skill.QUANTITY).after(Outcome.HELPED, nowMs = 8 * day)
+        assertEquals("un seul faux pas ne suffit pas à le noter plus facile", Difficulty.NORMAL, missed.difficulty)
+        assertEquals("6 sur 10", Difficulty.EASY, book(6, missed).difficulty(Skill.QUANTITY))
+        assertEquals("6 sur 10, au plus difficile", Difficulty.NORMAL, book(6, missed.copy(difficulty = Difficulty.HARD)).difficulty(Skill.QUANTITY))
+        assertEquals("7 sur 10", Difficulty.NORMAL, book(7, missed).difficulty(Skill.QUANTITY))
+        assertEquals("déjà réussi un autre jour", Difficulty.NORMAL, book(6, missed.copy(successDays = 1)).difficulty(Skill.QUANTITY))
+        assertEquals("jamais joué : la leçon commence comme pour tous", Difficulty.NORMAL, book(6, missed).difficulty(Skill.COLORS))
+        assertEquals("rien sous le plus facile", Difficulty.EASY, book(0, missed.copy(difficulty = Difficulty.EASY)).difficulty(Skill.QUANTITY))
+        assertFalse("adouci n'est pas « à reprendre avec sa petite leçon »", book(6, missed).awaitsReview(Skill.QUANTITY))
+    }
+
+    /** Réussir vingt fois un jeu adouci ne prouve pas qu'il sait : même avec trois cartes, et même en petite section. */
+    @Test
+    fun aSoftenedGameNeverCountsAsKnown() {
+        val game = Exercise.PickCard("q", Skill.QUANTITY, "Où est le trois ?", "C'est le trois.", listOf(Face.Digit(3), Face.Digit(1), Face.Digit(2)), right = 0)
+        for (level in SchoolLevel.entries) {
+            fun after(softened: Boolean) = (1..20).fold(SkillState(Skill.QUANTITY)) { state, n -> state.after(game, level, Outcome.ALONE, n * day, softened) }
+            assertTrue("$level", after(softened = false).isAcquired)
+            after(softened = true).let { assertFalse("$level", it.isAcquired); assertEquals("$level", 0, it.successDays) }
+        }
+    }
+
     /** Trois cartes : à la première erreur, il en reste deux, et la carte jamais essayée en fait toujours partie. */
     @Test
     fun theLastTrapIsTheOneNotYetTried() {

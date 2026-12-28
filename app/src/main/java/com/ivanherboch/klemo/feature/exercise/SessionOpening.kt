@@ -3,11 +3,8 @@ package com.ivanherboch.klemo.feature.exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.JOURNAL_DAYS
 import com.ivanherboch.klemo.content.LatelyAsked
-import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonKey
-import com.ivanherboch.klemo.content.LessonPath
 import com.ivanherboch.klemo.content.Lessons
-import com.ivanherboch.klemo.content.Reading
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SkillBook
@@ -18,7 +15,9 @@ import com.ivanherboch.klemo.content.confusionsOf
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.content.hesitationsOf
 import com.ivanherboch.klemo.content.latestOutcomes
+import com.ivanherboch.klemo.content.lessonToReview
 import com.ivanherboch.klemo.content.remembered
+import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.ActiveProfile
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.ProfileRepository
@@ -63,8 +62,8 @@ internal class SessionOpening(
             val reading = child.settings.readingOf(child.active, step)
             val lesson = if (mode.hasLessons) Lessons.of(mode, learnt, reading) else null
             val worked = player.sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet()
-            fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, reading, child, worked)
             val journal = games.toTraces().filter { it.level == child.level && it.playedAt <= now }
+            fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, reading, child.settings.lessonsDone.of(child.active?.id, kind), journal, worked)
             val skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played, aloneToday = journal.aloneToday(now))
             val composed = StepGenerator.compose(
                 step = step,
@@ -83,6 +82,7 @@ internal class SessionOpening(
             )
             Triple(lesson, skills, composed)
         }
+        player.softened = child.level.skills.filter(skills::isSoftened).toSet()
         asked.add(composed.exercises)
         child.active?.let { settingsRepo.setLatelyAsked(it.id, asked.latest(child.level.remembered)) }
         val session = SessionEngine.start(mode, composed.exercises, lesson, sure = player.skills.values.filter { it.isAcquired }.map { it.skill }.toSet(), spares = composed.spares)
@@ -102,13 +102,4 @@ internal class SessionOpening(
     )
 
     private suspend fun <T> ActiveProfile.read(query: (profileId: Long) -> Flow<List<T>>): List<T> = active?.let { query(it.id).first() }.orEmpty()
-
-    /** Hors leçon, on pioche parmi les leçons déjà faites, les suivantes toutes proches et celles dont l'enfant connaît les lettres : les séances varient sans rien montrer de trop loin. */
-    private fun lessonToReview(mode: SessionMode, reading: Reading, child: ActiveProfile, worked: Set<String>): Lesson =
-        LessonPath(mode, reading, child.settings.lessonsDone.of(child.active?.id, mode)).nearby(ahead = NEARBY_LESSONS, worked).random()
-
-    private companion object {
-        /** Leçons à venir que la séance « Jouer » peut déjà faire découvrir. */
-        const val NEARBY_LESSONS = 3
-    }
 }

@@ -2,19 +2,26 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.FeedbackKind
+import com.ivanherboch.klemo.content.GameTrace
 import com.ivanherboch.klemo.content.Lesson
 import com.ivanherboch.klemo.content.LessonCard
 import com.ivanherboch.klemo.content.LessonPath
 import com.ivanherboch.klemo.content.Lessons
 import com.ivanherboch.klemo.content.LessonsBefore057
+import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.Reading
+import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
+import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepContent
 import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.daysAlone
+import com.ivanherboch.klemo.content.lessonToReview
 import com.ivanherboch.klemo.data.LessonTrack
 import com.ivanherboch.klemo.data.LessonsDoneFormat
 import com.ivanherboch.klemo.data.finishing
@@ -211,6 +218,35 @@ class LessonsTest {
         assertEquals("ra ri ro et ar or ir, mais pas mu mé", listOf(0, 1, 2, 3, 9), nearby(SessionMode.SYLLABLES, 1, "r", "a", "i", "o", "m").map { it.number })
         for (step in steps) for (mode in listOf(SessionMode.SYLLABLES, SessionMode.WORDS)) {
             assertEquals("$mode, étape $step", Lessons.count(mode, step), nearby(mode, step, *Progression.stepOf(step).audible.toTypedArray()).size)
+        }
+    }
+
+    /**
+     * La flèche verte ne finit jamais une leçon : c'est ce que l'enfant a lu du premier coup, deux jours différents, qui lui enlève les deux cartes et la voix de Léo.
+     * Avant cela, et dans les autres leçons, rien ne change.
+     */
+    @Test
+    fun whatIsReadAloneOnTwoDaysStopsBeingGentle() {
+        val reading = Reading.at(3)
+        val first = Lessons.at(SessionMode.WORDS, 3, 0)
+        val word = first.words.first()
+        fun trace(day: Int, outcome: Outcome = Outcome.ALONE, skill: Skill = Skill.WORD, item: String = word.written) = GameTrace(SchoolLevel.CP, skill, (100 + day) * SpacedReview.DAY_MS, 20, outcome, item)
+        fun review(vararg journal: GameTrace) = LessonPath(SessionMode.WORDS, reading, emptyMap(), journal.toList().daysAlone(Skill.WORD)).lessons.filterNot { it.isGentle }.map { it.step to it.rank }
+        assertEquals(emptyList<Pair<Int, Int>>(), review())
+        assertEquals("le même jour", emptyList<Pair<Int, Int>>(), review(trace(1), trace(1)))
+        assertEquals("aidé le second jour", emptyList<Pair<Int, Int>>(), review(trace(1), trace(2, Outcome.HELPED)))
+        assertEquals("une syllabe qui s'écrit pareil n'est pas un mot lu", emptyList<Pair<Int, Int>>(), review(trace(1, skill = Skill.SYLLABLE), trace(2, skill = Skill.SYLLABLE)))
+        val read = review(trace(1), trace(2))
+        assertTrue("$read", (first.step to first.rank) in read)
+        for ((step, rank) in read) assertTrue("$step, $rank", word.id in Lessons.at(SessionMode.WORDS, step, rank).words.map { it.id })
+
+        val journal = listOf(trace(1), trace(2))
+        for (seed in 0 until 60) {
+            val lesson = lessonToReview(SessionMode.WORDS, reading, emptyMap(), journal, emptySet(), Random(seed))
+            val game = StepGenerator.buildSession(3, SessionMode.GUIDED, 5, emptyMap(), 200 * SpacedReview.DAY_MS, Random(seed), words = lesson, level = SchoolLevel.CP, reading = reading)
+                .filterIsInstance<Exercise.WordMatchPicture>().first()
+            assertEquals("${lesson.number} : $game", lesson.isGentle, game.readAloud)
+            assertEquals("${lesson.number} : $game", if (lesson.isGentle) 2 else 3, game.answers!!.second.size)
         }
     }
 

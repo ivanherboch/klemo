@@ -322,7 +322,8 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         val letterAgain = when {
             count <= 6 -> emptyList()
             heardLast -> listOf(lessons.traceOrWrite(letter)).also { used += setOf(Skill.TRACE_LETTER, Skill.WRITE_LETTER) }
-            needsSound -> listOf(lessons.matchLetterToPicture(letter)).also { used += Skill.FIRST_SOUND }
+            // Certaines lettres n'ouvrent aucun mot illustré : leur son se cherche alors dans le mot, et c'est ce jeu-là qui a eu son tour.
+            needsSound -> listOf(lessons.matchLetterToPicture(letter)).also { games -> used += games.map { it.practises } + Skill.FIRST_SOUND }
             else -> emptyList()
         }
         if (count > 8) used += Skill.SYLLABLE

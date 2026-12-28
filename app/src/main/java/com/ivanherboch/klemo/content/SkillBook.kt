@@ -26,7 +26,19 @@ class SkillBook(
     private val played: Map<Skill, Int>? = null,
     private val aloneToday: Map<Skill, Int> = emptyMap(),
 ) {
-    fun difficulty(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
+    /** Celle des jeux d'aujourd'hui : un cran de moins que ce qu'il a atteint quand il peine. */
+    fun difficulty(skill: Skill): Difficulty = reached(skill).let { if (isSoftened(skill)) Difficulty.entries[it.ordinal - 1] else it }
+
+    private fun reached(skill: Skill): Difficulty = states[skill]?.difficulty ?: Difficulty.NORMAL
+
+    /**
+     * Il peine en ce moment, et rien n'est encore gagné dans ce savoir-faire : ses jeux s'adoucissent sans attendre qu'il s'y trompe deux fois de suite.
+     * Dès qu'il va mieux, ils reprennent leur difficulté, qui n'a pas changé.
+     */
+    fun isSoftened(skill: Skill): Boolean = !isConfident && !skill.isGesture && states[skill]?.let { !it.isAcquired && it.difficulty != Difficulty.EASY && it.streak == 0 && it.successDays == 0 } == true
+
+    /** Klémo a dû lui simplifier ce savoir-faire. */
+    fun isResisting(skill: Skill): Boolean = reached(skill) == Difficulty.EASY
 
     fun isEasy(skill: Skill): Boolean = difficulty(skill) == Difficulty.EASY
 
@@ -50,7 +62,7 @@ class SkillBook(
     fun mixesUp(skill: Skill, one: String, other: String): Boolean = confusions[skill].orEmpty().any { it.pairs(one, other) }
 
     /** Ce qui a posé problème un autre jour, à reprendre avec sa petite leçon. */
-    fun awaitsReview(skill: Skill): Boolean = isEasy(skill) && states.getValue(skill).isDue(nowMs, zone)
+    fun awaitsReview(skill: Skill): Boolean = isResisting(skill) && states.getValue(skill).isDue(nowMs, zone)
 
     /** Sa marche d'en dessous tient : il peut découvrir ce savoir-faire sans perdre pied. Une marche qui n'est pas dans cette classe est supposée franchie. */
     fun isReady(skill: Skill, level: SchoolLevel): Boolean = skill.buildsOn.let { base ->
@@ -109,6 +121,9 @@ class SkillBook(
 
     /** Il réussit assez, ces temps-ci, pour qu'une nouveauté ne le noie pas ; faute de jeux pour en juger, on lui fait confiance. */
     val isConfident: Boolean get() = latest.size < LATEST_GAMES || latest.count { it == Outcome.ALONE } * 10 >= latest.size * 7
+
+    /** Il réussit presque tout : de quoi lui ouvrir plus de leçons. Dix jeux au moins pour le dire. */
+    val isThriving: Boolean get() = latest.size >= LATEST_GAMES && latest.count { it == Outcome.ALONE } * 10 >= latest.size * 9
 
     companion object {
         /** Le jour de sa découverte, une leçon se joue une fois, puis une seconde plus loin dans la séance. */

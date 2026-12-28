@@ -3,7 +3,10 @@ package com.ivanherboch.klemo
 import com.ivanherboch.klemo.content.Advice
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.GameTrace
+import com.ivanherboch.klemo.content.GraphemeState
+import com.ivanherboch.klemo.content.JOURNAL_DAYS
 import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.Reading
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
@@ -14,6 +17,7 @@ import com.ivanherboch.klemo.content.StepGenerator
 import com.ivanherboch.klemo.content.adviceFor
 import com.ivanherboch.klemo.content.familiar
 import com.ivanherboch.klemo.content.latestOutcomes
+import com.ivanherboch.klemo.content.lessonToReview
 import com.ivanherboch.klemo.content.mostOpen
 import com.ivanherboch.klemo.content.openLessons
 import com.ivanherboch.klemo.content.skills
@@ -32,24 +36,34 @@ class EnseignantTest {
     private class Child(val level: SchoolLevel, val chance: Int, seed: Int) {
         val rng = Random(seed)
         val states = mutableMapOf<Skill, SkillState>()
+        val sounds = mutableMapOf<String, GraphemeState>()
         val journal = mutableListOf<GameTrace>()
         val name = "$level, $chance %, enfant $seed"
         var now = 1_700_000_000_000L
 
         val book get() = SkillBook(states, now, latest = journal.latestOutcomes())
+        val reading = Reading.at(level.maxStep)
+
+        /** Il ne touche que la flèche verte : aucune leçon n'est jamais notée comme faite. */
+        fun review(mode: SessionMode) = lessonToReview(mode, reading, emptyMap(), journal, sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet(), rng)
         val judged = level.skills.filterNot { it.isGesture }
 
         /** La séance du jour, jouée jusqu'au bout. */
         fun play(): List<Exercise> {
             now += SpacedReview.DAY_MS
-            val session = StepGenerator.buildSession(1, SessionMode.GUIDED, 7, emptyMap(), now, rng, level = level, firstName = "Lina", skills = book)
+            journal.removeAll { it.playedAt < now - JOURNAL_DAYS * SpacedReview.DAY_MS }
+            val book = book
+            val session = StepGenerator.buildSession(
+                level.maxStep, SessionMode.GUIDED, 7, sounds, now, rng, review(SessionMode.SYLLABLES), review(SessionMode.WORDS), level, "Lina", book, reading = reading,
+            )
             for (ex in session) {
-                val state = states[ex.practises] ?: SkillState(ex.practises)
-                if (ex.practises.isGesture) states[ex.practises] = state.practised(now)
-                val skill = ex.skill ?: continue
+                val skill = ex.practises
+                if (ex.skill == null && !skill.isGesture) continue
                 val outcome = if (rng.nextInt(100) < chance) Outcome.ALONE else if (rng.nextInt(3) > 0) Outcome.HELPED else Outcome.SHOWN
-                states[skill] = state.after(outcome, now)
-                journal += GameTrace(level, skill, now, 30, outcome)
+                states[skill] = (states[skill] ?: SkillState(skill)).after(ex, level, outcome, now, book.isSoftened(skill))
+                if (skill.isGesture) continue
+                if (outcome == Outcome.ALONE) for (id in ex.targetGraphemeIds) sounds[id] = SpacedReview.recordSuccess(sounds[id] ?: GraphemeState(id), now)
+                journal += GameTrace(level, skill, now, 30, outcome, ex.item)
             }
             return session
         }
@@ -85,7 +99,7 @@ class EnseignantTest {
                 val book = SkillBook(child.states.toMap(), child.now + SpacedReview.DAY_MS, latest = child.journal.latestOutcomes())
                 val known = child.states.keys.toSet()
                 val new = child.play().mapNotNull { it.skill }.filter { it !in known && it !in child.level.familiar }.toSet()
-                val room = if (book.isConfident) (child.level.mostOpen - book.openLessons(child.level).size).coerceAtLeast(0) else 0
+                val room = if (book.isConfident) (book.mostOpen(child.level) - book.openLessons(child.level).size).coerceAtLeast(0) else 0
                 assertTrue("${child.name} : $new, pour $room places", new.size <= room)
                 fresh += new.size
             }
@@ -99,6 +113,18 @@ class EnseignantTest {
         for ((chance, days) in listOf(100 to 90, 85 to 130)) for (child in children(chance)) {
             repeat(days) { child.play() }
             assertEquals("${child.name}, après $days jours", emptyList<Skill>(), child.level.skills.filter { it !in child.states })
+        }
+    }
+
+    /**
+     * Rien n'est hors d'atteinte pour qui ne touche que la flèche verte, dans aucune classe. Jusqu'à la 0.67, « reconnaître une syllabe » et « reconnaître un mot » l'étaient :
+     * toujours deux cartes, donc jamais une vraie réussite.
+     */
+    @Test
+    fun everythingCanBeAcquiredWithTheGreenArrowAlone() {
+        for (child in children(100)) {
+            repeat(200) { child.play() }
+            assertEquals(child.name, emptyList<Skill>(), child.judged.filter { child.states[it]?.isAcquired != true })
         }
     }
 
