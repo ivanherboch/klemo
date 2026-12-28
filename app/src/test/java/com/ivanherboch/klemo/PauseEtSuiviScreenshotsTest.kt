@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -361,6 +362,23 @@ class PauseEtSuiviScreenshotsTest {
         rule.onNode(hasText("L'icône de Klémo", substring = true) and isToggleable()).performScrollTo().performClick()
         rule.runOnIdle { assertEquals("l'icône dort d'office, et s'éteint d'un appui", listOf(false), sleeps) }
         rule.runOnIdle { assertEquals(listOf(usual.copy(playMinutes = 20), usual.copy(dayMinutes = 45), SchoolLevel.MOYENNE.advisedPlay, usual.copy(restMinutes = PlayRule.UNTIL_TOMORROW)), rules) }
+    }
+
+    /** Un rond rouge sur « Banc d'écoute » dit combien de sons attendent ; rien quand tout est bon. */
+    @Test @Config(qualifiers = PHONE)
+    fun theBenchSaysHowManySoundsAreWaiting() {
+        var left by mutableIntStateOf(1)
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(), ParentTab.SETTINGS, soundsLeft = left) }
+        rule.onNode(hasText("Outils d'aide au développement") and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(hasText("Banc d'écoute") and hasClickAction()).performScrollTo()
+        rule.onNodeWithContentDescription("Un son à revoir").assertExists()
+        rule.capture("parent_bench_one_phone")
+        left = 420
+        rule.onNodeWithContentDescription("420 sons à revoir").assertExists()
+        rule.capture("parent_bench_all_phone")
+        left = 0
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("sons à revoir", substring = true).assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = PHONE)

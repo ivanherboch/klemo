@@ -42,12 +42,12 @@ internal class FakeReviewStore(first: Map<String, ItemReview> = emptyMap()) : Vo
     override val reviews: StateFlow<Map<String, ItemReview>> = _reviews.asStateFlow()
 
     /** Comme le vrai rangement, qui écrit en arrière-plan : ce qui vient d'être enregistré ne se relit pas tout de suite. */
-    private var saved = first
+    private var written = first
 
     override suspend fun update(change: (Map<String, ItemReview>) -> Map<String, ItemReview>) {
-        saved = change(saved).filterValues { !it.isEmpty }
+        written = change(written).filterValues { !it.isEmpty }
         yield()
-        _reviews.value = saved
+        _reviews.value = written
     }
 }
 
@@ -328,6 +328,57 @@ class VoiceLabViewModelTest {
         vm.clearAllReviews()
         advanceUntilIdle()
         assertTrue(vm.state.value.reviews.isEmpty())
+    }
+
+    /** Quand il ne reste que des mauvais, le banc s'ouvre sur eux ; le dernier réglé, tout est jugé. */
+    @Test
+    fun onlyBadSoundsLeftOpenTheirList() = runTest {
+        val all = VoiceCatalog.all - VoiceCatalog.noises.toSet()
+        val vm = bench(FakeReviewStore(all.associate { it.id to ItemReview(if (it.id == "syl_com" || it.id == "mot_chat") Verdict.BAD else Verdict.GOOD) }))
+        assertTrue(vm.state.value.showsBad)
+        assertEquals(setOf("com", "cha"), vm.state.value.found.map { it.written().first() }.toSet())
+        assertEquals(2, vm.state.value.counts.left)
+
+        // Retirer un avis, puis en donner un autre : la liste ne bouge pas.
+        val (first, second) = vm.state.value.found
+        vm.setVerdict(first, Verdict.BAD)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.showsBad)
+        assertEquals("À écouter, ou mauvais : les deux attendent", 2, vm.state.value.counts.left)
+        for (sound in listOf(first, second)) vm.setVerdict(sound, Verdict.GOOD)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.showsBad)
+        assertTrue(vm.state.value.found.isEmpty())
+        assertEquals(0, vm.state.value.counts.left)
+
+        vm.leave()
+        advanceUntilIdle()
+        assertEquals(LabPage.FIRST, vm.state.value.page)
+        assertNull(vm.state.value.series)
+    }
+
+    /** Le pouce rouge mène aux mauvais depuis n'importe quelle page ; en rouvrant le banc, on repart de ce qui reste à écouter, sauf si une série est entamée. */
+    @Test
+    fun badSoundsAreOneTapAwayAndReopeningStartsFromWhatIsLeft() = runTest {
+        val vm = bench()
+        val seau = vm.state.value.sounds.first { "seau" in it.written() }
+        vm.setVerdict(seau, Verdict.BAD)
+        vm.setPage(LabPage.SEARCH)
+        vm.setQuery("ch")
+        vm.setPage(LabPage.WORDS)
+        vm.showBad()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.showsBad)
+        assertEquals("Le mot cherché avant ne cache rien", listOf(seau), vm.state.value.found)
+
+        vm.leave()
+        advanceUntilIdle()
+        assertEquals(LabPage.SOUNDS, vm.state.value.page)
+        vm.touch(vm.series.sounds.first())
+        advanceUntilIdle()
+        vm.leave()
+        advanceUntilIdle()
+        assertEquals(1, vm.series.heard.size)
     }
 
     /** Avant, « so » et « seau » se jugeaient à part : si l'un a été dit mauvais, le son est mauvais. */

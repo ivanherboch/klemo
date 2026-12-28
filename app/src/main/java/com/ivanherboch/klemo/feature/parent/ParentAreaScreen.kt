@@ -73,6 +73,7 @@ import com.ivanherboch.klemo.ui.KlemoTabs
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /** Tout ce que les parents peuvent faire dans leur espace. */
@@ -149,6 +150,8 @@ fun ParentAreaScreen(
     vm: ParentViewModel,
     backup: UserBackup,
     history: GameHistory,
+    /** Ce qui reste à écouter ou à refaire au banc d'écoute. */
+    soundsLeft: Flow<Int>,
     updates: UpdateActions,
     sync: Sync,
     syncState: SyncState,
@@ -174,6 +177,7 @@ fun ParentAreaScreen(
     var historyMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val historyFile = rememberHistoryFile(history, onMessage = { historyMessage = it })
     val historyEmpty by produceState(true, tab, historyMessage) { value = history.isEmpty() }
+    val soundsWaiting by produceState(0, tab) { if (tab == ParentTab.SETTINGS) soundsLeft.collect { value = it } }
     var check by remember { mutableStateOf<AdultCheck?>(null) }
     var inWorkshop by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -247,6 +251,7 @@ fun ParentAreaScreen(
         report = report,
         sync = syncState,
         history = HistoryState(historyEmpty, historyMessage),
+        soundsLeft = soundsWaiting,
         together = together,
     )
 
@@ -315,6 +320,8 @@ fun ParentAreaContent(
     report: ChildReport? = null,
     sync: SyncState = SyncState(),
     history: HistoryState = HistoryState(),
+    /** Sons à écouter ou jugés mauvais, au banc d'écoute. */
+    soundsLeft: Int = 0,
     /** Un parent joue avec l'enfant en ce moment. */
     together: Boolean = false,
 ) {
@@ -369,7 +376,7 @@ fun ParentAreaContent(
                                 EffectsCard(state, actions)
                                 ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
                                 BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
-                                HelpKlemoCard(state, history, actions)
+                                HelpKlemoCard(state, history, soundsLeft, actions)
                                 AboutCard(actions.onReadPrivacy)
                             }
                         }

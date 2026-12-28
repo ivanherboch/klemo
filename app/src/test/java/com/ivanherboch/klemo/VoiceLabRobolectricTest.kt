@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.feature.voicelab.LabPage
+import com.ivanherboch.klemo.feature.voicelab.ReviewFilter
 import com.ivanherboch.klemo.feature.voicelab.Series
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabActions
 import com.ivanherboch.klemo.feature.voicelab.VoiceLabContent
@@ -206,6 +207,24 @@ class VoiceLabRobolectricTest {
     fun phoneAllJudged() {
         render(VoiceLabState(page = LabPage.WORDS, sounds = sounds, reviews = sounds.associate { it.id to ItemReview(Verdict.GOOD) }))
         rule.capture("phone_tout_juge")
+    }
+
+    /** Tout est écouté, deux sons restent mauvais : leur liste seule, avec ce qu'il faut entendre et ce qu'on leur reproche. */
+    private fun onlyBad() = VoiceLabState(
+        page = LabPage.SEARCH,
+        filter = ReviewFilter.BAD,
+        sounds = sounds,
+        reviews = sounds.associate { it.id to ItemReview(Verdict.GOOD) } + ("syl_com" to ItemReview(Verdict.BAD, "« con » ou « comme » ?")) + ("bruit_car" to ItemReview(Verdict.BAD, flaws = setOf(Flaw.UNNATURAL))),
+    )
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun phoneBad() {
+        render(onlyBad())
+        rule.onNodeWithText("420 sur 420, 2 mauvais").assertIsDisplayed()
+        rule.onNodeWithText("com").assertIsDisplayed()
+        rule.onNodeWithText("le tambour").assertDoesNotExist()
+        rule.capture("phone_mauvais")
     }
 
     @Test

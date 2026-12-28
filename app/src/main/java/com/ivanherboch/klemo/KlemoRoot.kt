@@ -163,6 +163,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     vm = parentVm,
                     backup = container.backup,
                     history = container.history,
+                    soundsLeft = container.soundsLeft,
                     updates = updates,
                     sync = container.sync,
                     syncState = sync,

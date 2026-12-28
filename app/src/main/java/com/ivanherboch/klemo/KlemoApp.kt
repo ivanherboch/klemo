@@ -40,15 +40,25 @@ import com.ivanherboch.klemo.ui.Renders
 import com.ivanherboch.klemo.ui.prepareLeo
 import com.ivanherboch.klemo.ui.prepareOutside
 import com.ivanherboch.klemo.voice.AndroidVoice
+import com.ivanherboch.klemo.voice.BenchSound
 import com.ivanherboch.klemo.voice.DataStoreVoiceReviewStore
+import com.ivanherboch.klemo.voice.Judged
 import com.ivanherboch.klemo.voice.Recordings
 import com.ivanherboch.klemo.voice.Voice
+import com.ivanherboch.klemo.voice.VoiceCatalog
+import com.ivanherboch.klemo.voice.VoiceReport
 import com.ivanherboch.klemo.voice.VoiceReviewStore
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -92,6 +102,12 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
 
     /** Ce que le banc d'écoute propose de juger en premier. */
     fun doubtfulSounds(): List<String> = appContext.assets.open(Recordings.DOUBTFUL_FILE).bufferedReader().use { it.readLines() }
+
+    /** Combien de sons du banc d'écoute sont à écouter, ou jugés mauvais. */
+    val soundsLeft: Flow<Int> = flow {
+        val sounds = BenchSound.of(VoiceCatalog.all, voice::print)
+        emitAll(reviewStore.saved.map { VoiceReport.counts(sounds, Judged.of(sounds, it).reviews).left })
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
     private val feedbackLazy = lazy { Feedback(appContext) }
     val feedback: Feedback by feedbackLazy
 
