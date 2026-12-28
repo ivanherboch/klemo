@@ -30,10 +30,10 @@ Les pages citées sont celles imprimées au bas du programme de maternelle, ou d
 |---|---|---|
 | MS : « s'initier aux tracés de l'écriture cursive » ; GS : « mémoriser et automatiser le tracé des lettres en cursive et leur enchainement » (p. 18) | Seules les capitales se traçaient | **La cursive se trace au doigt**, sur la réglure du cahier : une fois sur deux en GS, toujours au CP. Un seul geste par lettre, sans lever le doigt ; les points et les accents à la fin ; deux lettres s'attachent (`ch`, `ou`). En MS, elle se lit seulement |
 | GS : « Connaitre les différentes graphies d'une même lettre », « nommer toutes les lettres d'un mot écrit dans les trois graphies » (p. 14) | Surtout les lettres du prénom et des premières étapes | Les 26 lettres se nomment en capitale, en script et en cursive |
-| GS : « Distinguer des lettres visuellement proches (b/d, c/e/o, p/q) » (p. 14) | Rarement | Dès que l'enfant est à l'aise, un des pièges ressemble à la lettre cherchée |
+| GS : « Distinguer des lettres visuellement proches (b/d, c/e/o, p/q) » (p. 14) | Rarement | Quand l'enfant est très à l'aise, un des pièges ressemble à la lettre cherchée |
 | MS : relier « les lettres majuscules et minuscules et les lettres cursives minuscules » (p. 13) | La cursive attendait la GS | Dès la MS |
 | GS : « le nom des lettres et leur valeur sonore hormis les occlusives » (p. 14) | Le nom seulement, puis un mot | « Elle fait : sss, comme dans sac », pour F, L, M, N, R, S et Z. Jamais « be » ni « te » : ce ne sont pas des sons |
-| MS : « Ajouter, supprimer, permuter, substituer » des syllabes (p. 13) | On enlevait, ajoutait, remplaçait | On permute aussi : « pain », « la », à l'endroit, c'est « lapin » |
+| MS : « Ajouter, supprimer, permuter, substituer » des syllabes (p. 13) | On enlevait, ajoutait, remplaçait, dans le désordre | On permute aussi : « pain », « la », à l'endroit, c'est « lapin ». On enlève et on ajoute d'abord, on remplace ensuite, on permute en dernier (0.58.0) |
 
 ### Nombres, problèmes et formes
 
@@ -41,7 +41,9 @@ Les pages citées sont celles imprimées au bas du programme de maternelle, ou d
 |---|---|---|
 | GS : « de deux en deux en partant de un et en partant de deux » (p. 41) | À partir de deux seulement | Les deux |
 | CP : de un en un, de deux en deux, de dix en dix, à partir de n'importe quel nombre, et à rebours | De cinq en cinq, qui attend le CE1 | De cinq en cinq est retiré ; on part aussi de 12 ou de 21, et on recule depuis 20 ou 50 |
-| CP : écrire les nombres en lettres jusqu'à cinquante | Jusqu'à soixante-neuf | Jusqu'à cinquante |
+| CP : écrire les nombres en lettres jusqu'à cinquante, et les lire jusqu'à cent | Jusqu'à soixante-neuf | On écrit jusqu'à cinquante, on lit jusqu'à cent (0.58.0) |
+| CP : des problèmes variés, et un schéma pour réfléchir (p. 9) | Des objets toujours montrés, qu'il suffisait de compter | Des barres, puis l'histoire seule ; les objets reviennent après une erreur. On cherche aussi l'état de départ, une partie, ou le nombre d'assiettes (0.58.0) |
+| CP : encadrer un nombre, passer par la dizaine, s'aider des doubles (p. 4-8) | Absent ou rare | 90 < 98 < 100, 9 + 4, 6 + 7, 24 + 3, 37 − 2 (0.58.0) |
 | GS : un énoncé « en discordance avec l'opération à effectuer » (p. 45) | « De plus » voulait toujours dire « j'ajoute » | « Tom a cinq billes. Il en a deux de plus que Lina. Combien de billes est-ce que Lina a ? » |
 | GS : le rang dépend d'« un point de départ et un sens de parcours » (p. 41) | On comptait toujours depuis le drapeau | « Cette fois, on compte dans l'autre sens » |
 | CP : dire combien sont avant un rang | Absent | « Combien d'animaux sont devant le chien ? » « Deux : c'est la troisième place. » |

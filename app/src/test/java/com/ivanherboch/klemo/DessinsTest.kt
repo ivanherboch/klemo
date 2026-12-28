@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.ivanherboch.klemo.content.Bar
 import com.ivanherboch.klemo.content.Continent
 import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Country
@@ -127,5 +128,18 @@ class DessinsTest {
             Face.Chart(listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA), listOf(4, 2, 6), bars = true), Face.Chart(listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA), listOf(4, 2, 6), bars = false),
         ),
         columns = 5, width = 262, height = 126,
+    )
+
+    /** Barres, frise, mois entier et carton ouvert : ce que le CP ajoute aux nombres et au temps. */
+    @Test
+    fun problemsAndDates() = sheet(
+        "dessins_ecole_2",
+        listOf(
+            Face.Bars(listOf(listOf(Bar(9)), listOf(Bar(5), Bar(4, "?")))), Face.Bars(listOf(listOf(Bar(18, "?")), listOf(Bar(17), Bar(1)))), Face.Bars(listOf(listOf(Bar(6), Bar(3, isGap = true)), listOf(Bar(9, "?")))),
+            Face.Bars(listOf(listOf(Bar(8)), listOf(Bar(5, ""), Bar(3, isGap = true)), listOf(Bar(5, ""), Bar(6)), listOf(Bar(11, "?")))), Face.Bars(listOf(listOf(Bar(15)), listOf(Bar(3), Bar(12, "…", isGap = true)))),
+            Face.Mix(listOf(Countable.APPLE to 3, Countable.PEAR to 9)), Face.MonthGrid("décembre", 31, 0, 25), Face.MonthGrid("juillet", 31, 6, 14), Face.Timeline(listOf(null, Face.Photo("voiture"))),
+            Face.Timeline(listOf(Face.Photo("papi"), Face.Photo("papa"), null)), Face.HiddenBox(Countable.APPLE, 3), Face.HiddenBox(Countable.APPLE, 3, inside = 5), Face.Track(10, 4, to = 6), Face.Euros(listOf(50, 5, 2)),
+        ),
+        columns = 3, width = 380, height = 150,
     )
 }

@@ -9343,3 +9343,338 @@ ramé.	3471
 roule.	3345
 sali.	3468
 vite.	4696
+au début, tom avait,	3442
+cinq fruits,	1911
+cinq fruits.	2598
+combien d'assiettes est-ce qu'il me faut?	5210
+combien de fruits y a-t-il en tout?	5050
+combien est-ce qu'il en avait au début?	5603
+dans le panier, il y a,	3582
+dix fruits,	1849
+dix fruits.	1750
+dix-huit bananes.	2668
+dix-huit billes.	2364
+dix-huit papillons.	3230
+dix-huit poires.	2901
+dix-huit poissons.	2546
+dix-huit pommes.	2183
+douze fruits,	1786
+douze fruits.	1741
+elle en ajoute cinq.	2791
+elle en ajoute huit.	3141
+elle en ajoute neuf.	2509
+elle en ajoute quatre.	2819
+elle en ajoute sept.	2638
+elle en ajoute six.	2994
+entre quelles dizaines se trouve,	5326
+est entre cinquante et soixante.	5007
+est entre dix et vingt.	3977
+est entre quarante et cinquante.	3979
+est entre quatre-vingt-dix et cent.	5107
+est entre quatre-vingts et quatre-vingt-dix.	6639
+est entre soixante et soixante-dix.	7524
+est entre soixante-dix et quatre-vingts.	6499
+est entre trente et quarante.	4003
+est entre vingt et trente.	3377
+et cinq bananes.	2446
+et cinq poires.	2064
+et cinq pommes.	2347
+et des bananes.	2150
+et des poires.	1932
+et des pommes.	1722
+et dix bananes,	2424
+et dix bananes.	2393
+et dix poires,	1835
+et dix poires.	2031
+et dix pommes,	1873
+et dix pommes.	1790
+et encore cinq,	2178
+et encore huit,	2157
+et encore neuf,	2493
+et encore quatre,	2352
+et encore sept,	2344
+et encore six,	2245
+et huit bananes.	2571
+et huit poires.	2460
+et huit pommes.	2178
+et neuf bananes.	2274
+et neuf poires.	2514
+et neuf pommes.	2350
+et onze bananes,	2377
+et onze bananes.	2336
+et onze poires,	2103
+et onze poires.	2199
+et onze pommes,	2031
+et onze pommes.	1877
+et quatre bananes.	2571
+et quatre poires.	2339
+et quatre pommes.	2199
+et sept bananes.	2409
+et sept poires.	1911
+et sept pommes.	2111
+et six bananes.	2384
+et six poires.	2035
+et six pommes.	1962
+et une banane.	2325
+et une poire.	2003
+et une pomme.	2016
+huit fruits,	1508
+huit fruits.	1681
+il en donne cinq à lina.	3159
+il en donne huit à lina.	3638
+il en donne neuf à lina.	3333
+il en donne quatre à lina.	3643
+il en donne sept à lina.	3403
+il en donne six à lina.	3650
+j'ai,	2848
+j'en mets cinq dans chaque assiette.	5087
+j'en mets deux dans chaque assiette.	4206
+j'en mets quatre dans chaque assiette.	4848
+j'en mets trois dans chaque assiette.	4815
+maintenant, il en a cinq.	3576
+maintenant, il en a deux.	4220
+maintenant, il en a dix-huit.	4608
+maintenant, il en a dix-sept.	4694
+maintenant, il en a dix.	4383
+maintenant, il en a douze.	4533
+maintenant, il en a huit.	3718
+maintenant, il en a neuf.	3627
+maintenant, il en a onze.	3597
+maintenant, il en a quatorze.	4258
+maintenant, il en a quatre.	3724
+maintenant, il en a quinze.	4301
+maintenant, il en a seize.	3976
+maintenant, il en a sept.	4286
+maintenant, il en a six.	4266
+maintenant, il en a treize.	4100
+maintenant, il en a trois.	4261
+maintenant, il en a un.	3330
+maintenant, il en a une.	3244
+neuf fruits,	2118
+neuf fruits.	1926
+on lui en donne cinq.	2511
+on lui en donne deux.	2855
+on lui en donne huit.	2853
+on lui en donne neuf.	2909
+on lui en donne quatre.	2773
+on lui en donne sept.	3418
+on lui en donne six.	3143
+on lui en donne trois.	3002
+on lui en donne un.	2228
+on lui en donne une.	2449
+onze fruits,	1993
+onze fruits.	2237
+quatre fruits,	2115
+quatre fruits.	1838
+sept fruits,	1881
+sept fruits.	1790
+six fruits,	1903
+six fruits.	2249
+tom avait des bananes.	3463
+tom avait des billes.	2423
+tom avait des papillons.	3768
+tom avait des poires.	2846
+tom avait des poissons.	3246
+tom avait des pommes.	3643
+tom en a donné cinq,	2710
+tom en a donné huit,	3042
+tom en a donné neuf,	2721
+tom en a donné quatre,	2898
+tom en a donné sept,	2917
+tom en a donné six,	3331
+trois fruits,	1676
+trois fruits.	1902
+autobus sans auto, cela fait bus.	5404
+avec nous, on entend on à la fin.	5774
+c'est la boule, et pas la poule.	4139
+c'est la dent, et pas le gant.	3722
+c'est la joue, et pas le chou.	3918
+c'est la main, et pas le pain.	4109
+c'est la poule, et pas la boule.	4160
+c'est la roue, et pas le loup.	4128
+c'est le bateau, et pas le gâteau.	4788
+c'est le chou, et pas la joue.	3894
+c'est le dé, et pas le nez.	3742
+c'est le gant, et pas la dent.	4175
+c'est le gâteau, et pas le bateau.	4753
+c'est le lapin, et pas le sapin.	4168
+c'est le loup, et pas la roue.	3836
+c'est le nez, et pas le dé.	4203
+c'est le pain, et pas la main.	3894
+c'est le sapin, et pas le lapin.	5185
+c'est un dimanche.	2599
+c'est un jeudi.	2381
+c'est un lundi.	2070
+c'est un mardi.	2142
+c'est un mercredi.	2949
+c'est un samedi.	2580
+c'est un vendredi.	2558
+chante,	4187
+chantons,	3884
+chou-fleur sans fleur, cela fait chou.	6299
+cinquante et un euros.	2921
+cinquante euros.	2288
+cinquante-cinq euros.	2931
+cinquante-deux euros.	3256
+cinquante-huit euros.	2945
+cinquante-neuf euros.	2877
+cinquante-quatre euros.	3037
+cinquante-sept euros.	2921
+cinquante-six euros.	3214
+cinquante-trois euros.	3150
+comment dit-on: le lion a faim, ou le lion ont faim?	7982
+comment dit-on: les chats dort, ou les chats dorment?	9307
+comment dit-on: les enfants va, ou les enfants vont?	8848
+comment dit-on: nous chante, ou nous chantons?	8106
+comment dit-on: papa lit, ou papa lisent?	7233
+dans autobus, j'enlève auto.	4467
+dans chou-fleur, j'enlève fleur.	4877
+dans portemanteau, j'enlève porte.	5163
+dorment,	4388
+fais glisser la lettre orange, et lis la syllabe!	9433
+fais glisser les lettres orange, et lis la syllabe!	9984
+froide,	1695
+froide: c'est l'adjectif.	3539
+grande: c'est l'adjectif.	4079
+il fait très chaud: le trait rouge monte à trente-cinq degrés.	11054
+il fait vingt degrés.	2578
+il gèle: le trait rouge est sous le zéro.	6948
+il y a plusieurs chats.	3110
+il y a plusieurs enfants.	3629
+il y a un seul lion.	3211
+l'adjectif dit comment est la girafe.	4820
+l'adjectif dit comment est la neige.	4942
+l'adjectif dit comment est le camion.	4958
+l'adjectif dit comment est le garçon.	5065
+la boule,	1582
+la boule.	1489
+la case colorée, c'est la fête nationale.	6653
+la case colorée, c'est la rentrée des classes.	7767
+la case colorée, c'est le premier jour de l'année.	7734
+la case colorée, c'est le premier jour de l'été.	7381
+la case colorée, c'est noël.	4631
+la dent,	1333
+la frise va du plus ancien au plus récent.	7710
+la fusée rouge vole.	2825
+la grande girafe marche.	3687
+la joue,	1603
+la lune ronde brille.	3199
+la main,	1171
+la neige froide tombe.	3000
+la petite fille saute.	2705
+la poule rousse chante.	3094
+la poule,	1534
+la roue,	1560
+le bateau,	1857
+le bébé est né après papa: il va à la fin de la frise.	10473
+le camion rouge roule.	3039
+le carrosse vient avant la voiture: on voyageait comme cela autrefois.	14573
+le chou,	1612
+le dé,	1186
+le dé.	1207
+le gant,	1354
+le grand sapin pousse.	3625
+le gros bébé rit.	2598
+le gâteau,	1819
+le lapin blanc mange.	3525
+le lapin,	1687
+le loup,	1352
+le loup.	1265
+le nez,	1280
+le nom sert à nommer un animal, une chose ou une personne.	11713
+le pain,	1466
+le petit garçon joue.	2920
+le sapin,	1867
+le téléphone d'aujourd'hui vient après celui de papi et mamie.	10681
+le verbe dit ce que fait la fille.	4575
+le verbe dit ce que fait la fusée.	5007
+le verbe dit ce que fait le bébé.	4992
+le verbe dit ce que fait le lapin.	5030
+le vélo bleu roule.	2587
+les dinosaures vivaient bien avant les chevaliers, et bien avant ton école.	15538
+lisent,	5189
+lune: c'est le nom.	2299
+maintenant, essaie sur une feuille, avec un crayon!	9652
+mange: c'est le verbe.	2917
+marche,	3649
+on dit: le lion a faim.	3811
+on dit: les chats dorment.	3435
+on dit: les enfants vont.	4025
+on dit: nous chantons.	3520
+on dit: papa lit.	2642
+où est le dé?	1706
+où est le loup?	1698
+papa est tout seul.	2608
+papi est né, puis papa.	3612
+petit: c'est l'adjectif.	3579
+portemanteau sans porte, cela fait manteau.	7366
+poule: c'est le nom.	2228
+pousse,	3203
+qu'est-ce qui va dans la case vide?	4167
+quarante et un euros.	3145
+quarante-cinq euros.	2717
+quarante-deux euros.	3140
+quarante-huit euros.	2696
+quarante-neuf euros.	2694
+quarante-quatre euros.	2986
+quarante-sept euros.	3065
+quarante-six euros.	2944
+quarante-trois euros.	2940
+quatre-vingt-cinq euros.	3055
+quatre-vingt-deux euros.	3613
+quatre-vingt-dix euros.	3704
+quatre-vingt-huit euros.	3088
+quatre-vingt-neuf euros.	3261
+quatre-vingt-quatre euros.	3455
+quatre-vingt-sept euros.	3336
+quatre-vingt-six euros.	3504
+quatre-vingt-trois euros.	3575
+quatre-vingt-un euros.	3068
+quatre-vingts euros.	2530
+quel jour de la semaine est-ce?	4449
+quel mot est le nom?	2006
+qui va dans la case vide?	3471
+rit,	3003
+rit: c'est le verbe.	2910
+ronde,	3794
+rouge: c'est l'adjectif.	3372
+rousse,	3767
+sapin: c'est le nom.	2648
+saute,	3427
+saute: c'est le verbe.	2891
+soixante et onze euros.	3797
+soixante et un euros.	3536
+soixante euros.	2579
+soixante-cinq euros.	3265
+soixante-deux euros.	3755
+soixante-dix euros.	3702
+soixante-dix-huit euros.	4399
+soixante-dix-neuf euros.	4443
+soixante-dix-sept euros.	3838
+soixante-douze euros.	3858
+soixante-huit euros.	3247
+soixante-neuf euros.	3274
+soixante-quatorze euros.	4371
+soixante-quatre euros.	3594
+soixante-quinze euros.	3647
+soixante-seize euros.	3821
+soixante-sept euros.	3180
+soixante-six euros.	3637
+soixante-treize euros.	3750
+soixante-trois euros.	3726
+sur la frise, à droite, c'est aujourd'hui.	6560
+sur la frise, à gauche, c'est autrefois.	6349
+tombe,	3073
+un seul son change.	2696
+vingt degrés: le trait rouge arrive en face du nombre vingt.	10807
+voici le mois de décembre.	3900
+voici le mois de janvier.	3906
+voici le mois de juillet.	3891
+voici le mois de juin.	3244
+voici le mois de septembre.	3960
+vole,	3631
+vole: c'est le verbe.	2954
+vont,	2879
+vélo: c'est le nom.	2557
+où est mon étiquette?	3044
+où est ton étiquette?	2830

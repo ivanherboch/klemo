@@ -11,9 +11,10 @@ internal class TimeGames(private val setup: GameSetup, private val quizzes: Quiz
         return setup.pick(id, Skill.DAY_MOMENTS, right.asked, right.explained, right, (DAY - right).shuffled(rng)) { Face.Scene(it) }
     }
 
-    /** Hier et demain ; à partir de la grande section, les fêtes et leur mois ; au CP, avant-hier et après-demain. Léo lit toujours les pages : on ne demande pas de les lire. */
+    /** Hier et demain ; à partir de la grande section, les fêtes et leur mois ; au CP, avant-hier et après-demain, et un mois entier où trouver une date. Léo lit toujours les pages : on ne demande pas de les lire. */
     fun calendar(id: String): Exercise {
         if (!setup.young && rng.nextInt(3) == 0) return month(id)
+        if (setup.level == SchoolLevel.CP && rng.nextInt(3) == 0) return dateInMonth(id)
         val today = rng.nextInt(DAYS.size)
         val far = setup.level == SchoolLevel.CP && rng.nextBoolean()
         val later = rng.nextBoolean()
@@ -27,9 +28,22 @@ internal class TimeGames(private val setup: GameSetup, private val quizzes: Quiz
     }
 
     private fun month(id: String): Exercise {
-        val (event, right) = events.next()
+        val event = events.next()
+        val right = event.month
         val wrong = MONTHS.indices.filter { kotlin.math.abs(it - right) in 2..10 }.shuffled(rng)
-        return setup.pick(id, Skill.CALENDAR, "En quel mois $event ?", "C'est en ${MONTHS[right]}.", right, wrong, name = MONTHS::get) { monthPage(it) }
+        return setup.pick(id, Skill.CALENDAR, "En quel mois ${event.asked} ?", "C'est en ${MONTHS[right]}.", right, wrong, name = MONTHS::get) { monthPage(it) }
+    }
+
+    /** Un mois entier et une date colorée : on remonte la colonne jusqu'au jour de la semaine. Le premier du mois ne tombe pas toujours le même jour. */
+    private fun dateInMonth(id: String): Exercise {
+        val event = events.next()
+        val first = rng.nextInt(DAYS.size)
+        val right = (first + event.day - 1) % DAYS.size
+        val wrong = (DAYS.indices - right).shuffled(rng)
+        return setup.pick(
+            id, Skill.CALENDAR, "Voici le mois de ${MONTHS[event.month]}. La case colorée, c'est ${event.told}. Quel jour de la semaine est-ce ?", "C'est un ${DAYS[right]}.",
+            right, wrong, Face.MonthGrid(MONTHS[event.month], event.monthDays, first, event.day), name = DAYS::get,
+        ) { dayPage(it) }
     }
 
     /** L'heure juste seulement : la petite aiguille montre l'heure. */
@@ -48,8 +62,22 @@ internal class TimeGames(private val setup: GameSetup, private val quizzes: Quiz
     companion object {
         private val DAY = listOf(Moment.MORNING, Moment.NOON, Moment.EVENING)
 
-        /** Ce que l'enfant fête ou vit chaque année, et le numéro du mois à partir de zéro. */
-        val EVENTS = listOf("est-ce qu'on fête Noël" to 11, "est-ce qu'on fait la rentrée des classes" to 8, "est-ce que commence la nouvelle année" to 0, "est-ce que l'été commence" to 5, "est-ce qu'on voit le feu d'artifice de la fête nationale" to 6)
+        val EVENTS = listOf(
+            Event("est-ce qu'on fête Noël", "Noël", 11, 25),
+            Event("est-ce qu'on fait la rentrée des classes", "la rentrée des classes", 8, 1),
+            Event("est-ce que commence la nouvelle année", "le premier jour de l'année", 0, 1),
+            Event("est-ce que l'été commence", "le premier jour de l'été", 5, 21),
+            Event("est-ce qu'on voit le feu d'artifice de la fête nationale", "la fête nationale", 6, 14),
+        )
+    }
+}
+
+/** Ce que l'enfant fête ou vit chaque année. [month] : son numéro à partir de zéro. */
+internal class Event(val asked: String, val told: String, val month: Int, val day: Int) {
+    val monthDays: Int get() = if (month in THIRTY_DAYS) 30 else 31
+
+    private companion object {
+        val THIRTY_DAYS = setOf(3, 5, 8, 10)
     }
 }
 

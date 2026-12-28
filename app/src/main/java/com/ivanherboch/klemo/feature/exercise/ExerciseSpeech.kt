@@ -66,10 +66,8 @@ internal suspend fun SpeechSequence.sayPrompt(
             say("Trace" + naming(ex.graphemeId))
             sayName(ex.graphemeId)
         }
-        is Exercise.SyllableSlideBlend -> {
-            say("Fais glisser la lettre orange pour lire")
-            saySyllable(ex.syllable)
-        }
+        // La syllabe se découvre en glissant : la dire avant, ce serait lire à la place de l'enfant.
+        is Exercise.SyllableSlideBlend -> say(if (ex.syllable.pieces[0].text.length > 1) "Fais glisser les lettres orange, et lis la syllabe !" else "Fais glisser la lettre orange, et lis la syllabe !")
         is Exercise.SyllableListenChoose -> {
             say("Touche")
             saySyllable(ex.target)
@@ -363,7 +361,7 @@ private suspend fun SpeechSequence.sayCue(ex: Exercise) {
  * En maternelle, la séance s'arrête là : Léo dit au revoir au lieu de proposer la suite. Quand le temps de jeu est passé, il le dit aussi.
  */
 internal fun celebrationPhrase(session: ExerciseSessionState, level: SchoolLevel): String {
-    val bravo = bravoPhrase(session)
+    val bravo = if (session.mode == SessionMode.WRITING && !session.isLast) "${bravoPhrase(session)} $ON_PAPER" else bravoPhrase(session)
     return when {
         session.isLast -> "$bravo $LAST_GAME"
         !session.canGoOn(level) -> "$bravo À bientôt !"
@@ -388,4 +386,7 @@ private const val LAST_GAME = "C'était le dernier jeu : j'ai sommeil ! Touche l
 
 /** La flèche verte qui donne l'assiette à Léo. */
 internal const val WHEN_DONE = "Quand tu as fini, touche la flèche verte !"
+
+/** « Le crayon et la feuille » restent le vrai travail : l'écran y prépare, il ne les remplace pas. */
+private const val ON_PAPER = "Maintenant, essaie sur une feuille, avec un crayon !"
 private const val NEXT_LESSON = "Pour continuer, touche la flèche verte !"

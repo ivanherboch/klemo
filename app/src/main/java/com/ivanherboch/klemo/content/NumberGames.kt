@@ -108,7 +108,7 @@ internal class NumberGames(private val setup: GameSetup) {
         return setup.pick(
             id, Skill.DECOMPOSE, "Il y a ${thing.amount(total)} en tout. Combien y en a-t-il dans la boîte ?", "${thing.amount(seen).capitalized()}, et ${thing.amount(hidden)}, cela fait ${thing.amount(total)}.",
             hidden, nearby(hidden, Skill.DECOMPOSE), stage = Face.HiddenBox(thing, seen), card = answers(Skill.DECOMPOSE),
-        )
+        ).copy(ending = Face.HiddenBox(thing, seen, inside = hidden))
     }
 
     /** Un partage juste : autant dans chaque assiette. À partir de la grande section, entre trois enfants aussi, ou avec un reste. */
@@ -166,7 +166,7 @@ internal class NumberGames(private val setup: GameSetup) {
         val range = if (skills.difficulty(Skill.DIGIT) == Difficulty.HARD) 21..100 else 10..69
         val right = range.random(rng)
         val turned = right % 10 * 10 + right / 10
-        val wrong = listOf(turned, right + 10, right - 10, right + 1).distinct().filter { it != right && it in range }.shuffled(rng)
+        val wrong = listOf(turned, right + 10, right - 10, right + 1, right - 1).distinct().filter { it != right && it in range }.shuffled(rng)
         return setup.pick(id, Skill.DIGIT, "Où est écrit le nombre ${numberWord(right)} ?", "C'est le nombre ${numberWord(right)}.", right, wrong, card = Face::Digit)
     }
 
@@ -313,7 +313,7 @@ internal class NumberGames(private val setup: GameSetup) {
         return setup.pick(
             id, Skill.MOVE, "Le pion est sur la case ${numberWord(at)}. Il ${if (back) "recule" else "avance"} $cells. Où arrive-t-il ?", "Il arrive sur la case ${numberWord(arrival)}.",
             arrival, (listOf(at) + nearby(arrival, Skill.MOVE)).distinct().filter { it != arrival }, stage = Face.Track(most, at), card = Face::Digit,
-        )
+        ).copy(ending = Face.Track(most, at, to = arrival))
     }
 
     private fun startOfMove(id: String): Exercise {
@@ -324,7 +324,7 @@ internal class NumberGames(private val setup: GameSetup) {
         return setup.pick(
             id, Skill.MOVE, "Le pion a avancé $cells. Maintenant, il est sur la case ${numberWord(at)}. D'où est-il parti ?", "Il est parti de la case ${numberWord(start)}.",
             start, (listOf(at) + nearby(start, Skill.MOVE)).distinct().filter { it != start }, stage = Face.Track(most, at), card = Face::Digit,
-        )
+        ).copy(ending = Face.Track(most, at, to = start))
     }
 
     // ---- Difficulté des quantités ----

@@ -111,6 +111,8 @@ private val MAKING = listOf(
 /** On répond à un besoin : voir la nuit, parler de loin, traverser la mer. */
 private fun need(question: String, right: String, answer: String, vararg wrong: String) = Quiz(Skill.MAKING, question, seen(right), answer, seen(*wrong), from = CP)
 
+private fun warmth(heat: Heat): Face = Face.Thermometer(heat)
+
 private fun water(question: String, right: Face, answer: String, wrong: List<Face>, stage: Face? = null, from: SchoolLevel = SchoolLevel.PETITE) = Quiz(Skill.WATER, question, right, answer, wrong, stage, from)
 
 private val WATER = listOf(
@@ -125,9 +127,10 @@ private val WATER = listOf(
     water("Qu'est-ce qui tombe des nuages quand il fait très froid ?", seen("neige"), "C'est la neige : de l'eau gelée.", listOf(drawn(Sketch.RAIN)), from = MS),
     water("Dans la nature, l'eau est parfois liquide, et parfois solide. Où est l'eau solide ?", drawn(Sketch.GLACIER), "Le glacier est de l'eau solide, comme la neige et le givre.", drawn(Sketch.RAIN, Sketch.PUDDLE), from = GS),
     water("Dans la nature, l'eau est parfois liquide, et parfois solide. Où est l'eau liquide ?", seen("mare"), "L'eau de la mare est liquide, comme la pluie, la flaque et la mer.", listOf(drawn(Sketch.GLACIER), seen("neige")), from = GS),
-    water("Quel thermomètre montre qu'il fait très chaud ?", Face.Thermometer(Heat.HOT), "Il fait très chaud : le trait rouge monte tout en haut.", listOf(Face.Thermometer(Heat.COLD), Face.Thermometer(Heat.MILD)), from = CP),
-    water("Il gèle dehors. Quel thermomètre est-ce que je vois ?", Face.Thermometer(Heat.COLD), "Il fait très froid : le trait rouge est tout en bas.", listOf(Face.Thermometer(Heat.HOT), Face.Thermometer(Heat.MILD)), from = CP),
-    water("À quelle température est-ce que l'eau gèle ? Quel thermomètre est-ce ?", Face.Thermometer(Heat.COLD), "L'eau gèle à zéro degré.", listOf(Face.Thermometer(Heat.HOT), Face.Thermometer(Heat.MILD)), drawn(Sketch.ICE_CUBE), from = CP),
+    water("Quel thermomètre montre qu'il fait très chaud ?", warmth(Heat.HOT), "Il fait très chaud : le trait rouge monte à trente-cinq degrés.", listOf(warmth(Heat.ICY), warmth(Heat.MILD)), from = CP),
+    water("Il gèle dehors. Quel thermomètre est-ce que je vois ?", warmth(Heat.ICY), "Il gèle : le trait rouge est sous le zéro.", listOf(warmth(Heat.HOT), warmth(Heat.MILD)), from = CP),
+    water("Il fait vingt degrés. Quel thermomètre est-ce que je vois ?", warmth(Heat.MILD), "Vingt degrés : le trait rouge arrive en face du nombre vingt.", listOf(warmth(Heat.ZERO), warmth(Heat.HOT)), from = CP),
+    water("À quelle température est-ce que l'eau gèle ? Quel thermomètre est-ce ?", warmth(Heat.ZERO), "L'eau gèle à zéro degré.", listOf(warmth(Heat.HOT), warmth(Heat.MILD)), drawn(Sketch.ICE_CUBE), from = CP),
 )
 
 private fun experiment(question: String, right: Face, answer: String, wrong: List<Face>, stage: Face? = null, from: SchoolLevel = MS) = Quiz(Skill.EXPERIMENTS, question, right, answer, wrong, stage, from)

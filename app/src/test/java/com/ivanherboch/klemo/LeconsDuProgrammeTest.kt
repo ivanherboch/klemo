@@ -135,7 +135,7 @@ class LeconsDuProgrammeTest {
                 assertTrue("$ex", price >= 1 && euros.size == 1 && (if (price == 1) "coûte un euro." else "coûte ${numberWord(price)} euros.") in ex.question && "billet de ${numberWord(euros.sum())} euros" in ex.question)
                 continue
             }
-            assertTrue("$ex", euros.sum().let { numberWord(it) in ex.answer && (ex.stage !is Face.Euros || it == ex.number()) } && euros.all { it in listOf(1, 2, 5, 10, 20) } && euros.size <= 6)
+            assertTrue("$ex", euros.sum().let { numberWord(it) in ex.answer && (ex.stage !is Face.Euros || it == ex.number()) } && euros.all { it in listOf(1, 2, 5, 10, 20, 50) } && euros.size <= 6)
         }
         for (ex in picks(Skill.MEASURE, cp)) (ex.stage as? Face.Ruler)?.let { assertEquals("$ex", it.centimetres, ex.number()) }
         for (ex in picks(Skill.DATA, cp)) {
@@ -158,8 +158,11 @@ class LeconsDuProgrammeTest {
         for (level in SchoolLevel.entries) {
             for (ex in picks(Skill.PROBLEM, level)) {
                 val right = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
-                val stage = ex.stage
+                // Au CP, des barres remplacent parfois les objets : ils reviennent après une erreur.
+                val stage = ex.stageAfter(mistakes = 1, isSettled = false)
                 val expected = when {
+                    stage is Face.Mix -> stage.things.map { it.second }.let { (one, other) -> if ("en tout" in ex.question) one + other else other }
+                    "Combien d'assiettes" in ex.question -> (stage as Face.Shares).plates.size
                     // Ce qui a changé entre le matin et le soir : ce qui attend à part, ou ce qui s'efface.
                     "Ce matin" in ex.question -> (stage as Face.Group).run { maxOf(added, removed) }
                     // Une collection et l'écart avec l'autre : voir AuditDesProgrammesTest.
@@ -186,6 +189,10 @@ class LeconsDuProgrammeTest {
                 if (rows.isNotEmpty()) {
                     val rising = "au plus grand" in ex.question
                     assertTrue("$ex", level == SchoolLevel.CP && rows.indices.all { i -> (rows[i] == if (rising) rows[i].sorted() else rows[i].sortedDescending()) == (i == ex.right) })
+                } else if ("dizaines" in ex.question) {
+                    val (below, above) = (ex.cards[ex.right] as Face.Written).text.split(" et ")
+                    val number = (ex.stage as Face.LetterStrip).letters[2].toInt()
+                    assertTrue("$ex", level == SchoolLevel.CP && number in below.toInt() + 1..<above.toInt() && above.toInt() == below.toInt() + 10)
                 } else if (strip != null) {
                     val (a, b) = strip.letters[0].toInt() to strip.letters[2].toInt()
                     assertEquals("$ex", if (a < b) "<" else if (a > b) ">" else "=", (ex.cards[ex.right] as Face.Written).text)
@@ -252,7 +259,10 @@ class LeconsDuProgrammeTest {
             for (ex in asked) {
                 val right = (ex.cards[ex.right] as Face.DatePage).text
                 val today = (ex.stage as? Face.DatePage)?.text
-                if (today == null) assertTrue("$ex", right in MONTHS && level >= SchoolLevel.GRANDE)
+                val month = ex.stage as? Face.MonthGrid
+                // Le premier du mois est un lundi quand [first] vaut zéro : de sept en sept, c'est toujours le même jour.
+                if (month != null) assertEquals("$ex", days[(month.first + month.marked - 1) % 7], right).also { assertTrue("$ex", level == SchoolLevel.CP && month.month in ex.question) }
+                else if (today == null) assertTrue("$ex", right in MONTHS && level >= SchoolLevel.GRANDE)
                 else assertEquals("$ex", days[(days.indexOf(today) + away.entries.first { " ${it.key} ?" in ex.question }.value).mod(7)], right)
                 assertTrue("Léo lit chaque page, l'enfant n'a pas à lire : $ex", ex.names.size == ex.cards.size)
             }

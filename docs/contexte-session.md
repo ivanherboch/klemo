@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.56.0` (`versionCode = 73`), publiée en release GitHub `v0.56.0`.
+- **Version actuelle du code** : `0.58.0` (`versionCode = 75`), publiée en release GitHub `v0.58.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -62,6 +62,8 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
   la bonne place s'allume après deux erreurs. Après quatre, Léo pose lui-même la pièce, doucement, et l'enfant finit (`PLACED_BY_LEO_AFTER`) : personne ne reste bloqué, et ce jeu-là reviendra. Le train n'est jamais noté. Un bruit n'est jamais opposé à un bruit qui lui ressemble (`Noise.soundsLike`).
 - **Nombres** (`NumberGames`) : jusqu'à 6 et en points de dé en moyenne section, jusqu'à 10 et en chiffres ensuite. Léo compte « une pomme, deux pommes », jamais
   « un, deux, trois » en montrant chaque objet. La photo d'une chose à compter n'en montre qu'une (ni citron, ni kiwi, ni olive : ils sont plusieurs sur la photo).
+- **Des barres au CP seulement** (`Face.Bars`, `SchoolNumbers.ask`, 0.58.0) : les objets en `EASY`, les barres en `NORMAL`, l'histoire seule en `HARD`. `PickCard.help` rend les objets dès la première erreur ; `PickCard.ending` montre la réponse (le pion avance, le carton s'ouvre).
+  Aucun signe +, − ou =, aucune barre ni billet de cinquante euros avant le CP (`AuditDesProgrammesTest.signsAndBarsWaitForCp`).
 - **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.from` et `ShortStory.from` donnent la première classe d'une question.
 - **La difficulté suit l'enfant** (`Skill.kt`, `AdaptationTest`) : trois niveaux par savoir-faire. `NORMAL` est ce que la classe propose ; `EASY` et `HARD` restent dans son
   programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
@@ -155,6 +157,8 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Tout ce que l'enfant lit seul est déchiffrable** (`Reading`, `DecodabiliteTest`, 0.57.0) : syllabes, mots, morceaux et phrases n'ont que des graphèmes et des lettres muettes appris. Le seul mot qui échappe à la règle est lu par Léo (`readAloud` : première fois, aisance faible, ou après une
   erreur) ; ne jamais s'en servir pour faire passer un mot trop difficile. Deux consonnes de suite (« bra ») attendent l'étape 5 (`BLEND_STEP`).
 - **Le cahier de sons de la classe** (`ClassSounds`, `ClassSoundsFold`, `CahierDeSonsTest`) remplace les étapes quand il est coché et qu'il y a de quoi jouer (`Reading.of`). Quatre garde-fous : ensemble exact, sons confusables jamais opposés, minimum pour jouer avec le compte des mots lisibles, retour à l'étape d'une touche.
+- **Une syllabe à glisser ne se dit jamais avant le geste** (`Exercise.SyllableSlideBlend`, 0.58.0) : la dire, ce serait lire à la place de l'enfant. Ce geste ne revient dans « Jouer » que si la syllabe résiste encore.
+- **Les sons proches** (`CONFUSABLE_PAIRS`, `areClose`) ne s'opposent dans un jeu de lettres que lorsque l'enfant est très à l'aise (`HARD`). À l'oreille, `MINIMAL_PAIRS` les oppose dans de vrais mots : seulement des images que l'on nomme sans hésiter.
 - **Une finale muette ne se dit jamais seule** (`WordEntry.endsSilent`, `WordTileAudio.piece`) : « ba, nane », et les deux morceaux s'éclairent. Un mot dont il ne reste qu'un morceau à dire se dit en entier.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
   Klémo doit plaire par ce qu'on y fait : les tours de Léo et les bulles de fin de séance sont toujours les mêmes, ne se gagnent pas et ne se comptent pas.
@@ -379,7 +383,7 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 084 tests, 1 307 écrans dessinés et contrôlés
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 090 tests, 1 338 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 307 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
 ```

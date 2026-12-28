@@ -123,6 +123,8 @@ class ProgrammeTest {
                             is Face.Digit -> written(face.value)
                             is Face.NumberStrip -> face.values.flatMap(::written)
                             is Face.Track -> listOf(face.cells, face.at)
+                            is Face.Mix -> listOf(face.things.sumOf { it.second })
+                            is Face.Bars -> listOf(face.rows.maxOf { row -> row.sumOf { it.length } })
                             // Deux collections que l'on compare ne se comptent pas ensemble.
                             is Face.Shares -> if ("en plus" in ex.question) face.plates else listOf(face.plates.sum())
                             else -> emptyList()

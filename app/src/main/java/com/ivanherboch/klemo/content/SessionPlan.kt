@@ -403,8 +403,9 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
             start = listOfNotNull(
                 if (lessons.isWaiting) lessons.listenToLetter(g0) else null,
                 if (lessons.isWaiting) lessons.traceOrWrite(g0) else null,
-                Exercise.SyllableSlideBlend(id(), syllable),
-                if (needs(Skill.SYLLABLE)) lessons.listenToSyllable(syllable) else null,
+                // Glisser pour réunir deux sons sert à qui apprend encore : quand la syllabe se lit bien, on la lit seulement.
+                Exercise.SyllableSlideBlend(id(), syllable).takeIf { lessons.syllableLesson.isGentle || needs(Skill.SYLLABLE) },
+                lessons.listenToSyllable(syllable),
             ),
             turns = listOf(turnOf(*NUMBERS), Turn(emptyList()) { listOf(soFar.remember(lessons.matchWordToPicture(word))) }, turnOf(Domain.SOUNDS), turnOf(*WORLD, Domain.READING)),
             end = { if (count > 8 && needs(Skill.WORD)) listOf(lessons.findWrittenWord(word)) else emptyList() },

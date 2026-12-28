@@ -320,7 +320,7 @@ class SavoirFaireTest {
     @Test
     fun everyWordListHasItsPictures() {
         val words = CLOSE_WORDS.flatten() + Family.entries.flatMap { it.wordIds } + SAME_START.values.flatten() + FAR_STARTS + RHYMES.values.flatten() + HEARD_IN.values.flatten() +
-            STORIES.flatMap { it.wrong + it.right } + SYLLABLE_CHANGES.flatMap { listOfNotNull(it.from, it.right) + it.alsoClose }
+            STORIES.flatMap { it.wrong + it.right } + SYLLABLE_CHANGES.flatMap { listOfNotNull(it.start, it.right) + it.alsoClose }
         assertEquals(emptyList<String>(), words.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
         val families = Family.entries.flatMap { it.wordIds }
         assertEquals("Un mot n'a qu'une famille", families.size, families.distinct().size)
@@ -357,7 +357,9 @@ class SavoirFaireTest {
     fun theFirstNameIsFoundAmongOthers() {
         for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE)) for (name in listOf("Lina", "Zoé", "Marie-Lou", "Al", "")) for (ex in (0 until 30).flatMap { only(Skill.FIRST_NAME, level, it, firstName = name) }.filterIsInstance<Exercise.PickCard>()) {
             val shown = name.ifEmpty { "Léo" }
-            assertTrue("$ex", shown in ex.question && shown in ex.answer)
+            // Son nom, ou « son étiquette », comme en arrivant à l'école ; sans prénom, c'est celle de Léo.
+            assertTrue("$ex", shown in ex.question || ex.question == if (name.isEmpty()) "Où est mon étiquette ?" else "Où est ton étiquette ?")
+            assertTrue("$ex", shown in ex.answer)
             when (val stage = ex.stage) {
                 is Face.LetterStrip -> assertEquals("$ex", stage.letters[stage.missing], ex.right<Face.Letter>().letter)
                 else -> assertEquals("$ex", shown, ex.right<Face.Label>().text)

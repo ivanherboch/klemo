@@ -23,6 +23,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Face
+import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
@@ -90,6 +92,51 @@ class SavoirFaireScreenshotsTest {
 
     @Test @Config(qualifiers = TABLET)
     fun everySkillTablet() = everySkill(SchoolLevel.MOYENNE, Device.TABLET, "tab_s11_land")
+
+    /** Les questions du CP que l'on dessine à part : barres, objets revenus après une erreur, mois entier, frise, thermomètre, piste et carton une fois la réponse trouvée. */
+    private fun schoolQuestions(device: Device, suffix: String) {
+        fun ask(skill: Skill, level: Difficulty, which: (Exercise.PickCard) -> Boolean) = (0L..200L).asSequence().flatMap { seed ->
+            StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(seed), level = SchoolLevel.CP, skills = allSkillsAt(level), programme = setOf(skill)).asSequence()
+        }.filterIsInstance<Exercise.PickCard>().first { it.practises == skill && which(it) }
+        fun ExerciseSessionState.solved() = copy(feedback = FeedbackKind.CORRECT)
+        val bars = ask(Skill.PROBLEM, Difficulty.NORMAL) { (it.stage as? Face.Bars)?.rows?.size == 2 }
+        val screens = listOf<Triple<String, Exercise.PickCard, ExerciseSessionState.() -> ExerciseSessionState>>(
+            Triple("bars", bars) { this },
+            Triple("bars_helped", bars) { copy(attemptsOnCurrent = 1) },
+            Triple("fruits", ask(Skill.PROBLEM, Difficulty.EASY) { it.stage is Face.Mix }) { this },
+            Triple("plates", ask(Skill.PROBLEM, Difficulty.NORMAL) { "assiettes est-ce" in it.question }) { this },
+            Triple("month", ask(Skill.CALENDAR, Difficulty.HARD) { it.stage is Face.MonthGrid }) { this },
+            Triple("timeline", ask(Skill.PAST, Difficulty.HARD) { (it.stage as? Face.Timeline)?.times?.size == 3 }) { this },
+            Triple("thermometer", ask(Skill.WATER, Difficulty.HARD) { it.cards[0] is Face.Thermometer }) { this },
+            Triple("tens", ask(Skill.COMPARE_NUMBERS, Difficulty.HARD) { "dizaines" in it.question }) { this },
+            Triple("track_solved", ask(Skill.MOVE, Difficulty.HARD) { "Où arrive" in it.question }) { solved() },
+            Triple("box_solved", ask(Skill.DECOMPOSE, Difficulty.NORMAL) { it.stage is Face.HiddenBox }) { solved() },
+        )
+        var shown by mutableStateOf(screens.first())
+        rule.prepare(device) {
+            ChildZone {
+                Box(Modifier.fillMaxSize()) {
+                    key(shown) {
+                        val session = shown.third(ExerciseSessionState(SessionMode.GUIDED, listOf(shown.second), totalPlanned = 6))
+                        StepExerciseScreen(StepUiState(session = session, level = SchoolLevel.CP), session, ExerciseActions())
+                    }
+                }
+            }
+        }
+        for (screen in screens) {
+            shown = screen
+            rule.capture("school_${screen.first}_$suffix")
+        }
+    }
+
+    @Test @Config(qualifiers = SMALL)
+    fun schoolQuestionsSmall() = schoolQuestions(Device.PHONE, "small")
+
+    @Test @Config(qualifiers = LANDSCAPE)
+    fun schoolQuestionsLandscape() = schoolQuestions(Device.LANDSCAPE, "landscape")
+
+    @Test @Config(qualifiers = TABLET)
+    fun schoolQuestionsTablet() = schoolQuestions(Device.TABLET, "tab_s11_land")
 
     private val lina = ChildProfile(1L, "Lina", "avatar_renard", 1000L)
 

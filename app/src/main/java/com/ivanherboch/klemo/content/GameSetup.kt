@@ -34,6 +34,7 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
         stage: Face? = null,
         count: Int = cards(skill),
         name: ((T) -> String)? = null,
+        help: Face? = null,
         card: (T) -> Face,
     ): Exercise.PickCard {
         // Une seule fois par carte : certaines tirent au sort leur couleur ou leur position.
@@ -42,7 +43,7 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
         fun isMixedUp(trap: T): Boolean = rightName != null && faces.getValue(trap).nameIn(skill)?.let { skills.mixesUp(skill, rightName, it) } == true
         val apart = skills.difficulty(skill) != Difficulty.HARD
         val all = (wrong.sortedBy { isMixedUp(it) == apart }.take(count - 1) + right).shuffled(rng)
-        return Exercise.PickCard(id, skill, question, answer, all.map(faces::getValue), right = all.indexOf(right), stage = stage, names = name?.let(all::map).orEmpty(), isTwoSided = wrong.distinct().size == 1)
+        return Exercise.PickCard(id, skill, question, answer, all.map(faces::getValue), right = all.indexOf(right), stage = stage, names = name?.let(all::map).orEmpty(), help = help, isTwoSided = wrong.distinct().size == 1)
     }
 
     /** La bonne réponse et des pièges, tous montrés par leur photo. */

@@ -67,7 +67,14 @@ val CONFUSABLE_PAIRS: List<Pair<String, String>> = listOf(
     "t" to "d",
     "c" to "g",
     "s" to "z",
+    "p" to "b",
+    "k" to "g",
+    "t" to "k",
+    "f" to "s",
 )
+
+/** Deux lettres dont les sons se ressemblent, ou que l'on prend l'une pour l'autre. */
+internal fun areClose(a: String, b: String): Boolean = CONFUSABLE_PAIRS.any { (x, y) -> (x == a && y == b) || (x == b && y == a) }
 
 /**
  * Progression syllabique, d'après le guide Éduscol pour le CP : douze étapes de quatre à neuf graphèmes, environ trois semaines d'école chacune. Deux lettres ou deux sons proches

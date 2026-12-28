@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -32,6 +35,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -44,11 +48,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivanherboch.klemo.R
+import com.ivanherboch.klemo.content.Bar
 import com.ivanherboch.klemo.content.Continent
 import com.ivanherboch.klemo.content.Country
+import com.ivanherboch.klemo.content.DAYS
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Furniture
-import com.ivanherboch.klemo.content.Heat
 import com.ivanherboch.klemo.content.Hue
 import com.ivanherboch.klemo.content.Joint
 import com.ivanherboch.klemo.content.MapSpot
@@ -163,6 +168,47 @@ internal fun TensArt(face: Face.Tens, modifier: Modifier) = FitInside(modifier) 
     }
 }
 
+private val LONGEST = 330.dp
+private val SHORTEST = 38.dp
+
+/** Des barres l'une sous l'autre, toutes à la même échelle : un nombre connu est plein, celui que l'on cherche est vide, et un écart se mesure d'un trait à l'autre. */
+@Composable
+internal fun BarsArt(face: Face.Bars, modifier: Modifier) = FitInside(modifier) {
+    val longest = face.rows.maxOf { row -> row.sumOf { it.length } }
+    Column(Modifier.width(LONGEST), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (row in face.rows) Row {
+            val widths = barWidths(row.map { it.length }, LONGEST * row.sumOf { it.length } / longest)
+            row.forEachIndexed { index, bar -> BarArt(bar, Modifier.size(width = widths[index], height = 54.dp).padding(end = if (index < row.lastIndex) 4.dp else 0.dp)) }
+        }
+    }
+}
+
+/** Des largeurs qui se partagent [total] comme les [lengths] ; la plus petite laisse encore lire son nombre. */
+internal fun barWidths(lengths: List<Int>, total: Dp): List<Dp> {
+    val room = maxOf(total, SHORTEST * lengths.size)
+    val short = lengths.map { room * it / lengths.sum() < SHORTEST }
+    val left = room - SHORTEST * short.count { it }
+    val shared = lengths.filterIndexed { index, _ -> !short[index] }.sum()
+    return lengths.mapIndexed { index, length -> if (short[index]) SHORTEST else left * length / shared }
+}
+
+@Composable
+private fun BarArt(bar: Bar, modifier: Modifier) {
+    val dashes = LocalKlemo.current.outlineStrong
+    val look = when {
+        bar.isGap -> modifier.drawBehind {
+            val y = size.height * 0.9f
+            for (x in listOf(0f, size.width)) drawLine(dashes, Offset(x, size.height * 0.72f), Offset(x, size.height), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(dashes, Offset(0f, y), Offset(size.width, y), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        }.padding(bottom = 12.dp)
+        bar.shown == "?" -> modifier.dashedSlot(dashes, corner = 14.dp, width = 3.dp)
+        else -> modifier.numberTile(14.dp)
+    }
+    Box(look.padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        if (bar.shown.isNotEmpty()) FittedLetter(bar.shown, LetterStyle.UPPERCASE, Modifier.fillMaxSize())
+    }
+}
+
 /** Des pièces rondes et des billets, avec leur valeur ; les tailles et les couleurs rappellent les vrais. */
 @Composable
 internal fun EurosArt(face: Face.Euros, modifier: Modifier) = FitInside(modifier) {
@@ -182,6 +228,7 @@ internal fun EurosArt(face: Face.Euros, modifier: Modifier) = FitInside(modifier
             val color = when (value) {
                 5 -> Color(0xFFB9C3BE)
                 10 -> Color(0xFFF0A090)
+                50 -> Color(0xFFF0B45E)
                 else -> Color(0xFF93B7EA)
             }
             Box(Modifier.size(width = 104.dp, height = 60.dp), contentAlignment = Alignment.CenterStart) {
@@ -343,6 +390,48 @@ internal fun DatePageArt(face: Face.DatePage, modifier: Modifier) = BoxWithConst
     }
 }
 
+private val DAY_CELL = 30.dp
+
+/** Un mois entier, une semaine par ligne : les jours de la semaine en haut, une case colorée pour la date. */
+@Composable
+internal fun MonthGridArt(face: Face.MonthGrid, modifier: Modifier) = FitInside(modifier) {
+    val sheet = RoundedCornerShape(16.dp)
+    Column(Modifier.clip(sheet).background(Paper).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        FittedLetter(face.month, LetterStyle.UPPERCASE, Modifier.width(DAY_CELL * DAYS.size).height(DAY_CELL))
+        Row { for (day in DAYS) DayCell(day.take(1), PAGES[DAYS.indexOf(day)].lit(0.45f)) }
+        for (week in 0..(face.first + face.days - 1) / DAYS.size) Row {
+            for (weekday in DAYS.indices) {
+                val day = week * DAYS.size + weekday - face.first + 1
+                DayCell(if (day in 1..face.days) "$day" else "", if (day == face.marked) Tangerine else Color.Transparent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(text: String, color: Color) = Box(Modifier.size(DAY_CELL).padding(1.5.dp).clip(RoundedCornerShape(7.dp)).background(color).padding(3.dp), contentAlignment = Alignment.Center) {
+    if (text.isNotEmpty()) FittedLetter(text, LetterStyle.UPPERCASE, Modifier.fillMaxSize(), minSize = 8.sp)
+}
+
+/** Une flèche qui avance vers la droite, et une image à chaque moment ; la case vide attend la bonne. */
+@Composable
+internal fun TimelineArt(face: Face.Timeline, modifier: Modifier, paper: Color?) = FitInside(modifier) {
+    val arrow = LocalKlemo.current.outlineStrong
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            for (time in face.times) if (time == null) Box(Modifier.size(MOMENT).dashedSlot(arrow, corner = 18.dp, width = 3.dp)) else FaceArt(time, Modifier.size(MOMENT), paper = paper)
+        }
+        Canvas(Modifier.width(MOMENT * face.times.size + 18.dp * (face.times.size - 1)).height(22.dp)) {
+            val y = size.height / 2f
+            val stroke = 5.dp.toPx()
+            drawLine(arrow, Offset(stroke, y), Offset(size.width - stroke, y), stroke, StrokeCap.Round)
+            for (side in listOf(-1, 1)) drawLine(arrow, Offset(size.width - stroke, y), Offset(size.width - y - stroke, y + side * (y - stroke / 2f)), stroke, StrokeCap.Round)
+        }
+    }
+}
+
+private val MOMENT = 96.dp
+
 // ---- L'espace ----
 
 /** Une chambre vue d'en haut : le lit, la table et le canapé, la porte et la fenêtre. */
@@ -469,20 +558,32 @@ internal fun DrawScope.flag(country: Country) = inSquare {
     drawRect(PaperLine, at(x, y), Size(width * side, height * side), style = Stroke(0.012f * side))
 }
 
-/** Un thermomètre : plus il fait chaud, plus le trait rouge monte. Le grand trait est le zéro. */
-internal fun Square.thermometer(heat: Heat) {
-    floor(0.36f, 0.955f)
-    block(Paper, 0.3f, 0.02f, 0.4f, 0.92f, corner = 0.1f, thick = 0.018f)
-    val level = when (heat) {
-        Heat.COLD -> 0.65f
-        Heat.MILD -> 0.4f
-        Heat.HOT -> 0.13f
+/** Un thermomètre gradué de dix en dix : plus il fait chaud, plus le trait rouge monte. Le grand trait est le zéro. */
+@Composable
+internal fun ThermometerArt(face: Face.Thermometer, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(color = Ink, fontFamily = fontForStyle(LetterStyle.UPPERCASE), fontWeight = FontWeight.Bold)
+    Canvas(modifier) {
+        inSquare {
+            floor(0.4f, 0.955f)
+            block(Paper, 0.22f, 0.02f, 0.56f, 0.92f, corner = 0.1f, thick = 0.018f)
+            rect(Color.White, 0.31f, 0.06f, 0.12f, 0.72f, corner = 0.06f)
+            line(Cherry, 0.37f to heightOf(face.heat.degrees), 0.37f to 0.8f, 0.062f)
+            ball(Cherry, 0.37f, 0.82f, 0.09f)
+            for (degrees in -10..40 step 5) {
+                val y = heightOf(degrees)
+                val isTen = degrees % 10 == 0
+                line(Ink, 0.455f to y, (if (degrees == 0) 0.56f else if (isTen) 0.52f else 0.495f) to y, if (degrees == 0) 0.02f else 0.011f)
+                if (!isTen) continue
+                val text = measurer.measure("$degrees".replace('-', '−'), style.copy(fontSize = (0.105f * side).let { with(scope) { it.toSp() } }))
+                scope.drawText(text, topLeft = at(0.76f, y) - Offset(text.size.width.toFloat(), text.size.height / 2f))
+            }
+        }
     }
-    rect(Color.White, 0.44f, 0.07f, 0.12f, 0.7f, corner = 0.06f)
-    line(Cherry, 0.5f to level, 0.5f to 0.78f, 0.062f)
-    ball(Cherry, 0.5f, 0.8f, 0.09f)
-    for (mark in 0..8) line(Ink, 0.585f to 0.1f + mark * 0.068f, (if (mark == 8) 0.68f else if (mark % 2 == 0) 0.645f else 0.62f) to 0.1f + mark * 0.068f, if (mark == 8) 0.02f else 0.011f)
 }
+
+/** De −10 en bas à 40 en haut. */
+private fun heightOf(degrees: Int): Float = 0.7f - (degrees + 10) * 0.0118f
 
 /** Les articulations du garçon, sur son image. */
 private val JOINTS = mapOf(

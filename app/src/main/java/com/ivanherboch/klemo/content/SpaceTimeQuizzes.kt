@@ -52,7 +52,15 @@ private val DURATIONS = listOf(
 
 private fun longAgo(question: String, right: Face, answer: String, vararg wrong: Face, from: SchoolLevel = GS) = Quiz(Skill.PAST, question, right, answer, wrong.toList(), from = from)
 
+/** « Situer sur une frise » : ce qui vient avant est à gauche, ce qui vient après est à droite. */
+private fun onTimeline(question: String, times: List<Face?>, right: Face, answer: String, vararg wrong: Face, from: SchoolLevel = CP) =
+    Quiz(Skill.PAST, question, right, answer, wrong.toList(), stage = Face.Timeline(times), from = from)
+
 private val PAST = listOf(
+    onTimeline("Sur la frise, à gauche, c'est autrefois. Qu'est-ce qui va dans la case vide ?", listOf(null, seen("voiture")), drawn(Sketch.CARRIAGE), "Le carrosse vient avant la voiture : on voyageait comme cela autrefois.", seen("avion"), seen("bus")),
+    onTimeline("Sur la frise, à droite, c'est aujourd'hui. Qu'est-ce qui va dans la case vide ?", listOf(drawn(Sketch.OLD_PHONE), null), drawn(Sketch.SMARTPHONE), "Le téléphone d'aujourd'hui vient après celui de papi et mamie.", drawn(Sketch.QUILL), drawn(Sketch.OIL_LAMP)),
+    onTimeline("La frise va du plus ancien au plus récent. Qu'est-ce qui va dans la case vide ?", listOf(null, drawn(Sketch.CASTLE), drawn(Sketch.SCHOOL)), drawn(Sketch.DINOSAUR), "Les dinosaures vivaient bien avant les chevaliers, et bien avant ton école.", seen("fusee"), drawn(Sketch.SMARTPHONE)),
+    onTimeline("Papi est né, puis papa. Qui va dans la case vide ?", listOf(seen("papi"), seen("papa"), null), seen("bebe"), "Le bébé est né après papa : il va à la fin de la frise.", seen("mamie"), seen("oncle")),
     longAgo("Autrefois, il n'y avait pas de voitures. Comment est-ce que le roi voyageait ?", drawn(Sketch.CARRIAGE), "Autrefois, le roi voyageait en carrosse, tiré par des chevaux.", seen("bus"), seen("avion")),
     longAgo("Autrefois, il n'y avait pas d'électricité. Avec quoi est-ce qu'on s'éclairait ?", drawn(Sketch.OIL_LAMP), "Autrefois, on s'éclairait avec une lampe à huile ou une bougie.", drawn(Sketch.LAMP_ON), drawn(Sketch.SMARTPHONE)),
     longAgo("Autrefois, avec quoi est-ce qu'on écrivait ?", drawn(Sketch.QUILL), "Autrefois, on écrivait avec une plume et de l'encre.", seen("feutre"), drawn(Sketch.SMARTPHONE)),

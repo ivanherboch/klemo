@@ -97,7 +97,7 @@ internal class LessonGames(
         // Sa classe les a peut-être vues la même semaine : tant qu'il en suit le cahier, elles ne s'opposent jamais.
         if (a in known && b in known && !reading.followsClass) return false
         if (skills.difficulty(Skill.LETTER) != Difficulty.HARD && skills.mixesUp(Skill.LETTER, letterLabel(a), letterLabel(b))) return true
-        return CONFUSABLE_PAIRS.any { (x, y) -> (x == a && y == b) || (x == b && y == a) }
+        return areClose(a, b)
     }
 
     fun matchLetterToPicture(gid: String): Exercise = when {

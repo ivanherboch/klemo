@@ -1,3 +1,31 @@
+## Klémo 0.58.0 — Des problèmes à comprendre, et des mots à écouter
+
+**Les nombres au CP**
+
+- **Des barres pour réfléchir.** Quand les petites histoires deviennent faciles, des barres remplacent les objets : une barre pleine pour ce que l'on sait, une case « ? » pour ce que l'on cherche. Puis il ne reste que l'histoire. **À la première erreur, les objets reviennent.** Avant le CP, on voit toujours les objets.
+- **De nouvelles histoires** : combien Tom en avait au début, combien de fruits dans le panier, combien d'assiettes il faut.
+- **De nouveaux calculs** : 9 + 4 en passant par dix, 6 + 7 avec un double, 24 + 3, 37 − 2, et « 98 est entre 90 et 100 ».
+- Les nombres se lisent en lettres jusqu'à cent. Le billet de 50 euros arrive.
+
+**Lire et parler**
+
+- **Léo ne souffle plus la syllabe.** L'enfant glisse les lettres orange, et c'est lui qui lit. Quand il lit bien, ce geste disparaît.
+- **« Le chou » ou « la joue » ?** Un nouveau jeu fait écouter deux mots où un seul son change.
+- **Deux lettres qui se ressemblent ne s'opposent plus trop tôt** : p et b, t et k, f et s attendent que l'enfant soit très à l'aise.
+- **Enlever une syllabe** se fait avec des mots clairs : « portemanteau » sans « porte ». Changer une syllabe vient ensuite, et remettre un mot à l'endroit en dernier.
+- Au CP, quatorze phrases où trouver le verbe, l'adjectif ou le nom, et des accords à entendre : « les chats dort, ou les chats dorment ? »
+
+**Le temps et le monde au CP**
+
+- **Un vrai mois du calendrier** : « La case colorée, c'est Noël. Quel jour de la semaine est-ce ? »
+- **Une petite frise** pour ranger autrefois et aujourd'hui.
+- **Un thermomètre gradué**, de −10 à 40 degrés.
+
+**On voit la réponse**
+
+- Le pion avance case par case, et le carton s'ouvre pour montrer ce qu'il cachait.
+- Après une séance d'écriture, Léo propose de continuer sur une feuille, avec un crayon.
+
 ## Klémo 0.57.0 — Au CP, l'enfant ne lit que ce qu'il a appris
 
 **Une lecture entièrement déchiffrable**
