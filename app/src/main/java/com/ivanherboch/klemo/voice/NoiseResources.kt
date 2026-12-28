@@ -27,6 +27,7 @@ val Noise.sound: Int
         Noise.SLOW -> R.raw.noise_slow
         Noise.BRIEF -> R.raw.noise_brief
         Noise.HELD -> R.raw.noise_held
+        Noise.USUAL -> R.raw.noise_usual
         Noise.MARSEILLAISE -> R.raw.noise_marseillaise
         Noise.FRERE_JACQUES -> R.raw.noise_frere_jacques
         Noise.CLAIR_DE_LUNE -> R.raw.noise_clair_de_lune

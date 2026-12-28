@@ -67,7 +67,7 @@ class VoiceLabViewModelTest {
     private fun TestScope.bench(
         store: FakeReviewStore = FakeReviewStore(),
         doubtful: List<String> = emptyList(),
-        items: List<VoiceItem> = VoiceCatalog.all,
+        items: List<VoiceItem> = VoiceCatalog.all - VoiceCatalog.noises.toSet(),
     ): VoiceLabViewModel {
         voice.prints = { RecordedVoice.recordings.print(it) }
         val vm = VoiceLabViewModel(voice, store, FakeSettings(), { doubtful }, items, work = dispatcher)
@@ -78,6 +78,17 @@ class VoiceLabViewModelTest {
 
     private val VoiceLabViewModel.series get() = state.value.series!!
     private fun VoiceLabViewModel.verdicts() = series.sounds.map { state.value.reviewOf(it).verdict }
+
+    /** Aucune machine n'a jugé les bruits : ils passent avant les sons douteux, et c'est le bruit qu'on entend, pas son nom. */
+    @Test
+    fun theNoisesComeFirst() = runTest {
+        val vm = bench(doubtful = listOf("poids"), items = VoiceCatalog.all)
+        assertEquals(LabPage.FIRST, vm.state.value.page)
+        assertEquals(VoiceCatalog.noises.take(Series.SIZE), vm.series.sounds.map { it.items.single() })
+        assertEquals("poids", vm.state.value.left(LabPage.FIRST).last().spoken)
+        vm.play(vm.series.sounds.first())
+        assertEquals(listOf("♪ DRUM"), voice.heard)
+    }
 
     /** Le cœur du banc : un appui pour lancer, un par son mauvais, un pour dire que le reste est bon. */
     @Test

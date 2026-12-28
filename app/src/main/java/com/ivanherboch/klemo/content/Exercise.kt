@@ -313,7 +313,7 @@ sealed interface Exercise {
      * Tous les jeux de nombres, de formes et du monde passent par là : l'enfant n'a qu'un seul geste à connaître.
      * [answer] : la phrase entière, dite à la réussite comme à la correction.
      * [names] : ce que montrent les cartes, dit par Léo avant la question quand il faut écouter les mots ; vide sinon.
-     * [noise] : le bruit à écouter avant la question.
+     * [noise] : le bruit à écouter avant la question. [reference] : un bruit ordinaire entendu juste avant, pour savoir ce que « fort » ou « doux » veut dire.
      * [help] : l'image qui remplace [stage] après une erreur, plus facile à comprendre. [ending] : ce qu'elle devient une fois la réponse trouvée ou montrée.
      * [showsLeftHand] : une main gauche, dessinée sous les cartes, de son côté, donne un repère.
      */
@@ -327,6 +327,7 @@ sealed interface Exercise {
         val stage: Face? = null,
         val names: List<String> = emptyList(),
         val noise: Noise? = null,
+        val reference: Noise? = null,
         val help: Face? = null,
         val ending: Face? = null,
         override val isTwoSided: Boolean = false,

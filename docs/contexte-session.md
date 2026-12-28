@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.58.0` (`versionCode = 75`), publiée en release GitHub `v0.58.0`.
+- **Version actuelle du code** : `0.59.0` (`versionCode = 76`), publiée en release GitHub `v0.59.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -324,8 +324,10 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - **La vitesse de la voix** est dans les réglages, et seul `ChildHomeViewModel` la donne à la voix : ni l'Espace parents ni le banc d'écoute n'en ont une autre.
 - **L'enfant qui joue** (`feature/exercise/Player.kt`) est fixé à l'ouverture de la séance : progrès, journal, leçon finie et étape suivante passent par lui, jamais par `state`.
 - **Les lèvres et les gestes suivent `Voice.playing`** (`LocalPlaying`) : ce qui s'entend, et depuis combien de millisecondes, vitesse comprise. On ne le lit qu'en dessinant, jamais en composant. `Lips.kt` lit les lèvres de chaque enregistrement (`assets/voix/levres.bin`, un pas = un paquet Opus de 20 ms) ; un prénom dit par l'appareil est épelé des lèvres.
-- **Un bruit nouveau** a son rythme dans `Rhythm.kt` (les mêmes temps que `gen_noises.py`, vérifiés contre le fichier son par `LeoParleTest`) et, si c'est un instrument, son `Sounding` et ses gestes dans `LeoMusic.kt`.
+- **Un bruit nouveau** a son rythme dans `Rhythm.kt` (les temps du fichier son, vérifiés par `LeoParleTest`) et, si c'est un instrument, son `Sounding` et ses gestes dans `LeoMusic.kt`.
 - `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qui n'est pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
+- **Après une erreur**, Léo nomme la carte touchée (`seenAt`, `SeenCards.kt`) sans dire « non ». Une carte qui répond pour l'image (« oui », « fort », un bruit à deviner, deux côtés à comparer) ne se nomme pas : on croirait qu'elle est juste.
+- **V, J et CH ne se disent jamais seuls** : la voix de synthèse les dit mal. Il faudrait enregistrer une personne ; en attendant, un mot-repère suffit. `ch` n'entre jamais dans `AlphabetContent.heldSounds` (`AuditDesProgrammesTest`).
 - Changer un mot d'une phrase de Léo la rend introuvable parmi les enregistrements : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
 - `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.
 
@@ -335,7 +337,8 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Clara, contrôle des sons, fabrication de `assets/voix`, puis `levres.py` pour les lèvres. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
-- `scripts/gen_noises.py` — 19 bruits, instruments et airs synthétisés (`res/raw/noise_*.wav`), sans enregistrement ni bibliothèque.
+- `scripts/vrais_bruits.py` — les 8 bruits de tous les jours (tambour, clochette, maracas, xylophone, téléphone, horloge, train, voiture), coupés dans de vrais enregistrements **CC0** (sources dans le script) et mis à la même force. Un modèle de reconnaissance sonore les nomme bien mieux que les anciens ; **personne ne les a encore jugés à l'oreille** : ils sont en tête du banc d'écoute.
+- `scripts/gen_noises.py` — les 9 sons qui se comparent (fort, doux, ordinaire, aigu, grave…) et les 3 airs, synthétisés (`res/raw/noise_*.wav`) : là, il faut qu'une seule chose change, et de combien. Onze décibels séparent « fort » de « doux ».
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
 
@@ -385,7 +388,7 @@ Commandes :
 ```bash
 ./gradlew --no-daemon :app:testDebugUnitTest   # 1 090 tests, 1 338 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 307 captures
-./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 19 bruits WAV, 497 WebP)
+./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 20 bruits WAV, 497 WebP)
 ```
 
 ---

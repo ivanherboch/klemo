@@ -23,11 +23,11 @@ internal class SoundGames(private val setup: GameSetup) {
         return setup.pick(id, Skill.HEAR_NOISE, "Qu'est-ce qui fait ce bruit ?", "${right.told}.", right, wrong, stage = Face.NoiseBox, name = Noise::spoken) { it.face }.copy(noise = right)
     }
 
-    /** Une seule qualité du son change : sa force, sa hauteur, sa vitesse ou sa durée. */
+    /** Une seule qualité du son change : sa force, sa hauteur, sa vitesse ou sa durée. « Fort » et « doux » dépendent du volume de l'appareil : un bruit ordinaire s'entend d'abord. */
     fun nuance(id: String): Exercise {
         val pair = contrasts.next().toList()
         val (right, wrong) = pair.shuffled(rng)
-        return setup.pick(id, Skill.NUANCE, "Écoute bien ce son. Est-il ${pair[0].spoken}, ou ${pair[1].spoken} ?", "${right.told}.", right, listOf(wrong), stage = right.instrument?.let { Face.Instrument(it) }, name = Noise::spoken) { it.face }.copy(noise = right)
+        return setup.pick(id, Skill.NUANCE, "Écoute bien ce son. Est-il ${pair[0].spoken}, ou ${pair[1].spoken} ?", "${right.told}.", right, listOf(wrong), stage = right.instrument?.let { Face.Instrument(it) }, name = Noise::spoken) { it.face }.copy(noise = right, reference = Noise.USUAL.takeIf { right == Noise.LOUD || right == Noise.SOFT })
     }
 
     /** « Coder » un son : dans quel morceau du mot l'entend-on ? */

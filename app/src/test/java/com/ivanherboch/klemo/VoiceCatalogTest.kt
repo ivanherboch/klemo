@@ -25,7 +25,7 @@ class VoiceCatalogTest {
         StepContent.syllableByWritten.values.forEach { assertTrue("syllabe ${it.written}", it.spoken in offered) }
         assertEquals(WordCatalog.everyWord.map { it.spoken }, VoiceCatalog.words.map { it.spoken })
         assertEquals("Le même son deux fois", VoiceCatalog.sounds.size, VoiceCatalog.sounds.map { it.spoken }.toSet().size)
-        VoiceCatalog.all.forEach { RecordedVoice.check(it.spoken) }
+        VoiceCatalog.all.filter { it.noise == null }.forEach { RecordedVoice.check(it.spoken) }
 
         val ids = VoiceCatalog.all.map { it.id }
         assertEquals("Les identifiants doivent être uniques", ids.size, ids.toSet().size)
@@ -60,7 +60,7 @@ class VoiceCatalogTest {
     @Test
     fun writeTheListForTheAutomaticCheck() {
         val file = System.getenv("BANC") ?: return
-        File(file).writeText(benchSounds.joinToString("\n") { sound -> sound.spoken + "\t" + RecordedVoice.index.entries.first { it.value == RecordedVoice.recordings.cut(sound.spoken)!!.single().recording }.key })
+        File(file).writeText(benchSounds.filter { it.noise == null }.joinToString("\n") { sound -> sound.spoken + "\t" + RecordedVoice.index.entries.first { it.value == RecordedVoice.recordings.cut(sound.spoken)!!.single().recording }.key })
     }
 
     private val benchSounds = BenchSound.of(VoiceCatalog.all, RecordedVoice.recordings::print)
@@ -70,7 +70,7 @@ class VoiceCatalogTest {
     fun theSameSoundIsJudgedOnlyOnce() {
         assertTrue(benchSounds.size < VoiceCatalog.all.size)
         assertEquals("Rien ne se perd", VoiceCatalog.all.toSet(), benchSounds.flatMap { it.items }.toSet())
-        assertEquals("Un son, une empreinte", benchSounds.size, benchSounds.mapNotNull { it.print }.toSet().size)
+        assertEquals("Un son, une empreinte ; un bruit n'en a pas", benchSounds.size - VoiceCatalog.noises.size, benchSounds.mapNotNull { it.print }.toSet().size)
         assertEquals(listOf("so", "sau", "seau", "ço"), benchSounds.single { it.spoken == "seau" }.written())
         val chat = benchSounds.single { "chat" in it.written() }
         assertEquals("Dans les mots, le mot d'abord", listOf("chat", "cha"), chat.written(VoiceCategory.WORD))

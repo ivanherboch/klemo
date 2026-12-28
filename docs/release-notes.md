@@ -1,3 +1,22 @@
+## Klémo 0.59.0 — De vrais bruits, et un Léo qui montre au lieu de dire non
+
+**De vrais bruits**
+
+- Le tambour, la clochette, les maracas, le xylophone, le téléphone, l'horloge, le train et la voiture sont maintenant de **vrais enregistrements**, tous à la même force. Avant, ils étaient fabriqués par calcul.
+- **« Fort » ou « doux » ?** Léo fait d'abord entendre un son ordinaire : l'enfant peut comparer. Le son doux s'entend mieux, et le son grave s'entend aussi sur un petit téléphone.
+- **Les bruits sont dans le banc d'écoute**, en premier dans « D'abord ». Aucune personne ne les a encore jugés : dites-nous ceux qui ne se reconnaissent pas.
+
+**Quand l'enfant se trompe**
+
+- **Léo dit ce que l'enfant a touché** : « Là, c'est un lapin. On cherche encore ! » La carte s'éclaire pendant ce temps. L'enfant compare tout seul, et apprend un mot au passage.
+- Quand la carte ne se nomme pas sans donner la réponse (« oui », « fort », un bruit à deviner), Léo dit toujours « Essaie encore ! »
+- Quand Léo place lui-même une pièce, il dit « Regarde, elle va là ! »
+
+**Après le jeu, la vraie vie**
+
+- En maternelle, la séance finit sur une idée loin de l'écran : « Maintenant, compte tes doigts avec un grand ! », « joue avec tes vrais jouets », « raconte ton jeu à un grand ».
+- À la fin d'un album, Léo invite l'enfant à raconter l'histoire à son tour.
+
 ## Klémo 0.58.0 — Des problèmes à comprendre, et des mots à écouter
 
 **Les nombres au CP**

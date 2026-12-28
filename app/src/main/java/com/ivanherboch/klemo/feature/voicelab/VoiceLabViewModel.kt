@@ -66,7 +66,7 @@ data class VoiceLabState(
     val page: LabPage = LabPage.FIRST,
     /** Vide le temps d'ouvrir les enregistrements. */
     val sounds: List<BenchSound> = emptyList(),
-    /** Les sons où le contrôle automatique hésite, le plus douteux d'abord. */
+    /** Les bruits, puis les sons où le contrôle automatique hésite, le plus douteux d'abord. */
     val doubtful: List<BenchSound> = emptyList(),
     /** Les avis qui valent encore, par [BenchSound.id]. */
     val reviews: Map<String, ItemReview> = emptyMap(),
@@ -175,7 +175,7 @@ class VoiceLabViewModel(
                 val sounds = BenchSound.of(items, voice::print)
                 val rank = doubtful().withIndex().associate { (rank, text) -> text to rank }
                 fun BenchSound.rank() = items.firstNotNullOfOrNull { rank[it.spoken] }
-                Bench(sounds, sounds.filter { it.rank() != null }.sortedBy { it.rank() })
+                Bench(sounds, sounds.filter { it.noise != null } + sounds.filter { it.noise == null && it.rank() != null }.sortedBy { it.rank() })
             }
             // Un avis d'avant les empreintes porte sur le son d'aujourd'hui : on le note, pour savoir plus tard si ce son a été refait.
             val prints = ready.sounds.flatMap { sound -> sound.items.map { it.id to sound.print } }.toMap()
@@ -277,7 +277,7 @@ class VoiceLabViewModel(
 
     private fun playNow(sound: BenchSound) {
         ui.update { now -> now.copy(playedId = sound.id, series = now.series?.let { if (sound in it.sounds) it.copy(heard = it.heard + sound.id) else it }) }
-        voice.say(sound.spoken)
+        sound.noise?.let(voice::play) ?: voice.say(sound.spoken)
     }
 
     fun stop() {
