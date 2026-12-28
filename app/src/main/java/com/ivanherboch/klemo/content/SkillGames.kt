@@ -52,7 +52,7 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
     private fun make(skill: Skill): Exercise {
         val first = soFar.used.add(skill)
         // On prend et on pose d'abord. Les cartes à choisir viennent ensuite : quand le jeu revient dans la séance, et un autre jour, de temps en temps en petite section, une fois sur deux après.
-        if (skill in handSkills && (onlyHands || first && (!skills.isKnown(skill) || rng.nextInt(4) >= if (setup.youngest) 1 else 2))) return hands.of(skill, id())
+        if (skill in handSkills && (onlyHands || first && skill != Skill.DECOMPOSE && (!skills.isKnown(skill) || rng.nextInt(4) >= if (setup.youngest) 1 else 2))) return hands.of(skill, id())
         return when (skill) {
             Skill.VOCABULARY -> speech.name(id())
             Skill.CATEGORY -> speech.category(id())
@@ -121,7 +121,7 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
             Skill.DRAW_SHAPE -> numbers.drawShape(id())
             Skill.ASSEMBLY -> numbers.assembly(id())
             Skill.PATTERN -> numbers.necklace(id())
-            Skill.LENGTH -> numbers.pencils(id())
+            Skill.LENGTH -> numbers.lengths(id())
             Skill.SORT_SIZE -> numbers.sortedPencils(id())
             Skill.WEIGHT -> numbers.weight(id())
             Skill.TIME -> world.moment(id())
@@ -152,7 +152,21 @@ internal class SkillGames(private val setup: GameSetup, private val soFar: SoFar
     /** Le jeu, précédé de sa leçon pour un savoir-faire nouveau ou à reprendre ([SkillChoice.isExplained]). */
     fun withLesson(skill: Skill): List<Exercise> {
         if (setup.youngest && skill == Skill.STORY && (!choice.isMet(skill) || rng.nextInt(3) > 0)) return album()
-        return listOfNotNull(if (choice.isExplained(skill)) lesson(skill) else null, of(skill))
+        return listOfNotNull(if (choice.isExplained(skill)) lesson(skill) else null) + played(skill)
+    }
+
+    /** Un jeu de [skill]. En petite section, tant que « décomposer » n'est pas facile, l'enfant cache d'abord lui-même des billes sous un gobelet, puis la question porte sur elles. */
+    fun played(skill: Skill): List<Exercise> {
+        if (skill != Skill.DECOMPOSE || !setup.youngest || onlyHands || skills.difficulty(skill) == Difficulty.HARD) return listOf(of(skill))
+        repeat(TRIES) {
+            val hiding = hands.cup(id())
+            val question = numbers.decompose(id(), hiding.board as Board.Cup)
+            if (!soFar.hasSaid(question)) {
+                soFar.used += skill
+                return listOf(hiding, question).onEach(soFar::remember)
+            }
+        }
+        return listOf(of(skill))
     }
 
     /** En petite section, un album de Léo apprend à écouter une histoire mieux qu'une leçon : la question vient après la dernière page. */

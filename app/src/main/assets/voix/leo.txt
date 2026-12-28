@@ -9826,3 +9826,107 @@ maintenant, écoute les bruits autour de toi!	8048
 on cherche encore!	2591
 regarde, elle va là!	3007
 écoute d'abord ce son.	3213
+après, on se lave les mains.	4036
+c'est l'anniversaire de léo.	3818
+c'est l'écharpe la plus courte.	3813
+c'est l'écharpe la plus longue.	3880
+c'est la chenille la plus courte.	3941
+c'est la chenille la plus longue.	3943
+c'est le ruban le plus court.	3653
+c'est le ruban le plus long.	3706
+cache deux billes sous le gobelet!	6038
+cache trois billes sous le gobelet!	5911
+cache une bille sous le gobelet!	5161
+combien y en a-t-il sous le gobelet?	5665
+comment est-elle maintenant?	3445
+dans la classe, léo peint un beau soleil.	7208
+dehors, dans la cour, léo joue au ballon.	7626
+dehors, léo roule une grosse boule de neige.	7751
+doucement, avec la voix!	3821
+elles ont la même longueur: aucune ne dépasse.	8142
+et voilà un beau bonhomme de neige!	5849
+ici, il y a des jouets partout.	5166
+ici, le bonhomme de neige est fini.	5331
+ici, léo joue au ballon, dans la cour.	6999
+ici, léo ouvre son cadeau.	4689
+ici, léo peint un beau soleil.	4417
+ici, léo roule une grosse boule de neige.	6952
+ici, léo souffle très fort sur les bougies.	7558
+ici, tout est rangé dans la caisse.	5555
+il y a des jouets partout!	3884
+j'en cache une sous le gobelet.	4276
+l'anniversaire de léo.	3257
+l'iris est une fleur.	2934
+la bougie a brûlé toute la nuit.	4945
+la cantine.	2073
+la jaune, pour les emballages.	4802
+la marron, pour les restes de repas.	6385
+la peau.	1281
+le bateau peut partir!	3548
+le bateau va partir!	3322
+le bus peut partir!	3131
+le bus va partir!	2812
+le manège peut tourner!	4003
+le manège va tourner!	3058
+le moulin tourne quand on souffle dessus.	6845
+le sapin est une plante: c'est un arbre.	6590
+les autres feront le prochain tour.	5357
+les autres prendront le prochain bateau.	6405
+les autres prendront le prochain bus.	5857
+les autres prendront le prochain train.	6100
+les toilettes.	2243
+là, c'est la cantine.	2691
+là, c'est la peau.	2144
+là, ce sont les toilettes.	3704
+léo joue dans la neige.	3504
+léo met ses jouets dans la caisse.	5754
+léo met son bonnet et son écharpe.	5298
+léo ouvre son cadeau: c'est un dinosaure!	8059
+léo range ses jouets.	3252
+léo souffle très fort sur les bougies.	5952
+léo va à l'école, avec son sac sur le dos.	7172
+léo va à l'école.	2798
+on mange à la cantine: il y a une assiette pour chacun.	10336
+on va aux toilettes.	2561
+où est l'écharpe la plus courte?	3927
+où est l'écharpe la plus longue?	4017
+où est la chenille la plus courte?	4985
+où est la chenille la plus longue?	5039
+où est le ruban le plus court?	4019
+où est le ruban le plus long?	3761
+où est-ce qu'il est très dangereux de mettre les doigts?	9060
+où est-ce qu'il lit combien d'œufs il faut?	5903
+où est-ce qu'il y a des jouets partout?	5026
+où est-ce qu'on écrit ce qu'il faut acheter?	5637
+où est-ce que le bonhomme de neige est fini?	6259
+où est-ce que léo joue au ballon?	4673
+où est-ce que léo ouvre son cadeau?	5364
+où est-ce que léo peint?	3171
+où est-ce que léo roule une boule de neige?	6769
+où est-ce que léo souffle les bougies?	6077
+où est-ce que tout est rangé?	3668
+où les deux chenilles ont-elles la même longueur?	8304
+où les deux rubans ont-ils la même longueur?	7652
+où les deux écharpes ont-elles la même longueur?	8330
+papa fait un gâteau.	2836
+près de l'eau, il faut toujours un adulte.	6602
+près de quoi est-ce qu'il faut toujours un adulte?	7277
+qu'est-ce qu'on met sur ses mains?	3522
+qu'est-ce qu'on prend seulement avec un adulte?	6073
+qu'est-ce qui a la forme d'une boule?	4274
+qu'est-ce qui brûle quand on le touche?	4743
+qu'est-ce qui est dangereux dans la bouche?	5936
+qu'est-ce qui est une fleur?	3178
+qu'est-ce qui tourne quand on souffle dessus?	5808
+voici deux billes.	2859
+voici quatre billes.	3057
+voici un beau gâteau!	3247
+voilà, tout est rangé!	3564
+à l'école, où est-ce qu'on mange à midi?	5092
+à l'école, où est-ce qu'on va faire pipi?	5499
+deux billes sous le gobelet,	3997
+et deux billes à côté,	3490
+et trois billes à côté,	3155
+et une bille à côté,	2412
+trois billes sous le gobelet,	4142
+une bille sous le gobelet,	3580

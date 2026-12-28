@@ -24,6 +24,7 @@ import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Piece
 import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.content.PlaceFamily
+import com.ivanherboch.klemo.content.Ride
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
 import com.ivanherboch.klemo.content.SessionMode
@@ -103,7 +104,7 @@ class JeuxDeMainsTest {
     fun theToyBoxIsOnlyForTheHands() {
         val games = byDifficulty.values.flatten().filterNot { it is Exercise.Look }
         assertTrue(games.all { it is Exercise.Arrange || it is Exercise.TouchLeo })
-        assertEquals(setOf(Skill.SHAPE, Skill.SEATS, Skill.BODY, Skill.ASSEMBLY, Skill.CATEGORY, Skill.COLORS, Skill.PATTERN, Skill.PLACE), games.map { it.practises }.toSet())
+        assertEquals(setOf(Skill.SHAPE, Skill.SEATS, Skill.BODY, Skill.ASSEMBLY, Skill.CATEGORY, Skill.COLORS, Skill.PATTERN, Skill.PLACE, Skill.DECOMPOSE), games.map { it.practises }.toSet())
         for (seed in 0 until 40) for (difficulty in Difficulty.entries) {
             val played = toys(seed, difficulty).map { it.practises }
             assertEquals("Un jeu ne revient pas deux fois : $played", played.size, played.distinct().size)
@@ -141,6 +142,7 @@ class JeuxDeMainsTest {
             is Board.Wagon -> assertTrue("Il en reste sur le quai : $ex", ex.pieces.size == board.seats + 2 && ex.pieces.distinct().size == ex.pieces.size)
             is Board.Thread -> assertTrue("$ex", board.begun == 0 && board.model.toSet().size == 2 && board.model.zipWithNext().all { (a, b) -> a != b })
             is Board.Around -> assertEquals("$ex", listOf(3, 1), listOf(board.spots, ex.pieces.size))
+            is Board.Cup -> assertTrue("Il en reste à côté : $ex", board.total in 2..4 && board.count in 1 until board.total && ex.pieces.size == board.total)
             else -> fail("Pas avant quatre ans : $ex")
         }
     }
@@ -192,7 +194,7 @@ class JeuxDeMainsTest {
                         assertTrue(where, board.spots in 3..6)
                         assertTrue("Des mots de quatre lettres au plus en moyenne section : $where", !young || board.wordId == null || board.spots <= 4)
                     }
-                    is Board.Wagon, is Board.Plate -> fail(where)
+                    is Board.Wagon, is Board.Plate, is Board.Cup -> fail(where)
                 }
             }
         }
@@ -212,10 +214,10 @@ class JeuxDeMainsTest {
         assertTrue(sorted.any { ex -> ex.pieces.groupBy { it.fits }.values.any { same -> same.map { (it.face as Face.Figure).color }.toSet().size > 1 } })
     }
 
-    /** Faire monter des voyageurs ou donner des pommes n'est pas noté ; le reste l'est comme les autres jeux. */
+    /** Faire monter des voyageurs, donner des pommes ou cacher des billes n'est pas noté ; le reste l'est comme les autres jeux. */
     @Test
     fun onlyGesturesAreNeverJudged() {
-        for (ex in everyClass) assertEquals("$ex", if (ex.board is Board.Wagon || ex.board is Board.Plate) null else ex.practises, ex.skill)
+        for (ex in everyClass) assertEquals("$ex", if (ex.board is Board.Wagon || ex.board is Board.Plate || ex.board is Board.Cup) null else ex.practises, ex.skill)
     }
 
     /** Un partage se réajuste : une assiette qui a sa part n'en prend plus, et Léo dit pourquoi. */
@@ -462,7 +464,7 @@ class JeuxDeMainsTest {
             val question = session[1] as Exercise.PickCard
             assertTrue("La question porte sur l'album qu'on vient d'entendre : $question", question.cards.all { it is Face.Page && it.book == album.book })
         }
-        assertEquals("Les quatre albums reviennent", Book.entries.toSet(), stories.map { (it.first() as Exercise.Album).book }.toSet())
+        assertEquals("Les huit albums reviennent", Book.entries.toSet(), stories.map { (it.first() as Exercise.Album).book }.toSet())
     }
 
     // ---- La séance ----
@@ -491,6 +493,28 @@ class JeuxDeMainsTest {
     /** Un trou rond, un trou carré, et leurs deux pièces dans cet ordre. */
     private val twoHoles = Board.Holes(listOf(Form.DISC, Form.SQUARE)).let { board ->
         holes.copy(board = board, pieces = holes.pieces.map { it.copy(fits = setOf(board.forms.indexOf((it.face as Face.Figure).form))) }.filter { it.fits != setOf(-1) }.sortedBy { it.fits.first() })
+    }
+
+    /** Au gobelet, l'enfant cache lui-même les billes avant qu'on lui demande combien il y en a dessous. Les cacher ne se juge pas : seule la question compte. */
+    @Test
+    fun theChildHidesTheMarblesHimselfBeforeTheQuestion() {
+        val seen = (0 until 40).flatMap { seed ->
+            listOf(Difficulty.EASY, Difficulty.NORMAL).flatMap { difficulty ->
+                StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(seed), level = SchoolLevel.PETITE, firstName = "Lina", skills = allSkillsAt(difficulty), programme = setOf(Skill.DECOMPOSE))
+                    .zipWithNext().filter { (it.first as? Exercise.Arrange)?.board is Board.Cup }
+            }
+        }
+        assertTrue("À chaque séance où l'on décompose, pas seulement la première : ${seen.size}", seen.size >= 80)
+        for ((hide, question) in seen) {
+            hide as Exercise.Arrange
+            val cup = hide.board as Board.Cup
+            assertTrue("${cup.count} sur ${cup.total}", cup.count in 1 until cup.total && cup.total <= 4)
+            assertEquals("Chaque bille peut aller dessous", cup.total, hide.pieces.size)
+            assertNull("Cacher ne se juge pas", hide.skill)
+            assertEquals(Skill.DECOMPOSE, question.skill)
+            val box = (question as Exercise.PickCard).stage as Face.HiddenBox
+            assertTrue("La question porte sur le même gobelet", box.cup)
+        }
     }
 
     /** Il a beaucoup essayé : Léo pose la pièce, dit ce que c'est, et l'enfant finit. */
@@ -540,7 +564,7 @@ class JeuxDeMainsTest {
 
     @Test
     fun leoCountsTheTravellersAndTheTrainWhistles() = runTest(dispatcher) {
-        val ex = all.first { it.board == Board.Wagon(2) }
+        val ex = all.first { it.board == Board.Wagon(2, Ride.TRAIN) }
         val vm = play(ex, last)
         vm.onPiecePlaced(3, 0)
         testScheduler.advanceTimeBy(1_000L)
@@ -548,7 +572,7 @@ class JeuxDeMainsTest {
         testScheduler.advanceTimeBy(3_000L)
         assertEquals(listOf("un voyageur", "deux voyageurs"), spoken().filter { it.endsWith("voyageur") || it == "deux voyageurs" })
         assertTrue("♪ TRAIN" in voice.heard)
-        assertEquals("Deux sièges, deux voyageurs : le train peut partir !", spoken().last { "sièges" in it })
+        assertEquals("Deux sièges, deux voyageurs : le train peut partir ! Les autres prendront le prochain train.", spoken().last { "sièges" in it })
     }
 
     /** « Donne-moi trois pommes » : Léo compte ce qui entre et ce qui sort, mais ne dit jamais que le compte y est. */

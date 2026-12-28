@@ -30,8 +30,8 @@ sealed interface Face {
 
     data class Figure(val form: Form, val color: Hue, val turn: Int = 0, val variant: Int = 0) : Face
 
-    /** Un crayon debout ; [length] de 0 à 1. Tous partent du même bas, pour que l'œil compare les longueurs. */
-    data class Pencil(val length: Float, val color: Hue) : Face
+    /** Un crayon debout, ou une autre chose longue ; [length] de 0 à 1. Tous partent de la même ligne, pour que l'œil compare les longueurs. */
+    data class Pencil(val length: Float, val color: Hue, val kind: LongThing = LongThing.PENCIL) : Face
 
     /** Un collier de perles, où la perle [missing] est à trouver ; un collier entier si elle est négative. */
     data class Necklace(val beads: List<Figure>, val missing: Int = -1) : Face
@@ -65,8 +65,8 @@ sealed interface Face {
     /** Deux sortes de choses, chacune de son côté : combien il y en a de l'une, puis de l'autre. */
     data class Mix(val things: List<Pair<Countable, Int>>) : Face
 
-    /** [visible] objets devant une boîte fermée qui cache les autres ; ouverte, il en sort les [inside] qu'elle cachait. */
-    data class HiddenBox(val thing: Countable, val visible: Int, val inside: Int = 0) : Face
+    /** [visible] objets devant une boîte fermée qui cache les autres ; ouverte, il en sort les [inside] qu'elle cachait. [cup] : un gobelet, qui se lève. */
+    data class HiddenBox(val thing: Countable, val visible: Int, val inside: Int = 0, val cup: Boolean = false) : Face
 
     /** Ce que chacun a reçu dans son assiette ; ou des paquets, tous pareils. */
     data class Shares(val thing: Countable, val plates: List<Int>) : Face
@@ -181,6 +181,21 @@ enum class Writing { CAPITAL, SCRIPT, CURSIVE }
 enum class Spread { DICE, ROWS, LOOSE }
 
 /** Choses faciles à compter, dont la photo n'en montre qu'une : [one] « une pomme », [many] « pommes ». */
+/** Ce dont on compare la longueur. [hangs] : on le suspend, et c'est le haut qui s'aligne ; sinon, il est posé, et c'est le bas. */
+enum class LongThing(private val one: String, private val many: String, private val isFeminine: Boolean, val hangs: Boolean) {
+    PENCIL("le crayon", "crayons", isFeminine = false, hangs = false),
+    RIBBON("le ruban", "rubans", isFeminine = false, hangs = true),
+    SCARF("l'écharpe", "écharpes", isFeminine = true, hangs = true),
+    CATERPILLAR("la chenille", "chenilles", isFeminine = true, hangs = false),
+    ;
+
+    /** « le crayon le plus long », « la chenille la plus courte ». */
+    fun named(longest: Boolean): String = if (isFeminine) "$one la plus ${if (longest) "longue" else "courte"}" else "$one le plus ${if (longest) "long" else "court"}"
+
+    val sameAsked: String get() = "Où les deux $many ont-${if (isFeminine) "elles" else "ils"} la même longueur ?"
+    val sameTold: String get() = if (isFeminine) "Elles ont la même longueur : aucune ne dépasse." else "Ils ont la même longueur : aucun ne dépasse."
+}
+
 enum class Countable(val wordId: String, val one: String, val many: String) {
     APPLE("pomme", "une pomme", "pommes"),
     PEAR("poire", "une poire", "poires"),

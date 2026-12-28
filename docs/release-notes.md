@@ -1,3 +1,24 @@
+## Klémo 0.60.0 — Un gobelet, des albums et des dessins plus clairs
+
+**Petite section**
+
+- **Le gobelet.** « Voici trois billes. Cache deux billes sous le gobelet ! » L'enfant les cache lui-même, puis Léo demande combien il y en a dessous. Le gobelet se lève pour montrer la réponse. La boîte fermée ne vient qu'après.
+- **Quatre nouveaux albums** : Léo va à l'école, joue dans la neige, range ses jouets et fête son anniversaire. Il y en a maintenant huit.
+- **Le train n'est plus seul** : il y a aussi un bus, un bateau et un manège. Et Léo a un mot gentil pour les animaux qui restent sur le quai : « Les autres prendront le prochain train. »
+- Les objets à compter sont bien rangés, en ligne ou comme sur un dé, jusqu'à ce que l'enfant soit à l'aise.
+
+**Petite et moyenne section**
+
+- **Le plus long, le plus court** : des rubans, des écharpes et des chenilles, en plus des crayons.
+- **Le tambour des mots** : taper très vite ne suffit plus. Léo dit « Doucement, avec la voix ! », sans compter d'erreur.
+- **Des questions plus simples** : fini les phrases trop longues et les « n'est pas ». Le cône, les empreintes des objets, l'intrus d'une famille et le collier qui recommence toujours pareil attendent la grande section.
+
+**Des dessins plus clairs**
+
+- La colère est rouge, le dégoût est vert, et la peur ne montre plus les dents.
+- L'éponge ne ressemble plus à du fromage, le pinceau trace un trait bleu, et la pelle se voit tout entière.
+- La cantine, les toilettes et la peau ont leur dessin.
+
 ## Klémo 0.59.0 — De vrais bruits, et un Léo qui montre au lieu de dire non
 
 **De vrais bruits**

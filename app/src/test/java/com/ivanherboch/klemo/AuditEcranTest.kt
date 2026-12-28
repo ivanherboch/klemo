@@ -72,7 +72,7 @@ class AuditEcranTest {
         "cote_fleches" to ask(Skill.LEFT_RIGHT, SchoolLevel.GRANDE) { it.cards.first() is Face.Arrows },
         "robinet" to ask(Skill.WATER, SchoolLevel.PETITE) { "robinet" in it.question },
         "verre_vide" to ask(Skill.WATER, SchoolLevel.PETITE) { "Quel verre" in it.question },
-        "yeux" to ask(Skill.SENSES, SchoolLevel.MOYENNE) { "ferme" in it.question },
+        "yeux" to ask(Skill.SENSES, SchoolLevel.GRANDE) { "ferme" in it.question },
         "arbre" to ask(Skill.PLANTS, SchoolLevel.PETITE) { ex -> ex.cards.any { (it as? Face.Plant)?.part?.ofTree == true } },
         "verbe" to ask(Skill.SENTENCE, SchoolLevel.CP) { "Quel mot est le verbe" in it.question },
         "adjectif" to ask(Skill.SENTENCE, SchoolLevel.CP) { "Quel mot est l'adjectif" in it.question },

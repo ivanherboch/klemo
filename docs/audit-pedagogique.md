@@ -123,10 +123,10 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Associer un mot à son image | PS | Enrichir le vocabulaire (p. 7-9) | Deux ou trois images de la même famille |
-| Ranger les mots par famille | PS | « Attribuer un objet à une catégorie », « ranger des jeux familiers par catégorie » (p. 7), « trouver un intrus » (p. 8) | En PS, 4 ou 5 choses à ranger dans deux maisons ; l'intrus surtout en GS |
+| Ranger les mots par famille | PS | « Attribuer un objet à une catégorie », « ranger des jeux familiers par catégorie » (p. 7), « trouver un intrus » (p. 8) | En PS, 4 ou 5 choses à ranger dans deux maisons ; l'intrus seulement à partir de la GS |
 | Distinguer deux mots proches | PS | « Dire des comptines courtes comprenant des phonèmes proches » (p. 12-13) | `gâteau` et `bateau`, en images |
 | Reconnaître les émotions | PS | « Les mots des émotions, des sentiments » (p. 8) | Le visage seulement en PS ; ce qu'on devine ensuite |
-| Comprendre une petite histoire | PS | Des histoires proches de « la vie quotidienne (le bain, le coucher, etc.) », puis « les informations implicites » (p. 16) | En PS, le plus souvent un album de trois pages, puis une question ; deviner surtout en GS |
+| Comprendre une petite histoire | PS | Des histoires proches de « la vie quotidienne (le bain, le coucher, etc.) », puis « les informations implicites » (p. 16) | En PS, le plus souvent un des huit albums de trois pages, puis une question ; deviner surtout en GS |
 
 **Entendre les sons des mots**
 
@@ -161,14 +161,14 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Savoir-faire | Classe | Ce que dit le programme | Limite dans Klémo |
 |---|---|---|---|
 | Reconnaître, donner ; trouver autant | PS | Collections « jusqu'à trois, voire quatre » (p. 37), puis six (p. 39), puis dix (p. 40) | 3 puis 4 en PS, 6 en MS, 10 ensuite |
-| Un voyageur pour chaque siège | PS seule | « La situation du voyageur » : « un voyageur sur chaque siège », sans siège vide ni voyageur en trop (p. 37) | 2 ou 3 sièges, 4 quand c'est facile ; jamais noté |
+| Un voyageur pour chaque siège | PS seule | « La situation du voyageur » : « un voyageur sur chaque siège », sans siège vide ni voyageur en trop (p. 37) | 2 ou 3 sièges, 4 quand c'est facile, dans un train, un bus, un bateau ou un manège ; jamais noté |
 | Comparer deux quantités | PS | « Un facteur au moins égal à deux », sans « se limiter aux petites collections » (p. 38) | En PS, toujours au moins le double, jusqu'à 8 objets |
 | Lire les chiffres | PS | Représentation chiffrée (p. 38-40) | 3 puis 4 en PS, 6 en MS, 10 ensuite |
 | Tracer les chiffres | MS | « Écrire en chiffres les nombres de un à six » (p. 39), puis à dix (p. 41) | 6 en MS, 9 ensuite |
 | Écrire un nombre en chiffres | MS | « Représenter par une écriture chiffrée une quantité » (p. 39 et 41) | Toujours après avoir compté des objets ; 6 en MS, 9 ensuite |
 | Réciter les nombres | PS | « De un à six » (p. 38), « à douze » (p. 39), « à trente » et à rebours (p. 41) | Les mêmes |
 | Un de plus, un de moins | PS | Le nombre suivant (p. 37-40) | « De moins » en GS |
-| Trouver ce qui est caché | PS | Parties et tout (p. 44) ; « deux, trois, voire quatre » avant 4 ans (p. 38) | Total de 4 en PS, 6 en MS, 10 ensuite |
+| Trouver ce qui est caché | PS | Parties et tout (p. 44) ; « deux, trois, voire quatre » avant 4 ans (p. 38) | Total de 4 en PS, 6 en MS, 10 ensuite. En PS, l'enfant cache d'abord lui-même des billes sous un gobelet, puis la question porte sur elles |
 | Ajouter et enlever | GS | Problèmes d'ajout et de retrait (p. 43-45) | Soustractions au CP |
 | Partager en parts égales | MS | « Six gâteaux à partager équitablement entre deux poupées » (p. 45) | Entre deux |
 | Suivre la suite des nombres | MS | Suite orale et bande numérique (p. 39-42) | 6 en MS, 10 ensuite |
@@ -183,7 +183,7 @@ Les 49 ajoutés ensuite sont dans [le tableau point par point](programme-officie
 | Dessiner une forme | MS | « Reproduire différents motifs (boucles, spirales, formes géométriques, etc.) » (p. 28) ; triangle, carré, disque, puis rectangle à 5 ans (p. 47) | Au doigt, après Léo ; un carré un peu de travers est accepté |
 | Retrouver un assemblage de formes | PS | « Au plus quatre éléments », puis « au maximum cinq » (p. 47) | En PS, on pose 3 ou 4 pièces sur un modèle ; 5 en MS, jusqu'à 7 ensuite ; les solides s'assemblent en vrai |
 | Continuer un collier | PS | « Recopier à l'identique » une « alternance » avant 4 ans (p. 49), « prolonger l'amorce d'un motif répétitif » (p. 50) | En PS, on enfile les perles du même collier, deux couleurs ; jamais de motif évolutif |
-| Comparer des longueurs | PS | Des longueurs « très différentes » avant 4 ans (p. 48) | En PS, du simple au double |
+| Comparer des longueurs | PS | Des longueurs « très différentes » avant 4 ans (p. 48) | En PS, du simple au double ; des crayons, des rubans, des écharpes, des chenilles |
 | Ranger du plus court au plus long | MS | « Ordonner des objets rectilignes » (p. 48) | 3 crayons en MS, 4 ensuite |
 | Comparer lourd et léger | MS | « Comparer les masses de deux objets » (p. 48) | La balance répond, jamais la taille |
 

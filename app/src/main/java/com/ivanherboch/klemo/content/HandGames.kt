@@ -13,6 +13,7 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
     private val models = setup.deck(Skill.ASSEMBLY, Model.of(setup.level))
     private val parts = setup.deck(Skill.BODY, LeoPart.entries)
     private val animals = setup.deck(TRAVELLERS)
+    private val rides = setup.deck(Ride.entries)
     private val snacks = setup.deck(listOf(Countable.APPLE, Countable.PEAR, Countable.BANANA))
     private val tales = Tale.entries.groupBy { it.skill }.mapValues { (skill, tales) -> setup.deck(skill, tales) }
 
@@ -26,6 +27,7 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
         Skill.BODY -> Exercise.TouchLeo(id, parts.next())
         Skill.SEATS -> seats(id)
         Skill.SHARE -> share(id)
+        Skill.DECOMPOSE -> cup(id)
         Skill.NUMBER_LINE -> strip(id)
         Skill.RANK -> rank(id)
         Skill.SORT_SIZE -> stairs(id)
@@ -130,8 +132,9 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
         val pieces = homes.flatMapIndexed { spot, bin ->
             WASTE.getValue(bin).shuffled(rng).take(counts[spot]).map { (name, face) -> Piece(face, setOf(spot), "$name, ${bin.inside}", "${name.capitalized()} ? ${bin.inside.capitalized()}, on met ${bin.holds} !") }
         }
+        val told = if (young) "La jaune, pour les emballages. La marron, pour les restes de repas." else homes.joinToString(" ") { "${it.inside.capitalized()}, on met ${it.holds}." }
         return Exercise.Arrange(
-            id, Skill.ENVIRONMENT, Board.Sorting(homes), pieces.shuffled(rng), "Trie les déchets ! ${homes.joinToString(" ") { "${it.inside.capitalized()}, on met ${it.holds}." }}", "Tout est trié : on pourra s'en resservir.",
+            id, Skill.ENVIRONMENT, Board.Sorting(homes), pieces.shuffled(rng), "Trie les déchets ! $told", "Tout est trié : on pourra s'en resservir.",
         )
     }
 
@@ -207,10 +210,22 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
     /** « La situation du voyageur » : juste ce qu'il faut de voyageurs pour remplir le wagon, un par siège. Il en reste toujours sur le quai. */
     fun seats(id: String): Exercise {
         val seats = bySkill(Skill.SEATS, 2..2, 2..3, 3..4).random(rng)
+        val ride = rides.next()
         val pieces = someAnimals(seats + LEFT_BEHIND).map { Piece(Face.Photo(it), (0 until seats).toSet()) }
         return Exercise.Arrange(
-            id, Skill.SEATS, Board.Wagon(seats), pieces, "Le train va partir ! Mets un voyageur sur chaque siège.",
-            "${numberWord(seats).capitalized()} sièges, ${numberWord(seats)} voyageurs : le train peut partir !",
+            id, Skill.SEATS, Board.Wagon(seats, ride), pieces, ride.asked, "${numberWord(seats).capitalized()} sièges, ${numberWord(seats)} voyageurs : ${ride.ready} ${ride.others}",
+        )
+    }
+
+    /** « Décomposer » avec ses mains, avant la boîte fermée : l'enfant cache lui-même des billes sous un gobelet, et voit celles qui restent. */
+    fun cup(id: String): Exercise.Arrange {
+        val total = bySkill(Skill.DECOMPOSE, 2..3, 2..4, 3..4).random(rng)
+        val hidden = (1 until total).random(rng)
+        val thing = Countable.MARBLE
+        val pieces = List(total) { Piece(Face.Photo(thing.wordId), (0 until hidden).toSet()) }
+        return Exercise.Arrange(
+            id, Skill.DECOMPOSE, Board.Cup(thing, hidden, total), pieces, "Voici ${thing.amount(total)}. Cache ${thing.amount(hidden)} sous le gobelet !",
+            "${thing.amount(hidden).capitalized()} sous le gobelet, et ${thing.amount(total - hidden)} à côté : cela fait ${thing.amount(total)}.",
         )
     }
 
@@ -261,7 +276,7 @@ internal class HandGames(private val setup: GameSetup, private val reading: Read
         /** Ce qui se travaille avec les mains dans cette classe, et remplit sa boîte à jouets. */
         fun skillsOf(level: SchoolLevel): List<Skill> = if (level == SchoolLevel.PETITE) FIRST_SKILLS else LATER_SKILLS.filter { it in level.skills }
 
-        private val FIRST_SKILLS = listOf(Skill.SHAPE, Skill.SEATS, Skill.BODY, Skill.ASSEMBLY, Skill.CATEGORY, Skill.COLORS, Skill.PATTERN, Skill.PLACE)
+        private val FIRST_SKILLS = listOf(Skill.SHAPE, Skill.SEATS, Skill.BODY, Skill.ASSEMBLY, Skill.CATEGORY, Skill.COLORS, Skill.PATTERN, Skill.PLACE, Skill.DECOMPOSE)
         private val LATER_SKILLS = listOf(
             Skill.ASSEMBLY, Skill.SHARE, Skill.PATTERN, Skill.SEQUENCE, Skill.SHAPE, Skill.SORT_SIZE, Skill.NUMBER_LINE, Skill.CATEGORY, Skill.RANK, Skill.PLACE,
             Skill.SPELL, Skill.DAY_MOMENTS, Skill.LIFE_CYCLE, Skill.ENVIRONMENT, Skill.MAKING, Skill.ORDER_SENTENCE,

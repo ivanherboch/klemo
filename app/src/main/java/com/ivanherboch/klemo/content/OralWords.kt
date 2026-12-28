@@ -14,7 +14,7 @@ object OralWords {
             "papa", "velo", "moto", "bebe", "lapin", "mouton", "chapeau", "bateau", "gateau", "maman",
             "camion", "avion", "sapin", "soleil", "poisson", "maison",
         ),
-        3 to listOf("canape", "pantalon", "pyjama", "papillon", "salami"),
+        3 to listOf("canape", "pantalon", "pyjama", "papillon"),
     )
 
     val maxCount: Int = byCount.keys.max()

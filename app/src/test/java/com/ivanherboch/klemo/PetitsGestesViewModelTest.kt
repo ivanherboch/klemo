@@ -208,9 +208,30 @@ class PetitsGestesViewModelTest {
         vm.onNextTap()
         testScheduler.runCurrent()
         assertTrue("La syllabe frappée se fait entendre", vm.spoken.value.speaking)
+        testScheduler.advanceTimeBy(StepSessionViewModel.BEAT_MS + 1L)
         vm.onNextTap()
         testScheduler.runCurrent()
         assertEquals("Un coup n'attend pas la fin du précédent", 2, vm.sessionNow().assembledTiles.size)
+    }
+
+    /** Taper en rafale ne compte pas des syllabes : les coups de trop se perdent, sans faute, et Léo invite une seule fois à ralentir. */
+    @Test
+    fun drummingTooFastOnlyGetsAKindWord() = runTest {
+        val vm = session(listOf(Exercise.SyllableDrum("d", "pantalon")))
+        testScheduler.advanceTimeBy(StepSessionViewModel.NEW_EXERCISE_LOCK_MS + 50L)
+        testScheduler.runCurrent()
+        repeat(6) {
+            vm.onNextTap()
+            testScheduler.runCurrent()
+        }
+        assertEquals("Une seule syllabe s'est entendue", 1, vm.sessionNow().assembledTiles.size)
+        repeat(3) {
+            testScheduler.advanceTimeBy(1_000L)
+            testScheduler.runCurrent()
+        }
+        assertEquals(1, spoken().count { it == "Doucement, avec la voix !" })
+        assertEquals(0, vm.sessionNow().attemptsOnCurrent)
+        assertEquals(FeedbackKind.NONE, vm.sessionNow().feedback)
     }
 
     @Test

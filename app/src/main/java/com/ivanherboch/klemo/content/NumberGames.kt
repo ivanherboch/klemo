@@ -24,6 +24,7 @@ internal class NumberGames(private val setup: GameSetup) {
     /** Le rectangle attend la grande section. */
     private val known = if (young) Form.entries - Form.RECTANGLE else Form.entries
     private val shapes = setup.deck(Skill.DRAW_SHAPE, known)
+    private val longThings = setup.deck(LongThing.entries)
 
     // ---- Quantités ----
 
@@ -42,14 +43,14 @@ internal class NumberGames(private val setup: GameSetup) {
     private fun find(id: String): Exercise {
         val thing = things.next()
         val right = setup.draw(Skill.QUANTITY, amounts(Skill.QUANTITY), Int::toString)
-        return setup.pick(id, Skill.QUANTITY, "Où vois-tu ${thing.amount(right)} ?", "${thing.amount(right).capitalized()} !", right, nearby(right, Skill.QUANTITY)) { group(it, thing) }
+        return setup.pick(id, Skill.QUANTITY, "Où vois-tu ${thing.amount(right)} ?", "${thing.amount(right).capitalized()} !", right, nearby(right, Skill.QUANTITY)) { group(it, thing, Skill.QUANTITY) }
     }
 
     private fun howMany(id: String): Exercise {
         val thing = things.next()
         val right = setup.draw(Skill.QUANTITY, amounts(Skill.QUANTITY), Int::toString)
         return setup.pick(
-            id, Skill.QUANTITY, "Combien y a-t-il de ${thing.many} ?", "Il y a ${thing.amount(right)}.", right, nearby(right, Skill.QUANTITY), stage = group(right, thing), card = answers(Skill.QUANTITY),
+            id, Skill.QUANTITY, "Combien y a-t-il de ${thing.many} ?", "Il y a ${thing.amount(right)}.", right, nearby(right, Skill.QUANTITY), stage = group(right, thing, Skill.QUANTITY), card = answers(Skill.QUANTITY),
         )
     }
 
@@ -60,8 +61,8 @@ internal class NumberGames(private val setup: GameSetup) {
         val right = setup.draw(Skill.SAME_QUANTITY, amounts(Skill.SAME_QUANTITY), Int::toString).coerceAtMost(8)
         return setup.pick(
             id, Skill.SAME_QUANTITY, "Où y a-t-il autant de ${other.many} que de ${thing.many} ?", "${thing.amount(right).capitalized()} et ${other.amount(right)} : il y en a autant.",
-            right, nearby(right, Skill.SAME_QUANTITY), stage = group(right, thing),
-        ) { group(it, other) }
+            right, nearby(right, Skill.SAME_QUANTITY), stage = group(right, thing, Skill.SAME_QUANTITY),
+        ) { group(it, other, Skill.SAME_QUANTITY) }
     }
 
     fun compare(id: String): Exercise {
@@ -72,7 +73,7 @@ internal class NumberGames(private val setup: GameSetup) {
         val word = if (larger) "plus" else "moins"
         return setup.pick(
             id, Skill.COMPARE, "Où y a-t-il le $word de ${thing.many} ?", "${thing.amount(right).capitalized()}, c'est $word ${if (wrong == 1) "qu'${thing.unit}" else "que ${numberWord(wrong)}"}.", right, listOf(wrong),
-        ) { group(it, thing) }
+        ) { group(it, thing, Skill.COMPARE) }
     }
 
     private fun closeQuantities(): Pair<Int, Int> {
@@ -96,19 +97,22 @@ internal class NumberGames(private val setup: GameSetup) {
     }
 
     /** Une collection et une boîte fermée : on connaît le tout, on cherche ce qui est caché. */
-    fun decompose(id: String): Exercise {
-        val thing = things.next()
-        val total = when (skills.difficulty(Skill.DECOMPOSE)) {
+    /** [hiding] : les billes que l'enfant vient de cacher, et combien il y en a en tout. */
+    fun decompose(id: String, hiding: Board.Cup? = null): Exercise {
+        // En petite section, c'est le gobelet sous lequel l'enfant a lui-même caché des billes ; la boîte fermée vient quand il est à l'aise.
+        val cup = hiding != null || youngest && skills.difficulty(Skill.DECOMPOSE) != Difficulty.HARD
+        val thing = if (cup) Countable.MARBLE else things.next()
+        val total = hiding?.total ?: when (skills.difficulty(Skill.DECOMPOSE)) {
             Difficulty.EASY -> if (youngest) 2..2 else 2..3
             Difficulty.NORMAL -> if (youngest) 2..3 else if (young) 3..5 else 4..7
             Difficulty.HARD -> most - 1..most
         }.random(rng)
-        val hidden = (1..total - 1).random(rng)
+        val hidden = hiding?.count ?: (1..total - 1).random(rng)
         val seen = total - hidden
         return setup.pick(
-            id, Skill.DECOMPOSE, "Il y a ${thing.amount(total)} en tout. Combien y en a-t-il dans la boîte ?", "${thing.amount(seen).capitalized()}, et ${thing.amount(hidden)}, cela fait ${thing.amount(total)}.",
-            hidden, nearby(hidden, Skill.DECOMPOSE), stage = Face.HiddenBox(thing, seen), card = answers(Skill.DECOMPOSE),
-        ).copy(ending = Face.HiddenBox(thing, seen, inside = hidden))
+            id, Skill.DECOMPOSE, "Il y a ${thing.amount(total)} en tout. Combien y en a-t-il ${if (cup) "sous le gobelet" else "dans la boîte"} ?", "${thing.amount(seen).capitalized()}, et ${thing.amount(hidden)}, cela fait ${thing.amount(total)}.",
+            hidden, nearby(hidden, Skill.DECOMPOSE), stage = Face.HiddenBox(thing, seen, cup = cup), card = answers(Skill.DECOMPOSE),
+        ).copy(ending = Face.HiddenBox(thing, seen, inside = hidden, cup = cup))
     }
 
     /** Un partage juste : autant dans chaque assiette. À partir de la grande section, entre trois enfants aussi, ou avec un reste. */
@@ -178,7 +182,7 @@ internal class NumberGames(private val setup: GameSetup) {
         val count = amounts(Skill.WRITE_NUMBER).random(rng).coerceAtMost(9)
         return setup.write(
             id, Skill.WRITE_NUMBER, InkSign.Digit(count), "Combien y a-t-il de ${thing.many} ? Écris le nombre !",
-            "Il y a ${thing.amount(count)}. Regarde, j'écris le nombre ${numberWord(count)}.", "Il y a ${thing.amount(count)}.", stage = group(count, thing),
+            "Il y a ${thing.amount(count)}. Regarde, j'écris le nombre ${numberWord(count)}.", "Il y a ${thing.amount(count)}.", stage = group(count, thing, Skill.WRITE_NUMBER),
         )
     }
 
@@ -340,7 +344,9 @@ internal class NumberGames(private val setup: GameSetup) {
     fun answers(skill: Skill): (Int) -> Face =
         if (young || (setup.level == SchoolLevel.GRANDE && skills.isEasy(skill))) { count -> Face.Group(count) } else Face::Digit
 
-    private fun group(count: Int, thing: Countable) = Face.Group(count, thing, Spread.entries.random(rng), seed = rng.nextInt(1_000))
+    /** En petite section, les objets sont rangés comme sur un dé ou en ligne ; en désordre, seulement quand l'enfant est à l'aise. */
+    private fun group(count: Int, thing: Countable, skill: Skill) =
+        Face.Group(count, thing, (if (youngest && skills.difficulty(skill) != Difficulty.HARD) Spread.entries - Spread.LOOSE else Spread.entries).random(rng), seed = rng.nextInt(1_000))
 
     /** Quantités voisines ; jusqu'en moyenne section au-delà de trois, et dans un jeu simplifié, l'écart est d'au moins deux pour se voir sans compter. */
     fun nearby(right: Int, skill: Skill): List<Int> {
@@ -394,7 +400,7 @@ internal class NumberGames(private val setup: GameSetup) {
         val difficulty = skills.difficulty(Skill.PATTERN)
         if (!young && difficulty == Difficulty.HARD && rng.nextBoolean()) return growingNecklace(id)
         if (!young && difficulty != Difficulty.EASY && rng.nextInt(3) == 0) return twinNecklace(id)
-        if (young && !youngest && difficulty == Difficulty.HARD && rng.nextInt(3) == 0) return steadyNecklace(id)
+        if (!young && difficulty == Difficulty.HARD && rng.nextInt(3) == 0) return steadyNecklace(id)
         val alternating = youngest || difficulty == Difficulty.EASY || (young && difficulty == Difficulty.NORMAL)
         val prolong = young || alternating
         val (a, b, c) = Hue.entries.shuffled(rng).map { Face.Figure(Form.DISC, it) }
@@ -442,23 +448,26 @@ internal class NumberGames(private val setup: GameSetup) {
         ) { it }
     }
 
-    fun pencils(id: String): Exercise {
-        if (rng.nextInt(4) == 0) return samePencils(id)
+    /** Le plus long, le plus court : des crayons, des rubans, des écharpes ou des chenilles. */
+    fun lengths(id: String): Exercise {
+        if (rng.nextInt(4) == 0) return sameLength(id)
         // Petite section : deux longueurs très différentes, toujours.
         val lengths = if (youngest || setup.cards(Skill.LENGTH) == 2) listOf(1f, 0.5f) else listOf(1f, 0.74f, 0.5f)
         val longest = rng.nextBoolean()
         val right = if (longest) lengths.first() else lengths.last()
         val paints = Hue.entries.shuffled(rng).iterator()
-        val name = "le crayon le plus ${if (longest) "long" else "court"}"
-        return setup.pick(id, Skill.LENGTH, "Où est $name ?", "C'est $name.", right, lengths - right) { Face.Pencil(it, paints.next()) }
+        val kind = longThings.next()
+        val name = kind.named(longest)
+        return setup.pick(id, Skill.LENGTH, "Où est $name ?", "C'est $name.", right, lengths - right) { Face.Pencil(it, paints.next(), kind) }
     }
 
     /** « De même longueur » : deux crayons pareils, et des crayons dont l'un dépasse. */
-    private fun samePencils(id: String): Exercise {
+    private fun sameLength(id: String): Exercise {
         val gaps = if (youngest || skills.isEasy(Skill.LENGTH)) listOf(1f to 0.5f, 0.5f to 1f) else listOf(1f to 0.74f, 0.74f to 1f)
         val (one, other) = Hue.entries.shuffled(rng)
-        return setup.pick(id, Skill.LENGTH, "Où les deux crayons ont-ils la même longueur ?", "Ils ont la même longueur : aucun ne dépasse.", 0.8f to 0.8f, gaps.shuffled(rng)) {
-            Face.PencilRow(listOf(Face.Pencil(it.first, one), Face.Pencil(it.second, other)))
+        val kind = longThings.next()
+        return setup.pick(id, Skill.LENGTH, kind.sameAsked, kind.sameTold, 0.8f to 0.8f, gaps.shuffled(rng)) {
+            Face.PencilRow(listOf(Face.Pencil(it.first, one, kind), Face.Pencil(it.second, other, kind)))
         }
     }
 

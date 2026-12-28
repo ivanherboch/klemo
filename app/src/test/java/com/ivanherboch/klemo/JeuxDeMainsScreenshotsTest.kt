@@ -18,6 +18,7 @@ import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.LeoPart
 import com.ivanherboch.klemo.content.Noise
+import com.ivanherboch.klemo.content.Ride
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
@@ -44,7 +45,7 @@ class JeuxDeMainsScreenshotsTest {
     /** Un jeu de chaque sorte, le plus chargé de la classe. */
     private fun toysOf(level: SchoolLevel): List<Exercise.Arrange> = (0 until 120).flatMap { seed ->
         StepGenerator.buildSession(1, SessionMode.TOYS, 10, emptyMap(), 0L, Random(seed), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.HARD))
-    }.filterIsInstance<Exercise.Arrange>().sortedByDescending { it.pieces.size }.distinctBy { ex -> ex.practises to (ex.board::class to (ex.board as? Board.Picture)?.spots) }
+    }.filterIsInstance<Exercise.Arrange>().sortedByDescending { it.pieces.size }.distinctBy { ex -> ex.practises to listOf(ex.board::class, (ex.board as? Board.Picture)?.spots, (ex.board as? Board.Wagon)?.ride) }
 
     private val toys by lazy { toysOf(SchoolLevel.PETITE) }
 
@@ -55,7 +56,8 @@ class JeuxDeMainsScreenshotsTest {
     }
 
     private fun games(): List<Pair<String, ExerciseSessionState>> = toys.flatMap { ex ->
-        val name = "toy_${ex.practises.id}"
+        val ride = (ex.board as? Board.Wagon)?.ride?.takeIf { it != Ride.TRAIN }
+        val name = "toy_${ex.practises.id}" + ride?.let { "_${it.name.lowercase()}" }.orEmpty()
         listOf(name to session(ex), "${name}_begun" to session(ex) { placing(ex.goal - 1) }, "${name}_done" to session(ex) { placing(ex.goal) })
     } + listOf(
         "toy_leo" to session(Exercise.TouchLeo("t", LeoPart.EARS)),

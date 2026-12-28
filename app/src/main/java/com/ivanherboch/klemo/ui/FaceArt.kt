@@ -19,17 +19,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -38,12 +40,14 @@ import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Hue
+import com.ivanherboch.klemo.content.LongThing
 import com.ivanherboch.klemo.content.Spread
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.Writing
 import com.ivanherboch.klemo.content.photo
 import com.ivanherboch.klemo.data.LetterStyle
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 internal val Hue.color: Color
@@ -54,6 +58,7 @@ internal val Hue.color: Color
         Hue.GREEN -> Color(0xFF33AB6D)
     }
 
+private val Ink = Color(0xFF22304F)
 internal val Wood = Color(0xFFD79A5B)
 internal val WoodDark = Color(0xFFB87B3F)
 internal val WoodLight = Color(0xFFF3D3A8)
@@ -292,8 +297,93 @@ internal fun Square.figure(face: Face.Figure) {
     scope.translate(top = -thick * 0.6f) { piece(formOutline(face.form, face.variant).turned(face.turn.toFloat(), at(0.5f, 0.5f)), face.color.color, thick) }
 }
 
+/** Une chose dont on compare la longueur : elle part du bas, ou pend depuis le haut. */
+internal fun DrawScope.pencil(face: Face.Pencil) = when (face.kind) {
+    LongThing.PENCIL -> colouredPencil(face)
+    LongThing.RIBBON -> ribbon(face)
+    LongThing.SCARF -> scarf(face)
+    LongThing.CATERPILLAR -> caterpillar(face)
+}
+
+/** Une punaise en haut : ce qui pend part toujours d'elle. */
+private fun DrawScope.pin(width: Float) {
+    drawCircle(Color(0xFF8D98B2), width * 0.17f, Offset(size.width / 2f, width * 0.24f))
+    drawCircle(Color.White, width * 0.06f, Offset(size.width / 2f - width * 0.05f, width * 0.19f))
+}
+
+/** Un ruban de satin, fendu en bas. */
+private fun DrawScope.ribbon(face: Face.Pencil) {
+    val width = minOf(size.width * 0.42f, size.height * 0.15f)
+    val left = (size.width - width) / 2f
+    val foot = size.height * face.length
+    val color = face.color.color
+    val band = Path().apply {
+        moveTo(left, 0f)
+        lineTo(left + width, 0f)
+        lineTo(left + width, foot)
+        lineTo(left + width / 2f, foot - width * 0.5f)
+        lineTo(left, foot)
+        close()
+    }
+    drawPath(band, Brush.horizontalGradient(listOf(color.lit(0.1f), color.lit(0.45f), color, color.deep(0.16f)), left, left + width))
+    for (x in listOf(0.12f, 0.88f)) drawLine(color.deep(0.2f), Offset(left + width * x, 0f), Offset(left + width * x, foot - width * 0.22f), width * 0.035f)
+    pin(width)
+}
+
+/** Une écharpe tricotée, avec ses rayures et ses franges. */
+private fun DrawScope.scarf(face: Face.Pencil) {
+    val width = minOf(size.width * 0.5f, size.height * 0.19f)
+    val left = (size.width - width) / 2f
+    val foot = size.height * face.length
+    val fringe = width * 0.34f
+    val color = face.color.color
+    for (i in 0..5) {
+        val x = left + width * (0.1f + i * 0.16f)
+        drawLine(if (i % 2 == 0) color.deep(0.12f) else Color.White, Offset(x, foot - fringe * 1.2f), Offset(x, foot - width * 0.05f), width * 0.1f, StrokeCap.Round)
+    }
+    val wool = Path().apply { addRoundRect(RoundRect(Rect(left, 0f, left + width, foot - fringe), CornerRadius(width * 0.14f))) }
+    drawPath(wool, Brush.horizontalGradient(listOf(color.lit(0.18f), color, color.deep(0.2f)), left, left + width))
+    clipPath(wool) {
+        var y = width * 0.62f
+        while (y < foot) {
+            drawRect(Color.White.copy(alpha = 0.92f), Offset(left, y), Size(width, width * 0.16f))
+            drawRect(Color.White.copy(alpha = 0.92f), Offset(left, y + width * 0.26f), Size(width, width * 0.07f))
+            y += width * 0.95f
+        }
+        // Les côtes du tricot.
+        for (i in 1..5) drawLine(Ink.copy(alpha = 0.07f), Offset(left + width * i / 6f, 0f), Offset(left + width * i / 6f, foot), width * 0.03f)
+    }
+    pin(width)
+}
+
+/** Une chenille qui grimpe : des boules, et une tête qui sourit en haut. */
+private fun DrawScope.caterpillar(face: Face.Pencil) {
+    val head = minOf(size.width * 0.27f, size.height * 0.1f)
+    val body = head * 0.86f
+    val middle = size.width / 2f
+    val top = size.height * (1f - face.length) + head * 1.35f
+    val foot = size.height - body
+    val rings = ((foot - top - head * 0.6f) / (body * 1.15f)).roundToInt().coerceAtLeast(1)
+    val color = face.color.color
+    for (i in 0..rings) {
+        val y = foot + (top + head * 0.9f - foot) * i / rings
+        for (side in listOf(-1, 1)) drawCircle(color.deep(0.35f), body * 0.2f, Offset(middle + side * body * 0.98f, y + body * 0.25f))
+        marble(if (i % 2 == 0) color else color.lit(0.3f), Offset(middle, y), body)
+    }
+    for (side in listOf(-1, 1)) {
+        drawLine(color.deep(0.4f), Offset(middle + side * head * 0.35f, top - head * 0.7f), Offset(middle + side * head * 0.62f, top - head * 1.18f), head * 0.12f, StrokeCap.Round)
+        drawCircle(color.deep(0.4f), head * 0.15f, Offset(middle + side * head * 0.62f, top - head * 1.18f))
+    }
+    marble(color, Offset(middle, top), head)
+    for (side in listOf(-1, 1)) {
+        drawCircle(Color.White, head * 0.24f, Offset(middle + side * head * 0.36f, top - head * 0.12f))
+        drawCircle(Ink, head * 0.13f, Offset(middle + side * head * 0.33f, top - head * 0.1f))
+    }
+    drawArc(Ink, 25f, 130f, false, Offset(middle - head * 0.34f, top - head * 0.14f), Size(head * 0.68f, head * 0.62f), style = Stroke(head * 0.1f, cap = StrokeCap.Round))
+}
+
 /** Un crayon de couleur à six pans, sa mine taillée et sa gomme rose. */
-internal fun DrawScope.pencil(face: Face.Pencil) {
+private fun DrawScope.colouredPencil(face: Face.Pencil) {
     val width = minOf(size.width * 0.46f, size.height * 0.17f)
     val left = (size.width - width) / 2f
     val top = size.height * (1f - face.length)

@@ -81,6 +81,9 @@ internal val Sketch.image: Int?
         // Quartier
         Sketch.TOWN_HALL -> R.drawable.dessin_town_hall
         Sketch.SCHOOL -> R.drawable.dessin_school
+        Sketch.CANTEEN -> R.drawable.dessin_canteen
+        Sketch.TOILET -> R.drawable.dessin_toilet
+        Sketch.SKIN -> R.drawable.dessin_skin
         Sketch.HOSPITAL -> R.drawable.dessin_hospital
         Sketch.PHARMACY -> R.drawable.dessin_pharmacy
         Sketch.BAKERY -> R.drawable.dessin_bakery
@@ -291,7 +294,7 @@ internal val Face.image: Int?
         is Face.Plant -> part.image
         is Face.Mood -> emotion.image
         is Face.Instrument -> kind.image
-        is Face.HiddenBox -> R.drawable.dessin_carton_closed
+        is Face.HiddenBox -> if (cup) R.drawable.dessin_cup else R.drawable.dessin_carton_closed
         is Face.JointAt -> R.drawable.dessin_boy
         Face.Ball -> R.drawable.dessin_ball
         Face.NoiseBox -> R.drawable.dessin_noise_box

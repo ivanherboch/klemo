@@ -12,6 +12,7 @@ import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Hue
+import com.ivanherboch.klemo.content.LongThing
 import com.ivanherboch.klemo.content.Moment
 import com.ivanherboch.klemo.content.Place
 import com.ivanherboch.klemo.content.SchoolLevel
@@ -80,6 +81,11 @@ class ProgrammeScreenshotsTest {
     )
     private val twoForms = pick(listOf(Face.Figure(Form.SQUARE, Hue.GREEN, 45), Face.Figure(Form.TRIANGLE, Hue.YELLOW, 0, 0)))
     private val pencils = pick(listOf(Face.Pencil(0.74f, Hue.BLUE), Face.Pencil(1f, Hue.RED), Face.Pencil(0.5f, Hue.GREEN)), right = 1)
+    private val underTheCup = pick((1..2).map { Face.Group(it, Countable.MARBLE, Spread.ROWS) }, right = 1, stage = Face.HiddenBox(Countable.MARBLE, 1, cup = true))
+        .copy(ending = Face.HiddenBox(Countable.MARBLE, 1, inside = 2, cup = true))
+    private val otherLengths = listOf(LongThing.RIBBON, LongThing.SCARF, LongThing.CATERPILLAR).associateWith { kind ->
+        pick(listOf(Face.Pencil(0.74f, Hue.BLUE, kind), Face.Pencil(1f, Hue.RED, kind), Face.Pencil(0.5f, Hue.GREEN, kind)), right = 1)
+    }
     private val necklace = listOf(Hue.RED, Hue.BLUE).map { Face.Figure(Form.DISC, it) }.let { (a, b) -> pick(listOf(a, b), right = 1, stage = Face.Necklace(listOf(a, b, a, b, a, b), 5)) }
     private val table = pick(listOf(Place.ON, Place.UNDER, Place.BESIDE).map { Face.BallAt(it) })
     private val box = pick(listOf(Place.IN, Place.IN_FRONT, Place.BEHIND).map { Face.BallAt(it) })
@@ -132,6 +138,21 @@ class ProgrammeScreenshotsTest {
 
     @Test @Config(qualifiers = PHONE)
     fun pencilsPhone() = game("num_pencils_phone", pencils, Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun ribbonsPhone() = game("num_ribbons_phone", otherLengths.getValue(LongThing.RIBBON), Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun scarvesPhone() = game("num_scarves_phone", otherLengths.getValue(LongThing.SCARF), Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun caterpillarsPhone() = game("num_caterpillars_phone", otherLengths.getValue(LongThing.CATERPILLAR), Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun cupPhone() = game("num_cup_phone", underTheCup, Device.PHONE)
+
+    @Test @Config(qualifiers = PHONE)
+    fun cupSolvedPhone() = game("num_cup_solved_phone", underTheCup, Device.PHONE) { copy(feedback = FeedbackKind.CORRECT) }
 
     @Test @Config(qualifiers = LANDSCAPE)
     fun pencilsLandscape() = game("num_pencils_landscape", pencils, Device.LANDSCAPE)

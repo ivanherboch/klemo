@@ -54,8 +54,8 @@ sealed interface Board {
         override fun wrongSpot(spot: Int) = "${homes[spot].inside.capitalized()}, on range ${homes[spot].holds}."
     }
 
-    /** Un wagon et ses sièges : un voyageur sur chacun. */
-    data class Wagon(val seats: Int) : Board {
+    /** Un wagon, un bus, un bateau ou un manège, et ses sièges : un voyageur sur chacun. */
+    data class Wagon(val seats: Int, val ride: Ride = Ride.TRAIN) : Board {
         override val spots get() = seats
         override val goesOnItsOwn get() = true
     }
@@ -91,6 +91,15 @@ sealed interface Board {
         companion object {
             const val SPARE = 2
         }
+    }
+
+    /**
+     * Un gobelet, et des billes à cacher dessous. C'est l'enfant qui les cache : il sait donc combien il y en a, avant qu'une boîte fermée le lui demande.
+     * [total] : toutes les billes ; celles qui restent se voient encore.
+     */
+    data class Cup(val thing: Countable, val count: Int, val total: Int) : Board {
+        override val spots get() = count
+        override val goesOnItsOwn get() = true
     }
 
     /** Un goûter à partager : une assiette par invité, et [each] choses dans chacune. */
@@ -140,6 +149,14 @@ sealed interface Board {
         override val spots get() = missing.size
         override fun wrongSpot(spot: Int) = "Compte avec moi : ${values.take(missing[spot] + 1).joinToString(", ") { numberWord(it) }}."
     }
+}
+
+/** Ce qui part quand chaque siège a son voyageur. [asked], ce que Léo demande ; [ready], ce qui peut partir ; [others], un mot gentil pour ceux qui restent sur le quai. */
+enum class Ride(val asked: String, val ready: String, val others: String) {
+    TRAIN("Le train va partir ! Mets un voyageur sur chaque siège.", "le train peut partir !", "Les autres prendront le prochain train."),
+    BUS("Le bus va partir ! Mets un voyageur sur chaque siège.", "le bus peut partir !", "Les autres prendront le prochain bus."),
+    BOAT("Le bateau va partir ! Mets un voyageur sur chaque siège.", "le bateau peut partir !", "Les autres prendront le prochain bateau."),
+    CAROUSEL("Le manège va tourner ! Mets un voyageur sur chaque siège.", "le manège peut tourner !", "Les autres feront le prochain tour."),
 }
 
 /** Poubelles de tri, de la même couleur partout en France. */

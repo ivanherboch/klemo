@@ -701,3 +701,47 @@ def solid_cone():
 def solid_box():
     with placed(rot=(0, 0, -26)):
         box((0, 0, 0), (2.4, 1.15, 1.0), paint_mat(PURPLE, **SOLID), 0.03)
+
+
+@drawing(tilt=20)
+def toilet():
+    """Les toilettes de l'école : petites, l'abattant levé."""
+    white = paint_mat('F7FAFF', rough=0.15, coat=1.0)
+    # Le réservoir, son couvercle et le bouton.
+    box((0, 0.62, 0.42), (1.24, 0.42, 0.86), white, 0.10)
+    box((0, 0.61, 0.90), (1.36, 0.52, 0.13), white, 0.05)
+    cyl((0, 0.58, 0.95), (0, 0.58, 1.01), 0.13, metal('B4BFD3', 0.2))
+    # La cuvette : large en haut, plus étroite au pied.
+    lathe([(0, -1.05), (0.52, -1.05), (0.46, -0.85), (0.40, -0.55), (0.62, -0.22), (0.74, 0.0), (0.74, 0.06), (0.50, 0.06), (0.42, -0.12), (0, -0.25)], white, a=(0, -0.15, 0), b=(0, -0.15, 1), r=0.04)
+    orb((0, -0.15, -0.12), (0.40, 0.40, 0.05), paint_mat('8CCBFB', rough=0.05, coat=1.0))
+    # Le siège, et l'abattant relevé contre le réservoir.
+    ring((0, -0.15, 0.10), 0.60, 0.125, paint_mat('3E8BEF', rough=0.3, coat=0.7), squash=0.55)
+    with placed((0, 0.35, 0.62), rot=(-8, 0, 0)):
+        cyl((0, -0.03, 0), (0, 0.03, 0), 0.60, paint_mat('3E8BEF', rough=0.3, coat=0.7))
+
+
+@drawing(tilt=22)
+def canteen():
+    """La cantine : une longue table, une assiette pour chacun, et les petits bancs."""
+    top = wood('F3CF97', 'DDA665', along='X')
+    box((0, 0, 0), (2.9, 1.15, 0.10), top, 0.04)
+    for x in (-1.25, 1.25):
+        for y in (-0.42, 0.42):
+            box((x, y, -0.46), (0.11, 0.11, 0.86), paint_mat(GREEN), 0.03)
+    for x in (-0.95, 0.0, 0.95):
+        with placed((x, -0.18, 0.06)):
+            lathe([(0, 0.0), (0.26, 0.0), (0.40, 0.05), (0.40, 0.07), (0.26, 0.025), (0, 0.025)], paint_mat(WHITE, rough=0.2, coat=0.8), r=0.01)
+            orb((-0.10, 0.04, 0.07), (0.15, 0.12, 0.08), paint_mat('8A4A26'))
+            for i in range(9):
+                a = i * 2.4
+                r = 0.032 * math.sqrt(i)
+                orb((0.12 + r * math.cos(a), -0.08 + r * math.sin(a), 0.07), 0.034, paint_mat('4DB04A'))
+            for i in range(5):
+                orb((0.14 + 0.05 * math.cos(i * 1.3), 0.13 + 0.05 * math.sin(i * 1.3), 0.075), 0.045, paint_mat('F98A24'))
+        lathe([(0, 0.06), (0.085, 0.06), (0.105, 0.32), (0.09, 0.32), (0.075, 0.09), (0, 0.09)], paint_mat(YELLOW if x else RED), a=(x + 0.40, 0.33, 0), b=(x + 0.40, 0.33, 1), r=0.01)
+    # Le pichet d'eau.
+    lathe([(0, 0.06), (0.17, 0.06), (0.19, 0.35), (0.13, 0.62), (0.15, 0.68), (0, 0.68)], paint_mat('7FC4F8', rough=0.08, coat=1.0), a=(-0.42, 0.34, 0), b=(-0.42, 0.34, 1), r=0.02)
+    pipe([(-0.58, 0.34, 0.55), (-0.74, 0.34, 0.50), (-0.74, 0.34, 0.26), (-0.60, 0.34, 0.20)], 0.028, paint_mat('7FC4F8', rough=0.08, coat=1.0))
+    box((0, -1.0, -0.42), (2.5, 0.34, 0.09), paint_mat('F6B23A', rough=0.4), 0.03)
+    for x in (-1.0, 1.0):
+        box((x, -1.0, -0.68), (0.11, 0.26, 0.44), paint_mat(GREEN), 0.03)

@@ -18,7 +18,11 @@ def flame(c, h, turn=0):
 
 @drawing(tilt=8, floor=False)
 def paintbrush():
-    """Un gros pinceau de maternelle, trempé dans la peinture bleue."""
+    """Un gros pinceau de maternelle, et le trait de peinture bleue qu'il vient de tracer."""
+    wet = paint_mat(BLUE, rough=0.12, coat=1.0)
+    # Le trait est à plat sur la feuille : large, un peu irrégulier, il finit sous les poils.
+    line = [(-0.80 + 0.085 * i, -1.16 + 0.11 * math.sin(i * 0.62)) for i in range(24)]
+    clay(lambda p: np.min([ellipsoid(p, (x, 0.22, z), (0.15, 0.05, 0.155 - 0.0035 * i + 0.012 * math.sin(i * 2.3))) for i, (x, z) in enumerate(line)], axis=0), (-1.1, 0.0, -1.5), (1.5, 0.4, -0.8), wet, step=0.02)
     with placed(rot=(0, 40, 0)):
         lathe([(0, 1.42), (0.07, 1.4), (0.105, 1.25), (0.09, 0.95), (0.165, 0.45), (0.15, 0.1), (0.13, 0.0), (0, 0)], RED, r=0.08)
         lathe([(0.0, 0.04), (0.155, 0.04), (0.18, -0.30), (0, -0.30)], metal(), r=0.01)
@@ -71,25 +75,33 @@ def broom():
 
 @drawing(tilt=24)
 def sponge():
+    """Une éponge rose de cuisine, serrée à la taille, couverte de mousse : jaune et trouée, on la prenait pour du fromage."""
     rng = np.random.default_rng(5)
-    holes = [(np.array([rng.uniform(-1.05, 1.05), -0.62, rng.uniform(0.12, 0.62)]), rng.uniform(0.025, 0.065)) for _ in range(44)]
-    holes += [(np.array([rng.uniform(-1.05, 1.05), rng.uniform(-0.55, 0.55), 0.70]), rng.uniform(0.03, 0.07)) for _ in range(70)]
-    holes += [(np.array([1.14, rng.uniform(-0.5, 0.5), rng.uniform(0.12, 0.6)]), rng.uniform(0.025, 0.06)) for _ in range(22)]
+    holes = [(np.array([rng.uniform(-1.05, 1.05), -0.62, rng.uniform(0.12, 0.62)]), rng.uniform(0.018, 0.045)) for _ in range(34)]
+    holes += [(np.array([rng.uniform(-1.05, 1.05), rng.uniform(-0.55, 0.55), 0.70]), rng.uniform(0.02, 0.05)) for _ in range(40)]
+    holes += [(np.array([1.14, rng.uniform(-0.5, 0.5), rng.uniform(0.12, 0.6)]), rng.uniform(0.018, 0.045)) for _ in range(22)]
+
+    def waist(x):
+        return 0.52 + 0.13 * np.clip(np.abs(x) / 0.8, 0, 1) ** 2
 
     def field(p):
-        q = np.abs(p - np.array([0, 0, 0.35])) - np.array([1.14, 0.62, 0.36]) + 0.13
-        d = np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - 0.13
+        q = np.abs(p - np.array([0, 0, 0.35])) - np.stack([np.full(p.shape[:-1], 1.14), waist(p[..., 0]), np.full(p.shape[:-1], 0.36)], -1) + 0.17
+        d = np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - 0.17
         for c, r in holes:
             d = carve(d, np.linalg.norm(p - c, axis=-1) - r, 0.03)
         return d
 
     def tint(v):
         near = np.min([np.linalg.norm(v - c, axis=1) - r for c, r in holes], axis=0)
-        return blend(srgb('E0961E'), srgb('FFCB45'), step(-0.02, 0.05, near))
+        return blend(srgb('D9608A'), srgb('F990B4'), step(-0.02, 0.05, near))
     with placed(rot=(0, 0, -20)):
         clay(field, (-1.3, -0.8, -0.15), (1.3, 0.8, 0.85), step=0.018, tint=tint, rough=0.85, coat=0)
         box((0, 0, -0.12), (2.30, 1.26, 0.24), matte('2E9E63'), 0.08)
-        for x, y, z, r in ((-0.75, -0.1, 0.95, 0.24), (-0.40, 0.0, 1.20, 0.13), (-0.45, -0.45, 0.80, 0.12), (0.05, -0.1, 0.88, 0.17), (-0.95, -0.4, 0.75, 0.10)):
+        # La mousse coule du dessus vers le devant, et quelques bulles s'en échappent.
+        foam = [(rng.uniform(-0.95, 0.75), rng.uniform(-0.60, 0.30), rng.uniform(0.70, 0.92), rng.uniform(0.12, 0.23)) for _ in range(30)]
+        foam += [(x, -0.66, z, r) for x, z, r in ((-0.80, 0.55, 0.17), (-0.62, 0.36, 0.14), (-0.40, 0.60, 0.16), (0.02, 0.62, 0.13), (0.30, 0.52, 0.16), (0.42, 0.36, 0.11))]
+        clay(lambda p: np.min([np.linalg.norm(p - np.array([x, y, z]), axis=-1) - r for x, y, z, r in foam], axis=0), (-1.3, -0.95, 0.1), (1.1, 0.65, 1.25), paint_mat(WHITE, rough=0.35, coat=0.4, sss=0.2), step=0.022)
+        for x, y, z, r in ((-0.70, -0.1, 1.30, 0.17), (0.35, -0.1, 1.22, 0.20), (0.02, 0.0, 1.55, 0.12)):
             orb((x, y, z), r, glass('9FD4F8', 0.25, 0.95))
             orb((x - r * 0.4, y - r * 0.8, z + r * 0.45), r * 0.16, glow(WHITE, 1.2))
 
@@ -112,8 +124,8 @@ def watering_can():
 
 @drawing(tilt=16)
 def shovel():
-    """La pelle de la plage, plantée dans son tas de sable."""
-    with placed((0, 0, 0.1), rot=(-6, 20, 0)):
+    """La pelle de la plage, debout devant son petit tas de sable : on voit toute la partie qui creuse."""
+    with placed((-0.12, -0.35, 0.18), rot=(-8, 24, 0)):
         def field(p):
             x, y, z = p[..., 0], p[..., 1], p[..., 2]
             w = 0.46 - 0.10 * np.clip(-z / 0.9, 0, 1) ** 3
@@ -124,7 +136,7 @@ def shovel():
         clay(field, (-0.7, -0.5, -1.15), (0.7, 0.3, 0.2), paint_mat(RED), step=0.02)
         pipe([(0, 0.02, -0.25), (0, 0.03, 0.1), (0, 0.03, 1.0)], [0.075, 0.085, 0.075], RED)
         pipe([(0, 0.03, 0.98), (-0.24, 0.03, 1.16), (-0.24, 0.03, 1.42), (0, 0.03, 1.50), (0.24, 0.03, 1.42), (0.24, 0.03, 1.16)], 0.07, paint_mat(YELLOW), closed=True)
-    sand = lambda p: ellipsoid(p, (-0.05, 0.05, -1.0), (1.1, 0.7, 0.52)) + 0.018 * np.sin(p[..., 0] * 13) * np.sin(p[..., 1] * 15 + p[..., 2] * 11)
+    sand = lambda p: ellipsoid(p, (0.42, 0.45, -1.0), (0.82, 0.55, 0.62)) + 0.018 * np.sin(p[..., 0] * 13) * np.sin(p[..., 1] * 15 + p[..., 2] * 11)
     clay(lambda p: np.maximum(sand(p), -1.0 - p[..., 2]), (-1.3, -0.9, -1.1), (1.3, 0.9, -0.3), matte('F0CB85'), step=0.03)
 
 

@@ -178,7 +178,7 @@ class PetiteSectionTest {
     @Test
     fun sessionsAreShorterThanInGrandeSection() {
         fun games(level: SchoolLevel, mode: SessionMode, minutes: Int) =
-            StepGenerator.buildSession(1, mode, minutes, emptyMap(), 0L, Random(4), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL)).count { it !is Exercise.Look && it !is Exercise.Album }
+            StepGenerator.buildSession(1, mode, minutes, emptyMap(), 0L, Random(4), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL)).count { it !is Exercise.Look && it !is Exercise.Album && (it as? Exercise.Arrange)?.board !is Board.Cup }
         assertEquals("une seule longueur", List(3) { SessionLength.YOUNG.games }, listOf(5, 7, 10).map { games(petite, SessionMode.GUIDED, it) })
         for (mode in petite.modes) for (minutes in listOf(5, 7, 10)) assertTrue("$mode, $minutes min", games(petite, mode, minutes) < games(SchoolLevel.GRANDE, mode, minutes))
     }
