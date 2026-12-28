@@ -218,7 +218,13 @@ private suspend fun SpeechSequence.sayBareWord(wordId: String) {
  * 1re erreur : Léo dit ce que l'enfant a touché ([wrongId]), puis redonne juste ce qu'il faut réécouter. Jamais « non », jamais « faux ».
  * [onHighlight] : la carte dont il parle.
  */
-internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise, wrongId: String? = null, onHighlight: (String?) -> Unit = {}) {
+internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise, wrongId: String? = null, onSyllable: (Int?) -> Unit = {}, onHighlight: (String?) -> Unit = {}) {
+    if (ex is Exercise.SyllableDrum) {
+        say("Écoute bien !")
+        sayOralSyllables(ex.wordId, onSyllable)
+        say("À toi !")
+        return
+    }
     val seen = wrongId?.let(ex::seenAt)
     if (seen != null) {
         onHighlight(wrongId)
@@ -242,8 +248,8 @@ internal suspend fun SpeechSequence.sayTryAgain(ex: Exercise, wrongId: String? =
     }
 }
 
-/** Léo regarde l'assiette que l'enfant lui donne : il dit combien il y en a, ou, si l'enfant s'y reprend, il les compte avec lui ([slowly]). */
-internal suspend fun SpeechSequence.sayPlate(thing: Countable, given: Int, slowly: Boolean) {
+/** Léo regarde l'assiette que l'enfant lui donne, ou ce qu'il a caché : il dit combien il y en a, ou, si l'enfant s'y reprend, il les compte avec lui ([slowly]). */
+internal suspend fun SpeechSequence.sayHowMany(thing: Countable, given: Int, slowly: Boolean) {
     for (count in (if (slowly) 1 else given)..given) say(thing.amount(count))
 }
 
@@ -263,8 +269,8 @@ internal suspend fun SpeechSequence.sayFewerChoices(ex: Exercise) {
 }
 
 /** 3e erreur : Léo montre et dit la réponse. */
-internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
-    say("Regarde la bonne réponse !")
+internal suspend fun SpeechSequence.sayAnswer(ex: Exercise, onSyllable: (Int?) -> Unit = {}) {
+    say(if (ex is Exercise.SyllableDrum) "Écoute bien !" else "Regarde la bonne réponse !")
     when (ex) {
         is Exercise.LetterListenChoose -> sayName(ex.graphemeId)
         is Exercise.LetterPictureMatch -> sayWord(ex.correctWordId)
@@ -278,11 +284,15 @@ internal suspend fun SpeechSequence.sayAnswer(ex: Exercise) {
             sayOralSyllables(ex.wordId)
             say("${syllableAmount(ex.wordId).capitalized()} !")
         }
+        is Exercise.SyllableDrum -> {
+            sayOralSyllables(ex.wordId, onSyllable)
+            sayCounted(ex)
+        }
         is Exercise.RobotWord -> sayBareWord(ex.wordId)
         is Exercise.PickCard -> say(ex.answer)
         is Exercise.TouchLeo -> say("${ex.part.shown}.")
-        is Exercise.Arrange -> if (ex.board is Board.Plate) sayPlate(ex.board.thing, ex.board.count, slowly = true) else say(ex.answer)
-        is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend, is Exercise.SyllableDrum,
+        is Exercise.Arrange -> if (ex.board is Board.Plate) sayHowMany(ex.board.thing, ex.board.count, slowly = true) else say(ex.answer)
+        is Exercise.LineTrace, is Exercise.LetterTrace, is Exercise.DigitTrace, is Exercise.SyllableSlideBlend,
         is Exercise.WriteSign, is Exercise.Recite, is Exercise.Look, is Exercise.Album,
         -> Unit
     }
@@ -296,10 +306,7 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
     }
     if (ex is Exercise.SyllableSlideBlend) saySyllable(ex.syllable)
     if (ex is Exercise.SyllableDrum) {
-        // Le dernier coup de tambour s'entend comme les autres, puis le mot entier.
-        say(OralWords.syllables(ex.wordId).last())
-        sayBareWord(ex.wordId)
-        say("${syllableAmount(ex.wordId).capitalized()} !")
+        sayCounted(ex)
         return
     }
     if (ex is Exercise.Recite) {
@@ -336,6 +343,12 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.TouchLeo -> say("${ex.part.shown}." + ex.part.yours?.let { " Et toi, montre $it !" }.orEmpty())
         else -> Unit
     }
+}
+
+/** Chaque syllabe a eu son coup : le mot entier, puis leur nombre. */
+private suspend fun SpeechSequence.sayCounted(ex: Exercise.SyllableDrum) {
+    sayBareWord(ex.wordId)
+    say("${syllableAmount(ex.wordId).capitalized()} !")
 }
 
 /** Le son d'une lettre seule ; « ou » ou « ch » s'entendent déjà dans les mots de leurs jeux. */

@@ -14,6 +14,7 @@ import com.ivanherboch.klemo.content.familiar
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.ProfileRepository
 import com.ivanherboch.klemo.data.SkillProgress
+import com.ivanherboch.klemo.feature.exercise.Drumming
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.home.ChildHomeViewModel
 import com.ivanherboch.klemo.ui.LeoTrick
@@ -208,30 +209,132 @@ class PetitsGestesViewModelTest {
         vm.onNextTap()
         testScheduler.runCurrent()
         assertTrue("La syllabe frappée se fait entendre", vm.spoken.value.speaking)
-        testScheduler.advanceTimeBy(StepSessionViewModel.BEAT_MS + 1L)
+        testScheduler.advanceTimeBy(Drumming.BEAT_MS + 1L)
         vm.onNextTap()
         testScheduler.runCurrent()
         assertEquals("Un coup n'attend pas la fin du précédent", 2, vm.sessionNow().assembledTiles.size)
     }
 
-    /** Taper en rafale ne compte pas des syllabes : les coups de trop se perdent, sans faute, et Léo invite une seule fois à ralentir. */
-    @Test
-    fun drummingTooFastOnlyGetsAKindWord() = runTest {
-        val vm = session(listOf(Exercise.SyllableDrum("d", "pantalon")))
+    /** Un coup de tambour après l'autre, tous les [every] ; puis le tambour se tait assez longtemps pour que Léo conclue. */
+    private fun TestScope.drums(vm: StepSessionViewModel, beats: Int, every: Long) {
+        repeat(beats) {
+            vm.onNextTap()
+            testScheduler.advanceTimeBy(every)
+            testScheduler.runCurrent()
+        }
+        testScheduler.advanceTimeBy(Drumming.REST_MS - every + 1L)
+        testScheduler.runCurrent()
+    }
+
+    private fun TestScope.drum(): StepSessionViewModel = session(listOf(Exercise.SyllableDrum("d", "pantalon"), Exercise.SyllableDrum("d2", "chapeau"))).also {
         testScheduler.advanceTimeBy(StepSessionViewModel.NEW_EXERCISE_LOCK_MS + 50L)
         testScheduler.runCurrent()
-        repeat(6) {
+        voice.heard.clear()
+    }
+
+    /** C'est l'enfant qui s'arrête : au dernier coup, rien ne dit encore que c'est gagné. */
+    @Test
+    fun theDrumIsWonByStoppingInTime() = runTest {
+        val vm = drum()
+        repeat(3) {
+            assertEquals(FeedbackKind.NONE, vm.sessionNow().feedback)
+            vm.onNextTap()
+            testScheduler.advanceTimeBy(500L)
+            testScheduler.runCurrent()
+        }
+        assertEquals("Il pourrait encore taper", FeedbackKind.NONE, vm.sessionNow().feedback)
+        testScheduler.advanceTimeBy(Drumming.REST_MS)
+        testScheduler.runCurrent()
+        assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
+        testScheduler.advanceTimeBy(500L)
+        testScheduler.runCurrent()
+        assertEquals(listOf("pan", "ta", "long", "pantalon", "Trois syllabes !"), spoken().take(5))
+    }
+
+    /** Un enfant de trois ans cherche ses mots : il finit quand il veut. */
+    @Test
+    fun theDrumWaitsForASlowChild() = runTest {
+        val vm = drum()
+        drums(vm, beats = 2, every = 800L)
+        assertEquals("Deux coups sur trois : pas d'erreur", listOf(2, 0), vm.sessionNow().run { listOf(assembledTiles.size, attemptsOnCurrent) })
+        drums(vm, beats = 1, every = 800L)
+        assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
+    }
+
+    /** Taper encore et encore ne fait jamais gagner, quelle que soit la vitesse ; à la troisième fois, Léo frappe le mot lui-même et la séance continue. */
+    @Test
+    fun tappingOverAndOverNeverWins() = runTest {
+        for (every in listOf(60L, 130L, 200L, 300L, 600L)) {
+            val vm = drum()
+            for (attempt in 1..2) {
+                // Il continue pendant que Léo lui parle.
+                voice.holdsSpeech = true
+                drums(vm, beats = 12, every)
+                voice.holdsSpeech = false
+                assertEquals("toutes les $every ms, essai $attempt", listOf(attempt, 0), vm.sessionNow().run { listOf(attemptsOnCurrent, assembledTiles.size) })
+                assertEquals(FeedbackKind.TRY_AGAIN, vm.sessionNow().feedback)
+                leoFinishes(vm)
+                testScheduler.advanceTimeBy(StepSessionViewModel.MISTAKE_LOCK_MS)
+                testScheduler.runCurrent()
+                val said = spoken().takeLast(5)
+                assertEquals("Léo refait le mot, puis lui laisse la place : $said", listOf("Écoute bien !", "pan", "ta", "long", "À toi !"), said)
+                assertTrue(spoken()[spoken().size - 6] in listOf("Tu as tapé trop de fois.", "Doucement, avec la voix !"))
+            }
+            voice.holdsSpeech = true
+            drums(vm, beats = 12, every)
+            voice.holdsSpeech = false
+            assertEquals(FeedbackKind.SHOW_ANSWER, vm.sessionNow().feedback)
+            leoFinishes(vm)
+            repeat(30) {
+                testScheduler.advanceTimeBy(500L)
+                testScheduler.runCurrent()
+            }
+            assertEquals("La séance continue", 1, vm.sessionNow().index)
+        }
+    }
+
+    /** Même le bon nombre de coups, tapés en rafale, ne vaut rien : aucune syllabe ne s'y est entendue. */
+    @Test
+    fun aBurstIsNotCounting() = runTest {
+        val vm = drum()
+        // Au bout de 500 ms, trois coups se sont entendus, et trois se sont perdus.
+        drums(vm, beats = 6, every = 100L)
+        assertEquals(FeedbackKind.TRY_AGAIN, vm.sessionNow().feedback)
+        leoFinishes(vm)
+        assertEquals(1, spoken().count { it == "Doucement, avec la voix !" })
+    }
+
+    /** Quand Léo redit le mot, l'enfant le reprend lui aussi depuis le début. */
+    @Test
+    fun askingAgainStartsTheWordOver() = runTest {
+        val vm = drum()
+        drums(vm, beats = 2, every = 600L)
+        leoSpeaks(vm::repeatCurrent)
+        assertEquals(0, vm.sessionNow().assembledTiles.size)
+        voice.holdsSpeech = false
+        leoFinishes(vm)
+        drums(vm, beats = 3, every = 600L)
+        assertEquals(FeedbackKind.CORRECT, vm.sessionNow().feedback)
+    }
+
+    /** Le train de la comptine : un doigt pressé n'en saute pas un mot. */
+    @Test
+    fun theTrainWaitsForEachWord() = runTest {
+        val week = listOf("lundi", "mardi", "mercredi")
+        val vm = session(listOf(Exercise.Recite("w", Skill.WEEK, week, listOf("L", "M", "M"))))
+        testScheduler.advanceTimeBy(StepSessionViewModel.NEW_EXERCISE_LOCK_MS + 50L)
+        testScheduler.runCurrent()
+        voice.holdsSpeech = true
+        repeat(10) {
             vm.onNextTap()
             testScheduler.runCurrent()
         }
-        assertEquals("Une seule syllabe s'est entendue", 1, vm.sessionNow().assembledTiles.size)
-        repeat(3) {
-            testScheduler.advanceTimeBy(1_000L)
-            testScheduler.runCurrent()
-        }
-        assertEquals(1, spoken().count { it == "Doucement, avec la voix !" })
-        assertEquals(0, vm.sessionNow().attemptsOnCurrent)
-        assertEquals(FeedbackKind.NONE, vm.sessionNow().feedback)
+        assertEquals("« lundi » n'est pas fini", listOf("lundi"), vm.sessionNow().assembledTiles)
+        voice.speakingState.value = false
+        testScheduler.runCurrent()
+        vm.onNextTap()
+        testScheduler.runCurrent()
+        assertEquals(listOf("lundi", "mardi"), vm.sessionNow().assembledTiles)
     }
 
     @Test

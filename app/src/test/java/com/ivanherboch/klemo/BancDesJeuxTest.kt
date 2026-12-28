@@ -28,9 +28,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
+import com.ivanherboch.klemo.content.AlphabetContent
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
+import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.GameWords
 import com.ivanherboch.klemo.content.Outcome
@@ -38,6 +40,8 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.StepGenerator
+import com.ivanherboch.klemo.content.WordCatalog
+import com.ivanherboch.klemo.content.asWritten
 import com.ivanherboch.klemo.content.inWords
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.content.told
@@ -367,7 +371,7 @@ class BancDesJeuxTest {
             history.leaves(lina, ExerciseSessionState(SessionMode.GUIDED, listOf(game), attemptsOnCurrent = mistakes), 5, outcome, attention, at, asked = "Touche la lettre $letter", seen = at)
             if (picture) history.picture(lina, at, after = true, byteArrayOf(1))
         }
-        suspend fun toCheck() = history.games(lina).filter { it.isToCheck }.map { it.asked.last() }.reversed().joinToString("")
+        suspend fun toCheck() = history.games(lina).filter { it.isToCheck }.map { it.asked.last().lowercaseChar() }.reversed().joinToString("")
         val noon = 10 * day + day / 2
         play(noon, "a", Outcome.HELPED, mistakes = 1)
         play(noon + 1, "b", Outcome.SHOWN, mistakes = 2)
@@ -410,6 +414,21 @@ class BancDesJeuxTest {
                 assertEquals(GameWords(), history.games(lina).first().words)
             }
         }
+    }
+
+    /** La voix lit « chemize » et « la lettre gé » ; les parents, eux, lisent le français, même dans ce qui s'est joué avant. */
+    @Test
+    fun parentsReadRealSpelling() = runBlocking {
+        val shirt = Exercise.PickCard("q", Skill.VOCABULARY, "Où vois-tu une chemize ?", "C'est une chemize.", listOf(Face.Photo("chemise"), Face.Photo("fraise")), right = 0)
+        history.leaves(lina, ExerciseSessionState(SessionMode.GUIDED, listOf(shirt), triedWrongIds = setOf("1")), 5, Outcome.HELPED, emptyMap(), 1L, asked = shirt.question)
+        val game = history.games(lina).single()
+        assertEquals("Où vois-tu une chemise ?", game.asked)
+        assertEquals(GameWords(cards = listOf("une chemise", "une fraise"), right = "une chemise"), game.words)
+        assertEquals(listOf("une fraise"), game.touched)
+        assertEquals("Touche la lettre G", "Touche la lettre gé".asWritten())
+        assertEquals("Où est la lettre W ? Chaise, pull, Klémo.", "Où est la lettre double vé ? Chaize, pule, Clémo.".asWritten())
+        assertEquals("Le reste ne bouge pas", "Range les animaux dans le pré !", "Range les animaux dans le pré !".asWritten())
+        for (word in WordCatalog.byId.values) assertEquals(word.written, word.spoken.asWritten())
     }
 
     /** Joué avant la 0.63 : la question et la réponse se retrouvent dans l'exercice ; quand elles n'y sont pas, le jeu ne se montre pas. */
@@ -561,20 +580,20 @@ class BancDesJeuxTest {
     fun oneAfterTheOther() {
         for ((at, letter) in listOf("a", "o", "i").withIndex()) {
             val now = System.currentTimeMillis() - at * 1_000L
-            history.leaves(lina, ExerciseSessionState(SessionMode.GUIDED, listOf(LETTER.copy(graphemeId = letter)), attemptsOnCurrent = 2), 5, Outcome.SHOWN, emptyMap(), now, asked = "Touche la lettre $letter", seen = now)
+            history.leaves(lina, ExerciseSessionState(SessionMode.GUIDED, listOf(LETTER.copy(graphemeId = letter)), attemptsOnCurrent = 2), 5, Outcome.SHOWN, emptyMap(), now, asked = "Touche la lettre ${AlphabetContent.byLetter.getValue(letter).spokenName}", seen = now)
             history.picture(lina, now, after = true, byteArrayOf(1))
         }
         val vm = PastGamesViewModel(profiles, settings, history)
         rule.prepare(Device.PHONE) { PastGamesScreen(vm, onBack = {}, onSend = {}) }
         fun shows(text: String) = rule.waitUntil(5_000) { rule.onAllNodes(hasText(text.tied())).fetchSemanticsNodes().isNotEmpty() }
         shows("À vérifier (3)")
-        rule.onNodeWithText("Touche la lettre o").performClick()
-        shows("Léo : « Touche la lettre o »")
+        rule.onNodeWithText("Touche la lettre O").performClick()
+        shows("Léo : « Touche la lettre O »")
         rule.onNodeWithText("Non, il est bien fait").performScrollTo().performClick()
-        shows("Léo : « Touche la lettre i »")
+        shows("Léo : « Touche la lettre I »")
         rule.onNodeWithText("Trop dur").performScrollTo().performClick()
         rule.onNodeWithText("Jeu suivant").performScrollTo().performClick()
-        shows("Léo : « Touche la lettre a »")
+        shows("Léo : « Touche la lettre A »")
         rule.onNodeWithText("Non, il est bien fait").performScrollTo().performClick()
         shows("Vérifié : bien fait")
         rule.onNodeWithText("À vérifier", substring = true).assertDoesNotExist()

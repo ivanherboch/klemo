@@ -41,6 +41,12 @@ internal fun giving(thing: Countable, count: Int) = Exercise.Arrange(
     "Donne-moi ${thing.amount(count)} !", "${thing.amount(count)}, merci !",
 )
 
+/** « Cache deux billes sous le gobelet ! » */
+internal fun hiding(count: Int, total: Int) = Exercise.Arrange(
+    "c", Skill.DECOMPOSE, Board.Cup(Countable.MARBLE, count, total), List(total) { Piece(Face.Photo(Countable.MARBLE.wordId), (0 until total).toSet()) },
+    "Voici ${Countable.MARBLE.amount(total)}. Cache ${Countable.MARBLE.amount(count)} sous le gobelet !", "!",
+)
+
 /** La même séance, [count] pièces plus loin : chacune est à une place qui lui va. */
 internal fun ExerciseSessionState.placing(count: Int): ExerciseSessionState {
     val ex = current as Exercise.Arrange

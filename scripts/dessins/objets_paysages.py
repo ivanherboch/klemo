@@ -124,58 +124,72 @@ def little_house():
 
 @drawing(sky=('5FB4F0', 'D9F0FD'), **VIEW)
 def glacier():
-    """Un glacier : un fleuve de glace qui descend entre deux montagnes, et finit en mur bleu tout fendu au bord de l'eau."""
-    puff((-0.55, 14, 0.05), 0.20)
+    """Un glacier : un fleuve de glace qui descend en tournant entre des montagnes enneigées, jusqu'à l'eau, où il finit en gros blocs de glace bleue."""
+    puff((1.02, 14, 1.02), 0.20)
 
     def rock(p):
         d = None
-        for x, y, h, w in ((-2.05, 3.4, 2.45, 1.45), (2.05, 3.6, 2.60, 1.45), (-0.05, 10.0, 1.65, 2.2)):
+        for x, y, h, w in ((-1.55, 4.4, 1.95, 1.25), (1.70, 4.0, 1.75, 1.15), (0.30, 10.0, 1.45, 1.9)):
             q = np.maximum(np.abs(p[..., 0] - x) * 0.92 + 0.34 * np.abs(p[..., 1] - y), np.abs(p[..., 1] - y) * 0.9 + 0.3 * np.abs(p[..., 0] - x))
             q = q + 0.07 * np.sin(p[..., 2] * 5 + p[..., 0] * 6) + 0.05 * np.sin(p[..., 0] * 11 - p[..., 2] * 7)
             e = (q / w + (p[..., 2] + 1.0) / h - 1) * 0.55
             d = e if d is None else np.minimum(d, e)
         return d
-    clay(rock, (-3.6, 1.6, -1.0), (3.6, 12.4, 2.1), step=0.055, tint=lambda v: blend(srgb('55658A'), srgb('FFFFFF'), step(0.55, 0.68, v[:, 2] - 0.14 * np.sin(v[:, 0] * 9))), rough=0.8, coat=0)
-    rng = np.random.default_rng(12)
-    # Les fentes du mur, puis celles, en arc, de la surface.
-    cracks = np.sort(np.concatenate([np.linspace(-1.5, 1.5, 8) + rng.uniform(-0.13, 0.13, 8)]))
-    steps = rng.uniform(-0.07, 0.07, 9)
 
-    def relief(p):
-        x, y = p[..., 0], np.clip(p[..., 1], 0, 9)
-        bed = x + 0.10 * np.sin(p[..., 2] * 3.1) * (y < 0.8)
-        near = np.abs(bed[..., None] - cracks).min(-1)
-        block = steps[np.searchsorted(cracks, bed)] * step(1.5, 0.6, y)
-        arc = np.abs(((y + 0.30 * x * x + 0.07 * np.sin(x * 7)) * 1.15 + 0.35) % 1 - 0.5) / 1.15
-        side = np.abs(x - 0.30 * np.sin(y * 0.75)) - (1.45 - 0.155 * y)
-        top = -0.10 + 0.085 * y + block - 0.45 * np.clip(side + 0.30, 0, 1) ** 1.3
-        return top, near + 0.10 * np.clip(y - 0.35, 0, 9), arc, side
+    def snowy(v):
+        line = 0.62 - 0.075 * v[:, 1] + 0.12 * np.sin(v[:, 0] * 8) + 0.07 * np.sin(v[:, 0] * 19)
+        return blend(srgb('7F92B6'), srgb('FFFFFF'), step(line - 0.03, line + 0.03, v[:, 2]))
+    clay(rock, (-3.6, 1.6, -1.0), (3.6, 12.6, 2.3), step=0.045, tint=snowy, rough=0.8, coat=0)
+    rng = np.random.default_rng(7)
+    # Le bout du glacier est fait de blocs : chacun a sa face, un peu tournée.
+    seeds = np.stack([rng.uniform(-1.9, 1.9, 60), rng.uniform(-1.15, 0.0, 60)], 1)
+    lean, out, shade = rng.uniform(-0.45, 0.45, (60, 2)), rng.uniform(0, 0.20, 60), rng.uniform(0, 1, 60)
+    blocks = cKDTree(seeds)
+    # Son dessus aussi est cassé en morceaux, de moins en moins vers le haut.
+    slabs = np.stack([rng.uniform(-2.0, 2.0, 90), rng.uniform(-0.6, 8.0, 90)], 1)
+    raised, ground = rng.uniform(-0.09, 0.07, 90), cKDTree(slabs)
+
+    def across(p):
+        """À quelle distance du milieu du fleuve, qui serpente et se resserre en montant ; 1 au bord."""
+        y = np.clip(p[..., 1], 0, 9)
+        return (p[..., 0] - 0.55 * np.sin(y * 0.62) * step(0, 2.2, y)) / (1.52 - 0.145 * y)
+
+    def slab(p):
+        """Le morceau du dessus, et sa distance à la fente qui le borde."""
+        d, i = ground.query(p[..., :2].reshape(-1, 2), k=2)
+        return i[:, 0].reshape(p.shape[:-1]), (d[:, 1] - d[:, 0]).reshape(p.shape[:-1])
+
+    def surface(p):
+        y = np.clip(p[..., 1], -1, 9)
+        return -0.44 + 0.065 * y - 0.28 * np.abs(across(p)) ** 3 + raised[slab(p)[0]] * step(3.2, 0.5, y)
+
+    def block(p):
+        i = blocks.query(p[..., [0, 2]].reshape(-1, 2))[1].reshape(p.shape[:-1])
+        return i, out[i] + lean[i, 0] * (p[..., 0] - seeds[i, 0]) + lean[i, 1] * (p[..., 2] - seeds[i, 1])
 
     def ice(p):
-        top, near, arc, side = relief(p)
-        z = p[..., 2]
-        d = np.maximum((z - top) * 0.8, side * 0.8)
-        front = 0.10 - p[..., 1] + 0.05 * np.sin(z * 8 + p[..., 0] * 5) + 0.10 * step(0.12, 0.0, near)
-        d = np.maximum(d, front)
-        # Une fente s'arrête dans la glace : on y voit du bleu, pas du noir.
-        d = np.maximum(d, np.minimum((0.040 - near) * 0.9, (0.36 - p[..., 1]) * 0.8))
-        # Les crevasses du dessus : peu profondes.
-        return np.maximum(d, np.minimum((0.062 - arc) * 0.9, (z - top + 0.10) * 0.8))
+        i, face = block(p)
+        front = -p[..., 1] - face + 0.55 * across(p) ** 2
+        return np.maximum(np.maximum((p[..., 2] - surface(p)) * 0.8, front * 0.75), (np.abs(across(p)) - 1) * 0.9)
 
     def tint(v):
-        top, near, arc, _ = relief(v)
-        c = blend(srgb('2C97E4'), srgb('C6ECFD'), step(-1.05, -0.15, v[:, 2]))
-        c = mix(c, 'FFFFFF', step(0.10, 0.02, top - v[:, 2]))
-        deep = np.maximum(step(0.075, 0.035, near) * step(0.02, 0.14, top - v[:, 2]), step(0.10, 0.070, arc) * step(0.015, 0.07, top - v[:, 2]))
-        return mix(c, '62B6F2', deep * 0.9)
-    clay(ice, (-1.9, -0.2, -1.1), (1.9, 7.6, 1.5), step=0.030, rough=0.16, coat=0.9, tint=tint)
-    box((0, -1.0, -1.00), (7.0, 6.6, 0.10), paint_mat('1F6FBF', rough=0.05, coat=1.0), 0.02)
-    # Des morceaux tombés, qui flottent.
-    white = matte('F4FBFF')
-    for x, y, s, turn in ((-0.98, -0.95, 0.42, 20), (0.42, -0.72, 0.28, -30), (1.16, -1.25, 0.46, 12), (-0.20, -1.55, 0.26, 50)):
-        with placed((x, y, -0.95), rot=(6, -9, turn), scale=s):
-            box((0, 0, 0.12), (1.35, 1.0, 0.62), paint_mat('A9DDFA', rough=0.12, coat=1.0), 0.13, taper=(0.74, 0.72))
-            box((0, 0, 0.44), (1.02, 0.74, 0.10), white, 0.045)
+        i, _ = block(v)
+        # Dessus, de la neige, un peu bleutée là où le fleuve coule ; dans les fentes, le bleu de la glace.
+        flow = step(0.2, 1.0, np.cos(across(v) * 13 + 0.5 * np.sin(v[:, 1] * 1.3))) * step(1.0, 0.7, np.abs(across(v)))
+        top = mix(mix(flatly('FFFFFF', len(v)), 'A9DBF7', 0.55 * flow), '7CC8F5', step(0.10, 0.03, slab(v)[1]) * step(3.6, 1.0, v[:, 1]))
+        side = blend(srgb('4FB6F2'), srgb('CDEFFF'), np.clip(shade[i] * 0.75 + 0.35 * (v[:, 2] + 0.9), 0, 1))
+        k = step(0.10, 0.03, surface(v) - v[:, 2])[:, None]
+        return top * k + side * (1 - k)
+    clay(ice, (-2.0, -0.9, -1.1), (2.2, 8.8, 1.7), step=0.030, rough=0.18, coat=0.9, tint=tint)
+    box((0, 4.0, -1.00), (9.0, 16.6, 0.10), paint_mat('1F6FBF', rough=0.05, coat=1.0), 0.02)
+    # Des blocs tombés, qui flottent : la même glace, taillée au hasard.
+    for x, y, r in ((-0.92, -1.30, 0.27), (0.70, -1.20, 0.33), (-0.08, -1.62, 0.17)):
+        faces = rng.normal(size=(14, 3))
+        faces /= np.linalg.norm(faces, axis=1)[:, None]
+        far = r * rng.uniform(0.72, 1.0, 14)
+        center = np.array((x, y, -0.92))
+        clay(lambda p: np.max((p - center) @ faces.T - far, axis=-1), center - 1.6 * r, center + 1.6 * r, step=0.012, rough=0.18, coat=0.9,
+             tint=lambda v: blend(srgb('6CC6F6'), srgb('FFFFFF'), step(-0.95, -0.90 + 0.75 * r, v[:, 2])))
 
 
 @drawing(sky=('8CCBF5', 'E6F4FD'), fine=True, **{**VIEW, 'tilt': 26})

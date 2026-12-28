@@ -77,6 +77,22 @@ internal val Face.inWords: String
         is Face.Page -> book.told[number].removeSuffix(".")
     }
 
+/**
+ * Ce que Léo dit, tel qu'on l'écrit : la voix lit « chemize » et « la lettre gé » pour bien prononcer, les parents lisent « chemise » et « la lettre G ».
+ */
+internal fun String.asWritten(): String = SPELLED_FOR_THE_VOICE.replace(this) { found ->
+    val (letter, word) = found.destructured
+    if (letter.isNotEmpty()) "lettre ${LETTERS.getValue(letter)}" else WORDS.getValue(word.lowercase()).let { if (word[0].isUpperCase()) it.capitalized() else it }
+}
+
+private val LETTERS: Map<String, String> by lazy { AlphabetContent.byLetter.values.associate { it.spokenName to it.letter.uppercase() } }
+private val WORDS: Map<String, String> by lazy { WordCatalog.byId.values.filter { it.spoken != it.written }.associate { it.spoken.lowercase() to it.written } }
+
+private val SPELLED_FOR_THE_VOICE: Regex by lazy {
+    fun Set<String>.any() = sortedByDescending { it.length }.joinToString("|", transform = Regex::escape)
+    Regex("(?<!\\p{L})(?:lettre (${LETTERS.keys.any()})|((?i:${WORDS.keys.any()})))(?!\\p{L})")
+}
+
 private const val GAP = "?"
 
 private fun List<Any>.withGap(missing: Int): String = withIndex().joinToString(", ") { (i, it) -> if (i == missing) GAP else "$it" }

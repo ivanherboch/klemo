@@ -143,11 +143,44 @@ object SessionEngine {
         }
     }
 
-    /** Un coup de tambour ou un wagon de plus : la suite vient toujours, quel que soit l'endroit touché. */
+    /** Un wagon de plus : la suite vient toujours, quel que soit l'endroit touché. */
     fun tapNext(state: ExerciseSessionState): AttemptResult {
-        val ex = state.current?.takeIf { it is Exercise.SyllableDrum || it is Exercise.Recite } ?: return AttemptResult(state)
-        val next = ex.expectedTiles?.getOrNull(state.assembledTiles.size)
+        val next = (state.current as? Exercise.Recite)?.expectedTiles?.getOrNull(state.assembledTiles.size)
         return if (next == null) AttemptResult(state) else tapBuildTile(state, next)
+    }
+
+    /** Un coup de tambour : la syllabe suivante. Un coup de trop, et tout est à refaire : savoir s'arrêter quand le mot est fini, c'est tout l'exercice. */
+    fun beat(state: ExerciseSessionState): AttemptResult {
+        val syllables = (state.current as? Exercise.SyllableDrum)?.expectedTiles ?: return AttemptResult(state)
+        if (state.isSettled) return AttemptResult(state)
+        val next = syllables.getOrNull(state.assembledTiles.size) ?: return missedBeats(state)
+        return AttemptResult(state.copy(assembledTiles = state.assembledTiles + next, feedback = FeedbackKind.NONE))
+    }
+
+    /** Le tambour se tait. Le mot entier y est : c'est gagné, sauf si l'enfant a tapé en rafale ([hurried]). S'il manque des coups, rien ne presse : il finira. */
+    fun drumRests(state: ExerciseSessionState, hurried: Boolean): AttemptResult {
+        val ex = state.current as? Exercise.SyllableDrum ?: return AttemptResult(state)
+        return when {
+            state.isSettled || state.assembledTiles.isEmpty() -> AttemptResult(state)
+            hurried -> missedBeats(state)
+            state.assembledTiles.size < ex.expectedTiles.size -> AttemptResult(state)
+            else -> success(state, ex)
+        }
+    }
+
+    /** Léo recommence le mot depuis le début : les coups déjà donnés ne comptent plus. */
+    fun forgetBeats(state: ExerciseSessionState): ExerciseSessionState =
+        if (state.current is Exercise.SyllableDrum && !state.isSettled) state.copy(assembledTiles = emptyList()) else state
+
+    /** L'enfant recommence ; à la troisième erreur, Léo frappe le mot lui-même et la séance continue. */
+    private fun missedBeats(state: ExerciseSessionState): AttemptResult {
+        val ex = state.current as Exercise.SyllableDrum
+        val tried = state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1)
+        if (tried.attemptsOnCurrent < TRIES) return AttemptResult(tried.copy(assembledTiles = emptyList(), feedback = FeedbackKind.TRY_AGAIN))
+        return AttemptResult(
+            tried.copy(assembledTiles = ex.expectedTiles, revealCorrect = true, feedback = FeedbackKind.SHOW_ANSWER, completedOriginalIds = state.completedOriginalIds + ex.id),
+            needsPractice = true,
+        )
     }
 
     /**
@@ -186,7 +219,7 @@ object SessionEngine {
         if (state.isSettled || !ex.board.isHandedOver || state.placed.isEmpty()) return AttemptResult(state)
         if (state.placed.size == ex.goal) return success(state, ex)
         val tried = state.copy(attemptsOnCurrent = state.attemptsOnCurrent + 1)
-        if (tried.attemptsOnCurrent < HANDED_OVER_TRIES) return AttemptResult(tried.copy(feedback = FeedbackKind.TRY_AGAIN))
+        if (tried.attemptsOnCurrent < TRIES) return AttemptResult(tried.copy(feedback = FeedbackKind.TRY_AGAIN))
         return AttemptResult(
             tried.copy(placed = rightAmount(ex, state.placed), revealCorrect = true, feedback = FeedbackKind.SHOW_ANSWER, completedOriginalIds = state.completedOriginalIds + ex.id),
             needsPractice = true,
@@ -352,7 +385,10 @@ object SessionEngine {
 
 private const val RETRY_SUFFIX = "_retry"
 private const val STUMBLES_BEFORE_RELIEF = 2
-private const val HANDED_OVER_TRIES = 3
+
+/** Quand c'est l'enfant qui décide qu'il a fini : au troisième essai manqué, Léo le fait lui-même. */
+private const val TRIES = 3
+
 private const val PLACED_BY_LEO_AFTER = 4
 
 /** Écrans entre une réponse montrée et sa reprise. */

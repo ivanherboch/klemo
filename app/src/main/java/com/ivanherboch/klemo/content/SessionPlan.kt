@@ -11,9 +11,6 @@ private const val MOST_GAMES_PER_SKILL = 6
 /** Et peu de savoir-faire à la fois, si longue que soit la séance : les suivants viennent quand ceux-ci tiennent. */
 private const val SKILLS_AT_ONCE = 4
 
-/** Une comptine se redit une fois, pas huit. */
-private val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
-
 /** Les séances, une par activité, et celle du jour pour chaque classe. */
 internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFar, reads: Reading, private val lessons: LessonGames) {
     private val level = setup.level

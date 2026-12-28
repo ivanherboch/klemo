@@ -262,7 +262,7 @@ sealed interface Exercise {
         override fun withId(newId: String) = copy(id = newId)
     }
 
-    /** Frapper les syllabes sur le tambour, une par une : impossible de se tromper. [practised] : en petite section, frapper suffit ; ensuite, c'est pour compter. */
+    /** Frapper les syllabes sur le tambour, une par une, et s'arrêter quand le mot est fini. [practised] : en petite section, frapper suffit ; ensuite, c'est pour compter. */
     data class SyllableDrum(
         override val id: String,
         val wordId: String,
@@ -426,7 +426,7 @@ sealed interface Exercise {
     ) : Exercise {
         override val practises get() = arranged
 
-        /** Sous le gobelet, toutes les billes vont : rien ne se juge. C'est la question d'après qui dit si l'enfant a compris. */
+        /** Cacher des billes prépare la question d'après : c'est elle qui dit si l'enfant a compris. */
         override val skill get() = arranged.takeUnless { it.isGesture || board is Board.Cup }
         override val faces get() = pieces.map { it.face }
         override val photoWordIds get() = super.photoWordIds + (board as? Board.Share)?.guests.orEmpty() + listOfNotNull((board as? Board.Line)?.wordId)
@@ -439,6 +439,7 @@ sealed interface Exercise {
         val goal: Int
             get() = when {
                 board is Board.Plate -> board.count
+                board is Board.Cup -> board.count
                 board.isShared -> pieces.size
                 else -> minOf(pieces.size, board.spots)
             }
@@ -458,11 +459,13 @@ sealed interface Exercise {
         /** Ce que Léo dit de la pièce qui vient d'être posée, ou reprise ; il compte ce qui se compte, et nomme le reste. */
         fun said(piece: Int, placed: Map<Int, Int>): String = when (board) {
             is Board.Wagon -> if (placed.size == 1) "un voyageur" else "${numberWord(placed.size)} voyageurs"
-            is Board.Plate -> if (placed.isEmpty()) "" else board.thing.amount(placed.size)
-            is Board.Cup -> board.thing.amount(placed.size)
+            is Board.Plate -> amount(board.thing, placed.size)
+            is Board.Cup -> amount(board.thing, placed.size)
             is Board.Share -> placed.getValue(piece).let { spot -> "${board.thing.amount(placed.values.count { it == spot })} pour ${entry(board.guests[spot]).spokenWithThe}" }
             else -> pieces[piece].said
         }
+
+        private fun amount(thing: Countable, count: Int) = if (count == 0) "" else thing.amount(count)
 
         /** Une place libre qui va à cette pièce, s'il en reste une. */
         fun spotFor(piece: Int, placed: Map<Int, Int>): Int? = pieces[piece].fits.sorted().firstOrNull { isFree(it, placed) && accepts(piece, it, placed) }

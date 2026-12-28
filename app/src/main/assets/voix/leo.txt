@@ -9930,3 +9930,4 @@ et trois billes à côté,	3155
 et une bille à côté,	2412
 trois billes sous le gobelet,	4142
 une bille sous le gobelet,	3580
+tu as tapé trop de fois.	3447

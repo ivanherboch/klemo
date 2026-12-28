@@ -189,7 +189,7 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
         val shelf by animateFloatAsState(if (placed.size == ex.pieces.size && !ex.board.isHandedOver) 0f else 1f, label = "shelf")
         Box(Modifier.at(top.tray, density).graphicsLayer { alpha = shelf }.then(if (ex.board is Board.Plate || ex.board is Board.Share) Modifier.card() else Modifier.card(Color.White.copy(alpha = 0.8f), depth = 0.dp)))
         BoardBack(ex, top.plan, next = placed.size.takeIf { ex.board is Board.Thread && !session.isSettled }, Modifier.at(top.board, density))
-        BoardFront(ex, top.plan, placed.values, Modifier.at(top.board, density).zIndex(2f))
+        BoardFront(ex, top.plan, placed.values, done = session.isSettled, Modifier.at(top.board, density).zIndex(2f))
 
         if (open && guide != null) {
             val spot = top.spots[guide.second]
@@ -233,16 +233,17 @@ private fun Table(ex: Exercise.Arrange, top: Tabletop, session: ExerciseSessionS
                     Modifier.at(cell, density).zIndex(3.5f).then(if (pieces.chosen == piece && ex.pieces.size > 1 && !held && open) Modifier.dashedSlot(c.select, corner = 22.dp) else Modifier).semantics {
                         contentDescription = when (val board = ex.board) {
                             is Board.Plate -> "Donner ${board.thing.one}"
+                            is Board.Cup -> "Cacher ${board.thing.one}"
                             else -> "Pièce ${piece + 1}" + ex.pieces[piece].said.takeIf { it.isNotEmpty() }?.let { " : $it" }.orEmpty()
                         }
                         role = Role.Button
                         if (open) onClick { touchPiece(piece); true }
                     },
                 )
-            } else if (ex.board is Board.Plate && open) {
+            } else if (ex.board.isHandedOver && open) {
                 Box(
                     Modifier.at(target, density).zIndex(3.5f).semantics {
-                        contentDescription = "Reprendre ${ex.board.thing.one}"
+                        contentDescription = "Reprendre ${ex.board.counted?.one}"
                         role = Role.Button
                         onClick { takeBack(piece); true }
                     },

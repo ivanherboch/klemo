@@ -122,7 +122,12 @@ class SansRediteTest {
             }
             val games = sessions.flatten().filter { it !is Exercise.Look && it !is Exercise.Album }
             val others = games.filter { it.practises !in always }
-            assertTrue("$level : ${others.map { it.practises.id }}", others.map { it.practises }.toSet().size * 10 >= (level.skills - always).size * 9)
+            assertTrue("$level : ${others.map { it.practises.id }}", others.map { it.practises }.toSet().size * 10 >= (level.skills - always - RECITED).size * 9)
+            assertTrue("$level, $seed : une comptine déjà dite aujourd'hui attend demain", others.none { it.practises in RECITED })
+            // Deux jeux qui se suivent ne se suivent pas à chaque tour : ce serait toujours la même séance.
+            val pairs = sessions.flatMap { session -> session.filter { it !is Exercise.Look && it !is Exercise.Album }.map { it.practises }.zipWithNext().filter { (one, next) -> one != next } }
+            val chained = pairs.size - pairs.toSet().size
+            assertTrue("$level, $seed : $chained enchaînements déjà vus sur ${pairs.size}", chained * 5 <= pairs.size)
             val again = others.size - others.map { it.asks }.toSet().size
             assertTrue("$level, $seed : $again questions reposées sur ${others.size}", again * 20 <= others.size)
         }
