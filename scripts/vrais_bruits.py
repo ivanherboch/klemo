@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Fabrique les huit bruits de tous les jours (`Noise.FAMILIAR`) à partir de vrais enregistrements du domaine public (CC0).
 
-    python3 scripts/vrais_bruits.py [dossier où garder les enregistrements]
+    python3 scripts/vrais_bruits.py [dossier où garder les enregistrements] [bruits à refaire, tous sinon]
 
-Écrit app/src/main/res/raw/noise_{drum,bell,maracas,xylophone,telephone,clock,train,car}.wav (mono, 22,05 kHz, 16 bits). Demande numpy et ffmpeg.
+Écrit app/src/main/res/raw/noise_{drum,bell,maracas,xylophone,telephone,clock,train,car}.wav (mono, 16 bits ; 22,05 kHz, et 44,1 kHz pour les maracas,
+dont la moitié du son est plus aiguë que 8 kHz). Demande numpy et ffmpeg.
 Les sons à comparer (fort ou doux, aigu ou grave…) et les airs restent fabriqués par `gen_noises.py` : là, une seule qualité doit changer d'un son à l'autre.
 
+Un bruit est pris d'un seul tenant dès que l'enregistrement le permet : des maracas et un klaxon recollés coup par coup n'ont pas été reconnus à l'oreille.
 Les coups gardent les instants de `Rhythm.kt`, pour que Léo bouge avec eux. Tous les bruits sont ramenés à la même force ressentie (LUFS).
 
 Enregistrements, tous CC0 1.0 :
-  Joseph Sardin, bigsoundbank.com : 2304 et 2307 (caisse claire), 0292 (clochette), 2527, 2528 et 2529 (maraca), 3299 (téléphone Socotel S63),
-                                    0007 (horloge), 3310 (machine à vapeur), 3321 (sifflet de train), 0257 (klaxon)
-  mooncubedesign, freesound.org : 420501 (petit xylophone d'enfant)
+  Joseph Sardin, bigsoundbank.com : 2304 et 2307 (caisse claire), 0292 (clochette), 3299 (téléphone Socotel S63), 0007 (horloge),
+                                    3310 (machine à vapeur), 3321 (sifflet de train)
+  freesound.org : 420501, mooncubedesign (petit xylophone d'enfant) ; 263884, JarredGibb (grande maraca) ; 119829, kbnevel (voiture qui démarre et s'en va)
 """
 import math
 import subprocess
@@ -23,28 +25,30 @@ from pathlib import Path
 import numpy as np
 
 RATE = 22_050
+HIGH = 44_100
 OUT = Path(__file__).resolve().parent.parent / "app/src/main/res/raw"
 KEPT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/vrais_bruits")
 LOUDNESS = -17.0  # LUFS
 PEAK = 0.85
+FREESOUND = {"420501": "5426702", "263884": "4056007", "119829": "1990690"}  # enregistrement → son auteur
 
 
-def source(number):
+def source(number, rate=RATE):
     """Un enregistrement, à la vitesse de l'application, une seule voie."""
-    toy = number == "420501"
-    path = KEPT / (f"{number}.mp3" if toy else f"{number}.ogg")
+    author = FREESOUND.get(number)
+    path = KEPT / (f"{number}.mp3" if author else f"{number}.ogg")
     if not path.exists():
         KEPT.mkdir(parents=True, exist_ok=True)
-        url = "https://cdn.freesound.org/previews/420/420501_5426702-hq.mp3" if toy else f"https://bigsoundbank.com/UPLOAD/ogg/{number}.ogg"
+        url = f"https://cdn.freesound.org/previews/{number[:3]}/{number}_{author}-hq.mp3" if author else f"https://bigsoundbank.com/UPLOAD/ogg/{number}.ogg"
         urllib.request.urlretrieve(url, path)
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(rate), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype="<f4").astype(np.float64)
 
 
-def cut(sound, start, end, fade=0.02, attack=0.002):
+def cut(sound, start, end, fade=0.02, attack=0.002, rate=RATE):
     """De [start] à [end] secondes, sans clic : le début monte en [attack], la fin s'éteint en [fade]."""
-    piece = sound[int(start * RATE):int(end * RATE)].copy()
-    a, f = max(1, int(attack * RATE)), int(fade * RATE)
+    piece = sound[int(start * rate):int(end * rate)].copy()
+    a, f = max(1, int(attack * rate)), int(fade * rate)
     piece[:a] *= np.linspace(0, 1, a)
     piece[-f:] *= np.linspace(1, 0, f)
     return piece
@@ -79,28 +83,28 @@ def loudness(path):
     return float(out[out.rindex("I:") + 2:].split()[0])
 
 
-def write(path, track):
+def write(path, track, rate):
     with wave.open(str(path), "wb") as f:
         f.setnchannels(1)
         f.setsampwidth(2)
-        f.setframerate(RATE)
+        f.setframerate(rate)
         f.writeframes((np.clip(track, -1, 1) * 32_000).astype("<i2").tobytes())
 
 
-def save(name, track, fade=0.06):
-    f = int(fade * RATE)
+def save(name, track, fade=0.06, rate=RATE):
+    f = int(fade * rate)
     track = track.copy()
     track[-f:] *= np.linspace(1, 0, f)
     track *= 0.5 / np.abs(track).max()
     path = OUT / f"noise_{name}.wav"
-    write(path, track)
+    write(path, track, rate)
     gain = 10 ** ((LOUDNESS - loudness(path)) / 20)
     # Un coup très bref est plus « pointu » que sa force ressentie : on arrondit ses pointes au lieu de le laisser saturer.
     louder = track * gain
     if np.abs(louder).max() > PEAK:
         louder = PEAK * np.tanh(louder / PEAK * 1.15) / math.tanh(1.15 * max(1.0, np.abs(louder).max() / PEAK))
-    write(path, louder)
-    print(f"noise_{name}.wav : {len(track) / RATE:.2f} s, {loudness(path):.1f} LUFS, pointe {np.abs(louder).max():.2f}")
+    write(path, louder, rate)
+    print(f"noise_{name}.wav : {len(track) / rate:.2f} s, {loudness(path):.1f} LUFS, pointe {np.abs(louder).max():.2f}")
 
 
 def drum():
@@ -117,10 +121,8 @@ def bell():
 
 
 def maracas():
-    """Neuf secousses. Les graines roulent un peu avant de frapper : c'est ce qui fait reconnaître des maracas."""
-    rolls = 0.1
-    shakes = [cut(s, max(0.0, onset(s, share=0.5) - rolls), onset(s, share=0.5) + 0.2, fade=0.05) for s in map(source, ("2527", "2528", "2529"))]
-    save("maracas", assemble(2.0, [(0.12 + i * 0.2 - rolls, shakes[i % 3], 1.0 if i % 2 == 0 else 0.75) for i in range(9)]))
+    """Sept secousses de suite, telles qu'elles ont été jouées."""
+    save("maracas", cut(source("263884", HIGH), 6.5, 8.72, fade=0.08, rate=HIGH), rate=HIGH)
 
 
 def xylophone():
@@ -153,11 +155,11 @@ def train():
 
 
 def car():
-    horn = source("0257")
-    start = onset(horn)
-    save("car", assemble(1.4, [(0.0, cut(horn, start, start + 0.26, fade=0.05), 1.0), (0.45, cut(horn, start, start + 0.55, fade=0.1), 1.0)]))
+    """Elle démarre, puis elle s'en va."""
+    save("car", cut(band(source("119829"), 120), 0.38, 3.7, fade=0.7, attack=0.02))
 
 
 if __name__ == "__main__":
-    for make in (drum, bell, maracas, xylophone, telephone, clock, train, car):
-        make()
+    makers = {make.__name__: make for make in (drum, bell, maracas, xylophone, telephone, clock, train, car)}
+    for name in sys.argv[2:] or makers:
+        makers[name]()

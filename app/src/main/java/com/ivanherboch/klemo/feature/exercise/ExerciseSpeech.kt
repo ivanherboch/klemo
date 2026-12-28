@@ -327,7 +327,7 @@ internal suspend fun SpeechSequence.sayCorrect(ex: Exercise, praise: () -> Strin
         is Exercise.LineTrace -> say("Tu as tracé ${ex.line.spoken}.")
         is Exercise.WriteSign -> say(ex.answer)
         is Exercise.Arrange -> {
-            // Le train siffle avant de partir, et le bus klaxonne.
+            // Le train siffle avant de partir, et le bus démarre.
             if (ex.board is Board.Ranks || (ex.board as? Board.Wagon)?.ride == Ride.TRAIN) playNoise(Noise.TRAIN)
             if ((ex.board as? Board.Wagon)?.ride == Ride.BUS) playNoise(Noise.CAR)
             say(ex.answer)

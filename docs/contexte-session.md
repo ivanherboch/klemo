@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.60.0` (`versionCode = 77`), publiée en release GitHub `v0.60.0`.
+- **Version actuelle du code** : `0.60.1` (`versionCode = 78`), publiée en release GitHub `v0.60.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -339,7 +339,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `scripts/voix/` — la voix de Léo : liste des textes, enregistrement avec Clara, contrôle des sons, fabrication de `assets/voix`, puis `levres.py` pour les lèvres. **Toute phrase nouvelle doit y passer** : voir `scripts/voix/README.md`.
 - `scripts/lecteur/` — entraînement, mesure et export du lecteur de l'ardoise magique (`res/raw/ink_reader.bin`, 47 ko). Sources et licences dans `docs/ardoise-magique.md`.
 - `scripts/gen_ui_sounds.py` — 4 effets sonores synthétisés (`res/raw/fx_tap|success|retry|party.wav`).
-- `scripts/vrais_bruits.py` — les 8 bruits de tous les jours (tambour, clochette, maracas, xylophone, téléphone, horloge, train, voiture), coupés dans de vrais enregistrements **CC0** (sources dans le script) et mis à la même force. Un modèle de reconnaissance sonore les nomme bien mieux que les anciens ; **personne ne les a encore jugés à l'oreille** : ils sont en tête du banc d'écoute.
+- `scripts/vrais_bruits.py` — les 8 bruits de tous les jours (tambour, clochette, maracas, xylophone, téléphone, horloge, train, voiture), coupés dans de vrais enregistrements **CC0** (sources dans le script) et mis à la même force. **L'auteur a jugé tous les sons du banc** sur la 0.59.0 : 412 bons sur 420. Maracas et klaxon recollés coup par coup ont été refusés ; un bruit se prend d'un seul tenant. Un bruit refait change de `Noise.take` (`NoiseResources.kt`) : il revient en tête du banc.
 - `scripts/gen_noises.py` — les 9 sons qui se comparent (fort, doux, ordinaire, aigu, grave…) et les 3 airs, synthétisés (`res/raw/noise_*.wav`) : là, il faut qu'une seule chose change, et de combien. Onze décibels séparent « fort » de « doux ».
 - `art/menu/`, `art/leo_reference.jpg`, `art/klemo_logo_pixar.jpg` — illustrations d'avant la 0.12.0, conservées mais plus embarquées.
   Leurs scripts de préparation (`prepare_mascot.py`, `prepare_menu_art.py`, `prepare_app_icon.py`) sont dans l'historique Git (tag `v0.11.0`).
@@ -388,7 +388,7 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 104 tests, 1 399 écrans dessinés et contrôlés
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 105 tests, 1 399 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 307 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 20 bruits WAV, 497 WebP)
 ```

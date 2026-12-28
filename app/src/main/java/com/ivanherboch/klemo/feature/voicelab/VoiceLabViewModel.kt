@@ -146,7 +146,7 @@ class VoiceLabViewModel(
         val valid = mutableMapOf<String, ItemReview>()
         val outdated = mutableMapOf<String, ItemReview>()
         for (sound in bench.sounds) {
-            val (old, current) = sound.items.mapNotNull { reviews[it.id] }.partition { it.isOutdated(sound.print) }
+            val (old, current) = sound.items.mapNotNull { reviews[it.id] }.partition(sound::isNewerThan)
             // Avant, on jugeait « so » et « seau » à part : le reproche l'emporte.
             val best = current.minByOrNull { listOf(Verdict.BAD, Verdict.GOOD, Verdict.UNRATED).indexOf(it.verdict) }
             if (best != null) valid[sound.id] = best else old.firstOrNull()?.let { outdated[sound.id] = it }
@@ -177,8 +177,8 @@ class VoiceLabViewModel(
                 fun BenchSound.rank() = items.firstNotNullOfOrNull { rank[it.spoken] }
                 Bench(sounds, sounds.filter { it.noise != null } + sounds.filter { it.noise == null && it.rank() != null }.sortedBy { it.rank() })
             }
-            // Un avis d'avant les empreintes porte sur le son d'aujourd'hui : on le note, pour savoir plus tard si ce son a été refait.
-            val prints = ready.sounds.flatMap { sound -> sound.items.map { it.id to sound.print } }.toMap()
+            // Un avis d'avant les empreintes porte sur le son d'aujourd'hui : on le note, pour savoir plus tard si ce son a été refait. Un bruit n'a d'empreinte que refait.
+            val prints = ready.sounds.filter { it.noise == null }.flatMap { sound -> sound.items.map { it.id to sound.print } }.toMap()
             store.update { all -> all.mapValues { (id, review) -> if (review.sound == null) review.copy(sound = prints[id]) else review } }
             bench.value = ready
         }
@@ -307,7 +307,7 @@ class VoiceLabViewModel(
 
     /** Un même son, un même avis : il va à tout ce que cet enregistrement sert à dire. Un son refait se juge à neuf. */
     private fun changed(all: Map<String, ItemReview>, sound: BenchSound, change: (ItemReview) -> ItemReview): List<Pair<String, ItemReview>> {
-        val known = sound.items.mapNotNull { all[it.id] }.filterNot { it.isOutdated(sound.print) }
+        val known = sound.items.mapNotNull { all[it.id] }.filterNot(sound::isNewerThan)
         val review = change(known.firstOrNull { it.verdict == Verdict.BAD } ?: known.firstOrNull() ?: ItemReview()).copy(sound = sound.print)
         return sound.items.map { it.id to review }
     }

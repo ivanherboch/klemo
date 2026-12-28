@@ -888,7 +888,7 @@ c'est le renard, le plus rusé de tous.	5785
 c'est le rocher,	2321
 c'est le rocher.	2530
 c'est le rouge.	1947
-c'est le roze.	2039
+c'est le roze.	1984
 c'est le sac,	2247
 c'est le sac.	1925
 c'est le sapin.	2279
@@ -909,7 +909,7 @@ c'est le ventre.	2105
 c'est le vert.	1948
 c'est le violet.	2156
 c'est le vélo,	2000
-c'est le xylophone.	2782
+c'est le xylophone.	2669
 c'est lent.	1683
 c'est livre,	2358
 c'est long.	1536
@@ -1587,7 +1587,7 @@ comme dans rocher.	2355
 comme dans roi.	1847
 comme dans roue.	1952
 comme dans rouge.	2531
-comme dans roze.	2746
+comme dans roze.	2116
 comme dans rue.	2048
 comme dans règle.	2082
 comme dans sac.	1932
@@ -2206,7 +2206,7 @@ du fromage.	2292
 du noir et du blanc, cela donne le gris.	6682
 du pain.	1504
 du plus court au plus long,	3836
-du rouge et du blanc, cela donne le roze.	7000
+du rouge et du blanc, cela donne le roze.	6265
 du rouge et du jaune, cela donne l'orange.	6335
 du salami.	2141
 du.	2541
@@ -4474,7 +4474,7 @@ le rocher pèse plus que la botte, et la botte pèse plus que la feuille.	11586
 le rocher.	2014
 le roi.	1533
 le rouge.	1767
-le roze.	1838
+le roze.	1795
 le sablier mesure le temps qui passe.	6050
 le sac pèse plus que la pomme, et la pomme pèse plus que la bille.	11748
 le sac.	1712
@@ -4546,7 +4546,7 @@ le vélo, c'est un véhicule.	4060
 le vélo, dans le garage.	4465
 le vélo.	1656
 le wagon.	1834
-le xylophone.	2485
+le xylophone.	2702
 le zèbre a des rayures.	3748
 le zèbre.	2162
 le zéro.	1604
@@ -4679,7 +4679,7 @@ lilly!	1631
 lilou!	1605
 lilwenn!	1791
 lily!	1588
-lily-rose!	2361
+lily-rose!	2177
 lilya!	1674
 lin.	2189
 lina appelle papa.	3188
@@ -4722,7 +4722,7 @@ loann!	1493
 logan!	1763
 lohan!	1824
 loi.	2977
-loin.	3169
+loin.	3150
 lola a lu.	1861
 lola a.	1532
 lola!	1419
@@ -5671,7 +5671,7 @@ on ouvre un livre qui explique,	5210
 on paye juste avec,	3064
 on peint avec un pinceau.	3787
 on peut s'étouffer.	2359
-on pose le crayon sur le zéro, et on lit le nombre au bout.	10954
+on pose le crayon sur le zéro, et on lit le nombre au bout.	10940
 on pourra s'en resservir.	3934
 on prend la chanson, avec ses notes de musique.	8091
 on prend soin de la nature.	4470
@@ -5886,7 +5886,7 @@ où est le porcelet, le petit du cochon?	6204
 où est le printemps?	3264
 où est le rectangle?	2624
 où est le rouge?	2174
-où est le roze?	2245
+où est le roze?	1862
 où est le sapin?	2340
 où est le sofa?	2295
 où est le soir?	2339
@@ -7122,7 +7122,7 @@ ronan!	1578
 rond.	3120
 rosa!	1606
 rosalie!	1896
-rose!	1375
+rose!	1618
 rosie!	1594
 rot.	2406
 roue.	2280
@@ -7149,7 +7149,7 @@ rouge, vert, rouge, vert.	4358
 rouge.	2901
 roxane!	2212
 roxanne!	2311
-roze.	3697
+roze.	3860
 ruben!	1568
 ruby!	1386
 rudy!	1537
@@ -8411,7 +8411,7 @@ willow!	1352
 wissam!	2133
 wissem!	1988
 wyatt!	2009
-xas.	2958
+xas.	3106
 xavier!	1802
 yacine!	1947
 yahya!	1890
@@ -8824,10 +8824,10 @@ touche chaque syllabe pour t'aider!	5278
 lis doucement chaque syllabe.	4555
 c'est la lettre cul, comme dans quille!	4955
 c'est la lettre double vé, comme dans wagon!	6948
-comme dans xylophone.	2930
+comme dans xylophone.	3028
 comme dans yaourt.	2395
 c'est la lettre i grec, comme dans yaourt!	5917
-c'est la lettre ixe, comme dans xylophone!	6590
+c'est la lettre ixe, comme dans xylophone!	6709
 c'est la lettre u, comme dans usine!	5613
 c'est la lettre euh, comme dans escargot!	6798
 choisis une image!	2922
@@ -8835,7 +8835,7 @@ comme dans usine.	2451
 quille.	5301
 comme dans quille.	2162
 escargot.	1739
-xylophone.	2210
+xylophone.	5209
 comme dans escargot.	3116
 usine.	5709
 yaourt.	1727
@@ -9253,7 +9253,7 @@ live.	4562
 lola a mal.	1984
 léo a vu la lune.	2551
 mage.	3320
-maille.	3049
+maille.	3908
 maman coupe le pain.	2848
 mamie a la rame.	2473
 mamie a ramé.	2141

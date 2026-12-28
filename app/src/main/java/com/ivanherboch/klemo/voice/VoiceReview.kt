@@ -28,9 +28,6 @@ data class ItemReview(
     val remark: String get() = (Flaw.entries.filter { it in flaws }.map { it.label.lowercase() } + comment.trim()).filter { it.isNotEmpty() }.joinToString(", ")
 
     val isEmpty: Boolean get() = verdict == Verdict.UNRATED && remark.isEmpty()
-
-    /** L'enregistrement a été refait depuis : cet avis ne dit rien du nouveau, dont l'empreinte est [current]. */
-    fun isOutdated(current: Int?): Boolean = sound != null && current != null && sound != current
 }
 
 /** Statistiques d'évaluation pour un ensemble d'éléments. */
