@@ -360,4 +360,15 @@ class PauseEtSuiviScreenshotsTest {
         rule.runOnIdle { assertEquals("l'icône dort d'office, et s'éteint d'un appui", listOf(false), sleeps) }
         rule.runOnIdle { assertEquals(listOf(usual.copy(playMinutes = 20), usual.copy(dayMinutes = 45), SchoolLevel.MOYENNE.advisedPlay, usual.copy(restMinutes = PlayRule.UNTIL_TOMORROW)), rules) }
     }
+
+    /** Les réglages d'une famille ne montrent de l'aide au développement qu'un bouton. */
+    @Test @Config(qualifiers = PHONE)
+    fun developmentHelpIsOneButton() {
+        var opened = 0
+        rule.prepare(Device.PHONE) { ParentAreaContent(parent(null), ParentAreaActions(onOpenDevTools = { opened++ }), ParentTab.SETTINGS) }
+        rule.onNode(hasText("Aide au développement") and hasClickAction()).performScrollTo()
+        rule.capture("parent_dev_help_phone")
+        rule.onNode(hasText("Aide au développement") and hasClickAction()).performClick()
+        rule.runOnIdle { assertEquals(1, opened) }
+    }
 }
