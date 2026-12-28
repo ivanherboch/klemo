@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Lit un historique téléchargé depuis Klémo (Espace parents, « Réglages »), enfant par enfant, pour améliorer les jeux et l'apprentissage.
+"""Lit l'historique que contient un bilan de Klémo (« Aide au développement », « Envoyer le bilan »), enfant par enfant, pour améliorer les jeux et l'apprentissage.
 
-    python3 scripts/historique.py klemo-historique.txt
+    python3 scripts/historique.py klemo-bilan.txt
+
+Les avis sur les sons, les dessins et les jeux se lisent directement au début du fichier. Un historique d'avant la 0.64.0 (klemo-historique.txt) se lit aussi.
 
 Provisoire, comme `GameHistory` dans l'application. Deux parties :
 - le journal, qui remonte à un an : quels savoir-faire reviennent, et au bout de combien de temps ;
@@ -107,11 +109,21 @@ def flagged(lines):
             print(f"    « {game.get('asked', '')} » {game.get('outcome', 'sans avis')}, {game['mistakes']} erreurs : {game['game']}")
 
 
+def history(text):
+    """Dans un bilan, l'historique est la seule ligne qui commence par une accolade ; avant la 0.64.0, il était tout le fichier."""
+    for part in (text, *(line for line in text.splitlines() if line.startswith("{"))):
+        try:
+            data = json.loads(part)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and data.get("format") == "klemo-historique":
+            return data
+    sys.exit("Ce fichier ne contient pas d'historique de Klémo : il était peut-être éteint.")
+
+
 def main(path):
     with open(path, encoding="utf-8") as file:
-        data = json.load(file)
-    if data.get("format") != "klemo-historique":
-        sys.exit("Ce fichier n'est pas un historique de Klémo.")
+        data = history(file.read())
     zone = zoneinfo.ZoneInfo(data["zone"])
 
     def day(ms):

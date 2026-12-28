@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.feature.voicelab
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.feature.bench.ReviewFilter
 import com.ivanherboch.klemo.feature.bench.Wanted
@@ -21,7 +20,6 @@ import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
 import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
-import com.ivanherboch.klemo.voice.VoiceReport
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -311,15 +309,6 @@ class VoiceLabViewModel(
             ui.value = LocalUiState()
         }
     }
-
-    fun buildReport(deviceInfo: String): String = VoiceReport.formatMarkdown(
-        sounds = state.value.sounds,
-        reviews = state.value.reviews,
-        engineInfo = voice.engineInfo.value,
-        speechRate = speechRate.value,
-        deviceInfo = deviceInfo,
-        appVersion = BuildConfig.VERSION_NAME,
-    )
 
     override fun onCleared() {
         stop()

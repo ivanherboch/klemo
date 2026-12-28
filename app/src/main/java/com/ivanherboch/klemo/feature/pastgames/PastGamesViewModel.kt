@@ -3,7 +3,6 @@ package com.ivanherboch.klemo.feature.pastgames
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GameHistory
@@ -97,6 +96,4 @@ class PastGamesViewModel(
         unsaved.clear()
         if (child != null) for (game in changed) history.says(child, game, clockMs())
     }
-
-    fun buildReport(device: String): String = PastGamesReport.of(state.value, device, BuildConfig.VERSION_NAME)
 }

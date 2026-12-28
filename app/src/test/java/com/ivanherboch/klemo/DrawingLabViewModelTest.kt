@@ -5,8 +5,10 @@ import com.ivanherboch.klemo.feature.drawinglab.Drawing
 import com.ivanherboch.klemo.feature.drawinglab.DrawingLabViewModel
 import com.ivanherboch.klemo.feature.drawinglab.DrawingPage
 import com.ivanherboch.klemo.feature.drawinglab.SHEET_SIZE
+import com.ivanherboch.klemo.feature.drawinglab.drawingReport
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.JudgedBench
 import com.ivanherboch.klemo.review.Verdict
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -170,7 +172,7 @@ class DrawingLabViewModelTest {
         vm.validate()
         advanceUntilIdle()
         assertEquals(ItemReview(Verdict.GOOD, "un peu pâle", print = 1), store.reviews.value["mot_1"])
-        val report = vm.buildReport("Test")
+        val report = drawingReport(JudgedBench(vm.now.drawings, vm.now.reviews))
         assertTrue(report, report.contains("- **Jugés** : 12 dessins sur 35 (11 bons, 1 mauvais)"))
         assertTrue(report, report.contains("- [Mauvais] **mot 0** (`mot_0`) — pas clair"))
         assertTrue(report, report.contains("- [Bon] **mot 1** (`mot_1`) — un peu pâle"))

@@ -3,14 +3,14 @@ package com.ivanherboch.klemo
 import com.ivanherboch.klemo.review.DataStoreReviewStore
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.JudgedBench
 import com.ivanherboch.klemo.review.ReviewCounts
 import com.ivanherboch.klemo.review.Verdict
 import com.ivanherboch.klemo.voice.BenchSound
 import com.ivanherboch.klemo.voice.VoiceCatalog
 import com.ivanherboch.klemo.voice.VoiceCategory
-import com.ivanherboch.klemo.voice.VoiceEngineInfo
 import com.ivanherboch.klemo.voice.VoiceItem
-import com.ivanherboch.klemo.voice.VoiceReport
+import com.ivanherboch.klemo.voice.soundReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,11 +18,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Le bilan qu'on envoie, et ce qui en est gardé sur l'appareil. */
+/** Ce que le bilan dit des sons, et ce qui en est gardé sur l'appareil. */
 @RunWith(RobolectricTestRunner::class)
 class VoiceReportTest {
-    private fun report(sounds: List<BenchSound>, reviews: Map<String, ItemReview>) =
-        VoiceReport.formatMarkdown(sounds, reviews, VoiceEngineInfo(), speechRate = 0.85f, deviceInfo = "Test Device", appVersion = "9.8.7")
+    private fun report(sounds: List<BenchSound>, reviews: Map<String, ItemReview>) = soundReport(JudgedBench(sounds, reviews))
 
     @Test
     fun whatIsWrongComesFirst() {
@@ -39,8 +38,7 @@ class VoiceReportTest {
         assertEquals(sounds.size - 3, counts.unrated)
 
         val md = report(sounds, reviews)
-        assertTrue("Le bilan doit nommer la version écoutée", md.startsWith("# Klémo — Bilan d'écoute voix (v9.8.7)"))
-        assertTrue("Le bilan doit nommer la voix", md.contains("Clara, vitesse 0,85×"))
+        assertTrue(md, md.startsWith("- **Jugés** : 3 sons sur ${sounds.size} (2 bons, 1 mauvais)\n"))
         assertTrue(md.contains("## À corriger (2)"))
         assertTrue(md, md.contains("(`lettre_e`, «\u00A0euh\u00A0», nom de la lettre) → « euh » — autre son, fin trop marquée, on entend è"))
         assertTrue(md, md.contains("- [Bon] **Klémo** (`mot_klemo`) → « Clémo » — un peu court"))

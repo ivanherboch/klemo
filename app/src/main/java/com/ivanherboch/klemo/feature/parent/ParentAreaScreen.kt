@@ -34,9 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,14 +53,12 @@ import com.ivanherboch.klemo.content.PlayRule
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.data.ChildProfile
-import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.data.sync.OtherDevice
 import com.ivanherboch.klemo.data.sync.SameChild
 import com.ivanherboch.klemo.data.sync.Sync
 import com.ivanherboch.klemo.data.sync.SyncState
-import com.ivanherboch.klemo.review.BenchesLeft
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
@@ -74,8 +70,6 @@ import com.ivanherboch.klemo.ui.KlemoTabs
 import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.icons.SystemUpdate
 import com.ivanherboch.klemo.ui.openFrenchVoiceInstaller
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 
 /** Tout ce que les parents peuvent faire dans leur espace. */
 @Immutable
@@ -113,17 +107,11 @@ class ParentAreaActions(
     val onSetSoundEffects: (Boolean) -> Unit = {},
     val onSetHaptics: (Boolean) -> Unit = {},
     val onTestVoice: () -> Unit = {},
-    val onOpenVoiceLab: () -> Unit = {},
-    val onOpenDrawingLab: () -> Unit = {},
-    val onOpenPastGames: () -> Unit = {},
+    val onOpenDevTools: () -> Unit = {},
     val onInstallVoice: () -> Unit = {},
     val onSayName: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
-    val onSetKeepsHistory: (Boolean) -> Unit = {},
-    val onDownloadHistory: () -> Unit = {},
-    val onClearHistory: () -> Unit = {},
-    val onOpenInkWorkshop: () -> Unit = {},
     /** Un parent s'installe à côté de l'enfant, ou s'en va. */
     val onPlayTogether: (Boolean) -> Unit = {},
     /** Envoyer le bilan en texte, là où les parents le choisissent. */
@@ -146,15 +134,12 @@ enum class ParentTab(val label: String, internal val icon: ImageVector) {
 
 /**
  * Espace parents (vouvoiement, calme, accessible), en trois pages : le suivi (le tableau de bord, expliqué en phrases, et de quoi aider à la maison), les leçons (classe, programme, écriture)
- * et les réglages (temps de jeu, profils, synchronisation, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant le banc d'écoute.
+ * et les réglages (temps de jeu, profils, synchronisation, voix, mise à jour, sauvegarde, licences). La page ouverte est gardée par l'appelant : on y revient en quittant l'aide au développement.
  */
 @Composable
 fun ParentAreaScreen(
     vm: ParentViewModel,
     backup: UserBackup,
-    history: GameHistory,
-    /** Ce qui reste à écouter ou à refaire au banc d'écoute. */
-    benchesLeft: Flow<BenchesLeft>,
     updates: UpdateActions,
     sync: Sync,
     syncState: SyncState,
@@ -168,9 +153,7 @@ fun ParentAreaScreen(
     tab: ParentTab,
     onTab: (ParentTab) -> Unit,
     onBack: () -> Unit,
-    onOpenVoiceLab: () -> Unit,
-    onOpenDrawingLab: () -> Unit,
-    onOpenPastGames: () -> Unit,
+    onOpenDevTools: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
     val state by vm.state.collectAsStateWithLifecycle()
@@ -179,13 +162,7 @@ fun ParentAreaScreen(
     val importing = remember { ChildQuestion() }
     DisposableEffect(importing) { onDispose(importing::cancel) }
     val backupFiles = rememberBackupFiles(backup, importing::ask, onMessage = vm::setBackupMessage)
-    var historyMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    val historyFile = rememberHistoryFile(history, onMessage = { historyMessage = it })
-    val historyEmpty by produceState(true, tab, historyMessage) { value = history.isEmpty() }
-    val waiting by produceState(BenchesLeft(), tab) { if (tab == ParentTab.SETTINGS) benchesLeft.collect { value = it } }
     var check by remember { mutableStateOf<AdultCheck?>(null) }
-    var inWorkshop by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     var later by remember { mutableStateOf<SameChild?>(null) }
     var edit by remember { mutableStateOf<ProfileEdit?>(null) }
     // Le conseil est dans « Suivi » : le cadenas n'a plus à le signaler.
@@ -195,7 +172,6 @@ fun ParentAreaScreen(
     var replacing by remember { mutableStateOf<Advice.Focus?>(null) }
     DisposableEffect(vm) { onDispose(vm::leave) }
 
-    if (inWorkshop) return InkWorkshopScreen(onClose = { inWorkshop = false }, onMessage = { historyMessage = it })
     ParentAreaContent(
         state = state,
         actions = ParentAreaActions(
@@ -226,24 +202,11 @@ fun ParentAreaScreen(
             onSetSoundEffects = vm::setSoundEffectsEnabled,
             onSetHaptics = vm::setHapticsEnabled,
             onTestVoice = vm::testVoice,
-            onOpenVoiceLab = onOpenVoiceLab,
-            onOpenDrawingLab = onOpenDrawingLab,
-            onOpenPastGames = onOpenPastGames,
+            onOpenDevTools = onOpenDevTools,
             onInstallVoice = { openFrenchVoiceInstaller(context) },
             onSayName = vm::sayName,
             onExportBackup = backupFiles.export,
             onImportBackup = backupFiles.import,
-            onSetKeepsHistory = vm::setKeepsHistory,
-            onDownloadHistory = historyFile,
-            onClearHistory = {
-                check = clearHistoryCheck {
-                    scope.launch {
-                        history.clear()
-                        historyMessage = "Historique effacé."
-                    }
-                }
-            },
-            onOpenInkWorkshop = { inWorkshop = true },
             onPlayTogether = onPlayTogether,
             onShareReport = { shareReport(context, it) },
             onReadSchoolGuide = { openPage(context, SCHOOL_GUIDE, "Cherchez « Ce que votre enfant va apprendre » sur education.gouv.fr.") },
@@ -257,8 +220,6 @@ fun ParentAreaScreen(
         siblings = siblings,
         report = report,
         sync = syncState,
-        history = HistoryState(historyEmpty, historyMessage),
-        benchesLeft = waiting,
         together = together,
     )
 
@@ -326,9 +287,6 @@ fun ParentAreaContent(
     /** Le tableau de bord de l'enfant ; nul tant qu'il n'est pas lu. */
     report: ChildReport? = null,
     sync: SyncState = SyncState(),
-    history: HistoryState = HistoryState(),
-    /** Sons à écouter ou jugés mauvais, au banc d'écoute. */
-    benchesLeft: BenchesLeft = BenchesLeft(),
     /** Un parent joue avec l'enfant en ce moment. */
     together: Boolean = false,
 ) {
@@ -383,7 +341,7 @@ fun ParentAreaContent(
                                 EffectsCard(state, actions)
                                 ParentCard("Mise à jour") { GitHubUpdateBlock(state, actions.updates) }
                                 BackupCard(state.backupMessage, actions.onExportBackup, actions.onImportBackup)
-                                HelpKlemoCard(state, history, benchesLeft, actions)
+                                HelpKlemoCard(actions.onOpenDevTools)
                                 AboutCard(actions.onReadPrivacy)
                             }
                         }

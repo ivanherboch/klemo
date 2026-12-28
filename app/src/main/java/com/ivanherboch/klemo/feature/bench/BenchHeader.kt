@@ -1,6 +1,5 @@
 package com.ivanherboch.klemo.feature.bench
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,7 @@ internal fun BenchHeader(
     onBack: () -> Unit,
     onShowBad: () -> Unit,
     onAskClear: () -> Unit,
-    onOpenExport: () -> Unit,
+    onSend: () -> Unit,
 ) {
     val c = LocalKlemo.current
     // Le pouce rouge dit combien sont mauvais. Dans « Chercher », le choix « Mauvais » est déjà là.
@@ -68,7 +67,7 @@ internal fun BenchHeader(
                 }
             }
             if (searching && counts.rated > 0) KlemoIconButton(Icons.Rounded.DeleteOutline, "Effacer tous les avis", onAskClear, accent = c.red)
-            KlemoIconButton(Icons.Rounded.Share, "Envoyer le bilan", onOpenExport, accent = c.green)
+            KlemoIconButton(Icons.Rounded.Share, "Envoyer le bilan", onSend, accent = c.green)
         }
         LinearProgressIndicator(
             progress = { if (counts.total == 0) 0f else counts.rated.toFloat() / counts.total },
@@ -85,7 +84,7 @@ internal fun BenchHeader(
 internal fun BenchTitle(title: String, subtitle: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
     val c = LocalKlemo.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour à l'Espace parents", onBack, accent = c.blue)
+        KlemoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", onBack, accent = c.blue)
         Column(Modifier.weight(1f)) {
             val big = MaterialTheme.typography.titleMedium
             BasicText(
@@ -121,6 +120,3 @@ internal fun othersAreGoodLabel(total: Int, bad: Int, next: String): String = wh
     1 -> "L'autre est bon"
     else -> "Les $good autres sont bons"
 }
-
-/** L'appareil, pour le bilan : ce qui cloche ne se voit parfois que sur l'un d'eux. */
-internal fun deviceInfo() = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})"

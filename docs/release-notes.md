@@ -1,3 +1,15 @@
+## Klémo 0.64.0 — Un seul bilan à envoyer
+
+- **« Aide au développement » est devenu un écran à part**, court et rangé. « Réglages » n'a plus qu'un bouton pour l'ouvrir.
+  - **« Dire ce qui ne va pas »** : le banc d'écoute, le banc des dessins et les derniers jeux, avec ce qui est déjà jugé et le rond rouge de ce qui reste à revoir. Juste dessous, « Envoyer le bilan ».
+  - **« Aider encore plus »** : l'historique des jeux et les lettres écrites par votre enfant.
+- **Un seul bilan réunit tout** : les sons, les dessins, les jeux signalés de chaque enfant, l'historique si vous l'avez activé, la version de Klémo et le modèle de l'appareil. Plus besoin d'envoyer plusieurs fichiers.
+- **« Partager », « Télécharger » ou « Copier »**, depuis le menu ou depuis n'importe quel banc. « Voir le bilan » montre ce qui part. « Copier » laisse l'historique de côté : il est trop long.
+- **Le prénom n'y est pas**, même si vous l'écrivez dans une remarque. Les images non plus.
+- **« Aider Léo à mieux lire » garde son fichier à part** : il ne dit ni la date ni l'appareil.
+
+Rien ne change pour l'enfant. Vos avis et l'historique sont gardés.
+
 ## Klémo 0.63.0 — Revoir les derniers jeux
 
 - **Les dernières questions posées à votre enfant, telles qu'il les a vues** : « Réglages », « Outils d'aide au développement », « Revoir les derniers jeux ». Chaque jeu a son image, la consigne que Léo a dite, et ce que l'enfant a répondu : du premier coup, après avoir touché autre chose, ou montré par Léo.

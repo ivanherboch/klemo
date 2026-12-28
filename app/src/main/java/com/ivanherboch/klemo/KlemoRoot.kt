@@ -43,7 +43,7 @@ import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.sync.SyncState
-import com.ivanherboch.klemo.feature.drawinglab.DrawingLabScreen
+import com.ivanherboch.klemo.feature.devtools.DevToolsScreen
 import com.ivanherboch.klemo.feature.exercise.ExerciseActions
 import com.ivanherboch.klemo.feature.exercise.KeepPictures
 import com.ivanherboch.klemo.feature.exercise.StepExerciseScreen
@@ -68,7 +68,6 @@ import com.ivanherboch.klemo.feature.parent.ParentTab
 import com.ivanherboch.klemo.feature.parent.ParentViewModel
 import com.ivanherboch.klemo.feature.parent.rememberSyncActions
 import com.ivanherboch.klemo.feature.parent.rememberUpdateActions
-import com.ivanherboch.klemo.feature.pastgames.PastGamesScreen
 import com.ivanherboch.klemo.feature.rest.PlayPlace
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
 import com.ivanherboch.klemo.feature.rest.RestActions
@@ -80,7 +79,6 @@ import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.feature.slate.SlateActions
 import com.ivanherboch.klemo.feature.slate.SlateScreen
 import com.ivanherboch.klemo.feature.slate.SlateViewModel
-import com.ivanherboch.klemo.feature.voicelab.VoiceLabScreen
 import com.ivanherboch.klemo.ui.ChildZone
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.KeepScreenOn
@@ -96,7 +94,7 @@ import com.ivanherboch.klemo.ui.onAnyTouch
 import com.ivanherboch.klemo.ui.world
 import kotlinx.coroutines.awaitCancellation
 
-private enum class RootScreen { CHILD, PARENT, VOICE_LAB, DRAWING_LAB, PAST_GAMES }
+private enum class RootScreen { CHILD, PARENT, DEV_TOOLS }
 
 /** Aiguillage de l'application : premier lancement, zone enfant, et espaces des parents derrière la question parentale. [onReady] : il y a un vrai écran à montrer. */
 @Composable
@@ -111,7 +109,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
 
     var screen by remember { mutableStateOf(RootScreen.CHILD) }
     var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
-    // En revenant d'un banc ou des derniers jeux, les parents retrouvent la page comme ils l'ont laissée : dépliée, à la même hauteur.
+    // En revenant de l'aide au développement, les parents retrouvent la page comme ils l'ont laissée : dépliée, à la même hauteur.
     val parentPlace = rememberSaveableStateHolder()
     var parentCode by remember { mutableStateOf<ParentCode?>(null) }
 
@@ -161,24 +159,11 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                     LeoMascot(size = 168.dp, modifier = Modifier.align(Alignment.Center))
                 }
                 childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile, sync = sync, syncActions = rememberSyncActions(container.sync))
-                screen == RootScreen.VOICE_LAB -> VoiceLabScreen(
-                    vm = viewModel(factory = KlemoViewModels.Factory),
-                    onBack = { screen = RootScreen.PARENT },
-                )
-                screen == RootScreen.DRAWING_LAB -> DrawingLabScreen(
-                    vm = viewModel(factory = KlemoViewModels.Factory),
-                    onBack = { screen = RootScreen.PARENT },
-                )
-                screen == RootScreen.PAST_GAMES -> PastGamesScreen(
-                    vm = viewModel(factory = KlemoViewModels.Factory),
-                    onBack = { screen = RootScreen.PARENT },
-                )
+                screen == RootScreen.DEV_TOOLS -> DevToolsScreen(onBack = { screen = RootScreen.PARENT })
                 screen == RootScreen.PARENT -> parentPlace.SaveableStateProvider(RootScreen.PARENT) {
                     ParentAreaScreen(
                         vm = parentVm,
                         backup = container.backup,
-                        history = container.history,
-                        benchesLeft = container.benchesLeft,
                         updates = updates,
                         sync = container.sync,
                         syncState = sync,
@@ -197,9 +182,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                         tab = parentTab,
                         onTab = { parentTab = it },
                         onBack = { screen = RootScreen.CHILD },
-                        onOpenVoiceLab = { screen = RootScreen.VOICE_LAB },
-                        onOpenDrawingLab = { screen = RootScreen.DRAWING_LAB },
-                        onOpenPastGames = { screen = RootScreen.PAST_GAMES },
+                        onOpenDevTools = { screen = RootScreen.DEV_TOOLS },
                     )
                 }
                 play.resting -> ChildZone {

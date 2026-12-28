@@ -3,18 +3,18 @@ package com.ivanherboch.klemo.feature.drawinglab
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ivanherboch.klemo.BuildConfig
 import com.ivanherboch.klemo.feature.bench.ReviewFilter
 import com.ivanherboch.klemo.feature.bench.Wanted
 import com.ivanherboch.klemo.review.Flaw
 import com.ivanherboch.klemo.review.ItemReview
 import com.ivanherboch.klemo.review.Judged
+import com.ivanherboch.klemo.review.JudgedBench
 import com.ivanherboch.klemo.review.ReviewCounts
 import com.ivanherboch.klemo.review.ReviewStore
 import com.ivanherboch.klemo.review.Verdict
-import com.ivanherboch.klemo.review.appendVerdicts
 import com.ivanherboch.klemo.review.judging
 import com.ivanherboch.klemo.review.othersAreGood
+import com.ivanherboch.klemo.review.verdicts
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -181,18 +181,9 @@ class DrawingLabViewModel(
             ui.value = DrawingUiState()
         }
     }
-
-    fun buildReport(deviceInfo: String): String = drawingReport(state.value.drawings, state.value.reviews, deviceInfo, BuildConfig.VERSION_NAME)
 }
 
-/** Le bilan du banc des dessins, à envoyer. */
-internal fun drawingReport(drawings: List<Drawing>, reviews: Map<String, ItemReview>, deviceInfo: String, appVersion: String): String = buildString {
-    val counts = ReviewCounts.of(drawings, reviews)
-    appendLine("# Klémo — Bilan des dessins (v$appVersion)")
-    appendLine()
-    appendLine("- **Appareil** : $deviceInfo")
-    appendLine("- **Jugés** : ${counts.rated} dessins sur ${counts.total} (${counts.good} bons, ${counts.bad} mauvais)")
-    appendVerdicts(drawings, reviews, unseen = "Pas encore vus" to "à regarder", list = { it.page.label }, name = { it.name }) { drawing ->
-        "**${drawing.names.joinToString(", ")}** (`${drawing.id}`)${drawing.about?.let { " · $it" }.orEmpty()}"
-    }
+/** Dans le bilan, ce qu'on pense des dessins. */
+internal fun drawingReport(bench: JudgedBench<Drawing>): String = bench.verdicts("dessin", unseen = "Pas encore vus" to "à regarder", list = { it.page.label }, name = { it.name }) { drawing ->
+    "**${drawing.names.joinToString(", ")}** (`${drawing.id}`)${drawing.about?.let { " · $it" }.orEmpty()}"
 }
