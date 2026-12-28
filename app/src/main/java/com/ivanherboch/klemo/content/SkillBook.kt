@@ -43,7 +43,7 @@ class SkillBook(
 
     fun lastPlayedAt(skill: Skill): Long = states[skill]?.lastPlayedAt ?: 0L
 
-    fun isPlayedToday(skill: Skill): Boolean = states[skill]?.let { SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
+    fun isPlayedToday(skill: Skill): Boolean = states[skill]?.let { it.lastPlayedAt > 0 && SpacedReview.dayOf(it.lastPlayedAt, zone) == SpacedReview.dayOf(nowMs, zone) } == true
 
     fun hesitationsIn(skill: Skill): Set<String> = hesitations[skill].orEmpty()
 

@@ -175,8 +175,7 @@ class DrawingLabViewModelTest {
         val report = drawingReport(JudgedBench(vm.now.drawings, vm.now.reviews))
         assertTrue(report, report.contains("- **Jugés** : 12 dessins sur 35 (11 bons, 1 mauvais)"))
         assertTrue(report, report.contains("- [Mauvais] **mot 0** (`mot_0`) — pas clair"))
-        assertTrue(report, report.contains("- [Bon] **mot 1** (`mot_1`) — un peu pâle"))
-        assertTrue(report, report.contains("- Mots (10) : mot 2, mot 3"))
+        assertTrue(report, report.contains("- Mots (11) : mot 1 (« un peu pâle »), mot 2, mot 3"))
         assertTrue(report, report.contains("## Pas encore vus (23)\n- Mots (18) : mot 12"))
     }
 

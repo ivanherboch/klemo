@@ -6,7 +6,6 @@ import com.ivanherboch.klemo.content.Countable
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
 import com.ivanherboch.klemo.content.Noise
-import com.ivanherboch.klemo.content.OralWords
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.Ride
 import com.ivanherboch.klemo.content.SchoolLevel

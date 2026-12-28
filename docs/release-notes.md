@@ -3,10 +3,10 @@
 D'après votre bilan de la 0.66.0 : 420 sons bons sur 420, et 583 dessins sur 584.
 
 - **Frapper les syllabes d'un mot** : le jeu se gagne quand l'enfant **s'arrête** au bon moment. Un coup de trop, ou des coups en rafale, et Léo refait le mot en frappant lui-même, puis dit « À toi ! ». La troisième fois, il montre la réponse et l'on passe à la suite.
-- **Les billes sous le gobelet** : l'enfant peut maintenant en cacher trop ; il dit « J'ai fini » avec la flèche verte, comme pour « Donne-moi trois pommes ».
+- **Les billes sous le gobelet** : l'enfant peut maintenant en cacher trop ; il dit « J'ai fini » avec la flèche verte, comme pour « Donne-moi trois pommes », et Léo les compte avec lui s'il s'est trompé.
 - **Le petit train des comptines** attend que Léo ait fini chaque mot.
 - **Le glacier est redessiné** : une rivière de glace entre deux montagnes, qui se casse en blocs au bord de l'eau.
-- **Les jours où il joue beaucoup**, les mêmes jeux ne se suivent plus dans le même ordre, et une comptine ne revient pas deux fois.
+- **Les jours où il joue beaucoup**, les mêmes jeux ne reviennent presque plus dans le même ordre, et une comptine ne se redit pas deux fois.
 - **Au banc des jeux et dans le bilan**, les mots sont bien écrits : « chemise » et non « chemize », « la lettre G » et non « la lettre gé ».
 - **Un son ou un dessin devenu bon n'est plus « à corriger »**, même s'il garde une ancienne remarque ; elle se lit parmi les bons.
 
