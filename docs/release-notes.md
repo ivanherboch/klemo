@@ -1,3 +1,13 @@
+## Klémo 0.60.1 — Les sons jugés au banc d'écoute
+
+Les 420 sons ont été écoutés un par un sur un téléphone : 412 sont bons. Les 8 autres sont corrigés.
+
+- **« Loin »**, **« mail »** et **« rose »** sont réenregistrés : on entendait « luin », « meille » et « reuse ». « Rose » l'est aussi dans toutes les phrases où Léo le dit.
+- **« Xa »** se dit « ksa », comme annoncé, et **« xylophone »** se dit partout « gzylophone ».
+- **Les maracas et la voiture** ont de nouveaux bruits, pris d'un seul tenant : une vraie maraca secouée sept fois, et une voiture qui démarre et s'en va. Le bus du jeu des places démarre lui aussi.
+- **« Com »** était bon, mais rien ne disait quoi entendre : « con », comme dans compote. Le banc le précise maintenant, comme pour « tim », « jam », « den » et les autres.
+- **Un bruit refait revient en premier** dans « D'abord », comme les autres sons : l'ancien avis ne reste plus collé au nouveau bruit.
+
 ## Klémo 0.60.0 — Un gobelet, des albums et des dessins plus clairs
 
 **Petite section**

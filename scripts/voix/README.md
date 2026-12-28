@@ -32,6 +32,8 @@ L'auteur n'a rien à noter : dans la nouvelle version, ce son revient tout seul 
 
 ## Ce que le banc d'écoute propose « D'abord »
 
+Les auditeurs laissent passer une voyelle déformée : ils ne distinguent pas « o » de « ɔ », et ont accepté « luin » pour « loin », « meille » pour « mail », « reuse » pour « rose ». Pour un son jugé mauvais à l'oreille, faire beaucoup de prises, mesurer F1 et F2 (`praat-parselmouth`) et garder celle qui ressemble aux sons validés : « foin » pour « loin », « rail » pour « mail », « ose » pour « rose ». `voix.py poser` met la prise choisie à sa place.
+
 `douteux.py` fait réécouter par les deux auditeurs les sons du banc, tels qu'ils sont dans l'application, et range ceux où ils hésitent dans `app/src/main/assets/voix/douteux.txt`.
 À refaire quand plusieurs sons ont changé ; les trois parts se lancent en même temps.
 

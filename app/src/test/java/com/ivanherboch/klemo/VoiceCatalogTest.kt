@@ -53,7 +53,7 @@ class VoiceCatalogTest {
         assertEquals(Expected("esse", "nom de la lettre"), expected["lettre_s"])
         assertEquals(Expected("zeu", "comme dans rose"), expected["son_s:z"])
         assertEquals("«\u00A0zeu\u00A0», comme dans rose", "${expected["son_s:z"]}")
-        assertEquals("Les syllabes qu'on pourrait lire autrement", setOf("gu", "gui", "gna", "gno", "gnon", "wa", "wi", "xa", "xi", "os", "mail"), VoiceCatalog.syllables.filter { it.expected != null }.map { it.written }.toSet())
+        assertEquals("Les syllabes qu'on pourrait lire autrement", setOf("gu", "gui", "gna", "gno", "gnon", "wa", "wi", "xa", "xi", "os", "mail") + setOf("com", "bom", "tim", "sim", "lam", "jam", "tem", "rem", "den", "men", "ten", "ven"), VoiceCatalog.syllables.filter { it.expected != null }.map { it.written }.toSet())
     }
 
     /** Ce que dit chaque son du banc et le nom de son enregistrement, un par ligne, pour `scripts/voix/douteux.py` : BANC=/un/fichier. */
@@ -70,7 +70,8 @@ class VoiceCatalogTest {
     fun theSameSoundIsJudgedOnlyOnce() {
         assertTrue(benchSounds.size < VoiceCatalog.all.size)
         assertEquals("Rien ne se perd", VoiceCatalog.all.toSet(), benchSounds.flatMap { it.items }.toSet())
-        assertEquals("Un son, une empreinte ; un bruit n'en a pas", benchSounds.size - VoiceCatalog.noises.size, benchSounds.mapNotNull { it.print }.toSet().size)
+        val spoken = benchSounds.filter { it.noise == null }
+        assertEquals("Un son, une empreinte", spoken.size, spoken.mapNotNull { it.print }.toSet().size)
         assertEquals(listOf("so", "sau", "seau", "ço"), benchSounds.single { it.spoken == "seau" }.written())
         val chat = benchSounds.single { "chat" in it.written() }
         assertEquals("Dans les mots, le mot d'abord", listOf("chat", "cha"), chat.written(VoiceCategory.WORD))

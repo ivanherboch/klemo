@@ -32,3 +32,10 @@ val Noise.sound: Int
         Noise.FRERE_JACQUES -> R.raw.noise_frere_jacques
         Noise.CLAIR_DE_LUNE -> R.raw.noise_clair_de_lune
     }
+
+/** Ce qui change quand un bruit déjà jugé au banc d'écoute est refait : il y revient en premier, et l'avis d'avant ne vaut plus. Nul tant qu'il n'a jamais été refait. */
+val Noise.take: Int?
+    get() = when (this) {
+        Noise.MARACAS, Noise.CAR -> 2
+        else -> null
+    }

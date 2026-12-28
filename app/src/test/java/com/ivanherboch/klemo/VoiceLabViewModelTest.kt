@@ -245,6 +245,25 @@ class VoiceLabViewModelTest {
         assertTrue(later.state.value.outdated.isEmpty())
     }
 
+    /** Un bruit refait revient lui aussi, avec l'ancien reproche ; les autres gardent leur avis. */
+    @Test
+    fun aNoiseMadeAgainComesBackFirst() = runTest {
+        val judged = VoiceCatalog.noises.associate { it.id to ItemReview(Verdict.GOOD) } + ("bruit_maracas" to ItemReview(Verdict.BAD, flaws = setOf(Flaw.OTHER_SOUND)))
+        val store = FakeReviewStore(judged)
+        val vm = bench(store, items = VoiceCatalog.all)
+        val again = Noise.entries.filter { it.take != null }
+        assertEquals(again, vm.state.value.left(LabPage.FIRST).map { it.noise })
+        assertTrue(Noise.MARACAS in again)
+        assertEquals("autre son", vm.state.value.outdated["bruit_maracas"]?.remark)
+        assertEquals(VoiceCatalog.noises.size - again.size, vm.state.value.counts.rated)
+
+        val maracas = vm.series.sounds.single { it.noise == Noise.MARACAS }
+        vm.setVerdict(maracas, Verdict.GOOD)
+        advanceUntilIdle()
+        assertEquals(ItemReview(Verdict.GOOD, sound = Noise.MARACAS.take), store.reviews.value["bruit_maracas"])
+        assertEquals(again - Noise.MARACAS, vm.state.value.left(LabPage.FIRST).map { it.noise })
+    }
+
     /** Fini avec un lot, le suivant s'affiche et attend ; tout jugé, il n'y a plus de série. */
     @Test
     fun theNextPageOpensWhenOneIsDone() = runTest {

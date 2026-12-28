@@ -695,7 +695,7 @@ c'est la lettre i, comme dans île!	C'est la lettre I, comme dans, île|C'est la
 c'est la lettre i, ou bien.	C'est la lettre I, ou bien	sɛlalɛtriubjɛ̃
 c'est la lettre i.	C'est la lettre I	sɛlalɛtri
 c'est la lettre ixe!	C'est la lettre ixe	sɛlalɛtriks
-c'est la lettre ixe, comme dans xylophone!	C'est la lettre ixe, comme dans xylophone|C'est la lettre ixe, comme dans ksilophone	sɛlalɛtrikskɔmdɑ̃ksilɔfɔn
+c'est la lettre ixe, comme dans xylophone!	C'est la lettre ixe, comme dans gzilophone|C'est la lettre ixe, comme dans gzylophone	sɛlalɛtrikskɔmdɑ̃gzilɔfɔn
 c'est la lettre ixe, ou bien.	C'est la lettre ixe, ou bien	sɛlalɛtriksubjɛ̃
 c'est la lettre ixe.	C'est la lettre ixe	sɛlalɛtriks
 c'est la lettre j'y!	C'est la lettre j'y	sɛlalɛtrʒi
@@ -900,7 +900,7 @@ c'est le renard, le plus rusé de tous.	C'est le renard, le plus rusé de tous	s
 c'est le rocher,	C'est le rocher	sɛləroʃe
 c'est le rocher.	C'est le rocher	sɛləroʃe
 c'est le rouge.	C'est le rouge	sɛləruʒ
-c'est le roze.	C'est le rose	sɛlərɔz
+c'est le roze.	C'est le rôse	sɛləroz
 c'est le ruban le plus court.	C'est le ruban le plus court	sɛlərybɑ̃ləplykur
 c'est le ruban le plus long.	C'est le ruban le plus long	sɛlərybɑ̃ləplylɔ̃
 c'est le sac,	C'est le sac	sɛləsak
@@ -930,7 +930,7 @@ c'est le verbe.	C'est le verbe	sɛləvɛrb
 c'est le vert.	C'est le vert	sɛləvɛr
 c'est le violet.	C'est le violet	sɛləvjolɛ
 c'est le vélo,	C'est le vélo	sɛləvelo
-c'est le xylophone.	C'est le xylophone	sɛləgzilofɔn
+c'est le xylophone.	C'est le gzilophone|C'est le gzylophone	sɛləgzilɔfɔn
 c'est lent.	C'est lent	sɛlɑ̃
 c'est livre,	C'est livre	sɛlivr
 c'est long.	C'est long	sɛlɔ̃
@@ -1659,7 +1659,7 @@ comme dans rocher.	Comme dans rocher	kɔmdɑ̃roʃe
 comme dans roi.	Comme dans roi	kɔmdɑ̃rwa
 comme dans roue.	Comme dans roue	kɔmdɑ̃ru
 comme dans rouge.	Comme dans rouge	kɔmdɑ̃ruʒ
-comme dans roze.	Comme dans rose	kɔmdɑ̃rɔz
+comme dans roze.	Comme dans rôse	kɔmdɑ̃roz
 comme dans rue.	Comme dans rue	kɔmdɑ̃ry
 comme dans règle.	Comme dans règle	kɔmdɑ̃rɛgl
 comme dans sac.	Comme dans sac	kɔmdɑ̃sak
@@ -1688,7 +1688,7 @@ comme dans violet.	Comme dans violet	kɔmdɑ̃vjolɛ
 comme dans voiture.	Comme dans voiture	kɔmdɑ̃vwatyr
 comme dans vélo.	Comme dans vélo	kɔmdɑ̃velo
 comme dans wagon.	Comme dans vagon	kɔmdɑ̃vagɔ̃
-comme dans xylophone.	Comme dans xylophone|Comme dans ksilophone	kɔmdɑ̃ksilɔfɔn
+comme dans xylophone.	Comme dans gzilophone|Comme dans gzylophone	kɔmdɑ̃gzilɔfɔn
 comme dans yaourt.	Comme dans yaourt|Comme dans yaourte|Comme dans ya-ourte	kɔmdɑ̃jaurt
 comme dans zèbre.	Comme dans zèbre	kɔmdɑ̃zɛbr
 comme dans zéro.	Comme dans zéro	kɔmdɑ̃zero
@@ -2320,7 +2320,7 @@ du fromage.	Du fromage	dyfromaʒ
 du noir et du blanc, cela donne le gris.	Du noir et du blan, cela donne le gris	dynwaredyblɑ̃səladɔnləgri
 du pain.	Du pain	dypɛ̃
 du plus court au plus long,	Du plus court au plus long	dyplykuroplylɔ̃
-du rouge et du blanc, cela donne le roze.	Du rouge et du blan, cela donne le rose	dyruʒedyblɑ̃səladɔnlərɔz
+du rouge et du blanc, cela donne le roze.	Du rouge et du blan, cela donne le rôse	dyruʒedyblɑ̃səladɔnləroz
 du rouge et du jaune, cela donne l'orange.	Du rouge et du jaune, cela donne l'orange	dyruʒedyʒonsəladɔnlorɑ̃ʒ
 du salami.	Du salami	dysalami
 du.	Du	dy
@@ -4816,7 +4816,7 @@ le roi a une.	Le roi a une	lərwaayn
 le roi a.	Le roi a	lərwaa
 le roi.	Le roi	lərwa
 le rouge.	Le rouge	ləruʒ
-le roze.	Le rose	lərɔz
+le roze.	Le rôse	ləroz
 le sablier mesure le temps qui passe.	Le sablier mesure le temps qui passe	ləsablieməzyrlətɑ̃kipas
 le sac pèse plus que la pomme, et la pomme pèse plus que la bille.	Le sac pèse plus que la pomme, et la pomme pèse plus que la biye	ləsakpɛzplykəlapɔmelapɔmpɛzplykəlabij
 le sac.	Le sac	ləsak
@@ -4909,7 +4909,7 @@ le vélo, c'est un véhicule.	Le vélo, c'est un véhicule	ləvelosɛtɛ̃veikyl
 le vélo, dans le garage.	Le vélo, dans le garage	ləvelodɑ̃ləgaraʒ
 le vélo.	Le vélo	ləvelo
 le wagon.	Le vagon	ləvagɔ̃
-le xylophone.	Le xylophone	ləgzilofɔn
+le xylophone.	Le gzilophone|Le gzylophone	ləgzilɔfɔn
 le zèbre a des rayures.	Le zèbre a des rayures	ləzɛbraderɛjyr
 le zèbre a vu la pomme.	Le zèbre a vu la pomme	ləzɛbravylapɔm
 le zèbre court.	Le zèbre court	ləzɛbrkur
@@ -5053,7 +5053,7 @@ lilly!	Lilly
 lilou!	Liloue	
 lilwenn!	Lilouenne	
 lily!	Lily	
-lily-rose!	Lily-Rose	
+lily-rose!	Lily-Rôse	
 lilya!	Lilya	
 lin.	lein	lɛ̃
 lina a,	Lina a	linaa
@@ -5108,7 +5108,7 @@ loann!	Loane
 logan!	Logan	
 lohan!	Loane	
 loi.	loi	lwa
-loin.	louin	lwɛ̃
+loin.	Loin	lwɛ̃
 lola a lu.	Lola a lu	lolaaly
 lola a mal.	Lola a mal	lolaamal
 lola a.	Lola a	lolaa
@@ -5418,7 +5418,7 @@ maher!	Maher
 maho!	Maho	
 mahé!	Mahé	
 mai.	Mè	mɛ
-maille.	maille|maye	maj
+maille.	mahye	maj
 main,	min	mɛ̃
 main.	mein	mɛ̃
 maintenant, c'est une perle bleue.	Maintenant, c'est une perle bleue	mɛ̃tnɑ̃sɛtynpɛrlblø
@@ -6191,7 +6191,7 @@ on paye juste avec,	On paye juste avec	ɔ̃pɛjʒystavɛk
 on peint avec un pinceau.	On peint avec un pinceau	ɔ̃pɛ̃avɛkɛ̃pɛ̃so
 on peut en manger à tous les repas.	On peut en manger à tous les repas	ɔ̃pøtɑ̃mɑ̃ʒeatulerəpa
 on peut s'étouffer.	On peut s'étouffer	ɔ̃pøsetufe
-on pose le crayon sur le zéro, et on lit le nombre au bout.	On pose le crayon sur le zéro, et on lit le nombre au bout	ɔ̃pɔzləkrɛjɔ̃syrləzeroeɔ̃lilənɔ̃brobu
+on pose le crayon sur le zéro, et on lit le nombre au bout.	On pôse le crayon sur le zéro, et on lit le nombre au bout	ɔ̃pozləkrɛjɔ̃syrləzeroeɔ̃lilənɔ̃brobu
 on pourra s'en resservir.	On pourra s'en resservir	ɔ̃purasɑ̃rəsɛrvir
 on prend la chanson, avec ses notes de musique.	On prend la chanson, avec ses notes de musique	ɔ̃prɑ̃laʃɑ̃sɔ̃avɛksenotdəmyzik
 on prend soin de la nature.	On prend soin de la nature	ɔ̃prɑ̃swɛ̃dəlanatyr
@@ -6449,7 +6449,7 @@ où est le porcelet, le petit du cochon?	Où est le porcelet, le petit du cochon
 où est le printemps?	Où est le printemps	uɛləprɛ̃tɑ̃
 où est le rectangle?	Où est le rectangle	uɛlərɛktɑ̃gl
 où est le rouge?	Où est le rouge	uɛləruʒ
-où est le roze?	Où est le rose	uɛlərɔz
+où est le roze?	Où est le rôse	uɛləroz
 où est le ruban le plus court?	Où est le ruban le plus court	uɛlərybɑ̃ləplykur
 où est le ruban le plus long?	Où est le ruban le plus long	uɛlərybɑ̃ləplylɔ̃
 où est le sapin?	Où est le sapin	uɛləsapɛ̃
@@ -7852,7 +7852,7 @@ rond.	ront	rɔ̃
 ronde,	ronde	rɔ̃d
 rosa!	Rosa	
 rosalie!	Rosalie	
-rose!	Rose	
+rose!	Rôse	
 rosie!	Rosie	
 rot.	ro	ro
 roue.	Roux	ru
@@ -7882,7 +7882,7 @@ roule.	roule	rul
 rousse,	rousse	rus
 roxane!	Roxane	
 roxanne!	Roxanne	
-roze.	Rose	rɔz
+roze.	Rôse|Rôze	roz
 rrr,	(son tenu)	ʁ
 ruben!	Ruben	
 ruby!	Ruby	
@@ -9213,9 +9213,9 @@ willow!	Ouillo
 wissam!	Ouissame	
 wissem!	Ouissème	
 wyatt!	Ouaillatte	
-xas.	gzah	gza
+xas.	ksa	ksa
 xavier!	Xavier	
-xylophone.	xylophone|ksilophone	ksilɔfɔn
+xylophone.	gzilophone|gzylophone	gzilɔfɔn
 ya.	ya|ia|yat	ja
 yacine!	Yacine	
 yahya!	Yahya	

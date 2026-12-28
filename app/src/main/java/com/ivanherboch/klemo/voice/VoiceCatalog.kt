@@ -57,10 +57,13 @@ data class BenchSound(val items: List<VoiceItem>, val print: Int? = null) {
 
     operator fun contains(category: VoiceCategory): Boolean = items.any { it.category == category }
 
+    /** Cet enregistrement a été refait depuis [review], qui ne dit rien du nouveau. */
+    fun isNewerThan(review: ItemReview): Boolean = if (noise != null) review.sound != print else review.sound != null && print != null && review.sound != print
+
     companion object {
-        /** [items] rangés par enregistrement ; [print] donne l'empreinte de ce qui se dit. */
+        /** [items] rangés par enregistrement ; [print] donne l'empreinte de ce qui se dit. Celle d'un bruit est son [take]. */
         fun of(items: List<VoiceItem>, print: (String) -> Int?): List<BenchSound> =
-            items.groupBy { if (it.noise != null) it.id else print(it.spoken) ?: it.spoken }.map { (key, same) -> BenchSound(same, key as? Int) }
+            items.groupBy { if (it.noise != null) it.id else print(it.spoken) ?: it.spoken }.map { (key, same) -> BenchSound(same, same.first().noise?.take ?: key as? Int) }
     }
 }
 
@@ -109,10 +112,22 @@ private object ExpectedSounds {
         "gnon" to Expected("gnon", "comme dans mignon"),
         "wa" to Expected("oua", "comme dans watt"),
         "wi" to Expected("oui", "comme dans kiwi"),
-        "xa" to Expected("ksa"),
+        "xa" to Expected("ksa", "comme dans taxation"),
         "xi" to Expected("ksi", "comme dans taxi"),
         "os" to Expected("oss", "comme un os"),
         "mail" to Expected("maille", "comme dans émail"),
+        "com" to Expected("con", "comme dans compote"),
+        "bom" to Expected("bon", "comme dans bombe"),
+        "tim" to Expected("tin", "comme dans timbre"),
+        "sim" to Expected("sin", "comme dans simple"),
+        "lam" to Expected("lan", "comme dans lampe"),
+        "jam" to Expected("jan", "comme dans jambe"),
+        "tem" to Expected("tan", "comme dans tempête"),
+        "rem" to Expected("ran", "comme dans remplir"),
+        "den" to Expected("dan", "comme dans dent"),
+        "men" to Expected("man", "comme dans menton"),
+        "ten" to Expected("tan", "comme dans tente"),
+        "ven" to Expected("van", "comme dans vent"),
     )
 
     fun name(letter: String) = Expected(names.getValue(letter), "nom de la lettre")
