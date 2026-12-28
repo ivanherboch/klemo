@@ -11,7 +11,7 @@ private val DAY_MOMENTS = listOf(
     Quiz(Skill.DAY_MOMENTS, "C'est le matin, et on s'habille. Qu'est-ce qu'on enlève d'abord ?", seen("pyjama"), "Le matin, on enlève son pyjama, et on s'habille.", seen("manteau", "bonnet")),
     Quiz(Skill.DAY_MOMENTS, "C'est le matin. Où est-ce qu'on va, avec son sac ?", drawn(Sketch.SCHOOL), "Le matin, on va à l'école.", listOf(seen("lit")), names = listOf("à l'école", "au lit")),
     Quiz(Skill.DAY_MOMENTS, "C'est l'après-midi, et on a une petite faim. Qu'est-ce qu'on mange au goûter ?", seen("compote"), "L'après-midi, au goûter, on mange une compote ou un fruit.", seen("bille", "gomme")),
-    Quiz(Skill.DAY_MOMENTS, "C'est le soir, et on va aller au lit. Qu'est-ce qu'on brosse ?", seen("dent"), "Le soir, on se brosse les dents avant de dormir.", seen("jambe", "oreille")),
+    Quiz(Skill.DAY_MOMENTS, "C'est le soir, et on va aller au lit. Qu'est-ce qu'on brosse ?", seen("dent"), "Le soir, on se brosse les dents avant de dormir.", seen("jambe", "ventre")),
 )
 
 /** Deux choses dont la durée se compare sans montre : l'une se compte en instants, l'autre en heures ou en années. */

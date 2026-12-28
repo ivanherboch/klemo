@@ -165,10 +165,10 @@ internal class NumberGames(private val setup: GameSetup) {
         val word = numberWord(right)
         val asked = "Où est écrit le nombre $word ?"
         // Les mêmes nombres, demandés autrement : tout seuls, avec ce que l'on compte, avec le dé, ou avec un âge.
-        val (question, stage) = when (if (young) rng.nextInt(4) else 0) {
+        val (question, stage) = when (if (young) rng.nextInt(if (right == 1) 3 else 4) else 0) {
             1 -> things.next().let { "Voici ${it.amount(right)}. $asked" to group(right, it, Skill.DIGIT) }
             2 -> "Regarde le dé : il montre $word. $asked" to Face.Group(right)
-            3 -> "Zoé a $word an${if (right > 1) "s" else ""}. Où est écrit son âge ?" to null
+            3 -> "Zoé a $word ans. Où est écrit son âge ?" to null
             else -> asked to null
         }
         return setup.pick(id, Skill.DIGIT, question, "C'est le nombre $word.", right, wrong, stage, card = Face::Digit)

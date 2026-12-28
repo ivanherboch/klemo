@@ -260,7 +260,7 @@ internal val FACTS: List<Quiz> = listOf(
     fact(Skill.SENSES, "On ferme les yeux, et on respire une fleur. Avec quoi est-ce qu'on la reconnaît ?", "nez", "On la reconnaît avec le nez : elle sent bon.", listOf("oreille", "jambe", "dos"), SchoolLevel.MOYENNE),
     fact(Skill.SENSES, "Qu'est-ce qui a un goût acide ?", "citron", "Le citron est acide : il pique la langue.", listOf("banane", "pain", "gateau"), SchoolLevel.GRANDE),
 
-    fact(Skill.HEALTH, "Qu'est-ce qu'on brosse après le repas ?", "dent", "On se brosse les dents après le repas.", listOf("oreille", "jambe", "dos", "main")),
+    fact(Skill.HEALTH, "Qu'est-ce qu'on brosse après le repas ?", "dent", "On se brosse les dents après le repas.", listOf("ventre", "jambe", "dos", "main")),
     fact(Skill.HEALTH, "C'est l'heure du goûter. Qu'est-ce qu'on peut croquer ?", "pomme", "On croque une pomme : les fruits sont bons pour la santé.", listOf("bille", "gomme", "colle")),
     fact(Skill.HEALTH, "Qu'est-ce qu'on lave avant de manger ?", "main", "On se lave les mains avant de manger.", listOf("dos", "jambe", "oreille")),
     fact(Skill.HEALTH, "Où est-ce qu'on se repose la nuit ?", "lit", "La nuit, on dort dans son lit pour grandir et être en forme.", listOf("table", "voiture", "banc")),

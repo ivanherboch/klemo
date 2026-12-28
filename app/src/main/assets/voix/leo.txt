@@ -9931,3 +9931,291 @@ et une bille à côté,	2412
 trois billes sous le gobelet,	4142
 une bille sous le gobelet,	3580
 tu as tapé trop de fois.	3447
+avec des briques: elles sont plates, et elles tiennent l'une sur l'autre.	11751
+avec quoi est-ce qu'il est interdit de jouer, parce que cela fait du feu?	12200
+avec quoi est-ce qu'on colle deux papiers?	6097
+avec quoi est-ce qu'on croque une pomme?	4964
+avec quoi est-ce qu'on fait un bonhomme dans le jardin?	8125
+avec quoi est-ce qu'on la reconnaît?	4429
+avec quoi est-ce qu'on lui donne de l'eau?	5182
+avec quoi est-ce qu'on lèche une glace?	4831
+avec quoi est-ce qu'on parle à mamie quand elle est loin?	8664
+avec quoi est-ce qu'on peut faire une tour bien droite?	8205
+avec quoi est-ce qu'on éclaire la chambre?	5887
+c'est l'après-midi, et on a une petite faim.	6049
+c'est l'hiver, et il fait froid.	4197
+c'est l'hiver.	1745
+c'est l'été, et il fait très chaud.	4605
+c'est la cheville: elle est entre la jambe et le pied.	8227
+c'est la nuit, et la chambre est toute noire.	6735
+c'est la pluie: elle a mouillé tom.	4953
+c'est la pyramide: elle finit par une pointe.	7441
+c'est le bébé qui dort.	3058
+c'est le coq.	2325
+c'est le coude: on le plie pour manger.	5696
+c'est le genou: on le plie pour s'accroupir.	7056
+c'est le matin, et on a faim.	3659
+c'est le matin, et on s'habille.	4343
+c'est le soir, et on va aller au lit.	5484
+ce bois-là, c'est une bûche.	4061
+ce bois-là, c'est une petite forêt.	5058
+ce robinet est fermé: l'eau s'est arrêtée.	6770
+cette vache est blanche, avec de grandes taches noires.	9791
+comment laisse-t-on la porte?	3928
+dans girafon, on entend girafe: c'est une petite girafe.	9700
+dans la classe, on parle doucement.	5585
+dans la forêt, il y a beaucoup d'arbres.	5967
+dans quoi est-ce qu'on mange la soupe?	4690
+dans quoi est-ce qu'on peut verser de l'eau?	5517
+dans quoi est-ce qu'on range ses crayons?	5239
+devenir grand, c'est très long: il faut des années.	7836
+elle commence: il y a seulement une boule.	6729
+elle est en colère: elle fronce les sourcils.	7571
+elle est joyeuse: elle sourit.	4861
+elle est triste: elle pleure.	4591
+elle met ses bottes, parce qu'il pleut.	5776
+elle ouvre un livre d'histoires, et elle tourne les pages.	10321
+en hiver, on fait un bonhomme de neige.	6367
+en hiver, un bonnet tient chaud à la tête.	6942
+en été, on se baigne dans la mer, avec un adulte.	9244
+en été, une glace bien froide, cela rafraîchit.	8875
+fermée.	1368
+il cherche son bonnet: il l'a perdu.	5449
+il fait froid.	1911
+ils mangent de l'herbe, tous les deux.	5225
+je mets un glaçon dans ma main bien chaude.	6990
+l'après-midi, au goûter, on mange une compote ou un fruit.	10026
+l'autre est une bûche.	2809
+l'autre est une petite forêt.	4431
+l'œuf se casse: sa coquille est fragile.	6376
+la bille aussi est une boule: elle roule dans tous les sens.	10599
+la boîte de conserve est un cylindre: elle est ronde en haut et en bas.	13402
+la chaleur de la main fait fondre le glaçon: il devient de l'eau.	11823
+la feuille tombe doucement: elle est légère, et l'air la porte.	9333
+la fleur a soif.	2869
+la fleur du jardin a soif.	3795
+la lampe allumée fait de la lumière.	5705
+la maman de l'agneau, c'est la brebis.	5354
+la maman du chaton, c'est la chatte.	5380
+la maman du chiot, c'est la chienne.	5319
+la maman du poussin, c'est la poule.	5631
+la maîtresse raconte une histoire.	5525
+la neige fond dans la main.	3683
+la neige fond: elle devient de l'eau.	5106
+la nuit, les étoiles brillent: elles sont toutes petites dans le ciel.	12347
+la nuit, on allume la lampe pour voir clair.	7451
+la peau de banane, où est-ce qu'on la jette?	5949
+la pluie, c'est de l'eau qui tombe des nuages.	6385
+la vache et le mouton mangent de l'herbe.	5702
+laquelle tombe tout doucement?	3872
+le bonnet est doux et mou: il est en laine.	8385
+le bébé dort dans son lit.	3819
+le chat fait miaou: on dit qu'il miaule.	6502
+le lapin a de très grandes oreilles.	5950
+le matin, le coq chante cocorico.	5060
+le matin, on enlève son pyjama, et on s'habille.	8660
+le matin, on mange du pain au petit déjeuner.	7614
+le matin, on va à l'école.	4361
+le miel est sucré: on le sent avec la langue.	8309
+le mouton a de la laine sur le dos: elle lui tient chaud.	10874
+le pain chaud sent bon: on le sent avec le nez.	8288
+le papier se plie: on peut en faire un avion.	8095
+le papillon est tout petit: il se pose sur une fleur.	8967
+le rocher est très dur: il est en pierre.	6323
+le sapin pique un peu: il a des aiguilles.	7212
+le sel est salé: on en met un tout petit peu.	7973
+le soir, on se brosse les dents avant de dormir.	9537
+le soir, papa lit un livre: c'est l'heure de l'histoire.	8862
+les notes de musique sont sur la chanson.	6746
+lina met ses bottes, parce qu'il pleut.	5798
+là, elle est en colère.	3301
+là, elle est joyeuse.	3214
+là, elle est triste.	2895
+mamie est la maman de papa ou de maman.	7200
+mettre son bonnet, c'est très court.	5181
+mettre son bonnet, est-ce que c'est long ou court?	7098
+nour console un petit qui pleure.	4779
+on a faim.	1619
+on a fini de jouer dehors, et il fait froid.	7383
+on a fini de se laver.	3422
+on a froid aux pieds.	2638
+on a les mains toutes sales.	4960
+on a très soif.	1948
+on croque avec les dents.	3460
+on demande d'abord, et on attend la réponse.	6880
+on dessine avec des feutres.	4225
+on fait un dessin sur une feuille de papier.	7253
+on ferme la porte: la chaleur reste dans la maison.	9355
+on ferme les yeux, et on respire une fleur.	7522
+on la jette à la poubelle, ou au compost.	6545
+on la pose sur l'épaule.	3402
+on la reconnaît avec le nez: elle sent bon.	6962
+on les colle avec de la colle.	4508
+on les lave au robinet, avec de l'eau et du savon.	8552
+on lui donne de l'eau avec un arrosoir.	6694
+on lâche ces deux choses.	3684
+on lèche avec la langue.	3510
+on mange la soupe dans un bol.	4910
+on met des chaussettes pour avoir chaud aux pieds.	9179
+on met un bonnet pour ne pas avoir froid à la tête.	8588
+on met une graine dans la terre, et une fleur pousse.	9143
+on ne joue jamais avec les allumettes: cela brûle.	9558
+on parle à mamie avec un téléphone.	5940
+on peut déchirer une feuille de papier: elle est toute fine.	10442
+on porte son sac sur le dos.	4738
+on prend l'arrosoir: une plante a besoin d'eau.	7494
+on range ses crayons dans une trousse.	6339
+on s'assoit sur les bancs, pour bien écouter.	7307
+on s'assoit sur une chaise.	3687
+on se lave les mains au robinet, avec du savon.	8608
+on verse l'eau dans un verre, et on la boit.	6597
+on éclaire la chambre avec une lampe.	5662
+on écoute le tambour: il fait du bruit quand on tape dessus.	10737
+ouverte.	1608
+où est ce bois?	1827
+où est la pluie?	2086
+où est la pyramide?	2704
+où est le logis du chien?	3142
+où est le poupon?	2093
+où est écrit le nombre cinq?	3654
+où est écrit le nombre deux?	4079
+où est écrit le nombre quatre?	3813
+où est écrit le nombre six?	4110
+où est écrit le nombre trois?	4124
+où est écrit le nombre un?	3490
+où est écrit son âge?	3249
+où est-ce qu'il y a beaucoup d'arbres?	4840
+où est-ce qu'on les lave?	2796
+où est-ce qu'on traverse la rue, en donnant la main?	7873
+où est-ce qu'on va se baigner?	3656
+où est-ce qu'on va, avec son sac?	4150
+où est-ce qu'on voit des notes de musique?	5658
+où est-ce que descend tout ce qu'on mange?	5251
+papa coupe du bois pour la cheminée.	5774
+pour un bébé, devenir grand, est-ce que c'est long ou court?	9888
+qu'est-ce qu'elle devient?	2750
+qu'est-ce qu'elle met?	1900
+qu'est-ce qu'elle ouvre?	2341
+qu'est-ce qu'il cherche?	2655
+qu'est-ce qu'il y a entre la jambe et le pied?	5497
+qu'est-ce qu'il écrit?	2329
+qu'est-ce qu'ils mangent?	2513
+qu'est-ce qu'on allume?	2289
+qu'est-ce qu'on boit?	1921
+qu'est-ce qu'on brosse?	2548
+qu'est-ce qu'on enlève d'abord?	3047
+qu'est-ce qu'on mange au goûter?	3295
+qu'est-ce qu'on mange de bien froid?	3684
+qu'est-ce qu'on mange?	2166
+qu'est-ce qu'on met dans la terre pour avoir une fleur?	7689
+qu'est-ce qu'on met sur la tête?	3808
+qu'est-ce qu'on met sur sa tête?	4366
+qu'est-ce qu'on met?	1976
+qu'est-ce qu'on peut déchirer avec les mains?	6250
+qu'est-ce qu'on peut plier sans le casser?	5309
+qu'est-ce qu'on peut écouter avec les oreilles?	5964
+qu'est-ce qu'on prend pour elle?	3381
+qu'est-ce qu'un girafon?	2597
+qu'est-ce que papa nous lit avant de dormir?	6808
+qu'est-ce qui a la forme d'un cylindre?	4988
+qu'est-ce qui a la même forme que la balle?	5339
+qu'est-ce qui a un goût salé?	3756
+qu'est-ce qui a un goût sucré?	3720
+qu'est-ce qui est tout doux et tout mou?	5816
+qu'est-ce qui est très dur?	2976
+qu'est-ce qui nous éclaire dans la maison?	5666
+qu'est-ce qui pique un peu quand on le touche?	5630
+qu'est-ce qui se casse quand il tombe par terre?	6143
+qu'est-ce qui sent bon quand on entre dans la boulangerie?	8401
+quand on a faim, on mange: la banane est un fruit.	8961
+quand on a soif, on boit un grand verre d'eau.	7173
+quand on fait au revoir, qu'est-ce qui fait bouger la main?	9238
+quand on porte sa cuillère à la bouche, qu'est-ce qui plie?	8299
+quand on s'accroupit, qu'est-ce qui plie?	4788
+quand tout le monde range, c'est vite fini.	6073
+quel animal a de grandes taches noires?	6675
+quel animal a de la laine sur le dos?	5852
+quel animal a de très grandes oreilles?	6296
+quel animal chante cocorico?	4219
+quel animal est tout petit?	3720
+quel animal fait miaou?	3884
+quel robinet est bien fermé?	4079
+qui est fâché?	2011
+qui est la maman de papa ou de maman?	5812
+qui est sa maman?	2156
+qui est-ce qui pleure?	2647
+regarde le dé: il montre cinq.	4811
+regarde le dé: il montre deux.	4872
+regarde le dé: il montre quatre.	5019
+regarde le dé: il montre six.	5043
+regarde le dé: il montre trois.	5066
+regarde le dé: il montre un.	4205
+sami crie très fort dans la classe.	5878
+souffler une bougie, c'est très court: on souffle, et c'est fini.	10660
+souffler une bougie, est-ce que c'est long ou court?	7542
+sur quoi est-ce qu'on porte son sac pour aller à l'école?	8308
+sur quoi est-ce qu'on pose la lanière de son sac?	6730
+sur quoi est-ce qu'on s'assoit pour manger?	5967
+sur quoi est-ce qu'on s'assoit?	3602
+tom a perdu son bonnet.	3317
+tom prend le vélo de sami sans demander.	6920
+tom se promène dans le bois.	4241
+tom sort du jardin tout mouillé.	4670
+tom écrit une lettre à papi.	4889
+tom écrit à papi, qui habite loin.	5184
+tout ce qu'on mange descend dans le ventre.	5607
+traverser la mer en bateau, c'est très long.	6843
+traverser la mer en bateau, est-ce que c'est long ou court?	9327
+un logis, c'est une maison: celle du chien s'appelle une niche.	10837
+un mot gentil, cela fait du bien.	4898
+un poupon, c'est un bébé.	3964
+voici cinq bananes.	3347
+voici cinq billes.	2702
+voici cinq papillons.	3316
+voici cinq poires.	3082
+voici cinq poissons.	3485
+voici cinq pommes.	3165
+voici deux bananes.	2940
+voici deux papillons.	3717
+voici deux poires.	2869
+voici deux poissons.	3608
+voici deux pommes.	2750
+voici quatre bananes.	3102
+voici quatre papillons.	3657
+voici quatre poires.	3115
+voici quatre poissons.	3578
+voici quatre pommes.	2815
+voici six bananes.	3726
+voici six billes.	2809
+voici six papillons.	3668
+voici six poires.	3127
+voici six poissons.	3571
+voici six pommes.	2753
+voici trois bananes.	3309
+voici trois papillons.	3693
+voici trois poires.	3119
+voici trois poissons.	3577
+voici trois pommes.	3142
+voici un agneau.	2342
+voici un chaton.	2370
+voici un chiot.	2627
+voici un papillon.	3118
+voici un poisson.	2714
+voici un poussin.	2796
+voici un veau.	2271
+voici une banane.	2895
+voici une bille.	2637
+voici une poire.	2124
+voici une pomme.	2272
+zoé a cinq ans.	2301
+zoé a deux ans.	2750
+zoé a quatre ans.	2657
+zoé a six ans.	2164
+zoé a trois ans.	2489
+zoé commence son bonhomme de neige.	5422
+zoé range les jouets avec ses copains.	6723
+à l'école, avec quoi est-ce qu'on dessine?	6025
+à l'école, on s'assoit tous ensemble pour écouter la maîtresse.	10996
+à l'école, où est-ce qu'on se lave les mains?	6237
+à l'école, sur quoi est-ce qu'on fait un dessin?	6688
+à l'école.	1768
