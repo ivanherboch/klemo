@@ -90,24 +90,47 @@ class InkReader(model: ByteArray) {
         return FloatArray(sums.size) { powers[it] / total }
     }
 
-    /** Filtres de 3 × 3, bords compris ; une sortie négative devient nulle. */
+    /** Filtres de 3 × 3 ; une bordure de zéros évite de traiter les bords à part. Une sortie négative devient nulle. */
     private fun convolve(maps: FloatArray, side: Int, channels: Int, layer: Layer): FloatArray {
+        val wide = side + 2
+        val framed = FloatArray(channels * wide * wide)
+        for (channel in 0 until channels) for (y in 0 until side) {
+            val row = (channel * side + y) * side
+            maps.copyInto(framed, (channel * wide + y + 1) * wide + 1, row, row + side)
+        }
         val area = side * side
         val result = FloatArray(area * layer.bias.size)
         for (out in layer.bias.indices) {
             val to = out * area
             result.fill(layer.bias[out], to, to + area)
-            for (channel in 0 until channels) for (dy in -1..1) for (dx in -1..1) {
-                val weight = layer.weights[out * layer.inputs + (channel * KERNEL + dy + 1) * KERNEL + dx + 1]
-                for (y in maxOf(0, -dy) until minOf(side, side - dy)) {
+            for (channel in 0 until channels) {
+                val first = out * layer.inputs + channel * KERNEL * KERNEL
+                val (a, b, c) = Three(layer.weights, first)
+                val (d, e, f) = Three(layer.weights, first + KERNEL)
+                val (g, h, i) = Three(layer.weights, first + 2 * KERNEL)
+                for (y in 0 until side) {
                     val row = to + y * side
-                    val source = channel * area + (y + dy) * side + dx
-                    for (x in maxOf(0, -dx) until minOf(side, side - dx)) result[row + x] += weight * maps[source + x]
+                    val above = (channel * wide + y) * wide
+                    val middle = above + wide
+                    val below = middle + wide
+                    for (x in 0 until side) {
+                        result[row + x] = result[row + x] +
+                            a * framed[above + x] + b * framed[above + x + 1] + c * framed[above + x + 2] +
+                            d * framed[middle + x] + e * framed[middle + x + 1] + f * framed[middle + x + 2] +
+                            g * framed[below + x] + h * framed[below + x + 1] + i * framed[below + x + 2]
+                    }
                 }
             }
-            for (i in to until to + area) if (result[i] < 0f) result[i] = 0f
+            for (at in to until to + area) if (result[at] < 0f) result[at] = 0f
         }
         return result
+    }
+
+    /** Une ligne d'un filtre. */
+    private class Three(private val weights: FloatArray, private val at: Int) {
+        operator fun component1() = weights[at]
+        operator fun component2() = weights[at + 1]
+        operator fun component3() = weights[at + 2]
     }
 
     /** Chaque carré de 2 × 2 ne garde que sa plus forte valeur. */

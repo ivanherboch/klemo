@@ -144,3 +144,18 @@ internal class FakeVoice : Voice {
         if (holdsSpeech) speakingState.value = true
     }
 }
+
+/** Une voix qui ne parle pas et ne retient rien : [hear] reçoit chaque phrase. */
+internal class SilentVoice(private val hear: (String) -> Unit) : Voice {
+    override val engineInfo = MutableStateFlow(VoiceEngineInfo())
+    override val speaking = MutableStateFlow(false)
+
+    /** Aucun silence entre deux phrases : personne n'écoute, et les attendre, même pour de faux, prendrait le quart du temps. */
+    override var breathMs = -60_000L
+    override fun prepare() = Unit
+    override fun refreshStatus() = Unit
+    override fun setSpeechRate(rate: Float) = Unit
+    override fun stop() = Unit
+    override fun play(noise: Noise) = Unit
+    override fun say(text: String) = hear(text)
+}

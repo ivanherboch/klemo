@@ -10,7 +10,6 @@ import com.ivanherboch.klemo.content.FAR_STARTS
 import com.ivanherboch.klemo.content.FEELINGS
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.Family
-import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.HEARD_IN
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Outcome
@@ -40,7 +39,6 @@ import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.CustomProgramme
 import com.ivanherboch.klemo.data.KlemoSettings
 import com.ivanherboch.klemo.data.ProgrammesFormat
-import com.ivanherboch.klemo.feature.exercise.sayAnswer
 import com.ivanherboch.klemo.feature.exercise.sayCorrect
 import com.ivanherboch.klemo.feature.exercise.sayPrompt
 import com.ivanherboch.klemo.feature.parent.about
@@ -72,43 +70,6 @@ class SavoirFaireTest {
         SchoolLevel.PETITE -> 4
         SchoolLevel.MOYENNE -> 6
         else -> 10
-    }
-
-    // ---- Exhaustivité ----
-
-    @Test
-    fun everySkillHasALessonThenGamesInEveryClass() {
-        for (level in levels) for (skill in level.skills) for (difficulty in Difficulty.entries) for (seed in 0 until 4) {
-            val session = only(skill, level, seed, difficulty)
-            val where = "$level, $skill, $difficulty"
-            assertTrue("$where : un seul savoir-faire", session.all { it.practises == skill || (skill == Skill.SYLLABLE || skill == Skill.WRITE_SYLLABLE) && it is Exercise.SyllableSlideBlend })
-            val lesson = session.first()
-            assertTrue("$where : on apprend avant de jouer", skill.isGesture || lesson is Exercise.Look || lesson is Exercise.SyllableSlideBlend || lesson is Exercise.Album)
-            assertTrue("$where : au moins deux jeux", session.count { it !is Exercise.Look && it !is Exercise.Album } >= 2)
-            assertEquals("$where : un geste n'est jamais jugé", skill.isGesture, session.none { it.skill != null })
-            for (ex in session) {
-                assertEquals("$where : photo absente", emptyList<String>(), ex.photoWordIds.filter { WordCatalog.byId[it]?.pictureKey !in PICTURE_RES })
-                ex.answers?.let { (right, choices) ->
-                    // Sur Léo, tout se touche : ce n'est pas un choix entre des cartes.
-                    val cards = ex !is Exercise.TouchLeo
-                    assertTrue("$where : $ex", right in choices && (choices.size in 2..3 || !cards) && choices.distinct().size == choices.size)
-                    if (difficulty == Difficulty.EASY && cards) assertEquals("$where : $ex", 2, choices.size)
-                }
-                if (ex is Exercise.PickCard) {
-                    assertEquals("$where : deux cartes pareilles", ex.cards.size, ex.cards.map { if (ex.skill == Skill.DATA) it else meaning(it) }.distinct().size)
-                    assertTrue("$where : $ex", ex.question.endsWith("?") && ex.answer.last() in ".!" && (ex.names.isEmpty() || ex.names.size == ex.cards.size))
-                }
-                if (ex is Exercise.Look) assertTrue("$where : $ex", ex.cards.size in 1..4 && ex.names.size == ex.cards.size && ex.names.all { it.isNotBlank() } && ex.moral.last() in ".!")
-            }
-        }
-    }
-
-    private fun meaning(face: Face): Any = when (face) {
-        is Face.Group -> face.count
-        is Face.Figure -> if (face.form == Form.DISC) face.form to face.color else face.form
-        is Face.Pencil -> face.length
-        is Face.PencilRow -> face.pencils.map { it.length }
-        else -> face
     }
 
     /** Les attendus de l'école : ce qui commence en petite et en moyenne section, puis ce qui attend la grande section et le CP. */
@@ -182,8 +143,8 @@ class SavoirFaireTest {
         val games = listOf(SchoolLevel.GRANDE, SchoolLevel.CP).flatMap { picks(Skill.LEFT_RIGHT, it) }.filter { ex -> ex.cards.none { it is Face.BallAt } }
         assertEquals(setOf("à gauche", "à droite"), games.map { if ("à gauche" in it.question) "à gauche" else "à droite" }.toSet())
         assertTrue(games.any { it.stage is Face.Crowd } && games.any { it.stage == null })
-        for (ex in games) assertEquals("$ex", if ("à gauche" in ex.question) 0 else 1, ex.right)
-        for (ex in games) (ex.stage as? Face.Crowd)?.let { stage -> assertEquals("$ex", stage.wordIds.map(Face::Photo), ex.cards) }
+        for (ex in games) verifyEquals(if ("à gauche" in ex.question) 0 else 1, ex.right) { "$ex" }
+        for (ex in games) (ex.stage as? Face.Crowd)?.let { stage -> verifyEquals(stage.wordIds.map(Face::Photo), ex.cards) { "$ex" } }
     }
 
     private fun succeeded(before: SkillState?, exercise: Exercise, level: SchoolLevel, now: Long) =
@@ -217,7 +178,7 @@ class SavoirFaireTest {
             for (ex in picks(Skill.DECOMPOSE, level)) {
                 val box = ex.stage as Face.HiddenBox
                 val hidden = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
-                assertTrue("$ex", box.visible + hidden <= most && ex.question.startsWith("Il y a ${box.thing.amount(box.visible + hidden)} en tout"))
+                assertTrue(box.visible + hidden <= most && ex.question.startsWith("Il y a ${box.thing.amount(box.visible + hidden)} en tout")) { "$ex" }
             }
             // À partir de la grande section, un partage peut laisser un reste : trop peu pour en redonner à chacun.
             val (even, rest) = picks(Skill.SHARE, level).partition { it.stage == null }
@@ -226,15 +187,15 @@ class SavoirFaireTest {
                 val children = if (ex.question.startsWith("Trois")) 3 else 2
                 val total = (ex.stage as Face.Group).count
                 val left = ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }
-                assertTrue("$ex", left in 1 until children && (total - left) % children == 0 && total <= if (level == SchoolLevel.CP) 30 else most)
+                assertTrue(left in 1 until children && (total - left) % children == 0 && total <= if (level == SchoolLevel.CP) 30 else most) { "$ex" }
             }
             for (ex in even) {
                 val equal = ex.cards.map { (it as Face.Shares).plates }.map { it.distinct().size == 1 }
-                assertEquals("$ex", listOf(ex.right), equal.indices.filter { equal[it] })
-                assertEquals("Le même nombre à partager : $ex", 1, ex.cards.map { (it as Face.Shares).plates.sum() }.distinct().size)
-                assertTrue("$ex", ex.cards.all { (it as Face.Shares).plates.sum() <= if (level == SchoolLevel.CP) 30 else most })
+                verifyEquals(listOf(ex.right), equal.indices.filter { equal[it] }) { "$ex" }
+                verifyEquals(1, ex.cards.map { (it as Face.Shares).plates.sum() }.distinct().size) { "Le même nombre à partager : $ex" }
+                assertTrue(ex.cards.all { (it as Face.Shares).plates.sum() <= if (level == SchoolLevel.CP) 30 else most }) { "$ex" }
             }
-            for (ex in picks(Skill.SAME_QUANTITY, level)) assertEquals("$ex", (ex.stage as Face.Group).count, ex.right<Face.Group>().count)
+            for (ex in picks(Skill.SAME_QUANTITY, level)) verifyEquals((ex.stage as Face.Group).count, ex.right<Face.Group>().count) { "$ex" }
         }
     }
 
@@ -245,7 +206,7 @@ class SavoirFaireTest {
                 val queue = (ex.stage as? Face.Queue)?.wordIds
                 if (queue == null) {
                     val file = ex.right<Face.Ranked>()
-                    assertTrue("$ex", level >= SchoolLevel.GRANDE && "le ${rankWord(file.at)} jeton" in ex.question && file.count <= if (level == SchoolLevel.CP) 20 else 10)
+                    assertTrue(level >= SchoolLevel.GRANDE && "le ${rankWord(file.at)} jeton" in ex.question && file.count <= if (level == SchoolLevel.CP) 20 else 10) { "$ex" }
                     continue
                 }
                 assertEquals("Chaque animal une seule fois", queue.size, queue.distinct().size)
@@ -253,27 +214,27 @@ class SavoirFaireTest {
                 if ("l'autre sens" in ex.question || "sont devant" in ex.question) continue
                 val rank = queue.indexOf(ex.right<Face.Photo>().wordId) + 1
                 val names = listOfNotNull("le ${rankWord(rank)}", "le dernier".takeIf { rank == queue.size }, "l'avant-dernier".takeIf { rank == queue.size - 1 && level >= SchoolLevel.GRANDE })
-                assertTrue("$ex", names.any { ex.question.endsWith("Qui est $it ?") })
+                assertTrue(names.any { ex.question.endsWith("Qui est $it ?") }) { "$ex" }
             }
             for (ex in picks(Skill.MOVE, level)) {
                 val track = ex.stage as Face.Track
                 val arrival = ex.right<Face.Digit>().value
                 if ("D'où est-il parti" in ex.question) {
-                    assertTrue("$ex", level >= SchoolLevel.GRANDE && arrival in track.shown && track.at - arrival in 1..3 && "${numberWord(track.at)}. D'où" in ex.question && numberWord(arrival) in ex.answer)
+                    assertTrue(level >= SchoolLevel.GRANDE && arrival in track.shown && track.at - arrival in 1..3 && "${numberWord(track.at)}. D'où" in ex.question && numberWord(arrival) in ex.answer) { "$ex" }
                     val told = if (track.at - arrival == 1) "d'une case" else "de ${numberWord(track.at - arrival)} cases"
-                    assertTrue("$ex", "avancé $told" in ex.question)
+                    assertTrue("avancé $told" in ex.question) { "$ex" }
                     continue
                 }
                 val steps = arrival - track.at
-                assertTrue("La case d'arrivée se voit : $ex", arrival in track.shown && track.at in track.shown)
-                assertTrue("$ex", arrival in 1..track.cells && steps != 0 && steps in -3..3 && (steps > 0) == ("avance" in ex.question))
-                assertTrue("$ex", numberWord(track.at) in ex.question && numberWord(arrival) in ex.answer)
-                if (level == SchoolLevel.MOYENNE) assertTrue("Une ou deux cases, jusqu'à six : $ex", steps in -2..2 && track.cells == 6)
+                assertTrue(arrival in track.shown && track.at in track.shown) { "La case d'arrivée se voit : $ex" }
+                assertTrue(arrival in 1..track.cells && steps != 0 && steps in -3..3 && (steps > 0) == ("avance" in ex.question)) { "$ex" }
+                assertTrue(numberWord(track.at) in ex.question && numberWord(arrival) in ex.answer) { "$ex" }
+                if (level == SchoolLevel.MOYENNE) assertTrue(steps in -2..2 && track.cells == 6) { "Une ou deux cases, jusqu'à six : $ex" }
             }
             for (ex in picks(Skill.DIGIT, level)) {
                 val values = ex.cards.map { (it as Face.Digit).value }
-                assertFalse("6 et 9 se confondent : $ex", values[ex.right] in listOf(6, 9) && values.containsAll(listOf(6, 9)))
-                assertTrue("$ex", values.max() <= if (level == SchoolLevel.CP) 100 else mostIn(level))
+                assertFalse(values[ex.right] in listOf(6, 9) && values.containsAll(listOf(6, 9))) { "6 et 9 se confondent : $ex" }
+                assertTrue(values.max() <= if (level == SchoolLevel.CP) 100 else mostIn(level)) { "$ex" }
             }
         }
     }
@@ -281,20 +242,20 @@ class SavoirFaireTest {
     @Test
     fun shapesSizesAndWeightsAreRight() {
         for (level in levels) {
-            for (ex in picks(Skill.ASSEMBLY, level)) assertEquals("$ex", listOf(ex.right), ex.cards.indices.filter { ex.cards[it] == ex.stage })
+            for (ex in picks(Skill.ASSEMBLY, level)) verifyEquals(listOf(ex.right), ex.cards.indices.filter { ex.cards[it] == ex.stage }) { "$ex" }
             for (ex in picks(Skill.SORT_SIZE, level)) {
                 val rows = ex.cards.map { row -> (row as Face.PencilRow).pencils.map { it.length } }
-                assertEquals("$ex", listOf(ex.right), rows.indices.filter { rows[it] == rows[it].sorted() })
+                verifyEquals(listOf(ex.right), rows.indices.filter { rows[it] == rows[it].sorted() }) { "$ex" }
             }
             for (ex in picks(Skill.WEIGHT, level)) {
                 if (ex.stage == null) {
                     // Ranger trois masses, ou reconnaître une balance droite : à partir de la grande section.
-                    assertTrue("$ex", level >= SchoolLevel.GRANDE)
-                    (ex.cards[ex.right] as? Face.Balance)?.let { assertTrue("$ex", it.isEven && ex.cards.count { card -> (card as Face.Balance).isEven } == 1) }
+                    assertTrue(level >= SchoolLevel.GRANDE) { "$ex" }
+                    (ex.cards[ex.right] as? Face.Balance)?.let { assertTrue(it.isEven && ex.cards.count { card -> (card as Face.Balance).isEven } == 1) { "$ex" } }
                     continue
                 }
                 val balance = ex.stage as Face.Balance
-                assertEquals("$ex", if ("lourd" in ex.question) balance.heavy else balance.light, ex.right<Face.Photo>().wordId)
+                verifyEquals(if ("lourd" in ex.question) balance.heavy else balance.light, ex.right<Face.Photo>().wordId) { "$ex" }
             }
         }
     }
@@ -306,12 +267,12 @@ class SavoirFaireTest {
             assertTrue("Pas déjà arrivé", board.from != board.home)
             for ((i, card) in ex.cards.withIndex()) {
                 val cells = board.from.along((card as Face.Arrows).moves)
-                assertTrue("Le pion reste sur le quadrillage : $ex", cells.all { it.x in 0..2 && it.y in 0..2 })
-                assertEquals("$ex", i == ex.right, board.home in cells)
+                assertTrue(cells.all { it.x in 0..2 && it.y in 0..2 }) { "Le pion reste sur le quadrillage : $ex" }
+                verifyEquals(i == ex.right, board.home in cells) { "$ex" }
             }
             val moves = ex.right<Face.Arrows>().moves
             assertEquals(board.home, board.from.along(moves).last())
-            assertEquals("Pas de détour : $ex", moves.size, kotlin.math.abs(board.home.x - board.from.x) + kotlin.math.abs(board.home.y - board.from.y))
+            verifyEquals(moves.size, kotlin.math.abs(board.home.x - board.from.x) + kotlin.math.abs(board.home.y - board.from.y)) { "Pas de détour : $ex" }
         }
         assertEquals(listOf(Cell(1, 0), Cell(1, 1)), Cell(0, 0).along(listOf(com.ivanherboch.klemo.content.Heading.RIGHT, com.ivanherboch.klemo.content.Heading.DOWN)))
     }
@@ -335,12 +296,12 @@ class SavoirFaireTest {
         fun Exercise.PickCard.wordIds() = cards.map { (it as Face.Photo).wordId }
         for (level in listOf(SchoolLevel.GRANDE, SchoolLevel.CP)) for (ex in picks(Skill.RHYME, level)) {
             val family = RHYMES.values.single { (ex.stage as Face.Photo).wordId in it }
-            assertEquals("$ex", listOf(ex.right), ex.wordIds().indices.filter { ex.wordIds()[it] in family })
+            verifyEquals(listOf(ex.right), ex.wordIds().indices.filter { ex.wordIds()[it] in family }) { "$ex" }
             assertEquals("Léo nomme chaque image", ex.cards.size, ex.names.size)
         }
         for (level in levels) for (ex in picks(Skill.FIRST_SYLLABLE, level)) {
             val family = SAME_START.values.single { (ex.stage as Face.Photo).wordId in it }
-            assertEquals("$ex", listOf(ex.right), ex.wordIds().indices.filter { ex.wordIds()[it] in family })
+            verifyEquals(listOf(ex.right), ex.wordIds().indices.filter { ex.wordIds()[it] in family }) { "$ex" }
             assertEquals(ex.cards.size, ex.names.size)
         }
         for ((graphemeId, words) in HEARD_IN) {
@@ -359,11 +320,11 @@ class SavoirFaireTest {
         for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE)) for (name in listOf("Lina", "Zoé", "Marie-Lou", "Al", "")) for (ex in (0 until 30).flatMap { only(Skill.FIRST_NAME, level, it, firstName = name) }.filterIsInstance<Exercise.PickCard>()) {
             val shown = name.ifEmpty { "Léo" }
             // Son nom, ou « son étiquette », comme en arrivant à l'école ; sans prénom, c'est celle de Léo.
-            assertTrue("$ex", shown in ex.question || ex.question == if (name.isEmpty()) "Où est mon étiquette ?" else "Où est ton étiquette ?")
-            assertTrue("$ex", shown in ex.answer)
+            assertTrue(shown in ex.question || ex.question == if (name.isEmpty()) "Où est mon étiquette ?" else "Où est ton étiquette ?") { "$ex" }
+            assertTrue(shown in ex.answer) { "$ex" }
             when (val stage = ex.stage) {
-                is Face.LetterStrip -> assertEquals("$ex", stage.letters[stage.missing], ex.right<Face.Letter>().letter)
-                else -> assertEquals("$ex", shown, ex.right<Face.Label>().text)
+                is Face.LetterStrip -> verifyEquals(stage.letters[stage.missing], ex.right<Face.Letter>().letter) { "$ex" }
+                else -> verifyEquals(shown, ex.right<Face.Label>().text) { "$ex" }
             }
         }
     }
@@ -374,7 +335,7 @@ class SavoirFaireTest {
             val right = ex.right<Face.Letter>()
             assertEquals((ex.stage as Face.Letter).letter, right.letter)
             // « Distinguer des lettres visuellement proches (b/d, c/e/o, p/q) » : une seule à la fois, et jamais en moyenne section.
-            assertTrue("$ex", ex.cards.map { it as Face.Letter }.count { it != right && looksLike(it.letter, right.letter) } <= if (level >= SchoolLevel.GRANDE) 1 else 0)
+            assertTrue(ex.cards.map { it as Face.Letter }.count { it != right && looksLike(it.letter, right.letter) } <= if (level >= SchoolLevel.GRANDE) 1 else 0) { "$ex" }
             if (level == SchoolLevel.MOYENNE) assertEquals("On part de la capitale", Writing.CAPITAL, (ex.stage as Face.Letter).writing)
         }
     }
@@ -420,27 +381,6 @@ class SavoirFaireTest {
         assertEquals(lesson.names + lesson.moral + "Touche la flèche verte pour jouer !", said { sayPrompt(lesson, reminder = false, onHighlight = shown::add, onSyllable = {}) })
         assertEquals("Chaque carte s'allume à son tour", listOf("0", "1", "2", null), shown)
         assertEquals("Une relance va droit au but", listOf("Touche la flèche verte pour jouer !"), said { sayPrompt(lesson, reminder = true, onHighlight = {}, onSyllable = {}) })
-    }
-
-    /** Aucune phrase ne laisse passer un mot mal formé : « de avion », « le orange », deux espaces ou un article en double. */
-    @Test
-    fun sentencesAreWellFormed() = runTest {
-        val broken = Regex("\\b(de|le|la|du|que) [aeiouhéèêœ](?!uit\\b|ui)\\w*|  | \\.|\\b(le le|la la|un un)\\b|l' ", RegexOption.IGNORE_CASE)
-        // Un nombre se cite tel quel : « le double de un », « sur le un ».
-        val allowed = Regex("la ou |(de|le|que) un[ .]|que un |un et un|haut|hanche|huit|hublot|onz|le a |du a ", RegexOption.IGNORE_CASE)
-        val sentences = levels.flatMap { level ->
-            level.skills.flatMap { skill -> (0 until 12).flatMap { only(skill, level, it, Difficulty.entries[it % 3]) } }
-        }.flatMap { ex ->
-            when (ex) {
-                is Exercise.PickCard -> listOf(ex.question, ex.answer) + ex.names
-                is Exercise.Look -> ex.names + ex.moral
-                is Exercise.Album -> ex.book.told + ex.book.questions.flatMap { listOf(it.asked, it.answer) }
-                is Exercise.Arrange -> listOf(ex.question, ex.answer) + ex.pieces.flatMap { listOf(it.said, it.sought) } + (0 until ex.board.spots).map(ex.board::wrongSpot)
-                else -> said { sayPrompt(ex, reminder = false, onHighlight = {}, onSyllable = {}); sayAnswer(ex) }
-            }
-        }.distinct()
-        assertTrue(sentences.size > 500)
-        assertEquals(emptyList<String>(), sentences.filter { broken.containsMatchIn(it.replace(allowed, "x")) })
     }
 
     private suspend fun said(what: suspend SpeechSequence.() -> Unit): List<String> {

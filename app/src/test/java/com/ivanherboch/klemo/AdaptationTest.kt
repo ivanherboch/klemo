@@ -210,7 +210,7 @@ class AdaptationTest {
             val book = SkillBook(mapOf(Skill.DIGIT to SkillState(Skill.DIGIT, difficulty)), confusions = mapOf(Skill.DIGIT to listOf(Confusion("2", "5", 3))))
             return (0 until 60).flatMap { seed -> StepGenerator.buildSession(1, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(seed), level = SchoolLevel.GRANDE, skills = book, programme = setOf(Skill.DIGIT)) }
                 .filterIsInstance<Exercise.PickCard>().filter { it.skill == Skill.DIGIT && it.item in setOf("2", "5") }
-                .map { ex -> ex.cards.containsAll(listOf(Face.Digit(2), Face.Digit(5))) }.also { assertTrue("$difficulty : ${it.size} jeux", it.size > 10) }
+                .map { ex -> ex.cards.containsAll(listOf(Face.Digit(2), Face.Digit(5))) }.also { assertTrue(it.size > 10) { "$difficulty : ${it.size} jeux" } }
         }
         for (difficulty in listOf(Difficulty.EASY, Difficulty.NORMAL)) assertTrue("$difficulty", together(difficulty).none { it })
         assertTrue(together(Difficulty.HARD).all { it })
@@ -234,17 +234,17 @@ class AdaptationTest {
     fun anEasierGameNeverHasMoreThanTwoChoices() {
         for (level in SchoolLevel.entries) {
             for (ex in played(level, Difficulty.EASY)) {
-                ex.choiceCount()?.let { assertEquals("$level : $ex", 2, it) }
+                ex.choiceCount()?.let { verifyEquals(2, it) { "$level : $ex" } }
                 when (ex) {
-                    is Exercise.WordMatchPicture -> assertTrue("Léo lit avec l'enfant : $ex", ex.readAloud)
-                    is Exercise.WordBuildSyllables -> assertEquals("Que les syllabes du mot : $ex", WordCatalog.byId.getValue(ex.wordId).syllables.size, ex.tilePool.size)
-                    is Exercise.SyllableBuild -> assertEquals("$ex", 3, ex.tilePool.size)
-                    is Exercise.RobotWord -> assertEquals("$ex", 2, OralWords.count(ex.wordId))
-                    is Exercise.Arrange -> (ex.board as? Board.Plate)?.let { assertTrue("$ex", it.count <= 5) }
+                    is Exercise.WordMatchPicture -> assertTrue(ex.readAloud) { "Léo lit avec l'enfant : $ex" }
+                    is Exercise.WordBuildSyllables -> verifyEquals(WordCatalog.byId.getValue(ex.wordId).syllables.size, ex.tilePool.size) { "Que les syllabes du mot : $ex" }
+                    is Exercise.SyllableBuild -> verifyEquals(3, ex.tilePool.size) { "$ex" }
+                    is Exercise.RobotWord -> verifyEquals(2, OralWords.count(ex.wordId)) { "$ex" }
+                    is Exercise.Arrange -> (ex.board as? Board.Plate)?.let { assertTrue(it.count <= 5) { "$ex" } }
                     is Exercise.PickCard -> if (ex.skill == Skill.QUANTITY) {
                         val shown = (ex.stage ?: ex.cards[ex.right]) as Face.Group
                         val most = mapOf(SchoolLevel.PETITE to 2, SchoolLevel.MOYENNE to 3)[level] ?: 5
-                        assertTrue("$level : $ex", shown.count <= most)
+                        assertTrue(shown.count <= most) { "$level : $ex" }
                     }
                     else -> Unit
                 }
@@ -268,7 +268,7 @@ class AdaptationTest {
         for (level in SchoolLevel.entries - SchoolLevel.PETITE) for (difficulty in listOf(Difficulty.NORMAL, Difficulty.HARD)) {
             // La toute première séance de lecture, volontairement très douce, garde ses deux cartes ; elle ne compte pas vers l'acquis.
             val gentle = setOf(Exercise.SyllableListenChoose::class, Exercise.WordMatchPicture::class, Exercise.WordListenChoose::class)
-            for (ex in played(level, difficulty)) if (ex.isCoinToss && !ex.isTwoSided) assertTrue("$level, $difficulty : $ex", ex::class in gentle)
+            for (ex in played(level, difficulty)) if (ex.isCoinToss && !ex.isTwoSided) assertTrue(ex::class in gentle) { "$level, $difficulty : $ex" }
         }
     }
 
@@ -425,7 +425,7 @@ class AdaptationTest {
         assertEquals(listOf("e1", "c", "e2", "e1_retry", "e3"), queue.map { it.id })
         for (ex in queue.drop(2)) {
             val (right, choices) = ex.answers!!
-            assertTrue("La bonne réponse et un seul piège : $ex", right in choices && choices.size == 2)
+            assertTrue(right in choices && choices.size == 2) { "La bonne réponse et un seul piège : $ex" }
         }
         assertEquals("Un autre savoir-faire ne change pas", velo, queue[1])
         assertEquals("L'exercice à l'écran non plus", letters("e1", "m"), queue[0])

@@ -33,14 +33,7 @@ class SansRediteTest {
 
     /** Une comptine se redit une fois ; tout le reste ne se demande qu'une fois par séance. */
     private fun assertNothingTwice(where: String, games: List<Exercise>) {
-        for (same in games.groupBy { it.asks }.values) assertTrue("$where : ${same.size} fois ${same.first()}", same.size <= if (same.first().practises in RECITED) 2 else 1)
-    }
-
-    @Test
-    fun aChosenLessonNeverAsksTheSameThingTwice() {
-        for (level in SchoolLevel.entries) for (skill in level.skills) for ((book, seeds) in listOf(SkillBook() to (0 until 4), allSkillsAt(Difficulty.HARD) to (4 until 8))) for (seed in seeds) {
-            assertNothingTwice("$level, $skill", session(level, seed, skills = book, programme = setOf(skill)))
-        }
+        for (same in games.groupBy { it.asks }.values) assertTrue(same.size <= if (same.first().practises in RECITED) 2 else 1) { "$where : ${same.size} fois ${same.first()}" }
     }
 
     /** Le bouton vert et la boîte à jouets, pour un enfant qui arrive comme pour un enfant à l'aise. */
@@ -186,24 +179,10 @@ class SansRediteTest {
         }
     }
 
-    /** Une leçon jugée revient jusqu'à quarante fois par mois : quel que soit son jeu, elle a au moins dix choses différentes à demander en petite et en moyenne section. */
-    @Test
-    fun everyLessonHasTenThingsToAsk() {
-        for (level in listOf(SchoolLevel.PETITE, SchoolLevel.MOYENNE)) for (skill in level.skills.filter { !it.isGesture && it !in FEW }) {
-            val asked = (0 until 60).flatMap {
-                StepGenerator.buildSession(1, SessionMode.GUIDED, 10, emptyMap(), 0L, Random(it), level = level, firstName = "Lina", skills = allSkillsAt(Difficulty.NORMAL), programme = setOf(skill))
-            }.filter { it.practises == skill && it !is Exercise.Look && it !is Exercise.Album }.map { it.asks }.toSet()
-            assertTrue("$level, $skill : ${asked.size}", asked.size >= 10)
-        }
-    }
-
     private companion object {
         val RECITED = setOf(Skill.COUNTING, Skill.WEEK, Skill.MONTHS)
 
-        /** Elles ne peuvent pas en avoir dix : un seul prénom ; peu de lettres tant qu'on n'en connaît pas d'autres ; une piste de quelques cases. */
-        val FEW = setOf(Skill.FIRST_NAME, Skill.LETTER, Skill.MOVE)
-
-        /** Leur liste ne fait qu'une partie de leurs jeux : [everyLessonHasTenThingsToAsk] compte le reste. */
+        /** Leur liste ne fait qu'une partie de leurs jeux : [ToutesLesLeconsTest] compte le reste. */
         val SHARED = setOf(Skill.LIFE_CYCLE, Skill.MAKING, Skill.DAY_MOMENTS, Skill.PLANTS, Skill.BODY, Skill.ALPHABET, Skill.AGREEMENT, Skill.PUNCTUATION)
     }
 }

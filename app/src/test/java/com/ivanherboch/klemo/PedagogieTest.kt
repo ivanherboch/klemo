@@ -32,7 +32,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,7 +83,7 @@ class PedagogieTest {
                     sayCorrect(ex) { "Bravo !" }
                 }
                 val said = voice.heard.toList()
-                assertTrue("Nom de lettre dans $ex : $said", said.none { it in consonantNames && it != asked })
+                assertTrue(said.none { it in consonantNames && it != asked }) { "Nom de lettre dans $ex : $said" }
             }
         }
     }
@@ -98,9 +97,9 @@ class PedagogieTest {
                 val grapheme = Progression.graphemeById.getValue(ex.graphemeId)
                 if (!grapheme.isConsonant) continue
                 val reference = ex.referenceWordId
-                assertNotNull("Mot-repère absent : $ex", reference)
-                assertEquals("$ex", grapheme.soundId, StepContent.wordInitialSoundId(reference!!))
-                assertFalse("Le mot-repère donne la réponse : $ex", reference in ex.choiceWordIds)
+                assertTrue(reference != null) { "Mot-repère absent : $ex" }
+                verifyEquals(grapheme.soundId, StepContent.wordInitialSoundId(reference!!)) { "$ex" }
+                assertFalse(reference in ex.choiceWordIds) { "Le mot-repère donne la réponse : $ex" }
             }
         }
         // Au milieu d'un mot aussi, une consonne se cherche à partir d'un mot-repère : Léo ne la dit jamais seule.
@@ -142,7 +141,7 @@ class PedagogieTest {
                     is Exercise.SyllableSlideBlend, is Exercise.SyllableListenChoose, is Exercise.SyllableBuild -> level <= SchoolLevel.MOYENNE
                     else -> false
                 }
-                assertFalse("$level : $ex", reads)
+                assertFalse(reads) { "$level : $ex" }
             }
         }
     }
@@ -155,8 +154,8 @@ class PedagogieTest {
         val named = exercises.mapNotNull { (it as? Exercise.LetterListenChoose)?.graphemeId ?: (it as? Exercise.LetterTrace)?.graphemeId }.toSet()
         assertEquals(expected, named)
         for (ex in exercises.filterIsInstance<Exercise.LetterPictureMatch>()) {
-            assertFalse("Son d'une consonne trop tôt : $ex", Progression.graphemeById.getValue(ex.graphemeId).isConsonant)
-            assertTrue("$ex", ex.choiceWordIds.size in 2..3)
+            assertFalse(Progression.graphemeById.getValue(ex.graphemeId).isConsonant) { "Son d'une consonne trop tôt : $ex" }
+            assertTrue(ex.choiceWordIds.size in 2..3) { "$ex" }
         }
         assertEquals(listOf("h", "u", "g", "o"), lettersOfName("Hugo"))
         assertEquals(listOf("z", "o", "e", "l", "i"), lettersOfName("Zoé-Lili"))

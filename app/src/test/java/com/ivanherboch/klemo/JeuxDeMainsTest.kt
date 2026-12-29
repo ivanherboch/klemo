@@ -120,12 +120,12 @@ class JeuxDeMainsTest {
     fun everyBoardCanBeFinished() {
         for (ex in everyClass) {
             val states = solve(ex)
-            assertEquals("$ex", ex.goal, states.last().placed.size)
+            verifyEquals(ex.goal, states.last().placed.size) { "$ex" }
             // Une perle de trop, dans un collier à continuer, peut n'aller nulle part.
             val useful = ex.pieces.filter { it.fits.isNotEmpty() }
-            assertTrue("$ex", useful.size >= ex.goal && useful.all { piece -> piece.fits.all { it in 0 until ex.board.spots } })
-            assertTrue("$ex", useful.size == ex.pieces.size || ex.board is Board.Thread)
-            assertTrue("$ex", ex.question.last() in ".!" && ex.answer.last() in ".!")
+            assertTrue(useful.size >= ex.goal && useful.all { piece -> piece.fits.all { it in 0 until ex.board.spots } }) { "$ex" }
+            assertTrue(useful.size == ex.pieces.size || ex.board is Board.Thread) { "$ex" }
+            assertTrue(ex.question.last() in ".!" && ex.answer.last() in ".!") { "$ex" }
         }
     }
 
@@ -136,13 +136,13 @@ class JeuxDeMainsTest {
         assertEquals(listOf(setOf(2), setOf(3), setOf(4)), Difficulty.entries.map { d -> boards(d, Skill.SHAPE).map { it.board.spots }.toSet() })
         assertEquals(listOf(setOf(2), setOf(2, 3), setOf(3, 4)), Difficulty.entries.map { d -> boards(d, Skill.SEATS).map { it.board.spots }.toSet() })
         for (ex in all) when (val board = ex.board) {
-            is Board.Holes -> assertTrue("$ex", board.forms.toSet().all { it in setOf(Form.DISC, Form.SQUARE, Form.TRIANGLE) })
-            is Board.Picture -> assertTrue("$ex", board.spots in 3..4 && ex.pieces.size == board.spots)
-            is Board.Sorting -> assertTrue("$ex", board.homes.size == 2 && ex.pieces.size in 4..5 && ex.pieces.all { it.fits.size == 1 })
-            is Board.Wagon -> assertTrue("Il en reste sur le quai : $ex", ex.pieces.size == board.seats + 2 && ex.pieces.distinct().size == ex.pieces.size)
-            is Board.Thread -> assertTrue("$ex", board.begun == 0 && board.model.toSet().size == 2 && board.model.zipWithNext().all { (a, b) -> a != b })
-            is Board.Around -> assertEquals("$ex", listOf(3, 1), listOf(board.spots, ex.pieces.size))
-            is Board.Cup -> assertTrue("Il en reste à côté : $ex", board.total in 2..4 && board.count in 1 until board.total && ex.pieces.size == board.total)
+            is Board.Holes -> assertTrue(board.forms.toSet().all { it in setOf(Form.DISC, Form.SQUARE, Form.TRIANGLE) }) { "$ex" }
+            is Board.Picture -> assertTrue(board.spots in 3..4 && ex.pieces.size == board.spots) { "$ex" }
+            is Board.Sorting -> assertTrue(board.homes.size == 2 && ex.pieces.size in 4..5 && ex.pieces.all { it.fits.size == 1 }) { "$ex" }
+            is Board.Wagon -> assertTrue(ex.pieces.size == board.seats + 2 && ex.pieces.distinct().size == ex.pieces.size) { "Il en reste sur le quai : $ex" }
+            is Board.Thread -> assertTrue(board.begun == 0 && board.model.toSet().size == 2 && board.model.zipWithNext().all { (a, b) -> a != b }) { "$ex" }
+            is Board.Around -> verifyEquals(listOf(3, 1), listOf(board.spots, ex.pieces.size)) { "$ex" }
+            is Board.Cup -> assertTrue(board.total in 2..4 && board.count in 1 until board.total && ex.pieces.size == board.total) { "Il en reste à côté : $ex" }
             else -> fail("Pas avant quatre ans : $ex")
         }
     }
@@ -174,13 +174,13 @@ class JeuxDeMainsTest {
                         assertTrue(where, board.homes.size in 2..3 && ex.pieces.size in 4..7 && ex.pieces.all { it.fits.size == 1 })
                         val forms = board.homes.filterIsInstance<Home.FormBox>().map { it.form }
                         if (young) assertTrue(where, Form.RECTANGLE !in forms && (forms.isNotEmpty() || board.homes.size == 2))
-                        assertFalse("Un carré est aussi un rectangle : $where", Form.SQUARE in forms && Form.RECTANGLE in forms)
+                        assertFalse(Form.SQUARE in forms && Form.RECTANGLE in forms) { "Un carré est aussi un rectangle : $where" }
                     }
                     is Board.Thread -> {
                         val motif = board.model.take(board.begun / 2)
-                        assertTrue("Deux fois le motif avant de continuer : $where", board.model.withIndex().all { (index, hue) -> hue == motif[index % motif.size] } && motif.size in 2..3)
-                        assertTrue("Deux couleurs en moyenne section : $where", !young || motif.toSet().size == 2)
-                        assertTrue("La dernière perle aussi se choisit : $where", ex.pieces.size > ex.goal)
+                        assertTrue(board.model.withIndex().all { (index, hue) -> hue == motif[index % motif.size] } && motif.size in 2..3) { "Deux fois le motif avant de continuer : $where" }
+                        assertTrue(!young || motif.toSet().size == 2) { "Deux couleurs en moyenne section : $where" }
+                        assertTrue(ex.pieces.size > ex.goal) { "La dernière perle aussi se choisit : $where" }
                     }
                     is Board.Around -> assertTrue(where, board.places.map { it.family }.distinct().single() in setOf(PlaceFamily.TABLE, PlaceFamily.BOX))
                     is Board.Share -> assertTrue(where, board.each * 2 in 4..most && ex.pieces.size == board.each * 2 && board.guests.toSet().size == 2)
@@ -190,9 +190,9 @@ class JeuxDeMainsTest {
                     is Board.Strip -> assertTrue(where, board.values.last() <= most && 0 !in board.missing && ex.pieces.size == board.missing.size && (!young || board.values[0] == 1))
                     is Board.Line -> {
                         assertTrue(where, ex.pieces.size == board.spots && ex.pieces.all { it.fits.isNotEmpty() })
-                        assertTrue("Des phrases seulement au CP : $where", board.spelled || level == SchoolLevel.CP)
+                        assertTrue(board.spelled || level == SchoolLevel.CP) { "Des phrases seulement au CP : $where" }
                         assertTrue(where, board.spots in 3..6)
-                        assertTrue("Des mots de quatre lettres au plus en moyenne section : $where", !young || board.wordId == null || board.spots <= 4)
+                        assertTrue(!young || board.wordId == null || board.spots <= 4) { "Des mots de quatre lettres au plus en moyenne section : $where" }
                     }
                     is Board.Wagon, is Board.Plate, is Board.Cup -> fail(where)
                 }
@@ -210,14 +210,14 @@ class JeuxDeMainsTest {
     fun theColourOfAFormDoesNotMatter() {
         val sorted = later.values.flatten().filter { ex -> (ex.board as? Board.Sorting)?.homes?.first() is Home.FormBox }
         assertTrue(sorted.isNotEmpty())
-        for (ex in sorted) for (piece in ex.pieces) assertEquals("$ex", ((ex.board as Board.Sorting).homes[piece.fits.single()] as Home.FormBox).form, (piece.face as Face.Figure).form)
+        for (ex in sorted) for (piece in ex.pieces) verifyEquals(((ex.board as Board.Sorting).homes[piece.fits.single()] as Home.FormBox).form, (piece.face as Face.Figure).form) { "$ex" }
         assertTrue(sorted.any { ex -> ex.pieces.groupBy { it.fits }.values.any { same -> same.map { (it.face as Face.Figure).color }.toSet().size > 1 } })
     }
 
     /** Faire monter des voyageurs, donner des pommes ou cacher des billes n'est pas noté ; le reste l'est comme les autres jeux. */
     @Test
     fun onlyGesturesAreNeverJudged() {
-        for (ex in everyClass) assertEquals("$ex", if (ex.board is Board.Wagon || ex.board is Board.Plate || ex.board is Board.Cup) null else ex.practises, ex.skill)
+        for (ex in everyClass) verifyEquals(if (ex.board is Board.Wagon || ex.board is Board.Plate || ex.board is Board.Cup) null else ex.practises, ex.skill) { "$ex" }
     }
 
     /** Un partage se réajuste : une assiette qui a sa part n'en prend plus, et Léo dit pourquoi. */
@@ -283,13 +283,13 @@ class JeuxDeMainsTest {
             var state = start(ex)
             var moves = 0
             while (!state.isSettled) {
-                assertTrue("Bloqué : $ex", moves++ < 60)
+                assertTrue(moves++ < 60) { "Bloqué : $ex" }
                 val (piece, spot) = ex.pieces.indices.filter { it !in state.placed }.firstNotNullOfOrNull { piece ->
                     (0 until ex.board.spots).firstOrNull { ex.isFree(it, state.placed) && !ex.accepts(piece, it, state.placed) }?.let { piece to it }
                 } ?: ex.pieces.indices.first { it !in state.placed && ex.wayFor(it, state.placed) != null }.let { it to ex.wayFor(it, state.placed)!!.second }
                 state = SessionEngine.place(state, piece, spot).state
             }
-            assertEquals("$ex", ex.goal, state.placed.size)
+            verifyEquals(ex.goal, state.placed.size) { "$ex" }
         }
     }
 
@@ -337,12 +337,12 @@ class JeuxDeMainsTest {
         val where = "${ex.practises}, $area"
         val screen = Rect(Offset(-0.5f, -0.5f), Size(area.width + 1f, area.height + 1f))
         fun Rect.inside(other: Rect) = left >= other.left - 0.5f && this.top >= other.top - 0.5f && right <= other.right + 0.5f && bottom <= other.bottom + 0.5f
-        assertTrue("$where : le plateau déborde", top.board.inside(screen) && top.tray.inside(screen) && !top.board.overlaps(top.tray))
-        for (cell in top.homes) assertTrue("$where : ${ex.pieces.size} pièces, $cell", cell.inside(top.tray) && cell.width >= 48f && cell.height >= 48f)
-        for (a in top.homes.indices) for (b in 0 until a) assertTrue("$where : deux pièces au même endroit", !top.homes[a].deflate(0.5f).overlaps(top.homes[b].deflate(0.5f)))
-        for (piece in ex.pieces.indices) assertTrue("$where : la pièce $piece déborde de sa case", top.waiting[piece].inside(top.homes[piece]))
-        for (spot in top.spots) assertTrue("$where : la place $spot sort du plateau", spot.inside(top.board))
-        for (spot in top.spots.indices) for (before in 0..2) assertTrue("$where : une pièce rangée dépasse", top.landing(spot, before).inside(top.board))
+        assertTrue(top.board.inside(screen) && top.tray.inside(screen) && !top.board.overlaps(top.tray)) { "$where : le plateau déborde" }
+        for (cell in top.homes) assertTrue(cell.inside(top.tray) && cell.width >= 48f && cell.height >= 48f) { "$where : ${ex.pieces.size} pièces, $cell" }
+        for (a in top.homes.indices) for (b in 0 until a) assertTrue(!top.homes[a].deflate(0.5f).overlaps(top.homes[b].deflate(0.5f))) { "$where : deux pièces au même endroit" }
+        for (piece in ex.pieces.indices) assertTrue(top.waiting[piece].inside(top.homes[piece])) { "$where : la pièce $piece déborde de sa case" }
+        for (spot in top.spots) assertTrue(spot.inside(top.board)) { "$where : la place $spot sort du plateau" }
+        for (spot in top.spots.indices) for (before in 0..2) assertTrue(top.landing(spot, before).inside(top.board)) { "$where : une pièce rangée dépasse" }
     }
 
     /** Les pièces attendent du côté de la main : à droite, ou à gauche pour un gaucher. En portrait, elles restent dessous. */
@@ -356,7 +356,7 @@ class JeuxDeMainsTest {
                 assertEquals(right.tray, left.tray)
                 continue
             }
-            assertTrue("${ex.practises}, $area", right.tray.left > right.board.right && left.tray.right < left.board.left)
+            assertTrue(right.tray.left > right.board.right && left.tray.right < left.board.left) { "${ex.practises}, $area" }
             assertEquals("Même taille des deux côtés", right.board.width, left.board.width, 0.5f)
         }
     }
@@ -370,7 +370,7 @@ class JeuxDeMainsTest {
             val near = Offset(top.board.width, -top.board.width) * 0.035f
             for (at in listOf(top.spots[spot].center, top.spots[spot].center + near, top.spots[spot].center - near)) {
                 val fallen = top.spotUnder(at, piece, emptyMap())
-                assertTrue("$where : tombée en $fallen", fallen != null && fallen in ex.pieces[piece].fits)
+                assertTrue(fallen != null && fallen in ex.pieces[piece].fits) { "$where : tombée en $fallen" }
             }
             assertNull("$where : l'étagère n'est pas une réponse", top.spotUnder(top.tray.center, piece, emptyMap()))
             assertEquals(where, piece, top.pieceAt(top.waiting[piece].center, emptyMap()))
@@ -383,7 +383,7 @@ class JeuxDeMainsTest {
     fun aWrongPlaceIsPossible() = tabletops { ex, top, area ->
         if (ex.board is Board.Holes || ex.board is Board.Sorting || ex.board is Board.Around || ex.board is Board.Ranks || ex.board is Board.Stairs || ex.board is Board.Story || ex.board is Board.Strip || ex.board is Board.Line) for (piece in ex.pieces.indices) {
             val wrong = (0 until ex.board.spots).first { it !in ex.pieces[piece].fits }
-            assertEquals("${ex.practises}, $area", wrong, top.spotUnder(top.spots[wrong].center, piece, emptyMap()))
+            verifyEquals(wrong, top.spotUnder(top.spots[wrong].center, piece, emptyMap())) { "${ex.practises}, $area" }
         }
     }
 
@@ -424,8 +424,8 @@ class JeuxDeMainsTest {
             for (ex in games) {
                 val heard = ex.noise!!
                 val shown = ex.cards.map { card -> Noise.FAMILIAR.single { it.face == card } }
-                assertEquals("$ex", heard, shown[ex.right])
-                assertTrue("Un bruit qui ressemble : $ex", shown.none { it != heard && heard.soundsLike(it) })
+                verifyEquals(heard, shown[ex.right]) { "$ex" }
+                assertTrue(shown.none { it != heard && heard.soundsLike(it) }) { "Un bruit qui ressemble : $ex" }
             }
         }
     }
@@ -441,15 +441,15 @@ class JeuxDeMainsTest {
             assertEquals("$level", Noise.CONTRASTS.flatMap { it.toList() }.toSet(), games.mapNotNull { it.noise }.toSet())
             for (ex in games) {
                 val (one, other) = Noise.CONTRASTS.map { it.toList() }.single { ex.noise in it }
-                assertEquals("$ex", setOf(one.face, other.face), ex.cards.toSet())
-                assertEquals("Le même instrument : $ex", one.instrument, other.instrument)
-                assertEquals("$ex", ex.noise!!.face, ex.cards[ex.right])
-                assertEquals("Fort ou doux par rapport à quoi ? $ex", when (ex.noise) {
+                verifyEquals(setOf(one.face, other.face), ex.cards.toSet()) { "$ex" }
+                verifyEquals(one.instrument, other.instrument) { "Le même instrument : $ex" }
+                verifyEquals(ex.noise!!.face, ex.cards[ex.right]) { "$ex" }
+                verifyEquals(when (ex.noise) {
                     Noise.LOUD, Noise.SOFT -> Noise.USUAL
                     Noise.DRUM_LOUD, Noise.DRUM_SOFT -> Noise.DRUM_USUAL
                     else -> null
-                }, ex.reference)
-                assertTrue("Sur le même instrument : $ex", ex.reference?.let { it.instrument == ex.noise!!.instrument } ?: true)
+                }, ex.reference) { "Fort ou doux par rapport à quoi ? $ex" }
+                assertTrue(ex.reference?.let { it.instrument == ex.noise!!.instrument } ?: true) { "Sur le même instrument : $ex" }
             }
         }
     }
@@ -569,7 +569,7 @@ class JeuxDeMainsTest {
         testScheduler.runCurrent()
         assertEquals(FeedbackKind.CORRECT, vm.state.value.session!!.feedback)
         testScheduler.advanceTimeBy(2_000L)
-        assertTrue("$ex : ${spoken()}", "le carré" in spoken() && ex.answer in spoken())
+        assertTrue("le carré" in spoken() && ex.answer in spoken()) { "$ex : ${spoken()}" }
         testScheduler.advanceTimeBy(10_000L)
         assertEquals("La suite vient toute seule", 1, vm.state.value.session!!.index)
     }

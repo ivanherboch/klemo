@@ -45,14 +45,14 @@ class LeconsDuProgrammeTest {
     fun everyQuizHasOneRightCardWithItsPicture() {
         for (quiz in QUIZZES + MOMENTS) {
             val where = "${quiz.skill} : ${quiz.question}"
-            assertTrue("$where : il faut un piège, et aucune carte en double", quiz.wrong.isNotEmpty() && (quiz.wrong + quiz.right).distinct().size == quiz.wrong.size + 1)
+            assertTrue(quiz.wrong.isNotEmpty() && (quiz.wrong + quiz.right).distinct().size == quiz.wrong.size + 1) { "$where : il faut un piège, et aucune carte en double" }
             assertTrue(where, quiz.question.endsWith("?") && quiz.answer.last() in ".!" && quiz.answer.first().let { it.isUpperCase() || it == '«' })
-            assertTrue("$where : ${quiz.names}", quiz.names.isEmpty() || quiz.names.size == quiz.wrong.size + 1 && quiz.names.all { it.isNotBlank() })
-            assertTrue("$where : posée avant sa leçon", quiz.from in quiz.skill.from..quiz.skill.until)
-            for (face in quiz.wrong + quiz.right + listOfNotNull(quiz.stage)) for (id in photos(face)) assertTrue("$where : pas de photo de $id", WordCatalog.byId[id]?.pictureKey in PICTURE_RES)
+            assertTrue(quiz.names.isEmpty() || quiz.names.size == quiz.wrong.size + 1 && quiz.names.all { it.isNotBlank() }) { "$where : ${quiz.names}" }
+            assertTrue(quiz.from in quiz.skill.from..quiz.skill.until) { "$where : posée avant sa leçon" }
+            for (face in quiz.wrong + quiz.right + listOfNotNull(quiz.stage)) for (id in photos(face)) assertTrue(WordCatalog.byId[id]?.pictureKey in PICTURE_RES) { "$where : pas de photo de $id" }
             assertNotEquals("$where : l'image du haut donne la réponse", quiz.stage, quiz.right)
             val alsoRight = QUIZZES.filter { it.question == quiz.question && it.stage == quiz.stage && it.noise == quiz.noise }.map { it.right }
-            assertTrue("$where : une autre bonne réponse parmi les pièges", quiz.wrong.none { it in alsoRight })
+            assertTrue(quiz.wrong.none { it in alsoRight }) { "$where : une autre bonne réponse parmi les pièges" }
         }
         assertEquals("Deux fois la même question", QUIZZES.size, QUIZZES.distinctBy { listOf(it.question, it.stage, it.right, it.noise) }.size)
     }
@@ -107,40 +107,40 @@ class LeconsDuProgrammeTest {
         for (ex in picks(Skill.TENS, cp)) {
             val bars = (ex.stage ?: ex.cards[ex.right]) as Face.Tens
             val count = bars.tens * 10 + bars.units
-            assertTrue("$ex", count in 10..99 && numberWord(count) in ex.answer && (ex.stage == null || ex.number() == count))
+            assertTrue(count in 10..99 && numberWord(count) in ex.answer && (ex.stage == null || ex.number() == count)) { "$ex" }
         }
         for (ex in picks(Skill.NUMBER_WORDS, cp)) {
             val (digits, words) = if (ex.stage is Face.Digit) ex.stage as Face.Digit to ex.cards[ex.right] as Face.Written else ex.cards[ex.right] as Face.Digit to ex.stage as Face.Written
-            assertEquals("$ex", numberWord(digits.value), words.text)
+            verifyEquals(numberWord(digits.value), words.text) { "$ex" }
         }
         for (ex in picks(Skill.TABLES, cp)) {
             val (first, sign, second, _, total) = (ex.stage as Face.LetterStrip).let { strip -> strip.letters.mapIndexed { i, text -> if (i == strip.missing) "${ex.number()}" else text } }
-            assertEquals("$ex", total.toInt(), if (sign == "+") first.toInt() + second.toInt() else first.toInt() - second.toInt())
-            assertTrue("$ex", total.toInt() in 1..100)
+            verifyEquals(total.toInt(), if (sign == "+") first.toInt() + second.toInt() else first.toInt() - second.toInt()) { "$ex" }
+            assertTrue(total.toInt() in 1..100) { "$ex" }
         }
         for (ex in picks(Skill.MONEY, cp)) {
             val euros = (ex.stage as? Face.Euros ?: ex.cards[ex.right] as Face.Euros).values
             if ("me rend" in ex.question) {
                 val price = euros.sum() - ex.number()
-                assertTrue("$ex", price >= 1 && euros.size == 1 && (if (price == 1) "coûte un euro." else "coûte ${numberWord(price)} euros.") in ex.question && "billet de ${numberWord(euros.sum())} euros" in ex.question)
+                assertTrue(price >= 1 && euros.size == 1 && (if (price == 1) "coûte un euro." else "coûte ${numberWord(price)} euros.") in ex.question && "billet de ${numberWord(euros.sum())} euros" in ex.question) { "$ex" }
                 continue
             }
-            assertTrue("$ex", euros.sum().let { numberWord(it) in ex.answer && (ex.stage !is Face.Euros || it == ex.number()) } && euros.all { it in listOf(1, 2, 5, 10, 20, 50) } && euros.size <= 6)
+            assertTrue(euros.sum().let { numberWord(it) in ex.answer && (ex.stage !is Face.Euros || it == ex.number()) } && euros.all { it in listOf(1, 2, 5, 10, 20, 50) } && euros.size <= 6) { "$ex" }
         }
-        for (ex in picks(Skill.MEASURE, cp)) (ex.stage as? Face.Ruler)?.let { assertEquals("$ex", it.centimetres, ex.number()) }
+        for (ex in picks(Skill.MEASURE, cp)) (ex.stage as? Face.Ruler)?.let { verifyEquals(it.centimetres, ex.number()) { "$ex" } }
         for (ex in picks(Skill.DATA, cp)) {
             (ex.stage as? Face.Table)?.let { table ->
-                assertEquals("$ex", Face.Figure(table.forms[table.row], table.hues[table.column]), ex.cards[ex.right])
-                assertTrue("$ex", table.forms.distinct().size == table.forms.size && table.hues.distinct().size == table.hues.size)
+                verifyEquals(Face.Figure(table.forms[table.row], table.hues[table.column]), ex.cards[ex.right]) { "$ex" }
+                assertTrue(table.forms.distinct().size == table.forms.size && table.hues.distinct().size == table.hues.size) { "$ex" }
             }
             val chart = ex.stage as? Face.Chart ?: continue
-            assertEquals("$ex", chart.counts.size, chart.counts.distinct().size)
+            verifyEquals(chart.counts.size, chart.counts.distinct().size) { "$ex" }
             when (val right = ex.cards[ex.right]) {
-                is Face.Digit -> assertTrue("$ex", right.value in chart.counts)
-                else -> assertEquals("$ex", if ("le plus" in ex.question) chart.counts.max() else chart.counts.min(), chart.counts[chart.things.indexOfFirst { it.wordId == (right as Face.Photo).wordId }])
+                is Face.Digit -> assertTrue(right.value in chart.counts) { "$ex" }
+                else -> verifyEquals(if ("le plus" in ex.question) chart.counts.max() else chart.counts.min(), chart.counts[chart.things.indexOfFirst { it.wordId == (right as Face.Photo).wordId }]) { "$ex" }
             }
         }
-        for (ex in picks(Skill.CLOCK, cp)) assertTrue("$ex", ((ex.stage ?: ex.cards[ex.right]) as Face.Clock).hour.let { hour -> ex.stage == null || ex.number() == hour })
+        for (ex in picks(Skill.CLOCK, cp)) assertTrue(((ex.stage ?: ex.cards[ex.right]) as Face.Clock).hour.let { hour -> ex.stage == null || ex.number() == hour }) { "$ex" }
     }
 
     @Test
@@ -161,34 +161,34 @@ class LeconsDuProgrammeTest {
                     "en plus" in ex.question -> (stage as Face.Shares).plates.let { it[0] - it[1] }
                     else -> (stage as Face.Shares).plates.sum()
                 }
-                assertEquals("$ex", expected, right)
+                verifyEquals(expected, right) { "$ex" }
             }
             if (Skill.GROUPS in level.skills) for (ex in picks(Skill.GROUPS, level)) {
                 val plates = (ex.stage ?: ex.cards[ex.right]) as Face.Shares
-                assertEquals("Des paquets tous pareils : $ex", 1, plates.plates.distinct().size)
-                if (ex.stage != null) assertEquals("$ex", plates.plates.sum(), ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count })
+                verifyEquals(1, plates.plates.distinct().size) { "Des paquets tous pareils : $ex" }
+                if (ex.stage != null) verifyEquals(plates.plates.sum(), ex.cards[ex.right].let { (it as? Face.Digit)?.value ?: (it as Face.Group).count }) { "$ex" }
             }
             if (Skill.DOUBLES in level.skills) for (ex in picks(Skill.DOUBLES, level)) {
                 val right = ex.number()
-                if ("moitié" in ex.question) assertTrue("$ex", "moitié de ${numberWord(right * 2)} " in ex.question)
-                else assertTrue("$ex", right % 2 == 0 && ex.question.startsWith(numberWord(right / 2).replaceFirstChar { it.uppercase() }) && right <= if (level == SchoolLevel.CP) 20 else 10)
+                if ("moitié" in ex.question) assertTrue("moitié de ${numberWord(right * 2)} " in ex.question) { "$ex" }
+                else assertTrue(right % 2 == 0 && ex.question.startsWith(numberWord(right / 2).replaceFirstChar { it.uppercase() }) && right <= if (level == SchoolLevel.CP) 20 else 10) { "$ex" }
             }
             if (Skill.COMPARE_NUMBERS in level.skills) for (ex in picks(Skill.COMPARE_NUMBERS, level)) {
                 val strip = ex.stage as? Face.LetterStrip
                 val rows = ex.cards.mapNotNull { (it as? Face.NumberStrip)?.values }
                 if (rows.isNotEmpty()) {
                     val rising = "au plus grand" in ex.question
-                    assertTrue("$ex", level == SchoolLevel.CP && rows.indices.all { i -> (rows[i] == if (rising) rows[i].sorted() else rows[i].sortedDescending()) == (i == ex.right) })
+                    assertTrue(level == SchoolLevel.CP && rows.indices.all { i -> (rows[i] == if (rising) rows[i].sorted() else rows[i].sortedDescending()) == (i == ex.right) }) { "$ex" }
                 } else if ("dizaines" in ex.question) {
                     val (below, above) = (ex.cards[ex.right] as Face.Written).text.split(" et ")
                     val number = (ex.stage as Face.LetterStrip).letters[2].toInt()
-                    assertTrue("$ex", level == SchoolLevel.CP && number in below.toInt() + 1..<above.toInt() && above.toInt() == below.toInt() + 10)
+                    assertTrue(level == SchoolLevel.CP && number in below.toInt() + 1..<above.toInt() && above.toInt() == below.toInt() + 10) { "$ex" }
                 } else if (strip != null) {
                     val (a, b) = strip.letters[0].toInt() to strip.letters[2].toInt()
-                    assertEquals("$ex", if (a < b) "<" else if (a > b) ">" else "=", (ex.cards[ex.right] as Face.Written).text)
+                    verifyEquals(if (a < b) "<" else if (a > b) ">" else "=", (ex.cards[ex.right] as Face.Written).text) { "$ex" }
                 } else {
                     val values = ex.cards.map { (it as Face.Digit).value }
-                    assertEquals("$ex", if ("grand" in ex.question) values.max() else values.min(), ex.number())
+                    verifyEquals(if ("grand" in ex.question) values.max() else values.min(), ex.number()) { "$ex" }
                 }
             }
         }
@@ -202,12 +202,12 @@ class LeconsDuProgrammeTest {
             val asked = picks(Skill.PATTERN, level)
             val twins = asked.filter { it.stage != null && it.cards.first() is Face.Necklace }
             for (ex in twins) {
-                assertTrue("$ex", ex.cards.indices.all { (rule(ex.cards[it]) == rule(ex.stage!!)) == (it == ex.right) })
-                assertTrue("Aucune couleur du modèle : $ex", ex.cards.all { card -> (card as Face.Necklace).beads.none { it in (ex.stage as Face.Necklace).beads } })
+                assertTrue(ex.cards.indices.all { (rule(ex.cards[it]) == rule(ex.stage!!)) == (it == ex.right) }) { "$ex" }
+                assertTrue(ex.cards.all { card -> (card as Face.Necklace).beads.none { it in (ex.stage as Face.Necklace).beads } }) { "Aucune couleur du modèle : $ex" }
             }
             assertEquals("$level", level >= SchoolLevel.GRANDE, twins.isNotEmpty())
             val steady = asked.filter { it.stage == null && it.cards.first() is Face.Necklace }
-            for (ex in steady) assertTrue("$ex", ex.cards.indices.all { (rule(ex.cards[it]) == "ABABAB") == (it == ex.right) })
+            for (ex in steady) assertTrue(ex.cards.indices.all { (rule(ex.cards[it]) == "ABABAB") == (it == ex.right) }) { "$ex" }
             assertEquals("$level", level >= SchoolLevel.GRANDE, steady.isNotEmpty())
         }
     }
@@ -228,7 +228,7 @@ class LeconsDuProgrammeTest {
         for (level in SchoolLevel.entries) {
             val asked = picks(Skill.VOCABULARY, level).filter { "ai parlé" in it.question }
             assertTrue("$level", asked.isNotEmpty())
-            for (ex in asked) assertEquals("$ex", listOf(ex.right), ex.cards.indices.filter { " ${WordCatalog.byId.getValue((ex.cards[it] as Face.Photo).wordId).spoken}" in ex.question })
+            for (ex in asked) verifyEquals(listOf(ex.right), ex.cards.indices.filter { " ${WordCatalog.byId.getValue((ex.cards[it] as Face.Photo).wordId).spoken}" in ex.question }) { "$ex" }
         }
     }
 
@@ -260,10 +260,10 @@ class LeconsDuProgrammeTest {
                 val today = (ex.stage as? Face.DatePage)?.text
                 val month = ex.stage as? Face.MonthGrid
                 // Le premier du mois est un lundi quand [first] vaut zéro : de sept en sept, c'est toujours le même jour.
-                if (month != null) assertEquals("$ex", days[(month.first + month.marked - 1) % 7], right).also { assertTrue("$ex", level == SchoolLevel.CP && month.month in ex.question) }
-                else if (today == null) assertTrue("$ex", right in MONTHS && level >= SchoolLevel.GRANDE)
-                else assertEquals("$ex", days[(days.indexOf(today) + away.entries.first { " ${it.key} ?" in ex.question }.value).mod(7)], right)
-                assertTrue("Léo lit chaque page, l'enfant n'a pas à lire : $ex", ex.names.size == ex.cards.size)
+                if (month != null) verifyEquals(days[(month.first + month.marked - 1) % 7], right) { "$ex" }.also { assertTrue(level == SchoolLevel.CP && month.month in ex.question) { "$ex" } }
+                else if (today == null) assertTrue(right in MONTHS && level >= SchoolLevel.GRANDE) { "$ex" }
+                else verifyEquals(days[(days.indexOf(today) + away.entries.first { " ${it.key} ?" in ex.question }.value).mod(7)], right) { "$ex" }
+                assertTrue(ex.names.size == ex.cards.size) { "Léo lit chaque page, l'enfant n'a pas à lire : $ex" }
             }
             assertEquals("$level", level == SchoolLevel.CP, asked.any { "avant-hier" in it.question })
         }

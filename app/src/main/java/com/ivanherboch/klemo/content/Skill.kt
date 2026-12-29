@@ -156,7 +156,10 @@ enum class Skill(
 }
 
 /** Tout ce qui se travaille dans une classe : ce que l'on y découvre, et ce que l'on y consolide des classes d'avant. */
-val SchoolLevel.skills: List<Skill> get() = Skill.entries.filter { this in it.from..it.until }
+val SchoolLevel.skills: List<Skill> get() = SKILLS_OF.getValue(this)
+
+/** Fait une fois pour toutes : composer une séance le demande des centaines de fois. */
+private val SKILLS_OF = SchoolLevel.entries.associateWith { level -> Skill.entries.filter { level in it.from..it.until } }
 
 /**
  * La marche d'en dessous : ce qu'il faut savoir faire pour que celui-ci ait un sens. On n'ajoute pas avant de savoir ce qui se cache dans un nombre,

@@ -61,7 +61,7 @@ interface Voice {
 
     /** Attend la fin de la lecture en cours, au plus [atMostMs] par sécurité. */
     suspend fun awaitIdle(atMostMs: Long = LONGEST_SPEECH_MS) {
-        withTimeoutOrNull(atMostMs) { speaking.first { !it } }
+        if (speaking.value) withTimeoutOrNull(atMostMs) { speaking.first { !it } }
     }
 
     companion object {

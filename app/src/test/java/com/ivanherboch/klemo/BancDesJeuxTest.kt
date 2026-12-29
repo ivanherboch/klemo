@@ -56,6 +56,7 @@ import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.parent.dateLabel
 import com.ivanherboch.klemo.feature.pastgames.GamePage
 import com.ivanherboch.klemo.feature.pastgames.PastGameSheet
+import com.ivanherboch.klemo.feature.pastgames.LocalPictureReading
 import com.ivanherboch.klemo.feature.pastgames.PastGamesActions
 import com.ivanherboch.klemo.feature.pastgames.PastGamesContent
 import com.ivanherboch.klemo.feature.pastgames.PastGamesScreen
@@ -406,11 +407,11 @@ class BancDesJeuxTest {
             val games = StepGenerator.buildSession(level.maxStep, SessionMode.GUIDED, 5, emptyMap(), 0L, Random(seed), level = level, firstName = "Anouk", skills = allSkillsAt(difficulty), programme = setOf(skill))
             for (game in games) {
                 val words = game.inWords()
-                for (word in words.cards + listOfNotNull(words.stage, words.right)) assertTrue("$word dans $game", word.isNotBlank() && '(' !in word && '@' !in word)
+                for (word in words.cards + listOfNotNull(words.stage, words.right)) assertTrue(word.isNotBlank() && '(' !in word && '@' !in word) { "$word dans $game" }
                 val answers = game.answers ?: continue
-                assertNotNull("$game", words.right)
-                if (game !is Exercise.TouchLeo) assertEquals("$game", answers.second.size, words.cards.size)
-                if (game !is Exercise.TouchLeo && game.item != null) assertTrue("$words dans $game", words.right in words.cards || game is Exercise.LetterPictureMatch)
+                assertTrue(words.right != null) { "$game" }
+                if (game !is Exercise.TouchLeo) verifyEquals(answers.second.size, words.cards.size) { "$game" }
+                if (game !is Exercise.TouchLeo && game.item != null) assertTrue(words.right in words.cards || game is Exercise.LetterPictureMatch) { "$words dans $game" }
             }
             for ((at, game) in games.withIndex()) if ("Anouk" in game.toString()) {
                 history.leaves(lina.copy(name = "Anouk"), ExerciseSessionState(SessionMode.GUIDED, listOf(game)), 5, null, emptyMap(), at + 1L, asked = "Regarde.")
@@ -482,7 +483,7 @@ class BancDesJeuxTest {
         var state by mutableStateOf<PastGamesState?>(null)
         var open by mutableStateOf<PastGame?>(null)
         rule.prepare(device) {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale), LocalPictureReading provides Dispatchers.Unconfined) {
                 shown?.let { session -> ChildZone { Box(Modifier.fillMaxSize()) { StepExerciseScreen(StepUiState(SchoolLevel.PETITE, session = session), session, ExerciseActions()) } } }
                 state?.let { PastGamesContent(it, PastGamesActions(onOpen = { game -> open = game }), now = noon) }
                 open?.let { PastGameSheet(it, hasNext = true, onToggleFlaw = {}, onComment = {}, onDone = {}, onClose = { open = null }) }
@@ -508,19 +509,13 @@ class BancDesJeuxTest {
         }
         shown = null
         state = PastGamesState("Lina", games = past, chosen = GamePage.ALL)
-        rule.waitUntil(5_000) { rule.onAllNodes(hasText(games[0].question.tied(), substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        Thread.sleep(1_000) // Les images se lisent hors du fil de l'écran.
         rule.capture("past_games_$name")
         rule.onNodeWithText("Aujourd'hui, lundi 28 décembre").assertExists()
         rule.onNodeWithText("28\u00A0décembre, 11\u00A0h\u00A059").assertExists()
         state = PastGamesState("Lina", games = past)
-        rule.waitForIdle()
-        Thread.sleep(1_000)
         rule.capture("past_games_to_check_$name")
         rule.onNodeWithText("À vérifier (2)").assertExists()
         rule.onAllNodes(hasText(games[2].question.tied()) and hasClickAction()).onFirst().performClick()
-        rule.waitForIdle()
-        Thread.sleep(1_000)
         rule.capture("past_game_to_check_$name")
         rule.onNodeWithText("Joué le 28\u00A0décembre, 11\u00A0h\u00A053.").assertExists()
         rule.onNodeWithText("Non, il est bien fait").assertExists()
@@ -528,9 +523,6 @@ class BancDesJeuxTest {
         state = PastGamesState("Lina", games = past, chosen = GamePage.ALL)
         rule.waitForIdle()
         rule.onAllNodes(hasText(games[1].question.tied()) and hasClickAction()).onFirst().performClick()
-        rule.waitForIdle()
-        Thread.sleep(1_000)
-        rule.waitForIdle()
         rule.capture("past_game_$name")
         rule.onNodeWithText("Ce jeu est-il mal fait ?").assertExists()
         rule.onNodeWithText("Jeu suivant").assertExists()

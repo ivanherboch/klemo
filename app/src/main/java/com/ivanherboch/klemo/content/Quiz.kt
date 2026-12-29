@@ -22,9 +22,11 @@ internal class Quiz(
 /** Toutes les questions à images, dans l'ordre des domaines. Celles qui se fabriquent (nombres, heures, jours) sont dans leurs jeux. */
 internal val QUIZZES: List<Quiz> by lazy { LANGUAGE_QUIZZES + SPACE_TIME_QUIZZES + WORLD_QUIZZES + SOLID_QUIZZES + FACTS }
 
+private val QUIZZES_OF: Map<SchoolLevel, Map<Skill, List<Quiz>>> by lazy { SchoolLevel.entries.associateWith { level -> QUIZZES.filter { it.from <= level }.groupBy { it.skill } } }
+
 /** Pose les questions de [QUIZZES] de la classe de l'enfant, chacune à son tour. */
 internal class QuizGames(private val setup: GameSetup) {
-    private val left = QUIZZES.filter { it.from <= setup.level }.groupBy { it.skill }.mapValues { (skill, quizzes) -> setup.deck(skill, quizzes) }
+    private val left = QUIZZES_OF.getValue(setup.level).mapValues { (skill, quizzes) -> setup.deck(skill, quizzes) }
 
     fun has(skill: Skill): Boolean = skill in left
 

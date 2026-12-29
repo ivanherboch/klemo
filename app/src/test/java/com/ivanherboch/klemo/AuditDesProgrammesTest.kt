@@ -95,7 +95,7 @@ class AuditDesProgrammesTest {
         for (ex in problems) {
             val shown = (ex.stage as Face.Group).count
             assertTrue(ex.question, if (ex in misleading) ex.number() < shown else ex.number() > shown)
-            assertTrue("${ex.question} ${ex.answer}", numberWord(ex.number()) in ex.answer || ex.number() == 1)
+            assertTrue(numberWord(ex.number()) in ex.answer || ex.number() == 1) { "${ex.question} ${ex.answer}" }
         }
         assertTrue("pas en moyenne section", picks(Skill.PROBLEM, SchoolLevel.MOYENNE).none { "de plus que Lina" in it.question && "Combien de" in it.question && it.question.startsWith("Tom a") })
     }
@@ -116,7 +116,7 @@ class AuditDesProgrammesTest {
         }
         val before = queues(SchoolLevel.CP).filter { "sont devant" in it.question }
         assertTrue(before.isNotEmpty())
-        for (ex in before) assertTrue("${ex.question} ${ex.answer}", ranks[ex.number()] in ex.answer && ex.cards.map { (it as Face.Digit).value }.all { it >= 0 })
+        for (ex in before) assertTrue(ranks[ex.number()] in ex.answer && ex.cards.map { (it as Face.Digit).value }.all { it >= 0 }) { "${ex.question} ${ex.answer}" }
     }
 
     /** « Assemblages de cinq formes au plus » en moyenne section, « de huit » en grande section. */
@@ -135,31 +135,21 @@ class AuditDesProgrammesTest {
         assertTrue("lire jusqu'à ${most(reading)}", most(reading) in 80..100)
     }
 
-    /** « Les symboles +, − et = » et les schémas en barres sont du CP ; le billet de cinquante euros aussi. Avant, on voit toujours les objets de l'histoire. */
-    @Test
-    fun signsAndBarsWaitForCp() {
-        for (level in SchoolLevel.entries - SchoolLevel.CP) for (skill in level.skills) for (ex in picks(skill, level)) {
-            val seen = ex.faces
-            assertTrue("$level $ex", seen.none { it is Face.Bars || (it is Face.Euros && 50 in it.values) })
-            assertTrue("$level $ex", seen.none { it is Face.Written && it.text in listOf("+", "−", "=") || it is Face.LetterStrip && it.letters.any { mark -> mark in listOf("+", "−", "=") } })
-        }
-    }
-
     /** Un problème de CP : on voit les objets, puis des barres, puis l'histoire seule. À la première erreur, les objets reviennent. */
     @Test
     fun barsReplaceTheObjectsAndGiveThemBackAfterAMistake() {
         for (ex in picks(Skill.PROBLEM, SchoolLevel.CP)) {
             val objects = ex.stageAfter(mistakes = 1, isSettled = false)
-            assertTrue("$ex", objects is Face.Group || objects is Face.Shares || objects is Face.Mix)
-            assertTrue("$ex", ex.stage === objects || ex.stage is Face.Bars || ex.stage is Face.Photo)
-            assertEquals("$ex", ex.stage, ex.stageAfter(mistakes = 0, isSettled = false))
+            assertTrue(objects is Face.Group || objects is Face.Shares || objects is Face.Mix) { "$ex" }
+            assertTrue(ex.stage === objects || ex.stage is Face.Bars || ex.stage is Face.Photo) { "$ex" }
+            verifyEquals(ex.stage, ex.stageAfter(mistakes = 0, isSettled = false)) { "$ex" }
         }
         val bars = picks(Skill.PROBLEM, SchoolLevel.CP).mapNotNull { it.stage as? Face.Bars }
         assertTrue(bars.isNotEmpty())
         for (face in bars) {
             // « Combien d'assiettes » : ce que l'on cherche est le nombre de barres, pas une longueur.
-            assertEquals("Un seul nombre se cherche : $face", 1, face.rows.flatten().count { it.shown == "?" || it.shown == "…" })
-            for (bar in face.rows.flatten()) assertTrue("$face", bar.length > 0 && (bar.shown.toIntOrNull() ?: bar.length) == bar.length)
+            verifyEquals(1, face.rows.flatten().count { it.shown == "?" || it.shown == "…" }) { "Un seul nombre se cherche : $face" }
+            for (bar in face.rows.flatten()) assertTrue(bar.length > 0 && (bar.shown.toIntOrNull() ?: bar.length) == bar.length) { "$face" }
         }
     }
 
@@ -170,7 +160,7 @@ class AuditDesProgrammesTest {
     fun aPlantIsAFlowerOrATree() {
         for (level in SchoolLevel.entries) {
             val games = picks(Skill.PLANTS, level).map { ex -> ex.cards.filterIsInstance<Face.Plant>().map { it.part } }.filter { it.isNotEmpty() }
-            for (parts in games) assertEquals("$level : $parts", 1, parts.map(PlantPart::ofTree).distinct().size)
+            for (parts in games) verifyEquals(1, parts.map(PlantPart::ofTree).distinct().size) { "$level : $parts" }
             assertTrue("$level", games.any { PlantPart.ROOT in it } && games.any { PlantPart.TRUNK in it })
         }
     }

@@ -11,7 +11,7 @@ class LatelyAsked(before: List<String> = emptyList()) {
     fun latest(count: Int): List<String> = questions.toList().takeLast(count)
 
     /** Le rang de la question que pose [exercise], zéro pour la plus ancienne ; nul si elle n'a pas été posée. */
-    internal fun rankOf(exercise: Exercise): Int? = exercise.mark.takeIf { it in questions }?.let(questions::indexOf)
+    internal fun rankOf(exercise: Exercise): Int? = if (questions.isEmpty()) null else exercise.mark.takeIf { it in questions }?.let(questions::indexOf)
 
     /** L'enfant joue [exercises]. */
     fun add(exercises: List<Exercise>) {
@@ -84,17 +84,21 @@ internal class SoFar(private val step: Int, private val lately: LatelyAsked = La
 }
 
 /** Savoir-faire que Klémo propose d'emblée dans chaque classe ; les autres arrivent un par un, chacun avec sa petite leçon. */
-internal val SchoolLevel.familiar: Set<Skill>
-    get() = if (this == SchoolLevel.PETITE) setOf(
+internal val SchoolLevel.familiar: Set<Skill> get() = FAMILIAR.getValue(this)
+
+/** Fait une fois pour toutes : composer une séance le demande des milliers de fois. */
+private val FAMILIAR: Map<SchoolLevel, Set<Skill>> = SchoolLevel.entries.associateWith { level ->
+    if (level == SchoolLevel.PETITE) setOf(
         Skill.VOCABULARY, Skill.BEAT_SYLLABLES, Skill.TRACE_LINES, Skill.GIVE, Skill.SEATS, Skill.SHAPE, Skill.LENGTH, Skill.TIME, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
     ) else setOf(
         Skill.VOCABULARY, Skill.COUNT_SYLLABLES, Skill.JOIN_SYLLABLES, Skill.FIRST_SOUND, Skill.LETTER, Skill.TRACE_LETTER, Skill.QUANTITY, Skill.GIVE, Skill.COMPARE,
         Skill.SHAPE, Skill.DRAW_SHAPE, Skill.PATTERN, Skill.LENGTH, Skill.TIME, Skill.PLACE, Skill.ANIMALS, Skill.BODY, Skill.THINGS,
-    ) + when (this) {
+    ) + when (level) {
         SchoolLevel.PETITE, SchoolLevel.MOYENNE -> emptySet()
         SchoolLevel.GRANDE -> setOf(Skill.SYLLABLE, Skill.CALCULATE, Skill.NUMBER_LINE)
         SchoolLevel.CP -> setOf(Skill.SYLLABLE, Skill.WRITE_SYLLABLE, Skill.WORD, Skill.WRITE_WORD, Skill.CALCULATE, Skill.NUMBER_LINE)
     }
+}
 
 /** Assez pour que deux tours ne se ressemblent pas, assez peu pour que rien n'attende longtemps. */
 private const val TURNS_MIXED = 5
