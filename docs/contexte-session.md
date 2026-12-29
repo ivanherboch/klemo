@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.69.0` (`versionCode = 88`), publiée en release GitHub `v0.69.0`.
+- **Version actuelle du code** : `0.69.1` (`versionCode = 89`), publiée en release GitHub `v0.69.1`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -169,9 +169,8 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Une finale muette ne se dit jamais seule** (`WordEntry.endsSilent`, `WordTileAudio.piece`) : « ba, nane », et les deux morceaux s'éclairent. Un mot dont il ne reste qu'un morceau à dire se dit en entier.
 - Le ministère déconseille les écrans de 3 à 6 ans sauf usage exceptionnel avec un adulte : ne jamais ajouter de récompense, de rappel ou d'enchaînement qui pousse à jouer plus.
   Klémo doit plaire par ce qu'on y fait : les tours de Léo et les bulles de fin de séance sont toujours les mêmes, ne se gagnent pas et ne se comptent pas.
-- **La flèche verte est en peluche et montre le geste** (`PlushArrow.kt`, demandes de l'auteur, 0.69.0) : sans mouvement, elle semblait faire partie du décor. Toutes les trois secondes, elle s'enfonce seule puis remonte ; sous le doigt, de même. Le pelage bouge
-  de deux façons : pendant l'appui, treize images rendues en 3D (`scripts/dessins/fleche.py`, les mêmes poils dans chacune) s'enchaînent en fondu ; le reste du temps, une seule image est posée sur un filet de 44 touffes de côté que la brise déplace (`drawBitmapMesh`).
-  Pas de fondu pour la brise : entre deux pelages, il ôte un quart de la netteté et le coussin semble clignoter. Écartés par l'auteur : une touche épaisse, un anneau, des ondes, Léo qui appuie.
+- **La flèche verte est un pouf en peluche et montre le geste** (`PlushArrow.kt`, demandes de l'auteur, 0.69.0 puis 0.69.1) : sans mouvement, elle semblait faire partie du décor. Toutes les trois secondes, le pouf s'écrase seul puis remonte ; sous le doigt, de même. La première version, un coussin qui descendait dans son collier, a été jugée moche : elle faisait un trou, et ses poils opaques noircissaient le blanc. Règles à garder : le pouf s'écrase **d'un bloc** (une seule déformation pour toutes ses pièces) en se bombant ; il anticipe, dépasse et se calme ; ses poils laissent passer la lumière et suivent avec retard. Dix images de l'appui et deux de brise (tous les poils à gauche, puis à droite), que l'application superpose **poil sur poil** : `plush_motion.bin`, écrit par `fleche.py`, dit où glisse chaque point d'une image pour rejoindre la suivante. Images et mouvement se refont ensemble, jamais l'un sans l'autre.
+  Un simple fondu entre deux pelages brouille les poils : il faut les caler l'un sur l'autre, et passer vite. Pendant l'appui, les deux images s'additionnent sur un calque et leurs parts font toujours 255 ; sous la brise, l'image penchée couvre celle du repos, touffe par touffe. L'inverse a donné des éclairs blancs et des hachures (`itNeverFlashes`). Écartés par l'auteur : une touche épaisse, un anneau, des ondes, Léo qui appuie.
 - **À part elle, rien n'appelle l'enfant** (0.51.0) : la main ne la montre qu'une fois (`HOME_HINT_MS`), « arrêter » et « continuer » ont la même taille (`LeaveSessionOverlay`). La musique de fin suit `Fanfare` ;
   recommencer ne se propose qu'au CP, à quatre minutes au moins de la pause (`ExerciseSessionState.canGoOn`).
 - **À deux** (`PlayTimeViewModel.playTogether`, 0.52.0) : un parent à côté de l'enfant l'indique dans l'Espace parents, jamais dans l'écran de l'enfant. L'imagier, les petits livres et les jeux d'oreille au CP (`onShared`) ne comptent alors pas dans le temps de jeu et ne s'arrêtent pas ;

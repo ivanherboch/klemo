@@ -72,6 +72,7 @@ import com.ivanherboch.klemo.ui.NightBlue
 import com.ivanherboch.klemo.ui.NumbersArt
 import com.ivanherboch.klemo.ui.Outside
 import com.ivanherboch.klemo.ui.PLUSH_FRAMES
+import com.ivanherboch.klemo.ui.PLUSH_WINDS
 import com.ivanherboch.klemo.ui.Performance
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PlushArrow
@@ -233,9 +234,9 @@ class DrawingCatalog private constructor(private val printOf: (Int) -> Int) {
     }
 
     /** La flèche en peluche ; en grand, elle bouge comme sur l'accueil. */
-    private fun plush() = add("fleche_verte", DrawingPage.GAMES, listOf(ARROW), "Sur l'accueil", PLUSH_FRAMES.map { it.res }, prepare = { preparePlush() }) { modifier, large ->
+    private fun plush() = add("fleche_verte", DrawingPage.GAMES, listOf(ARROW), "Sur l'accueil", PLUSH_FRAMES + PLUSH_WINDS, prepare = { preparePlush() }) { modifier, large ->
         Sized(modifier.on(Sky)) { side ->
-            if (large) PlushArrow(remember { MutableInteractionSource() }, Modifier.size(side * 0.88f)) else Render(PLUSH_FRAMES.first().res, Modifier.size(side))
+            if (large) PlushArrow(remember { MutableInteractionSource() }, Modifier.size(side * 0.88f)) else Render(PLUSH_FRAMES.first(), Modifier.size(side))
         }
     }
 

@@ -4,6 +4,7 @@ import android.content.res.Resources
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.imageResource
 import com.ivanherboch.klemo.content.Face
+import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,6 +63,9 @@ internal object Renders {
 
     /** Un paysage ou une bande, quatre fois moins large : assez pour une vignette, et toute une page tient en mémoire. */
     fun mini(@DrawableRes res: Int): ImageBitmap = minis.get(res) ?: BitmapFactory.decodeResource(resources, res, BitmapFactory.Options().apply { inSampleSize = MINI }).asImageBitmap().also { minis.put(res, it) }
+
+    /** Un fichier rangé à côté des dessins : le mouvement calculé avec eux. */
+    fun raw(@RawRes res: Int): InputStream = resources.openRawResource(res)
 
     // Avec ses copies réduites, une image reste nette même dessinée toute petite.
     private fun read(res: Int) = ImageBitmap.imageResource(resources, res).also { it.asAndroidBitmap().setHasMipMap(true) }
