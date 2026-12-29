@@ -1,6 +1,9 @@
 package com.ivanherboch.klemo
 
+import android.content.Context
 import android.graphics.RenderNode
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.ExerciseSessionState
@@ -37,7 +41,6 @@ import com.ivanherboch.klemo.feature.rest.PlayTimeState
 import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.ui.ChildZone
-import com.ivanherboch.klemo.ui.plushMotion
 import com.ivanherboch.klemo.ui.sway
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,8 +57,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.SensorEventBuilder
+import org.robolectric.shadows.ShadowSensor
 import org.robolectric.shadows.ShadowView
 
 /** Ce qui bouge ne doit rien coûter à ce qui ne bouge pas : ni dessin refait, ni image demandée pour rien, ni doigt qu'on attend. */
@@ -110,13 +116,22 @@ class FluiditeTest {
     @Test
     fun homeRestsBetweenSlowMotions() = atRest(redrawn(after = 900L) { ChildHomeScreen(home, HomeActions()) })
 
-    /** Les poils de la flèche ondulent : elle seule se redessine, le paysage et le reste de l'accueil jamais. */
+    /** L'enfant penche l'appareil, et l'eau de la flèche s'en va d'un côté : elle seule se redessine, le reste de l'accueil jamais. */
     @Test
-    fun plushFurSwaysWithoutRedrawingTheHome() {
+    fun waterMovesWithoutRedrawingTheHome() {
+        val sensors = shadowOf(ApplicationProvider.getApplicationContext<Context>().getSystemService(Context.SENSOR_SERVICE) as SensorManager)
+        val gravity = ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER)
+        sensors.addSensor(gravity)
+        fun tilt(right: Float, frames: Int) = repeat(frames) {
+            rule.runOnUiThread { sensors.sendSensorEventToListeners(SensorEventBuilder.newBuilder().setSensor(gravity).setValues(floatArrayOf(-right, 6.7f, 6.7f)).build()) }
+            rule.mainClock.advanceTimeByFrame()
+        }
         rule.mainClock.autoAdvance = false
         rule.prepare(Device.PHONE) { ChildZone { ChildHomeScreen(home, HomeActions()) } }
         rule.mainClock.advanceTimeBy(1_900L)
-        assertEquals("rien n'est recomposé", emptyList<String>(), redone { rule.mainClock.advanceTimeBy(1_400L) })
+        assertTrue("l'accueil écoute l'accéléromètre", sensors.listeners.any())
+        tilt(right = 0f, frames = 5)
+        assertEquals("rien n'est recomposé", emptyList<String>(), redone { tilt(right = 3f, frames = 60) })
     }
 
     @Test

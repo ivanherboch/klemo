@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -30,7 +29,7 @@ import androidx.compose.ui.unit.dp
 private const val ARRIVES_MS = 600
 
 /**
- * La flèche verte de l'accueil, ce que l'enfant touche le plus : un gros pouf en peluche ([PlushArrow]) qui s'écrase sous le doigt.
+ * La flèche verte de l'accueil, ce que l'enfant touche le plus : un gros pouf en peluche rempli d'eau ([PlushArrow]), qui s'enfonce sous le doigt.
  * Le jeu ne s'ouvre ([onClick]) qu'une fois l'appui vu : sinon l'écran change avant que le pouf ait bougé, et l'enfant ne voit pas ce qu'il a fait.
  * [showHand] : l'enfant hésite, une main la montre.
  */
@@ -40,7 +39,7 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
     val arrival = remember { Animatable(if (animations) 0.88f else 1f) }
     LaunchedEffect(Unit) { arrival.animateTo(1f, tween(ARRIVES_MS, easing = EaseOutBack)) }
     val fb = LocalFeedback.current
-    val source = remember { MutableInteractionSource() }
+    val finger = remember { Finger() }
     var tapped by remember { mutableStateOf(false) }
     Box(Modifier.size(size)) {
         Box(
@@ -52,7 +51,7 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
                 },
         ) {
             PlushArrow(
-                source,
+                finger,
                 Modifier.fillMaxSize(),
                 tapped,
                 onSeen = {
@@ -65,7 +64,8 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
                 Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .clickable(interactionSource = source, indication = null, role = Role.Button) {
+                    .follow(finger)
+                    .clickable(interactionSource = null, indication = null, role = Role.Button) {
                         if (!tapped) fb?.key()
                         tapped = true
                     }
