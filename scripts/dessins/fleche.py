@@ -17,7 +17,7 @@ Usage :
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from etabli import *
-from scipy.ndimage import gaussian_filter, shift
+from scipy.ndimage import gaussian_filter, median_filter, shift, uniform_filter
 from scipy.spatial import cKDTree
 
 # La pointe des poils, et leur racine plus soutenue : c'est elle qui donne de la profondeur au pelage.
@@ -271,17 +271,25 @@ def drift(rest, p, then):
 
 
 def breeze(source):
-    """De combien le vent déplace le pelage d'une image à l'autre, mesuré sur elles : le glissement qui les superpose le mieux."""
+    """Vers où le vent couche chaque touffe, à gauche puis à droite : le glissement qui, autour de chaque nœud du filet, superpose le mieux l'image du repos et la sienne."""
     from PIL import Image
-    calm, left, right = [np.asarray(Image.open(os.path.join(source, f'fleche_{k:02d}.png')).convert('RGBA')).astype(np.float32) for k in (0, len(MOMENTS), len(MOMENTS) + 1)]
-    grey = [i[..., :3].mean(-1) for i in (left, calm, right)]
-    inside = calm[..., 3] > 250
-    inside[:, :20] = inside[:, -20:] = False
-    def slide(a, b):
-        return min((np.abs(shift(a, (0, d), order=1) - b)[inside].mean(), d) for d in np.arange(0, 12, 0.5))[1]
-    one, two = slide(grey[0], grey[1]), slide(grey[1], grey[2])
-    print('BRISE', one, 'puis', two, 'pixels')
-    return (one + two) / 2 / len(calm)
+    calm, *blown = [np.asarray(Image.open(os.path.join(source, f'fleche_{k:02d}.png')).convert('RGBA')).astype(np.float32) for k in (0, len(MOMENTS), len(MOMENTS) + 1)]
+    detail = lambda i: i[..., :3].mean(-1) - uniform_filter(i[..., :3].mean(-1), 41)
+    side = len(calm)
+    at = np.round(np.linspace(0, side - 1, MESH + 1)).astype(int)
+    inside = (calm[..., 3] > 250)[np.ix_(at, at)]
+    out = []
+    for wind, image in zip(WINDS, blown):
+        slides = [(x, y) for x in range(-2, 12) for y in range(-3, 4)]
+        gaps = np.stack([uniform_filter(np.abs(shift(detail(calm), (y, x * wind), order=0) - detail(image)), 71)[np.ix_(at, at)] for x, y in slides])
+        best = np.array(slides, float)[gaps.argmin(0)] * [wind, 1]
+        # Une touffe suit ses voisines ; hors du pouf, rien ne bouge.
+        best = np.dstack([median_filter(best[..., k], 5) for k in (0, 1)]) * inside[..., None]
+        share = gaussian_filter(inside.astype(float), 1.5)[..., None]
+        best = gaussian_filter(best, (1.5, 1.5, 0)) / np.maximum(share, 0.3)
+        print('BRISE', wind, 'glisse en moyenne de', np.round(best[inside].mean(0), 1), 'pixels ; écart restant', round(float((gaps.min(0) / gaps[slides.index((0, 0))])[inside].mean()), 2))
+        out.append(best / side)
+    return out
 
 
 def pack(source, res):
@@ -293,7 +301,8 @@ def pack(source, res):
         shade = 1 - step(0.02, 0.12, a[..., :3].max(-1))
         x, y = np.meshgrid(np.linspace(0, 1, a.shape[1]), np.linspace(0, 1, a.shape[0]))
         edge = step(0.0, 0.11, np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)))
-        a[..., 3] *= 1 - shade * (1 - SHADE * edge)
+        # Les images de la brise se posent sur celle du repos : elles n'ont pas d'ombre, il y en aurait deux.
+        a[..., 3] *= 1 - shade * (1 - SHADE * edge * (k < len(MOMENTS)))
         Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(os.path.join(res, 'drawable-nodpi', f'plush_{k:02d}.webp'), quality=86, method=6)
     os.environ['POILS'] = '0.001'
     parts = studio(64, 1)
@@ -305,7 +314,8 @@ def pack(source, res):
         f.write(shorts([MESH, n, HELD_MS, END_MS], 1) + shorts(MOMENTS, 1) + shorts(PRESS[::10], 10_000))
         for k in range(n):
             f.write(shorts(drift(rest, deep[k], deep[(k + 1) % n]), 30_000) + shorts(drift(rest, deep[k], deep[k - 1]), 30_000))
-        f.write(shorts([breeze(source)], 30_000))
+        for field in breeze(source):
+            f.write(shorts(field, 30_000))
     print('RANGÉ', len(FRAMES), 'images, aux instants', MOMENTS)
 
 

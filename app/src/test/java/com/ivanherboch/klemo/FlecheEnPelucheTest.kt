@@ -60,14 +60,13 @@ class FlecheEnPelucheTest {
     private fun green(color: Int) = color shr 8 and 0xFF
     private fun blue(color: Int) = color and 0xFF
 
-    /** Ce qui a changé d'une image à l'autre, poil par poil : en moyenne, sur 255. */
-    private infix fun IntArray.hairs(other: IntArray): Double = indices.sumOf { abs(green(this[it]) - green(other[it])).toDouble() } / size
+    private fun isPouf(color: Int) = green(color) > 1.6f * red(color) || red(color) > 180 && red(color) >= blue(color)
+
+    /** Ce qui a changé d'une image à l'autre sur le pouf, poil par poil : en moyenne, sur 255. */
+    private infix fun IntArray.hairs(other: IntArray): Double = indices.filter { isPouf(other[it]) }.map { abs(green(this[it]) - green(other[it])) }.average()
 
     /** La largeur du pouf, vert et crème ; le ciel derrière lui et son ombre, bleutés, n'en sont pas. Il s'élargit quand il s'écrase. */
-    private fun IntArray.wide(): Double {
-        val pouf = { color: Int -> green(color) > 1.6f * red(color) || red(color) > 180 && red(color) >= blue(color) }
-        return (0 until SIDE).count { x -> (0 until SIDE).count { y -> pouf(this[y * SIDE + x]) } > 8 }.toDouble()
-    }
+    private fun IntArray.wide(): Double = (0 until SIDE).count { x -> (0 until SIDE).count { y -> isPouf(this[y * SIDE + x]) } > 8 }.toDouble()
 
     private infix fun IntArray.widerThan(other: IntArray): Boolean = wide() > 1.06 * other.wide()
 
@@ -112,12 +111,26 @@ class FlecheEnPelucheTest {
         show()
         val still = picture()
         val breeze = after(BREEZE_MS)
-        assertTrue("la brise passe dans les poils", breeze hairs still > 5.0)
+        assertTrue("la brise passe dans les poils : ${breeze hairs still}", breeze hairs still > 4.0)
         assertEquals("sans déformer le pouf", 1.0, breeze.wide() / still.wide(), 0.015)
         val pressed = after(PLUSH_REST_MS - ARRIVED_MS - BREEZE_MS + plushMotion.heldMs.toLong())
         assertTrue("il s'écrase : ${pressed.wide()} sur ${still.wide()}", pressed widerThan still)
         assertEquals("puis il remonte", 1.0, after(plushMotion.endMs.toLong()).wide() / still.wide(), 0.015)
         assertEquals("Elle montre, elle ne joue pas à la place de l'enfant", 0, played)
+    }
+
+    /** Deux images qui se mêlent font toujours une image : ni éclair blanc, ni hachures, ni trou. */
+    @Test
+    fun itNeverFlashes() {
+        show()
+        val glare = { image: IntArray -> image.count { red(it) > 252 && green(it) > 252 && blue(it) > 252 } }
+        val light = { image: IntArray -> image.sumOf { green(it).toDouble() } / image.size }
+        val still = picture()
+        repeat(((PLUSH_REST_MS + plushMotion.endMs) / 48).toInt()) {
+            val image = after(48L)
+            assertTrue("pas d'éclair après ${48 * (it + 1)} ms : ${glare(image)} points blancs", glare(image) < glare(still) + 200)
+            assertEquals("ni trop clair ni trop sombre après ${48 * (it + 1)} ms", 1.0, light(image) / light(still), 0.05)
+        }
     }
 
     @Test

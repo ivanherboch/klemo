@@ -74,14 +74,14 @@ internal class PlushMotion(input: DataInputStream) {
     /** L'instant de chaque image. */
     val moments = List(count) { input.readShort().toInt() }
     private val depths = FloatArray(endMs.toInt() / 10 + 1) { input.readShort() / 10_000f }
-    private val onward = Array(count * 2) { FloatArray((mesh + 1) * (mesh + 1) * 2) { input.readShort() / 30_000f } }
-
-    /** De combien le vent déplace les poils, en part de l'image. */
-    val wind = input.readShort() / 30_000f
+    private val slides = Array(count * 2 + PLUSH_WINDS.size) { FloatArray((mesh + 1) * (mesh + 1) * 2) { input.readShort() / 30_000f } }
 
     /** Vers où glisse chaque nœud de l'image [frame] pour rejoindre la suivante, ou celle d'avant. */
-    fun toNext(frame: Int): FloatArray = onward[2 * frame]
-    fun toPrevious(frame: Int): FloatArray = onward[2 * frame + 1]
+    fun toNext(frame: Int): FloatArray = slides[2 * frame]
+    fun toPrevious(frame: Int): FloatArray = slides[2 * frame + 1]
+
+    /** Vers où le vent couche chaque nœud de l'image du repos, pour rejoindre celle de [PLUSH_WINDS] de rang [wind]. */
+    fun toWind(wind: Int): FloatArray = slides[2 * count + wind]
 
     /** De combien le pouf est écrasé à l'instant [ms] : 1 au fond, 0 au repos, moins que 0 quand il s'étire. */
     fun depth(ms: Float): Float {
@@ -118,71 +118,75 @@ internal fun preparePlush() {
 /** Le passage d'une image à l'autre, serré autour du milieu : tant que les deux se mêlent, le pelage est flou. */
 private fun swiftly(share: Float): Float = ((share - 0.25f) / 0.5f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
 
-/**
- * Dessine le pouf : chaque image est posée sur un filet, que le mouvement déforme. Celles qui se mêlent s'additionnent sur un calque à part, chacune pour sa part :
- * l'une par-dessus l'autre, leur ombre foncerait à chaque passage.
- */
+/** Dessine le pouf : chaque image est posée sur un filet, que le mouvement déforme. */
 private class PlushPainter(private val motion: PlushMotion) {
     private val row = motion.mesh + 1
     private val points = FloatArray(row * row * 2)
+
+    /** Ce qu'on voit de l'image à chaque nœud du filet. Le réglage du pinceau, lui, ne compte pas quand on dessine sur un filet. */
     private val veil = IntArray(row * row)
     private val leans = FloatArray(row * row)
     private val temper = Random(3).let { random -> FloatArray(row * row) { random.nextFloat() * 2f - 1f } }
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    private val over = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val added = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
 
-    /** Le pouf à l'instant [push] de son appui, sous une brise de force [breeze] à l'instant [ms]. */
-    fun DrawScope.plush(push: Float, breeze: Float, ms: Long, side: Float) = drawIntoCanvas { canvas ->
-        val layer = canvas.nativeCanvas.saveLayer(0f, 0f, side, side, null)
-        if (push > 0f && push < motion.endMs) pressed(push, side) else furInTheWind(breeze, ms, side)
-        canvas.nativeCanvas.restoreToCount(layer)
-    }
+    /** Le pouf à l'instant [push] de son appui, ou au repos sous une brise de force [breeze] à l'instant [ms]. */
+    fun DrawScope.plush(push: Float, breeze: Float, ms: Long, side: Float) = if (push > 0f && push < motion.endMs) pressed(push, side) else furInTheWind(breeze, ms, side)
 
-    /** Entre deux images de l'appui : celle d'avant s'en va pendant que celle d'après arrive. */
-    private fun DrawScope.pressed(push: Float, side: Float) {
+    /**
+     * Entre deux images de l'appui : celle d'avant s'en va pendant que celle d'après arrive. Elles s'additionnent sur un calque à part, chacune pour sa part, et les
+     * deux parts font toujours un tout : l'une par-dessus l'autre, leur ombre foncerait à chaque passage.
+     */
+    private fun DrawScope.pressed(push: Float, side: Float) = drawIntoCanvas { canvas ->
         val before = motion.moments.indexOfLast { it <= push }
         val next = (before + 1) % motion.moments.size
         val share = motion.share(before, push)
-        val shown = swiftly(share)
+        val shown = (255 * swiftly(share)).roundToInt()
+        val layer = canvas.nativeCanvas.saveLayer(0f, 0f, side, side, null)
         slide(side) { node -> motion.toNext(before)[node] * share }
-        frame(PLUSH_FRAMES[before], 1f - shown)
+        veil.fill(seen(255 - shown))
+        frame(PLUSH_FRAMES[before], added)
         slide(side) { node -> motion.toPrevious(next)[node] * (1f - share) }
-        frame(PLUSH_FRAMES[next], shown)
+        veil.fill(seen(shown))
+        frame(PLUSH_FRAMES[next], added)
+        canvas.nativeCanvas.restoreToCount(layer)
     }
 
     /**
-     * La brise passe en vagues de gauche à droite et chaque touffe se penche à son tour. Elle glisse sans arrêt ; à mi-chemin, elle prend l'image où les poils sont
-     * vraiment penchés, avec leur vrai reflet. Jamais toutes ensemble : à chaque instant, presque tout le pelage est net.
+     * La brise passe en vagues de gauche à droite et chaque touffe se penche à son tour. Elle glisse sans arrêt ; à mi-chemin, l'image où les poils sont vraiment
+     * penchés, avec leur vrai reflet, vient la couvrir. Jamais toutes ensemble : à chaque instant, presque tout le pelage est net.
      */
     private fun DrawScope.furInTheWind(breeze: Float, ms: Long, side: Float) {
-        if (breeze <= 0f) {
-            slide(side) { 0f }
-            return frame(PLUSH_FRAMES.first(), 1f)
-        }
         blow(ms, breeze)
-        lean(PLUSH_FRAMES.first(), 0f, side) { 1f - bent(it) }
-        lean(PLUSH_WINDS.first(), -1f, side) { if (leans[it] < 0f) bent(it) else 0f }
-        lean(PLUSH_WINDS.last(), 1f, side) { if (leans[it] > 0f) bent(it) else 0f }
+        veil.fill(seen(255))
+        slide(side) { node -> bend(node) }
+        frame(PLUSH_FRAMES.first(), over)
+        if (breeze <= 0f) return
+        for ((wind, image) in PLUSH_WINDS.withIndex()) {
+            for (node in veil.indices) veil[node] = seen(if (windOver(node) == wind) (255 * bent(node)).roundToInt() else 0)
+            // Déjà penchée dans cette image, la touffe revient d'autant qu'il lui manque.
+            slide(side) { node -> bend(node) - motion.toWind(wind)[node] }
+            frame(image, over)
+        }
     }
 
-    /** L'image [image], où les poils penchent de [way] : chaque touffe y glisse jusqu'à son propre penchant, et n'y prend que sa part. */
-    private inline fun DrawScope.lean(@DrawableRes image: Int, way: Float, side: Float, share: (Int) -> Float) {
-        slide(side) { node -> if (node % 2 == 0) motion.wind * (leans[node / 2] - way) else 0f }
-        for (node in veil.indices) veil[node] = ((255 * share(node)).roundToInt() shl 24) or 0xFFFFFF
-        frame(image, 1f, veil)
-    }
+    /** Le vent sous lequel plie la touffe [node], et de combien elle glisse, en largeur puis en hauteur. */
+    private fun windOver(node: Int): Int = if (leans[node] < 0f) 0 else 1
+    private fun bend(node: Int): Float = motion.toWind(windOver(node / 2))[node] * abs(leans[node / 2])
 
     /** Si la touffe [node] montre ses poils penchés : 0 non, 1 oui. Chacune a son propre seuil. */
     private fun bent(node: Int): Float = swiftly(abs(leans[node]) + 0.12f * temper[node])
 
     /** De combien chaque touffe est penchée à l'instant [ms], de -1 à 1. */
     private fun blow(ms: Long, breeze: Float) {
+        if (breeze <= 0f) return leans.fill(0f)
         val t = ms / 1_000.0
         for (y in 0 until row) for (x in 0 until row) {
             val node = y * row + x
             val across = 2.0 * x / motion.mesh - 1.0
             val down = 2.0 * y / motion.mesh - 1.0
             val gust = sin(2 * PI * t / BREATH_S - 3.4 * across - 1.4 * down + 0.5 * temper[node])
-            val swell = 0.70 + 0.30 * sin(2 * PI * t / GUST_S - 1.5 * across)
+            val swell = 0.80 + 0.20 * sin(2 * PI * t / GUST_S - 1.5 * across)
             val flutter = 0.18 * sin(2 * PI * t / FLUTTER_S - 7.0 * across + 2.0 * down + 1.5 * temper[node])
             leans[node] = (breeze * (gust * swell + flutter)).toFloat().coerceIn(-1f, 1f)
         }
@@ -196,8 +200,10 @@ private class PlushPainter(private val motion: PlushMotion) {
         }
     }
 
-    private fun DrawScope.frame(@DrawableRes image: Int, alpha: Float, veil: IntArray? = null) = drawIntoCanvas {
-        paint.alpha = (255 * alpha).roundToInt().coerceIn(0, 255)
+    /** Un nœud dont on voit [part] sur 255. */
+    private fun seen(part: Int): Int = (part shl 24) or 0xFFFFFF
+
+    private fun DrawScope.frame(@DrawableRes image: Int, paint: Paint) = drawIntoCanvas {
         it.nativeCanvas.drawBitmapMesh(Renders[image].asAndroidBitmap(), motion.mesh, motion.mesh, points, 0, veil, 0, paint)
     }
 
