@@ -367,7 +367,8 @@ private fun Cockpit(state: ParentAreaState, report: ChildReport?, actions: Paren
     // D'abord ce qui aide à agir : la journée, où il en est, ce qui se travaille, quoi faire ensemble. Le relevé complet vient après.
     val now = @Composable {
         TodayCard(report)
-        OverviewCard(name, report, onOpen)
+        OverviewCard(name, report)
+        ProgressCard(report, onOpen)
         AdviceCard(state, actions.onFollowAdvice)
         WorkCard(state, report, onOpen, actions.onFollowAdvice, onWholeClass = { actions.onSetProgrammeActive(false) })
         HomeCard(report)

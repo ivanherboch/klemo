@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.71.0` (`versionCode = 96`), publiée en release GitHub `v0.71.0`.
+- **Version actuelle du code** : `0.72.0` (`versionCode = 97`), publiée en release GitHub `v0.72.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -106,6 +106,8 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Répit** (`SessionEngine.advance`) : après deux jeux où il a fallu aider, un geste ou un savoir-faire acquis passe devant avec sa leçon ; sinon le jeu suivant est allégé, et le réussir ne compte pas (`easedId`).
 - **Tableau de bord** (`ChildReport.kt`, `Cockpit.kt`, `SkillSheet.kt`, `CockpitScreenshotsTest`) : `reportOf` est pur et ne compare l'enfant qu'à lui-même. `ParentViewModel.report` est à part de `state`, que l'accueil de l'enfant suit aussi. Un état se lit toujours
   à sa couleur, à son signe et à son mot (vert, bleu, orange : palette vérifiée pour les daltoniens). Des nombres, jamais de note ni de pourcentage ; les gestes ne sont pas jugés ; l'enfant n'en voit rien.
+- **Progrès et axes d'amélioration** (0.72.0, `Progress.kt`, `ProgresTest`, `docs/indicateurs-du-suivi.md`) : chaque indicateur y a sa source, son calcul et sa limite. `changeOf` ne dit qu'un changement par compétence, et seulement après trois réussites sur deux jours. `Step` : les cinq étapes d'une compétence, lues dans `SkillState` ;
+  `DomainReport.position` : les trois mots de l'école, sur ce qui a été travaillé. Un nombre de réussites ne s'affiche jamais sans ce qu'il veut dire (`challenge`). Rien de nouveau n'est enregistré. Un nouvel indicateur s'ajoute au document avant l'écran, et en remplace un autre : la page est déjà longue.
 - **« Aujourd'hui »** (`TodayCard`, 0.53.0) : en tête du suivi. Un moment de jeu s'arrête après dix minutes sans jouer (`momentsOf`) ; les pauses levées (`KlemoSettings.pausesLifted`) restent sur l'appareil, une semaine.
 - **Idées à la maison** (`HomeIdea`, 0.53.0) : une par moment de la journée (`Skill.homePlace`) ; une vraie confusion remplace l'idée habituelle de sa compétence, dans la page, la fiche et le bilan envoyé.
 - **Suivi en phrases** (`SkillGuides.kt`, `ReportWords.kt`, `ExplicationsTest`) : tout nouveau `Skill` doit avoir son `guide` (ce qu'on apprend, à quoi cela sert, une idée à la maison), sinon le code ne compile pas. `Skill.goalIn` et `Domain.goalIn` donnent le repère de la classe, `SchoolLevel.unseen` ce que les parents

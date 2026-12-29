@@ -67,7 +67,7 @@ class CockpitScreenshotsTest {
     private val s = Outcome.SHOWN
 
     private fun acquired(skill: Skill, ago: Long, stage: Int = 2) =
-        SkillState(skill, Difficulty.HARD, 3, 0, now - 2 * day, List(8) { a }, successDays = 4, lastSuccessDay = 1L, acquiredAt = now - ago * day, reviewStage = stage)
+        SkillState(skill, Difficulty.HARD, 3, 0, now - 2 * day, List(8) { a }, successDays = 4, lastSuccessDay = SpacedReview.dayOf(now - 2 * day, ZoneId.of("Europe/Paris")), acquiredAt = now - ago * day, reviewStage = stage)
 
     private fun growing(skill: Skill, days: Int, difficulty: Difficulty, vararg recent: Outcome, ago: Long = 1) =
         SkillState(skill, difficulty, 1, 0, now - ago * day, recent.toList(), successDays = days, lastSuccessDay = 1L)
@@ -90,6 +90,8 @@ class CockpitScreenshotsTest {
         game(Skill.DIGIT, h, "6", "9", 5), game(Skill.DIGIT, s, "9", "6", 3), game(Skill.DIGIT, h, "6", "9", 1), game(Skill.DIGIT, a, "3", ago = 4), game(Skill.DIGIT, a, "3", ago = 2),
         game(Skill.DIGIT, a, "1", ago = 4), game(Skill.DIGIT, a, "1", ago = 1), game(Skill.DIGIT, a, "5", ago = 3), game(Skill.DIGIT, a, "5", ago = 1),
     ) + listOf(6L to 14, 5L to 9, 3L to 17, 1L to 12, 0L to 8).flatMap { (ago, games) -> List(games) { game(Skill.QUANTITY, if (it % 4 == 3) h else a, null, ago = ago) } } +
+        // Deux lettres qui se mélangeaient, et qui ne se mélangent plus.
+        listOf(24 to h, 21 to h, 12 to a, 10 to a, 8 to a).flatMap { (ago, outcome) -> listOf("M" to "N", "N" to "M").map { (right, other) -> game(Skill.LETTER, outcome, right, other.takeIf { outcome == h }, ago.toLong()) } } +
         // Ce matin, vers neuf heures.
         List(6) { GameTrace(level, Skill.SHAPE, now - 8 * day / 24 + it * 60_000L, 45, a) }
 
@@ -114,13 +116,13 @@ class CockpitScreenshotsTest {
     @Test @Config(qualifiers = SMALL)
     fun firstScreenSmall() = cockpit("cockpit_small", Device.PHONE)
 
-    @Test @Config(qualifiers = "w360dp-h7600dp-hdpi")
+    @Test @Config(qualifiers = "w360dp-h8000dp-hdpi")
     fun largeFontPhone() = cockpit("cockpit_large_phone", Device.PHONE, fontScale = 1.5f)
 
     @Test @Config(qualifiers = "w1400dp-h2300dp-land-hdpi")
     fun twoColumnsTablet() = cockpit("cockpit_tab_s11_land", Device.TABLET, state = state(states, profiles = listOf(lina, sacha)))
 
-    @Test @Config(qualifiers = "w876dp-h3600dp-port-hdpi")
+    @Test @Config(qualifiers = "w876dp-h4000dp-port-hdpi")
     fun wholeTabletPort() = cockpit("cockpit_tab_s11_port", Device.TABLET_PORT)
 
     @Test @Config(qualifiers = "w360dp-h2300dp-xhdpi")

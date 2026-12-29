@@ -60,6 +60,7 @@ import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillReport
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
+import com.ivanherboch.klemo.content.Step
 import com.ivanherboch.klemo.content.goalIn
 import com.ivanherboch.klemo.content.guide
 import com.ivanherboch.klemo.content.unseen
@@ -130,20 +131,68 @@ private fun SplitBar(skills: List<SkillReport>, height: Dp) {
     }
 }
 
-/** La vue d'ensemble : quatre nombres, ce qu'ils veulent dire, et ce qui vient d'être acquis. */
+/** La vue d'ensemble : quatre nombres, ce qu'ils veulent dire, puis ce qui réussit et ce qui résiste. */
 @Composable
-internal fun OverviewCard(name: String, report: ChildReport, onOpen: (Skill) -> Unit) {
+internal fun OverviewCard(name: String, report: ChildReport) {
     val c = LocalKlemo.current
     ParentCard("Où en est $name") {
         Caption("${report.judged.size} compétences au programme ${report.level.ofClass}")
         SplitBar(report.judged, 14.dp)
         Figures(JUDGED.map { standing -> Figure("${report.judged.count { it.standing == standing }}", standing.label, standing) })
         Text(headline(name, report).tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
-        if (report.newlyAcquired.isNotEmpty()) {
-            SectionTitle("Acquis récemment")
-            Column { for (skill in report.newlyAcquired.take(MOST_NEWS)) SkillRow(skill, onOpen, lead = dayLabel(report.dayOf(skill.state!!.acquiredAt), report.today).replaceFirstChar { it.uppercase() }, note = skill.skill.guide.aim) }
+        report.strengths.takeIf { it.isNotEmpty() }?.let { Insight(Standing.ACQUIRED, "Points forts", it.joinToString("\n")) }
+        report.needs?.let { Insight(if (report.resisting.isEmpty()) Standing.GROWING else Standing.WEAK, "À renforcer", it) }
+    }
+}
+
+@Composable
+private fun Insight(sign: Standing, title: String, text: String) {
+    val c = LocalKlemo.current
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StandingMark(sign)
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(text.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+/** Ce qui avance : le nombre de compétences acquises au fil des semaines, ce qui a changé depuis un mois, et ce qui est resté. L'enfant n'y est comparé qu'à lui-même. */
+@Composable
+internal fun ProgressCard(report: ChildReport, onOpen: (Skill) -> Unit) {
+    if (report.judged.all { it.state == null }) return
+    val c = LocalKlemo.current
+    ParentCard("Ses progrès") {
+        // Les semaines d'avant la première compétence acquise ne disent rien : une seule suffit à montrer d'où l'on part.
+        val weeks = report.acquiredByWeek.let { all -> all.drop((all.indexOfFirst { it > 0 } - 1).coerceAtLeast(0)) }
+        if (weeks.last() > 0) {
+            SectionTitle("Compétences acquises, semaine après semaine")
+            Bars(
+                weeks.mapIndexed { index, count ->
+                    Bar(count, null, "${weeksAgo(weeks.lastIndex - index)} : $count")
+                },
+                most = weeks.max().coerceAtLeast(LEAST_SKILLS),
+                color = c.green,
+            )
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.SpaceBetween) { for (ago in listOf(weeks.lastIndex, 0)) Caption(weeksAgo(ago)) }
+        }
+        SectionTitle("Ce qui a changé depuis un mois")
+        if (report.changes.isEmpty()) Caption("Pas encore de changement net. Klémo attend plusieurs réussites, des jours différents, avant de le dire : apprendre prend du temps.", color = c.text)
+        Column {
+            for (change in report.changes.take(MOST_NEWS)) {
+                val (lead, note) = change.told(report)
+                SkillRow(report.skills.first { it.skill == change.skill }, onOpen, lead = lead, note = note)
+            }
+        }
+        report.changes.drop(MOST_NEWS).takeIf { it.isNotEmpty() }?.let { others -> Caption("Et aussi : ${others.joinToString(" · ") { it.skill.label }}.") }
+        report.memory?.let { Caption(it, color = c.text) }
+    }
+}
+
+private fun weeksAgo(ago: Int): String = when (ago) {
+    0 -> "Aujourd'hui"
+    1 -> "Il y a une semaine"
+    else -> "Il y a $ago semaines"
 }
 
 /** Un nombre et ce qu'il compte ; [standing] : l'état dont il porte la pastille. */
@@ -201,12 +250,11 @@ internal fun WeekCard(report: ChildReport) {
             listOf(
                 Figure(duration(report.minutes), "dans les jeux"),
                 Figure("${report.daysPlayed} sur 7", "jours de jeu"),
-                Figure(if (report.games == 0) "–" else "${report.alone} sur ${report.games}", "du premier coup"),
             ),
         )
         if (report.daysPlayed > 0) DayBars(report.days)
         if (report.liftedThisWeek > 0) Caption("Vous avez levé la pause ${report.liftedThisWeek} fois en sept jours, sur cet appareil.", color = LocalKlemo.current.text)
-        Caption("Le nombre de réussites du premier coup ne grimpe pas forcément : dès qu'un jeu devient facile, Klémo en propose un plus difficile.")
+        report.challenge?.let { Caption(it, color = LocalKlemo.current.text) }
     }
 }
 
@@ -214,39 +262,61 @@ private fun duration(minutes: Int): String = if (minutes < 60) "$minutes min" el
 
 @Composable
 private fun DayBars(days: List<DayOfPlay>) {
-    val c = LocalKlemo.current
-    // Une échelle qui ne change pas pour un petit jour : cinq minutes ne remplissent pas la colonne.
-    val most = days.maxOf { it.minutes }.coerceAtLeast(LEAST_SCALE)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-        for (day in days) {
+    Bars(
+        days.map { day ->
             val name = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRANCE)
+            Bar(day.minutes, name.take(3), "$name : ${day.minutes} min")
+        },
+        // Une échelle qui ne change pas pour un petit jour : cinq minutes ne remplissent pas la colonne.
+        most = days.maxOf { it.minutes }.coerceAtLeast(LEAST_SCALE),
+        color = LocalKlemo.current.muted,
+    )
+    Caption("Minutes de jeu par jour, leçons comprises.")
+}
+
+/** [spoken] : ce que lit un lecteur d'écran ; [label] : ce qui est écrit dessous, s'il le faut. */
+private class Bar(val value: Int, val label: String?, val spoken: String)
+
+/** Des barres côte à côte, chacune avec son nombre ; [most] remplit la hauteur. */
+@Composable
+private fun Bars(bars: List<Bar>, most: Int, color: Color) {
+    val c = LocalKlemo.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        for (bar in bars) {
             Column(
-                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$name : ${day.minutes} min" },
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = bar.spoken },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (day.minutes > 0) {
-                    Text("${day.minutes}", color = c.text, style = MaterialTheme.typography.labelMedium)
-                    Box(Modifier.widthIn(max = 24.dp).fillMaxWidth().height(BAR_HEIGHT * day.minutes / most).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(c.muted))
+                if (bar.value > 0) {
+                    Text("${bar.value}", color = c.text, style = MaterialTheme.typography.labelMedium)
+                    Box(Modifier.widthIn(max = 24.dp).fillMaxWidth().height(BAR_HEIGHT * bar.value / most).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(color))
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.outline))
-                Text(name.take(3), color = c.muted, style = MaterialTheme.typography.labelMedium)
+                if (bar.label != null) Text(bar.label, color = c.muted, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
-    Caption("Minutes de jeu par jour, leçons comprises.")
 }
 
 /** Une ligne par domaine du programme ; le toucher déplie ses compétences, et chacune ouvre sa fiche. */
 @Composable
 internal fun SkillsCard(state: ParentAreaState, report: ChildReport, onOpen: (Skill) -> Unit) {
     ParentCard("Ses compétences") {
-        Caption("Le nombre de compétences acquises, domaine par domaine. Touchez une compétence pour savoir à quoi elle sert et comment l'aider.")
+        Caption("Pour chaque domaine : le nombre de compétences acquises et, dès que c'est possible, comment réussit ce qui est déjà travaillé. Touchez un domaine, puis une compétence, pour savoir comment l'aider.")
         for (domain in Domain.entries) {
             val skills = report.skills.filter { it.skill.domain == domain }
             if (skills.isEmpty()) continue
             val judged = skills.filterNot { it.skill.isGesture }
-            Fold(domain.label, note = "${judged.count { it.standing == Standing.ACQUIRED }} sur ${judged.size}", under = { SplitBar(judged, 8.dp) }) {
+            val position = report.domains.firstOrNull { it.domain == domain }?.position
+            Fold(
+                domain.label,
+                note = "${judged.count { it.standing == Standing.ACQUIRED }} sur ${judged.size}",
+                under = {
+                    SplitBar(judged, 8.dp)
+                    if (position != null) Caption(position.label, color = LocalKlemo.current.text)
+                },
+            ) {
                 Caption("D'ici la fin ${report.level.ofYear} : ${domain.goalIn(report.level)}", color = LocalKlemo.current.text)
                 Column { for (skill in skills) SkillRow(skill, onOpen, lead = skill.standing.label, note = skill.skill.guide.aim) }
             }
@@ -256,9 +326,21 @@ internal fun SkillsCard(state: ParentAreaState, report: ChildReport, onOpen: (Sk
     }
 }
 
-/** Une compétence, son état et la porte de sa fiche. [lead] : l'état ou la date, en gras devant l'explication ; [next] : ce qui reste à travailler, dessous. */
+/** Les étapes franchies, d'un coup d'œil ; elles se lisent en toutes lettres dans la fiche de la compétence. */
 @Composable
-internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String, lead: String? = null, next: String? = null) {
+private fun StepsBar(done: Set<Step>) {
+    val c = LocalKlemo.current
+    Row(Modifier.padding(top = 5.dp).clearAndSetSemantics { contentDescription = "Étapes franchies : ${done.size} sur ${Step.entries.size}" }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (index in Step.entries.indices) Box(Modifier.size(width = 22.dp, height = 6.dp).clip(CircleShape).background(if (index < done.size) c.blue else c.surfaceHi))
+    }
+}
+
+/**
+ * Une compétence, son état et la porte de sa fiche. [lead] : l'état ou la date, en gras devant l'explication ; [next] : ce qui reste à travailler, dessous ;
+ * [steps] : montrer aussi les étapes franchies.
+ */
+@Composable
+internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String, lead: String? = null, next: String? = null, steps: Boolean = false) {
     val c = LocalKlemo.current
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onOpen(report.skill) }.heightIn(min = 52.dp).padding(vertical = 6.dp),
@@ -277,6 +359,7 @@ internal fun SkillRow(report: SkillReport, onOpen: (Skill) -> Unit, note: String
                 style = MaterialTheme.typography.bodySmall,
             )
             if (next != null) Caption(next, color = c.text)
+            if (steps) StepsBar(report.steps)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.muted)
     }
@@ -341,12 +424,14 @@ internal fun WorkCard(state: ParentAreaState, report: ChildReport, onOpen: (Skil
             KlemoButton("Reprendre toute la classe", onWholeClass, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED)
         }
         if (plan.again.isNotEmpty()) {
+            SectionTitle("À renforcer")
             Column { for (skill in plan.again) SkillRow(of(skill), onOpen, note = skill.guide.aim, next = of(skill).nextStep) }
         }
         (state.advice as? Advice.Focus)?.let { FocusAdvice(it, state.hasChosenLessons, onFollow) }
         if (plan.learning.isNotEmpty()) {
-            if (plan.again.isNotEmpty()) SectionTitle("En bonne voie")
-            Column { for (skill in plan.learning) SkillRow(of(skill), onOpen, note = of(skill).nextStep ?: skill.guide.aim) }
+            SectionTitle("En bonne voie")
+            Column { for (skill in plan.learning) SkillRow(of(skill), onOpen, note = of(skill).nextStep ?: skill.guide.aim, steps = true) }
+            Caption("Traits bleus : les étapes franchies, sur les cinq d'une compétence. Touchez une ligne pour les lire.")
         }
         if (plan.fresh.isNotEmpty()) {
             SectionTitle(if (plan.hasRoom) "À découvrir ensuite" else "À découvrir quand le reste tiendra mieux")
@@ -400,5 +485,6 @@ internal fun BeyondCard(level: SchoolLevel, onReadGuide: () -> Unit, onShare: ((
 
 private const val MOST_NEWS = 3
 private const val LEAST_SCALE = 15
+private const val LEAST_SKILLS = 4
 private const val LARGE_FONT = 1.25f
 private val BAR_HEIGHT = 64.dp

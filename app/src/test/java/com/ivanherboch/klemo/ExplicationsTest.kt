@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo
 
+import com.ivanherboch.klemo.content.Change
 import com.ivanherboch.klemo.content.ChildReport
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Domain
@@ -17,12 +18,16 @@ import com.ivanherboch.klemo.content.homePlace
 import com.ivanherboch.klemo.content.reportOf
 import com.ivanherboch.klemo.content.unseen
 import com.ivanherboch.klemo.feature.parent.bilanText
+import com.ivanherboch.klemo.feature.parent.challenge
 import com.ivanherboch.klemo.feature.parent.explanation
 import com.ivanherboch.klemo.feature.parent.headline
 import com.ivanherboch.klemo.feature.parent.homeIdea
 import com.ivanherboch.klemo.feature.parent.homeIdeas
+import com.ivanherboch.klemo.feature.parent.needs
 import com.ivanherboch.klemo.feature.parent.nextStep
 import com.ivanherboch.klemo.feature.parent.shown
+import com.ivanherboch.klemo.feature.parent.strengths
+import com.ivanherboch.klemo.feature.parent.told
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,7 +108,8 @@ class ExplicationsTest {
         assertEquals("Arrive aux jeux les plus difficiles. Reste à y réussir encore 2 autres jours.", next(state(Skill.DIGIT, Difficulty.HARD, days = 1, recent = arrayOf(a, a, a))))
         assertEquals("Arrive aux jeux les plus difficiles. Reste à y réussir encore un autre jour.", next(state(Skill.DIGIT, Difficulty.HARD, days = 2, recent = arrayOf(a, a, a))))
         assertEquals("Arrive aux jeux les plus difficiles. Reste à en réussir plusieurs de suite.", next(state(Skill.DIGIT, Difficulty.HARD, days = 3, recent = arrayOf(a, a, h, a))))
-        assertEquals("A encore besoin d'aide, même avec des jeux simplifiés.", next(state(Skill.DIGIT, Difficulty.EASY, recent = arrayOf(s, s))))
+        assertEquals("A encore besoin d'aide, même avec des jeux simplifiés.", next(state(Skill.DIGIT, Difficulty.EASY)))
+        assertEquals("A eu besoin d'aide dans 3 de ses 4 derniers jeux, maintenant simplifiés.", next(state(Skill.DIGIT, Difficulty.EASY, recent = arrayOf(s, h, a, s))))
         assertNull("rien ne reste à faire", next(state(Skill.DIGIT, Difficulty.HARD, days = 4, acquiredAgo = 5, recent = arrayOf(a, a, a))))
         assertNull("un geste ne se juge pas", next(state(Skill.TRACE_LETTER)))
     }
@@ -123,8 +129,6 @@ class ExplicationsTest {
     @Test
     fun theSheetSaysWhatKlemoWillDo() {
         fun say(state: SkillState) = report(state).let { explanation(it.of(state.skill), it) }
-        assertTrue(say(state(Skill.DIGIT, recent = arrayOf(a, a, h))).endsWith("jusqu'aux jeux les plus difficiles de sa classe."))
-        assertFalse("on ne le dit pas deux fois", "Ce sera acquis" in say(state(Skill.DIGIT, Difficulty.HARD, days = 1, recent = arrayOf(a, a, a))))
         assertTrue("ni alarme ni silence", "C'est courant" in say(state(Skill.DIGIT, Difficulty.EASY, recent = arrayOf(s, s))))
         assertEquals("Réussi sans aide depuis le 1er février. Klémo vérifie de temps en temps que cela tient.", say(state(Skill.DIGIT, Difficulty.HARD, acquiredAgo = 17, recent = arrayOf(a, a, a))))
         assertTrue("Un faux pas" in say(state(Skill.DIGIT, Difficulty.HARD, acquiredAgo = 17, stumbles = 1, recent = arrayOf(a, a, h))))
@@ -142,9 +146,42 @@ class ExplicationsTest {
         fun say(vararg states: SkillState) = headline("Anna", report(*states))
         assertEquals("Ce tableau de bord se remplira tout seul, dès les premiers jeux.", say())
         assertTrue(say(state(Skill.DIGIT, recent = arrayOf(a))).startsWith("Anna découvre les jeux de sa classe : rien n'est encore acquis"))
-        assertEquals("Anna a acquis une compétence. Rien ne résiste en ce moment.", say(acquired(Skill.SHAPE, 50)))
-        assertEquals("Anna a acquis une compétence depuis moins d'un mois. Une autre résiste encore : Klémo y revient en premier.", say(acquired(Skill.SHAPE, 5), weak(Skill.COMPARE)))
-        assertEquals("Anna a acquis 2 compétences, dont une depuis moins d'un mois. 2 autres résistent encore : Klémo les reprend en premier.", say(acquired(Skill.SHAPE, 5), acquired(Skill.COLORS, 50), weak(Skill.COMPARE), weak(Skill.DIGIT)))
+        assertEquals("Anna a acquis une compétence.", say(acquired(Skill.SHAPE, 50)))
+        assertEquals("Anna a acquis une compétence depuis moins d'un mois.", say(acquired(Skill.SHAPE, 5), weak(Skill.COMPARE)))
+        assertEquals("Anna a acquis 2 compétences, dont une depuis moins d'un mois.", say(acquired(Skill.SHAPE, 5), acquired(Skill.COLORS, 50)))
+    }
+
+    /** Ce qui réussit et ce qui résiste se nomment ; deux noms suffisent, le reste se compte. */
+    @Test
+    fun strengthsAndNeedsHaveNames() {
+        assertEquals("avant le premier jeu", emptyList<String>() to null, report().run { strengths to needs })
+        assertEquals("un seul jeu ne dit rien", emptyList<String>() to "Rien ne résiste en ce moment.", report(state(Skill.DIGIT, recent = arrayOf(a))).run { strengths to needs })
+        val one = report(acquired(Skill.SHAPE, 5), weak(Skill.COMPARE))
+        assertEquals("une compétence ne fait pas un domaine", listOf(Skill.SHAPE.label) to Skill.COMPARE.label, one.run { strengths to needs })
+        val shapes = report(acquired(Skill.SHAPE, 5), acquired(Skill.LENGTH, 9), weak(Skill.COMPARE), weak(Skill.DIGIT), weak(Skill.LETTER))
+        assertEquals(listOf("${Domain.SHAPES.label} : 2 compétences réussies sur 2 travaillées"), shapes.strengths)
+        assertTrue(shapes.needs, shapes.needs!!.endsWith(", et une autre. Klémo simplifie ces jeux et revient sur les bases."))
+    }
+
+    @Test
+    fun progressIsToldWithItsProof() {
+        val report = report(state(Skill.DIGIT))
+        fun say(change: Change) = change.told(report)
+        assertEquals("Acquis hier" to "", say(Change.Acquired(Skill.SHAPE, now - day)))
+        assertEquals("Ne confond plus 6 et 9", say(Change.Untangled(Skill.DIGIT, "6", "9", now)).first)
+        assertEquals("Sait maintenant sans aide : 4, 7 et « carré »", say(Change.Recognised(Skill.DIGIT, listOf("4", "7", "carré"), now)).first)
+        assertEquals("Avant, 1 jeu sur 4 réussi du premier coup ; maintenant, 3 jeux sur 4 réussis.", say(Change.Unaided(Skill.DIGIT, 1, 3, now)).second)
+    }
+
+    /** Ce que valent les réussites du premier coup : Klémo règle la difficulté, le nombre seul tromperait. */
+    @Test
+    fun theDifficultyIsExplained() {
+        fun say(alone: Int, of: Int) = report(games = List(of) { GameTrace(young, Skill.DIGIT, now - it * 1_000L, 30, if (it < alone) a else h) }).challenge
+        assertNull(say(0, 0))
+        assertEquals("1 jeu sur 9 réussi du premier coup : c'est trop peu pour en dire plus.", say(1, 9))
+        assertTrue(say(12, 20)!!.startsWith("12 jeux sur 20 réussis du premier coup : c'est un peu difficile."))
+        assertTrue("la difficulté est bonne" in say(16, 20)!!)
+        assertTrue("c'est devenu facile" in say(19, 20)!!)
     }
 
     // ---- À la maison, et le bilan à envoyer ----
@@ -188,7 +225,8 @@ class ExplicationsTest {
         assertEquals("Où en est Lina avec Klémo, le 18 février 2026", lines.first())
         assertEquals("Programme de moyenne section", lines[1])
         assertTrue(text, "• ${Skill.SHAPE.label}, depuis le 1er février" in lines)
-        assertTrue(text, "• ${Skill.COMPARE.label}. A encore besoin d'aide, même avec des jeux simplifiés." in lines)
+        assertTrue(text, "• ${Skill.COMPARE.label}. A eu besoin d'aide dans ses 2 derniers jeux, maintenant simplifiés." in lines)
+        assertTrue(text, lines.indexOf("Points forts") in 0 until lines.indexOf("À renforcer"))
         assertTrue(text, lines.indexOf("À renforcer") in 0 until lines.indexOf("En bonne voie"))
         assertTrue(text, lines.any { it == "• ${report.homeIdeas.first().text}" })
         assertFalse("un geste ne se juge pas", Skill.TRACE_LETTER.label in text)

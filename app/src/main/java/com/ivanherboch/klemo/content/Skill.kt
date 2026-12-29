@@ -361,6 +361,6 @@ data class SkillState(
         private const val REST_DAYS = 3
 
         /** Une semaine après l'avoir acquis, il doit le savoir encore. */
-        private const val SOLID_DAYS = 7
+        const val SOLID_DAYS = 7L
     }
 }

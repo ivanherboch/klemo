@@ -1,8 +1,6 @@
 package com.ivanherboch.klemo.feature.parent
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Face
@@ -20,20 +17,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.content.Advice
+import com.ivanherboch.klemo.content.Change
 import com.ivanherboch.klemo.content.ChildReport
-import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.Skill
+import com.ivanherboch.klemo.content.SkillReport
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.Standing
+import com.ivanherboch.klemo.content.Step
 import com.ivanherboch.klemo.content.buildsOn
 import com.ivanherboch.klemo.content.goalIn
 import com.ivanherboch.klemo.content.guide
@@ -70,16 +69,19 @@ internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen:
             Text(mine.standing.label, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         Text(explanation(mine, report).tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
+        report.changes.firstOrNull { it.skill == skill && it !is Change.Acquired }?.told(report)?.let { (what, proof) -> Caption("$what. $proof", color = c.text) }
         Pills("Confond", mine.confusions.map { "${it.one} et ${it.other} : ${it.times} fois" }, c.gold)
         Pills("Hésite encore", mine.shaky, c.gold)
         if (state != null) Caption(rhythm(state, report, skill))
+        if (mine.steps.isNotEmpty()) {
+            SectionTitle("Étapes franchies : ${mine.steps.size} sur ${Step.entries.size}")
+            Path(mine)
+        }
         SectionTitle("À la maison, sans écran")
         Text(mine.homeIdea.text.tied(), color = c.text, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(4.dp))
         if (state != null && !skill.isGesture) {
             Fold("Le détail de ses jeux") {
-                SectionTitle("Difficulté des jeux")
-                DifficultyScale(state.difficulty)
                 LastGames(mine.outcomes)
                 Pills("Reconnaît bien", mine.sure, c.green)
             }
@@ -98,20 +100,27 @@ internal fun ColumnScope.SkillDetails(skill: Skill, report: ChildReport, chosen:
     }
 }
 
-/** Trois crans ; l'état se lit aussi en toutes lettres. */
+/** Les cinq étapes, en toutes lettres : ce qui est franchi, la prochaine en gras, et ce qui viendra. */
 @Composable
-private fun DifficultyScale(difficulty: Difficulty) {
+private fun Path(mine: SkillReport) {
     val c = LocalKlemo.current
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (step in Difficulty.entries) Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(if (step <= difficulty) c.blue else c.surfaceHi))
+    val next = Step.entries.firstOrNull { it !in mine.steps }
+    for (step in Step.entries) {
+        val done = step in mine.steps
+        Row(
+            Modifier.semantics(mergeDescendants = true) { stateDescription = if (done) "franchie" else if (step == next) "la prochaine" else "plus tard" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Mark(c.blue, if (done) Icons.Rounded.Check else null, 20.dp)
+            Text(
+                step.told(mine.state, isNext = step == next),
+                color = if (done || step == next) c.text else c.muted,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (step == next) FontWeight.Bold else null,
+            )
+        }
     }
-    Caption(
-        when (difficulty) {
-            Difficulty.EASY -> "Simplifiés : deux choix, de petites quantités."
-            Difficulty.NORMAL -> "Ceux de sa classe."
-            Difficulty.HARD -> "Les plus difficiles de sa classe."
-        },
-    )
 }
 
 private val Outcome.label: String

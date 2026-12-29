@@ -1,15 +1,20 @@
 package com.ivanherboch.klemo.feature.parent
 
+import com.ivanherboch.klemo.content.Change
 import com.ivanherboch.klemo.content.ChildReport
 import com.ivanherboch.klemo.content.Confusion
 import com.ivanherboch.klemo.content.Difficulty
 import com.ivanherboch.klemo.content.HomePlace
+import com.ivanherboch.klemo.content.LAST
 import com.ivanherboch.klemo.content.Outcome
+import com.ivanherboch.klemo.content.Position
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillReport
+import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.Standing
+import com.ivanherboch.klemo.content.Step
 import com.ivanherboch.klemo.content.guide
 import com.ivanherboch.klemo.content.homePlace
 import java.time.LocalDate
@@ -36,7 +41,10 @@ internal val SkillReport.nextStep: String?
         val state = state ?: return null
         val alone = outcomes.count { it == Outcome.ALONE }
         val step = when (standing) {
-            Standing.WEAK -> "A encore besoin d'aide, même avec des jeux simplifiés."
+            Standing.WEAK -> (outcomes.size - alone).let { helped ->
+                if (outcomes.size < 2) "A encore besoin d'aide, même avec des jeux simplifiés."
+                else "A eu besoin d'aide dans ${if (helped == outcomes.size) "" else "$helped de "}ses ${outcomes.size} derniers jeux, maintenant simplifiés."
+            }
             Standing.GROWING -> when {
                 outcomes.size < 2 -> "Tout juste commencé : c'est trop tôt pour en dire plus."
                 alone * 2 < outcomes.size -> "A encore besoin d'aide la plupart du temps."
@@ -58,7 +66,7 @@ internal fun explanation(mine: SkillReport, report: ChildReport): String {
     return when (mine.standing) {
         Standing.ACQUIRED -> "Réussi sans aide depuis ${sinceLabel(report.dayOf(state!!.acquiredAt), report.today)}. " +
             if (state.stumbles > 0) "Un faux pas au dernier jeu : Klémo le vérifie dès la prochaine fois." else "Klémo vérifie de temps en temps que cela tient."
-        Standing.GROWING -> mine.nextStep!! + if (state!!.difficulty == Difficulty.HARD) "" else " Ce sera acquis après des réussites sans aide trois jours différents, jusqu'aux jeux les plus difficiles de sa classe."
+        Standing.GROWING -> mine.nextStep!!
         Standing.WEAK -> "${mine.nextStep} Klémo refait la petite leçon et y revient un autre jour. C'est courant quand une notion est nouvelle. " +
             "Si rien ne change après plusieurs semaines, parlez-en à son enseignant ou enseignante."
         Standing.FRESH -> "Pas encore travaillé dans cette classe. Une petite leçon viendra avant le premier jeu."
@@ -66,25 +74,86 @@ internal fun explanation(mine: SkillReport, report: ChildReport): String {
     }
 }
 
-/** La vue d'ensemble en deux phrases. L'enfant n'y est comparé qu'à lui-même. */
+/** Ce qui est acquis, en une phrase. L'enfant n'y est comparé qu'à lui-même. */
 internal fun headline(name: String, report: ChildReport): String {
     if (report.skills.all { it.state == null }) return "Ce tableau de bord se remplira tout seul, dès les premiers jeux."
-    val acquired = report.judged.count { it.standing == Standing.ACQUIRED }
-    val recent = report.newlyAcquired.size
-    val known = when {
+    val acquired = report.acquired.size
+    val recent = report.newlyAcquired
+    return when {
         acquired == 0 -> "$name découvre les jeux de sa classe : rien n'est encore acquis, et c'est normal au début."
         acquired == 1 -> "$name a acquis une compétence${if (recent == 1) " depuis moins d'un mois" else ""}."
         recent == 0 -> "$name a acquis $acquired compétences."
         recent == acquired -> "$name a acquis $acquired compétences, toutes depuis moins d'un mois."
         else -> "$name a acquis $acquired compétences, dont ${if (recent == 1) "une" else "$recent"} depuis moins d'un mois."
     }
-    val weak = report.judged.count { it.standing == Standing.WEAK }
-    return known + when {
-        weak >= MANY_WEAK -> " Plusieurs autres résistent en ce moment : Klémo simplifie ces jeux et revient sur les bases."
-        weak > 1 -> " $weak autres résistent encore : Klémo les reprend en premier."
-        weak == 1 -> " Une autre résiste encore : Klémo y revient en premier."
-        else -> " Rien ne résiste en ce moment."
+}
+
+/** Ce qui réussit le mieux : des domaines entiers ; à défaut, ce qui est acquis depuis le plus longtemps. Rien tant qu'il est trop tôt pour le dire. */
+internal val ChildReport.strengths: List<String>
+    get() = strongDomains.map { "${it.domain.label} : ${it.succeeding} compétences réussies sur ${it.tried} travaillées" }
+        .ifEmpty { acquired.sortedBy { it.state!!.acquiredAt }.map { it.skill.label } }.take(MOST_NAMED)
+
+/** Ce qui résiste, et ce que Klémo en fait. Nul avant les premiers jeux jugés. */
+internal val ChildReport.needs: String?
+    get() {
+        if (judged.all { it.state == null }) return null
+        val others = resisting.size - MOST_NAMED
+        return when {
+            resisting.isEmpty() -> "Rien ne résiste en ce moment."
+            others <= 0 -> resisting.joinToString(" · ") { it.skill.label }
+            else -> resisting.take(MOST_NAMED).joinToString(" · ") { it.skill.label } + ", et ${if (others == 1) "une autre" else "$others autres"}. Klémo simplifie ces jeux et revient sur les bases."
+        }
     }
+
+/** Ce qui a changé, puis ce qui le montre. */
+internal fun Change.told(report: ChildReport): Pair<String, String> = when (this) {
+    is Change.Acquired -> "Acquis ${dayLabel(report.dayOf(at), report.today)}" to ""
+    is Change.Untangled -> "Ne confond plus ${quoted(one)} et ${quoted(other)}" to "Les deux sont reconnus sans aide, plusieurs jours différents."
+    is Change.Recognised -> "Sait maintenant sans aide : ${items.take(MOST_SHAKY).map(::quoted).listed()}" to "Il fallait encore aider il y a peu."
+    is Change.Unaided -> "Y arrive bien mieux sans aide" to "Avant, ${rate(before, LAST)} du premier coup ; maintenant, ${rate(now, LAST)}."
+}
+
+private fun rate(alone: Int, games: Int): String = when (alone) {
+    0 -> "aucun jeu sur $games réussi"
+    1 -> "1 jeu sur $games réussi"
+    else -> "$alone jeux sur $games réussis"
+}
+
+/** Ce qui tient dans le temps : le signe le plus sûr d'un apprentissage. Nul tant que rien n'a été vérifié une semaine après. */
+internal val ChildReport.memory: String?
+    get() = when {
+        remembered == 0 -> null
+        remembered == longAcquired -> if (remembered == 1) "La compétence acquise il y a plus d'une semaine est toujours sue." else "Les $remembered compétences acquises il y a plus d'une semaine sont toujours sues."
+        else -> "${if (remembered == 1) "Une" else "$remembered"} des $longAcquired compétences acquises il y a plus d'une semaine ${if (remembered == 1) "est toujours sue" else "sont toujours sues"}. Klémo vérifie les autres peu à peu."
+    }
+
+/** Les réussites du premier coup, avec ce qu'elles veulent dire : seules, elles se liraient comme une note. Les repères sont ceux du choix des leçons. Nul sans jeu jugé. */
+internal val ChildReport.challenge: String?
+    get() {
+        if (games == 0) return null
+        val meaning = when {
+            games < ENOUGH_GAMES -> "c'est trop peu pour en dire plus."
+            alone * 10 < games * 7 -> "c'est un peu difficile. Dans ce cas, Klémo simplifie les jeux et retarde les nouveautés."
+            alone * 10 < games * 9 -> "la difficulté est bonne, assez facile pour réussir, assez grande pour apprendre."
+            else -> "c'est devenu facile. Dans ce cas, Klémo propose des jeux plus difficiles et des nouveautés."
+        }
+        return "${rate(alone, games).replaceFirstChar { it.uppercase() }} du premier coup : $meaning"
+    }
+
+internal val Position.label: String
+    get() = when (this) {
+        Position.OFTEN -> "Réussit souvent"
+        Position.ON_THE_WAY -> "En voie de réussite"
+        Position.NOT_YET -> "Ne réussit pas encore"
+    }
+
+/** Une étape, et ce qu'il en manque quand c'est la prochaine. */
+internal fun Step.told(state: SkillState?, isNext: Boolean): String = when (this) {
+    Step.DISCOVERED -> "Découvrir avec Léo"
+    Step.CLASS_GAMES -> "Réussir les jeux de sa classe" + if (isNext && state?.difficulty == Difficulty.EASY) " : simplifiés pour l'instant" else ""
+    Step.HARDEST_GAMES -> "Réussir les plus difficiles"
+    Step.SEVERAL_DAYS -> "Y arriver ${SpacedReview.MASTER_DAYS} jours différents" + if (isNext && state != null && state.successDays > 0) " : ${state.successDays} pour l'instant" else ""
+    Step.REMEMBERED -> "S'en souvenir une semaine après"
 }
 
 /** « Matin : de 9 h 10 à 9 h 25. » : quand l'enfant a joué aujourd'hui, une ligne par partie de la journée. */
@@ -130,6 +199,8 @@ internal fun bilanText(name: String, report: ChildReport): String = buildString 
     appendLine("Où en est $name avec Klémo, le ${dayOfMonth(report.today)} ${report.today.year}")
     appendLine("Programme ${report.level.ofClass}")
     appendLine().appendLine(headline(name, report))
+    section("Points forts", report.strengths)
+    section("Ses progrès depuis un mois", report.changes.filter { it !is Change.Acquired }.map { "${it.skill.label}. ${it.told(report).toList().joinToString(". ")}" } + listOfNotNull(report.memory))
     section("Acquis", byStanding[Standing.ACQUIRED].orEmpty().map { "${it.skill.label}, depuis le ${dayOfMonth(report.dayOf(it.state!!.acquiredAt))}" })
     section("À renforcer", ongoing(Standing.WEAK))
     section("En bonne voie", ongoing(Standing.GROWING))
@@ -160,6 +231,7 @@ internal val SchoolLevel.inSentence: String get() = if (this == SchoolLevel.CP) 
 private val CLOCK = DateTimeFormatter.ofPattern("H 'h' mm")
 private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.FRANCE)
 private val WEEKDAY = DateTimeFormatter.ofPattern("EEEE", Locale.FRANCE)
-private const val MANY_WEAK = 5
+private const val MOST_NAMED = 2
+private const val ENOUGH_GAMES = 10
 private const val MOST_SHAKY = 3
 private const val MOST_IDEAS = 3

@@ -1,3 +1,20 @@
+## Klémo 0.72.0 — Voir ses progrès, savoir quoi renforcer
+
+Le suivi répond maintenant à trois questions : où en est votre enfant, qu'est-ce qui a changé, et que faire maintenant.
+
+- **Points forts et à renforcer** : ils se lisent dès le haut de la page, avec le nom de ce qui réussit et de ce qui résiste.
+- **« Ses progrès »**, une nouvelle carte :
+  - le nombre de compétences acquises, semaine après semaine ;
+  - ce qui a changé depuis un mois, par exemple « Ne confond plus M et N » ;
+  - ce qui est toujours su une semaine après.
+- **Cinq étapes pour chaque compétence**, de la découverte à ce qui est retenu. Vous voyez ce qui est franchi et la prochaine étape ; touchez une compétence pour les lire.
+- **« A eu besoin d'aide dans 4 de ses 6 derniers jeux »** : ce qui résiste est décrit par des faits.
+- **Pour chaque domaine, les mots de l'école maternelle** : « Réussit souvent », « En voie de réussite », « Ne réussit pas encore ». Klémo attend d'avoir vu assez de jeux avant de le dire.
+- **Les réussites du premier coup sont expliquées** : trop difficile, bonne difficulté, ou devenu facile.
+- « Envoyer le bilan » contient aussi les points forts et les progrès du mois.
+
+Votre enfant n'est comparé qu'à lui-même : ni note, ni pourcentage. Klémo n'enregistre rien de plus qu'avant. Les sources de chaque indicateur sont dans [docs/indicateurs-du-suivi.md](https://github.com/ivanherboch/klemo/blob/main/docs/indicateurs-du-suivi.md).
+
 ## Klémo 0.71.0 — Chacun son profil, et une flèche qui se sent
 
 **Changer d'enfant est réservé aux parents**
