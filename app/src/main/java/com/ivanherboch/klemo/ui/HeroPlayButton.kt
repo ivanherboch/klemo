@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +31,7 @@ private const val ARRIVES_MS = 600
 
 /**
  * La flèche verte de l'accueil, ce que l'enfant touche le plus : un gros pouf en peluche ([PlushArrow]) qui montre de lui-même qu'on peut appuyer dessus.
+ * Le jeu ne s'ouvre ([onClick]) qu'une fois l'appui vu : sinon l'écran change avant que le pouf ait bougé, et l'enfant ne voit pas ce qu'il a fait.
  * [showHand] : l'enfant hésite, une main la montre.
  */
 @Composable
@@ -37,6 +41,7 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
     LaunchedEffect(Unit) { arrival.animateTo(1f, tween(ARRIVES_MS, easing = EaseOutBack)) }
     val fb = LocalFeedback.current
     val source = remember { MutableInteractionSource() }
+    var tapped by remember { mutableStateOf(false) }
     Box(Modifier.size(size)) {
         Box(
             Modifier
@@ -46,15 +51,23 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
                     scaleY = arrival.value
                 },
         ) {
-            PlushArrow(source, Modifier.fillMaxSize())
+            PlushArrow(
+                source,
+                Modifier.fillMaxSize(),
+                tapped,
+                onSeen = {
+                    tapped = false
+                    onClick()
+                },
+            )
             // Rond comme elle, et par-dessus : coupés au bord, ses poils auraient l'air rasés.
             Box(
                 Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
                     .clickable(interactionSource = source, indication = null, role = Role.Button) {
-                        fb?.key()
-                        onClick()
+                        if (!tapped) fb?.key()
+                        tapped = true
                     }
                     .semantics { contentDescription = "Jouer tout de suite avec Léo" },
             )

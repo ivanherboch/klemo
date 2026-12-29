@@ -15,7 +15,9 @@ import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -55,6 +57,9 @@ internal const val PLUSH_REST_MS = 1_900L
 /** Le cadre des images autour du pouf, en part de sa place : il laisse de quoi s'élargir, et l'ombre. */
 private const val FULL = 1.25f
 
+/** Sans animations, le temps que le pouf enfoncé reste sous les yeux de l'enfant avant que le jeu s'ouvre. */
+private const val STILL_MS = 500L
+
 /** Le temps que la brise se taise quand le pouf bouge, puis revienne. */
 private const val HUSH_MS = 220
 
@@ -73,6 +78,9 @@ internal class PlushMotion(input: DataInputStream) {
 
     /** L'instant de chaque image. */
     val moments = List(count) { input.readShort().toInt() }
+
+    /** Quand le pouf est remonté et repasse par son repos : tout l'appui s'est vu, le jeu peut s'ouvrir. */
+    val seenMs = moments.last().toFloat()
     private val depths = FloatArray(endMs.toInt() / 10 + 1) { input.readShort() / 10_000f }
     private val slides = Array(count * 2 + PLUSH_WINDS.size) { FloatArray((mesh + 1) * (mesh + 1) * 2) { input.readShort() / 30_000f } }
 
@@ -218,29 +226,42 @@ private class PlushPainter(private val motion: PlushMotion) {
 /**
  * La flèche verte, sur son pouf en peluche. Ses poils ondulent sous la brise et, toutes les trois secondes, le pouf s'écrase tout seul puis remonte, pour montrer le
  * geste. Sous le doigt ([source]), il s'écrase de la même façon et reste au fond tant qu'il est posé. Sans animations, il ne bouge que sous le doigt, d'un coup.
+ *
+ * [tapped] : l'enfant a appuyé. Même d'une touche très brève, le pouf va jusqu'au fond et remonte, puis appelle [onSeen].
  */
 @Composable
-internal fun PlushArrow(source: InteractionSource, modifier: Modifier = Modifier) {
+internal fun PlushArrow(source: InteractionSource, modifier: Modifier = Modifier, tapped: Boolean = false, onSeen: () -> Unit = {}) {
     val animations = rememberAnimationsEnabled()
-    val pressed by source.collectIsPressedAsState()
+    val touched by source.collectIsPressedAsState()
+    // Une fois l'appui compté, d'autres touches ne le font pas recommencer : le jeu n'arriverait jamais.
+    val held = touched && !tapped
+    val seen by rememberUpdatedState(onSeen)
     val motion = plushMotion
     val push = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(pressed, animations) {
+    LaunchedEffect(held, tapped, animations) {
         if (!animations) {
-            push.floatValue = if (pressed) motion.heldMs else 0f
+            push.floatValue = if (held || tapped) motion.heldMs else 0f
+            if (tapped) {
+                delay(STILL_MS)
+                seen()
+            }
             return@LaunchedEffect
         }
-        if (pressed) {
+        if (held || tapped) {
             // Il redescend de là où il est, sans sauter.
             if (push.floatValue !in motion.moments[1].toFloat()..motion.heldMs) push.floatValue = motion.sinkingAt(motion.depth(push.floatValue))
-            push.play(motion.heldMs)
+            push.play(motion.heldMs) { withFrameMillis(it) }
+            if (tapped) {
+                push.play(motion.seenMs) { withFrameMillis(it) }
+                seen()
+            }
             return@LaunchedEffect
         }
         while (true) {
-            if (push.floatValue > 0f) push.play(motion.endMs)
+            if (push.floatValue > 0f) push.play(motion.endMs) { withInfiniteAnimationFrameMillis(it) }
             push.floatValue = 0f
             delay(PLUSH_REST_MS)
-            push.play(motion.endMs)
+            push.play(motion.endMs) { withInfiniteAnimationFrameMillis(it) }
         }
     }
     val breeze = remember { Animatable(if (animations) 1f else 0f) }
@@ -257,9 +278,14 @@ internal fun PlushArrow(source: InteractionSource, modifier: Modifier = Modifier
     }
 }
 
-/** Fait avancer l'appui jusqu'à l'instant [end], au rythme de l'écran. */
-private suspend fun MutableFloatState.play(end: Float) {
+/** Fait avancer l'appui jusqu'à l'instant [end], au rythme de l'écran ([frame]). */
+private suspend inline fun MutableFloatState.play(end: Float, frame: ((Long) -> Float) -> Float) {
     val from = floatValue
-    val start = withInfiniteAnimationFrameMillis { it }
-    while (floatValue < end) floatValue = withInfiniteAnimationFrameMillis { (from + it - start).coerceAtMost(end) }
+    var start = -1L
+    while (floatValue < end) {
+        floatValue = frame { now ->
+            if (start < 0L) start = now
+            (from + now - start).coerceAtMost(end)
+        }
+    }
 }
