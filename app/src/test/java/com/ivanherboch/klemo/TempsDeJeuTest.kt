@@ -414,6 +414,7 @@ class TempsDeJeuViewModelTest {
         settings.playTimes[2L] = PlayTime(restFrom = start - MINUTE, restUntil = start + HOUR)
         val vm = open(FakeProfiles(family))
         play(vm, 3.0)
+        assertEquals("ce que lit l'adulte avant de répondre", 12, vm.minutesLeft)
         vm.askWhoPlays()
         runCurrent()
         val asked = checkNotNull(vm.state.value.whoPlays)

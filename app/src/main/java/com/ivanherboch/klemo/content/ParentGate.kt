@@ -3,7 +3,7 @@ package com.ivanherboch.klemo.content
 import kotlin.random.Random
 
 /**
- * Entrée de l'Espace parents : « Tapez quarante-deux », et l'adulte touche 4 puis 2.
+ * Entrée de l'Espace parents, et changement d'enfant : « Tapez quarante-deux », et l'adulte touche 4 puis 2.
  * Le nombre est écrit en lettres et ne doit JAMAIS être lu à voix haute : un enfant qui connaît ses chiffres ne sait pas encore lequel toucher.
  */
 data class ParentCode(val number: Int) {
@@ -21,6 +21,14 @@ object ParentGate {
     /** Au hasard, mais jamais deux fois de suite le même ; aussi long que [after]. */
     fun pick(after: ParentCode? = null, random: Random = Random.Default): ParentCode =
         ((if (after != null && after in longCodes) longCodes else codes) - setOfNotNull(after)).random(random)
+
+    /**
+     * La première question, après [mistakes] nombres faux depuis la dernière bonne réponse. Un enfant qui recommence sans cesse finirait par tomber juste :
+     * à force d'erreurs, il lui faudrait trouver trois chiffres.
+     */
+    fun first(mistakes: Int, random: Random = Random.Default): ParentCode = if (mistakes < FORGIVEN) pick(random = random) else pickLong(random)
+
+    private const val FORGIVEN = 2
 
     fun pickLong(random: Random = Random.Default): ParentCode = longCodes.random(random)
 }

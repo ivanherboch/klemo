@@ -35,6 +35,7 @@ import com.ivanherboch.klemo.feature.home.ChildHomeScreen
 import com.ivanherboch.klemo.feature.home.ChildHomeState
 import com.ivanherboch.klemo.feature.home.HomeActions
 import com.ivanherboch.klemo.feature.home.WhoPlaysOverlay
+import com.ivanherboch.klemo.feature.parent.GATE_IDLE_MS
 import com.ivanherboch.klemo.feature.parent.ParentAreaActions
 import com.ivanherboch.klemo.feature.parent.ParentAreaContent
 import com.ivanherboch.klemo.feature.parent.ParentAreaState
@@ -171,6 +172,18 @@ class AccueilTest {
         rule.onNode(card("Noé")).performClick()
         rule.onNode(card("Fermer, sans changer d'enfant")).performTouchInput { click(Offset(10f, 10f)) }
         rule.runOnIdle { assertEquals(listOf("Noé", null), picked) }
+    }
+
+    /** L'adulte a tapé le nombre, puis s'est éloigné : le choix ne reste pas ouvert devant l'enfant. */
+    @Test
+    fun theChoiceClosesByItself() {
+        val picked = mutableListOf<String?>()
+        rule.mainClock.autoAdvance = false
+        rule.prepare(Device.PHONE) { ChildZone { WhoPlaysOverlay(family, active = 1L, onPick = { picked += it?.child?.name }) } }
+        rule.mainClock.advanceTimeBy(GATE_IDLE_MS - 1_000L)
+        assertEquals(emptyList<String?>(), picked)
+        rule.mainClock.advanceTimeBy(2_000L)
+        assertEquals(listOf(null), picked)
     }
 
     /** L'enfant glisse dans le sens qu'il veut : il trouve toujours les activités, puis la flèche verte. */

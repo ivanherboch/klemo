@@ -72,8 +72,34 @@ class Feedback(context: Context) : Closeable {
     /** Vibration brève et petite bulle sonore d'appui sur un bouton. */
     fun key() {
         buzz(VibrationEffect.createOneShot(8, 45))
-        sound(R.raw.fx_tap, 0.30f)
+        tapSound()
     }
+
+    fun tapSound() = sound(R.raw.fx_tap, 0.30f)
+
+    // ---- La flèche verte, un pouf rempli d'eau ----
+
+    /** Le pouf s'enfonce sous le doigt : un choc sourd et rond, comme un coussin qui touche le sol. */
+    fun cushionDown() = cushion(THUD, PRESS_SCALE) { if (Build.VERSION.SDK_INT >= 29) VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK) else VibrationEffect.createOneShot(18, 110) }
+
+    /** Il remonte : le même, en bien plus léger. */
+    fun cushionUp() = cushion(LOW_TICK, RISE_SCALE) { if (Build.VERSION.SDK_INT >= 29) VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK) else VibrationEffect.createOneShot(8, 45) }
+
+    /**
+     * L'eau du pouf cogne sa toile, plus ou moins fort ([strength], de 0 à 1) : une touche grave et très brève, toujours plus légère que l'appui.
+     * Un moteur trop simple bourdonnerait : il se tait, ou ne marque que les plus grands coups.
+     */
+    fun slosh(strength: Float) = cushion(LOW_TICK, SLOSH_SCALE.start + (SLOSH_SCALE.endInclusive - SLOSH_SCALE.start) * strength) {
+        if (Build.VERSION.SDK_INT >= 29 && strength > STRONG) VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK) else null
+    }
+
+    private fun cushion(primitive: Int, scale: Float, otherwise: () -> VibrationEffect?) {
+        val effect = if (Build.VERSION.SDK_INT >= 31 && feelsCushions) VibrationEffect.startComposition().addPrimitive(primitive, scale).compose() else otherwise()
+        effect?.let(::buzz)
+    }
+
+    /** Une seule touche inconnue de l'appareil, et il ne vibrerait pas du tout. */
+    private val feelsCushions by lazy { Build.VERSION.SDK_INT >= 31 && runCatching { vibrator?.areAllPrimitivesSupported(THUD, LOW_TICK) }.getOrNull() == true }
 
     /** Invitation douce à réessayer (jamais un signal de faute). */
     fun error() {
@@ -102,6 +128,18 @@ class Feedback(context: Context) : Closeable {
         runCatching { pool?.release() }
         pool = null
         sounds = emptyMap()
+    }
+
+    private companion object {
+        /** Connus d'Android 12. */
+        const val THUD = VibrationEffect.Composition.PRIMITIVE_THUD
+        const val LOW_TICK = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+
+        /** Android conseille des forces qui se distinguent d'un rapport de 1,4 au moins, et des touches très discrètes pour ce qui se répète. */
+        const val PRESS_SCALE = 0.7f
+        const val RISE_SCALE = 0.4f
+        val SLOSH_SCALE = 0.1f..0.5f
+        const val STRONG = 0.6f
     }
 }
 

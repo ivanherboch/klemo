@@ -54,7 +54,8 @@ private const val GATE_TRIES = 2
 /**
  * Porte de l'Espace parents, ouverte d'un appui sur le cadenas : un nombre écrit en toutes lettres (jamais lu par la voix), à taper en deux touches.
  * Elle s'ouvre dès le dernier chiffre. Après [GATE_TRIES] erreurs, [onRefused] ; après [GATE_IDLE_MS] sans rien toucher, elle se referme toute seule.
- * [note] : ce que l'adulte vient peut-être seulement vérifier, comme l'heure du réveil de Léo. La même question, plus longue, garde ce qui ne se rattrape pas ([title]).
+ * [place] : ce que le nombre va ouvrir. [note] : ce que l'adulte vient peut-être seulement vérifier, comme l'heure du réveil de Léo.
+ * La même question, plus longue, garde ce qui ne se rattrape pas ([title]). [onMistake] : chaque nombre faux, même si la question se referme ensuite sans réponse.
  */
 @Composable
 fun ParentGateDialog(
@@ -64,6 +65,8 @@ fun ParentGateDialog(
     onRefused: () -> Unit = onDismiss,
     note: String? = null,
     title: String? = null,
+    place: String = "Espace parents",
+    onMistake: () -> Unit = {},
 ) {
     val c = LocalKlemo.current
     var code by remember(first) { mutableStateOf(first) }
@@ -80,9 +83,9 @@ fun ParentGateDialog(
         when {
             now.length < code.digits.length -> typed = now
             now == code.digits -> onSuccess()
-            mistakes + 1 >= GATE_TRIES -> onRefused()
             else -> {
-                mistakes++
+                onMistake()
+                if (++mistakes >= GATE_TRIES) return onRefused()
                 typed = ""
                 code = ParentGate.pick(after = code)
             }
@@ -91,7 +94,7 @@ fun ParentGateDialog(
 
     val question: @Composable (Modifier) -> Unit = { m ->
         Column(m, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (title == null) Text("Espace parents", color = c.muted, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (title == null) Text(place, color = c.muted, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             else Text(title.tied(), color = c.redText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             if (note != null) Text(note.tied(), color = c.text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             Text("Tapez ${code.words}", color = c.text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)

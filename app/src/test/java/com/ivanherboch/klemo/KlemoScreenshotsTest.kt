@@ -490,6 +490,16 @@ class KlemoScreenshotsTest {
 
     @Test
     @Config(qualifiers = PHONE)
+    fun changeChildPhone() {
+        render {
+            Home(sampleChild)
+            ParentGateDialog(ParentCode(42), {}, {}, note = "Il reste 2 min de jeu à Lina.", place = "Changer d'enfant")
+        }
+        rule.capture("change_child_phone")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
     fun parentAreaPhone() {
         render {
             ParentAreaContent(sampleParent, ParentAreaActions(), report = sampleReport)

@@ -39,6 +39,14 @@ class ParentGateTest {
         }
     }
 
+    /** Un enfant qui recommence sans cesse finirait par tomber juste sur deux chiffres, une fois sur quatre-vingt-une : à la deuxième erreur, il en faut trois. */
+    @Test
+    fun tooManyMistakesMakeItLonger() {
+        repeat(20) {
+            assertEquals(listOf(2, 2, 3, 3, 3), listOf(0, 1, 2, 3, 40).map { ParentGate.first(it).digits.length })
+        }
+    }
+
     @Test
     fun anotherTryAsksForAnotherNumber() {
         for (code in ParentGate.codes) repeat(20) { assertNotEquals(code, ParentGate.pick(after = code)) }

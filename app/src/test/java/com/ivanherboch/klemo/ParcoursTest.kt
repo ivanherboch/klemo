@@ -243,13 +243,14 @@ class ParcoursTest {
         assertTrue(rule().isOn)
     }
 
-    /** Sur l'accueil, le doigt reste sur le prénom, puis on touche le portrait de l'autre. */
+    /** Sur l'accueil, le doigt reste sur le prénom, l'adulte tape le nombre, puis touche le portrait de l'autre. */
     private fun passerLeRelais() {
         tap(described("Retour"))
         await(described("Ton prénom"))
         val now = if (rule.onAllNodes(described("Lina")).fetchSemanticsNodes().isNotEmpty()) "Lina" else "Sacha"
         val other = if (now == "Lina") "Sacha" else "Lina"
         rule.onNode(described("Ton prénom")).performTouchInput { longClick() }
+        taperLeNombre()
         tap(described(other) and hasClickAction() and !described("Ton prénom"))
         await(described("Ton prénom") and described(other))
         ouvrirEspaceParents(other)
@@ -387,10 +388,14 @@ class ParcoursTest {
     private fun ouvrirEspaceParents(name: String = "Lina") {
         await(described("Espace parents"))
         rule.onNode(described("Espace parents")).performClick()
+        taperLeNombre()
+        await(hasText("Où en est $name"))
+    }
+
+    private fun taperLeNombre() {
         await(hasText("Tapez ", substring = true))
         val code = ParentGate.codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }
         for (digit in code.digits) tap(described("$digit"))
-        await(hasText("Où en est $name"))
     }
 
     /** On apprend d'abord : trois pages, puis le bouton vert ; quitter le jeu ramène à la leçon. */

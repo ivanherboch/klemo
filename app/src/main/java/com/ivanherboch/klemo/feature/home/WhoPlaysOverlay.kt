@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ivanherboch.klemo.R
+import com.ivanherboch.klemo.feature.parent.GATE_IDLE_MS
 import com.ivanherboch.klemo.feature.rest.Sibling
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.Drawing
@@ -43,14 +45,20 @@ import com.ivanherboch.klemo.ui.LocalKlemo
 import com.ivanherboch.klemo.ui.NightBlue
 import com.ivanherboch.klemo.ui.adaptive
 import com.ivanherboch.klemo.ui.card
+import kotlinx.coroutines.delay
 
 /**
  * Qui joue ? Chacun reconnaît son portrait. Pour un enfant en pause, la lune est posée dessus et rien ne se passe : le relais ne sert pas à jouer plus.
- * Toucher à côté referme, sans rien changer. [active] : l'enfant qui jouait.
+ * Toucher à côté referme, sans rien changer ; ne rien toucher aussi : le nombre qui garde ce choix n'aurait plus de sens si l'adulte le laissait ouvert derrière lui.
+ * [active] : l'enfant qui jouait.
  */
 @Composable
 internal fun WhoPlaysOverlay(family: List<Sibling>, active: Long?, onPick: (Sibling?) -> Unit) {
     BackHandler { onPick(null) }
+    LaunchedEffect(Unit) {
+        delay(GATE_IDLE_MS)
+        onPick(null)
+    }
     Box(
         Modifier
             .fillMaxSize()

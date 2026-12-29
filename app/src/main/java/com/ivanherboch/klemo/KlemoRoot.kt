@@ -11,10 +11,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,6 +98,11 @@ import kotlinx.coroutines.awaitCancellation
 
 private enum class RootScreen { CHILD, PARENT, DEV_TOOLS }
 
+/** Ce que le nombre à taper va ouvrir. */
+private enum class Gate(val place: String) { PARENTS("Espace parents"), WHO_PLAYS("Changer d'enfant") }
+
+private data class GateQuestion(val gate: Gate, val code: ParentCode, val note: String?)
+
 /** Aiguillage de l'application : premier lancement, zone enfant, et espaces des parents derrière la question parentale. [onReady] : il y a un vrai écran à montrer. */
 @Composable
 fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
@@ -111,7 +118,9 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     var parentTab by remember { mutableStateOf(ParentTab.CHILD) }
     // En revenant de l'aide au développement, les parents retrouvent la page comme ils l'ont laissée : dépliée, à la même hauteur.
     val parentPlace = rememberSaveableStateHolder()
-    var parentCode by remember { mutableStateOf<ParentCode?>(null) }
+    var question by remember { mutableStateOf<GateQuestion?>(null) }
+    var mistakes by rememberSaveable { mutableIntStateOf(0) }
+    val ask = { gate: Gate, note: String? -> question = GateQuestion(gate, ParentGate.first(mistakes), note) }
 
     val sync by container.sync.state.collectAsStateWithLifecycle(SyncState())
     val received by container.sync.received.collectAsStateWithLifecycle()
@@ -133,10 +142,10 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
             if (play.resting) playVm.greetAsleep() else childVm.greet()
         }
     }
-    CountPlayTime(playVm, active = inChildZone && parentCode == null)
+    CountPlayTime(playVm, active = inChildZone && question == null)
     if (play.resting) PutEverythingAway(childVm)
     if (loaded) childState.activeProfile?.let { KeepHistory(container.history, it, page = if (screen != RootScreen.CHILD) "PARENTS" else if (play.resting) "REST" else childState.page) }
-    val nothingOpen = inChildZone && parentCode == null && (play.resting || childState.place == PlayPlace.MENU)
+    val nothingOpen = inChildZone && question == null && (play.resting || childState.place == PlayPlace.MENU)
     val playing = inChildZone && !play.resting && childState.place == PlayPlace.GAME
     SideEffect {
         container.launcherIcon.busy = !nothingOpen
@@ -145,6 +154,8 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
     // Un choix des parents ou une pause vient peut-être d'être enregistré.
     LaunchedEffect(screen, play.resting) { container.sync.exchange() }
     LaunchedEffect(received) { playVm.catchUp() }
+    // Les parents ont pu regarder la page d'un autre enfant : l'accueil retrouve celui qui joue.
+    LaunchedEffect(screen) { if (screen == RootScreen.CHILD) parentVm.watch(null) }
 
     // Les écrans de l'enfant se rangent pour sa main et pour ses yeux ; ceux des parents ne changent pas.
     CompositionLocalProvider(
@@ -161,6 +172,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                 childState.profiles.isEmpty() -> FirstLaunchScreen(onCreateProfile = childVm::createFirstProfile, sync = sync, syncActions = rememberSyncActions(container.sync))
                 screen == RootScreen.DEV_TOOLS -> DevToolsScreen(onBack = { screen = RootScreen.PARENT })
                 screen == RootScreen.PARENT -> parentPlace.SaveableStateProvider(RootScreen.PARENT) {
+                    val siblings = rememberSiblings(playVm, childState, play.resting)
                     ParentAreaScreen(
                         vm = parentVm,
                         backup = container.backup,
@@ -168,10 +180,11 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                         sync = container.sync,
                         syncState = sync,
                         restUntilMs = play.restUntilMs.takeIf { play.resting },
-                        siblings = rememberSiblings(playVm, childState, play.resting),
+                        siblings = siblings,
+                        // Léo dort encore pour lui : les parents restent dans leur espace, où ils voient jusqu'à quand.
                         onPlayAs = {
-                            parentVm.selectProfile(it.id)
-                            screen = RootScreen.CHILD
+                            parentVm.playAs(it.id)
+                            if (it in siblings) screen = RootScreen.CHILD
                         },
                         onLetPlay = playVm::letPlay,
                         together = play.together,
@@ -192,7 +205,7 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                             RestActions(
                                 onLampOff = playVm::lampOff,
                                 onAsk = playVm::askWhileAsleep,
-                                onOpenParents = { parentCode = ParentGate.pick() },
+                                onOpenParents = { ask(Gate.PARENTS, "Pause jusqu'à ${clockTime(play.restUntilMs)}") },
                             )
                         },
                     )
@@ -203,10 +216,11 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                         playVm = playVm,
                         state = childState,
                         parentNews = listOfNotNull(parentState.news, sync.news).joinToString(", ").ifEmpty { null },
-                        onOpenParents = { parentCode = ParentGate.pick() },
+                        onOpenParents = { ask(Gate.PARENTS, null) },
+                        onChangeChild = { ask(Gate.WHO_PLAYS, playVm.minutesLeft?.let { timeLeft(childState.activeProfile?.name.orEmpty(), it) }) },
                         onIdleReminder = {
                             // Un parent est peut-être à la porte de son espace, ou Léo en train de prévenir : il ne dit rien d'autre.
-                            if (parentCode == null && play.notice == null) childVm.remindPlay()
+                            if (question == null && play.notice == null) childVm.remindPlay()
                         },
                     )
                     play.togetherMinutes?.let { TogetherReminder(it, Modifier.align(Alignment.BottomStart)) }
@@ -215,32 +229,47 @@ fun KlemoRoot(container: AppContainer, onReady: () -> Unit = {}) {
                 }
             }
 
-            parentCode?.let { code ->
+            question?.let { (gate, code, note) ->
                 ParentGateDialog(
                     first = code,
                     onSuccess = {
-                        parentCode = null
-                        parentTab = ParentTab.CHILD
-                        parentPlace.removeState(RootScreen.PARENT)
-                        screen = RootScreen.PARENT
+                        question = null
+                        mistakes = 0
+                        when (gate) {
+                            Gate.PARENTS -> {
+                                parentTab = ParentTab.CHILD
+                                parentPlace.removeState(RootScreen.PARENT)
+                                screen = RootScreen.PARENT
+                            }
+                            Gate.WHO_PLAYS -> playVm.askWhoPlays()
+                        }
                     },
-                    onDismiss = { parentCode = null },
+                    onDismiss = { question = null },
                     onRefused = {
-                        parentCode = null
+                        question = null
                         childVm.sayParentsOnly()
                     },
-                    note = if (play.resting) "Pause jusqu'à ${clockTime(play.restUntilMs)}" else null,
+                    note = note,
+                    place = gate.place,
+                    onMistake = { mistakes++ },
                 )
             }
         }
     }
 }
 
-/** Léo dort pour cet enfant : les frères et sœurs qui peuvent encore jouer, que seuls les parents peuvent choisir. */
+/** Un enfant qui n'a presque plus de temps demande volontiers le profil d'un autre : l'adulte le voit avant de répondre. */
+private fun timeLeft(name: String, minutes: Int): String = when (minutes) {
+    0 -> "Le temps de jeu de $name est fini."
+    1 -> "Il reste moins d'une minute de jeu à $name."
+    else -> "Il reste $minutes min de jeu à $name."
+}
+
+/** Les autres enfants pour qui Léo ne dort pas : ils peuvent prendre l'écran, si les parents le veulent. */
 @Composable
 private fun rememberSiblings(vm: PlayTimeViewModel, state: ChildHomeState, resting: Boolean): List<ChildProfile> {
     val siblings by produceState(emptyList(), state.profiles, state.activeProfile?.id, resting) {
-        value = if (resting) vm.family().filter { !it.isResting && it.child.id != state.activeProfile?.id }.map { it.child } else emptyList()
+        value = vm.family().filter { !it.isResting && it.child.id != state.activeProfile?.id }.map { it.child }
     }
     return siblings
 }
@@ -325,6 +354,7 @@ private fun ChildRoot(
     state: ChildHomeState,
     parentNews: String?,
     onOpenParents: () -> Unit,
+    onChangeChild: () -> Unit,
     onIdleReminder: () -> Unit,
 ) {
     val openMode = state.openMode
@@ -400,6 +430,7 @@ private fun ChildRoot(
         }
         else -> {
             val openParents by rememberUpdatedState(onOpenParents)
+            val changeChild by rememberUpdatedState(onChangeChild)
             val remind by rememberUpdatedState(onIdleReminder)
             // Les mêmes tant que l'accueil est là : l'écran n'a rien à refaire quand quelque chose change autour de lui.
             val actions = remember(vm, playVm) {
@@ -414,7 +445,7 @@ private fun ChildRoot(
                     onRepeat = vm::repeatInstruction,
                     onLeoTrick = vm::playWithLeo,
                     onNameTap = vm::spellName,
-                    onNameHold = playVm::askWhoPlays,
+                    onNameHold = { changeChild() },
                     onIdleReminder = { remind() },
                     onOpenParents = { openParents() },
                 )

@@ -151,6 +151,9 @@ class PlayTimeViewModel(
 
     private val leftMs: Long get() = time.leftMs(rule)
 
+    /** Ce qui reste avant la pause, en minutes entamées ; nul sans limite. */
+    val minutesLeft: Int? get() = if (rule.isOn) ((leftMs + 59_999L) / 60_000L).toInt().coerceAtLeast(0) else null
+
     // ---- Le temps qui passe ----
 
     /** Compte, tant que l'enfant a l'écran devant lui ; s'arrête avec la coroutine de l'appelant. */
@@ -366,7 +369,7 @@ class PlayTimeViewModel(
         return profileRepo.profiles.first().map { child -> Sibling(child, settingsRepo.playTime(child.id).at(clockMs(), settings.forChild(child.id, settings.levelOf(child)).playRule, zone).isResting) }
     }
 
-    /** L'étiquette du prénom reste sous le doigt : qui joue maintenant ? Jamais pendant une pause : il faut alors passer par les parents. */
+    /** Un parent a tapé le nombre : qui joue maintenant ? Jamais pendant une pause : il faut alors passer par les parents. */
     fun askWhoPlays() {
         viewModelScope.launch {
             val family = family()

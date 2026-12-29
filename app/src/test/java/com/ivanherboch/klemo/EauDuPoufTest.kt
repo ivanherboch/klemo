@@ -198,6 +198,42 @@ class EauDuPoufTest {
         assertTrue("$flattest", flattest < 0.42f)
     }
 
+    /** Les coups que l'eau donne pendant que l'appareil suit [motion], une seconde et demie, puis se calme : l'instant de chacun et sa force. */
+    private fun knocks(motion: (Float) -> Pull): List<Pair<Float, Float>> {
+        water.settle(motion(0f))
+        return (1..240).mapNotNull { frame ->
+            val t = frame / 60f
+            water.flow(1f / 60, motion(t))
+            water.takeKnock().takeIf { it > 0f }?.let { t to it }
+        }
+    }
+
+    /** Ce que la main sent : rien tant qu'elle tient ou marche, une touche légère quand elle penche vite, des coups qui s'éteignent quand elle secoue. */
+    @Test
+    fun itKnocksOnlyWhenItIsReallyMoved() {
+        val turn = 2 * PI.toFloat()
+        fun leaning(seconds: Float) = knocks { t -> tilted(25.0 * ((t - 0.5f) / seconds).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }) }
+        assertEquals("tenu à la main", emptyList<Any>(), knocks { t -> held(pitch = 41 + 1.2 * sin(9 * turn * t) + 4 * sin(2 * t), roll = 0.8 * sin(8 * turn * t) + 5 * sin(1.7f * t)) })
+        assertEquals("en marchant", emptyList<Any>(), knocks { t -> held().let { Pull(it.right + 0.6f * sin(1.9f * PI.toFloat() * t), it.up + 1.2f * sin(1.9f * turn * t), it.down + 1.2f * sin(1.9f * turn * t)) } })
+        assertEquals("penché doucement", emptyList<Any>(), leaning(1.2f))
+
+        val quick = leaning(0.4f)
+        assertTrue("penché vite : $quick", quick.size in 1..5 && quick.all { it.second < 0.6f })
+
+        val shaken = knocks { t -> held().let { if (t < 1.5f) Pull(8 * sin(3 * turn * t), it.up, it.down) else it } }
+        val (during, after) = shaken.partition { it.first < 1.6f }
+        assertTrue("secoué, il cogne à chaque aller et à chaque retour : $during", during.size in 7..10 && during.all { it.second > 0.8f })
+        assertTrue("puis de moins en moins fort : $after", after.size in 2..6 && after.zipWithNext().all { (a, b) -> b.second < a.second })
+        assertTrue("et il se tait : $after", after.last().first < 3.5f)
+    }
+
+    /** Le doigt tient l'eau : c'est lui qui sent le pouf, et rien d'autre ne doit vibrer. */
+    @Test
+    fun itDoesNotKnockUnderTheFinger() {
+        water.touch(0.5f, 0f)
+        assertEquals(emptyList<Any>(), knocks { t -> Pull(8 * sin(6 * PI.toFloat() * t), 0f, EARTH) }.also { assertTrue(water.pressed) })
+    }
+
     @Test
     fun theNoiseOfTheSensorDoesNotWakeIt() {
         val random = Random(5)

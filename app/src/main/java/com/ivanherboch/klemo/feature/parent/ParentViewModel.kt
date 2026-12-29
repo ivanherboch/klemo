@@ -59,6 +59,7 @@ private fun List<GraphemeState>.letters(): List<String> = map { Progression.disp
 @Immutable
 data class ParentAreaState(
     val profiles: List<ChildProfile> = emptyList(),
+    /** L'enfant dont les parents regardent la page. */
     val activeProfile: ChildProfile? = null,
     val settings: KlemoSettings = KlemoSettings(),
     val sounds: SoundProgress = SoundProgress(),
@@ -82,6 +83,8 @@ data class ParentAreaState(
     val deletedProfiles: List<ChildProfile> = emptyList(),
     /** Les parents viennent de suivre un conseil qui a changé les leçons de cet enfant. */
     val canUndoAdvice: Boolean = false,
+    /** Celui qui joue, et que l'accueil retrouvera. */
+    val playing: ChildProfile? = activeProfile,
 ) {
     /** Trouvée à l'instant, ou lors d'une recherche passée et pas encore installée. */
     val hasUpdate: Boolean get() = updateRelease != null || AppUpdates.isNewer(settings.updateAvailable, BuildConfig.VERSION_NAME)
@@ -124,7 +127,10 @@ class ParentViewModel(
     private val dropsIcons by lazy(homeDropsIcons)
     private val extra = MutableStateFlow(ExtraState())
 
-    private val activeProfile = activeProfileFlow(profileRepo, settingsRepo)
+    /** L'enfant dont les parents regardent la page ; nul : celui qui joue. Regarder ne change jamais qui joue : sinon, la pause de l'un s'arrêtait en lisant le suivi de l'autre. */
+    private val watched = MutableStateFlow<Long?>(null)
+
+    private val activeProfile = activeProfileFlow(profileRepo, settingsRepo, watched)
 
     val state: StateFlow<ParentAreaState> = combine(
         combine(activeProfile, profileRepo.deleted, ::Pair),
@@ -139,6 +145,7 @@ class ParentViewModel(
         ParentAreaState(
             profiles = profile.profiles,
             activeProfile = profile.active,
+            playing = profile.playing,
             deletedProfiles = deleted,
             settings = profile.settings,
             sounds = SoundProgress(
@@ -174,8 +181,17 @@ class ParentViewModel(
 
     // ---- Profils ----
 
-    fun selectProfile(id: Long) {
-        viewModelScope.launch { settingsRepo.setActiveProfileId(id) }
+    /** Les parents regardent la page de cet enfant ; nul : ils quittent leur espace. */
+    fun watch(id: Long?) {
+        watched.value = id
+    }
+
+    /** Cet enfant prend l'écran. */
+    fun playAs(id: Long) {
+        viewModelScope.launch {
+            settingsRepo.setActiveProfileId(id)
+            watched.value = null
+        }
     }
 
     fun addProfile(name: String, avatarId: String, level: SchoolLevel, leftHanded: Boolean) {
@@ -184,7 +200,7 @@ class ParentViewModel(
         viewModelScope.launch {
             val id = profileRepo.create(clean, avatarId, leftHanded)
             settingsRepo.setSchoolLevel(id, level)
-            settingsRepo.setActiveProfileId(id)
+            watched.value = id
         }
     }
 

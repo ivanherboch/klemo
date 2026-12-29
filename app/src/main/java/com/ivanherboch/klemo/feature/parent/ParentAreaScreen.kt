@@ -100,9 +100,9 @@ class ParentAreaActions(
     /** Suivre le conseil du moment ; et revenir aux leçons d'avant ce conseil. */
     val onFollowAdvice: (Advice) -> Unit = {},
     val onUndoAdvice: () -> Unit = {},
-    /** Réveiller Léo avant la fin de sa pause. */
     /** Cet enfant prend l'écran, tout de suite. */
     val onPlayAs: (ChildProfile) -> Unit = {},
+    /** Réveiller Léo avant la fin de sa pause. */
     val onLetPlay: () -> Unit = {},
     val onSetSoundEffects: (Boolean) -> Unit = {},
     val onSetHaptics: (Boolean) -> Unit = {},
@@ -143,8 +143,9 @@ fun ParentAreaScreen(
     updates: UpdateActions,
     sync: Sync,
     syncState: SyncState,
-    /** Fin de la pause de Léo, s'il dort. */
+    /** Fin de la pause de Léo, s'il dort pour l'enfant qui joue. */
     restUntilMs: Long?,
+    /** Les autres enfants pour qui Léo ne dort pas. */
     siblings: List<ChildProfile>,
     onPlayAs: (ChildProfile) -> Unit,
     onLetPlay: () -> Unit,
@@ -176,7 +177,7 @@ fun ParentAreaScreen(
         state = state,
         actions = ParentAreaActions(
             onBack = onBack,
-            onSelectProfile = vm::selectProfile,
+            onSelectProfile = vm::watch,
             onAddProfile = { edit = ProfileEdit(null) },
             onEditProfile = { edit = ProfileEdit(it) },
             onDeleteProfile = { deleteCandidate = it },
@@ -197,7 +198,8 @@ fun ParentAreaScreen(
             onSetIconSleeps = vm::setIconSleeps,
             onFollowAdvice = { advice -> if (advice is Advice.Focus && state.hasChosenLessons) replacing = advice else vm.follow(advice) },
             onUndoAdvice = vm::undoAdvice,
-            onPlayAs = onPlayAs,
+            // Un enfant dont Léo dort pourrait arriver ici par chance : prendre la place d'un autre demande le même nombre que lever sa pause.
+            onPlayAs = { child -> if (restUntilMs == null) onPlayAs(child) else check = takeOverCheck(child, state.playing?.name ?: "lui", restUntilMs) { onPlayAs(child) } },
             onLetPlay = { check = letPlayCheck(onLetPlay) },
             onSetSoundEffects = vm::setSoundEffectsEnabled,
             onSetHaptics = vm::setHapticsEnabled,
@@ -282,7 +284,7 @@ fun ParentAreaContent(
     tab: ParentTab = ParentTab.CHILD,
     onTab: (ParentTab) -> Unit = {},
     restUntilMs: Long? = null,
-    /** Pendant cette pause, les frères et sœurs qui peuvent jouer. */
+    /** Les frères et sœurs qui peuvent jouer. */
     siblings: List<ChildProfile> = emptyList(),
     /** Le tableau de bord de l'enfant ; nul tant qu'il n'est pas lu. */
     report: ChildReport? = null,
@@ -319,11 +321,15 @@ fun ParentAreaContent(
                     Column(page.padding(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         // Le suivi, les leçons et les réglages sont ceux d'un enfant : on le choisit partout au même endroit.
                         if (state.profiles.size > 1) ChipRow(state.profiles, isSelected = { it.id == state.activeProfile?.id }, label = { it.name }, onSelect = { actions.onSelectProfile(it.id) })
+                        val seen = state.activeProfile
+                        val playing = state.playing
+                        val plays = seen == null || playing == null || seen.id == playing.id
+                        if (!plays) WatchedCard(seen!!, playing!!, isResting = seen !in siblings, onPlayAs = { actions.onPlayAs(seen) })
                         if (state.canUndoAdvice && tab != ParentTab.SETTINGS) UndoCard(actions.onUndoAdvice)
                         when (tab) {
                             ParentTab.CHILD -> {
                                 Notices(state, sync, actions, openSettings = { onTab(ParentTab.SETTINGS) })
-                                restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, siblings, actions) }
+                                if (plays) restUntilMs?.let { RestingCard(state.activeProfile?.name ?: "Votre enfant", it, siblings, actions) }
                                 Cockpit(state, report, actions, onOpen = { opened = it }, wide = wide)
                             }
                             ParentTab.LESSONS -> {
@@ -333,7 +339,7 @@ fun ParentAreaContent(
                                 PlayTogetherCard(state.settings.levelOf(state.activeProfile))
                             }
                             ParentTab.SETTINGS -> {
-                                PlayTimeCard(state, actions, together)
+                                PlayTimeCard(state, actions, together.takeIf { plays })
                                 ProfilesCard(state, actions)
                                 SyncCard(sync, actions.sync, onUpdate = actions.updates.onCheck)
                                 VoiceCard(state, actions)

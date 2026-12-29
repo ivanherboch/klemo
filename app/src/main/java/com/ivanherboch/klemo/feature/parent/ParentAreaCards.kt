@@ -47,6 +47,7 @@ import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.data.ChildProfile
 import com.ivanherboch.klemo.data.LetterStyle
+import com.ivanherboch.klemo.feature.rest.clockTime
 import com.ivanherboch.klemo.ui.Avatar
 import com.ivanherboch.klemo.ui.ButtonVariant
 import com.ivanherboch.klemo.ui.Caption
@@ -95,14 +96,15 @@ internal fun ProfilesCard(state: ParentAreaState, actions: ParentAreaActions, no
             ProfileRow(
                 profile = profile,
                 level = state.settings.levelOf(profile),
-                active = profile.id == state.activeProfile?.id,
+                watched = profile.id == state.activeProfile?.id,
+                playing = profile.id == state.playing?.id,
                 onSelect = { actions.onSelectProfile(profile.id) },
                 onEdit = { actions.onEditProfile(profile) },
                 // Il reste toujours au moins un profil.
                 onDelete = if (state.profiles.size > 1) ({ actions.onDeleteProfile(profile) }) else null,
             )
         }
-        if (state.profiles.size > 1) Caption("Pour changer d'enfant sans venir ici : sur l'accueil, gardez le doigt sur l'étiquette du prénom. Un enfant dont Léo dort encore ne peut pas prendre la place.")
+        if (state.profiles.size > 1) Caption("Pour changer d'enfant sans venir ici : sur l'accueil, gardez le doigt sur l'étiquette du prénom, puis tapez le nombre demandé. Un enfant dont Léo dort encore ne peut pas prendre la place.")
         KlemoButton(
             "Ajouter un profil",
             actions.onAddProfile,
@@ -159,6 +161,12 @@ internal fun eraseCheck(profile: ChildProfile, everywhere: Boolean, onErase: () 
 
 internal fun letPlayCheck(onLetPlay: () -> Unit) = AdultCheck("Laisser rejouer maintenant ?", "La pause s'arrête là, et son temps de jeu repart de zéro.", onLetPlay)
 
+internal fun takeOverCheck(child: ChildProfile, sleeper: String, untilMs: Long, onPlayAs: () -> Unit) = AdultCheck(
+    "Passer au profil de ${child.name} ?",
+    "Léo dort pour $sleeper jusqu'à ${clockTime(untilMs)}. Vérifiez que c'est bien ${child.name} qui va jouer.",
+    onPlayAs,
+)
+
 internal fun noLimitCheck(level: SchoolLevel, onAllow: () -> Unit) = AdultCheck("Jouer sans limite ?", "Léo n'aura plus jamais sommeil. ${level.screenAdvice}", onAllow)
 
 /** Ce que le ministère de l'Éducation nationale dit des écrans à cet âge (« Bien grandir avec les écrans »). */
@@ -167,15 +175,15 @@ internal val SchoolLevel.screenAdvice: String
     else "De 6 à 9 ans, le ministère de l'Éducation nationale conseille un usage des écrans limité et encadré."
 
 @Composable
-private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolean, onSelect: () -> Unit, onEdit: () -> Unit, onDelete: (() -> Unit)?) {
+private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, watched: Boolean, playing: Boolean, onSelect: () -> Unit, onEdit: () -> Unit, onDelete: (() -> Unit)?) {
     val c = LocalKlemo.current
     val shape = RoundedCornerShape(KlemoRadius.L)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (active) c.blueRole.fill.copy(alpha = 0.12f) else c.surfaceSubtle)
-            .then(if (active) Modifier.border(2.5.dp, c.blue, shape) else Modifier)
+            .background(if (watched) c.blueRole.fill.copy(alpha = 0.12f) else c.surfaceSubtle)
+            .then(if (watched) Modifier.border(2.5.dp, c.blue, shape) else Modifier)
             .clickable(role = Role.Button, onClick = onSelect)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -184,7 +192,7 @@ private fun ProfileRow(profile: ChildProfile, level: SchoolLevel, active: Boolea
         Avatar(profile.avatarId, size = 40.dp)
         Column(Modifier.weight(1f)) {
             Text(profile.name, color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Caption(listOfNotNull("Profil actif".takeIf { active }, level.label, handLabel(profile.leftHanded).lowercase()).joinToString(" · "))
+            Caption(listOfNotNull("Profil actif".takeIf { playing }, level.label, handLabel(profile.leftHanded).lowercase()).joinToString(" · "))
         }
         KlemoIconButton(Icons.Rounded.Edit, "Modifier ${profile.name}", onEdit)
         if (onDelete != null) KlemoIconButton(Icons.Rounded.DeleteOutline, "Supprimer ${profile.name}", onDelete, accent = c.red)

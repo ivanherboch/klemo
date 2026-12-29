@@ -66,7 +66,8 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
                     .clip(CircleShape)
                     .follow(finger)
                     .clickable(interactionSource = null, indication = null, role = Role.Button) {
-                        if (!tapped) fb?.key()
+                        // Le pouf vibre lui-même, au moment où il s'enfonce.
+                        if (!tapped) fb?.tapSound()
                         tapped = true
                     }
                     .semantics { contentDescription = "Jouer tout de suite avec Léo" },

@@ -1,3 +1,17 @@
+## Klémo 0.71.0 — Chacun son profil, et une flèche qui se sent
+
+**Changer d'enfant est réservé aux parents**
+
+- **Sur l'accueil, il faut maintenant taper un nombre pour changer d'enfant**, comme pour entrer dans l'Espace parents. Gardez toujours le doigt sur l'étiquette du prénom, tapez le nombre, puis touchez le portrait. La question vous dit combien de temps de jeu il reste à l'enfant.
+- **La pause de Léo ne se contourne plus avec un autre profil.** Dans l'Espace parents, regarder la page d'un enfant ne change plus qui joue : en partant, Klémo revient à celui qui jouait. Avant, lire le suivi de l'un pendant la pause de l'autre suffisait à réveiller Léo.
+- **Pour donner vraiment l'écran à l'autre enfant**, touchez « Passer au profil de… ». Pendant une pause, un nombre à trois chiffres est demandé, comme pour « Laisser rejouer maintenant ».
+- **Un enfant qui essaie des nombres au hasard n'y arrive plus à force** : après deux erreurs, le nombre demandé a trois chiffres.
+
+**La flèche verte se sent sous les doigts**
+
+- **Un choc doux et sourd quand elle s'enfonce**, puis une touche très légère quand elle remonte.
+- **Son eau se sent quand elle remue** : si l'appareil est secoué ou penché vite, de petites touches marquent chaque va-et-vient, puis s'éteignent avec l'eau. Rien ne vibre quand on tient l'appareil normalement. « Vibrations », dans les réglages, coupe tout.
+
 ## Klémo 0.70.1 — La flèche suit vraiment votre main
 
 - **L'eau de la flèche est à plat quand vous tenez l'appareil normalement**, un peu couché en arrière : 41° pour un téléphone, 35° pour une tablette, d'après des mesures faites sur de vrais utilisateurs. Si l'appareil penche, l'eau va du côté bas et y reste.

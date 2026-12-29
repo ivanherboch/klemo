@@ -277,6 +277,26 @@ class PauseEtSuiviScreenshotsTest {
         rule.runOnIdle { assertEquals(listOf("Sacha"), log) }
     }
 
+    /** Les parents lisent le suivi de Sacha pendant que Léo dort pour Lina : l'écran dit qui joue, et ne montre pas la pause de l'une chez l'autre. */
+    @Test @Config(qualifiers = PHONE)
+    fun anotherChildIsOnlyWatched() {
+        val sacha = ChildProfile(2L, "Sacha", "avatar_lapin", 1000L)
+        val log = mutableListOf<String>()
+        val state = parent(null).copy(profiles = listOf(lina, sacha), activeProfile = sacha, playing = lina)
+        var tab by mutableStateOf(ParentTab.CHILD)
+        var awake by mutableStateOf(listOf(sacha))
+        rule.prepare(Device.PHONE) { ParentAreaContent(state, ParentAreaActions(onPlayAs = { log += it.name }), tab, restUntilMs = untilMs, siblings = awake, report = report(state)) }
+        rule.capture("parent_watched_phone")
+        rule.onNode(hasText("Léo dort jusqu'à", substring = true)).assertDoesNotExist()
+        rule.onNode(hasText("Passer au profil de Sacha") and hasClickAction()).performClick()
+        rule.runOnIdle { assertEquals(listOf("Sacha"), log) }
+        awake = emptyList()
+        rule.onNode(hasText("Léo dort encore pour Sacha.", substring = true)).assertExists()
+        tab = ParentTab.SETTINGS
+        rule.onNode(hasText("Profil en cours : Lina")).assertExists()
+        rule.onNode(hasText("Nous jouons à deux")).assertDoesNotExist()
+    }
+
     /** Sans limite de temps, le conseil du ministère reste sous les yeux. */
     @Test @Config(qualifiers = PHONE)
     fun withoutALimitTheAdviceStays() {

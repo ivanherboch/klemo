@@ -216,7 +216,7 @@ internal fun Modifier.follow(finger: Finger) = pointerInput(finger) {
 }
 
 /** Le pouf et son eau, le temps qu'il est à l'écran. */
-private class PlushState(val shape: PlushShape) {
+private class PlushState(val shape: PlushShape, private val feedback: Feedback?) {
     val water = WaterBed()
     val painter = PlushPainter(shape, water)
 
@@ -227,18 +227,37 @@ private class PlushState(val shape: PlushShape) {
     /** Les mesures de l'accéléromètre depuis la dernière image, dans l'ordre. */
     private val pulls = ArrayList<Pull>()
     private var pull = Pull.LEVEL
+
+    /**
+     * L'appareil qui vibre se secoue lui-même : sans cela, l'eau répondrait à ses propres coups, sans fin. Le temps d'une vibration ([buzz]), l'accéléromètre n'est pas écouté,
+     * et l'eau garde ce qu'il disait juste avant ([pullBefore]).
+     */
+    private var buzz = 0L
+    private var deafUntil = 0L
+    private var pullBefore = Pull.LEVEL
+    private var knockedAt = -KNOCK_EVERY_NS
     var size = IntSize.Zero
 
     fun press(finger: Offset?) {
         val side = minOf(size.width, size.height) * PLUSH_FULL
         val at = finger?.takeIf { side > 0f }?.let { shape.under(0.5f + (it.x - size.width / 2f) / side, 0.5f + (it.y - size.height / 2f) / side) } ?: Offset.Zero
         water.touch(at.x, at.y)
+        feedback?.cushionDown()
+        turnDeaf(THUD_NS)
         wake.trySend(Unit)
     }
 
     fun release() {
+        if (!water.pressed) return
         water.letGo()
+        feedback?.cushionUp()
+        turnDeaf(TICK_NS)
         wake.trySend(Unit)
+    }
+
+    private fun turnDeaf(ns: Long) {
+        buzz = ns
+        pullBefore = pull
     }
 
     /** Une nouvelle mesure de la gravité ; l'eau ne se réveille que si elle a de quoi bouger. [first] : on commence à l'écouter, l'eau est déjà posée là où elle doit être. */
@@ -259,11 +278,23 @@ private class PlushState(val shape: PlushShape) {
                 before = -1L
             }
             withFrameNanos { now ->
+                if (buzz > 0L) deafUntil = now + buzz
+                buzz = 0L
+                if (now < deafUntil) {
+                    pulls.clear()
+                    pulls += pullBefore
+                }
                 if (pulls.isEmpty()) pulls += pull
                 water.flow(if (before < 0L) FRAME_S else (now - before) / 1e9f, *pulls.toTypedArray())
                 pulls.clear()
                 before = now
                 moves.intValue++
+                val knock = water.takeKnock()
+                if (knock > 0f && now - knockedAt >= KNOCK_EVERY_NS) {
+                    knockedAt = now
+                    feedback?.slosh(knock)
+                    turnDeaf(TICK_NS)
+                }
             }
         }
     }
@@ -278,6 +309,13 @@ private class PlushState(val shape: PlushShape) {
 
         /** Bien plus qu'il n'en arrive entre deux images. */
         const val MOST_PULLS = 24
+
+        /** Plus rapprochées, deux touches n'en feraient qu'une, et bourdonneraient. */
+        const val KNOCK_EVERY_NS = 110_000_000L
+
+        /** Ce que durent les vibrations, un peu largement. */
+        const val THUD_NS = 120_000_000L
+        const val TICK_NS = 34_000_000L
     }
 }
 
@@ -293,9 +331,10 @@ internal fun PlushArrow(finger: Finger, modifier: Modifier = Modifier, tapped: B
     // Une fois l'appui compté, d'autres touches ne le font pas recommencer : le jeu n'arriverait jamais.
     val held = finger.down && !tapped
     val seen by rememberUpdatedState(onSeen)
-    val state = remember { PlushState(plushShape) }
+    val feedback = LocalFeedback.current
+    val state = remember(feedback) { PlushState(plushShape, feedback) }
     if (animations) {
-        LaunchedEffect(Unit) { state.flow() }
+        LaunchedEffect(state) { state.flow() }
         ListenToGravity(state::tilt)
     }
     val downAt = remember { longArrayOf(-1L) }
