@@ -1,3 +1,7 @@
+## Klémo 0.69.3 — La flèche répond un peu plus vite
+
+- **Le jeu s'ouvre une demi-seconde environ après l'appui**, au lieu de trois quarts de seconde. On voit toujours la flèche s'enfoncer jusqu'au fond, puis remonter.
+
 ## Klémo 0.69.2 — On voit la flèche s'enfoncer
 
 - **Le jeu attend que la flèche se soit enfoncée puis relevée**, environ trois quarts de seconde. Avant, une touche rapide ouvrait le jeu avant même que le pouf ait bougé.

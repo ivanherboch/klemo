@@ -58,7 +58,7 @@ internal const val PLUSH_REST_MS = 1_900L
 private const val FULL = 1.25f
 
 /** Sans animations, le temps que le pouf enfoncé reste sous les yeux de l'enfant avant que le jeu s'ouvre. */
-private const val STILL_MS = 500L
+private const val STILL_MS = 350L
 
 /** Le temps que la brise se taise quand le pouf bouge, puis revienne. */
 private const val HUSH_MS = 220
@@ -78,11 +78,11 @@ internal class PlushMotion(input: DataInputStream) {
 
     /** L'instant de chaque image. */
     val moments = List(count) { input.readShort().toInt() }
-
-    /** Quand le pouf est remonté et repasse par son repos : tout l'appui s'est vu, le jeu peut s'ouvrir. */
-    val seenMs = moments.last().toFloat()
     private val depths = FloatArray(endMs.toInt() / 10 + 1) { input.readShort() / 10_000f }
     private val slides = Array(count * 2 + PLUSH_WINDS.size) { FloatArray((mesh + 1) * (mesh + 1) * 2) { input.readShort() / 30_000f } }
+
+    /** Quand le pouf rebondit au plus haut : on l'a vu s'écraser puis remonter, le jeu peut s'ouvrir sans faire attendre. */
+    val seenMs = moments.filter { it > heldMs }.minBy { depth(it.toFloat()) }.toFloat()
 
     /** Vers où glisse chaque nœud de l'image [frame] pour rejoindre la suivante, ou celle d'avant. */
     fun toNext(frame: Int): FloatArray = slides[2 * frame]
