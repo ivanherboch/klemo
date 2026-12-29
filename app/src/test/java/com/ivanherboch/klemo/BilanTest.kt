@@ -139,7 +139,7 @@ class BilanTest {
         assertEquals(Standing.WEAK, standing[Skill.COMPARE])
         assertEquals("un geste ne se juge pas", Standing.PRACTISED, standing[Skill.TRACE_LETTER])
         assertEquals(Standing.FRESH, standing[Skill.LENGTH])
-        assertEquals("le mois dernier n'est plus une nouvelle", listOf(Skill.SHAPE), report.newlyAcquired.map { it.skill })
+        assertEquals("le mois dernier n'est plus une nouvelle", listOf(Skill.SHAPE), report.changes.map { it.skill })
         assertTrue(report.judged.none { it.skill.isGesture })
     }
 

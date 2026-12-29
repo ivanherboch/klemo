@@ -9,7 +9,7 @@ import java.time.ZoneId
 enum class Standing { ACQUIRED, GROWING, WEAK, FRESH, PRACTISED }
 
 /** Tout ce que Klémo sait d'un enfant dans un savoir-faire. [state] nul : jamais travaillé dans cette classe. */
-class SkillReport(val skill: Skill, val state: SkillState?, games: List<GameTrace>) {
+class SkillReport(val skill: Skill, val state: SkillState?, games: List<GameTrace>, zone: ZoneId = ZoneId.systemDefault()) {
     val standing: Standing = when {
         state == null -> Standing.FRESH
         skill.isGesture -> Standing.PRACTISED
@@ -19,6 +19,9 @@ class SkillReport(val skill: Skill, val state: SkillState?, games: List<GameTrac
             Ease.WEAK -> Standing.WEAK
         }
     }
+
+    /** Les étapes déjà franchies vers une compétence retenue ; aucune pour ce qui n'est pas travaillé ou ne se juge pas. */
+    val steps: Set<Step> = if (skill.isGesture) emptySet() else state?.stepsDone(zone).orEmpty()
 
     /** Ses derniers jeux jugés, du plus ancien au plus récent. */
     val outcomes: List<Outcome> = state?.recent.orEmpty()
@@ -58,8 +61,8 @@ class ChildReport(
     /** Jeux jugés ces sept derniers jours, et réussis du premier coup. */
     val games: Int,
     val alone: Int,
-    /** Acquis depuis moins d'un mois, le plus récent d'abord. */
-    val newlyAcquired: List<SkillReport>,
+    /** Ce qui a changé depuis moins d'un mois, le plus récent d'abord ; un changement par compétence. */
+    val changes: List<Change>,
     val plan: Plan,
     /** Quand l'enfant a joué aujourd'hui. */
     val moments: List<PlayMoment>,
@@ -71,6 +74,25 @@ class ChildReport(
     /** Ce que Klémo juge : les gestes et les comptines n'entrent pas dans le compte. */
     val judged: List<SkillReport> = skills.filterNot { it.skill.isGesture }
     val today: LocalDate get() = days.last().date
+
+    val domains: List<DomainReport> = Domain.entries.map { domain -> DomainReport(domain, judged.filter { it.skill.domain == domain }) }.filter { it.skills.isNotEmpty() }
+
+    /** Les domaines où il réussit souvent, le plus fourni d'abord. */
+    val strongDomains: List<DomainReport> = domains.filter { it.position == Position.OFTEN }.sortedByDescending { it.succeeding }
+
+    /** Ce qui résiste, dans l'ordre où Klémo le reprend. */
+    val resisting: List<SkillReport> = judged.filter { it.standing == Standing.WEAK }.sortedBy { report -> plan.again.indexOf(report.skill).let { if (it < 0) plan.again.size else it } }
+
+    val acquired: List<SkillReport> = judged.filter { it.standing == Standing.ACQUIRED }
+
+    /** Acquis depuis moins d'un mois. */
+    val newlyAcquired: Int = changes.count { it is Change.Acquired }
+
+    val acquiredByWeek: List<Int> get() = acquiredByWeek(judged, today, ::dayOf)
+
+    /** Acquis depuis une semaine au moins : il y a eu le temps d'oublier. Et ceux qu'il savait encore après cette semaine. */
+    val longAcquired: Int = acquired.count { dayOf(it.state!!.acquiredAt) <= today.minusDays(SkillState.SOLID_DAYS) }
+    val remembered: Int = acquired.count { Step.REMEMBERED in it.steps }
 
     fun dayOf(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
     val minutes: Int get() = days.sumOf { it.minutes }
@@ -94,7 +116,7 @@ fun reportOf(
     // Un jeu noté dans l'avenir vient d'une date mal réglée, corrigée depuis : on ne sait pas quand il a eu lieu.
     val past = journal.filter { it.playedAt <= nowMs }
     val games = past.filter { it.level == level }.groupBy { it.skill }
-    val skills = level.skills.map { SkillReport(it, states[it], games[it].orEmpty()) }
+    val skills = level.skills.map { SkillReport(it, states[it], games[it].orEmpty(), zone) }
     fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
     val today = day(nowMs)
     val week = past.groupBy { day(it.playedAt) }.filterKeys { it > today.minusDays(7) }
@@ -105,7 +127,7 @@ fun reportOf(
         days = (6L downTo 0L).map { ago -> today.minusDays(ago) }.map { date -> DayOfPlay(date, minutesOf(week[date].orEmpty())) },
         games = week.values.sumOf { day -> day.count { it.outcome != null } },
         alone = week.values.sumOf { day -> day.count { it.outcome == Outcome.ALONE } },
-        newlyAcquired = skills.filter { report -> report.state?.let { it.isAcquired && nowMs - it.acquiredAt in 0 until MONTH_MS } == true }.sortedByDescending { it.state!!.acquiredAt },
+        changes = level.skills.mapNotNull { changeOf(it, states[it], games[it].orEmpty(), period = nowMs - MONTH_MS + 1..nowMs, zone) }.sortedByDescending { it.at },
         plan = planOf(level, SkillBook(states, nowMs, latest = past.filter { it.level == level }.latestOutcomes(), before = before, zone = zone), states, chosen),
         moments = momentsOf(week[today].orEmpty(), zone),
         liftedToday = lifted.count { day(it) == today },
