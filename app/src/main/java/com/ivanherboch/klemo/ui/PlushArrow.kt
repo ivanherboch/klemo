@@ -6,7 +6,6 @@ import android.graphics.PorterDuffXfermode
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -34,7 +33,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
-/** Le pouf en peluche au fil de son appui : au repos, qui se gonfle, s'écrase, reste au fond, remonte et se calme. Rendu par `scripts/dessins/fleche.py`. */
+/** Le pouf en peluche au fil de son appui : au repos, qui s'écrase, reste au fond, remonte et se calme. Rendu par `scripts/dessins/fleche.py`. */
 internal val PLUSH_FRAMES = listOf(
     R.drawable.plush_00,
     R.drawable.plush_01,
@@ -45,17 +44,13 @@ internal val PLUSH_FRAMES = listOf(
     R.drawable.plush_06,
     R.drawable.plush_07,
     R.drawable.plush_08,
-    R.drawable.plush_09,
 )
 
 /** Au repos, tous ses poils penchés d'un côté, puis de l'autre. */
-internal val PLUSH_WINDS = listOf(R.drawable.plush_10, R.drawable.plush_11)
-
-/** Entre deux appuis qu'il fait tout seul. */
-internal const val PLUSH_REST_MS = 1_900L
+internal val PLUSH_WINDS = listOf(R.drawable.plush_09, R.drawable.plush_10)
 
 /** Le cadre des images autour du pouf, en part de sa place : il laisse de quoi s'élargir, et l'ombre. */
-private const val FULL = 1.25f
+internal const val PLUSH_FULL = 1.25f
 
 /** Sans animations, le temps que le pouf enfoncé reste sous les yeux de l'enfant avant que le jeu s'ouvre. */
 private const val STILL_MS = 350L
@@ -99,11 +94,8 @@ internal class PlushMotion(input: DataInputStream) {
         return depths[before] + (depths[after] - depths[before]) * (at - before)
     }
 
-    /** L'instant où il redescend et passe par l'écrasement [depth] : là que commence l'appui du doigt, sans prendre son élan. */
-    fun sinkingAt(depth: Float): Float {
-        val lowest = moments[1]
-        return (lowest..heldMs.toInt() step 2).firstOrNull { depth(it.toFloat()) >= depth }?.toFloat() ?: heldMs
-    }
+    /** L'instant où il descend et passe par l'écrasement [depth] : un doigt qui revient pendant qu'il remonte le reprend là où il est. */
+    fun sinkingAt(depth: Float): Float = (0..heldMs.toInt() step 2).firstOrNull { depth(it.toFloat()) >= depth }?.toFloat() ?: heldMs
 
     /** Où il en est entre l'image [frame] et la suivante, de 0 à 1 : à la mesure du chemin qu'il a fait, et non du temps passé. */
     fun share(frame: Int, ms: Float): Float {
@@ -224,8 +216,8 @@ private class PlushPainter(private val motion: PlushMotion) {
 }
 
 /**
- * La flèche verte, sur son pouf en peluche. Ses poils ondulent sous la brise et, toutes les trois secondes, le pouf s'écrase tout seul puis remonte, pour montrer le
- * geste. Sous le doigt ([source]), il s'écrase de la même façon et reste au fond tant qu'il est posé. Sans animations, il ne bouge que sous le doigt, d'un coup.
+ * La flèche verte, sur son pouf en peluche. Ses poils ondulent sous la brise, mais le pouf ne bouge que sous le doigt ([source]) : il s'écrase, et reste au fond tant
+ * que le doigt est posé. Sans animations, rien n'ondule, et il s'écrase d'un coup.
  *
  * [tapped] : l'enfant a appuyé. Même d'une touche très brève, le pouf va jusqu'au fond et remonte, puis appelle [onSeen].
  */
@@ -249,19 +241,15 @@ internal fun PlushArrow(source: InteractionSource, modifier: Modifier = Modifier
         }
         if (held || tapped) {
             // Il redescend de là où il est, sans sauter.
-            if (push.floatValue !in motion.moments[1].toFloat()..motion.heldMs) push.floatValue = motion.sinkingAt(motion.depth(push.floatValue))
-            push.play(motion.heldMs) { withFrameMillis(it) }
+            if (push.floatValue > motion.heldMs) push.floatValue = motion.sinkingAt(motion.depth(push.floatValue))
+            push.play(motion.heldMs)
             if (tapped) {
-                push.play(motion.seenMs) { withFrameMillis(it) }
+                push.play(motion.seenMs)
                 seen()
             }
-            return@LaunchedEffect
-        }
-        while (true) {
-            if (push.floatValue > 0f) push.play(motion.endMs) { withInfiniteAnimationFrameMillis(it) }
+        } else if (push.floatValue > 0f) {
+            push.play(motion.endMs)
             push.floatValue = 0f
-            delay(PLUSH_REST_MS)
-            push.play(motion.endMs) { withInfiniteAnimationFrameMillis(it) }
         }
     }
     val breeze = remember { Animatable(if (animations) 1f else 0f) }
@@ -271,19 +259,19 @@ internal fun PlushArrow(source: InteractionSource, modifier: Modifier = Modifier
     val time = rememberCalmTime()
     val painter = remember(motion) { PlushPainter(motion) }
     LivelyCanvas(modifier) {
-        val side = size.minDimension * FULL
+        val side = size.minDimension * PLUSH_FULL
         translate((size.width - side) / 2f, (size.height - side) / 2f) {
             with(painter) { plush(push.floatValue, breeze.value, time?.value ?: 0L, side) }
         }
     }
 }
 
-/** Fait avancer l'appui jusqu'à l'instant [end], au rythme de l'écran ([frame]). */
-private suspend inline fun MutableFloatState.play(end: Float, frame: ((Long) -> Float) -> Float) {
+/** Fait avancer l'appui jusqu'à l'instant [end], au rythme de l'écran. */
+private suspend fun MutableFloatState.play(end: Float) {
     val from = floatValue
     var start = -1L
     while (floatValue < end) {
-        floatValue = frame { now ->
+        floatValue = withFrameMillis { now ->
             if (start < 0L) start = now
             (from + now - start).coerceAtMost(end)
         }

@@ -2,7 +2,7 @@
 
 Les règles de l'animation 3D qu'il suit :
 - écraser et étirer : tout le pouf s'aplatit d'un bloc et ses flancs se bombent d'autant, comme s'il gardait son volume. Rien ne s'enfonce dans rien ;
-- anticiper : quand il appuie tout seul, il se gonfle un peu avant de descendre ;
+- répondre tout de suite : c'est un doigt qui l'enfonce, il part donc d'un coup, sans prendre son élan ;
 - ralentir et dépasser : c'est un ressort, il remonte plus haut que son repos, puis se calme ;
 - suivre avec retard : la pointe des poils reste en arrière de leur racine, puis la dépasse.
 
@@ -21,20 +21,21 @@ from scipy.ndimage import gaussian_filter, median_filter, shift, uniform_filter
 from scipy.spatial import cKDTree
 
 # La pointe des poils, et leur racine plus soutenue : c'est elle qui donne de la profondeur au pelage.
-CREAM, GREEN = ('F7E3C2', 'FFFCF4'), ('0B7A3C', '2FC464')
+CREAM, GREEN = ('EBD7B8', 'FFFCF4'), ('0B7A3C', '2FC464')
 # Le cadre des images, sa hauteur, et de combien le pouf est couché : on en voit le dessus et le flanc.
-WINDOW, MIDDLE, LEAN, TILT, BRIGHT = 2.76, 0.24, 46, 14, 1.25
+WINDOW, MIDDLE, LEAN, TILT, BRIGHT, AMBIENT = 2.76, 0.24, 46, 14, 1.34, 0.68
 
 # ---- Le mouvement ----
 
-# (jusqu'à, vers quel écrasement, battements par seconde, amortissement) : ce que fait le doigt invisible, et le ressort qui répond.
-PHASES = [(150, -0.22, 3.0, 0.80), (540, 1.0, 3.3, 0.62), (1_400, 0.0, 2.5, 0.36)]
-HELD_MS, END_MS = PHASES[1][0], PHASES[2][0]
+# (jusqu'à, vers quel écrasement, battements par seconde, amortissement) : ce que fait le doigt, et le ressort qui répond. Le doigt arrive avec son élan.
+PHASES = [(360, 1.0, 3.3, 0.62), (1_220, 0.0, 2.5, 0.36)]
+PUSH = 10.4
+HELD_MS, END_MS = PHASES[0][0], PHASES[1][0]
 
 
 def spring():
     """De combien le pouf est écrasé à chaque milliseconde : 1 au fond, 0 au repos, moins que 0 quand il s'étire."""
-    p, v, out = 0.0, 0.0, []
+    p, v, out = 0.0, PUSH, []
     for ms in range(END_MS + 1):
         out.append(p)
         _, goal, hertz, damping = next(f for f in PHASES if ms < f[0] or f is PHASES[-1])
@@ -49,7 +50,7 @@ def drag(p, hertz, damping=0.28):
     """L'écart entre la pointe d'un poil et sa racine : il tient à elle par un petit ressort, et la suit donc avec retard."""
     push = np.convolve(np.gradient(np.gradient(p, 1e-3), 1e-3), np.ones(31) / 31, 'same')
     w = 2 * math.pi * hertz
-    e, v, out = 0.0, 0.0, []
+    e, v, out = 0.0, -PUSH, []
     for a in push:
         out.append(e)
         v += (-a - w * w * e - 2 * damping * w * v) * 1e-3
@@ -142,7 +143,7 @@ def hair_material():
 
 class Plush:
     """Une pièce du pouf et ses poils, tirés une seule fois : d'une image à l'autre, ce sont les mêmes."""
-    def __init__(self, field, colors, count, length, step_=0.02, flat=0.45, clump=34, points=5):
+    def __init__(self, field, colors, count, length, step_=0.02, flat=0.45, clump=24, points=5):
         root, tip = [np.array(srgb(c)[:3]) for c in colors]
         self.ob = clay(field, (-1.35, -1.15, -1.35), (1.35, 0.35, 1.35), matte(colors[1]), step=step_)
         self.rest = arrays(self.ob)[0].astype(np.float64)
@@ -163,15 +164,16 @@ class Plush:
         near = cKDTree(pos[lead]).query(pos)[1]
         ends = pos[lead] + length * unit(nor[lead] * (1 - flat) + flow[lead] * flat + RNG.normal(0, 0.16, (len(lead), 3)))
         self.pos, self.size = pos, size
-        self.tip = own + (ends[near] - own) * (0.25 + 0.45 * RNG.random(n))[:, None]
+        self.tip = own + (ends[near] - own) * (0.40 + 0.36 * RNG.random(n))[:, None]
         self.mid = pos + 0.5 * (own - pos) + nor * size[:, None] * 0.10
         self.stiff = RNG.integers(0, len(DRAGS), len(lead))[near]
         self.supple = 0.75 + 0.5 * RNG.random(n)
         self.ts = np.linspace(0, 1, points)
         cu = bpy.data.hair_curves.new('poil')
         cu.add_curves([points] * n)
-        cu.points.foreach_set('radius', np.tile(0.0028 + (0.0008 - 0.0028) * self.ts ** 1.6, n).astype(np.float32))
-        tone = (0.93 + 0.14 * RNG.random(len(lead)))[near] * (0.96 + 0.08 * RNG.random(n))
+        # Plus fin qu'un pixel, un poil s'efface : tout le pelage paraît flou.
+        cu.points.foreach_set('radius', np.tile(0.0045 + (0.0012 - 0.0045) * self.ts ** 1.6, n).astype(np.float32))
+        tone = (0.85 + 0.20 * RNG.random(len(lead)))[near] * (0.85 + 0.20 * RNG.random(n))
         k = (self.ts ** 0.8)[None, :, None]
         col = np.clip((root * (1 - k) + tip * k) * tone[:, None, None], 0, 0.97)
         cu.attributes.new('teinte', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.concatenate([col, np.ones((n, points, 1))], 2).reshape(-1).astype(np.float32))
@@ -204,9 +206,9 @@ class Plush:
 
 
 def build():
-    ring_ = Plush(lambda p: puff(np.abs(disc(p, 0.80)) - 0.25, -p[..., 1] - 0.30, 0.25, 0.30), CREAM, 340_000, 0.075)
-    pad = Plush(lambda p: puff(disc(p, 0.86), -p[..., 1] - 0.32, 0.74, 0.50), GREEN, 340_000, 0.075)
-    arrow = Plush(lambda p: puff(play(p), -p[..., 1] - dome(p) - 0.03, 0.17, 0.13), CREAM, 200_000, 0.050, step_=0.014, flat=0.35)
+    ring_ = Plush(lambda p: puff(np.abs(disc(p, 0.80)) - 0.25, -p[..., 1] - 0.30, 0.25, 0.30), CREAM, 204_000, 0.075)
+    pad = Plush(lambda p: puff(disc(p, 0.86), -p[..., 1] - 0.32, 0.74, 0.50), GREEN, 204_000, 0.075)
+    arrow = Plush(lambda p: puff(play(p), -p[..., 1] - dome(p) - 0.03, 0.17, 0.13), CREAM, 120_000, 0.050, step_=0.014, flat=0.35)
     # Le sol n'est pas dessiné : il ne garde que l'ombre.
     bpy.ops.mesh.primitive_plane_add(size=12, rotation=(math.pi / 2, 0, 0))
     ground = bpy.context.object
@@ -230,7 +232,7 @@ def take(parts, path, size, samples, ms, wind, first):
     for part in parts:
         part.show(ms, wind)
     if first:
-        shoot(path, size=size, samples=samples, tilt=TILT, window=(0, MIDDLE, WINDOW), bright=BRIGHT)
+        shoot(path, size=size, samples=samples, tilt=TILT, window=(0, MIDDLE, WINDOW), bright=BRIGHT, ambient=AMBIENT)
     else:
         bpy.context.scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
@@ -241,7 +243,8 @@ def take(parts, path, size, samples, ms, wind, first):
 
 # Un filet tendu sur l'image, dont chaque nœud suit le point du pouf qui est dessous.
 MESH = 32
-SHADE = 0.70
+# La force de l'ombre, et de combien les poils sont affûtés.
+SHADE, SHARPEN = 0.70, 0.60
 
 
 def spots(q):
@@ -274,14 +277,15 @@ def breeze(source):
     """Vers où le vent couche chaque touffe, à gauche puis à droite : le glissement qui, autour de chaque nœud du filet, superpose le mieux l'image du repos et la sienne."""
     from PIL import Image
     calm, *blown = [np.asarray(Image.open(os.path.join(source, f'fleche_{k:02d}.png')).convert('RGBA')).astype(np.float32) for k in (0, len(MOMENTS), len(MOMENTS) + 1)]
-    detail = lambda i: i[..., :3].mean(-1) - uniform_filter(i[..., :3].mean(-1), 41)
     side = len(calm)
+    wide = lambda part: int(part * side) | 1
+    detail = lambda i: i[..., :3].mean(-1) - uniform_filter(i[..., :3].mean(-1), wide(0.057))
     at = np.round(np.linspace(0, side - 1, MESH + 1)).astype(int)
     inside = (calm[..., 3] > 250)[np.ix_(at, at)]
     out = []
     for wind, image in zip(WINDS, blown):
-        slides = [(x, y) for x in range(-2, 12) for y in range(-3, 4)]
-        gaps = np.stack([uniform_filter(np.abs(shift(detail(calm), (y, x * wind), order=0) - detail(image)), 71)[np.ix_(at, at)] for x, y in slides])
+        slides = [(x, y) for x in range(-3, wide(0.017)) for y in range(-5, 6)]
+        gaps = np.stack([uniform_filter(np.abs(shift(detail(calm), (y, x * wind), order=0) - detail(image)), wide(0.10))[np.ix_(at, at)] for x, y in slides])
         best = np.array(slides, float)[gaps.argmin(0)] * [wind, 1]
         # Une touffe suit ses voisines ; hors du pouf, rien ne bouge.
         best = np.dstack([median_filter(best[..., k], 5) for k in (0, 1)]) * inside[..., None]
@@ -299,6 +303,10 @@ def pack(source, res):
         a = np.asarray(Image.open(os.path.join(source, f'fleche_{k:02d}.png')).convert('RGBA')).astype(np.float32) / 255
         # L'ombre, noire et transparente, est adoucie, et s'éteint avant le bord du cadre : coupée net, elle y dessinerait un carré.
         shade = 1 - step(0.02, 0.12, a[..., :3].max(-1))
+        # Chaque poil est un peu détaché de ses voisins, comme on affûte une photo. Le vide et l'ombre ne comptent pas : ils cerneraient le pouf d'un trait clair.
+        solid, blur = (a[..., 3] * (1 - shade))[..., None], len(a) * 0.0015
+        around = gaussian_filter(a[..., :3] * solid, (blur, blur, 0)) / np.maximum(gaussian_filter(solid, (blur, blur, 0)), 1e-3)
+        a[..., :3] = np.clip(a[..., :3] + SHARPEN * (a[..., :3] - around) * (solid > 0.02), 0, 1)
         x, y = np.meshgrid(np.linspace(0, 1, a.shape[1]), np.linspace(0, 1, a.shape[0]))
         edge = step(0.0, 0.11, np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)))
         # Les images de la brise se posent sur celle du repos : elles n'ont pas d'ombre, il y en aurait deux.

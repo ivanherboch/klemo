@@ -13,7 +13,7 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `pays.py` | Les pays des jeux, un par activité : une longue bande qui boucle, en deux plans, le lointain (`loin`) et la colline de Léo (`pres`). |
 | `exporter_pays.py` | Les range dans l'application (`pays_*.webp`) et donne la couleur du sol de chacun, à recopier dans `Land.kt`. |
 | `cartes.py` | Les objets des cartes d'activités, sans les lettres : l'application les écrit dans l'écriture de l'enfant. |
-| `fleche.py` | La flèche verte de l'accueil : un pouf en peluche, à dix instants de l'appui puis sous le vent de gauche et de droite. Les mêmes poils dans chaque image ; ils suivent le pouf avec un temps de retard. `fleche.py ranger` écrit aussi le mouvement qui relie les images (`res/raw/plush_motion.bin`), lu par `PlushArrow.kt`. |
+| `fleche.py` | La flèche verte de l'accueil : un pouf en peluche, à neuf instants de l'appui puis sous le vent de gauche et de droite. Les mêmes poils dans chaque image ; ils suivent le pouf avec un temps de retard. `fleche.py ranger` écrit aussi le mouvement qui relie les images (`res/raw/plush_motion.bin`), lu par `PlushArrow.kt`. |
 | `icone.py` | L'icône de l'application, éveillée et endormie. Le lit de l'icône endormie (`icon_pillow`, `icon_quilt`, `icon_z`) est dans `objets_chambre.py` ; il ne va pas dans l'application tel quel. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
 | `etabli.py` | De quoi modeler vite un objet d'exercice : boîtes, tubes, plaques, pâte, matières, cadrage, ombre au sol. |
@@ -45,11 +45,11 @@ $P objets.py out/icone 1080 32 icon_pillow icon_quilt icon_z   # le lit de l'ic�
 $P icone.py out/leo out/icone $R
 ```
 
-La flèche de l'accueil, treize images, quatre à la fois :
+La flèche de l'accueil, onze images, quatre à la fois. Celles qu'on voit au repos font 1 080 pixels : plus petites que leur place à l'écran, elles seraient floues. Celles de l'appui passent vite, 810 suffisent :
 
 ```bash
-seq 0 12 | FILS=1 xargs -P 4 -I{} $P fleche.py out/fleche 640 40 {}   # côté en pixels, échantillons, numéro de l'image ; sans numéro, toutes à la suite
-$P fleche.py ranger out/fleche $R
+printf '%s\n' '1080 24 0' '1080 24 9' '1080 24 10' '810 24 '{1..8} | FILS=1 xargs -P 4 -I{} sh -c "$P fleche.py rendre out/fleche {}"   # côté en pixels, échantillons, numéro de l'image
+$P fleche.py ranger out/fleche ../../app/src/main/res
 ```
 
 Les objets des exercices, tous ou quelques-uns :

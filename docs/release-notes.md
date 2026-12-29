@@ -1,3 +1,8 @@
+## Klémo 0.69.5 — Une flèche bien nette
+
+- **La flèche en peluche n'est plus floue** : on distingue ses poils un à un, le blanc a du relief, et le bord de la flèche se découpe franchement sur le vert. Ses images étaient plus petites que leur place à l'écran et paraissaient brouillées une fois agrandies ; elles sont maintenant assez grandes pour les téléphones et les tablettes.
+- **Elle ne s'enfonce plus toute seule** : elle s'écrase seulement sous le doigt, aussi vite qu'avant. Au repos, ses poils continuent d'onduler doucement.
+
 ## Klémo 0.69.4 — Des séances prêtes plus vite
 
 - **Une séance se prépare deux à cinq fois plus vite.** Klémo refaisait les mêmes calculs plusieurs fois avant chaque partie. Les jeux proposés en petite, moyenne et grande section sont exactement les mêmes.

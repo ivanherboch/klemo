@@ -4,7 +4,6 @@ import android.content.res.Resources
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +58,7 @@ import com.ivanherboch.klemo.ui.DrumArt
 import com.ivanherboch.klemo.ui.EarArt
 import com.ivanherboch.klemo.ui.FaceArt
 import com.ivanherboch.klemo.ui.FinishedBoard
+import com.ivanherboch.klemo.ui.HeroPlayButton
 import com.ivanherboch.klemo.ui.LEO_FEET
 import com.ivanherboch.klemo.ui.Land
 import com.ivanherboch.klemo.ui.LandView
@@ -75,7 +74,6 @@ import com.ivanherboch.klemo.ui.PLUSH_FRAMES
 import com.ivanherboch.klemo.ui.PLUSH_WINDS
 import com.ivanherboch.klemo.ui.Performance
 import com.ivanherboch.klemo.ui.Picture
-import com.ivanherboch.klemo.ui.PlushArrow
 import com.ivanherboch.klemo.ui.PuzzleArt
 import com.ivanherboch.klemo.ui.ROOM_COLORS
 import com.ivanherboch.klemo.ui.Render
@@ -233,10 +231,10 @@ class DrawingCatalog private constructor(private val printOf: (Int) -> Int) {
         decor("nuit_lune_soir", "la lune après le soleil", bedtime) { Wide(it) { place -> MoonAfterSunset(place) } }
     }
 
-    /** La flèche en peluche ; en grand, elle bouge comme sur l'accueil. */
+    /** La flèche en peluche ; en grand, elle s'écrase sous le doigt comme sur l'accueil. */
     private fun plush() = add("fleche_verte", DrawingPage.GAMES, listOf(ARROW), "Sur l'accueil", PLUSH_FRAMES + PLUSH_WINDS, prepare = { preparePlush() }) { modifier, large ->
         Sized(modifier.on(Sky)) { side ->
-            if (large) PlushArrow(remember { MutableInteractionSource() }, Modifier.size(side * 0.88f)) else Render(PLUSH_FRAMES.first(), Modifier.size(side))
+            if (large) HeroPlayButton(side * 0.88f, onClick = {}) else Render(PLUSH_FRAMES.first(), Modifier.size(side))
         }
     }
 
