@@ -55,8 +55,8 @@ import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
 import com.ivanherboch.klemo.feature.exercise.StepUiState
 import com.ivanherboch.klemo.feature.parent.dateLabel
 import com.ivanherboch.klemo.feature.pastgames.GamePage
-import com.ivanherboch.klemo.feature.pastgames.PastGameSheet
 import com.ivanherboch.klemo.feature.pastgames.LocalPictureReading
+import com.ivanherboch.klemo.feature.pastgames.PastGameSheet
 import com.ivanherboch.klemo.feature.pastgames.PastGamesActions
 import com.ivanherboch.klemo.feature.pastgames.PastGamesContent
 import com.ivanherboch.klemo.feature.pastgames.PastGamesScreen
@@ -524,6 +524,7 @@ class BancDesJeuxTest {
         rule.waitForIdle()
         rule.onAllNodes(hasText(games[1].question.tied()) and hasClickAction()).onFirst().performClick()
         rule.capture("past_game_$name")
+        rule.onNodeWithContentDescription("L'écran pendant la question").assertExists()
         rule.onNodeWithText("Ce jeu est-il mal fait ?").assertExists()
         rule.onNodeWithText("Jeu suivant").assertExists()
     }

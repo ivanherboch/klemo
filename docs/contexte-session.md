@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.69.3` (`versionCode = 91`), publiée en release GitHub `v0.69.3`.
+- **Version actuelle du code** : `0.69.4` (`versionCode = 92`), publiée en release GitHub `v0.69.4`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -63,7 +63,7 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Nombres** (`NumberGames`) : jusqu'à 6 et en points de dé en moyenne section, jusqu'à 10 et en chiffres ensuite. Léo compte « une pomme, deux pommes », jamais
   « un, deux, trois » en montrant chaque objet. La photo d'une chose à compter n'en montre qu'une (ni citron, ni kiwi, ni olive : ils sont plusieurs sur la photo).
 - **Des barres au CP seulement** (`Face.Bars`, `SchoolNumbers.ask`, 0.58.0) : les objets en `EASY`, les barres en `NORMAL`, l'histoire seule en `HARD`. `PickCard.help` rend les objets dès la première erreur ; `PickCard.ending` montre la réponse (le pion avance, le carton s'ouvre).
-  Aucun signe +, − ou =, aucune barre ni billet de cinquante euros avant le CP (`AuditDesProgrammesTest.signsAndBarsWaitForCp`).
+  Aucun signe +, − ou =, aucune barre ni billet de cinquante euros avant le CP (`ToutesLesLeconsTest.signsAndBarsWaitForCp`).
 - **Monde** (`WorldGames`) : aucune mauvaise image ne doit pouvoir être défendue comme bonne réponse ; `Fact.from` et `ShortStory.from` donnent la première classe d'une question.
 - **La difficulté suit l'enfant** (`Skill.kt`, `AdaptationTest`) : trois niveaux par savoir-faire. `NORMAL` est ce que la classe propose ; `EASY` et `HARD` restent dans son
   programme (mêmes quantités maximales, mêmes contenus). Plus facile dès que Léo a montré la réponse ou après 2 aides de suite ; plus difficile après 3 réussites
@@ -73,7 +73,7 @@ L'historique de chaque version est dans `docs/release-notes.md` (0.29 et avant :
 - **Reprendre ce qui a été montré** : trois écrans plus loin, avec une autre question (`ExerciseSessionState.spares`) ; s'il n'y a plus trois écrans, à la séance suivante. En petite section, cette reprise vient en deuxième, jamais pour ouvrir la séance (`SkillBook.toResume`), et pas après deux échecs de suite.
 - Les `id` de `Skill` et l'ordre de `Difficulty` sont enregistrés chez les familles : ne jamais les changer. Rien de cela ne se montre à l'enfant.
 - **Un savoir-faire = une entrée de `Skill`** (domaine, première classe `from`, dernière classe `until` pour un geste que la suite remplace, geste ou non), une leçon dans `Looks.kt`, un jeu dans un fichier `…Games.kt`, une ligne dans
-  `docs/programme-officiel.md` avec la page du programme (`ProgrammeOfficielTest`). `SavoirFaireTest` échoue s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
+  `docs/programme-officiel.md` avec la page du programme (`ProgrammeOfficielTest`). `ToutesLesLeconsTest` et `SavoirFaireTest` échouent s'il manque la leçon ou le jeu, si une classe dépasse ses limites ou si deux réponses sont justes ;
   `SavoirFaireScreenshotsTest` dessine chacun sur petit téléphone, téléphone couché et tablette.
 - **Séance guidée** (`SessionPlan.course`, `SkillChoice`, `EnseignantTest`) : elle suit ce que ferait un enseignant particulier, demande de l'auteur (0.41.0). Dans l'ordre : ce que l'enfant connaît (une lettre), ce dont il a le plus besoin,
   la nouveauté avec sa leçon, un tour de chaque domaine, d'autres reprises, puis la nouveauté une seconde fois, jamais deux jeux du même savoir-faire à la suite. Aucune place n'est réservée à ce qui est su : l'oreille prend le savoir-faire qui en a le plus besoin,
@@ -310,7 +310,13 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   Un échange demandé en arrière-plan doit finir avant que le test change quoi que ce soit : `FamilyDevice.connect` l'attend.
 - `AnciennesVersionsTest` garde chaque version lisible par les précédentes, depuis la 0.47 : s'il échoue, corriger l'application, jamais `Klemo047` ni les fichiers de `resources/synchro/`.
 - Les faux enfants, progrès, réglages et la fausse voix sont dans `Fakes.kt`, communs à tous les tests ; `FakeVoice.heard` garde ce que Léo a dit.
-- Une attente en temps réel est presque toujours une erreur : faire avancer l'horloge simulée.
+- Une attente en temps réel est presque toujours une erreur : faire avancer l'horloge simulée. Une image se lit aussitôt avec `LocalPictureReading`.
+- **`ToutesLesLeconsTest` joue une seule fois toutes les leçons** qu'un parent peut choisir (chaque classe, chaque savoir-faire, trois difficultés, soixante séances au moins), et toutes les règles s'y vérifient ensemble.
+  Une règle qui vaut pour tous les jeux s'ajoute là (`Rule`), jamais dans un nouveau parcours : une règle de plus ne coûte presque rien, un parcours de plus coûte plusieurs secondes.
+- `EnseignantTest` fait vivre chaque enfant simulé une seule fois (`Child.days`) et ses cinq règles lisent la même vie.
+- Dans une boucle, le message d'une vérification s'écrit entre accolades (`Verifications.kt` : `assertTrue(ok) { "$jeu" }`) : décrire un jeu prend bien plus longtemps que le vérifier.
+- Avant de retirer un test en double, glisser dans l'application l'erreur qu'il attrapait et voir un autre test échouer (fait pour dix-neuf erreurs, 0.69.4).
+- `python3 scripts/temps-des-tests.py` dit quels tests prennent le plus de temps, après une suite complète.
 
 ### Fluidité et état (à garder)
 - Une photo s'affiche avec `rememberPhoto` (jamais `painterResource`, qui la relit à chaque affichage) ; `PreloadPhotos` prépare celles de l'écran suivant, et
@@ -360,7 +366,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
 - `AndroidVoice` : la voix de l'appareil ne démarre que pour ce qui n'est pas enregistré ; `offlineFrenchAvailable` vaut `null` tant qu'elle n'a pas répondu. Tout s'y passe sur le fil principal.
 - **Après une erreur**, Léo nomme la carte touchée (`seenAt`, `SeenCards.kt`) sans dire « non ». Une carte qui répond pour l'image (« oui », « fort », un bruit à deviner, deux côtés à comparer) ne se nomme pas : on croirait qu'elle est juste.
 - **V, J et CH ne se disent jamais seuls** : la voix de synthèse les dit mal. Il faudrait enregistrer une personne ; en attendant, un mot-repère suffit. `ch` n'entre jamais dans `AlphabetContent.heldSounds` (`AuditDesProgrammesTest`).
-- Changer un mot d'une phrase de Léo la rend introuvable parmi les enregistrements : `ToutEstEnregistreTest` et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
+- Changer un mot d'une phrase de Léo la rend introuvable parmi les enregistrements : `ToutesLesLeconsTest` (ce qu'il dit en jouant), `ToutEstEnregistreTest` (le reste) et les tests des écrans (`RecordedVoice.check`) disent laquelle enregistrer.
 - `app/src/main/baseline-prof.txt` fait préparer le code de Klémo par Android, peu après l'installation.
 
 ### Ressources et scripts
@@ -419,7 +425,7 @@ Consigne du 24/12/2026 : en cas d'erreur, ne pas s'arrêter ; en trouver la caus
 
 Commandes :
 ```bash
-./gradlew --no-daemon :app:testDebugUnitTest   # 1 170 tests, 1 444 écrans dessinés et contrôlés
+./gradlew --no-daemon :app:testDebugUnitTest   # 1 188 tests, 1 444 écrans dessinés et contrôlés
 SHOT_DIR=/un/dossier ./gradlew :app:testDebugUnitTest   # la même chose, en enregistrant les 1 307 captures
 ./gradlew --no-daemon :app:assembleRelease     # APK minifié R8 (voix enregistrée, 4 effets et 20 bruits WAV, 497 WebP)
 ```

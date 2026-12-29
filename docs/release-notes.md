@@ -1,3 +1,8 @@
+## Klémo 0.69.4 — Des séances prêtes plus vite
+
+- **Une séance se prépare deux à cinq fois plus vite.** Klémo refaisait les mêmes calculs plusieurs fois avant chaque partie. Les jeux proposés en petite, moyenne et grande section sont exactement les mêmes.
+- **Au CP, plus de lettre ni de mot refait deux fois de suite** : à certaines étapes, « Écrire une lettre » redemandait « y », et « Écrire un mot » redemandait « lama » ou « robe ». L'enfant reprend maintenant une autre lettre ou un autre mot, déjà appris.
+
 ## Klémo 0.69.3 — La flèche répond un peu plus vite
 
 - **Le jeu s'ouvre une demi-seconde environ après l'appui**, au lieu de trois quarts de seconde. On voit toujours la flèche s'enfoncer jusqu'au fond, puis remonter.

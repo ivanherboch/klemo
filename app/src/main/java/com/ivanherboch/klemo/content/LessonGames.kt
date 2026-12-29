@@ -47,9 +47,11 @@ internal class LessonGames(
 
     private fun id() = soFar.id()
 
-    /** Certaines étapes du CP n'ont qu'une lettre seule, « y » : plutôt que de la refaire deux fois, l'enfant en reprend d'autres, déjà apprises. */
-    private fun severalOf(own: List<String>): List<String> = if (own.size >= 2) own else {
-        own + Progression.stepOf(1).graphemeIds.filter { it in AlphabetContent.byLetter && it != Progression.SILENT_H && it !in own }.shuffled(rng)
+    /** Certaines étapes du CP n'ont qu'une lettre seule, « y » : plutôt que de la refaire deux fois, l'enfant en reprend d'autres, qu'il sait déjà lire. */
+    private fun severalOf(own: List<String>): List<String> {
+        if (own.size >= 2) return own
+        val others = if (setup.young) NURSERY_VOWELS else Progression.stepOf(1).graphemeIds.filter { it in AlphabetContent.byLetter && it != Progression.SILENT_H && reading.reads(listOf(it)) }
+        return (own + (others - own.toSet()).shuffled(rng)).ifEmpty { NURSERY_VOWELS }
     }
 
     /** Lettres, syllabes ou mots écrits à choisir : deux au premier tour d'une leçon ou si l'enfant bute, et d'abord deux en petite section. */
