@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -35,6 +36,7 @@ class FlecheEnPelucheTest {
     @get:Rule val rule = createComposeRule()
 
     private var played = 0
+    private val arrow get() = rule.onNodeWithContentDescription("Jouer tout de suite avec Léo")
 
     private fun show(animations: Boolean = true) {
         val context = ApplicationProvider.getApplicationContext<KlemoApp>()
@@ -137,14 +139,31 @@ class FlecheEnPelucheTest {
     fun itStaysDownUnderTheFinger() {
         show()
         val still = picture()
-        val button = rule.onNodeWithContentDescription("Jouer tout de suite avec Léo")
-        button.performTouchInput { down(center) }
+        arrow.performTouchInput { down(center) }
         repeat(2) { assertTrue("au fond tant que le doigt est posé", after(1_500L) widerThan still) }
         assertEquals(0, played)
-        button.performTouchInput { up() }
+        arrow.performTouchInput { up() }
         rule.mainClock.advanceTimeByFrame()
-        assertEquals("l'appui compte dès que le doigt se lève", 1, played)
-        assertEquals("puis il remonte", 1.0, after(plushMotion.endMs.toLong()).wide() / still.wide(), 0.015)
+        assertEquals("le pouf remonte d'abord", 0, played)
+        assertEquals("puis il a repris sa place", 1.0, after(plushMotion.endMs.toLong()).wide() / still.wide(), 0.015)
+        assertEquals("et le jeu s'est ouvert", 1, played)
+    }
+
+    /** L'enfant tape vite, et souvent plusieurs fois : il voit quand même le pouf s'écraser à fond, et le jeu s'ouvre une seule fois, sans tarder. */
+    @Test
+    fun aQuickTapShowsThePressBeforeTheGame() {
+        show()
+        val still = picture()
+        arrow.performClick()
+        assertTrue("il s'écrase", after(BOTTOM_MS) widerThan still)
+        arrow.performClick()
+        assertTrue("et reste au fond le temps d'être vu", after(BOTTOM_MS) widerThan still)
+        assertEquals("le jeu attend", 0, played)
+        arrow.performClick()
+        assertEquals("il remonte", 1.0, after(OPENS_MS - 2 * BOTTOM_MS).wide() / still.wide(), 0.03)
+        assertEquals("le jeu s'ouvre une fois", 1, played)
+        rule.mainClock.advanceTimeBy(PLUSH_REST_MS + 2 * plushMotion.endMs.toLong())
+        assertEquals("et une seule", 1, played)
     }
 
     @Test
@@ -152,13 +171,22 @@ class FlecheEnPelucheTest {
         show(animations = false)
         val still = picture()
         assertEquals(0.0, after(5_000L) hairs still, 0.0)
-        rule.onNodeWithContentDescription("Jouer tout de suite avec Léo").performTouchInput { down(center) }
+        arrow.performTouchInput { down(center) }
         assertTrue("sous le doigt, elle s'enfonce quand même", after(500L) widerThan still)
+        arrow.performTouchInput { up() }
+        assertTrue("et on a le temps de le voir", after(BOTTOM_MS) widerThan still)
+        assertEquals(0, played)
+        assertEquals("avant qu'elle remonte", 0.0, after(OPENS_MS) hairs still, 0.0)
+        assertEquals("et que le jeu s'ouvre", 1, played)
     }
 
     private companion object {
         const val SIDE = 800
         const val ARRIVED_MS = 700L
         const val BREEZE_MS = 900L
+
+        /** Après la touche : le pouf est au fond, puis le jeu est ouvert. */
+        const val BOTTOM_MS = 160L
+        const val OPENS_MS = 900L
     }
 }

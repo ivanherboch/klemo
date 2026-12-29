@@ -1,3 +1,9 @@
+## Klémo 0.69.2 — On voit la flèche s'enfoncer
+
+- **Le jeu attend que la flèche se soit enfoncée puis relevée**, environ trois quarts de seconde. Avant, une touche rapide ouvrait le jeu avant même que le pouf ait bougé.
+- **Taper plusieurs fois ne change rien** : le jeu s'ouvre une seule fois, sans attendre plus longtemps.
+- **Sans animations** (réglage d'Android), la flèche reste enfoncée un court instant avant que le jeu s'ouvre.
+
 ## Klémo 0.69.1 — La flèche en peluche, refaite
 
 La flèche en peluche de la 0.69.0 n'était pas réussie, surtout enfoncée : le vert tombait dans un trou et le blanc se tachait de noir. Elle est entièrement remodelée, d'après les règles de l'animation 3D.
