@@ -22,14 +22,18 @@ import com.ivanherboch.klemo.data.sync.SyncException
 import com.ivanherboch.klemo.data.sync.SyncLink
 import com.ivanherboch.klemo.data.sync.SyncProblem
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -608,6 +612,29 @@ class SynchroTest {
         tablet.sync.playing.value = false
         withTimeout(10_000) { tablet.sync.received.first { it > before } }
         assertEquals(2, tablet.db.progress().allGames().size)
+    }
+
+    /** Un appareil si chargé qu'il ne voit passer ni le début ni la fin du jeu : ce qui attendait arrive quand même. */
+    @Test
+    fun unJeuFermeSurUnAppareilChargeEchangeQuandMeme() = runBlocking {
+        val thread = Executors.newSingleThreadExecutor()
+        val phone = device("telephone")
+        val tablet = FamilyDevice("tablette", drive, CoroutineScope(thread.asCoroutineDispatcher() + scope.coroutineContext.job), "0.47.0").also { opened += it }
+        val p = phone.child("Lina", T0)
+        phone.connect(T0 + 1)
+        tablet.connect(T0 + 2)
+        phone.plays(p, Skill.SHAPE, Outcome.ALONE, T0 + 1_000)
+        phone.meet()
+        val before = tablet.sync.received.value
+        val free = CountDownLatch(1)
+        thread.execute { free.await() }
+        tablet.sync.playing.value = true
+        tablet.meet(T0 + 2_000)
+        tablet.sync.playing.value = false
+        free.countDown()
+        withTimeout(10_000) { tablet.sync.received.first { it > before } }
+        assertEquals(1, tablet.db.progress().allGames().size)
+        thread.shutdown()
     }
 
     /** L'enfant touche « Jouer » pendant que l'addition s'écrit : elle s'annule tout entière. */

@@ -101,10 +101,14 @@ private fun settledAt(tries: List<GameTrace>, zone: ZoneId): Long? {
     return since.withIndex().firstOrNull { (index, game) -> index + 1 >= SURE_TIMES && SpacedReview.dayOf(game.playedAt, zone) != SpacedReview.dayOf(since.first().playedAt, zone) }?.value?.playedAt
 }
 
-/** Combien de compétences étaient acquises à la fin de chacune des [WEEKS] dernières semaines, la dernière finissant aujourd'hui ; parmi celles qui le sont encore. */
+/**
+ * Combien de compétences étaient acquises à la fin de chacune des [WEEKS] dernières semaines, la dernière finissant aujourd'hui ; parmi celles qui le sont encore.
+ * Une seule semaine vide montre d'où l'on part. Rien tant qu'il n'y a pas deux semaines à comparer : une barre isolée ne dit rien.
+ */
 internal fun acquiredByWeek(skills: List<SkillReport>, today: LocalDate, dayOf: (Long) -> LocalDate): List<Int> {
     val days = skills.mapNotNull { it.state }.filter { it.isAcquired }.map { dayOf(it.acquiredAt) }
-    return (WEEKS - 1 downTo 0).map { ago -> days.count { it <= today.minusDays(7L * ago) } }
+    val weeks = (WEEKS - 1 downTo 0).map { ago -> days.count { it <= today.minusDays(7L * ago) } }
+    return if (weeks[WEEKS - 2] == 0) emptyList() else weeks.drop((weeks.indexOfFirst { it > 0 } - 1).coerceAtLeast(0))
 }
 
 private const val WEEKS = 8

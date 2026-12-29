@@ -163,9 +163,8 @@ internal fun ProgressCard(report: ChildReport, onOpen: (Skill) -> Unit) {
     if (report.judged.all { it.state == null }) return
     val c = LocalKlemo.current
     ParentCard("Ses progrès") {
-        // Les semaines d'avant la première compétence acquise ne disent rien : une seule suffit à montrer d'où l'on part.
-        val weeks = report.acquiredByWeek.let { all -> all.drop((all.indexOfFirst { it > 0 } - 1).coerceAtLeast(0)) }
-        if (weeks.last() > 0) {
+        val weeks = report.acquiredByWeek
+        if (weeks.isNotEmpty()) {
             SectionTitle("Compétences acquises, semaine après semaine")
             Bars(
                 weeks.mapIndexed { index, count ->

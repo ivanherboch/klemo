@@ -12,6 +12,7 @@ Le suivi répond maintenant à trois questions : où en est votre enfant, qu'est
 - **Pour chaque domaine, les mots de l'école maternelle** : « Réussit souvent », « En voie de réussite », « Ne réussit pas encore ». Klémo attend d'avoir vu assez de jeux avant de le dire.
 - **Les réussites du premier coup sont expliquées** : trop difficile, bonne difficulté, ou devenu facile.
 - « Envoyer le bilan » contient aussi les points forts et les progrès du mois.
+- **Synchronisation** : ce qui arrive d'un autre appareil pendant un jeu s'ajoute toujours dès la fin de ce jeu, même sur un appareil très chargé.
 
 Votre enfant n'est comparé qu'à lui-même : ni note, ni pourcentage. Klémo n'enregistre rien de plus qu'avant. Les sources de chaque indicateur sont dans [docs/indicateurs-du-suivi.md](https://github.com/ivanherboch/klemo/blob/main/docs/indicateurs-du-suivi.md).
 

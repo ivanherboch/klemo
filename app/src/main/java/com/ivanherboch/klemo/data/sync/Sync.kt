@@ -251,6 +251,8 @@ class Sync(
         val link = memory.link.first()
         // Pendant un jeu, cet appareil dit ce qu'il sait ; ce qui arrive des autres attendra. Le tout premier échange attend aussi.
         val busy = playing.value
+        // L'échange retenu repart lui-même : sur un appareil très chargé, l'écoute de [playing] peut manquer un début et une fin trop rapprochés.
+        if (busy) scope.launch { playing.first { !it }; exchange() }
         if (busy && !link.joined) return null
         val (folder, files) = open(link.account)
         val myName = memory.fileName()

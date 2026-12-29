@@ -120,6 +120,8 @@ class ProgresTest {
     fun weeksAddUp() {
         val report = report(listOf(acquired(Skill.SHAPE, 0), acquired(Skill.DIGIT, 7), acquired(Skill.COLORS, 8), acquired(Skill.BODY, 200), state(Skill.COMPARE, recent = arrayOf(a))))
         assertEquals(listOf(1, 1, 1, 1, 1, 1, 3, 4), report.acquiredByWeek)
+        assertEquals("une semaine vide montre le départ", listOf(0, 1, 2), report(listOf(acquired(Skill.SHAPE, 0), acquired(Skill.DIGIT, 9))).acquiredByWeek)
+        assertEquals("une barre isolée ne dit rien", emptyList<Int>(), report(listOf(acquired(Skill.SHAPE, 6))).acquiredByWeek)
     }
 
     @Test
