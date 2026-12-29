@@ -177,11 +177,13 @@ def shape(parts):
             front = close[depth[close] > depth[close].max() - 0.10]
         x, y, z = pos[front].mean(0)
         n = unit(nor[front].mean(0))
-        # Posé dans l'herbe, le bas du pouf ne bouge pas.
-        out[k] = [x, z, -y, n[0], n[2], -n[1], step(0.02, 0.34, -y) * math.exp(-max(far[k] - 0.02, 0) / 0.05)]
-    out = gaussian_filter(out.reshape(MESH + 1, MESH + 1, 7), (0.7, 0.7, 0)).reshape(-1, 7)
-    out[:, 3:6] = unit(out[:, 3:6])
-    return out
+        # Posé dans l'herbe, le bas du pouf ne bouge pas. Autour, l'image s'étire sur une bonne largeur : sinon le bord, en gonflant, passerait par-dessus elle.
+        out[k] = [x, z, -y, n[0], n[2], -n[1], step(0.0, 0.42, -y) * math.exp(-max(far[k] - 0.02, 0) / 0.16)]
+    out = out.reshape(MESH + 1, MESH + 1, 7)
+    # Une toile gonflée est lisse : suivre chaque pli entre la flèche, le vert et le bord replierait l'image sur elle-même.
+    for what, width in ((slice(0, 3), 1), (slice(3, 6), 4), (slice(6, 7), 2)):
+        out[..., what] = gaussian_filter(out[..., what], (width, width, 0))
+    return out.reshape(-1, 7)
 
 
 def pack(source, res):

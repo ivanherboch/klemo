@@ -123,7 +123,7 @@ class FluiditeTest {
         val gravity = ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER)
         sensors.addSensor(gravity)
         fun tilt(right: Float, frames: Int) = repeat(frames) {
-            rule.runOnUiThread { sensors.sendSensorEventToListeners(SensorEventBuilder.newBuilder().setSensor(gravity).setValues(floatArrayOf(-right, 6.7f, 6.7f)).build()) }
+            rule.runOnUiThread { sensors.sendSensorEventToListeners(SensorEventBuilder.newBuilder().setSensor(gravity).setValues(floatArrayOf(-right, 6.436f, 7.404f)).build()) }
             rule.mainClock.advanceTimeByFrame()
         }
         rule.mainClock.autoAdvance = false

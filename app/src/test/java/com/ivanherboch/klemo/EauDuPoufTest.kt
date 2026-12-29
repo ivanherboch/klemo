@@ -1,9 +1,10 @@
 package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.ui.BED_RADIUS
-import com.ivanherboch.klemo.ui.Balance
 import com.ivanherboch.klemo.ui.EARTH
+import com.ivanherboch.klemo.ui.PHONE_HELD
 import com.ivanherboch.klemo.ui.Pull
+import com.ivanherboch.klemo.ui.TABLET_HELD
 import com.ivanherboch.klemo.ui.WaterBed
 import kotlin.math.PI
 import kotlin.math.abs
@@ -31,7 +32,13 @@ class EauDuPoufTest {
     private val right get() = water.heightAt(0.9f, 0f)
     private val left get() = water.heightAt(-0.9f, 0f)
 
-    private fun tilted(degrees: Double) = (degrees * PI / 180).let { Pull((EARTH * sin(it)).toFloat(), 0f, (EARTH * cos(it)).toFloat()) }
+    /** L'appareil dressé de [pitch] degrés au-dessus de la table, son côté droit plus bas de [roll] degrés. */
+    private fun held(pitch: Double = PHONE_HELD.toDouble(), roll: Double = 0.0, usual: Float = PHONE_HELD): Pull {
+        val (p, r) = pitch * PI / 180 to roll * PI / 180
+        return Pull.felt((-EARTH * sin(r)).toFloat(), (EARTH * cos(r) * sin(p)).toFloat(), (EARTH * cos(r) * cos(p)).toFloat(), usual)
+    }
+
+    private fun tilted(degrees: Double) = held(roll = degrees)
 
     @Test
     fun itNeverGainsNorLosesWater() {
@@ -42,32 +49,55 @@ class EauDuPoufTest {
     }
 
     @Test
-    fun itRunsToTheLowSideThenComesBack() {
+    fun itRunsToTheLowSideAndStaysThere() {
         flow(4f, tilted(15.0))
         assertTrue("elle monte du côté bas : $right", right in 0.08f..0.30f)
         assertEquals("et descend d'autant de l'autre", -right, left, 0.01f)
-        assertFalse("tant qu'elle penche, elle peut encore revenir : on ne la fige pas", water.isCalm)
-        flow(4f, Pull(0f, EARTH * 0.25f, EARTH))
-        assertTrue("vers le haut du dessin aussi", water.heightAt(0f, 0.9f) > 0.08f && water.heightAt(0f, -0.9f) < -0.08f)
-        flow(6f)
+        assertTrue("elle s'arrête", water.isCalm)
+        val there = right
+        flow(60f, tilted(15.0))
+        assertEquals("et n'en bouge plus tant que l'appareil est penché", there, right, 0.002f)
+        flow(4f)
         assertTrue("à plat, elle redevient plate : ${highest()}", highest() < 0.004f)
-        assertTrue("et on peut cesser de la dessiner", water.isCalm)
+        assertTrue(water.isCalm)
     }
 
-    /** Une cuve de cette taille a sa propre cadence : l'eau y va et vient en huit dixièmes de seconde. */
+    /** Plus l'appareil penche, plus l'eau penche, mais la toile se tend et la retient de plus en plus. */
+    @Test
+    fun theMoreItTiltsTheMoreItLeans() {
+        val leans = listOf(5.0, 10.0, 20.0, 40.0, 80.0).map { angle -> WaterBed().apply { settle(tilted(angle)) }.heightAt(0.9f, 0f) }
+        assertTrue("$leans", leans.zipWithNext().all { (a, b) -> b > a })
+        assertTrue("deux fois plus penché, presque deux fois plus d'eau : $leans", leans[1] / leans[0] in 1.7f..2f)
+        assertTrue("mais jamais n'importe quoi : $leans", leans.last() < 0.45f)
+    }
+
+    /** Quand l'accueil s'ouvre, l'eau est déjà là où elle finirait par se poser : rien ne se met à couler tout seul. */
+    @Test
+    fun itOpensWithWaterAlreadySettled() {
+        for (pull in listOf(held(), held(pitch = 0.0), held(pitch = 80.0, roll = 20.0))) {
+            water.settle(pull)
+            val before = spots.map { (r, turn) -> water.heightAt(r * cos(turn), r * sin(turn)) } + water.squash
+            assertFalse(water.isUnsettled(pull))
+            flow(3f, pull)
+            val after = spots.map { (r, turn) -> water.heightAt(r * cos(turn), r * sin(turn)) } + water.squash
+            assertTrue("$pull", before.zip(after).all { (a, b) -> abs(a - b) < 0.004f })
+        }
+    }
+
+    /** Une cuve de cette taille a sa propre cadence : l'eau y va et vient un peu plus de deux fois par seconde, assez vite pour suivre une main. */
     @Test
     fun itSwaysAtTheRhythmOfWater() {
         flow(4f, tilted(10.0))
         val crossings = mutableListOf<Int>()
         var before = right
         var frame = 0
-        flow(3f) {
+        flow(2f) {
             if (before * right < 0f) crossings += frame
             before = right
             frame++
         }
         val period = 2f * (crossings[2] - crossings[0]) / 2 / 60
-        assertTrue("un va-et-vient dure $period s", period in 0.7f..0.95f)
+        assertTrue("un va-et-vient dure $period s", period in 0.36f..0.52f)
     }
 
     @Test
@@ -77,11 +107,11 @@ class EauDuPoufTest {
         water.letGo()
         val waves = List(5) {
             var most = 0f
-            flow(0.8f) { most = maxOf(most, highest()) }
+            flow(0.6f) { most = maxOf(most, highest()) }
             most
         }
-        assertTrue("$waves", waves.zipWithNext().all { (a, b) -> b < 0.6f * a })
-        assertTrue("en quatre secondes, elle est calme", water.isCalm)
+        assertTrue("$waves", waves.zipWithNext().all { (a, b) -> b < 0.7f * a })
+        assertTrue("en trois secondes, il n'en reste presque rien : $waves", waves.last() < 0.03f)
     }
 
     @Test
@@ -106,8 +136,9 @@ class EauDuPoufTest {
     @Test
     fun aFingerThatComesBackDoesNotJolt() {
         var before = 0f
+        var fastest = 0f
         val steady = {
-            assertTrue("jamais d'à-coup", abs(water.heightAt(0f, 0f) - before) < 0.14f)
+            fastest = maxOf(fastest, abs(water.heightAt(0f, 0f) - before))
             before = water.heightAt(0f, 0f)
         }
         repeat(4) {
@@ -116,6 +147,7 @@ class EauDuPoufTest {
             water.letGo()
             flow(0.1f, then = steady)
         }
+        assertTrue("jamais d'à-coup : $fastest", fastest < 0.2f)
     }
 
     @Test
@@ -130,82 +162,69 @@ class EauDuPoufTest {
         assertEquals(heights[0], heights[2], 0.02f)
     }
 
+    /** Entre deux images, le capteur mesure plusieurs fois : la secousse la plus brève compte aussi. */
+    @Test
+    fun evenTheShortestJoltCounts() {
+        water.flow(1f / 60, Pull.LEVEL, Pull(20f, 0f, EARTH))
+        flow(0.05f)
+        assertTrue("$right", right > 0.01f)
+    }
+
+    /** Secoué vers soi, l'appareil rend l'eau plus lourde puis plus légère : le coussin s'aplatit, puis s'étire. */
+    @Test
+    fun itFlattensWhenItGetsHeavier() {
+        flow(3f, Pull(0f, 0f, 1.6f * EARTH))
+        assertTrue("${water.squash}", water.squash in 0.05f..0.25f)
+        flow(3f, Pull(0f, 0f, 0.4f * EARTH))
+        assertTrue("${water.squash}", water.squash in -0.25f..-0.05f)
+        flow(3f)
+        assertEquals(0f, water.squash, 0.002f)
+        assertEquals("sans pencher", 0f, highest(), 0.001f)
+    }
+
     /** Un petit secoue l'appareil de toutes ses forces : le pouf danse, mais garde sa forme. */
     @Test
     fun shakingItHardDoesNotBreakIt() {
         val random = Random(4)
-        val balance = Balance()
         var most = 0f
+        var flattest = 0f
         repeat(1_200) {
             if (it % 90 == 0) water.touch(random.nextFloat() - 0.5f, random.nextFloat() - 0.5f) else if (it % 90 == 40) water.letGo()
-            balance.feel(random.nextFloat() * 60 - 30, 7f + random.nextFloat() * 60 - 30, 7f + random.nextFloat() * 60 - 30, 1f / 60)
-            water.flow(1f / 60, balance.pull)
+            water.flow(1f / 60, Pull.felt(random.nextFloat() * 60 - 30, 6f + random.nextFloat() * 60 - 30, 7f + random.nextFloat() * 60 - 30, PHONE_HELD))
             most = maxOf(most, highest())
+            flattest = maxOf(flattest, abs(water.squash))
         }
-        assertTrue("$most", most < 0.6f)
+        assertTrue("$most", most < 0.9f)
+        assertTrue("$flattest", flattest < 0.42f)
     }
 
     @Test
-    fun aTremblingHandDoesNotWakeIt() {
+    fun theNoiseOfTheSensorDoesNotWakeIt() {
         val random = Random(5)
-        val balance = Balance()
-        repeat(500) {
-            balance.feel(random.nextFloat() * 0.1f - 0.05f, 6.9f + random.nextFloat() * 0.1f, 6.9f + random.nextFloat() * 0.1f, 0.02f)
-            assertFalse(water.isUnsettled(balance.pull))
-        }
+        fun noise() = random.nextFloat() * 0.08f - 0.04f
+        water.settle(held())
+        repeat(500) { assertFalse(water.isUnsettled(held().let { Pull(it.right + noise(), it.up + noise(), it.down + noise()) })) }
     }
 
-    /** Sur la table, sur les genoux ou debout : la façon dont l'enfant tient l'appareil est l'horizontale du pouf. */
+    /** Un téléphone qu'on utilise est un peu couché en arrière : c'est là que le pouf est à plat. */
     @Test
-    fun howeverTheChildHoldsItTheWaterStartsLevel() {
-        for (pitch in listOf(0.0, 30.0, 60.0, 90.0)) for (roll in listOf(-20.0, 0.0, 20.0)) {
-            val pull = Balance().apply { hold(pitch, roll) }.pull
-            assertEquals("à $pitch° et $roll°", 0f, pull.right, 0.01f)
-            assertEquals(0f, pull.up, 0.01f)
-            assertEquals(EARTH, pull.down, 0.01f)
+    fun itIsLevelInTheHand() {
+        for (usual in listOf(PHONE_HELD, TABLET_HELD)) {
+            val pull = held(pitch = usual.toDouble(), usual = usual)
+            assertEquals(0f, pull.right, 0.001f)
+            assertEquals(0f, pull.up, 0.001f)
+            assertEquals(EARTH, pull.down, 0.001f)
         }
+        assertTrue("à quelques degrés près, cela se voit à peine", WaterBed().apply { settle(held(pitch = 36.0)) }.heightAt(0f, 0.9f) < 0.07f)
     }
 
     @Test
     fun itFeelsTheSideThatGoesDown() {
-        for (pitch in listOf(0.0, 45.0, 80.0)) {
-            val right = Balance().apply { hold(pitch, 0.0); hold(pitch, 15.0) }.pull
-            assertTrue("à $pitch°, son côté droit descend : $right", right.right > 1.4f && abs(right.up) < 0.5f)
-            val left = Balance().apply { hold(pitch, 0.0); hold(pitch, -15.0) }.pull
-            assertTrue("puis son côté gauche : $left", left.right < -1.4f)
-            val back = Balance().apply { hold(pitch, 0.0); hold(pitch - 15.0, 0.0) }.pull
-            assertTrue("couché en arrière, l'eau va vers le haut du dessin : $back", back.up > 1.4f && abs(back.right) < 0.1f)
+        for (pitch in listOf(0.0, 41.0, 80.0)) {
+            assertTrue("à $pitch°, son côté droit descend", held(pitch, 15.0).right > 2f)
+            assertTrue("puis son côté gauche", held(pitch, -15.0).right < -2f)
         }
-    }
-
-    /** L'enfant s'installe autrement : l'eau ne reste pas de travers toute la journée. */
-    @Test
-    fun itGetsUsedToANewWayOfHoldingIt() {
-        val balance = Balance().apply { hold(45.0, 0.0) }
-        repeat(50) { balance.hold(45.0, 20.0) }
-        val soon = balance.pull.right
-        assertTrue("une seconde après, l'eau est toujours en bas", soon > 2.3f)
-        repeat(4_000) { balance.hold(45.0, 20.0) }
-        assertTrue("puis elle revient doucement", balance.pull.right < 0.1f * soon)
-    }
-
-    /** L'enfant garde l'appareil penché : l'eau revient à plat d'un seul mouvement, sans à-coup ni petite vague. */
-    @Test
-    fun itComesBackLevelInOneSmoothMove() {
-        val balance = Balance().apply { hold(45.0, 0.0) }
-        fun hold(frames: Int) = List(frames) {
-            balance.hold(45.0, 20.0)
-            water.flow(0.02f, balance.pull)
-            right
-        }
-        hold(300)
-        val way = hold(1_500).zipWithNext { a, b -> b - a }
-        assertTrue("toujours dans le même sens, et lentement : ${way.min()} à ${way.max()}", way.all { it in -0.002f..0.0001f })
-    }
-
-    /** Une mesure de l'appareil dressé de [pitch] degrés au-dessus de la table, son côté droit plus bas de [roll] degrés. */
-    private fun Balance.hold(pitch: Double, roll: Double) {
-        val (p, r) = pitch * PI / 180 to roll * PI / 180
-        feel((-EARTH * sin(r)).toFloat(), (EARTH * cos(r) * sin(p)).toFloat(), (EARTH * cos(r) * cos(p)).toFloat(), 0.02f)
+        assertTrue("posé sur la table, l'eau va vers le haut du dessin", held(pitch = 0.0).up > 5f)
+        assertTrue("dressé, elle tombe vers le bas", held(pitch = 85.0).up < -5f)
     }
 }

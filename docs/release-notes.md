@@ -1,3 +1,9 @@
+## Klémo 0.70.1 — La flèche suit vraiment votre main
+
+- **L'eau de la flèche est à plat quand vous tenez l'appareil normalement**, un peu couché en arrière : 41° pour un téléphone, 35° pour une tablette, d'après des mesures faites sur de vrais utilisateurs. Si l'appareil penche, l'eau va du côté bas et y reste.
+- **Ses mouvements collent à ceux de l'appareil.** L'eau réagit deux fois plus vite, et la peluche entière part avec elle au lieu de seulement gonfler d'un côté. Secouée de haut en bas ou vers soi, elle s'aplatit puis s'étire. Même un petit coup se voit.
+- **Une forte secousse se calme vite**, puis il reste un léger clapot, comme avec de la vraie eau.
+
 ## Klémo 0.70.0 — Une flèche pleine d'eau
 
 - **La flèche en peluche est remplie d'eau, comme un matelas à eau.** Penchez l'appareil : l'eau glisse du côté le plus bas et gonfle la peluche. Secouez-le : elle clapote, puis se calme. Sous le doigt, la peluche s'enfonce là où l'enfant appuie, l'eau s'échappe autour, puis revient en petites vagues.
