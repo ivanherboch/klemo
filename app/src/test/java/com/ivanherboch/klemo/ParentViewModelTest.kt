@@ -97,12 +97,43 @@ class ParentViewModelTest {
         assertEquals(listOf(LetterStyle.CURSIVE, 15, 1.15f, PlayRule(20, PlayRule.UNTIL_TOMORROW)), sacha)
 
         val his = vm.state.value.activeProfile!!.id
-        vm.selectProfile(lina)
+        vm.watch(lina)
         advanceUntilIdle()
         assertEquals(before.let { listOf(it.letterStyle, it.sessionMinutes, it.speechRate, it.playRule) }, shown())
-        vm.selectProfile(his)
+        vm.watch(his)
         advanceUntilIdle()
         assertEquals(sacha, shown())
+    }
+
+    /** Lire le suivi de l'un pendant la pause de l'autre ne doit pas rendre l'écran au premier venu : regarder, régler ou ajouter un enfant ne change jamais qui joue. */
+    @Test
+    fun lookingAtAChildDoesNotChangeWhoPlays() = runTest {
+        val family = List(2) { ChildProfile(it + 1L, listOf("Lina", "Sacha")[it], "avatar_renard", it.toLong()) }
+        val settings = FakeSettings(KlemoSettings(activeProfileId = 1L))
+        val vm = ParentViewModel(FakeProfiles(family), FakeProgress(), settings, FakeVoice(), AppUpdates("0.2.0") { error("pas d'internet") })
+        backgroundScope.launch { vm.state.collect() }
+        fun names() = vm.state.value.run { activeProfile?.name to playing?.name }
+        advanceUntilIdle()
+        assertEquals("Lina" to "Lina", names())
+        vm.watch(2L)
+        advanceUntilIdle()
+        vm.setSessionMinutes(15)
+        advanceUntilIdle()
+        assertEquals("Sacha" to "Lina", names())
+        assertEquals("réglé pour Sacha seulement", listOf(null, 15), listOf(1L, 2L).map { settings.settings.value.children[it]?.sessionMinutes })
+        vm.addProfile("Noé", "avatar_ours", SchoolLevel.PETITE, leftHanded = false)
+        advanceUntilIdle()
+        assertEquals("Noé" to "Lina", names())
+        vm.watch(null)
+        advanceUntilIdle()
+        assertEquals("en partant", "Lina" to "Lina", names())
+        assertEquals(1L, settings.settings.value.activeProfileId)
+
+        vm.watch(2L)
+        vm.playAs(2L)
+        advanceUntilIdle()
+        assertEquals("il faut le demander", "Sacha" to "Sacha", names())
+        assertEquals(2L, settings.settings.value.activeProfileId)
     }
 
     /** « Confort de lecture » et « Répondre sans attendre » : éteints au départ, un enfant à la fois ; le confort l'emporte, et jamais avant la grande section. */

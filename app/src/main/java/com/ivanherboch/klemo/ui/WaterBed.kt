@@ -71,6 +71,15 @@ private const val SETTLING = 80
 private const val CALM = 0.02f
 private const val STIRS = 0.004f
 
+/**
+ * L'élan qu'il faut à l'eau pour que son coup se sente, et celui des plus grands coups : de côté, de haut en bas, puis pour le coussin qui s'aplatit. Une main qui tremble
+ * ou un appareil penché doucement restent en dessous. Les deux derniers demandent bien plus d'élan : deux pas par seconde, c'est aussi la cadence de l'eau, et la flèche
+ * vibrerait à chaque pas de celui qui marche.
+ */
+private val SIDE_KNOCKS = 0.7f..6f
+private val UP_KNOCKS = 2.8f..7f
+private val SQUASH_KNOCKS = 2.6f..5f
+
 /** Les tranches du milieu au bord où le profil des ondes est calculé d'avance. */
 private const val SLICES = 128
 
@@ -176,6 +185,14 @@ internal class WaterBed {
     var pressed = false
         private set
 
+    private val sideways = modes.first { it.m == 1 && !it.sine }
+    private val upward = modes.first { it.m == 1 && it.sine }
+    private val swings = List(3) { Swing() }
+    private var knock = 0f
+
+    /** Le plus fort des coups que l'eau a donnés contre sa toile depuis la dernière fois, de 0 à 1. Sous un doigt qui la tient, elle n'en donne pas. */
+    fun takeKnock(): Float = knock.also { knock = 0f }
+
     /** Plus rien ne bouge, à moins d'un demi-pixel près : inutile de redessiner. */
     val isCalm get() = unrest < CALM
 
@@ -241,6 +258,29 @@ internal class WaterBed {
         }
         flatten(seconds, pull)
         if (pressed) push(seconds, gives, givesFast)
+        knock(swings[0].passes(sideways.speed), SIDE_KNOCKS)
+        knock(swings[1].passes(upward.speed), UP_KNOCKS)
+        knock(swings[2].passes(squashing), SQUASH_KNOCKS)
+    }
+
+    private fun knock(speed: Float, felt: ClosedFloatingPointRange<Float>) {
+        // En racine : la peau distingue bien les petits coups entre eux, et mal les grands.
+        if (!pressed && speed > felt.start) knock = max(knock, sqrt(((speed - felt.start) / (felt.endInclusive - felt.start)).coerceAtMost(1f)))
+    }
+
+    /** Un va-et-vient de l'eau : au bout de sa course, elle cogne la toile avec l'élan qu'elle avait pris. */
+    private class Swing {
+        private var fastest = 0f
+        private var before = 0f
+
+        /** L'élan du coup, à l'instant où l'eau repart dans l'autre sens ; zéro sinon. */
+        fun passes(speed: Float): Float {
+            val turns = speed * before < 0f
+            val hit = if (turns) fastest else 0f
+            fastest = if (turns) abs(speed) else max(fastest, abs(speed))
+            before = speed
+            return hit
+        }
     }
 
     /** Le coussin plus lourd ou plus léger : un pendule de plus, qui l'aplatit ou l'étire. */
@@ -324,6 +364,7 @@ internal class WaterBed {
         for (mode in modes) mode.speed = 0f
         squashing = 0f
         unrest = 0f
+        knock = 0f
     }
 
     /** Ce qui ramène ce pendule à plat : la gravité, et la toile. */

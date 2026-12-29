@@ -7,17 +7,24 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.ParentCode
 import com.ivanherboch.klemo.content.ParentGate
+import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.feature.exercise.StepSessionViewModel
@@ -26,7 +33,9 @@ import com.ivanherboch.klemo.feature.lesson.LessonViewModel
 import com.ivanherboch.klemo.feature.parent.ParentDoor
 import com.ivanherboch.klemo.feature.rest.PlayPlace
 import com.ivanherboch.klemo.feature.rest.PlayTimeViewModel
+import com.ivanherboch.klemo.ui.tied
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -142,10 +151,83 @@ class RetourDansKlemoTest {
     private fun openParents() {
         await(described("Espace parents"))
         rule.onNode(described("Espace parents")).performClick()
-        await(hasText("Tapez ", substring = true))
-        val code = ParentGate.codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }
-        for (digit in code.digits) rule.onNode(described("$digit")).performClick()
+        answer(ParentGate.codes)
         await(hasText("Où en est Lina"))
+    }
+
+    /** Tape le nombre demandé, qui doit être l'un de [codes]. */
+    private fun answer(codes: List<ParentCode>) {
+        await(hasText("Tapez ", substring = true))
+        type(codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }.digits)
+    }
+
+    private fun type(digits: String) = digits.forEach { rule.onNode(described("$it") and !described("Ton prénom")).performClick() }
+
+    private fun gone(matcher: SemanticsMatcher) = rule.waitUntil("disparu : ${matcher.description}", 60_000L) { rule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+
+    private val playing get() = runBlocking { app.container.settings.settings.first().activeProfileId.let { id -> app.container.profiles.profiles.first().first { it.id == id }.name } }
+
+    /** L'enfant garde le doigt sur son prénom : sans le nombre, rien ne s'ouvre, et insister le rend plus long. */
+    @Test
+    fun changingChildAsksForANumber() {
+        runBlocking { app.container.profiles.create("Sacha", "avatar_lapin", leftHanded = false) }
+        fun hold() = rule.onNode(described("Ton prénom")).performTouchInput { longClick() }
+        rule.waitUntil(60_000L) { vm<ChildHomeViewModel>().state.value.profiles.size == 2 }
+        rule.waitForIdle()
+        hold()
+        await(hasText("Changer d'enfant"))
+        repeat(2) { type("11") }
+        gone(hasText("Changer d'enfant"))
+        rule.onNode(described("Fermer, sans changer d'enfant")).assertDoesNotExist()
+        hold()
+        answer(ParentGate.longCodes)
+        await(described("Fermer, sans changer d'enfant"))
+        rule.onNode(described("Sacha") and !described("Ton prénom")).performClick()
+        await(described("Ton prénom : Sacha"))
+        assertEquals("Sacha", playing)
+        hold()
+        await(hasText("Tapez ", substring = true))
+        assertTrue("après une bonne réponse, deux chiffres suffisent", ParentGate.codes.any { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() })
+    }
+
+    /** Léo dort pour Lina : lire le suivi de Sacha ne le réveille pas, et lui donner l'écran demande trois chiffres. */
+    @Test
+    fun anotherProfileDoesNotSkipThePause() {
+        val play = vm<PlayTimeViewModel>()
+        runBlocking {
+            app.container.profiles.create("Sacha", "avatar_lapin", leftHanded = false)
+            val now = System.currentTimeMillis()
+            app.container.settings.setPlayTime(app.container.settings.settings.first().activeProfileId, PlayTime(restFrom = now, restUntil = now + 3_600_000L))
+        }
+        rule.runOnUiThread { play.catchUp() }
+        gone(described("Jouer tout de suite"))
+        assertTrue(play.state.value.resting)
+
+        openParents()
+        await(hasText("Léo dort jusqu'à", substring = true))
+        rule.onNode(hasText("Sacha") and isSelectable()).performClick()
+        await(hasText("Profil en cours : Lina"))
+        rule.onNode(described("Retour")).performClick()
+        gone(hasText("Profil en cours : Lina"))
+        rule.waitForIdle()
+        assertTrue("Léo dort toujours", play.state.value.resting)
+        assertEquals("Lina", playing)
+
+        openParents()
+        fun takeOver() {
+            val button = hasText("Passer au profil de Sacha") and hasClickAction()
+            await(button)
+            rule.onNode(button).performScrollTo().performClick()
+        }
+        takeOver()
+        await(hasText("Passer au profil de Sacha ?".tied()))
+        repeat(2) { type("111") }
+        gone(hasText("Passer au profil de Sacha ?".tied()))
+        assertEquals("Lina", playing)
+        takeOver()
+        answer(ParentGate.longCodes)
+        await(described("Ton prénom : Sacha"))
+        assertFalse("Sacha n'a pas encore joué", play.state.value.resting)
     }
 
     private fun away(ms: Long) {

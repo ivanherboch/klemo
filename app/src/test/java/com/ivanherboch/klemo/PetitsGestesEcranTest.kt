@@ -190,7 +190,7 @@ class PetitsGestesEcranTest {
     // ---- La porte des parents ----
 
     @Composable
-    private fun Gate() = ParentGateDialog(ParentCode(42), onSuccess = { log += "ouvert" }, onDismiss = { log += "fermé" }, onRefused = { log += "refusé" })
+    private fun Gate() = ParentGateDialog(ParentCode(42), onSuccess = { log += "ouvert" }, onDismiss = { log += "fermé" }, onRefused = { log += "refusé" }, onMistake = { log += "faux" })
 
     private fun type(digits: String) = digits.forEach { node("$it").performClick() }
 
@@ -209,12 +209,12 @@ class PetitsGestesEcranTest {
     fun twoWrongNumbersCloseTheDoor() {
         show { Gate() }
         type("24")
-        rule.runOnIdle { assertEquals(emptyList<String>(), log) }
+        rule.runOnIdle { assertEquals(listOf("faux"), log) }
         rule.onNodeWithText("Tapez quarante-deux").assertDoesNotExist()
         rule.onNodeWithText("Ce n'était pas le bon nombre. Essayez celui-ci.").assertIsDisplayed()
         // Jamais demandé : deux fois le même chiffre.
         type("11")
-        rule.runOnIdle { assertEquals(listOf("refusé"), log) }
+        rule.runOnIdle { assertEquals(listOf("faux", "faux", "refusé"), log) }
     }
 
     @Test
@@ -222,7 +222,7 @@ class PetitsGestesEcranTest {
         show { Gate() }
         type("43")
         type(ParentGate.codes.first { rule.onAllNodesWithText("Tapez ${it.words}").fetchSemanticsNodes().isNotEmpty() }.digits)
-        rule.runOnIdle { assertEquals(listOf("ouvert"), log) }
+        rule.runOnIdle { assertEquals(listOf("faux", "ouvert"), log) }
     }
 
     /** L'enfant a touché le cadenas et ne sait pas quoi faire : la porte se referme toute seule, mais pas pendant qu'on tape. */

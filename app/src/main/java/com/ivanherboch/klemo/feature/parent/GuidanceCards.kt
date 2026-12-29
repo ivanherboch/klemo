@@ -86,17 +86,31 @@ internal fun RestingCard(name: String, untilMs: Long, siblings: List<ChildProfil
     }
 }
 
-/** Temps de jeu avant la pause, durée de la pause, et longueur d'une séance. */
+/** Les parents regardent la page d'un enfant qui ne joue pas : l'accueil retrouvera l'autre, sauf s'ils le changent ici. */
 @Composable
-internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions, together: Boolean) {
+internal fun WatchedCard(child: ChildProfile, playing: ChildProfile, isResting: Boolean, onPlayAs: () -> Unit) {
+    ParentCard("Profil en cours : ${playing.name}") {
+        Caption(
+            "Vous regardez la page de ${child.name}. En quittant cet espace, Klémo reviendra à ${playing.name}." + if (isResting) " Léo dort encore pour ${child.name}." else "",
+            color = LocalKlemo.current.text,
+        )
+        KlemoButton("Passer au profil de ${child.name}", onPlayAs, Modifier.fillMaxWidth(), accent = LocalKlemo.current.blue, variant = ButtonVariant.OUTLINED)
+    }
+}
+
+/** Temps de jeu avant la pause, durée de la pause, et longueur d'une séance. [together] : nul si cet enfant n'est pas celui qui joue. */
+@Composable
+internal fun PlayTimeCard(state: ParentAreaState, actions: ParentAreaActions, together: Boolean?) {
     val rule = state.settings.playRule
     val level = state.settings.levelOf(state.activeProfile)
     ParentCard("Temps de jeu") {
-        ToggleRow("Nous jouons à deux", together, actions.onPlayTogether)
-        Caption(
-            "Les livres d'images, et les jeux d'oreille au CP, ne comptent alors plus dans son temps de jeu. Léo attend aussi plus longtemps avant de répéter. " +
-                "Cela s'arrête tout seul quand vous quittez Klémo.",
-        )
+        if (together != null) {
+            ToggleRow("Nous jouons à deux", together, actions.onPlayTogether)
+            Caption(
+                "Les livres d'images, et les jeux d'oreille au CP, ne comptent alors plus dans son temps de jeu. Léo attend aussi plus longtemps avant de répéter. " +
+                    "Cela s'arrête tout seul quand vous quittez Klémo.",
+            )
+        }
         AdvisedPlay(level, rule, actions.onSetPlayRule)
         SectionTitle("Jouer au plus")
         ChipRow(

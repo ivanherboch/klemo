@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+import android.os.VibrationEffect.Composition.PRIMITIVE_THUD
+import android.os.Vibrator
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -28,7 +31,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.feature.home.HeroLayout
+import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.HeroPlayButton
+import com.ivanherboch.klemo.ui.LocalFeedback
 import com.ivanherboch.klemo.ui.PLUSH_FULL
 import com.ivanherboch.klemo.ui.PLUSH_PICTURE
 import com.ivanherboch.klemo.ui.PHONE_HELD
@@ -51,6 +56,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.SensorEventBuilder
 import org.robolectric.shadows.ShadowSensor
+import org.robolectric.shadows.ShadowVibrator
 
 /** La flèche verte en peluche, remplie d'eau : elle ne bouge que sous le doigt, ou quand on penche l'appareil. L'eau elle-même est dans [EauDuPoufTest]. */
 @RunWith(AndroidJUnit4::class)
@@ -64,6 +70,9 @@ class FlecheEnPelucheTest {
     private val sensors get() = shadowOf(ApplicationProvider.getApplicationContext<Context>().getSystemService(Context.SENSOR_SERVICE) as SensorManager)
     private val gravity = ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER)
     private var measured = 1_000_000_000L
+    private val motor = shadowOf(ApplicationProvider.getApplicationContext<Context>().getSystemService(Vibrator::class.java))
+    private val feedback = Feedback(ApplicationProvider.getApplicationContext())
+    private val felt = mutableListOf<Pair<Int, Float>>()
     private val life = object : LifecycleOwner {
         override val lifecycle = LifecycleRegistry(this)
     }
@@ -80,6 +89,7 @@ class FlecheEnPelucheTest {
         val event = SensorEventBuilder.newBuilder().setSensor(gravity).setTimestamp(measured).setValues(floatArrayOf(-9.81f * side, 6.436f, 7.404f)).build()
         rule.runOnUiThread { sensors.sendSensorEventToListeners(event) }
         rule.mainClock.advanceTimeBy(16L)
+        feel()
     }
 
     private fun show(animations: Boolean = true) {
@@ -89,7 +99,7 @@ class FlecheEnPelucheTest {
         rule.runOnUiThread { life.lifecycle.currentState = Lifecycle.State.RESUMED }
         rule.mainClock.autoAdvance = false
         rule.prepare(Device.PHONE) {
-            CompositionLocalProvider(LocalLifecycleOwner provides life) {
+            CompositionLocalProvider(LocalLifecycleOwner provides life, LocalFeedback provides feedback) {
                 Box(Modifier.background(Color(0xFFCFE7FA)).padding(48.dp)) { HeroPlayButton(200.dp, onClick = { played++ }) }
             }
         }
@@ -124,6 +134,51 @@ class FlecheEnPelucheTest {
     private fun IntArray.middle(): Double = (0 until SIDE).filter { x -> (0 until SIDE).count { y -> isPouf(this[y * SIDE + x]) } > 8 }.average()
 
     private infix fun IntArray.widerThan(other: IntArray): Boolean = wide() > 1.06 * other.wide()
+
+    /** Relève ce que le moteur vient de faire : le faux moteur ne garde que sa dernière vibration. */
+    private fun feel() {
+        motor.primitiveSegmentsInPrimitiveEffects.orEmpty().mapTo(felt) { it.id to it.scale }
+        ShadowVibrator.reset()
+        motor.setSupportedPrimitives(listOf(PRIMITIVE_THUD, PRIMITIVE_LOW_TICK))
+    }
+
+    /** Ce que la main sent pendant [act], puis pendant les [ms] suivantes : les touches du moteur, dans l'ordre, avec leur force. */
+    private fun felt(ms: Long = 0L, act: () -> Unit): List<Pair<Int, Float>> {
+        feel()
+        felt.clear()
+        act()
+        feel()
+        repeat((ms / 16).toInt()) {
+            rule.mainClock.advanceTimeBy(16L)
+            feel()
+        }
+        return felt.toList()
+    }
+
+    /** Un choc sourd quand il s'enfonce, un tout petit quand il remonte ; le doigt qui reste posé ne fait rien vibrer. */
+    @Test
+    fun itIsFeltUnderTheFinger() {
+        feel()
+        show()
+        assertEquals("une fois, dès qu'il s'enfonce", listOf(PRIMITIVE_THUD to 0.7f), felt(500L) { touch { down(center) } })
+        assertEquals("plus léger en remontant", listOf(PRIMITIVE_LOW_TICK to 0.4f), felt(BOTTOM_MS + 50L) { touch { up() } })
+    }
+
+    /** L'eau qui remue se sent aussi, toujours moins que l'appui, et jamais quand les parents ont coupé les vibrations. */
+    @Test
+    fun itsWaterIsFeltWhenItIsShaken() {
+        feel()
+        show()
+        fun shake() = repeat(4) {
+            hold(0.8f, 160)
+            hold(-0.8f, 160)
+        }
+        assertEquals("immobile", emptyList<Any>(), felt { hold(0f, 1_000) })
+        val shaken = felt { shake() }
+        assertTrue("$shaken", shaken.size in 4..11 && shaken.all { (id, scale) -> id == PRIMITIVE_LOW_TICK && scale <= 0.5f })
+        feedback.hapticsEnabled = false
+        assertEquals("coupées", emptyList<Any>(), felt { shake() })
+    }
 
     /** Agrandie, une image devient floue : sur le téléphone le plus fin comme sur la tablette, la flèche au repos ne l'est jamais. */
     @Test
