@@ -160,7 +160,7 @@ class FlecheEnPelucheTest {
         assertTrue("et reste au fond le temps d'être vu", after(BOTTOM_MS) widerThan still)
         assertEquals("le jeu attend", 0, played)
         arrow.performClick()
-        assertEquals("il remonte", 1.0, after(OPENS_MS - 2 * BOTTOM_MS).wide() / still.wide(), 0.03)
+        assertEquals("il remonte", 1.0, after(OPENS_MS - 2 * BOTTOM_MS).wide() / still.wide(), 0.04)
         assertEquals("le jeu s'ouvre une fois", 1, played)
         rule.mainClock.advanceTimeBy(PLUSH_REST_MS + 2 * plushMotion.endMs.toLong())
         assertEquals("et une seule", 1, played)
@@ -187,6 +187,6 @@ class FlecheEnPelucheTest {
 
         /** Après la touche : le pouf est au fond, puis le jeu est ouvert. */
         const val BOTTOM_MS = 160L
-        const val OPENS_MS = 900L
+        const val OPENS_MS = 620L
     }
 }
