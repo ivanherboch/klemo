@@ -1,3 +1,10 @@
+## Klémo 0.70.0 — Une flèche pleine d'eau
+
+- **La flèche en peluche est remplie d'eau, comme un matelas à eau.** Penchez l'appareil : l'eau glisse du côté le plus bas et gonfle la peluche. Secouez-le : elle clapote, puis se calme. Sous le doigt, la peluche s'enfonce là où l'enfant appuie, l'eau s'échappe autour, puis revient en petites vagues.
+- **Plus de vent dans les poils** : ce mouvement ne ressemblait à rien de vrai. Posée et sans doigt, la flèche ne bouge plus du tout.
+- **Son vert est un peu plus foncé.**
+- Pour cela, Klémo lit l'accéléromètre de l'appareil, seulement quand la flèche est à l'écran. Aucune autorisation n'est demandée, et rien n'est enregistré. Si vous avez coupé les animations d'Android, la flèche s'enfonce sous le doigt mais ne suit pas l'appareil.
+
 ## Klémo 0.69.5 — Une flèche bien nette
 
 - **La flèche en peluche n'est plus floue** : on distingue ses poils un à un, le blanc a du relief, et le bord de la flèche se découpe franchement sur le vert. Ses images étaient plus petites que leur place à l'écran et paraissaient brouillées une fois agrandies ; elles sont maintenant assez grandes pour les téléphones et les tablettes.

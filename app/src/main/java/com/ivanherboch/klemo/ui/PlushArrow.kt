@@ -1,279 +1,317 @@
 package com.ivanherboch.klemo.ui
 
+import android.content.Context
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.view.Surface
+import android.view.View
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ivanherboch.klemo.R
 import java.io.DataInputStream
-import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.random.Random
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 
-/** Le pouf en peluche au fil de son appui : au repos, qui s'écrase, reste au fond, remonte et se calme. Rendu par `scripts/dessins/fleche.py`. */
-internal val PLUSH_FRAMES = listOf(
-    R.drawable.plush_00,
-    R.drawable.plush_01,
-    R.drawable.plush_02,
-    R.drawable.plush_03,
-    R.drawable.plush_04,
-    R.drawable.plush_05,
-    R.drawable.plush_06,
-    R.drawable.plush_07,
-    R.drawable.plush_08,
-)
+/** Le pouf en peluche, au repos. Rendu par `scripts/dessins/fleche.py`. */
+internal val PLUSH_PICTURE = R.drawable.plush
 
-/** Au repos, tous ses poils penchés d'un côté, puis de l'autre. */
-internal val PLUSH_WINDS = listOf(R.drawable.plush_09, R.drawable.plush_10)
-
-/** Le cadre des images autour du pouf, en part de sa place : il laisse de quoi s'élargir, et l'ombre. */
+/** Le cadre de l'image autour du pouf, en part de sa place : il laisse de quoi s'élargir, et l'ombre. */
 internal const val PLUSH_FULL = 1.25f
+
+/** La largeur du cadre, dans l'unité du dessin en 3D (`WINDOW` dans `fleche.py`). */
+private const val FRAME = 2.76f
+
+/** Même d'une touche très brève, le doigt pèse au moins ce temps, puis le jeu attend que l'eau soit remontée. */
+internal const val PRESSED_MS = 280L
+internal const val SPRINGS_BACK_MS = 240L
 
 /** Sans animations, le temps que le pouf enfoncé reste sous les yeux de l'enfant avant que le jeu s'ouvre. */
 private const val STILL_MS = 350L
 
-/** Le temps que la brise se taise quand le pouf bouge, puis revienne. */
-private const val HUSH_MS = 220
+/** D'où vient la lumière du dessin, vers la droite et vers le haut du pouf, et ce que la pente et les creux en changent. */
+private const val LIGHT_RIGHT = -0.36f
+private const val LIGHT_UP = 0.18f
+private const val SLOPE_LIGHT = 0.65f
+private const val HOLLOW_SHADE = 0.016f
+
+/** Un blanc déjà clair ne peut s'éclairer que d'autant. */
+private const val BRIGHTEST = 0.12f
 
 /**
- * Le mouvement du pouf, calculé avec ses images (`res/raw/plush_motion.bin`) : de combien il est écrasé à chaque instant, et où glisse chaque point d'une image pour
- * rejoindre la suivante. Les deux se superposent alors poil sur poil, et le passage de l'une à l'autre ne se voit pas.
+ * La forme du pouf, calculée avec son image (`res/raw/plush_shape.bin`) : un filet est tendu dessus, et pour chaque nœud on sait quel point du pouf on y voit.
+ * On en tire d'avance ce que chaque onde de l'eau ([WaterBed]) y change : la hauteur, et la lumière.
  */
-internal class PlushMotion(input: DataInputStream) {
-    /** Les cases du filet tendu sur chaque image. */
+internal class PlushShape(input: DataInputStream) {
+    /** Les cases du filet, de chaque côté. */
     val mesh = input.readShort().toInt()
-    private val count = input.readShort().toInt()
+    val nodes = (mesh + 1) * (mesh + 1)
+    private val raw = FloatArray(nodes * 7) { input.readShort() / 10_000f }
 
-    /** Jusqu'où aller quand le doigt reste posé, puis la fin de l'appui. */
-    val heldMs = input.readShort().toFloat()
-    val endMs = input.readShort().toFloat()
+    /** Où part chaque nœud quand l'eau monte d'une unité sous lui, en part du cadre : la toile gonfle tout droit devant elle, vers le haut sur le dessus et vers le dehors sur le flanc. */
+    val wayRight = FloatArray(nodes) { raw[7 * it + 6] * raw[7 * it + 3] / FRAME }
+    val wayDown = FloatArray(nodes) { -raw[7 * it + 6] * (raw[7 * it + 4] * SEEN_FRONT + raw[7 * it + 5] * SEEN_UP) / FRAME }
 
-    /** L'instant de chaque image. */
-    val moments = List(count) { input.readShort().toInt() }
-    private val depths = FloatArray(endMs.toInt() / 10 + 1) { input.readShort() / 10_000f }
-    private val slides = Array(count * 2 + PLUSH_WINDS.size) { FloatArray((mesh + 1) * (mesh + 1) * 2) { input.readShort() / 30_000f } }
+    private val waves = WaterBed().modes
 
-    /** Quand le pouf rebondit au plus haut : on l'a vu s'écraser puis remonter, le jeu peut s'ouvrir sans faire attendre. */
-    val seenMs = moments.filter { it > heldMs }.minBy { depth(it.toFloat()) }.toFloat()
+    /** Onde après onde, puis nœud après nœud : la hauteur, et ce que la lumière y gagne ou y perd. */
+    val rise = FloatArray(waves.size * nodes)
+    val light = FloatArray(waves.size * nodes)
 
-    /** Vers où glisse chaque nœud de l'image [frame] pour rejoindre la suivante, ou celle d'avant. */
-    fun toNext(frame: Int): FloatArray = slides[2 * frame]
-    fun toPrevious(frame: Int): FloatArray = slides[2 * frame + 1]
-
-    /** Vers où le vent couche chaque nœud de l'image du repos, pour rejoindre celle de [PLUSH_WINDS] de rang [wind]. */
-    fun toWind(wind: Int): FloatArray = slides[2 * count + wind]
-
-    /** De combien le pouf est écrasé à l'instant [ms] : 1 au fond, 0 au repos, moins que 0 quand il s'étire. */
-    fun depth(ms: Float): Float {
-        val at = (ms / 10f).coerceIn(0f, depths.lastIndex.toFloat())
-        val before = at.toInt()
-        val after = (before + 1).coerceAtMost(depths.lastIndex)
-        return depths[before] + (depths[after] - depths[before]) * (at - before)
+    init {
+        val here = FloatArray(3)
+        for ((i, wave) in waves.withIndex()) for (node in 0 until nodes) {
+            wave.shape(raw[7 * node], raw[7 * node + 1], here)
+            rise[i * nodes + node] = here[0]
+            // La toile se tourne contre la pente ; un creux voit moins de ciel qu'une bosse (la courbure d'une onde vaut sa hauteur, fois k²).
+            val lit = HOLLOW_SHADE * wave.k * wave.k * here[0] - SLOPE_LIGHT * (here[1] * LIGHT_RIGHT + here[2] * LIGHT_UP)
+            light[i * nodes + node] = raw[7 * node + 6] * lit
+        }
     }
 
-    /** L'instant où il descend et passe par l'écrasement [depth] : un doigt qui revient pendant qu'il remonte le reprend là où il est. */
-    fun sinkingAt(depth: Float): Float = (0..heldMs.toInt() step 2).firstOrNull { depth(it.toFloat()) >= depth }?.toFloat() ?: heldMs
-
-    /** Où il en est entre l'image [frame] et la suivante, de 0 à 1 : à la mesure du chemin qu'il a fait, et non du temps passé. */
-    fun share(frame: Int, ms: Float): Float {
-        val from = moments[frame].toFloat()
-        val to = moments.getOrNull(frame + 1)?.toFloat() ?: endMs
-        val time = ((ms - from) / (to - from)).coerceIn(0f, 1f)
-        val way = depth(to) - depth(from)
-        return if (abs(way) < 0.15f) time * time * (3f - 2f * time) else ((depth(ms) - depth(from)) / way).coerceIn(0f, 1f)
+    /** Le point du pouf que l'on voit en ([x], [y]), en part du cadre : là où le doigt se pose. */
+    fun under(x: Float, y: Float): Offset {
+        val column = (x * mesh).roundToInt().coerceIn(0, mesh)
+        val line = (y * mesh).roundToInt().coerceIn(0, mesh)
+        val node = line * (mesh + 1) + column
+        return Offset(raw[7 * node], raw[7 * node + 1])
     }
 }
 
-internal val plushMotion: PlushMotion by lazy { DataInputStream(Renders.raw(R.raw.plush_motion).buffered()).use(::PlushMotion) }
+internal val plushShape: PlushShape by lazy { DataInputStream(Renders.raw(R.raw.plush_shape).buffered()).use(::PlushShape) }
 
-/** Lit d'avance, hors du fil de l'écran, toutes ses images et leur mouvement. */
+/** Lit d'avance, hors du fil de l'écran, son image et sa forme. */
 internal fun preparePlush() {
-    plushMotion
-    for (frame in PLUSH_FRAMES + PLUSH_WINDS) Renders[frame]
+    plushShape
+    Renders[PLUSH_PICTURE]
 }
 
-/** Le passage d'une image à l'autre, serré autour du milieu : tant que les deux se mêlent, le pelage est flou. */
-private fun swiftly(share: Float): Float = ((share - 0.25f) / 0.5f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
-
-/** Dessine le pouf : chaque image est posée sur un filet, que le mouvement déforme. */
-private class PlushPainter(private val motion: PlushMotion) {
-    private val row = motion.mesh + 1
-    private val points = FloatArray(row * row * 2)
-
-    /** Ce qu'on voit de l'image à chaque nœud du filet. Le réglage du pinceau, lui, ne compte pas quand on dessine sur un filet. */
-    private val veil = IntArray(row * row)
-    private val leans = FloatArray(row * row)
-    private val temper = Random(3).let { random -> FloatArray(row * row) { random.nextFloat() * 2f - 1f } }
+/** Dessine le pouf : son image est posée sur le filet, que l'eau déplace et que la lumière éclaire autrement. */
+private class PlushPainter(private val shape: PlushShape, private val water: WaterBed) {
+    private val row = shape.mesh + 1
+    private val points = FloatArray(shape.nodes * 2)
+    private val heights = FloatArray(shape.nodes)
+    private val lights = FloatArray(shape.nodes)
+    private val tints = IntArray(shape.nodes)
     private val over = Paint(Paint.FILTER_BITMAP_FLAG)
     private val added = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
 
-    /** Le pouf à l'instant [push] de son appui, ou au repos sous une brise de force [breeze] à l'instant [ms]. */
-    fun DrawScope.plush(push: Float, breeze: Float, ms: Long, side: Float) = if (push > 0f && push < motion.endMs) pressed(push, side) else furInTheWind(breeze, ms, side)
-
-    /**
-     * Entre deux images de l'appui : celle d'avant s'en va pendant que celle d'après arrive. Elles s'additionnent sur un calque à part, chacune pour sa part, et les
-     * deux parts font toujours un tout : l'une par-dessus l'autre, leur ombre foncerait à chaque passage.
-     */
-    private fun DrawScope.pressed(push: Float, side: Float) = drawIntoCanvas { canvas ->
-        val before = motion.moments.indexOfLast { it <= push }
-        val next = (before + 1) % motion.moments.size
-        val share = motion.share(before, push)
-        val shown = (255 * swiftly(share)).roundToInt()
-        val layer = canvas.nativeCanvas.saveLayer(0f, 0f, side, side, null)
-        slide(side) { node -> motion.toNext(before)[node] * share }
-        veil.fill(seen(255 - shown))
-        frame(PLUSH_FRAMES[before], added)
-        slide(side) { node -> motion.toPrevious(next)[node] * (1f - share) }
-        veil.fill(seen(shown))
-        frame(PLUSH_FRAMES[next], added)
-        canvas.nativeCanvas.restoreToCount(layer)
+    fun DrawScope.plush(side: Float) {
+        heights.fill(0f)
+        lights.fill(0f)
+        for ((i, wave) in water.modes.withIndex()) {
+            val height = wave.height
+            if (abs(height) < 1e-5f) continue
+            val first = i * shape.nodes
+            for (node in 0 until shape.nodes) {
+                heights[node] += height * shape.rise[first + node]
+                lights[node] += height * shape.light[first + node]
+            }
+        }
+        for (node in 0 until shape.nodes) {
+            points[2 * node] = (node % row / shape.mesh.toFloat() + heights[node] * shape.wayRight[node]) * side
+            points[2 * node + 1] = (node / row / shape.mesh.toFloat() + heights[node] * shape.wayDown[node]) * side
+        }
+        // Une couleur posée sur le filet ne peut qu'assombrir. Ce qui s'éclaire est donc la même image, ajoutée une seconde fois pour une petite part.
+        layer(side, over) { node -> 1f + lights[node].coerceIn(-0.4f, 0f) }
+        if (lights.any { it > 1f / 255 }) layer(side, added) { node -> BRIGHTEST * (1f - exp(-lights[node].coerceAtLeast(0f) / BRIGHTEST)) }
     }
 
-    /**
-     * La brise passe en vagues de gauche à droite et chaque touffe se penche à son tour. Elle glisse sans arrêt ; à mi-chemin, l'image où les poils sont vraiment
-     * penchés, avec leur vrai reflet, vient la couvrir. Jamais toutes ensemble : à chaque instant, presque tout le pelage est net.
-     */
-    private fun DrawScope.furInTheWind(breeze: Float, ms: Long, side: Float) {
-        blow(ms, breeze)
-        veil.fill(seen(255))
-        slide(side) { node -> bend(node) }
-        frame(PLUSH_FRAMES.first(), over)
-        if (breeze <= 0f) return
-        for ((wind, image) in PLUSH_WINDS.withIndex()) {
-            for (node in veil.indices) veil[node] = seen(if (windOver(node) == wind) (255 * bent(node)).roundToInt() else 0)
-            // Déjà penchée dans cette image, la touffe revient d'autant qu'il lui manque.
-            slide(side) { node -> bend(node) - motion.toWind(wind)[node] }
-            frame(image, over)
+    private inline fun DrawScope.layer(side: Float, paint: Paint, part: (Int) -> Float) {
+        for (node in 0 until shape.nodes) {
+            val tint = (255 * part(node)).roundToInt()
+            tints[node] = (0xFF shl 24) or (tint shl 16) or (tint shl 8) or tint
+        }
+        drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(Renders[PLUSH_PICTURE].asAndroidBitmap(), shape.mesh, shape.mesh, points, 0, tints, 0, paint) }
+    }
+}
+
+/** Le doigt sur le pouf. [at] : là où il s'est posé, dans la place du pouf ; nul si personne n'a touché l'écran, et que c'est TalkBack qui appuie. */
+internal class Finger {
+    var down by mutableStateOf(false)
+    var at: Offset? = null
+}
+
+/** Suit le doigt dès qu'il se pose, sans rien lui prendre. Un bouton, lui, attend un dixième de seconde pour savoir si l'enfant ne fait pas glisser la page. */
+internal fun Modifier.follow(finger: Finger) = pointerInput(finger) {
+    awaitEachGesture {
+        finger.at = awaitFirstDown(requireUnconsumed = false).position
+        finger.down = true
+        try {
+            waitForUpOrCancellation()
+        } finally {
+            finger.down = false
+        }
+    }
+}
+
+/** Le pouf et son eau, le temps qu'il est à l'écran. */
+private class PlushState(val shape: PlushShape) {
+    val water = WaterBed()
+    val painter = PlushPainter(shape, water)
+
+    /** Compte les images où l'eau a bougé : le dessin ne se refait qu'à celles-là. */
+    val moves = mutableIntStateOf(0)
+    val wake = Channel<Unit>(Channel.CONFLATED)
+    var pull = Pull.LEVEL
+    var size = IntSize.Zero
+
+    fun press(finger: Offset?) {
+        val side = minOf(size.width, size.height) * PLUSH_FULL
+        val at = finger?.takeIf { side > 0f }?.let { shape.under(0.5f + (it.x - size.width / 2f) / side, 0.5f + (it.y - size.height / 2f) / side) } ?: Offset.Zero
+        water.touch(at.x, at.y)
+        wake.trySend(Unit)
+    }
+
+    fun release() {
+        water.letGo()
+        wake.trySend(Unit)
+    }
+
+    /** Une nouvelle mesure de la gravité ; l'eau ne se réveille que si elle a de quoi bouger. */
+    fun tilt(now: Pull) {
+        pull = now
+        if (water.isUnsettled(now)) wake.trySend(Unit)
+    }
+
+    /** Fait couler l'eau au rythme de l'écran, et s'arrête dès qu'elle est calme. */
+    suspend fun flow() {
+        var before = -1L
+        while (true) {
+            if (water.isCalm) {
+                wake.receive()
+                before = -1L
+            }
+            withFrameNanos { now ->
+                water.flow(if (before < 0L) FRAME_S else (now - before) / 1e9f, pull)
+                before = now
+                moves.intValue++
+            }
         }
     }
 
-    /** Le vent sous lequel plie la touffe [node], et de combien elle glisse, en largeur puis en hauteur. */
-    private fun windOver(node: Int): Int = if (leans[node] < 0f) 0 else 1
-    private fun bend(node: Int): Float = motion.toWind(windOver(node / 2))[node] * abs(leans[node / 2])
-
-    /** Si la touffe [node] montre ses poils penchés : 0 non, 1 oui. Chacune a son propre seuil. */
-    private fun bent(node: Int): Float = swiftly(abs(leans[node]) + 0.12f * temper[node])
-
-    /** De combien chaque touffe est penchée à l'instant [ms], de -1 à 1. */
-    private fun blow(ms: Long, breeze: Float) {
-        if (breeze <= 0f) return leans.fill(0f)
-        val t = ms / 1_000.0
-        for (y in 0 until row) for (x in 0 until row) {
-            val node = y * row + x
-            val across = 2.0 * x / motion.mesh - 1.0
-            val down = 2.0 * y / motion.mesh - 1.0
-            val gust = sin(2 * PI * t / BREATH_S - 3.4 * across - 1.4 * down + 0.5 * temper[node])
-            val swell = 0.80 + 0.20 * sin(2 * PI * t / GUST_S - 1.5 * across)
-            val flutter = 0.18 * sin(2 * PI * t / FLUTTER_S - 7.0 * across + 2.0 * down + 1.5 * temper[node])
-            leans[node] = (breeze * (gust * swell + flutter)).toFloat().coerceIn(-1f, 1f)
-        }
-    }
-
-    private inline fun slide(side: Float, by: (Int) -> Float) {
-        for (y in 0 until row) for (x in 0 until row) {
-            val node = 2 * (y * row + x)
-            points[node] = (x / motion.mesh.toFloat() + by(node)) * side
-            points[node + 1] = (y / motion.mesh.toFloat() + by(node + 1)) * side
-        }
-    }
-
-    /** Un nœud dont on voit [part] sur 255. */
-    private fun seen(part: Int): Int = (part shl 24) or 0xFFFFFF
-
-    private fun DrawScope.frame(@DrawableRes image: Int, paint: Paint) = drawIntoCanvas {
-        it.nativeCanvas.drawBitmapMesh(Renders[image].asAndroidBitmap(), motion.mesh, motion.mesh, points, 0, veil, 0, paint)
+    fun settle() {
+        water.settle()
+        moves.intValue++
     }
 
     private companion object {
-        /** Une vague de brise, le temps qu'elle met à forcir puis à retomber, et un frisson plus vif. */
-        const val BREATH_S = 2.8
-        const val GUST_S = 7.3
-        const val FLUTTER_S = 1.1
+        const val FRAME_S = 1f / 60
     }
 }
 
 /**
- * La flèche verte, sur son pouf en peluche. Ses poils ondulent sous la brise, mais le pouf ne bouge que sous le doigt ([source]) : il s'écrase, et reste au fond tant
- * que le doigt est posé. Sans animations, rien n'ondule, et il s'écrase d'un coup.
+ * La flèche verte, sur son pouf en peluche rempli d'eau. Rien n'y bouge sans raison : l'eau ne se met en mouvement que sous le doigt ([finger]), là où il se pose, ou
+ * quand on penche ou secoue l'appareil. Puis elle se calme, et plus rien ne se redessine. Sans animations, le pouf s'enfonce d'un coup et l'appareil n'y change rien.
  *
- * [tapped] : l'enfant a appuyé. Même d'une touche très brève, le pouf va jusqu'au fond et remonte, puis appelle [onSeen].
+ * [tapped] : l'enfant a appuyé. Même d'une touche très brève, le pouf s'enfonce et remonte, puis appelle [onSeen].
  */
 @Composable
-internal fun PlushArrow(source: InteractionSource, modifier: Modifier = Modifier, tapped: Boolean = false, onSeen: () -> Unit = {}) {
+internal fun PlushArrow(finger: Finger, modifier: Modifier = Modifier, tapped: Boolean = false, onSeen: () -> Unit = {}) {
     val animations = rememberAnimationsEnabled()
-    val touched by source.collectIsPressedAsState()
     // Une fois l'appui compté, d'autres touches ne le font pas recommencer : le jeu n'arriverait jamais.
-    val held = touched && !tapped
+    val held = finger.down && !tapped
     val seen by rememberUpdatedState(onSeen)
-    val motion = plushMotion
-    val push = remember { mutableFloatStateOf(0f) }
+    val state = remember { PlushState(plushShape) }
+    if (animations) {
+        LaunchedEffect(Unit) { state.flow() }
+        ListenToGravity(state::tilt)
+    }
+    val downAt = remember { longArrayOf(-1L) }
     LaunchedEffect(held, tapped, animations) {
-        if (!animations) {
-            push.floatValue = if (held || tapped) motion.heldMs else 0f
-            if (tapped) {
-                delay(STILL_MS)
-                seen()
-            }
+        if (!held && !tapped) {
+            state.release()
+            downAt[0] = -1L
+            if (!animations) state.settle()
             return@LaunchedEffect
         }
-        if (held || tapped) {
-            // Il redescend de là où il est, sans sauter.
-            if (push.floatValue > motion.heldMs) push.floatValue = motion.sinkingAt(motion.depth(push.floatValue))
-            push.play(motion.heldMs)
-            if (tapped) {
-                push.play(motion.seenMs)
-                seen()
-            }
-        } else if (push.floatValue > 0f) {
-            push.play(motion.endMs)
-            push.floatValue = 0f
+        if (downAt[0] < 0L) {
+            state.press(finger.at)
+            if (!animations) state.settle()
+            downAt[0] = withFrameMillis { it }
         }
+        if (!tapped) return@LaunchedEffect
+        if (animations) {
+            delay(PRESSED_MS - (withFrameMillis { it } - downAt[0]))
+            state.release()
+            delay(SPRINGS_BACK_MS)
+        } else {
+            delay(STILL_MS)
+        }
+        finger.at = null
+        seen()
     }
-    val breeze = remember { Animatable(if (animations) 1f else 0f) }
-    LaunchedEffect(animations) {
-        if (animations) snapshotFlow { push.floatValue > 0f }.collectLatest { moving -> breeze.animateTo(if (moving) 0f else 1f, tween(HUSH_MS)) } else breeze.snapTo(0f)
-    }
-    val time = rememberCalmTime()
-    val painter = remember(motion) { PlushPainter(motion) }
-    LivelyCanvas(modifier) {
+    LivelyCanvas(modifier.onSizeChanged { state.size = it }) {
+        state.moves.intValue
         val side = size.minDimension * PLUSH_FULL
-        translate((size.width - side) / 2f, (size.height - side) / 2f) {
-            with(painter) { plush(push.floatValue, breeze.value, time?.value ?: 0L, side) }
-        }
+        translate((size.width - side) / 2f, (size.height - side) / 2f) { with(state.painter) { plush(side) } }
     }
 }
 
-/** Fait avancer l'appui jusqu'à l'instant [end], au rythme de l'écran. */
-private suspend fun MutableFloatState.play(end: Float) {
-    val from = floatValue
-    var start = -1L
-    while (floatValue < end) {
-        floatValue = withFrameMillis { now ->
-            if (start < 0L) start = now
-            (from + now - start).coerceAtMost(end)
-        }
+/** Écoute l'accéléromètre tant que l'écran est sous les yeux de l'enfant. Il ne demande aucune autorisation, et rien n'est retenu : seule l'eau du pouf s'en sert. */
+@Composable
+private fun ListenToGravity(feel: (Pull) -> Unit) {
+    val view = LocalView.current
+    LifecycleResumeEffect(view) {
+        val sensors = view.context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val ear = GravityEar(view, feel)
+        sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(ear, it, SensorManager.SENSOR_DELAY_GAME) }
+        onPauseOrDispose { sensors?.unregisterListener(ear) }
     }
+}
+
+private class GravityEar(private val view: View, private val feel: (Pull) -> Unit) : SensorEventListener {
+    private var balance = Balance()
+    private var turn = -1
+    private var before = 0L
+
+    override fun onSensorChanged(event: SensorEvent) {
+        val now = view.display?.rotation ?: Surface.ROTATION_0
+        // L'écran a tourné : ce qui était en bas est à présent sur le côté.
+        if (now != turn) balance = Balance()
+        turn = now
+        val (x, y, z) = event.values
+        val seconds = ((event.timestamp - before) / 1e9f).coerceIn(0f, 0.2f)
+        before = event.timestamp
+        // Le capteur ne tourne pas avec l'écran : ses axes sont ceux de l'appareil.
+        when (now) {
+            Surface.ROTATION_90 -> balance.feel(-y, x, z, seconds)
+            Surface.ROTATION_180 -> balance.feel(-x, -y, z, seconds)
+            Surface.ROTATION_270 -> balance.feel(y, -x, z, seconds)
+            else -> balance.feel(x, y, z, seconds)
+        }
+        feel(balance.pull)
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 }

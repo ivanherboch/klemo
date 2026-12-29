@@ -70,8 +70,7 @@ import com.ivanherboch.klemo.ui.MoonPath
 import com.ivanherboch.klemo.ui.NightBlue
 import com.ivanherboch.klemo.ui.NumbersArt
 import com.ivanherboch.klemo.ui.Outside
-import com.ivanherboch.klemo.ui.PLUSH_FRAMES
-import com.ivanherboch.klemo.ui.PLUSH_WINDS
+import com.ivanherboch.klemo.ui.PLUSH_PICTURE
 import com.ivanherboch.klemo.ui.Performance
 import com.ivanherboch.klemo.ui.Picture
 import com.ivanherboch.klemo.ui.PuzzleArt
@@ -231,10 +230,10 @@ class DrawingCatalog private constructor(private val printOf: (Int) -> Int) {
         decor("nuit_lune_soir", "la lune après le soleil", bedtime) { Wide(it) { place -> MoonAfterSunset(place) } }
     }
 
-    /** La flèche en peluche ; en grand, elle s'écrase sous le doigt comme sur l'accueil. */
-    private fun plush() = add("fleche_verte", DrawingPage.GAMES, listOf(ARROW), "Sur l'accueil", PLUSH_FRAMES + PLUSH_WINDS, prepare = { preparePlush() }) { modifier, large ->
+    /** La flèche en peluche ; en grand, son eau répond au doigt et à l'appareil comme sur l'accueil. */
+    private fun plush() = add("fleche_verte", DrawingPage.GAMES, listOf(ARROW), "Sur l'accueil", listOf(PLUSH_PICTURE), prepare = { preparePlush() }) { modifier, large ->
         Sized(modifier.on(Sky)) { side ->
-            if (large) HeroPlayButton(side * 0.88f, onClick = {}) else Render(PLUSH_FRAMES.first(), Modifier.size(side))
+            if (large) HeroPlayButton(side * 0.88f, onClick = {}) else Render(PLUSH_PICTURE, Modifier.size(side))
         }
     }
 

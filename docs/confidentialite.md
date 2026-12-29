@@ -1,6 +1,6 @@
 # Klémo : confidentialité
 
-Dernière mise à jour : 28 décembre 2026, pour Klémo 0.64.0.
+Dernière mise à jour : 29 décembre 2026, pour Klémo 0.70.0.
 
 **En bref** : pas de publicité, pas de statistiques, pas de suivi, pas de microphone. Le créateur de Klémo ne reçoit rien : ni le prénom de votre enfant, ni ses progrès, ni votre adresse.
 
@@ -10,6 +10,8 @@ Dernière mise à jour : 28 décembre 2026, pour Klémo 0.64.0.
 - Vos réglages, enfant par enfant : temps de jeu, écriture, vitesse de la voix, leçons choisies.
 
 Tout est rangé sur votre appareil. Ce que l'enfant dessine ou écrit au doigt n'est jamais enregistré.
+
+Sur l'accueil, l'eau de la flèche verte suit les mouvements de l'appareil : Klémo lit pour cela son accéléromètre, sur le moment, et n'en garde rien.
 
 Si la sauvegarde d'Android est activée sur votre appareil, Android en garde une copie dans votre propre compte, comme pour vos autres applications. Cela se règle dans les paramètres d'Android.
 
