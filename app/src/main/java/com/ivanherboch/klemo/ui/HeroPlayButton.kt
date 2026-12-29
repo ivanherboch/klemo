@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 private const val ARRIVES_MS = 600
 
 /**
- * La flèche verte de l'accueil, ce que l'enfant touche le plus : un gros pouf en peluche ([PlushArrow]) qui montre de lui-même qu'on peut appuyer dessus.
+ * La flèche verte de l'accueil, ce que l'enfant touche le plus : un gros pouf en peluche ([PlushArrow]) qui s'écrase sous le doigt.
  * Le jeu ne s'ouvre ([onClick]) qu'une fois l'appui vu : sinon l'écran change avant que le pouf ait bougé, et l'enfant ne voit pas ce qu'il a fait.
  * [showHand] : l'enfant hésite, une main la montre.
  */

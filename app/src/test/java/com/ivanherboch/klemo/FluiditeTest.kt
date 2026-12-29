@@ -37,7 +37,6 @@ import com.ivanherboch.klemo.feature.rest.PlayTimeState
 import com.ivanherboch.klemo.feature.rest.RestActions
 import com.ivanherboch.klemo.feature.rest.RestScreen
 import com.ivanherboch.klemo.ui.ChildZone
-import com.ivanherboch.klemo.ui.PLUSH_REST_MS
 import com.ivanherboch.klemo.ui.plushMotion
 import com.ivanherboch.klemo.ui.sway
 import kotlinx.coroutines.Dispatchers
@@ -111,13 +110,13 @@ class FluiditeTest {
     @Test
     fun homeRestsBetweenSlowMotions() = atRest(redrawn(after = 900L) { ChildHomeScreen(home, HomeActions()) })
 
-    /** La flèche en peluche s'enfonce toute seule : elle seule se redessine, le paysage et le reste de l'accueil jamais. */
+    /** Les poils de la flèche ondulent : elle seule se redessine, le paysage et le reste de l'accueil jamais. */
     @Test
-    fun plushPressesItselfWithoutRedrawingTheHome() {
+    fun plushFurSwaysWithoutRedrawingTheHome() {
         rule.mainClock.autoAdvance = false
         rule.prepare(Device.PHONE) { ChildZone { ChildHomeScreen(home, HomeActions()) } }
-        rule.mainClock.advanceTimeBy(PLUSH_REST_MS)
-        assertEquals("rien n'est recomposé", emptyList<String>(), redone { rule.mainClock.advanceTimeBy(plushMotion.endMs.toLong()) })
+        rule.mainClock.advanceTimeBy(1_900L)
+        assertEquals("rien n'est recomposé", emptyList<String>(), redone { rule.mainClock.advanceTimeBy(1_400L) })
     }
 
     @Test

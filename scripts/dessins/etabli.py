@@ -453,10 +453,11 @@ def corners():
     return np.concatenate(out)
 
 
-def shoot(path, size=400, samples=40, tilt=14, margin=0.05, bright=1.0, fine=False, persp=False, ground=None, exposure=0.0, window=None):
+def shoot(path, size=400, samples=40, tilt=14, margin=0.05, bright=1.0, fine=False, persp=False, ground=None, exposure=0.0, window=None, ambient=0.80):
     """Éclaire et cadre ce qui est sur l'établi, puis le rend dans un carré transparent. Rend les contours, en pixels, de ce qui touche le sol.
 
-    `window` : (x, z, largeur) fixe le cadre, pour que toutes les images d'une suite aient le même ; `ground` : les ovales (x, y, rx, ry) posés au sol.
+    `window` : (x, z, largeur) fixe le cadre, pour que toutes les images d'une suite aient le même ; `ground` : les ovales (x, y, rx, ry) posés au sol ;
+    `ambient` : la part de lumière qui vient de partout. Moins il y en a, plus on voit le relief.
     """
     sc = bpy.context.scene
     bpy.context.view_layer.update()
@@ -467,7 +468,7 @@ def shoot(path, size=400, samples=40, tilt=14, margin=0.05, bright=1.0, fine=Fal
     k = radius / 1.5
     a = math.radians(tilt)
     right, up, back = np.array([1, 0, 0]), np.array([0, math.sin(a), math.cos(a)]), np.array([0, -math.cos(a), math.sin(a)])
-    world(srgb('FAFCFF'), srgb('FFF3E4'), 0.80 * bright)
+    world(srgb('FAFCFF'), srgb('FFF3E4'), ambient * bright)
     def light_at(d, width, power, color, shine=True):
         at = mid + (right * d[0] + up * d[1] + back * d[2]) * k
         o = lamp(tuple(at), tuple(mid), width * k, power * k * k * bright, srgb(color))

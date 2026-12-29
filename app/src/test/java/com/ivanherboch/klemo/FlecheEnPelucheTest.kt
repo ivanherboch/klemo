@@ -17,11 +17,15 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.feature.home.HeroLayout
 import com.ivanherboch.klemo.ui.HeroPlayButton
 import com.ivanherboch.klemo.ui.PLUSH_FRAMES
-import com.ivanherboch.klemo.ui.PLUSH_REST_MS
+import com.ivanherboch.klemo.ui.PLUSH_FULL
+import com.ivanherboch.klemo.ui.PLUSH_WINDS
+import com.ivanherboch.klemo.ui.Renders
 import com.ivanherboch.klemo.ui.plushMotion
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,7 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** La flèche verte en peluche : son pelage vit, elle montre d'elle-même qu'on peut appuyer, et elle obéit au doigt. */
+/** La flèche verte en peluche : son pelage vit, et elle ne s'enfonce que sous le doigt. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = PHONE)
 class FlecheEnPelucheTest {
@@ -73,16 +77,25 @@ class FlecheEnPelucheTest {
     private infix fun IntArray.widerThan(other: IntArray): Boolean = wide() > 1.06 * other.wide()
 
     @Test
-    fun itSwellsSinksThenSpringsBack() {
+    fun itSinksThenSpringsBack() {
         val depths = (0..plushMotion.endMs.toInt()).map { plushMotion.depth(it.toFloat()) }
         val held = plushMotion.heldMs.toInt()
         assertEquals(0f, depths.first(), 0f)
-        assertTrue("il prend son élan", depths.take(200).min() in -0.3f..-0.1f)
+        assertTrue("il descend tout de suite, sans se gonfler d'abord", depths.take(held).min() >= 0f)
+        assertTrue("et il est au fond en un instant", depths[120] > 0.9f)
         assertTrue("il s'écrase un peu trop, puis se cale", depths.take(held).max() in 1.02f..1.2f)
         assertEquals("il reste au fond", 1f, depths[held], 0.03f)
         assertTrue("il remonte plus haut que son repos", depths.drop(held).min() in -0.4f..-0.15f)
         assertEquals("puis se calme", 0f, depths.last(), 0f)
         assertTrue("jamais d'à-coup", depths.zipWithNext().all { (a, b) -> abs(b - a) < 0.02f })
+    }
+
+    /** Agrandie, une image devient floue : sur le téléphone le plus fin comme sur la tablette, la flèche au repos ne l'est jamais. */
+    @Test
+    fun itIsNeverBlurredByStretching() {
+        val phones = listOf(360 to 3f, 411 to 2.625f, 384 to 3.75f, 411 to 3.5f)
+        val shown = phones.map { (width, density) -> HeroLayout(width.dp, 700.dp).button.value * density } + HeroLayout(1400.dp, 876.dp).button.value * 2f
+        for (picture in listOf(PLUSH_FRAMES.first()) + PLUSH_WINDS) assertTrue(Renders[picture].width >= (PLUSH_FULL * shown.max()).roundToInt())
     }
 
     @Test
@@ -101,24 +114,19 @@ class FlecheEnPelucheTest {
         }
     }
 
+    /** L'enfant relâche et rappuie aussitôt : le pouf redescend d'où il est. */
     @Test
-    fun theFingerPressesAtOnce() {
-        val start = plushMotion.sinkingAt(0f)
-        assertEquals("il part de son repos, sans prendre son élan", 0f, plushMotion.depth(start), 0.06f)
-        assertTrue("et il est au fond en un instant", plushMotion.depth(start + 120f) > 0.9f)
+    fun aFingerThatComesBackCatchesItOnItsWay() {
+        for (depth in listOf(0f, 0.3f, 0.8f)) assertEquals(depth, plushMotion.depth(plushMotion.sinkingAt(depth)), 0.03f)
     }
 
     @Test
-    fun itsFurSwaysAndItPressesItselfAllAlone() {
+    fun itsFurSwaysButItNeverPressesItself() {
         show()
         val still = picture()
-        val breeze = after(BREEZE_MS)
-        assertTrue("la brise passe dans les poils : ${breeze hairs still}", breeze hairs still > 4.0)
-        assertEquals("sans déformer le pouf", 1.0, breeze.wide() / still.wide(), 0.015)
-        val pressed = after(PLUSH_REST_MS - ARRIVED_MS - BREEZE_MS + plushMotion.heldMs.toLong())
-        assertTrue("il s'écrase : ${pressed.wide()} sur ${still.wide()}", pressed widerThan still)
-        assertEquals("puis il remonte", 1.0, after(plushMotion.endMs.toLong()).wide() / still.wide(), 0.015)
-        assertEquals("Elle montre, elle ne joue pas à la place de l'enfant", 0, played)
+        assertTrue("la brise passe dans les poils", after(BREEZE_MS) hairs still > 4.0)
+        repeat(25) { assertEquals("sans doigt, le pouf ne s'enfonce pas", 1.0, after(BREEZE_MS / 3).wide() / still.wide(), 0.015) }
+        assertEquals(0, played)
     }
 
     /** Deux images qui se mêlent font toujours une image : ni éclair blanc, ni hachures, ni trou. */
@@ -128,11 +136,16 @@ class FlecheEnPelucheTest {
         val glare = { image: IntArray -> image.count { red(it) > 252 && green(it) > 252 && blue(it) > 252 } }
         val light = { image: IntArray -> image.sumOf { green(it).toDouble() } / image.size }
         val still = picture()
-        repeat(((PLUSH_REST_MS + plushMotion.endMs) / 48).toInt()) {
+        fun watch(what: String, ms: Float) = repeat((ms / 48).toInt()) {
             val image = after(48L)
-            assertTrue("pas d'éclair après ${48 * (it + 1)} ms : ${glare(image)} points blancs", glare(image) < glare(still) + 200)
-            assertEquals("ni trop clair ni trop sombre après ${48 * (it + 1)} ms", 1.0, light(image) / light(still), 0.05)
+            assertTrue("pas d'éclair $what après ${48 * (it + 1)} ms : ${glare(image)} points blancs", glare(image) < glare(still) + 200)
+            assertEquals("ni trop clair ni trop sombre $what après ${48 * (it + 1)} ms", 1.0, light(image) / light(still), 0.05)
         }
+        watch("sous la brise", 1_900f)
+        arrow.performTouchInput { down(center) }
+        watch("sous le doigt", plushMotion.heldMs)
+        arrow.performTouchInput { up() }
+        watch("quand il remonte", plushMotion.endMs - plushMotion.heldMs)
     }
 
     @Test
@@ -162,7 +175,7 @@ class FlecheEnPelucheTest {
         arrow.performClick()
         assertEquals("il remonte", 1.0, after(OPENS_MS - 2 * BOTTOM_MS).wide() / still.wide(), 0.04)
         assertEquals("le jeu s'ouvre une fois", 1, played)
-        rule.mainClock.advanceTimeBy(PLUSH_REST_MS + 2 * plushMotion.endMs.toLong())
+        rule.mainClock.advanceTimeBy(4 * plushMotion.endMs.toLong())
         assertEquals("et une seule", 1, played)
     }
 
