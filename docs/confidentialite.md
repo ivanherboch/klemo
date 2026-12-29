@@ -1,6 +1,6 @@
 # Klémo : confidentialité
 
-Dernière mise à jour : 29 décembre 2026, pour Klémo 0.70.0.
+Dernière mise à jour : 29 décembre 2026, pour Klémo 0.70.1.
 
 **En bref** : pas de publicité, pas de statistiques, pas de suivi, pas de microphone. Le créateur de Klémo ne reçoit rien : ni le prénom de votre enfant, ni ses progrès, ni votre adresse.
 

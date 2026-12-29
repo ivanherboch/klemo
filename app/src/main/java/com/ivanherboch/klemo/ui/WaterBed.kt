@@ -16,19 +16,39 @@ import kotlin.math.tanh
 internal const val BED_RADIUS = 1.05f
 private const val DEEP = 0.55f
 
-/** Ce que vaut une unité, en mètres : le pouf fait soixante centimètres de large. C'est ce qui donne aux vagues leur vraie vitesse. */
-private const val UNIT_M = 0.28f
+/**
+ * Ce que vaut une unité, en mètres : un petit coussin de dix-huit centimètres. C'est ce qui donne à l'eau sa cadence, un peu plus de deux va-et-vient par seconde :
+ * assez vive pour suivre une main. Dans un pouf de soixante centimètres, elle serait deux fois plus lente, et les secousses n'y feraient rien.
+ */
+private const val UNIT_M = 0.086f
 
 /** La gravité de la Terre, en m/s². */
 internal const val EARTH = 9.81f
 
-/** La tension de la toile et la raideur de la peluche, rapportées à la densité de l'eau : la première retient les bosses, la seconde empêche les plis. */
-private const val TENSION = 4f
-private const val STIFFNESS = 0.15f
+/**
+ * La tension de la toile et la raideur de la peluche, rapportées à la densité de l'eau : la première retient les bosses, la seconde empêche les plis.
+ * [HARDENING] : la toile s'allonge quand l'eau la déforme, et se tend d'autant plus, jusqu'à [TIGHTEST].
+ */
+private const val TENSION = 6f
+private const val STIFFNESS = 0.5f
+private const val HARDENING = 250f
+private const val TIGHTEST = 60f
 
-/** Ce que l'eau, la toile et les poils freinent : un peu partout, et surtout les petites rides. */
+/** Au plus près du fond, l'eau n'est arrêtée que tant de fois plus fort : assez pour ne jamais le traverser. */
+private const val HARDEST = 12f
+
+/** Le coussin s'aplatit quand il pèse plus lourd, et se redresse quand il pèse moins : sa cadence (au carré), son frein, et jusqu'où la toile le laisse faire. */
+private const val SQUASH_BEAT = 420f
+private const val SQUASH_DRAG = 4f
+private const val SQUASH_MOST = 0.12f
+
+/**
+ * Ce que l'eau, la toile et les poils freinent : un peu partout, et surtout les petites rides. [TURBULENCE] : une eau qui va vite se brasse, et freine d'autant plus ;
+ * une forte secousse s'use donc tout de suite, et le petit clapot qui reste dure plus longtemps.
+ */
 private const val DRAG = 0.7f
 private const val VISCOSITY = 0.20f
+private const val TURBULENCE = 1.3f
 
 /** De combien le doigt descend, la largeur de sa marque, et son élan : il est au fond en un dixième de seconde. */
 private const val REACH = 0.21f
@@ -40,15 +60,16 @@ private const val PULP = 9_000f
 private const val PULP_DRAG = 250f
 
 /** L'eau se calcule par petits pas égaux : le mouvement est le même sur un écran à 60 ou à 120 images par seconde. */
-private const val STEP_S = 1f / 240
+private const val STEP_S = 1f / 480
 private const val LONGEST_S = 0.1f
 
-/** Le temps qu'il faut à l'eau pour s'arrêter sous un doigt immobile. */
+/** Le temps qu'il faut à l'eau pour s'arrêter sous un doigt immobile, et les essais pour trouver où elle se pose sans lui. */
 private const val SETTLED_S = 4f
+private const val SETTLING = 80
 
 /** Sous cette vitesse, l'eau est calme ; et il faut plus que cet écart pour qu'elle reparte. */
-private const val CALM = 0.012f
-private const val STIRS = 0.008f
+private const val CALM = 0.02f
+private const val STIRS = 0.004f
 
 /** Les tranches du milieu au bord où le profil des ondes est calculé d'avance. */
 private const val SLICES = 128
@@ -72,11 +93,15 @@ private val ZEROS = listOf(
  * L'eau enfermée dans le pouf, comme dans un matelas à eau : une cuve ronde fermée par une toile tendue.
  *
  * Toute vague d'une cuve ronde est une somme d'ondes simples, ses **modes propres** : l'eau qui penche d'un côté, qui se creuse au milieu, qui ondule en trèfle…
- * Chacune est un pendule, avec sa propre cadence, donnée par la relation de dispersion des vagues : ω² = k·tanh(k·H)·(g + T·k²), où g est la gravité, H la hauteur
- * d'eau et T la tension de la toile, à laquelle s'ajoute la raideur de la peluche. Pencher l'appareil pousse ces pendules, et le doigt aussi : il descend et reste là,
- * l'eau s'arrange autour. Il peut pousser la toile, jamais la tirer.
+ * Chacune est un pendule amorti : ä + 2c·ȧ + ω²·a = k·tanh(k·H)·(poussée). Sa cadence suit la relation de dispersion des vagues, ω² = k·tanh(k·H)·(g + T·k² + B·k⁴) :
+ * g est la gravité que sent l'eau à cet instant, H sa hauteur, T la tension de la toile, B la raideur de la peluche.
  *
- * L'eau ne se comprime pas : aucun mode ne change le volume, ce qui descend sous le doigt remonte donc ailleurs. Chaque pendule est résolu exactement à chaque pas :
+ * L'accéléromètre donne les trois axes. Ce qui tire de côté pousse l'eau de ce côté. Ce qui tire vers le fond la rend plus lourde : les vagues vont plus vite, et le
+ * coussin s'aplatit ([squash]). L'eau résiste de plus en plus à mesure qu'elle penche : la toile s'allonge, T = T₀ + E·½⟨|pente|²⟩ (corde de Kirchhoff), et le côté qui
+ * se vide approche du fond, qu'il ne peut pas traverser : sa raideur est divisée par 1 − (a/H)².
+ * Le doigt, lui, descend et reste là, l'eau s'arrange autour. Il peut pousser la toile, jamais la tirer.
+ *
+ * L'eau ne se comprime pas : aucun mode ne change le volume, ce qui descend d'un côté remonte donc de l'autre. Chaque pendule est résolu exactement à chaque pas :
  * rien ne peut s'emballer.
  */
 internal class WaterBed {
@@ -99,6 +124,16 @@ internal class WaterBed {
         /** Ce qu'il en reste sous la largeur d'un doigt, et ce qu'elle prend d'une poussée là où elle vaut un. */
         val blunt = exp(-k * k * FINGERTIP * FINGERTIP / 2)
         val takes = ((if (m == 0) 2.0 else 4.0) / (BED_RADIUS * BED_RADIUS * (1 - m * m / (zero * zero)))).toFloat()
+
+        /** Sa hauteur au carré, puis sa pente au carré, en moyenne sur tout le pouf : ce qu'elle brasse, et ce qu'elle allonge la toile. */
+        val share = 2 / (BED_RADIUS * BED_RADIUS * takes)
+        val stretch = k * k * share
+
+        /**
+         * De combien l'eau de surface glisse de côté quand cette onde monte : sous une vague, elle ne fait pas que monter et descendre. Seules les ondes qui penchent
+         * emmènent toute l'eau, et la peluche avec elle.
+         */
+        val glide = if (m == 1) 1 / (k * tanh(k * DEEP)) else 0f
 
         var height = 0f
         var speed = 0f
@@ -127,6 +162,12 @@ internal class WaterBed {
     private val under = FloatArray(modes.size)
     private val yields = FloatArray(modes.size)
     private val hastens = FloatArray(modes.size)
+
+    /** De combien le coussin est aplati, en part de sa hauteur. Négatif : il s'étire. */
+    var squash = 0f
+        private set
+    private var squashing = 0f
+
     private var pressing = 0f
     private var rest = 0f
     private var unrest = 0f
@@ -135,14 +176,16 @@ internal class WaterBed {
     var pressed = false
         private set
 
-    /** L'eau penche encore : elle va revenir à plat, lentement ([Balance]). S'arrêter entre-temps la ferait avancer par à-coups. */
-    private var leans = false
-
     /** Plus rien ne bouge, à moins d'un demi-pixel près : inutile de redessiner. */
-    val isCalm get() = unrest < CALM && !leans
+    val isCalm get() = unrest < CALM
 
-    /** L'eau calme aurait de quoi se remettre en mouvement sous la gravité [pull]. Le tremblement d'une main ou du capteur ne suffit pas. */
-    fun isUnsettled(pull: Pull): Boolean = !isCalm || modes.any { it.lean > 0f && abs(goal(it, stiffness(it, pull), pull) - it.height) > STIRS }
+    /** L'eau calme aurait de quoi se remettre en mouvement sous la gravité [pull]. Le tremblement du capteur ne suffit pas. */
+    fun isUnsettled(pull: Pull): Boolean {
+        if (!isCalm) return true
+        val tension = tension()
+        val floor = floor()
+        return abs(flattened(pull) - squash) > STIRS || modes.any { it.lean > 0f && abs(goal(it, stiffness(it, pull, tension, floor), pull) - it.height) > STIRS }
+    }
 
     /** Le doigt se pose au point ([x], [z]) du pouf. Au bord, il glisserait : il appuie un peu plus au milieu. */
     fun touch(x: Float, z: Float) {
@@ -160,41 +203,87 @@ internal class WaterBed {
         unrest = CALM
     }
 
-    /** Fait passer [seconds], sous la gravité [pull]. */
-    fun flow(seconds: Float, pull: Pull = Pull.LEVEL) {
-        val steps = (seconds.coerceAtMost(LONGEST_S) / STEP_S).roundToInt().coerceAtLeast(1)
-        repeat(steps) { step(seconds.coerceAtMost(LONGEST_S) / steps, pull) }
+    /** Fait passer [seconds], sous les gravités [pulls] mesurées pendant ce temps, dans l'ordre : même la secousse la plus brève compte. */
+    fun flow(seconds: Float, vararg pulls: Pull = arrayOf(Pull.LEVEL)) {
+        val steps = (seconds.coerceAtMost(LONGEST_S) / STEP_S).roundToInt().coerceAtLeast(pulls.size)
+        repeat(steps) { step(seconds.coerceAtMost(LONGEST_S) / steps, pulls[it * pulls.size / steps]) }
     }
 
     private fun step(seconds: Float, pull: Pull) {
         unrest = 0f
-        leans = false
+        val tension = tension()
+        val floor = floor()
+        val churn = churn()
         var gives = 0f
         var givesFast = 0f
         for ((i, mode) in modes.withIndex()) {
-            val stiffness = stiffness(mode, pull)
+            val stiffness = stiffness(mode, pull, tension, floor)
             val beat = mode.depth * stiffness
             // La solution exacte d'un pendule freiné, tiré vers son repos pendant ce pas.
-            val sway = sqrt(max(beat - mode.drag * mode.drag, 1e-3f))
-            val fade = exp(-mode.drag * seconds)
+            val drag = mode.drag + churn
+            val sway = sqrt(max(beat - drag * drag, 1e-3f))
+            val fade = exp(-drag * seconds)
             val c = cos(sway * seconds)
             val s = sin(sway * seconds) / sway
             val goal = goal(mode, stiffness, pull)
             val off = mode.height - goal
-            val height = goal + fade * (off * (c + mode.drag * s) + mode.speed * s)
-            mode.speed = fade * (mode.speed * (c - mode.drag * s) - beat * off * s)
+            val height = goal + fade * (off * (c + drag * s) + mode.speed * s)
+            mode.speed = fade * (mode.speed * (c - drag * s) - beat * off * s)
             mode.height = height
             if (pressed) {
                 val push = -mode.takes * under[i] / stiffness
-                yields[i] = push * (1f - fade * (c + mode.drag * s))
+                yields[i] = push * (1f - fade * (c + drag * s))
                 hastens[i] = push * fade * beat * s
                 gives += under[i] * yields[i]
                 givesFast += under[i] * hastens[i]
             }
             unrest = max(unrest, hypot(mode.speed, sqrt(beat) * (height - goal)))
-            leans = leans || abs(goal) > STIRS
         }
+        flatten(seconds, pull)
         if (pressed) push(seconds, gives, givesFast)
+    }
+
+    /** Le coussin plus lourd ou plus léger : un pendule de plus, qui l'aplatit ou l'étire. */
+    private fun flatten(seconds: Float, pull: Pull) {
+        val beat = squashBeat()
+        val goal = load(pull) / beat
+        val sway = sqrt(beat - SQUASH_DRAG * SQUASH_DRAG)
+        val fade = exp(-SQUASH_DRAG * seconds)
+        val c = cos(sway * seconds)
+        val s = sin(sway * seconds) / sway
+        val off = squash - goal
+        squash = goal + fade * (off * (c + SQUASH_DRAG * s) + squashing * s)
+        squashing = fade * (squashing * (c - SQUASH_DRAG * s) - beat * off * s)
+        unrest = max(unrest, hypot(squashing, sqrt(beat) * (squash - goal)))
+    }
+
+    private fun squashBeat(): Float = SQUASH_BEAT * (1f + (squash / SQUASH_MOST).let { it * it })
+
+    /** Le poids en trop. Pendant que le coussin s'aplatit, son eau descend et s'écarte à la fois : c'est l'inertie de ces deux mouvements qui est en dessous. */
+    private fun load(pull: Pull): Float = DEEP / 2 / (BED_RADIUS * BED_RADIUS / 8 + DEEP * DEEP / 3) * (pull.down - EARTH) / UNIT_M
+
+    /** De combien il finirait par être aplati. */
+    private fun flattened(pull: Pull): Float = load(pull) / squashBeat()
+
+    /** Ce que freine le brassage : à la mesure de la vitesse moyenne de l'eau. */
+    private fun churn(): Float {
+        var fast = 0f
+        for (mode in modes) fast += mode.share * mode.speed * mode.speed
+        return TURBULENCE * sqrt(fast)
+    }
+
+    private fun tension(): Float {
+        var stretched = 0f
+        for (mode in modes) stretched += mode.stretch * mode.height * mode.height
+        val tighter = HARDENING * stretched / 2
+        return TENSION + tighter / (1f + tighter / TIGHTEST)
+    }
+
+    /** Combien de fois plus fort l'eau est retenue, là où elle approche du fond. */
+    private fun floor(): Float {
+        var deep = 0f
+        for (mode in modes) if (mode.lean > 0f) deep += mode.height * mode.height
+        return 1f / (1f - deep / (DEEP * DEEP)).coerceAtLeast(1f / HARDEST)
     }
 
     /** Le doigt descend vers sa place et y reste : il pousse juste ce qu'il faut pour que la toile soit sous lui à la fin de ce pas. */
@@ -210,7 +299,7 @@ internal class WaterBed {
             mode.height += force * yields[i]
             mode.speed += force * hastens[i]
         }
-        unrest = if (t < 8f) CALM else modes.maxOf { abs(it.speed) }
+        unrest = if (t < 8f) CALM else max(modes.maxOf { abs(it.speed) }, abs(squashing))
     }
 
     private fun heightUnder(): Float {
@@ -219,20 +308,27 @@ internal class WaterBed {
         return sum
     }
 
-    /** Va tout de suite là où l'eau finirait par s'arrêter : pour qui a coupé les animations. */
-    fun settle() {
+    /** Va tout de suite là où l'eau finirait par s'arrêter sous la gravité [pull] : l'accueil s'ouvre avec une eau déjà posée, et rien ne coule pour qui a coupé les animations. */
+    fun settle(pull: Pull = Pull.LEVEL) {
         if (pressed) {
-            repeat((SETTLED_S / STEP_S).toInt()) { step(STEP_S, Pull.LEVEL) }
+            repeat((SETTLED_S / STEP_S).toInt()) { step(STEP_S, pull) }
         } else {
-            for (mode in modes) mode.height = 0f
+            // La toile se tend d'autant plus que l'eau penche : on s'en approche en quelques fois.
+            repeat(SETTLING) {
+                val tension = tension()
+                val floor = floor()
+                for (mode in modes) mode.height += (goal(mode, stiffness(mode, pull, tension, floor), pull) - mode.height) / 8
+                squash += (flattened(pull) - squash) / 8
+            }
         }
         for (mode in modes) mode.speed = 0f
+        squashing = 0f
         unrest = 0f
-        leans = false
     }
 
     /** Ce qui ramène ce pendule à plat : la gravité, et la toile. */
-    private fun stiffness(mode: Mode, pull: Pull): Float = (mode.k * mode.k).let { pull.down / UNIT_M + TENSION * it + STIFFNESS * it * it }
+    private fun stiffness(mode: Mode, pull: Pull, tension: Float, floor: Float): Float =
+        (mode.k * mode.k).let { pull.down / UNIT_M + tension * it + STIFFNESS * it * it } * (if (mode.lean > 0f) floor else 1f)
 
     /** Là où ce pendule s'arrêterait sans le doigt : la pente de l'eau. */
     private fun goal(mode: Mode, stiffness: Float, pull: Pull): Float = (if (mode.sine) pull.up else pull.right) / UNIT_M * mode.lean / stiffness
@@ -245,6 +341,20 @@ internal class WaterBed {
 internal data class Pull(val right: Float, val up: Float, val down: Float) {
     companion object {
         val LEVEL = Pull(0f, 0f, EARTH)
+
+        /**
+         * Ce que dit l'accéléromètre, dans le repère de l'écran, en m/s² : vers sa droite, vers son haut, vers l'enfant. Il mesure la pesanteur et les secousses ensemble,
+         * et c'est bien ainsi que l'eau les sent : enfermée dans un appareil qui accélère, elle ne peut pas les distinguer (principe d'équivalence).
+         *
+         * [held] : l'inclinaison de l'appareil, au-dessus de l'horizontale, pour laquelle le pouf est à plat dans l'herbe.
+         */
+        fun felt(right: Float, up: Float, front: Float, held: Float): Pull {
+            val (s, c) = (held * PI / 180).toFloat().let { sin(it) to cos(it) }
+            return Pull(-right, front * s - up * c, (up * s + front * c).coerceIn(0f, HEAVIEST * EARTH))
+        }
+
+        /** Au-delà, l'accéléromètre a reçu un choc : le coussin ne pèse pas plus. */
+        private const val HEAVIEST = 3f
     }
 }
 
@@ -267,49 +377,9 @@ private const val VIEW = 32 * PI / 180
 internal val SEEN_UP = sin(VIEW).toFloat()
 internal val SEEN_FRONT = cos(VIEW).toFloat()
 
-/** Le temps que le pouf met à prendre pour « à plat » une nouvelle façon de tenir l'appareil. */
-private const val SETTLES_S = 20f
-
 /**
- * Ce que l'accéléromètre dit de la gravité, pour l'eau du pouf. Il mesure la pesanteur et les secousses ensemble, comme l'eau les sent.
- *
- * Le pouf est à plat dans l'herbe quand l'enfant tient l'appareil comme d'habitude, sur ses genoux, à la main ou sur la table. C'est donc cette position-là qui sert
- * d'horizontale ; elle se corrige lentement si l'enfant s'installe autrement.
+ * L'inclinaison d'un appareil qu'on utilise, en degrés au-dessus de l'horizontale. Téléphone à la main : 41° assis, 30° en marchant (Soltani et autres, 2018, quarante
+ * personnes, capteurs du téléphone) ; 41° aussi dans une autre étude (Glazunov et Lehne, 2018). Tablette : environ 35° quand chacun choisit.
  */
-internal class Balance {
-    private var level: FloatArray? = null
-
-    /** Ce que l'eau sent. */
-    var pull = Pull.LEVEL
-        private set
-
-    /** Une mesure, dans le repère de l'écran, en m/s² : vers sa droite, vers son haut, vers l'enfant. [seconds] depuis la précédente. */
-    fun feel(right: Float, up: Float, front: Float, seconds: Float) {
-        val now = floatArrayOf(right, up, front)
-        val flat = level ?: now.copyOf()
-        val share = 1f - exp(-seconds / SETTLES_S)
-        for (i in 0..2) flat[i] += (now[i] - flat[i]) * share
-        level = flat
-        val size = sqrt(flat[0] * flat[0] + flat[1] * flat[1] + flat[2] * flat[2])
-        if (size < 1f) return
-        // La plus petite rotation qui remet cette position à plat, appliquée à la mesure (formule de Rodrigues). Le dessus du pouf est vers (0, SEEN_UP, SEEN_FRONT).
-        val (x, y, z) = FloatArray(3) { flat[it] / size }.toList()
-        val turn = floatArrayOf(y * SEEN_FRONT - z * SEEN_UP, -x * SEEN_FRONT, x * SEEN_UP)
-        val once = cross(turn, now)
-        val twice = cross(turn, once)
-        val same = (1f + y * SEEN_UP + z * SEEN_FRONT).coerceAtLeast(0.2f)
-        val felt = FloatArray(3) { now[it] + once[it] + twice[it] / same }
-        val side = -felt[0]
-        val far = -(felt[1] * SEEN_FRONT - felt[2] * SEEN_UP)
-        // Une toile bien pleine résiste de plus en plus à l'eau qui s'entasse : au-delà d'une forte pente, presque plus rien ne change.
-        val slope = hypot(side, far).coerceAtLeast(1e-3f)
-        val most = MOST * tanh(slope / MOST) / slope
-        pull = Pull(side * most, far * most, (felt[1] * SEEN_UP + felt[2] * SEEN_FRONT).coerceIn(0.4f * EARTH, 2f * EARTH))
-    }
-
-    private fun cross(a: FloatArray, b: FloatArray) = floatArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-    private companion object {
-        const val MOST = 0.4f * EARTH
-    }
-}
+internal const val PHONE_HELD = 41f
+internal const val TABLET_HELD = 35f

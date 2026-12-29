@@ -31,9 +31,16 @@ import com.ivanherboch.klemo.feature.home.HeroLayout
 import com.ivanherboch.klemo.ui.HeroPlayButton
 import com.ivanherboch.klemo.ui.PLUSH_FULL
 import com.ivanherboch.klemo.ui.PLUSH_PICTURE
+import com.ivanherboch.klemo.ui.PHONE_HELD
+import com.ivanherboch.klemo.ui.PlushNet
+import com.ivanherboch.klemo.ui.Pull
 import com.ivanherboch.klemo.ui.Renders
+import com.ivanherboch.klemo.ui.WaterBed
+import com.ivanherboch.klemo.ui.plushShape
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -67,10 +74,10 @@ class FlecheEnPelucheTest {
         rule.waitForIdle()
     }
 
-    /** L'appareil est tenu à 45°, puis penché de [side] vers la droite pendant [ms]. */
+    /** L'appareil est tenu comme d'habitude, puis penché de [side] vers la droite pendant [ms]. */
     private fun hold(side: Float, ms: Long) = repeat((ms / 16).toInt()) {
         measured += 16_000_000L
-        val event = SensorEventBuilder.newBuilder().setSensor(gravity).setTimestamp(measured).setValues(floatArrayOf(-9.81f * side, 6.7f, 6.7f)).build()
+        val event = SensorEventBuilder.newBuilder().setSensor(gravity).setTimestamp(measured).setValues(floatArrayOf(-9.81f * side, 6.436f, 7.404f)).build()
         rule.runOnUiThread { sensors.sendSensorEventToListeners(event) }
         rule.mainClock.advanceTimeBy(16L)
     }
@@ -139,6 +146,43 @@ class FlecheEnPelucheTest {
         assertEquals(0, played)
     }
 
+    /** Même secoué de toutes ses forces, le bord qui gonfle ne passe jamais par-dessus ce qui l'entoure : l'image s'y déchirerait en triangles. */
+    @Test
+    fun itsPictureNeverFoldsOverItself() {
+        val shakes = mapOf<String, (Float) -> Pull>(
+            "de côté" to { Pull.felt(15f * it, 6.4f, 7.4f, PHONE_HELD) },
+            "de haut en bas" to { Pull.felt(0f, 6.4f + 15f * it, 7.4f, PHONE_HELD) },
+            "vers soi" to { Pull.felt(0f, 6.4f, 7.4f + 15f * it, PHONE_HELD) },
+            "dans tous les sens" to { Pull.felt(12f * it, 6.4f - 12f * it, 7.4f + 12f * it, PHONE_HELD) },
+        )
+        val folded = mutableListOf<String>()
+        for ((way, pull) in shakes) for (rhythm in listOf(1.5f, 2.5f, 3.5f, 5f)) {
+            val water = WaterBed()
+            val net = PlushNet(plushShape, water)
+            var tightest = 1f
+            repeat(120) { frame ->
+                if (frame == 60) water.touch(0.5f, 0.2f)
+                water.flow(1f / 60, pull(sin(frame / 60f * rhythm * 2 * PI.toFloat())))
+                net.follow(1f)
+                tightest = minOf(tightest, net.tightest())
+            }
+            if (tightest <= 0f) folded += "$way à $rhythm : $tightest"
+        }
+        assertEquals("cases retournées", emptyList<String>(), folded)
+    }
+
+    /** La case la plus serrée du filet, par rapport à sa taille au repos. Moins que zéro : elle est retournée. */
+    private fun PlushNet.tightest(): Float {
+        val row = plushShape.mesh + 1
+        var least = 1f
+        for (y in 0 until row - 1) for (x in 0 until row - 1) {
+            val (a, b, c) = Triple(2 * (y * row + x), 2 * (y * row + x + 1), 2 * ((y + 1) * row + x))
+            val area = (points[b] - points[a]) * (points[c + 1] - points[a + 1]) - (points[b + 1] - points[a + 1]) * (points[c] - points[a])
+            least = minOf(least, area * plushShape.mesh * plushShape.mesh)
+        }
+        return least
+    }
+
     @Test
     fun itsWaterFollowsTheDevice() {
         show()
@@ -150,7 +194,7 @@ class FlecheEnPelucheTest {
         hold(-0.3f, 3_000L)
         assertTrue("puis de l'autre", picture().middle() < still.middle() - 10)
         hold(0f, 5_000L)
-        assertEquals("à plat, le pouf reprend sa forme", still.middle(), picture().middle(), 5.0)
+        assertEquals("à plat, le pouf reprend sa forme", still.middle(), picture().middle(), 2.0)
         assertEquals("pencher n'est pas appuyer", 0, played)
     }
 

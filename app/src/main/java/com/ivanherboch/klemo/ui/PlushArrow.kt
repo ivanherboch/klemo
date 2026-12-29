@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -53,8 +54,8 @@ internal const val PLUSH_FULL = 1.25f
 private const val FRAME = 2.76f
 
 /** Même d'une touche très brève, le doigt pèse au moins ce temps, puis le jeu attend que l'eau soit remontée. */
-internal const val PRESSED_MS = 280L
-internal const val SPRINGS_BACK_MS = 240L
+internal const val PRESSED_MS = 330L
+internal const val SPRINGS_BACK_MS = 190L
 
 /** Sans animations, le temps que le pouf enfoncé reste sous les yeux de l'enfant avant que le jeu s'ouvre. */
 private const val STILL_MS = 350L
@@ -64,6 +65,9 @@ private const val LIGHT_RIGHT = -0.36f
 private const val LIGHT_UP = 0.18f
 private const val SLOPE_LIGHT = 0.65f
 private const val HOLLOW_SHADE = 0.016f
+
+/** Quand l'eau s'en va d'un côté, la peluche glisse avec elle, un peu moins loin : elle est cousue au bord. */
+private const val SKIN = 0.7f
 
 /** Un blanc déjà clair ne peut s'éclairer que d'autant. */
 private const val BRIGHTEST = 0.12f
@@ -82,11 +86,19 @@ internal class PlushShape(input: DataInputStream) {
     val wayRight = FloatArray(nodes) { raw[7 * it + 6] * raw[7 * it + 3] / FRAME }
     val wayDown = FloatArray(nodes) { -raw[7 * it + 6] * (raw[7 * it + 4] * SEEN_FRONT + raw[7 * it + 5] * SEEN_UP) / FRAME }
 
+    /** Où part chaque nœud quand le coussin s'aplatit : il descend de sa hauteur, et s'écarte du milieu de moitié moins, pour garder le même volume d'eau. */
+    val flatRight = FloatArray(nodes) { raw[7 * it + 6] * raw[7 * it] / 2 / FRAME }
+    val flatDown = FloatArray(nodes) { raw[7 * it + 6] * (raw[7 * it + 2] * SEEN_UP - raw[7 * it + 1] / 2 * SEEN_FRONT) / FRAME }
+
     private val waves = WaterBed().modes
 
     /** Onde après onde, puis nœud après nœud : la hauteur, et ce que la lumière y gagne ou y perd. */
     val rise = FloatArray(waves.size * nodes)
     val light = FloatArray(waves.size * nodes)
+
+    /** Pour les ondes qui penchent seulement : de combien la peluche glisse avec l'eau, en part du cadre. */
+    val glideRight = Array(waves.size) { if (waves[it].glide > 0f) FloatArray(nodes) else null }
+    val glideDown = Array(waves.size) { if (waves[it].glide > 0f) FloatArray(nodes) else null }
 
     init {
         val here = FloatArray(3)
@@ -96,6 +108,9 @@ internal class PlushShape(input: DataInputStream) {
             // La toile se tourne contre la pente ; un creux voit moins de ciel qu'une bosse (la courbure d'une onde vaut sa hauteur, fois k²).
             val lit = HOLLOW_SHADE * wave.k * wave.k * here[0] - SLOPE_LIGHT * (here[1] * LIGHT_RIGHT + here[2] * LIGHT_UP)
             light[i * nodes + node] = raw[7 * node + 6] * lit
+            val slides = raw[7 * node + 6] * SKIN * wave.glide / FRAME
+            glideRight[i]?.set(node, slides * here[1])
+            glideDown[i]?.set(node, -slides * here[2] * SEEN_FRONT)
         }
     }
 
@@ -116,19 +131,25 @@ internal fun preparePlush() {
     Renders[PLUSH_PICTURE]
 }
 
-/** Dessine le pouf : son image est posée sur le filet, que l'eau déplace et que la lumière éclaire autrement. */
-private class PlushPainter(private val shape: PlushShape, private val water: WaterBed) {
+/** Le filet, là où l'eau l'emmène, et la lumière qu'il reçoit. */
+internal class PlushNet(private val shape: PlushShape, private val water: WaterBed) {
     private val row = shape.mesh + 1
-    private val points = FloatArray(shape.nodes * 2)
     private val heights = FloatArray(shape.nodes)
-    private val lights = FloatArray(shape.nodes)
-    private val tints = IntArray(shape.nodes)
-    private val over = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val added = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    private val slidesRight = FloatArray(shape.nodes)
+    private val slidesDown = FloatArray(shape.nodes)
 
-    fun DrawScope.plush(side: Float) {
+    /** Pour chaque nœud, sa place en largeur puis en hauteur. */
+    val points = FloatArray(shape.nodes * 2)
+    val lights = FloatArray(shape.nodes)
+
+    /** Tend le filet dans un cadre de [side] de côté. */
+    fun follow(side: Float) {
         heights.fill(0f)
         lights.fill(0f)
+        for (node in 0 until shape.nodes) {
+            slidesRight[node] = water.squash * shape.flatRight[node]
+            slidesDown[node] = water.squash * shape.flatDown[node]
+        }
         for ((i, wave) in water.modes.withIndex()) {
             val height = wave.height
             if (abs(height) < 1e-5f) continue
@@ -137,11 +158,30 @@ private class PlushPainter(private val shape: PlushShape, private val water: Wat
                 heights[node] += height * shape.rise[first + node]
                 lights[node] += height * shape.light[first + node]
             }
+            val right = shape.glideRight[i] ?: continue
+            val down = shape.glideDown[i] ?: continue
+            for (node in 0 until shape.nodes) {
+                slidesRight[node] += height * right[node]
+                slidesDown[node] += height * down[node]
+            }
         }
         for (node in 0 until shape.nodes) {
-            points[2 * node] = (node % row / shape.mesh.toFloat() + heights[node] * shape.wayRight[node]) * side
-            points[2 * node + 1] = (node / row / shape.mesh.toFloat() + heights[node] * shape.wayDown[node]) * side
+            points[2 * node] = (node % row / shape.mesh.toFloat() + heights[node] * shape.wayRight[node] + slidesRight[node]) * side
+            points[2 * node + 1] = (node / row / shape.mesh.toFloat() + heights[node] * shape.wayDown[node] + slidesDown[node]) * side
         }
+    }
+}
+
+/** Dessine le pouf : son image est posée sur le filet, que l'eau déplace et que la lumière éclaire autrement. */
+private class PlushPainter(private val shape: PlushShape, water: WaterBed) {
+    private val net = PlushNet(shape, water)
+    private val tints = IntArray(shape.nodes)
+    private val over = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val added = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
+
+    fun DrawScope.plush(side: Float) {
+        net.follow(side)
+        val lights = net.lights
         // Une couleur posée sur le filet ne peut qu'assombrir. Ce qui s'éclaire est donc la même image, ajoutée une seconde fois pour une petite part.
         layer(side, over) { node -> 1f + lights[node].coerceIn(-0.4f, 0f) }
         if (lights.any { it > 1f / 255 }) layer(side, added) { node -> BRIGHTEST * (1f - exp(-lights[node].coerceAtLeast(0f) / BRIGHTEST)) }
@@ -152,7 +192,7 @@ private class PlushPainter(private val shape: PlushShape, private val water: Wat
             val tint = (255 * part(node)).roundToInt()
             tints[node] = (0xFF shl 24) or (tint shl 16) or (tint shl 8) or tint
         }
-        drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(Renders[PLUSH_PICTURE].asAndroidBitmap(), shape.mesh, shape.mesh, points, 0, tints, 0, paint) }
+        drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(Renders[PLUSH_PICTURE].asAndroidBitmap(), shape.mesh, shape.mesh, net.points, 0, tints, 0, paint) }
     }
 }
 
@@ -183,7 +223,10 @@ private class PlushState(val shape: PlushShape) {
     /** Compte les images où l'eau a bougé : le dessin ne se refait qu'à celles-là. */
     val moves = mutableIntStateOf(0)
     val wake = Channel<Unit>(Channel.CONFLATED)
-    var pull = Pull.LEVEL
+
+    /** Les mesures de l'accéléromètre depuis la dernière image, dans l'ordre. */
+    private val pulls = ArrayList<Pull>()
+    private var pull = Pull.LEVEL
     var size = IntSize.Zero
 
     fun press(finger: Offset?) {
@@ -198,10 +241,13 @@ private class PlushState(val shape: PlushShape) {
         wake.trySend(Unit)
     }
 
-    /** Une nouvelle mesure de la gravité ; l'eau ne se réveille que si elle a de quoi bouger. */
-    fun tilt(now: Pull) {
+    /** Une nouvelle mesure de la gravité ; l'eau ne se réveille que si elle a de quoi bouger. [first] : on commence à l'écouter, l'eau est déjà posée là où elle doit être. */
+    fun tilt(now: Pull, first: Boolean) {
         pull = now
-        if (water.isUnsettled(now)) wake.trySend(Unit)
+        if (first) settle()
+        if (!water.isUnsettled(now)) return
+        if (pulls.size < MOST_PULLS) pulls += now
+        wake.trySend(Unit)
     }
 
     /** Fait couler l'eau au rythme de l'écran, et s'arrête dès qu'elle est calme. */
@@ -213,7 +259,9 @@ private class PlushState(val shape: PlushShape) {
                 before = -1L
             }
             withFrameNanos { now ->
-                water.flow(if (before < 0L) FRAME_S else (now - before) / 1e9f, pull)
+                if (pulls.isEmpty()) pulls += pull
+                water.flow(if (before < 0L) FRAME_S else (now - before) / 1e9f, *pulls.toTypedArray())
+                pulls.clear()
                 before = now
                 moves.intValue++
             }
@@ -221,12 +269,15 @@ private class PlushState(val shape: PlushShape) {
     }
 
     fun settle() {
-        water.settle()
+        water.settle(pull)
         moves.intValue++
     }
 
     private companion object {
         const val FRAME_S = 1f / 60
+
+        /** Bien plus qu'il n'en arrive entre deux images. */
+        const val MOST_PULLS = 24
     }
 }
 
@@ -280,37 +331,38 @@ internal fun PlushArrow(finger: Finger, modifier: Modifier = Modifier, tapped: B
 
 /** Écoute l'accéléromètre tant que l'écran est sous les yeux de l'enfant. Il ne demande aucune autorisation, et rien n'est retenu : seule l'eau du pouf s'en sert. */
 @Composable
-private fun ListenToGravity(feel: (Pull) -> Unit) {
+private fun ListenToGravity(feel: (Pull, Boolean) -> Unit) {
     val view = LocalView.current
-    LifecycleResumeEffect(view) {
+    val held = if (LocalConfiguration.current.smallestScreenWidthDp >= TABLET_DP) TABLET_HELD else PHONE_HELD
+    LifecycleResumeEffect(view, held) {
         val sensors = view.context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val ear = GravityEar(view, feel)
-        sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(ear, it, SensorManager.SENSOR_DELAY_GAME) }
+        val ear = GravityEar(view, held, feel)
+        sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(ear, it, HEARS_EVERY_US) }
         onPauseOrDispose { sensors?.unregisterListener(ear) }
     }
 }
 
-private class GravityEar(private val view: View, private val feel: (Pull) -> Unit) : SensorEventListener {
-    private var balance = Balance()
+/** Cent mesures par seconde : plus d'une par image, pour ne manquer aucune secousse. Android n'en demande l'autorisation qu'au-delà de deux cents. */
+private const val HEARS_EVERY_US = 10_000
+
+private const val TABLET_DP = 600
+
+private class GravityEar(private val view: View, private val held: Float, private val feel: (Pull, Boolean) -> Unit) : SensorEventListener {
     private var turn = -1
-    private var before = 0L
 
     override fun onSensorChanged(event: SensorEvent) {
         val now = view.display?.rotation ?: Surface.ROTATION_0
-        // L'écran a tourné : ce qui était en bas est à présent sur le côté.
-        if (now != turn) balance = Balance()
-        turn = now
         val (x, y, z) = event.values
-        val seconds = ((event.timestamp - before) / 1e9f).coerceIn(0f, 0.2f)
-        before = event.timestamp
         // Le capteur ne tourne pas avec l'écran : ses axes sont ceux de l'appareil.
-        when (now) {
-            Surface.ROTATION_90 -> balance.feel(-y, x, z, seconds)
-            Surface.ROTATION_180 -> balance.feel(-x, -y, z, seconds)
-            Surface.ROTATION_270 -> balance.feel(y, -x, z, seconds)
-            else -> balance.feel(x, y, z, seconds)
+        val pull = when (now) {
+            Surface.ROTATION_90 -> Pull.felt(-y, x, z, held)
+            Surface.ROTATION_180 -> Pull.felt(-x, -y, z, held)
+            Surface.ROTATION_270 -> Pull.felt(y, -x, z, held)
+            else -> Pull.felt(x, y, z, held)
         }
-        feel(balance.pull)
+        // L'écran vient de s'ouvrir ou de tourner : ce qui était en bas est à présent sur le côté.
+        feel(pull, now != turn)
+        turn = now
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
