@@ -14,7 +14,7 @@ internal class ReadingGames(private val setup: GameSetup, private val reading: R
     private val gendered = setup.deck(Skill.AGREEMENT, reading.preferring(WordCatalog.themedWords.filter { it.article in GENDERS && it.id in CLEAR_WORDS }, atLeast = 4) { it })
 
     /** Les mots à ranger comme dans le dictionnaire : trois au moins qui ne commencent pas pareil. */
-    private val dictionary = CLEAR_WORDS.filter { reading.reads(entry(it)) }.takeIf { words -> words.distinctBy { it.first() }.size >= 3 } ?: CLEAR_WORDS
+    private val dictionary by lazy(LazyThreadSafetyMode.NONE) { CLEAR_WORDS.filter { reading.reads(entry(it)) }.takeIf { words -> words.distinctBy { it.first() }.size >= 3 } ?: CLEAR_WORDS }
 
     /** « Composer un mot en respectant l'ordre des lettres » : d'après un modèle ; en capitales d'abord, puis en script sous un modèle en capitales. */
     fun spell(id: String): Exercise {

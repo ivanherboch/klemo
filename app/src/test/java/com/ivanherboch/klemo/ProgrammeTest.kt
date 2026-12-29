@@ -10,7 +10,6 @@ import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.FeedbackKind
 import com.ivanherboch.klemo.content.Form
 import com.ivanherboch.klemo.content.Moment
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.PlaceFamily
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.SessionEngine
@@ -73,13 +72,13 @@ class ProgrammeTest {
                 for (ex in picks(level, mode)) {
                     // « Plus que », « le plus lourd », « à gauche » : on compare toujours deux choses. Partout ailleurs, dès la moyenne section, deux cartes laisseraient le hasard répondre.
                     val two = level == SchoolLevel.PETITE || ex.skill in setOf(Skill.COMPARE, Skill.LEFT_RIGHT)
-                    if (two) assertEquals("$ex", 2, ex.cards.size) else assertTrue("$ex", ex.cards.size in 2..3)
+                    if (two) verifyEquals(2, ex.cards.size) { "$ex" } else assertTrue(ex.cards.size in 2..3) { "$ex" }
                     if (ex.cards.size == 2 && !two) onlyTwo += ex.skill
                 }
                 for (ex in allPicks(level, mode)) {
-                    assertTrue("$ex", ex.right in ex.cards.indices)
-                    assertEquals("Deux cartes pareilles : $ex", ex.cards.size, ex.cards.map { if (ex.skill == Skill.DATA) it else meaning(it) }.distinct().size)
-                    assertTrue("$ex", ex.question.endsWith("?") && ex.answer.last() in ".!")
+                    assertTrue(ex.right in ex.cards.indices) { "$ex" }
+                    verifyEquals(ex.cards.size, ex.cards.map { if (ex.skill == Skill.DATA) it else meaning(it) }.distinct().size) { "Deux cartes pareilles : $ex" }
+                    assertTrue(ex.question.endsWith("?") && ex.answer.last() in ".!") { "$ex" }
                 }
             }
         }
@@ -87,15 +86,6 @@ class ProgrammeTest {
                 Skill.SENTENCE, Skill.MEANINGS, Skill.LENGTH, Skill.WEIGHT, Skill.MEASURE, Skill.DURATION, Skill.DAY_MOMENTS, Skill.PLACE, Skill.TOWN, Skill.PAST, Skill.AGREEMENT, Skill.GLOBE,
                 Skill.ANIMAL_LIFE, Skill.LIVING, Skill.WATER, Skill.EXPERIMENTS, Skill.ENVIRONMENT, Skill.SAFETY, Skill.RULES, Skill.FRANCE, Skill.SENSES, Skill.FOOD, Skill.TIME,
             ))
-    }
-
-    /** Ce qui distingue une carte d'une autre pour l'enfant : ni la couleur d'une forme, ni la façon de poser une collection. */
-    private fun meaning(face: Face): Any = when (face) {
-        is Face.Group -> face.count
-        is Face.Figure -> if (face.form == Form.DISC) face.form to face.color else face.form
-        is Face.Pencil -> face.length
-        is Face.PencilRow -> face.pencils.map { it.length }
-        else -> face
     }
 
     /** Petite section : jusqu'à quatre ; moyenne section : jusqu'à six ; grande section : jusqu'à dix. Le zéro n'est pas encore un nombre de choses. */
@@ -156,14 +146,14 @@ class ProgrammeTest {
                     else -> continue
                 }
                 when (stage) {
-                    is Face.Group -> assertEquals("$ex", stage.count + stage.added - stage.removed, count)
-                    is Face.NumberStrip -> assertEquals("$ex", stage.values[stage.missing], count)
+                    is Face.Group -> verifyEquals(stage.count + stage.added - stage.removed, count) { "$ex" }
+                    is Face.NumberStrip -> verifyEquals(stage.values[stage.missing], count) { "$ex" }
                     else -> {
                         val others = ex.cards.filterIndexed { i, _ -> i != ex.right }.map { (it as Face.Group).count }
                         when {
-                            "le plus de" in ex.question -> assertTrue("$ex", others.all { it < count })
-                            "le moins de" in ex.question -> assertTrue("$ex", others.all { it > count })
-                            else -> assertTrue("$ex", Countable.entries.any { ex.question == "Où vois-tu ${it.amount(count)} ?" })
+                            "le plus de" in ex.question -> assertTrue(others.all { it < count }) { "$ex" }
+                            "le moins de" in ex.question -> assertTrue(others.all { it > count }) { "$ex" }
+                            else -> assertTrue(Countable.entries.any { ex.question == "Où vois-tu ${it.amount(count)} ?" }) { "$ex" }
                         }
                     }
                 }
@@ -175,14 +165,14 @@ class ProgrammeTest {
     fun necklacesAndPencilsHaveOnlyOneAnswer() {
         for (level in SchoolLevel.entries) {
             for (ex in allPicks(level, SessionMode.NUMBERS)) {
-                (ex.stage as? Face.Necklace)?.takeIf { it.missing >= 0 }?.let { assertEquals("$ex", it.beads[it.missing], ex.cards[ex.right]) }
+                (ex.stage as? Face.Necklace)?.takeIf { it.missing >= 0 }?.let { verifyEquals(it.beads[it.missing], ex.cards[ex.right]) { "$ex" } }
                 if (ex.cards.first() is Face.Pencil) {
                     val lengths = ex.cards.map { (it as Face.Pencil).length }
-                    assertEquals("$ex", if ("long" in ex.question) lengths.max() else lengths.min(), lengths[ex.right])
+                    verifyEquals(if ("long" in ex.question) lengths.max() else lengths.min(), lengths[ex.right]) { "$ex" }
                     assertTrue("La couleur ne doit rien dire", ex.cards.distinctBy { (it as Face.Pencil).color }.size == ex.cards.size)
                 }
                 // Un carré est un rectangle particulier : le proposer comme erreur serait faux.
-                if ("rectangle" in ex.question) assertTrue("$ex", ex.cards.none { it is Face.Figure && it.form == Form.SQUARE })
+                if ("rectangle" in ex.question) assertTrue(ex.cards.none { it is Face.Figure && it.form == Form.SQUARE }) { "$ex" }
             }
         }
     }

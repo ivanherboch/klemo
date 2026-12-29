@@ -73,10 +73,10 @@ class DecodabiliteTest {
                 )
                 for (ex in games) for (tokens in toRead(ex)) {
                     met += ex.practises
-                    assertTrue("${name(reading)} : $tokens dans $ex", reading.reads(tokens))
+                    assertTrue(reading.reads(tokens)) { "${name(reading)} : $tokens dans $ex" }
                 }
                 // Les morceaux à poser se lisent aussi, même ceux qui sont là pour tromper.
-                for (ex in games) for (tile in ex.tilePool) assertTrue("${name(reading)} : « $tile » dans $ex", ex is Exercise.SyllableBuild || tile.lowercase() in reading.pieces)
+                for (ex in games) for (tile in ex.tilePool) assertTrue(ex is Exercise.SyllableBuild || tile.lowercase() in reading.pieces) { "${name(reading)} : « $tile » dans $ex" }
             }
             assertEquals("${name(reading)} : chacun de ces jeux doit se jouer", alone.toSet(), met intersect alone.toSet())
         }

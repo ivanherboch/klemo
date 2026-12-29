@@ -21,9 +21,11 @@ import com.ivanherboch.klemo.content.lessonToReview
 import com.ivanherboch.klemo.content.mostOpen
 import com.ivanherboch.klemo.content.openLessons
 import com.ivanherboch.klemo.content.skills
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,27 +34,51 @@ import org.junit.Test
  * rappeler la dernière leçon, ne pas en ouvrir trop, ne rien oublier du programme, et n'annoncer la classe suivante que quand tout tient.
  */
 class EnseignantTest {
+    /** Une journée : la séance, et où en était l'enfant. [known] : ce qu'il avait déjà rencontré le matin ; [room] : combien de leçons il pouvait encore ouvrir. */
+    private class Day(
+        val games: List<Skill>,
+        val isRepeated: Boolean,
+        val known: Set<Skill>,
+        val room: Int,
+        val unseen: List<Skill>,
+        val missing: List<Skill>,
+        val isSolid: Boolean,
+        val mayGoUp: Boolean,
+    )
+
     /** [chance] : combien de fois sur cent l'enfant réussit du premier coup. */
     private class Child(val level: SchoolLevel, val chance: Int, seed: Int) {
-        val rng = Random(seed)
-        val states = mutableMapOf<Skill, SkillState>()
-        val sounds = mutableMapOf<String, GraphemeState>()
-        val journal = mutableListOf<GameTrace>()
+        private val rng = Random(seed)
+        private val states = mutableMapOf<Skill, SkillState>()
+        private val sounds = mutableMapOf<String, GraphemeState>()
+        private val journal = mutableListOf<GameTrace>()
+        private val reading = Reading.at(level.maxStep)
+        private val judged = level.skills.filterNot { it.isGesture }
+        private val lived = mutableListOf<Day>()
+        private var now = 1_700_000_000_000L
         val name = "$level, $chance %, enfant $seed"
-        var now = 1_700_000_000_000L
 
-        val book get() = SkillBook(states, now, latest = journal.latestOutcomes())
-        val reading = Reading.at(level.maxStep)
+        /** Ses [count] premiers jours. Ils ne se jouent qu'une fois : tous les tests relisent le même journal. */
+        @Synchronized
+        fun days(count: Int): List<Day> {
+            while (lived.size < count) lived += play()
+            return lived.take(count)
+        }
+
+        /** Le premier jour où [reached] est vrai, le dernier de ses [most] jours sinon. */
+        fun firstDay(most: Int, reached: (Day) -> Boolean): Int = (1..most).first { it == most || reached(days(it).last()) }
 
         /** Il ne touche que la flèche verte : aucune leçon n'est jamais notée comme faite. */
-        fun review(mode: SessionMode) = lessonToReview(mode, reading, emptyMap(), journal, sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet(), rng)
-        val judged = level.skills.filterNot { it.isGesture }
+        private fun review(mode: SessionMode) = lessonToReview(mode, reading, emptyMap(), journal, sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet(), rng)
 
         /** La séance du jour, jouée jusqu'au bout. */
-        fun play(): List<Exercise> {
+        private fun play(): Day {
             now += SpacedReview.DAY_MS
+            val known = states.keys.toSet()
+            val yesterday = SkillBook(states.toMap(), now, latest = journal.latestOutcomes())
+            val room = if (yesterday.isConfident) (yesterday.mostOpen(level) - yesterday.openLessons(level).size).coerceAtLeast(0) else 0
             journal.removeAll { it.playedAt < now - JOURNAL_DAYS * SpacedReview.DAY_MS }
-            val book = book
+            val book = SkillBook(states, now, latest = journal.latestOutcomes())
             val session = StepGenerator.buildSession(
                 level.maxStep, SessionMode.GUIDED, 7, sounds, now, rng, review(SessionMode.SYLLABLES), review(SessionMode.WORDS), level, "Lina", book, reading = reading,
             )
@@ -65,55 +91,57 @@ class EnseignantTest {
                 if (outcome == Outcome.ALONE) for (id in ex.targetGraphemeIds) sounds[id] = SpacedReview.recordSuccess(sounds[id] ?: GraphemeState(id), now)
                 journal += GameTrace(level, skill, now, 30, outcome, ex.item)
             }
-            return session
+            val games = session.filter { it !is Exercise.Look }
+            return Day(
+                games = games.mapNotNull { it.skill },
+                isRepeated = games.zipWithNext().any { (a, b) -> a.skill != null && a.skill == b.skill },
+                known = known,
+                room = room,
+                unseen = level.skills.filter { it !in states },
+                missing = judged.filter { states[it]?.isAcquired != true },
+                isSolid = judged.all { states[it]?.isSolid() == true } && level.skills.all { it in states },
+                mayGoUp = adviceFor(level, states.values) is Advice.GoUp,
+            )
         }
+
+        /** Les leçons ouvertes ce jour-là : jamais rencontrées, et que sa classe ne suppose pas connues. */
+        fun opened(day: Day): Set<Skill> = day.games.filter { it !in day.known && it !in level.familiar }.toSet()
     }
 
-    private fun children(vararg chances: Int) = SchoolLevel.entries.flatMap { level -> chances.flatMap { chance -> List(3) { Child(level, chance, it) } } }
+    /** Aucun enfant ne dépend d'un autre : ils jouent en même temps, un par cœur de la machine. */
+    private fun forEachChild(vararg chances: Int, seeds: Int = 3, check: (Child) -> Unit) =
+        SchoolLevel.entries.flatMap { level -> chances.flatMap { chance -> List(seeds) { CHILDREN.computeIfAbsent(Triple(level, chance, it)) { (_, _, seed) -> Child(level, chance, seed) } } } }
+            .parallelStream().forEach(check)
 
     @Test
     fun yesterdaysLessonComesBackAndNoGameIsRepeatedAtOnce() {
-        var followed = 0
-        var lessons = 0
-        for (child in children(100, 85, 50)) {
-            var yesterday = emptySet<Skill>()
-            repeat(60) {
-                val known = child.states.keys.toSet()
-                val session = child.play().filter { it !is Exercise.Look }
-                val games = session.mapNotNull { it.skill }
-                assertTrue("${child.name} : deux fois de suite le même jeu dans $games", session.zipWithNext().none { (a, b) -> a.skill != null && a.skill == b.skill })
-                lessons += yesterday.size
-                followed += yesterday.count { it in games }
-                yesterday = games.filter { it !in known && it !in child.level.familiar }.toSet()
+        val followed = AtomicInteger()
+        val lessons = AtomicInteger()
+        forEachChild(100, 85, 50) { child ->
+            for (day in child.days(60)) assertFalse("${child.name} : deux fois de suite le même jeu dans ${day.games}", day.isRepeated)
+            for ((yesterday, today) in child.days(60).zipWithNext()) {
+                val opened = child.opened(yesterday)
+                lessons.addAndGet(opened.size)
+                followed.addAndGet(opened.count { it in today.games })
             }
         }
-        assertTrue("$followed leçons revues à la séance suivante, sur $lessons", followed * 10 >= lessons * 9)
+        assertTrue("$followed leçons revues à la séance suivante, sur $lessons", followed.get() * 10 >= lessons.get() * 9)
     }
 
     /** Une leçon de plus seulement s'il y a de la place, et si l'enfant réussit assez en ce moment. */
     @Test
-    fun lessonsAreNotPiledUp() {
-        for (child in children(100, 85, 50)) {
-            var fresh = 0
-            repeat(60) {
-                val book = SkillBook(child.states.toMap(), child.now + SpacedReview.DAY_MS, latest = child.journal.latestOutcomes())
-                val known = child.states.keys.toSet()
-                val new = child.play().mapNotNull { it.skill }.filter { it !in known && it !in child.level.familiar }.toSet()
-                val room = if (book.isConfident) (book.mostOpen(child.level) - book.openLessons(child.level).size).coerceAtLeast(0) else 0
-                assertTrue("${child.name} : $new, pour $room places", new.size <= room)
-                fresh += new.size
-            }
-            if (child.chance == 50) assertTrue("${child.name} : $fresh nouveautés, alors qu'il peine", fresh < 30) else assertTrue("${child.name} : $fresh nouveautés seulement", fresh >= 20)
-        }
+    fun lessonsAreNotPiledUp() = forEachChild(100, 85, 50) { child ->
+        val days = child.days(60)
+        for (day in days) assertTrue("${child.name} : ${child.opened(day)}, pour ${day.room} places", child.opened(day).size <= day.room)
+        val fresh = days.sumOf { child.opened(it).size }
+        if (child.chance == 50) assertTrue("${child.name} : $fresh nouveautés, alors qu'il peine", fresh < 30) else assertTrue("${child.name} : $fresh nouveautés seulement", fresh >= 20)
     }
 
     /** Aller à son rythme n'est pas renoncer : tout le programme finit par être vu. */
     @Test
-    fun theWholeProgrammeIsSeen() {
-        for ((chance, days) in listOf(100 to 90, 85 to 130)) for (child in children(chance)) {
-            repeat(days) { child.play() }
-            assertEquals("${child.name}, après $days jours", emptyList<Skill>(), child.level.skills.filter { it !in child.states })
-        }
+    fun theWholeProgrammeIsSeen() = forEachChild(100, 85) { child ->
+        val days = if (child.chance == 100) 90 else 130
+        assertEquals("${child.name}, après $days jours", emptyList<Skill>(), child.days(days).last().unseen)
     }
 
     /**
@@ -121,28 +149,23 @@ class EnseignantTest {
      * toujours deux cartes, donc jamais une vraie réussite. Au CP, « reconnaître une lettre » l'était pour un enfant sur quatre, d'où huit enfants par classe : trois n'auraient rien vu.
      */
     @Test
-    fun everythingCanBeAcquiredWithTheGreenArrowAlone() {
-        for (level in SchoolLevel.entries) for (seed in 0 until 8) {
-            val child = Child(level, 100, seed)
-            fun missing() = child.judged.filter { child.states[it]?.isAcquired != true }
-            var days = 0
-            while (days++ < 200 && missing().isNotEmpty()) child.play()
-            assertEquals(child.name, emptyList<Skill>(), missing())
-        }
+    fun everythingCanBeAcquiredWithTheGreenArrowAlone() = forEachChild(100, seeds = 8) { child ->
+        val day = child.firstDay(200) { it.missing.isEmpty() }
+        assertEquals("${child.name}, après $day jours", emptyList<Skill>(), child.days(day).last().missing)
     }
 
     /** Jamais la classe suivante tant qu'un seul savoir-faire n'est pas solide ; et elle vient, pour qui réussit tout. */
     @Test
-    fun theNextClassComesOnlyWhenAllIsSolid() {
-        for (child in children(100, 85)) {
-            val first = (1..300).firstOrNull {
-                child.play()
-                val advice = adviceFor(child.level, child.states.values)
-                val solid = child.judged.all { child.states[it]?.isSolid() == true } && child.level.skills.all { it in child.states }
-                if (child.level != SchoolLevel.CP) assertEquals("${child.name}, jour $it", solid, advice is Advice.GoUp)
-                advice is Advice.GoUp
-            }
-            if (child.level == SchoolLevel.CP) assertNull(first) else if (child.chance == 100) assertTrue("${child.name} : jamais", first != null)
+    fun theNextClassComesOnlyWhenAllIsSolid() = forEachChild(100, 85) { child ->
+        val days = child.days(child.firstDay(300) { it.mayGoUp })
+        if (child.level == SchoolLevel.CP) assertFalse(child.name, days.last().mayGoUp)
+        else {
+            for ((i, day) in days.withIndex()) assertEquals("${child.name}, jour ${i + 1}", day.isSolid, day.mayGoUp)
+            if (child.chance == 100) assertTrue("${child.name} : jamais", days.last().mayGoUp)
         }
+    }
+
+    private companion object {
+        val CHILDREN = ConcurrentHashMap<Triple<SchoolLevel, Int, Int>, Child>()
     }
 }

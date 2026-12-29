@@ -30,10 +30,10 @@ internal class LessonGames(
 
     /** La lettre la plus urgente d'abord, puis les autres dans le désordre : deux ou trois par séance, jamais toujours les mêmes. */
     val fewLetters = Turns(if (setup.young) ordered.take(1) + ordered.drop(1).shuffled(rng) else ordered)
-    val tracedLetters = Turns(ordered)
+    val tracedLetters = Turns(severalOf(ordered.filter(LetterStrokes::isTraceable)))
 
     /** Une lettre s'écrit seule sur l'ardoise : ni « ou », ni « é ». */
-    val writtenLetters = Turns(ordered.filter { it in AlphabetContent.byLetter }.ifEmpty { NURSERY_VOWELS })
+    val writtenLetters = Turns(severalOf(ordered.filter { it in AlphabetContent.byLetter }))
     private val vowels = setup.deck(VOWELS_AT_WORD_START)
     val syllablesInTurn = Turns(syllableLesson.syllables)
     val wordsInTurn = Turns(wordLesson.words)
@@ -46,6 +46,13 @@ internal class LessonGames(
     private val oralWords = OralWords.byCount.mapValues { (_, ids) -> setup.deck(ids) }
 
     private fun id() = soFar.id()
+
+    /** Certaines étapes du CP n'ont qu'une lettre seule, « y » : plutôt que de la refaire deux fois, l'enfant en reprend d'autres, qu'il sait déjà lire. */
+    private fun severalOf(own: List<String>): List<String> {
+        if (own.size >= 2) return own
+        val others = if (setup.young) NURSERY_VOWELS else Progression.stepOf(1).graphemeIds.filter { it in AlphabetContent.byLetter && it != Progression.SILENT_H && reading.reads(listOf(it)) }
+        return (own + (others - own.toSet()).shuffled(rng)).ifEmpty { NURSERY_VOWELS }
+    }
 
     /** Lettres, syllabes ou mots écrits à choisir : deux au premier tour d'une leçon ou si l'enfant bute, et d'abord deux en petite section. */
     private fun written(skill: Skill, gentle: Boolean = false): Int = when {
@@ -320,10 +327,13 @@ internal class LessonGames(
     /** Un mot à remettre en ordre : deux ou trois syllabes, toutes différentes. */
     fun isBuildable(word: WordEntry) = word.syllables.size in 2..3 && word.syllables.distinct().size == word.syllables.size
 
-    fun longWord(): WordEntry {
-        val learned = wordLesson.words.filter(::isBuildable).ifEmpty { otherWords.filter(::isBuildable) }
-        return learned.ifEmpty { wordLesson.words }.random(rng)
+    /** Ceux de la leçon d'abord, puis d'autres qu'il sait lire : une leçon n'a parfois qu'un seul mot long, et le refaire deux fois de suite n'apprendrait rien. */
+    private val longWords = Turns {
+        val (mine, others) = listOf(wordLesson.words, otherWords).map { words -> words.filter(::isBuildable).shuffled(rng) }
+        (mine + others).distinct().ifEmpty { wordLesson.words }
     }
+
+    fun longWord(): WordEntry = longWords.next()
 
     private companion object {
         /** Avant le rang de tout ce qui a déjà été demandé. */

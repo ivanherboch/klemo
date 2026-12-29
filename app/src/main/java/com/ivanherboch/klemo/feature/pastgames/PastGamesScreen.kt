@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -77,6 +78,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -322,14 +324,18 @@ private fun Pictures(files: List<File>) {
     }
 }
 
+/** Où se lisent les images des jeux ; les tests les lisent aussitôt, au lieu de les attendre. */
+internal val LocalPictureReading = staticCompositionLocalOf<CoroutineDispatcher> { Dispatchers.IO }
+
 /**
  * L'image d'un jeu, lue hors du fil de l'écran. D'ici là, sa place l'attend : elle a presque toujours la forme de cet écran.
  * [closeUp] : d'un écran debout, seulement là où sont les cartes ; Léo et son décor, au-dessus, n'aident pas à reconnaître le jeu.
  */
 @Composable
 private fun Picture(file: File, modifier: Modifier, description: String? = null, closeUp: Boolean = false) {
+    val reading = LocalPictureReading.current
     val image by produceState<ImageBitmap?>(null, file) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }
+        value = withContext(reading) { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         val shape = image?.let { it.width.toFloat() / it.height } ?: LocalConfiguration.current.run { screenWidthDp.toFloat() / screenHeightDp }

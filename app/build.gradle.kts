@@ -22,8 +22,8 @@ android {
         applicationId = "com.ivanherboch.klemo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 91
-        versionName = "0.69.3"
+        versionCode = 92
+        versionName = "0.69.4"
     }
 
     val storePath = secret("KLEMO_STORE_FILE")
@@ -85,8 +85,8 @@ android {
         unitTests.all {
             // Le journal de GitHub dit ainsi ce qu'un test attendait, et pas seulement à quelle ligne il a échoué.
             it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-            // Un cœur reste libre pour la compilation. Chaque processus vit peu : inutile d'y optimiser le code à fond.
-            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+            // Un processus par cœur. Chacun vit peu : inutile d'y optimiser le code à fond.
+            it.maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
             // Ce réglage ne réserve que 48 Mo au code compilé : trop peu pour tous nos écrans, un test échouait parfois (« Out of space in CodeCache »).
             it.jvmArgs("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:ReservedCodeCacheSize=256m")
             // Avec robolectric.properties : un seul Android simulé pour tous les tests, car chaque variante met plusieurs secondes à démarrer.

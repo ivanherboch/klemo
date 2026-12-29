@@ -1,6 +1,7 @@
 package com.ivanherboch.klemo.content
 
 import java.time.ZoneId
+import java.util.EnumMap
 
 /**
  * Ce qu'un enseignant particulier ferait d'un savoir-faire aujourd'hui, du plus pressé au moins pressé : rappeler la leçon de la dernière fois,
@@ -26,6 +27,13 @@ class SkillBook(
     private val played: Map<Skill, Int>? = null,
     private val aloneToday: Map<Skill, Int> = emptyMap(),
 ) {
+    /** Depuis combien de délais chacun attend, voir [SkillState.waited] : lu à chaque comparaison, et le calendrier est lent à consulter. */
+    private val waited: Map<Skill, Double> by lazy { states.mapValuesTo(EnumMap(Skill::class.java)) { (_, state) -> state.waited(nowMs, zone) } }
+
+    private val needs: Map<Skill, Need> by lazy { states.mapValuesTo(EnumMap(Skill::class.java)) { (skill, state) -> needOf(skill, state) } }
+
+    private fun isDue(skill: Skill): Boolean = (waited[skill] ?: 0.0) >= 1.0
+
     /** Celle des jeux d'aujourd'hui : un cran de moins que ce qu'il a atteint quand il peine. */
     fun difficulty(skill: Skill): Difficulty = reached(skill).let { if (isSoftened(skill)) Difficulty.entries[it.ordinal - 1] else it }
 
@@ -62,32 +70,31 @@ class SkillBook(
     fun mixesUp(skill: Skill, one: String, other: String): Boolean = confusions[skill].orEmpty().any { it.pairs(one, other) }
 
     /** Ce qui a posé problème un autre jour, à reprendre avec sa petite leçon. */
-    fun awaitsReview(skill: Skill): Boolean = isResisting(skill) && states.getValue(skill).isDue(nowMs, zone)
+    fun awaitsReview(skill: Skill): Boolean = isResisting(skill) && isDue(skill)
 
     /** Sa marche d'en dessous tient : il peut découvrir ce savoir-faire sans perdre pied. Une marche qui n'est pas dans cette classe est supposée franchie. */
     fun isReady(skill: Skill, level: SchoolLevel): Boolean = skill.buildsOn.let { base ->
         base == null || base !in level.skills || base in before || states[base]?.let { base.isGesture || it.holds } == true
     }
 
-    fun need(skill: Skill): Need {
-        val state = states[skill] ?: return Need.UNSEEN
-        return when {
-            !state.isDue(nowMs, zone) -> Need.RESTED
-            skill.isGesture -> Need.UPKEEP
-            skill in shaky -> Need.STRUGGLING
-            state.isAcquired -> if (state.stumbles > 0) Need.WAVERING else Need.UPKEEP
-            state.recent.size <= FIRST_GAMES && !state.holds -> Need.RECALL
-            state.difficulty == Difficulty.EASY -> Need.STRUGGLING
-            state.holds -> Need.UPKEEP
-            else -> Need.LEARNING
-        }
+    fun need(skill: Skill): Need = needs[skill] ?: Need.UNSEEN
+
+    private fun needOf(skill: Skill, state: SkillState): Need = when {
+        !isDue(skill) -> Need.RESTED
+        skill.isGesture -> Need.UPKEEP
+        skill in shaky -> Need.STRUGGLING
+        state.isAcquired -> if (state.stumbles > 0) Need.WAVERING else Need.UPKEEP
+        state.recent.size <= FIRST_GAMES && !state.holds -> Need.RECALL
+        state.difficulty == Difficulty.EASY -> Need.STRUGGLING
+        state.holds -> Need.UPKEEP
+        else -> Need.LEARNING
     }
 
     /**
      * Du plus pressé au moins pressé ; à besoin égal, la marche d'en dessous d'abord, puis ce qui attend depuis le plus longtemps au regard de son délai.
      * Les délais se comptent en jours : pour ce qu'il a déjà fait aujourd'hui, celui qui vient de servir passe après tous les autres.
      */
-    val byNeed: Comparator<Skill> = compareBy(::need, ::waitsForItsBase).thenByDescending { states[it]?.waited(nowMs, zone) ?: 0.0 }.thenByDescending(::sinceLastPlayed)
+    val byNeed: Comparator<Skill> = compareBy(::need, ::waitsForItsBase).thenByDescending { waited[it] ?: 0.0 }.thenByDescending(::sinceLastPlayed)
 
     /** Le temps passé depuis le dernier jeu ; il compte double pour ce qui n'est pas acquis, qui revient ainsi deux fois plus souvent que le reste. */
     private fun sinceLastPlayed(skill: Skill): Long {

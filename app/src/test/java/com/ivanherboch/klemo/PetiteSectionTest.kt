@@ -9,9 +9,7 @@ import com.ivanherboch.klemo.content.FACTS
 import com.ivanherboch.klemo.content.Face
 import com.ivanherboch.klemo.content.LetterStrokes
 import com.ivanherboch.klemo.content.Line
-import com.ivanherboch.klemo.content.MOMENTS
 import com.ivanherboch.klemo.content.Moment
-import com.ivanherboch.klemo.content.PICTURE_RES
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.STORIES
 import com.ivanherboch.klemo.content.SchoolLevel
@@ -20,7 +18,6 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.StepGenerator
-import com.ivanherboch.klemo.content.WordCatalog
 import com.ivanherboch.klemo.content.looksLike
 import com.ivanherboch.klemo.content.skills
 import com.ivanherboch.klemo.data.ChildProfile
@@ -80,8 +77,8 @@ class PetiteSectionTest {
         assertEquals("Puis toutes", "alexndr".map { it.toString() }.toSet(), asked(Difficulty.HARD, "Alexandre").map { it.graphemeId }.toSet())
         assertTrue("Un prénom écrit dans un autre alphabet", asked(Difficulty.NORMAL, "Миша").isNotEmpty())
         for (name in listOf("Lina", "Milo", "Emma", "Al", "Hugo")) for (difficulty in Difficulty.entries) for (ex in asked(difficulty, name)) {
-            assertEquals("$ex", if (difficulty == Difficulty.HARD) 3 else 2, ex.choices.size)
-            for (a in ex.choices) for (b in ex.choices) assertTrue("$a et $b se ressemblent : $ex", a == b || !looksLike(a, b))
+            verifyEquals(if (difficulty == Difficulty.HARD) 3 else 2, ex.choices.size) { "$ex" }
+            for (a in ex.choices) for (b in ex.choices) assertTrue(a == b || !looksLike(a, b)) { "$a et $b se ressemblent : $ex" }
         }
         assertTrue(everything.none { it is Exercise.LetterTrace || it is Exercise.DigitTrace })
     }
@@ -101,8 +98,8 @@ class PetiteSectionTest {
         assertEquals(setOf(1, 2), counts(Difficulty.EASY))
         assertEquals(setOf(1, 2, 3), counts(Difficulty.NORMAL))
         assertEquals(setOf(2, 3, 4), counts(Difficulty.HARD))
-        for (ex in picks(Skill.DECOMPOSE)) assertTrue("$ex", Regex("^Il y a (deux|trois|quatre) ").containsMatchIn(ex.question))
-        for (ex in picks(Skill.ONE_MORE)) assertTrue("De un à deux, de deux à trois, de trois à quatre : $ex", (ex.stage as Face.Group).let { it.added == 1 && it.removed == 0 && it.count in 1..3 })
+        for (ex in picks(Skill.DECOMPOSE)) assertTrue(Regex("^Il y a (deux|trois|quatre) ").containsMatchIn(ex.question)) { "$ex" }
+        for (ex in picks(Skill.ONE_MORE)) assertTrue((ex.stage as Face.Group).let { it.added == 1 && it.removed == 0 && it.count in 1..3 }) { "De un à deux, de deux à trois, de trois à quatre : $ex" }
         for (ex in everything.filterIsInstance<Exercise.Recite>()) assertEquals("La comptine de un à six", listOf("un", "deux", "trois", "quatre", "cinq", "six"), ex.items)
     }
 
@@ -112,7 +109,7 @@ class PetiteSectionTest {
         val games = picks(Skill.COMPARE)
         for (ex in games) {
             val (few, many) = ex.cards.map { (it as Face.Group).count }.sorted()
-            assertTrue("$ex", many >= 2 * few && many <= 8)
+            assertTrue(many >= 2 * few && many <= 8) { "$ex" }
         }
         assertTrue("« Ne pas se limiter aux petites collections »", games.any { ex -> ex.cards.any { (it as Face.Group).count >= 6 } })
     }
@@ -125,22 +122,22 @@ class PetiteSectionTest {
         for (ex in picks(Skill.SHAPE)) {
             val model = ex.stage as Face.Figure
             val right = ex.cards[ex.right] as Face.Figure
-            assertEquals("$ex", "Regarde cette forme. Où est la même ?", ex.question)
-            assertTrue("$ex", right.form == model.form && right.color != model.color)
-            assertEquals("$ex", listOf(ex.right), ex.cards.indices.filter { (ex.cards[it] as Face.Figure).form == model.form })
+            verifyEquals("Regarde cette forme. Où est la même ?", ex.question) { "$ex" }
+            assertTrue(right.form == model.form && right.color != model.color) { "$ex" }
+            verifyEquals(listOf(ex.right), ex.cards.indices.filter { (ex.cards[it] as Face.Figure).form == model.form }) { "$ex" }
         }
     }
 
     @Test
     fun patternsAlternateAndSizesAreVeryDifferent() {
-        for (ex in picks(Skill.PATTERN)) assertEquals("$ex", 2, (ex.stage as Face.Necklace).beads.distinct().size)
+        for (ex in picks(Skill.PATTERN)) verifyEquals(2, (ex.stage as Face.Necklace).beads.distinct().size) { "$ex" }
         for (ex in picks(Skill.LENGTH)) {
             // Deux crayons très différents, ou deux paires dont une seule de même longueur.
             val lengths = ex.cards.map { card -> (card as? Face.Pencil)?.let { listOf(it.length) } ?: (card as Face.PencilRow).pencils.map { it.length } }
-            if (lengths.all { it.size == 1 }) assertEquals("$ex", setOf(1f, 0.5f), lengths.flatten().toSet())
-            else assertEquals("$ex", listOf(ex.right), lengths.indices.filter { lengths[it].distinct().size == 1 })
+            if (lengths.all { it.size == 1 }) verifyEquals(setOf(1f, 0.5f), lengths.flatten().toSet()) { "$ex" }
+            else verifyEquals(listOf(ex.right), lengths.indices.filter { lengths[it].distinct().size == 1 }) { "$ex" }
         }
-        for (ex in picks(Skill.ASSEMBLY)) for (card in ex.cards) assertTrue("Quatre pièces au plus : $ex", (card as Face.Assembly).model.pieces <= 4)
+        for (ex in picks(Skill.ASSEMBLY)) for (card in ex.cards) assertTrue((card as Face.Assembly).model.pieces <= 4) { "Quatre pièces au plus : $ex" }
     }
 
     // ---- Le temps, les histoires et le monde ----
@@ -150,8 +147,8 @@ class PetiteSectionTest {
         val scenes = picks(Skill.TIME).flatMap { it.cards }.filterIsInstance<Face.Scene>().map { it.moment }.toSet()
         assertEquals(setOf(Moment.DAY, Moment.NIGHT), scenes)
         for (ex in picks(Skill.SEQUENCE)) {
-            assertTrue("Le début ou la fin, jamais « juste après » : $ex", ex.stage == null && ("premier" in ex.question || "dernier" in ex.question))
-            assertTrue("Ce que l'enfant vit : $ex", ex.cards.all { (it as Face.Step).tale.skill == Skill.SEQUENCE })
+            assertTrue(ex.stage == null && ("premier" in ex.question || "dernier" in ex.question)) { "Le début ou la fin, jamais « juste après » : $ex" }
+            assertTrue(ex.cards.all { (it as Face.Step).tale.skill == Skill.SEQUENCE }) { "Ce que l'enfant vit : $ex" }
         }
     }
 
@@ -167,7 +164,7 @@ class PetiteSectionTest {
         assertEquals("Le visage dit l'émotion, on ne la devine pas", emptyList<String>(), picks(Skill.EMOTIONS).map { it.question }.filterNot { question -> Emotion.entries.any { it.asked == question || it.askedToo == question } })
         assertTrue(picks(Skill.EMOTIONS).none { ex -> ex.cards.any { it == Face.Mood(Emotion.FEAR) } })
         val alone = setOf("main", "jambe", "dent")
-        for (ex in picks(Skill.BODY)) assertTrue("Une autre photo montre aussi la réponse : $ex", ex.question.startsWith("Où est l") && ex.cards.filterIndexed { i, _ -> i != ex.right }.all { (it as Face.Photo).wordId in alone })
+        for (ex in picks(Skill.BODY)) assertTrue(ex.question.startsWith("Où est l") && ex.cards.filterIndexed { i, _ -> i != ex.right }.all { (it as Face.Photo).wordId in alone }) { "Une autre photo montre aussi la réponse : $ex" }
         assertEquals("Quatre couleurs franches", setOf("rouge", "bleu", "jaune", "vert"), picks(Skill.COLORS).flatMap { it.cards }.map { (it as Face.Photo).wordId }.toSet())
         assertTrue("Un autre enfant, et une autre façon de demander", picks(Skill.EMOTIONS).map { it.asks }.toSet().size >= 12)
     }
@@ -201,7 +198,7 @@ class PetiteSectionTest {
         val books = listOf(SkillBook()) + Difficulty.entries.map(::allSkillsAt)
         for (skills in books) for (minutes in listOf(3, 5, 7, 10)) for (seed in 0 until 150) {
             val games = StepGenerator.buildSession(1, SessionMode.GUIDED, minutes, emptyMap(), 0L, Random(seed), level = petite, firstName = "Lina", skills = skills)
-            assertTrue("$minutes min, $seed : $games", games.any { it is Exercise.Arrange || it is Exercise.TouchLeo })
+            assertTrue(games.any { it is Exercise.Arrange || it is Exercise.TouchLeo }) { "$minutes min, $seed : $games" }
         }
     }
 

@@ -70,7 +70,7 @@ internal class GameSetup(val level: SchoolLevel, val rng: Random, val skills: Sk
     fun <T> deck(cards: List<T>) = Deck(cards, rng)
 
     /** Les questions de [skill], chacune à son tour, d'une séance à l'autre aussi : celle d'hier ne revient qu'après toutes les autres. */
-    fun <T> deck(skill: Skill, cards: List<T>) = Turns(inTurn(skill, cards), from = startOf(skill, cards.size))
+    fun <T> deck(skill: Skill, cards: List<T>) = Turns(from = startOf(skill, cards.size)) { inTurn(skill, cards) }
 
     /** Toujours le même ordre pour un savoir-faire, sans quoi les tours ne se suivraient pas d'un jour à l'autre. */
     private fun <T> inTurn(skill: Skill, cards: List<T>): List<T> = cards.shuffled(Random(skill.id.hashCode()))
@@ -88,8 +88,11 @@ internal class Deck<T>(private val cards: List<T>, private val rng: Random) {
     }
 }
 
-/** Les mêmes choses à tour de rôle, sans fin. */
-internal class Turns<T>(private val items: List<T>, from: Int = 0) {
+/** Les mêmes choses à tour de rôle, sans fin. [all] n'est rangé que si l'on s'en sert : une séance ne touche qu'à quelques paquets sur trente. */
+internal class Turns<T>(from: Int = 0, all: () -> List<T>) {
+    constructor(items: List<T>) : this(all = { items })
+
+    private val items by lazy(LazyThreadSafetyMode.NONE, all)
     private var at = from
 
     fun next(): T = items[at++ % items.size]
