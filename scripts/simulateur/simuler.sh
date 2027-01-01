@@ -1,5 +1,5 @@
 #!/bin/bash
-# simuler.sh [nom] [tirages=12] [durs=<fichier>] [monde=plat|lent|oubli] [parfait] : fait jouer les enfants virtuels ; voir README.md
+# simuler.sh [nom] [tirages=12] [jours=30] [durs=<fichier>] [monde=plat|lent|oubli|masse|marches|ecole] [parfait] : fait jouer les enfants virtuels ; voir README.md
 # VERSION=v0.68.0 simuler.sh … : avec les règles de cette version, au lieu de celles du dossier de travail.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); repo=$here/../..; out=$here/sorties
@@ -36,7 +36,7 @@ java -Xmx3g -cp "$out/lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdl
 # Quatre parts à la fois, chacune avec ses tirages.
 pids=()
 for part in 0 1 2 3; do
-    java -Xmx2g -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -cp "$out/$name/simulateur.jar:$out/lib/kotlin-stdlib-$kotlin.jar" \
+    java -Xmx2500m -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -cp "$out/$name/simulateur.jar:$out/lib/kotlin-stdlib-$kotlin.jar" \
         com.ivanherboch.klemo.simulateur.SimulateurKt "$out/$name/p$part" $(((draws + 3) / 4)) $((part * ((draws + 3) / 4))) "$@" & pids+=($!)
 done
 for pid in "${pids[@]}"; do wait "$pid"; done

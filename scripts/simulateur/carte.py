@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
-from mesurer import CHILD, LEVELS, games
+from mesurer import CHILD, LEVELS, games, table
 
 DIFFICULTY = {'EASY': -1., 'NORMAL': 0., 'HARD': 1.}
 # Assez de réponses pour juger une question.
@@ -47,7 +47,8 @@ def estimate(g):
 
 
 def main(name='essai', *levels):
-    every = games(name, 'cartes', 'difficulte', 'mal_faite', 'enonce')
+    asked = table(name, 'questions').drop_duplicates('question').drop(columns='lecon')
+    every = games(name, 'cartes', 'difficulte').merge(asked, on='question')
     every['hasard'] = np.where(every.cartes > 4, 1 / 3, np.where(every.cartes > 0, 1 / every.cartes.clip(lower=1), .05))
     for level in levels or LEVELS:
         g = every[every.classe == level].reset_index(drop=True)

@@ -15,7 +15,7 @@ pd.set_option('display.width', 220, 'display.max_columns', 40, 'display.max_rows
 
 
 def table(name, kind, columns=None):
-    files = sorted(glob.glob(os.path.join(OUT, name, 'p*', f'{kind}.tsv')))
+    files = sorted(glob.glob(os.path.join(OUT, name, 'p*', f'{kind}.tsv.gz')))
     if not files:
         sys.exit(f"Rien dans {os.path.join(OUT, name)} : lancer d'abord simuler.sh {name}")
     return pd.concat((pd.read_csv(f, sep='\t', quoting=3, keep_default_na=False, usecols=columns, dtype={'question': str}) for f in files), ignore_index=True)
@@ -30,11 +30,11 @@ def games(name, *more):
 
 def last_states(name):
     s = table(name, 'etats')
-    return s[(s.geste == 0) & (s.jour == 30)].copy()
+    return s[(s.geste == 0) & (s.jour == s.jour.max())].copy()
 
 
 def children(name):
-    """Une ligne par enfant : ce qu'un mois lui a donné."""
+    """Une ligne par enfant : ce que ces jours lui ont donné."""
     g = games(name)
     g['trop_facile'], g['trop_dur'], g['a_sa_portee'] = g.sait > .9, g.sait < .4, g.sait.between(.5, .9)
     r = g.groupby(CHILD)[['reussi', 'trop_facile', 'trop_dur', 'a_sa_portee']].mean()
@@ -57,11 +57,11 @@ def by_level(t):
 
 def describe(name):
     t = children(name)
-    print(f'{len(t)} enfants, un mois chacun\n\nPar classe'); print(by_level(t).T.round(3).to_string())
+    print(f'{len(t)} enfants, {last_states(name).jour.max()} jours chacun\n\nPar classe'); print(by_level(t).T.round(3).to_string())
     print('\nPar caractère, du plus au moins à l\'aise'); print(t.groupby('caractere').mean().sort_values('reussi', ascending=False).round(2).to_string())
     s = last_states(name)
     s['vu'] = s.jeux > 0
-    print('\nLeçons qu\'un enfant sur quatre au plus a vues en un mois')
+    print('\nLeçons qu\'un enfant sur quatre au plus a vues')
     for level, label in LEVELS.items():
         seen = s[s.classe == level].groupby('lecon').vu.mean().sort_values()
         print(f'  {label} :', ', '.join(f'{a} {100 * b:.0f} %' for a, b in seen[seen < .25].items()) or 'aucune')
