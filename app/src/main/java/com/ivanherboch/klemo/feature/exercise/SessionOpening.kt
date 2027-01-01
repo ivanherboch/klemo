@@ -10,7 +10,6 @@ import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.SkillBook
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.content.StepGenerator
-import com.ivanherboch.klemo.content.aloneToday
 import com.ivanherboch.klemo.content.confusionsOf
 import com.ivanherboch.klemo.content.hasLessons
 import com.ivanherboch.klemo.content.hesitationsOf
@@ -18,6 +17,7 @@ import com.ivanherboch.klemo.content.latestOutcomes
 import com.ivanherboch.klemo.content.lessonToReview
 import com.ivanherboch.klemo.content.remembered
 import com.ivanherboch.klemo.content.skills
+import com.ivanherboch.klemo.content.today
 import com.ivanherboch.klemo.data.ActiveProfile
 import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.ProfileRepository
@@ -65,7 +65,7 @@ internal class SessionOpening(
             val worked = player.sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet()
             val journal = games.toTraces().filter { it.level == child.level && it.playedAt <= now }
             fun lessonFor(kind: SessionMode) = lesson?.takeIf { it.mode == kind } ?: lessonToReview(kind, reading, child.settings.lessonsDone.of(child.active?.id, kind), journal, worked)
-            val skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played, aloneToday = journal.aloneToday(now))
+            val skills = SkillBook(player.skills, now, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), rows.acquiredBefore(child.level), played = played, today = journal.today(now))
             val composed = StepGenerator.compose(
                 step = step,
                 mode = mode,

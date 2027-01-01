@@ -54,8 +54,10 @@ class ProgresTest {
         assertEquals("commencer, ce n'est pas réussir", setOf(Step.DISCOVERED), seen.first())
         fun steps(state: SkillState) = report(listOf(state)).skills.first { it.skill == state.skill }.steps
         assertEquals("un geste ne se juge pas", emptySet<Step>(), steps(state(Skill.TRACE_LETTER)))
-        assertEquals("un faux pas : à vérifier de nouveau", Step.entries.toSet() - Step.REMEMBERED, steps(state.after(h, now + 20 * day, paris)))
-        assertEquals("il a fallu simplifier : tout est à refaire", setOf(Step.DISCOVERED), steps(state.after(h, now, paris).after(h, now, paris).after(s, now, paris)))
+        fun missed(vararg outcomes: Outcome) = steps(outcomes.fold(state) { missed, outcome -> missed.after(outcome, now + 20 * day, paris) })
+        assertEquals("une étourderie n'efface rien", Step.entries.toSet(), missed(h))
+        assertEquals("deux de suite : à vérifier de nouveau", Step.entries.toSet() - Step.REMEMBERED, missed(h, h))
+        assertEquals("il a fallu simplifier : tout est à refaire", setOf(Step.DISCOVERED), missed(h, h, s, h))
     }
 
     @Test

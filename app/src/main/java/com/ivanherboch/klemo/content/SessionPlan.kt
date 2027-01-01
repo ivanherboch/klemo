@@ -11,6 +11,9 @@ private const val MOST_GAMES_PER_SKILL = 6
 /** Et peu de savoir-faire à la fois, si longue que soit la séance : les suivants viennent quand ceux-ci tiennent. */
 private const val SKILLS_AT_ONCE = 4
 
+/** Au CP, une syllabe et un mot se lisent à chaque séance ; au-delà, dans la même journée, il les refait sans rien y gagner. */
+private const val READINGS_A_DAY = 2
+
 /** Les séances, une par activité, et celle du jour pour chaque classe. */
 internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFar, reads: Reading, private val lessons: LessonGames) {
     private val level = setup.level
@@ -389,7 +392,8 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
 
     /**
      * Séance de CP : une lettre à reconnaître et à tracer, une syllabe à fabriquer puis à lire, un jeu de nombres, un mot à lire, un jeu d'oreille, un jeu d'un autre domaine, et le mot à retrouver.
-     * Quand la syllabe ou le mot se lit déjà bien, un seul jeu suffit, et la place revient à ce qu'il faut reprendre. De même quand toutes ses lettres ont eu leur tour aujourd'hui.
+     * Quand la syllabe ou le mot se lit déjà bien, un seul jeu suffit, puis plus aucun après [READINGS_A_DAY] dans la journée : la place revient à ce qu'il faut reprendre.
+     * De même quand toutes ses lettres ont eu leur tour aujourd'hui.
      */
     private fun guided(count: Int): List<Exercise> {
         val g0 = lessons.ordered[0]
@@ -397,6 +401,7 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
         val word = lessons.word
         used += setOf(Skill.LETTER, Skill.TRACE_LETTER, Skill.WRITE_LETTER, Skill.SYLLABLE, Skill.WORD)
         fun needs(skill: Skill) = skills.need(skill) != Need.RESTED
+        fun isRead(skill: Skill) = needs(skill) || skills.timesToday(skill) < READINGS_A_DAY
         return course(
             count,
             start = listOfNotNull(
@@ -404,10 +409,15 @@ internal class SessionPlan(private val setup: GameSetup, private val soFar: SoFa
                 if (lessons.isWaiting || needs(Skill.LETTER)) lessons.listenToLetter(g0) else null,
                 if (lessons.isWaiting) lessons.traceOrWrite(g0) else null,
                 // Glisser pour réunir deux sons sert à qui apprend encore : quand la syllabe se lit bien, on la lit seulement.
-                Exercise.SyllableSlideBlend(id(), syllable).takeIf { lessons.syllableLesson.isGentle || needs(Skill.SYLLABLE) },
-                lessons.listenToSyllable(syllable),
+                Exercise.SyllableSlideBlend(id(), syllable).takeIf { isRead(Skill.SYLLABLE) && (lessons.syllableLesson.isGentle || needs(Skill.SYLLABLE)) },
+                if (isRead(Skill.SYLLABLE)) lessons.listenToSyllable(syllable) else null,
             ),
-            turns = listOf(turnOf(*NUMBERS), Turn(emptyList()) { listOf(soFar.remember(lessons.matchWordToPicture(word))) }, turnOf(Domain.SOUNDS), turnOf(*WORLD, Domain.READING)),
+            turns = listOfNotNull(
+                turnOf(*NUMBERS),
+                if (isRead(Skill.WORD)) Turn(emptyList()) { listOf(soFar.remember(lessons.matchWordToPicture(word))) } else null,
+                turnOf(Domain.SOUNDS),
+                turnOf(*WORLD, Domain.READING),
+            ),
             end = { if (count > 8 && needs(Skill.WORD)) listOf(lessons.findWrittenWord(word)) else emptyList() },
         )
     }

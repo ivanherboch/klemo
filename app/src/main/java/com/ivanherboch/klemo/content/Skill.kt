@@ -245,16 +245,16 @@ data class SkillState(
 ) {
     /**
      * Réussi plusieurs fois de suite à la plus grande difficulté de la classe, et du premier coup sur plusieurs jours : ce qu'on sait encore le surlendemain
-     * est vraiment su. Une aide isolée ne remet rien en cause.
+     * est vraiment su. Seuls [MISSES_TO_LOSE] jeux manqués sur les [MEMORY] derniers le remettent en cause.
      */
     val isAcquired: Boolean get() = acquiredAt > 0L
 
     /**
-     * Acquis, encore réussi du premier coup au moins [SOLID_DAYS] jours plus tard, et pas de faux pas au dernier jeu : on peut bâtir dessus.
-     * C'est ce que Klémo demande à toute une classe avant de proposer la suivante.
+     * Acquis, encore réussi du premier coup au moins [SOLID_DAYS] jours plus tard, et pas manqué deux fois de suite depuis : on peut bâtir dessus.
+     * C'est ce que Klémo demande à toute une classe avant de proposer la suivante. Un faux pas isolé n'y change rien : sur toute une classe, il y en a toujours un quelque part.
      */
     fun isSolid(zone: ZoneId = ZoneId.systemDefault()): Boolean =
-        isAcquired && stumbles == 0 && lastSuccessDay - SpacedReview.dayOf(acquiredAt, zone) >= SOLID_DAYS
+        isAcquired && stumbles < STUMBLES_DOWN && lastSuccessDay - SpacedReview.dayOf(acquiredAt, zone) >= SOLID_DAYS
 
     /** Réussi du premier coup deux jours différents : le lendemain aussi, il savait encore. */
     val holds: Boolean get() = isAcquired || successDays >= HOLD_DAYS
@@ -292,8 +292,8 @@ data class SkillState(
         }
 
     /**
-     * Un jeu devient plus facile dès que Léo a dû montrer la réponse, ou après [STUMBLES_DOWN] aides d'affilée. Ce qui était acquis a droit à un faux pas,
-     * quel qu'il soit : Klémo le vérifie dès le lendemain, et ne le reprend que s'il manque encore.
+     * Un jeu devient plus facile dès que Léo a dû montrer la réponse, ou après [STUMBLES_DOWN] aides d'affilée. Ce qui était acquis a droit à l'étourderie :
+     * Klémo le vérifie dès le lendemain, et ne le reprend qu'une fois manqué [MISSES_TO_LOSE] fois dans ses [MEMORY] derniers jeux.
      * Il ne redevient plus difficile qu'après [STREAK_UP] réussites du premier coup d'affilée : une seule peut être due au hasard.
      * [byChance] : il n'y avait que deux cartes au choix, là où il en faut trois. Une telle réussite ramène à la difficulté de la classe, mais n'approche pas de l'acquis.
      */
@@ -301,10 +301,10 @@ data class SkillState(
         val played = copy(lastPlayedAt = nowMs, recent = (recent + outcome).takeLast(MEMORY))
         return when (outcome) {
             Outcome.ALONE -> if (byChance) played.guessed() else played.succeeded(nowMs, day = SpacedReview.dayOf(nowMs, zone), wasDue = isDue(nowMs, zone))
-            Outcome.HELPED, Outcome.SHOWN -> if (stumbles + 1 >= STUMBLES_DOWN || outcome == Outcome.SHOWN && !isAcquired) {
-                played.simplified()
-            } else {
-                played.copy(streak = if (isAcquired) streak else 0, stumbles = stumbles + 1, reviewStage = 0)
+            Outcome.HELPED, Outcome.SHOWN -> when {
+                isAcquired -> if (played.recent.count { it != Outcome.ALONE } >= MISSES_TO_LOSE) played.simplified() else played.copy(stumbles = stumbles + 1, reviewStage = 0)
+                outcome == Outcome.SHOWN || stumbles + 1 >= STUMBLES_DOWN -> played.simplified()
+                else -> played.copy(streak = 0, stumbles = stumbles + 1, reviewStage = 0)
             }
         }
     }
@@ -355,6 +355,9 @@ data class SkillState(
         /** Jeux qu'il faut pour se prononcer sur des leçons choisies, et jeux dont on se souvient : ce qui était difficile il y a un mois ne compte plus. */
         const val ENOUGH_GAMES = 4
         const val MEMORY = 8
+
+        /** Manqué la moitié du temps, un acquis ne l'est plus. Moins, ce n'est souvent que de l'étourderie : à deux de suite, huit acquis perdus sur dix étaient encore sus (simulateur, 0.74.0). */
+        const val MISSES_TO_LOSE = 4
 
         /** Jours différents de réussite pour qu'une leçon tienne et laisse sa place à une autre, et délai avant d'y revenir. */
         private const val HOLD_DAYS = 2

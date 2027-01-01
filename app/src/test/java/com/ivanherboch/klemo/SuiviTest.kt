@@ -98,8 +98,10 @@ class SuiviTest {
         assertNull("acquis, mais pas encore revu", with(strong(Skill.COLORS)))
         assertNull("revu trop tôt", with(strong(Skill.COLORS).after(Outcome.ALONE, NOW + 6 * SpacedReview.DAY_MS)))
         val slipped = solid(Skill.COLORS).after(Outcome.HELPED, NOW + 14 * SpacedReview.DAY_MS)
-        assertNull("un faux pas : à vérifier d'abord", with(slipped))
-        assertEquals(Advice.GoUp(SchoolLevel.GRANDE), with(slipped.after(Outcome.ALONE, NOW + 15 * SpacedReview.DAY_MS)))
+        assertEquals("une étourderie : il y en a toujours une quelque part", Advice.GoUp(SchoolLevel.GRANDE), with(slipped))
+        val twice = slipped.after(Outcome.HELPED, NOW + 15 * SpacedReview.DAY_MS)
+        assertNull("deux de suite : à vérifier d'abord", with(twice))
+        assertEquals(Advice.GoUp(SchoolLevel.GRANDE), with(twice.after(Outcome.ALONE, NOW + 16 * SpacedReview.DAY_MS)))
         assertTrue(with(weak(Skill.COLORS)) is Advice.Focus)
         assertNull("après le CP, Klémo n'a pas d'autre classe", adviceFor(SchoolLevel.CP, SchoolLevel.CP.skills.map(::solid)))
     }
@@ -170,7 +172,7 @@ class SuiviTest {
     @Test
     fun anOverloadedChildReviewsFirst() {
         val level = SchoolLevel.MOYENNE
-        val hard = level.judged().take(5)
+        val hard = level.judged().take(level.mostOpen)
         val book = SkillBook(hard.associateWith(::weak), NOW + SpacedReview.DAY_MS)
         assertFalse(book.hasRoom(level))
         repeat(12) { round ->

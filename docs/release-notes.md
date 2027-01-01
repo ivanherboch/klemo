@@ -1,3 +1,12 @@
+## Klémo 0.74.0 — Ce qui est su reste su
+
+Nous avons fait jouer 960 enfants virtuels pendant une année : plus d'un million de parties. Klémo choisissait déjà bien les leçons, mais il jugeait mal ce qui est acquis.
+
+- **Une étourderie n'efface plus un acquis.** Klémo le vérifie le lendemain, et ne le retravaille que s'il est raté quatre fois sur les huit derniers jeux. Avant, deux erreurs de suite suffisaient, et la plupart du temps l'enfant savait encore.
+- **La classe suivante reste proposée avec prudence**, mais elle peut enfin l'être : tout doit être acquis et encore réussi une semaine après. Un faux pas isolé ne remet plus tout à zéro ; deux de suite, si.
+- **De la moyenne section au CP, la classe se découvre plus vite** : six leçons en cours au lieu de quatre. Un enfant qui peine n'en reçoit toujours pas de nouvelle. En petite section, rien ne change.
+- **Au CP, moins de répétitions** : lire une syllabe et lire un mot revenaient à chaque partie. Après deux fois dans la journée, la place va aux autres leçons, sauf s'il faut encore y revenir.
+
 ## Klémo 0.73.1 — La flèche verte, posée dans l'herbe
 
 Sur tablette, le gros bouton en peluche avait l'air de flotter devant les arbres.

@@ -14,7 +14,7 @@ enum class Need { RECALL, STRUGGLING, WAVERING, LEARNING, UNSEEN, UPKEEP, RESTED
  * Ce que l'enfant sait déjà faire au moment de composer une séance ; un jeu jamais rencontré a la difficulté de sa classe.
  * [hesitations] : dans chaque savoir-faire, ce qui le fait encore hésiter (« 6 », « le triangle ») ; [confusions] : ce qu'il prend l'un pour l'autre.
  * [latest] : comment se sont finis ses derniers jeux, toutes leçons confondues ; [before] : ce qui était acquis dans une classe précédente.
- * [played] : combien de fois il a joué à chaque savoir-faire ; nul quand on ne le sait pas. [aloneToday] : combien de jeux il a réussis du premier coup aujourd'hui.
+ * [played] : combien de fois il a joué à chaque savoir-faire ; nul quand on ne le sait pas. [today] : comment se sont finis ses jeux d'aujourd'hui.
  */
 class SkillBook(
     private val states: Map<Skill, SkillState> = emptyMap(),
@@ -25,7 +25,7 @@ class SkillBook(
     private val before: Set<Skill> = emptySet(),
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val played: Map<Skill, Int>? = null,
-    private val aloneToday: Map<Skill, Int> = emptyMap(),
+    private val today: Map<Skill, List<Outcome>> = emptyMap(),
 ) {
     /** Depuis combien de délais chacun attend, voir [SkillState.waited] : lu à chaque comparaison, et le calendrier est lent à consulter. */
     private val waited: Map<Skill, Double> by lazy { states.mapValuesTo(EnumMap(Skill::class.java)) { (_, state) -> state.waited(nowMs, zone) } }
@@ -102,9 +102,12 @@ class SkillBook(
         return (nowMs - state.lastPlayedAt) * if (skill.isGesture || state.isAcquired) 1 else 2
     }
 
+    /** Combien de fois il y a joué aujourd'hui. */
+    fun timesToday(skill: Skill): Int = today[skill].orEmpty().size
+
     /** Joué du premier coup aujourd'hui, la dernière fois et [times] fois au moins : sa petite leçon n'apprendrait plus rien. */
     fun succeededToday(skill: Skill, times: Int = 1): Boolean =
-        (times == 1 || (aloneToday[skill] ?: 0) >= times) && isPlayedToday(skill) && states[skill]?.recent?.lastOrNull() == Outcome.ALONE
+        (times == 1 || today[skill].orEmpty().count { it == Outcome.ALONE } >= times) && isPlayedToday(skill) && states[skill]?.recent?.lastOrNull() == Outcome.ALONE
 
     /**
      * Léo a dû montrer la réponse la dernière fois, et pour la première fois : à reprendre dès la séance suivante, le plus récent d'abord. S'il a fallu la montrer deux fois de suite,

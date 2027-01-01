@@ -114,8 +114,11 @@ private val FAMILIAR: Map<SchoolLevel, Set<Skill>> = SchoolLevel.entries.associa
 /** Assez pour que deux tours ne se ressemblent pas, assez peu pour que rien n'attende longtemps. */
 private const val TURNS_MIXED = 5
 
-/** Un enseignant n'ouvre pas dix sujets à la fois : une leçon en cours laisse sa place quand elle tient. */
-internal val SchoolLevel.mostOpen: Int get() = if (this == SchoolLevel.PETITE) 3 else 4
+/**
+ * Un enseignant n'ouvre pas dix sujets à la fois : une leçon en cours laisse sa place quand elle tient. La petite section, plus courte, est déjà vue en un mois avec trois ;
+ * ailleurs, avec quatre, il en restait un cinquième à découvrir (simulateur, 0.74.0).
+ */
+internal val SchoolLevel.mostOpen: Int get() = if (this == SchoolLevel.PETITE) 3 else 6
 
 /** Les leçons en cours : les nouvelles qui ne tiennent pas encore, et ce que sa classe suppose connu mais qui lui résiste. */
 internal fun SkillBook.openLessons(level: SchoolLevel): List<Skill> = level.skills.filter { isOpen(it) && (it !in level.familiar || isResisting(it)) }
