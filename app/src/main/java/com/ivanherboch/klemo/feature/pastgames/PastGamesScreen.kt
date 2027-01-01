@@ -202,7 +202,7 @@ private fun NothingYet(state: PastGamesState, onKeepGames: () -> Unit) = if (sta
     EmptyState(
         icon = Icons.Rounded.History,
         title = "Klémo ne garde pas encore les jeux",
-        message = "Activez l'historique : les prochains jeux s'afficheront ici en images, et d'abord ceux qui ont gêné votre enfant. Vous direz s'ils sont mal faits. Ils restent sur cet appareil, ${GameHistory.KEPT_DAYS} jours au plus, et votre enfant ne voit rien.",
+        message = "Activez l'historique : les prochains jeux s'afficheront ici en images, et d'abord ceux qui ont gêné votre enfant. Vous direz s'ils sont mal faits. Ils restent sur vos appareils, ${GameHistory.KEPT_DAYS} jours au plus, et votre enfant ne voit rien.",
         actionLabel = "Garder les prochains jeux",
         onAction = onKeepGames,
     )

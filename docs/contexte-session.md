@@ -13,7 +13,7 @@ Lis-le en entier avant toute modification et applique les conventions décrites 
   dans les noms techniques (paquet `com.ivanherboch.klemo`, dépôt `ivanherboch/klemo`,
   fichiers `Klemo-X.Y.Z.apk` et `Klemo.apk`).
 - **Dépôt** : `https://github.com/ivanherboch/klemo` (public, branche par défaut `main`).
-- **Version actuelle du code** : `0.72.0` (`versionCode = 97`), publiée en release GitHub `v0.72.0`.
+- **Version actuelle du code** : `0.73.0` (`versionCode = 98`), publiée en release GitHub `v0.73.0`.
 - **Langue** : toute l'interface (« tu » pour l'enfant, « vous » pour les parents/développeur), la KDoc,
   les messages de commit et les notes de version sont **en français**.
 
@@ -275,7 +275,7 @@ Paquet racine : `app/src/main/java/com/ivanherboch/klemo/`
   - `Skill.kt` — savoir-faire, difficulté, aisance et ce qui revient (`SkillState`, `Ease`, `SkillBook`) ; `Journal.kt` — les jeux joués et ce qui fait hésiter ; `ChildReport.kt` — le bilan ; `Guidance.kt` — le conseil aux parents ; `PlayTime.kt` — temps de jeu et pause (`PlayRule`, `PlayTime`).
   - `InkReader.kt` — réseau de neurones qui lit un tracé ; `MagicSlate.kt` — ce que Léo en dit (`SlateReading`), lettres du prénom à écrire.
   - `SpacedReview.kt` — révision espacée ; `LetterStrokes.kt` — tracés en capitales et chiffres de 1 à 9.
-- `data/sync/` — les mêmes progrès sur tous les appareils d'une famille, par le Google Drive des parents : fichiers, règles et déclaration chez Google dans [`synchronisation.md`](synchronisation.md).
+- `data/sync/` — les mêmes progrès sur tous les appareils d'une famille, par le Google Drive des parents : fichiers, règles et déclaration chez Google dans [`synchronisation.md`](synchronisation.md). Depuis la 0.73.0, tout suit, réglages de l'application, questions déjà posées, avis des bancs (`SharedReviews`) et historique (`GameHistory.meet`, `PicturePacks`) compris ; seuls l'enfant qui joue et l'icône endormie restent à chaque appareil.
 - `data/` — `KlemoDatabase.kt` (Room v6 ; schémas dans `app/schemas/`, migrations automatiques testées par `KlemoDatabaseTest`), `Repositories.kt`, `ActiveProfile.kt` (profils + enfant qui joue + réglages, toujours cohérents),
   `GraphemeProgressMapping.kt`, `SkillProgressMapping.kt`, `Prefs.kt`, `UserBackup.kt`, `GameHistory.kt` (l'historique des jeux et les images des derniers, provisoire), `PastGame.kt` (un jeu relu, et ce qui cache le prénom), `AppUpdates.kt` (recherche et téléchargement de l'APK), `ApkInstaller.kt`.
 - `voice/` — `Voice.kt` (interface), `Recordings.kt` (retrouver ou assembler ce qui est enregistré ; `VOICE_NAME`), `OggOpus.kt` (l'emballer pour Android), `AndroidVoice.kt` (le jouer ; voix de l'appareil pour un prénom rare), `SpokenContent.kt` (le nom d'une lettre, un morceau de mot), `Talk.kt` (la parole d'un écran), `SpeechSequence.kt` (enchaîner plusieurs paroles), `Echo.kt` (ne pas bégayer),
@@ -465,6 +465,6 @@ Rien de cela ne se vérifie avec les tests.
 3. **Sur téléphone et tablette**
    - Voix : bilan du banc d'écoute, en commençant par « D'abord », où le contrôle automatique hésite (« poids », « queue », « foin », « gneau »…). Un son jugé mauvais se refait seul (`scripts/voix/README.md`).
    - Bruits : les dix-huit sont fabriqués par calcul et n'ont jamais été écoutés par une personne. Sont-ils reconnaissables ?
-   - Synchronisation : la vraie connexion Google n'a jamais été essayée, faute de compte dans les tests. Une fois Klémo déclaré ([`synchronisation.md`](synchronisation.md)), relier les deux appareils, jouer sur l'un, ouvrir l'autre ; puis recommencer en mode avion.
+   - Synchronisation : la vraie connexion Google n'a jamais été essayée, faute de compte dans les tests. Une fois Klémo déclaré ([`synchronisation.md`](synchronisation.md)), relier les deux appareils, jouer sur l'un, ouvrir l'autre ; puis recommencer en mode avion. Avec l'historique activé, retrouver au « Banc des jeux » de l'un les images prises sur l'autre.
    - Fluidité sur un appareil modeste : ouverture de l'accueil, paysage qui défile entre deux jeux, images des exercices.
    - Icône endormie, sur Samsung : le raccourci reste-t-il à sa place ? Sinon, ajouter `com.sec.android.app.launcher` à `DROPPING_HOMES`.

@@ -1,5 +1,6 @@
 package com.ivanherboch.klemo.data.sync
 
+import com.ivanherboch.klemo.content.LatelyAsked
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.content.SchoolLevel
 import com.ivanherboch.klemo.content.Skill
@@ -64,6 +65,15 @@ data class SharedChild(
         const val FAST_MODE = "fast_mode"
         const val CLASS_SOUNDS = "class_sounds"
 
+        /** Le dernier conseil lu par les parents. */
+        const val ADVICE_SEEN = "advice_seen"
+
+        /** Quand les parents ont levé la pause, sur un appareil ou un autre. */
+        const val PAUSES_LIFTED = "pauses_lifted"
+
+        /** Les dernières questions posées, de la plus ancienne à la plus récente. */
+        const val LATELY_ASKED = "lately_asked"
+
         /** Suivi du mode et de l'étape : les leçons faites, de la plus ancienne à la plus récente ; jusqu'à la 0.56, puis depuis. */
         const val LESSONS = "lessons:"
         const val LEARNED = "learned:"
@@ -125,7 +135,12 @@ data class Shared(
 
     companion object {
         const val ERASED = 0L
+
+        /** Quand les parents ont effacé l'historique des jeux, sur un appareil : il s'efface alors sur tous. Voir [historyClearedAt]. */
+        const val HISTORY_CLEARED = "history_cleared"
     }
+
+    val historyClearedAt: Long get() = settings[HISTORY_CLEARED]?.value?.toLongOrNull() ?: 0L
 }
 
 /** Les parents le récupèrent, à [nowMs] ou juste après l'avoir supprimé si l'horloge de cet appareil retarde. */
@@ -158,7 +173,9 @@ private inline fun <K, V> join(a: Map<K, V>, b: Map<K, V>, both: (K, V, V) -> V)
 private fun newest(key: String, a: Choice, b: Choice): Choice {
     val newer = maxOf(a, b)
     return when {
-        key.startsWith(SharedChild.LESSONS) || key.startsWith(SharedChild.LEARNED) -> sumLessons(a, b)
+        key.startsWith(SharedChild.LESSONS) || key.startsWith(SharedChild.LEARNED) -> sumLists(a, b)
+        key == SharedChild.LATELY_ASKED -> sumLists(a, b, most = LatelyAsked.MOST)
+        key == SharedChild.PAUSES_LIFTED -> sumPauses(a, b)
         // Rien ne dit quelle étape est la plus récente : la plus haute est celle que l'enfant a atteinte.
         (key == SharedChild.STEP || key == SharedChild.STAGE) && minOf(a.at, b.at) == Choice.LONG_AGO -> {
             val highest = maxOf(a, b, compareBy { it.value.toIntOrNull() ?: 0 })
@@ -168,11 +185,17 @@ private fun newest(key: String, a: Choice, b: Choice): Choice {
     }
 }
 
-/** Les leçons faites de chaque côté ; celles du dernier qui a joué restent les plus récentes. */
-private fun sumLessons(a: Choice, b: Choice): Choice {
+/** Les leçons faites, ou les questions posées, de chaque côté ; celles du dernier qui a joué restent les plus récentes. */
+private fun sumLists(a: Choice, b: Choice, most: Int = Int.MAX_VALUE): Choice {
     val (older, newer) = listOf(a, b).sortedWith(compareBy({ it.at }, { it.value.length }, { it.value }))
     val last = newer.value.split(".")
-    return newer.copy(value = (older.value.split(".") - last.toSet() + last).filter { it.isNotEmpty() }.joinToString("."))
+    return newer.copy(value = (older.value.split(".") - last.toSet() + last).filter { it.isNotEmpty() }.takeLast(most).joinToString("."))
+}
+
+/** Les pauses levées de chaque côté, dans la semaine de la dernière : on ne s'en souvient pas plus longtemps. */
+private fun sumPauses(a: Choice, b: Choice): Choice {
+    val times = "${a.value}.${b.value}".split(".").mapNotNull { it.toLongOrNull() }.distinct().sorted()
+    return maxOf(a, b).copy(value = times.filter { times.last() - it < SpacedReview.WEEK_MS }.joinToString("."))
 }
 
 /** Un son revu des deux côtés. Autant de jours de réussite, mais pas le même dernier jour : chacun en a un que l'autre n'a pas vu. */

@@ -45,15 +45,23 @@ class DataStoreReviewStore(private val context: Context, scope: CoroutineScope, 
     companion object {
         internal fun encodeReviews(map: Map<String, ItemReview>): String {
             val root = JSONObject()
-            for ((id, r) in map) {
-                val o = JSONObject()
-                o.put("verdict", r.verdict.name)
-                if (r.comment.isNotEmpty()) o.put("comment", r.comment)
-                if (r.flaws.isNotEmpty()) o.put("flaws", r.flaws.joinToString(" ") { it.name })
-                if (r.print != null) o.put("sound", r.print)
-                root.put(id, o)
-            }
+            for ((id, r) in map) root.put(id, encode(r))
             return root.toString()
+        }
+
+        internal fun encode(r: ItemReview): JSONObject {
+            val o = JSONObject()
+            o.put("verdict", r.verdict.name)
+            if (r.comment.isNotEmpty()) o.put("comment", r.comment)
+            if (r.flaws.isNotEmpty()) o.put("flaws", r.flaws.joinToString(" ") { it.name })
+            if (r.print != null) o.put("sound", r.print)
+            return o
+        }
+
+        internal fun decode(o: JSONObject): ItemReview {
+            val verdict = runCatching { Verdict.valueOf(o.optString("verdict")) }.getOrDefault(Verdict.UNRATED)
+            val flaws = o.optString("flaws").split(' ').mapNotNull { name -> Flaw.entries.firstOrNull { it.name == name } }.toSet()
+            return ItemReview(verdict, o.optString("comment", ""), flaws, if (o.has("sound")) o.getInt("sound") else null)
         }
 
         internal fun decodeReviews(json: String): Map<String, ItemReview> {
@@ -64,10 +72,7 @@ class DataStoreReviewStore(private val context: Context, scope: CoroutineScope, 
                 val keys = root.keys()
                 while (keys.hasNext()) {
                     val id = keys.next()
-                    val o = root.getJSONObject(id)
-                    val verdict = runCatching { Verdict.valueOf(o.optString("verdict")) }.getOrDefault(Verdict.UNRATED)
-                    val flaws = o.optString("flaws").split(' ').mapNotNull { name -> Flaw.entries.firstOrNull { it.name == name } }.toSet()
-                    out[id] = ItemReview(verdict, o.optString("comment", ""), flaws, if (o.has("sound")) o.getInt("sound") else null)
+                    out[id] = decode(root.getJSONObject(id))
                 }
                 out
             }.getOrDefault(emptyMap())

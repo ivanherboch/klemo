@@ -4,11 +4,13 @@ import androidx.room.withTransaction
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.Progression
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.RoomProgressRepository
 import com.ivanherboch.klemo.data.SettingName
 import com.ivanherboch.klemo.data.SettingsBackup
 import com.ivanherboch.klemo.data.UserBackup
+import com.ivanherboch.klemo.review.SharedReviews
 import kotlinx.coroutines.flow.first
 
 /** Un enfant, tel qu'on le montre à l'adulte pour lui demander qui il est. */
@@ -60,9 +62,15 @@ class GameStartedException : Exception()
 
 /**
  * Les enfants de cet appareil, additionnés à ceux d'un autre appareil ou d'un fichier.
- * Une seule transaction : tout s'ajoute, ou rien ne change.
+ * Une seule transaction : tout s'ajoute, ou rien ne change. [reviews] : ce que les parents pensent des sons et des dessins.
  */
-class Household(private val db: KlemoDatabase, private val prefs: SettingsBackup, private val memory: SyncMemory) {
+class Household(
+    private val db: KlemoDatabase,
+    private val prefs: SettingsBackup,
+    private val memory: SyncMemory,
+    private val reviews: SharedReviews = SharedReviews(),
+    private val history: GameHistory? = null,
+) {
     suspend fun content(): UserBackup.Content = db.withTransaction {
         UserBackup.Content(
             profiles = db.profiles().all(),
@@ -77,7 +85,7 @@ class Household(private val db: KlemoDatabase, private val prefs: SettingsBackup
     /** Ce que cet appareil sait, maintenant. Un choix changé depuis la dernière fois date de [nowMs] ; un choix jamais vu, de [firstAt]. */
     suspend fun shared(nowMs: Long, firstAt: Long = nowMs, gone: Map<Long, Long> = emptyMap()): Shared = db.withTransaction {
         val known = memory.known()
-        sharedOf(content(), prefs.playTimes(), known.copy(gone = known.gone + gone), memory.here(), nowMs, firstAt)
+        sharedOf(content(), prefs.playTimes(), known.copy(gone = known.gone + gone), memory.here(), nowMs, firstAt, reviews.read())
     }
 
     /**
@@ -101,7 +109,7 @@ class Household(private val db: KlemoDatabase, private val prefs: SettingsBackup
         val upToDate = db.profiles().all().all { it == total.children[it.createdAt]?.profile(it.id, it.createdAt) }
         if (others.isNotEmpty() || gone.isNotEmpty() || !upToDate) write(total, nowMs, playing)
         // Tant que l'appareil n'est relié à aucun autre, il n'a pas de choix à dater : ils le seront tous le jour où il le sera.
-        if (linked) memory.remember(total, choicesOf(db.profiles().all(), prefs.snapshot())) else memory.remember(Shared(gone = total.gone), Choices())
+        if (linked) memory.remember(total, choicesOf(db.profiles().all(), prefs.snapshot(), reviews.read())) else memory.remember(Shared(gone = total.gone), Choices())
         total
     }
 
@@ -111,11 +119,25 @@ class Household(private val db: KlemoDatabase, private val prefs: SettingsBackup
         for (child in db.profiles().all()) if (child.isDeleted && ChildProfile.isExpired(child.deletedAt, nowMs)) db.profiles().deleteById(child.id)
     }
 
-    /** Un enfant effacé ici doit l'être aussi ailleurs. Sans autre appareil, cela ne regarde personne. */
-    suspend fun forget(createdAt: Long) {
-        if (!memory.link.first().joined) return
-        val known = memory.known()
-        memory.remember(known.copy(gone = known.gone + (createdAt to Shared.ERASED)), memory.here())
+    /** Un enfant effacé ici doit l'être aussi ailleurs. */
+    suspend fun forget(createdAt: Long) = tellOthers { it.copy(gone = it.gone + (createdAt to Shared.ERASED)) }
+
+    /** L'historique des jeux est effacé ici : il doit l'être aussi ailleurs. */
+    suspend fun forgetHistory(nowMs: Long) = tellOthers {
+        val at = it.settings[Shared.HISTORY_CLEARED]?.later(nowMs) ?: nowMs
+        it.copy(settings = it.settings + (Shared.HISTORY_CLEARED to Choice("$nowMs", at)))
+    }
+
+    /** Sans autre appareil, cela ne regarde personne. Dans une transaction, comme l'addition : l'une ne passe pas par-dessus l'autre. */
+    private suspend fun tellOthers(change: (Shared) -> Shared) = db.withTransaction {
+        if (memory.link.first().joined) memory.remember(change(memory.known()), memory.here())
+    }
+
+    /** L'historique des jeux de chaque enfant du [total], une fois ajouté celui des autres appareils ([others], par enfant). */
+    suspend fun meetHistory(total: Shared, others: List<Map<Long, List<String>>>, nowMs: Long): Map<Long, List<String>> {
+        val history = history ?: return emptyMap()
+        val theirs = others.flatMap { it.entries }.groupBy({ total.homeOf(it.key) }, { it.value })
+        return db.profiles().all().associate { it.createdAt to history.meet(it, theirs[it.createdAt].orEmpty().flatten(), minOf(total.historyClearedAt, nowMs), nowMs) }.filterValues { it.isNotEmpty() }
     }
 
     private suspend fun write(total: Shared, nowMs: Long, playing: () -> Boolean) {
@@ -150,6 +172,8 @@ class Household(private val db: KlemoDatabase, private val prefs: SettingsBackup
         // Les réglages ne s'annulent pas : ils ne s'écrivent qu'une fois le reste assuré.
         if (playing()) throw GameStartedException()
         val settings = settingsOf(total, ids) + listOfNotNull(moved?.let { SettingName.ACTIVE_PROFILE to it })
+        val judged = reviews.read()
+        reviews.write(total.settings.filterKeys { it.startsWith(SharedReviews.PREFIX) }.mapValues { it.value.value }.filter { (name, review) -> judged[name].orEmpty() != review })
         // Seulement ce qui change : un réglage que les parents touchent à cet instant n'est pas écrasé par sa valeur d'avant.
         prefs.restore(settings.filter { (name, value) -> before.settings[name] != value }, playTimesOf(total, ids, nowMs))
     }
@@ -184,7 +208,7 @@ internal fun UserBackup.Content.byChild(): Map<Long, SharedChild> {
 /** Les choix d'un appareil, sans leur date. */
 data class Choices(val children: Map<Long, Map<String, String>> = emptyMap(), val settings: Map<String, String> = emptyMap())
 
-private fun choicesOf(profiles: List<ChildProfile>, settings: Map<String, Any>): Choices {
+private fun choicesOf(profiles: List<ChildProfile>, settings: Map<String, Any>, reviews: Map<String, String>): Choices {
     val more = childChoices(settings)
     val children = profiles.associate {
         it.createdAt to mapOf(
@@ -195,19 +219,21 @@ private fun choicesOf(profiles: List<ChildProfile>, settings: Map<String, Any>):
             SharedChild.STAGE to it.unlockedUpToStep.toString(),
         ) + more[it.id].orEmpty() + if (it.isDeleted) mapOf(SharedChild.DELETED to "${it.deletedAt}") else emptyMap()
     }
-    return Choices(children, sharedSettings(settings))
+    return Choices(children, sharedSettings(settings) + reviews)
 }
 
 /**
  * Un contenu lu sur l'appareil ou dans une sauvegarde, prêt à être additionné. [here] : ce que l'appareil avait fait des choix de [known]. Une version plus ancienne ne sait pas
  * toujours les suivre (une étape qu'elle n'a pas) : tant que personne n'y touche ici, ce n'est pas un nouveau choix.
  */
-internal fun sharedOf(content: UserBackup.Content, playTimes: Map<Long, PlayTime>, known: Shared, here: Choices, nowMs: Long, firstAt: Long): Shared {
+internal fun sharedOf(content: UserBackup.Content, playTimes: Map<Long, PlayTime>, known: Shared, here: Choices, nowMs: Long, firstAt: Long, reviews: Map<String, String> = emptyMap()): Shared {
     fun dated(now: Map<String, String>, before: Map<String, Choice>, here: Map<String, String>?) = before + now.mapValues { (key, value) ->
         val old = before[key]
         if (old != null && (value == old.value || value == here?.get(key))) old else Choice(value, if (old == null) firstAt else old.later(nowMs))
     }
-    val choices = choicesOf(content.profiles, content.settings)
+    val choices = choicesOf(content.profiles, content.settings, reviews)
+    // Un avis que cet appareil avait et n'a plus : les parents l'ont retiré.
+    val withdrawn = here.settings.keys.filter { it.startsWith(SharedReviews.PREFIX) && it !in choices.settings }.associateWith { "" }
     val rows = content.byChild()
     val children = content.profiles.associate {
         val before = known.children[it.createdAt]?.choices.orEmpty()
@@ -219,7 +245,7 @@ internal fun sharedOf(content: UserBackup.Content, playTimes: Map<Long, PlayTime
         it.createdAt to child.copy(choices = child.choices + deletionChoice(it.deletedAt, before, here.children[it.createdAt], nowMs))
     }
     val full = content.games.size >= RoomProgressRepository.MOST_GAMES
-    return Shared(children, dated(choices.settings, known.settings, here.settings), known.gone, since = if (full) content.games.minOf { it.playedAt } else 0L)
+    return Shared(children, dated(choices.settings + withdrawn, known.settings, here.settings), known.gone, since = if (full) content.games.minOf { it.playedAt } else 0L)
 }
 
 /**

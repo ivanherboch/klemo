@@ -23,6 +23,7 @@ import com.ivanherboch.klemo.data.SettingsRepository
 import com.ivanherboch.klemo.data.UserBackup
 import com.ivanherboch.klemo.data.sync.DataStoreSyncMemory
 import com.ivanherboch.klemo.data.sync.Household
+import com.ivanherboch.klemo.data.sync.PicturePacks
 import com.ivanherboch.klemo.data.sync.PlayServicesAccess
 import com.ivanherboch.klemo.data.sync.Sync
 import com.ivanherboch.klemo.feature.devtools.DevToolsViewModel
@@ -46,6 +47,7 @@ import com.ivanherboch.klemo.review.Judgeable
 import com.ivanherboch.klemo.review.Judged
 import com.ivanherboch.klemo.review.JudgedBench
 import com.ivanherboch.klemo.review.ReviewStore
+import com.ivanherboch.klemo.review.SharedReviews
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.Renders
 import com.ivanherboch.klemo.ui.prepareLeo
@@ -78,7 +80,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val prefs: Prefs by lazy { Prefs(appContext) }
     val settings: SettingsRepository get() = prefs
     private val syncMemory by lazy { DataStoreSyncMemory(appContext) }
-    private val household by lazy { Household(db, prefs, syncMemory) }
+    private val household by lazy { Household(db, prefs, syncMemory, SharedReviews { mapOf(soundShelf to reviewStore, DRAWING_SHELF to drawingReviewStore) }, history) }
     val profiles: ProfileRepository by lazy {
         RoomProfileRepository(db) {
             household.forget(it.createdAt)
@@ -87,12 +89,14 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     }
     val progress: ProgressRepository by lazy { RoomProgressRepository(db) }
     val backup: UserBackup by lazy { UserBackup(household) }
-    val history: GameHistory by lazy { GameHistory(File(appContext.noBackupFilesDir, "historique"), scope, enabled = { settings.settings.first().keepsHistory }, household::content) }
+    val history: GameHistory by lazy {
+        GameHistory(File(appContext.noBackupFilesDir, "historique"), scope, enabled = { settings.settings.first().keepsHistory }, onCleared = { household.forgetHistory(System.currentTimeMillis()) }) { household.content() }
+    }
 
     /** Les mêmes progrès sur tous les appareils de la famille. */
     val sync: Sync by lazy {
         val device = Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
-        Sync(household, syncMemory, PlayServicesAccess(appContext), settings, device, BuildConfig.VERSION_NAME, scope)
+        Sync(household, syncMemory, PlayServicesAccess(appContext), settings, device, BuildConfig.VERSION_NAME, scope, pictures = PicturePacks({ db.profiles().all() }, history))
     }
     val updates: AppUpdates by lazy {
         AppUpdates(runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty())
@@ -106,12 +110,13 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     private val voiceLazy = lazy { AndroidVoice(appContext) }
     val voice: Voice get() = voiceLazy.value
     /** Les avis donnés sur une autre voix, rangés sous son nom, ne disent rien de celle-ci. */
-    val reviewStore: ReviewStore by lazy { DataStoreReviewStore(appContext, scope, shelf = "reviews_${Recordings.VOICE_NAME.lowercase()}") }
+    private val soundShelf = "reviews_${Recordings.VOICE_NAME.lowercase()}"
+    val reviewStore: ReviewStore by lazy { DataStoreReviewStore(appContext, scope, soundShelf) }
 
     /** Ce que le banc d'écoute propose de juger en premier. */
     fun doubtfulSounds(): List<String> = appContext.assets.open(Recordings.DOUBTFUL_FILE).bufferedReader().use { it.readLines() }
 
-    val drawingReviewStore: ReviewStore by lazy { DataStoreReviewStore(appContext, scope, shelf = "reviews_dessins") }
+    val drawingReviewStore: ReviewStore by lazy { DataStoreReviewStore(appContext, scope, DRAWING_SHELF) }
 
     /** Tous les dessins à juger. À demander hors du fil de l'écran : leurs empreintes se relèvent dans les fichiers. */
     val drawings: List<Drawing> by lazy { DrawingCatalog.of(appContext.resources::fingerprint) }
@@ -156,6 +161,8 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
         if (feedbackLazy.isInitialized()) feedbackLazy.value.close()
     }
 }
+
+private const val DRAWING_SHELF = "reviews_dessins"
 
 class KlemoApp : Application() {
     override fun onCreate() {

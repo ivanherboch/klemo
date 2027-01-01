@@ -22,8 +22,8 @@ android {
         applicationId = "com.ivanherboch.klemo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 97
-        versionName = "0.72.0"
+        versionCode = 98
+        versionName = "0.73.0"
     }
 
     val storePath = secret("KLEMO_STORE_FILE")

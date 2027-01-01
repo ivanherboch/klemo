@@ -3,6 +3,7 @@ package com.ivanherboch.klemo
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivanherboch.klemo.content.LatelyAsked
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.Progression
@@ -15,17 +16,24 @@ import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.sync.DataStoreSyncMemory
 import com.ivanherboch.klemo.data.sync.GameStartedException
 import com.ivanherboch.klemo.data.sync.OtherDevice
+import com.ivanherboch.klemo.data.sync.PicturePacks
 import com.ivanherboch.klemo.data.sync.PlayServicesAccess
 import com.ivanherboch.klemo.data.sync.SameChild
 import com.ivanherboch.klemo.data.sync.SharedChild
 import com.ivanherboch.klemo.data.sync.SyncException
+import com.ivanherboch.klemo.data.sync.SyncFile
 import com.ivanherboch.klemo.data.sync.SyncLink
 import com.ivanherboch.klemo.data.sync.SyncProblem
+import com.ivanherboch.klemo.review.Flaw
+import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.Verdict
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -224,7 +232,7 @@ class SynchroTest {
         tablet.connect(T0 + DAY_MS)
         phone.meet(T0 + DAY_MS + 1)
         assertEquals(listOf(10, 10), listOf(phone, tablet).map { it.prefs.values[SettingName.PLAY_MINUTES] })
-        assertEquals("le son reste propre à chaque appareil", null, phone.prefs.values["sound_effects"])
+        assertEquals("le son suit aussi, depuis la 0.73", listOf<Any?>(false, false), listOf(phone, tablet).map { it.prefs.values[SettingName.SOUND_EFFECTS] })
     }
 
     @Test
@@ -238,6 +246,224 @@ class SynchroTest {
         phone.meet(T0 + 300)
         assertEquals("$p:SYLLABLES:1=0.1.2,$p:WORDS:1=0", phone.prefs.values[SettingName.LESSONS_DONE])
         assertEquals("$t:SYLLABLES:1=0.1.2,$t:WORDS:1=0", tablet.prefs.values[SettingName.LESSONS_DONE].toString().split(",").sorted().joinToString(","))
+    }
+
+    /** Tout ce qui se règle passe d'un appareil à l'autre ; l'enfant qui joue, lui, reste celui de chaque appareil. */
+    @Test
+    fun tousLesReglagesDeLApplicationSuivent() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.onlyChild().id }
+        phone.prefs.values += mapOf(SettingName.SOUND_EFFECTS to false, SettingName.HAPTICS to true, SettingName.KEEPS_HISTORY to true, SettingName.ACTIVE_PROFILE to p)
+        phone.line(SettingName.ADVICE_SEEN, p, "up")
+        phone.meet(T0 + 100)
+        tablet.meet(T0 + 200)
+        val shared = listOf(SettingName.SOUND_EFFECTS, SettingName.HAPTICS, SettingName.KEEPS_HISTORY, SettingName.ADVICE_SEEN)
+        assertEquals(listOf<Any?>(false, true, true, "$t:up"), shared.map { tablet.prefs.values[it] })
+        assertNull(tablet.prefs.values[SettingName.ACTIVE_PROFILE])
+        tablet.prefs.values[SettingName.HAPTICS] = false
+        tablet.line(SettingName.ADVICE_SEEN, t, "base")
+        tablet.meet(T0 + 300)
+        phone.meet(T0 + 400)
+        assertEquals("le dernier choix", listOf<Any?>(false, false, true, "$p:base"), shared.map { phone.prefs.values[it] })
+    }
+
+    /** Une pause levée sur chaque appareil : deux, partout. Celles d'il y a plus d'une semaine s'oublient. */
+    @Test
+    fun lesPausesLeveesSAdditionnent() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.onlyChild().id }
+        phone.line(SettingName.PAUSES_LIFTED, p, "$T0")
+        phone.meet(T0 + 100)
+        val later = T0 + 6 * DAY_MS
+        tablet.line(SettingName.PAUSES_LIFTED, t, "$later")
+        tablet.meet(later)
+        phone.meet(later + 1)
+        assertEquals("$p:$T0.$later", phone.prefs.values[SettingName.PAUSES_LIFTED])
+        assertEquals("$t:$T0.$later", tablet.prefs.values[SettingName.PAUSES_LIFTED])
+        val last = T0 + 8 * DAY_MS
+        phone.line(SettingName.PAUSES_LIFTED, p, "$later.$last")
+        phone.meet(last)
+        tablet.meet(last + 1)
+        assertEquals("$t:$later.$last", tablet.prefs.values[SettingName.PAUSES_LIFTED])
+    }
+
+    /** Une question posée sur un appareil est connue de l'autre : l'enfant ne l'y retrouve pas tout de suite. */
+    @Test
+    fun lesQuestionsPoseesSuivent() = runBlocking {
+        val (phone, tablet) = linked()
+        val (p, t) = listOf(phone, tablet).map { it.onlyChild().id }
+        phone.line(SettingName.LATELY_ASKED, p, "a1.b2.c3")
+        phone.meet(T0 + 100)
+        tablet.line(SettingName.LATELY_ASKED, t, "d4.a1")
+        tablet.meet(T0 + 200)
+        phone.meet(T0 + 300)
+        assertEquals("les dernières posées restent les plus récentes", "$p:b2.c3.d4.a1", phone.prefs.values[SettingName.LATELY_ASKED])
+        assertEquals("$t:b2.c3.d4.a1", tablet.prefs.values[SettingName.LATELY_ASKED])
+        phone.line(SettingName.LATELY_ASKED, p, List(LatelyAsked.MOST) { "q$it" }.joinToString("."))
+        phone.meet(T0 + 400)
+        tablet.meet(T0 + 500)
+        assertEquals("sans grossir sans fin", LatelyAsked.MOST, tablet.prefs.values[SettingName.LATELY_ASKED].toString().split(".").size)
+    }
+
+    // ---- L'aide au développement ----
+
+    /** Chacun juge ses sons sur son appareil : rien ne s'efface, le dernier avis l'emporte, et un avis retiré l'est partout. */
+    @Test
+    fun lesAvisDesBancsSAdditionnent() = runBlocking {
+        val (phone, tablet) = linked()
+        val bad = ItemReview(Verdict.BAD, "on entend « è »", setOf(Flaw.MISTAKE), print = 7)
+        phone.sounds.update { mapOf("mot_chat" to bad, "lettre:a" to ItemReview(Verdict.GOOD, print = 1)) }
+        tablet.drawings.update { mapOf("chat" to ItemReview(Verdict.GOOD)) }
+        phone.meet(T0 + 100)
+        tablet.sounds.update { mapOf("mot_chat" to ItemReview(Verdict.GOOD, print = 8)) }
+        tablet.meet(T0 + 200)
+        phone.meet(T0 + 300)
+        for (device in listOf(phone, tablet)) {
+            assertEquals(mapOf("mot_chat" to ItemReview(Verdict.GOOD, print = 8), "lettre:a" to ItemReview(Verdict.GOOD, print = 1)), device.sounds.reviews.value)
+            assertEquals(mapOf("chat" to ItemReview(Verdict.GOOD)), device.drawings.reviews.value)
+        }
+        phone.sounds.update { it - "mot_chat" }
+        phone.meet(T0 + 400)
+        tablet.meet(T0 + 500)
+        phone.meet(T0 + 600)
+        for (device in listOf(phone, tablet)) assertEquals(setOf("lettre:a"), device.sounds.reviews.value.keys)
+        tablet.sounds.update { it + ("mot_chat" to bad) }
+        tablet.meet(T0 + 700)
+        phone.meet(T0 + 800)
+        assertEquals("jugé de nouveau", bad, phone.sounds.reviews.value["mot_chat"])
+    }
+
+    /** L'historique des jeux est le même partout, avec ses images et ce que les parents en disent. */
+    @Test
+    fun lHistoriqueDesJeuxSuit() = runBlocking {
+        val (phone, tablet) = remembering()
+        val (lina, there) = phone.onlyChild() to tablet.onlyChild()
+        phone.remembers(lina, T0 + 100)
+        phone.meet(T0 + 110)
+        tablet.remembers(there, T0 + 120)
+        tablet.meet(T0 + 130)
+        phone.meet(T0 + 140)
+        for (device in listOf(phone, tablet)) {
+            val games = device.history.games(device.onlyChild())
+            assertEquals(device.name, listOf(T0 + 120, T0 + 100), games.map { it.at })
+            assertEquals(device.name, listOf("tablette", "tablette", "telephone", "telephone").zip(listOf(T0 + 120, T0 + 120, T0 + 100, T0 + 100)) { from, at -> "$from $at" }, games.flatMap { it.pictures }.map { it.readText().substringBeforeLast(" ") })
+        }
+        // Le jeu a été joué sur le téléphone ; l'adulte le signale sur la tablette.
+        tablet.history.says(there, tablet.history.games(there).last().copy(review = ItemReview(flaws = setOf(Flaw.CONFUSING))), T0 + 150)
+        tablet.history.games(there)
+        tablet.meet(T0 + 160)
+        phone.meet(T0 + 170)
+        assertEquals(listOf(false, true), phone.history.games(lina).map { it.isFlagged })
+        // Rien ne repart pour rien.
+        tablet.meet(T0 + 180)
+        drive.downloads = 0
+        drive.uploads = 0
+        repeat(2) { listOf(phone, tablet).forEach { it.meet(T0 + 200) } }
+        assertEquals(0 to 0, drive.downloads to drive.uploads)
+    }
+
+    /** Éteint, l'historique n'écrit rien, ni ici ni dans le dossier commun. */
+    @Test
+    fun sansHistoriqueRienNePart() = runBlocking {
+        val (phone, _) = linked()
+        phone.remembers(phone.onlyChild(), T0 + 100)
+        phone.meet(T0 + 110)
+        assertEquals(setOf("klemo-telephone", "klemo-tablette"), drive.files.keys)
+        assertEquals(emptyMap<Long, List<String>>(), SyncFile.read(drive.files.getValue("klemo-telephone").second, T0 + 200).history)
+    }
+
+    /** « Effacer l'historique » l'efface partout, même sur un appareil sans réseau ce jour-là, qui le croyait encore là. */
+    @Test
+    fun effacerLHistoriqueLEffacePartout() = runBlocking {
+        val (phone, tablet) = remembering()
+        phone.remembers(phone.onlyChild(), T0 + 100)
+        phone.meet(T0 + 110)
+        tablet.meet(T0 + 120)
+        tablet.online = false
+        tablet.remembers(tablet.onlyChild(), T0 + 130)
+        phone.now = T0 + 140
+        phone.history.clear()
+        phone.meet(T0 + 150)
+        assertEquals("ses images quittent le dossier commun", setOf("klemo-telephone", "klemo-tablette"), drive.files.keys)
+        tablet.online = true
+        tablet.meet(T0 + 160)
+        phone.meet(T0 + 170)
+        for (device in listOf(phone, tablet)) assertTrue(device.name, device.history.isEmpty())
+        tablet.remembers(tablet.onlyChild(), T0 + 180)
+        tablet.meet(T0 + 190)
+        phone.meet(T0 + 200)
+        assertEquals("ce qui se joue ensuite se garde", listOf(T0 + 180), phone.history.games(phone.onlyChild()).map { it.at })
+    }
+
+    /** Trente jours plus tard, un appareil resté dans un tiroir ne ramène rien ; et une image ne reste pas non plus dans le dossier commun. */
+    @Test
+    fun rienDeTropVieuxNeRevient() = runBlocking {
+        val (phone, tablet) = remembering()
+        phone.remembers(phone.onlyChild(), T0 + 100)
+        phone.meet(T0 + 110)
+        val later = T0 + 31 * DAY_MS
+        tablet.meet(later)
+        assertTrue(tablet.history.isEmpty())
+        assertEquals(setOf("klemo-telephone", "klemo-tablette"), drive.files.keys)
+    }
+
+    /** Les images pèsent lourd : chacune ne part qu'une fois, et il n'en reste qu'un nombre raisonnable de paquets. */
+    @Test
+    fun lesImagesPartentParPaquets() = runBlocking {
+        val (phone, tablet) = remembering()
+        val lina = phone.onlyChild()
+        fun packs() = drive.files.keys.filter { it.startsWith("images-klemo-telephone.") }
+        val evenings = PicturePacks.MOST + 2
+        for (evening in 1..evenings) {
+            for (game in 1..2) phone.remembers(lina, T0 + evening * 1_000 + game)
+            phone.meet(T0 + evening * 1_000 + 10)
+        }
+        assertEquals((3..evenings).map { "images-klemo-telephone.$T0.${T0 + it * 1_000 + 2}" }, packs().sorted())
+        tablet.meet(T0 + 100_000)
+        val games = tablet.history.games(tablet.onlyChild())
+        assertEquals("tous les jeux arrivent", 2 * evenings, games.size)
+        assertEquals("avec les dernières images", 2 * PicturePacks.MOST, games.count { it.pictures.size == 2 })
+
+        // Retirer un appareil retire aussi ses images ; un enfant effacé ne laisse pas les siennes.
+        tablet.remembers(tablet.onlyChild(), T0 + 100_001)
+        tablet.meet(T0 + 100_002)
+        phone.sync.retireNow(phone.link().devices.single().also { assertEquals("tablette", it.name) })
+        assertEquals(emptyList<String>(), drive.files.keys.filter { "tablette" in it })
+        phone.child("Sacha", T0 + 5)
+        phone.db.profiles().deleteById(lina.id)
+        phone.household.forget(T0)
+        phone.meet(T0 + 100_003)
+        assertEquals(listOf("klemo-telephone"), drive.files.keys.toList())
+    }
+
+    /** Si le réseau lâche pendant les images, les progrès sont déjà passés, rien n'inquiète les parents, et elles suivent la fois d'après. */
+    @Test
+    fun lesImagesNArretentPasLesProgres() = runBlocking {
+        val (phone, tablet) = remembering()
+        phone.remembers(phone.onlyChild(), T0 + 100)
+        drive.breaksOn = "images-"
+        phone.meet(T0 + 110)
+        assertNull(problemOf(phone))
+        drive.breaksOn = null
+        phone.meet(T0 + 120)
+        // Un paquet abîmé, puis un paquet qui voudrait écrire ailleurs.
+        drive.put("images-klemo-casse.$T0.${T0 + 130}", ByteArray(50) { 7 })
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            zip.putNextEntry(ZipEntry("../../ailleurs.jpg"))
+            zip.write(1)
+        }
+        drive.put("images-klemo-pirate.$T0.${T0 + 131}", bytes.toByteArray())
+        drive.breaksOn = "images-"
+        tablet.meet(T0 + 140)
+        assertNull(problemOf(tablet))
+        assertEquals("le jeu est là, sans son image", listOf(0), tablet.history.games(tablet.onlyChild()).map { it.pictures.size })
+        drive.breaksOn = null
+        tablet.meet(T0 + 150)
+        assertNull(problemOf(tablet))
+        assertEquals(listOf(2), tablet.history.games(tablet.onlyChild()).map { it.pictures.size })
+        val cache = ApplicationProvider.getApplicationContext<Context>().cacheDir
+        assertEquals(emptyList<String>(), cache.parentFile!!.walk().filter { it.name == "ailleurs.jpg" }.map { it.path }.toList())
     }
 
     // ---- La pause ----
@@ -727,6 +953,14 @@ class SynchroTest {
     }
 
     // ---- Petits outils ----
+
+    /** Les mêmes, où les parents gardent l'historique des jeux. */
+    private suspend fun remembering(): Pair<FamilyDevice, FamilyDevice> = linked().also { (phone, tablet) ->
+        phone.prefs.values[SettingName.KEEPS_HISTORY] = true
+        phone.meet(T0 + 10)
+        tablet.meet(T0 + 20)
+        assertTrue(tablet.history.isOn())
+    }
 
     /** Un téléphone et une tablette déjà reliés, avec Lina. */
     private suspend fun linked(level: SchoolLevel = SchoolLevel.MOYENNE): Pair<FamilyDevice, FamilyDevice> {

@@ -252,7 +252,7 @@ internal fun WeekCard(report: ChildReport) {
             ),
         )
         if (report.daysPlayed > 0) DayBars(report.days)
-        if (report.liftedThisWeek > 0) Caption("Vous avez levé la pause ${report.liftedThisWeek} fois en sept jours, sur cet appareil.", color = LocalKlemo.current.text)
+        if (report.liftedThisWeek > 0) Caption("Vous avez levé la pause ${report.liftedThisWeek} fois en sept jours.", color = LocalKlemo.current.text)
         report.challenge?.let { Caption(it, color = LocalKlemo.current.text) }
     }
 }

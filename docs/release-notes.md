@@ -1,3 +1,17 @@
+## Klémo 0.73.0 — Le même Klémo sur tous vos appareils
+
+Les profils, les progrès, les réglages de chaque enfant et la pause de Léo passaient déjà d'un appareil à l'autre. Maintenant, tout le reste suit aussi :
+
+- **Les questions déjà posées** : votre enfant change d'appareil sans retrouver tout de suite les mêmes questions.
+- **« Effets sonores » et « Vibrations »** : un choix pour tous vos appareils.
+- **Le suivi** : les pauses que vous avez levées comptent ensemble, et un conseil lu sur l'un n'est plus signalé sur l'autre.
+- **L'aide au développement** : vos avis sur les sons, les dessins et les jeux s'additionnent. L'historique des jeux et ses images suivent aussi, si vous l'avez activé.
+- **« Effacer l'historique »** l'efface sur tous vos appareils synchronisés.
+
+Deux choses restent propres à chaque appareil : l'enfant qui joue, car deux enfants peuvent jouer en même temps, et l'icône qui dort, que certains écrans d'accueil font disparaître.
+
+Rien ne change pour qui n'a pas touché « Se connecter avec Google ». Si vous avez activé la synchronisation **et** l'historique des jeux, cet historique et les images des derniers jeux passent maintenant par votre propre Google Drive, trente jours au plus. Vous seul y avez accès. Le détail est dans la [page de confidentialité](https://github.com/ivanherboch/klemo/blob/main/docs/confidentialite.md).
+
 ## Klémo 0.72.0 — Voir ses progrès, savoir quoi renforcer
 
 Le suivi répond maintenant à trois questions : où en est votre enfant, qu'est-ce qui a changé, et que faire maintenant.

@@ -4,16 +4,22 @@ import com.ivanherboch.klemo.data.SettingName
 
 /*
  * Les réglages, d'un appareil à l'autre. Ils voyagent en texte, tels qu'ils sont écrits : une version plus ancienne transmet sans l'abîmer une leçon qu'elle ne connaît pas.
- * Le son, les vibrations, l'icône et l'enfant qui joue restent propres à chaque appareil.
+ * Restent propres à chaque appareil : l'enfant qui joue, car deux enfants peuvent jouer en même temps, et l'icône endormie, que certains écrans d'accueil font disparaître.
  */
 
-/** Réglages communs à la famille, et comment les relire. Ceux d'avant la 0.52 ; un enfant qui a les siens ne les suit plus, mais une version plus ancienne n'a qu'eux. */
+/**
+ * Réglages communs à la famille, et comment les relire. Les cinq premiers datent d'avant la 0.52 : un enfant qui a les siens ne les suit plus, mais une version plus ancienne
+ * n'a qu'eux.
+ */
 private val FAMILY_SETTINGS: Map<String, (String) -> Any?> = mapOf(
     SettingName.LETTER_STYLE to String::toString,
     SettingName.SPEECH_RATE to String::toFloatOrNull,
     SettingName.SESSION_MINUTES to String::toIntOrNull,
     SettingName.PLAY_MINUTES to String::toIntOrNull,
     SettingName.REST_MINUTES to String::toIntOrNull,
+    SettingName.SOUND_EFFECTS to String::toBooleanStrictOrNull,
+    SettingName.HAPTICS to String::toBooleanStrictOrNull,
+    SettingName.KEEPS_HISTORY to String::toBooleanStrictOrNull,
 )
 
 /** Réglages de chaque enfant, une entrée par enfant sur la même ligne : `1:ms,2:cp`. */
@@ -29,6 +35,9 @@ private val CHILD_SETTINGS = mapOf(
     SettingName.READING_COMFORTS to SharedChild.READING_COMFORT,
     SettingName.FAST_MODES to SharedChild.FAST_MODE,
     SettingName.CLASSES_SOUNDS to SharedChild.CLASS_SOUNDS,
+    SettingName.ADVICE_SEEN to SharedChild.ADVICE_SEEN,
+    SettingName.PAUSES_LIFTED to SharedChild.PAUSES_LIFTED,
+    SettingName.LATELY_ASKED to SharedChild.LATELY_ASKED,
 )
 
 /** Les leçons faites, `1:SYLLABLES:1=0.1.2` : l'enfant, le mode, l'étape, puis les leçons. */

@@ -19,6 +19,7 @@ data class GraphemeState(
 
 object SpacedReview {
     const val DAY_MS: Long = 24L * 60L * 60L * 1000L
+    const val WEEK_MS: Long = 7L * DAY_MS
 
     /** Nombre de jours distincts avec réussite nécessaires pour qu'un son soit acquis. */
     const val MASTER_DAYS: Int = 3

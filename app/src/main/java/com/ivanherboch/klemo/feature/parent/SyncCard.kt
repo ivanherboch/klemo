@@ -83,7 +83,7 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
     val link = state.link
     ParentCard("Synchronisation") {
         if (!link.connected) {
-            Caption("Retrouvez les mêmes profils et les mêmes progrès sur votre téléphone et votre tablette. Klémo les range dans votre propre Google Drive, dans un dossier à part que lui seul peut ouvrir.")
+            Caption("Retrouvez les mêmes profils, les mêmes progrès et les mêmes réglages sur votre téléphone et votre tablette. Klémo les range dans votre propre Google Drive, dans un dossier à part que lui seul peut ouvrir.")
             if (link.undeclared) ComingSoon("En attendant, « Exporter » et « Importer », plus bas dans « Sauvegarde », font passer les profils d'un appareil à l'autre.", state, actions.onConnect)
             else ConnectButton(state, actions.onConnect)
             Problem(state)
@@ -121,6 +121,13 @@ internal fun SyncCard(state: SyncState, actions: SyncActions, onUpdate: () -> Un
             for (device in link.devices) DeviceRow(device.name, "Dernier échange ${momentLabel(device.lastAt, nowMs)}", onRetire = { actions.onRetire(device) }, enabled = !state.working)
         }
         if (link.joined && link.devices.isEmpty()) Caption("Sur votre autre appareil, installez Klémo, puis touchez aussi « Se connecter avec Google » et choisissez ce même compte.")
+        Fold("Ce qui suit d'un appareil à l'autre") {
+            Caption(
+                "Les profils, les progrès, tous les réglages, la pause de Léo, les questions déjà posées et vos avis de l'aide au développement. L'historique des jeux aussi, si vous l'avez activé.\n" +
+                    "Chaque appareil garde l'enfant qui joue, car deux enfants peuvent jouer en même temps, et l'icône qui dort, que certains écrans d'accueil font disparaître.",
+                color = c.text,
+            )
+        }
         var stopping by remember { mutableStateOf(false) }
         KlemoButton("Arrêter la synchronisation", { stopping = true }, Modifier.fillMaxWidth(), accent = c.blue, variant = ButtonVariant.OUTLINED)
         if (stopping) StopDialog(

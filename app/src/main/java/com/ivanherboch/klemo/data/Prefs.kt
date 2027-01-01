@@ -51,10 +51,11 @@ private val Context.playTimesStore: DataStore<Preferences> by sturdyStore("klemo
 
 private val kPlayTimes = stringPreferencesKey("play_times")
 
-/** Les dernières questions posées à chaque enfant, à part aussi : elles changent à chaque séance, et ne regardent que cet appareil. */
+/** Les dernières questions posées à chaque enfant, à part aussi : elles changent à chaque séance. */
 private val Context.latelyAskedStore: DataStore<Preferences> by sturdyStore("klemo_lately_asked")
 
-private fun kLatelyAsked(profileId: Long) = stringPreferencesKey("asked_$profileId")
+private const val ASKED = "asked_"
+private fun kLatelyAsked(profileId: Long) = stringPreferencesKey("$ASKED$profileId")
 
 /** Jusqu'à la 0.39.2, le temps de jeu était dans les réglages : une pause commencée avant la mise à jour continue après. */
 internal class PlayTimesLeaveSettings(private val settings: DataStore<Preferences>) : DataMigration<Preferences> {
@@ -248,9 +249,9 @@ data class KlemoSettings(
     val adviceSeen: Set<String> = emptySet(),
     /** Ce que les parents ont réglé pour chaque enfant, par identifiant de profil. */
     val children: Map<Long, ChildSettings> = emptyMap(),
-    /** Les parents ont demandé à garder l'historique des jeux ; voir [GameHistory]. Propre à cet appareil. */
+    /** Les parents ont demandé à garder l'historique des jeux ; voir [GameHistory]. */
     val keepsHistory: Boolean = false,
-    /** Quand les parents ont réveillé Léo avant l'heure, pour chaque enfant, ces derniers jours. Propre à cet appareil. */
+    /** Quand les parents ont réveillé Léo avant l'heure, pour chaque enfant, ces derniers jours. */
     val pausesLifted: Map<Long, List<Long>> = emptyMap(),
     /** Pour un enfant que la lecture fatigue : lettres et mots plus espacés, silences plus longs, moins de mouvement. Demandé enfant par enfant. */
     val readingComfort: Boolean = false,
@@ -364,6 +365,17 @@ internal object SettingName {
     const val READING_COMFORTS = "child_reading_comfort"
     const val FAST_MODES = "child_fast_mode"
     const val CLASSES_SOUNDS = "child_class_sounds"
+
+    // Depuis la 0.73, d'un appareil à l'autre aussi.
+    const val SOUND_EFFECTS = "sound_effects"
+    const val HAPTICS = "haptics_enabled"
+    const val KEEPS_HISTORY = "keeps_history"
+    const val ADVICE_SEEN = "advice_seen"
+    const val PAUSES_LIFTED = "pauses_lifted"
+    const val LATELY_ASKED = "lately_asked"
+
+    /** Ce que deux appareils partagent, mais qu'une sauvegarde n'emporte pas : elle peut servir à quelqu'un d'autre, qui n'a rien demandé. */
+    val ONLY_SHARED = setOf(KEEPS_HISTORY, LATELY_ASKED)
 }
 
 /** Une valeur par enfant sur une même ligne : `1:cursive,2:script`. */
@@ -389,8 +401,8 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     private val kLetterStyle = stringPreferencesKey(SettingName.LETTER_STYLE)
     private val kSpeechRate = floatPreferencesKey(SettingName.SPEECH_RATE)
     private val kSessionMinutes = intPreferencesKey(SettingName.SESSION_MINUTES)
-    private val kSoundEffects = booleanPreferencesKey("sound_effects")
-    private val kHaptics = booleanPreferencesKey("haptics_enabled")
+    private val kSoundEffects = booleanPreferencesKey(SettingName.SOUND_EFFECTS)
+    private val kHaptics = booleanPreferencesKey(SettingName.HAPTICS)
     private val kUpdateAvailable = stringPreferencesKey("update_available")
     private val kLessonsDone = stringPreferencesKey(SettingName.LESSONS_DONE)
     private val kLessonsLearned = stringPreferencesKey(SettingName.LESSONS_LEARNED)
@@ -399,9 +411,9 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     private val kPlayMinutes = intPreferencesKey(SettingName.PLAY_MINUTES)
     private val kRestMinutes = intPreferencesKey(SettingName.REST_MINUTES)
     private val kIconSleeps = booleanPreferencesKey("icon_sleeps")
-    private val kAdviceSeen = stringPreferencesKey("advice_seen")
-    private val kKeepsHistory = booleanPreferencesKey("keeps_history")
-    private val kPausesLifted = stringPreferencesKey("pauses_lifted")
+    private val kAdviceSeen = stringPreferencesKey(SettingName.ADVICE_SEEN)
+    private val kKeepsHistory = booleanPreferencesKey(SettingName.KEEPS_HISTORY)
+    private val kPausesLifted = stringPreferencesKey(SettingName.PAUSES_LIFTED)
     private val kChildren = ChildSettings().written().keys.map(::stringPreferencesKey)
 
     override val settings: Flow<KlemoSettings> = context.klemoSettingsStore.data.map { p ->
@@ -496,7 +508,7 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
     override suspend fun notePauseLifted(profileId: Long, nowMs: Long) {
         context.klemoSettingsStore.edit { p ->
             val all = liftedOf(p)
-            val times = (all + (profileId to all[profileId].orEmpty() + nowMs)).mapValues { (_, times) -> times.filter { nowMs - it in 0 until 7 * SpacedReview.DAY_MS } }
+            val times = (all + (profileId to all[profileId].orEmpty() + nowMs)).mapValues { (_, times) -> times.filter { nowMs - it in 0 until SpacedReview.WEEK_MS } }
             p[kPausesLifted] = ByChildFormat.write(times.filterValues { it.isNotEmpty() }.mapValues { it.value.joinToString(".") })
         }
     }
@@ -525,9 +537,15 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
         val p = context.klemoSettingsStore.data.first()
         val saved = listOf(
             kActiveProfile, kLetterStyle, kSpeechRate, kSessionMinutes, kSoundEffects, kHaptics, kLessonsDone, kLessonsLearned, kSchoolLevels, kProgrammes, kPlayMinutes, kRestMinutes,
+            kKeepsHistory, kAdviceSeen, kPausesLifted,
         ) + kChildren
-        return saved.mapNotNull { key -> p[key]?.let { key.name to it } }.toMap()
+        return saved.mapNotNull { key -> p[key]?.let { key.name to it } }.toMap() + (SettingName.LATELY_ASKED to ByChildFormat.write(allAsked()))
     }
+
+    /** Les dernières questions posées à chaque enfant, séparées par des points : une seule ligne, comme les autres réglages. */
+    private suspend fun allAsked(): Map<Long, String> = context.latelyAskedStore.data.first().asMap().entries.mapNotNull { (key, asked) ->
+        key.name.removePrefix(ASKED).toLongOrNull()?.let { it to asked.toString().replace(',', '.') }
+    }.sortedBy { it.first }.toMap()
 
     override suspend fun restore(values: Map<String, Any>, playTimes: Map<Long, PlayTime>) {
         context.klemoSettingsStore.edit { p ->
@@ -541,7 +559,13 @@ class Prefs(private val context: Context) : SettingsRepository, SettingsBackup {
             (values[kProgrammes.name] as? String)?.let { p[kProgrammes] = it }
             (values[kPlayMinutes.name] as? Int)?.takeIf { it in PlayRule.PLAY_CHOICES }?.let { p[kPlayMinutes] = it }
             (values[kRestMinutes.name] as? Int)?.takeIf { it in PlayRule.REST_CHOICES }?.let { p[kRestMinutes] = it }
-            for (key in kChildren) (values[key.name] as? String)?.let { p[key] = it }
+            (values[kSoundEffects.name] as? Boolean)?.let { p[kSoundEffects] = it }
+            (values[kHaptics.name] as? Boolean)?.let { p[kHaptics] = it }
+            (values[kKeepsHistory.name] as? Boolean)?.let { p[kKeepsHistory] = it }
+            for (key in kChildren + kAdviceSeen + kPausesLifted) (values[key.name] as? String)?.let { p[key] = it }
+        }
+        (values[SettingName.LATELY_ASKED] as? String)?.let { asked ->
+            context.latelyAskedStore.edit { for ((id, questions) in ByChildFormat.read(asked)) it[kLatelyAsked(id)] = questions.replace('.', ',') }
         }
         context.playTimesStore.edit { it[kPlayTimes] = PlayTimesFormat.write(playTimes) }
     }
