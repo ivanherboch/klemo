@@ -2,9 +2,9 @@ package com.ivanherboch.klemo
 
 import com.ivanherboch.klemo.ui.BED_RADIUS
 import com.ivanherboch.klemo.ui.EARTH
+import com.ivanherboch.klemo.ui.Level
 import com.ivanherboch.klemo.ui.PHONE_HELD
 import com.ivanherboch.klemo.ui.Pull
-import com.ivanherboch.klemo.ui.TABLET_HELD
 import com.ivanherboch.klemo.ui.WaterBed
 import kotlin.math.PI
 import kotlin.math.abs
@@ -245,13 +245,54 @@ class EauDuPoufTest {
     /** Un téléphone qu'on utilise est un peu couché en arrière : c'est là que le pouf est à plat. */
     @Test
     fun itIsLevelInTheHand() {
-        for (usual in listOf(PHONE_HELD, TABLET_HELD)) {
-            val pull = held(pitch = usual.toDouble(), usual = usual)
-            assertEquals(0f, pull.right, 0.001f)
-            assertEquals(0f, pull.up, 0.001f)
-            assertEquals(EARTH, pull.down, 0.001f)
-        }
+        val pull = held(pitch = PHONE_HELD.toDouble())
+        assertEquals(0f, pull.right, 0.001f)
+        assertEquals(0f, pull.up, 0.001f)
+        assertEquals(EARTH, pull.down, 0.001f)
         assertTrue("à quelques degrés près, cela se voit à peine", WaterBed().apply { settle(held(pitch = 36.0)) }.heightAt(0f, 0.9f) < 0.07f)
+    }
+
+    /** Une centaine de mesures par seconde, la tablette dressée de [pitch] degrés pendant [seconds] : ce que l'eau y sent à la fin. */
+    private fun Level.stay(pitch: Double, seconds: Double, fresh: Boolean = false): Pull {
+        val (up, front) = (pitch * PI / 180).let { (EARTH * sin(it)).toFloat() to (EARTH * cos(it)).toFloat() }
+        var held = 0f
+        repeat((seconds * 100).toInt().coerceAtLeast(1)) { held = hear(up, front, 0.01f, fresh && it == 0) }
+        return held(pitch, usual = held)
+    }
+
+    /** Une tablette se pose à plat, sur les genoux ou dressée dans son étui : le pouf y est toujours posé à plat sur son sol. Un téléphone, lui, garde son angle. */
+    @Test
+    fun onATabletItIsLevelHoweverItStands() {
+        for (pitch in listOf(0.0, 15.0, 35.0, 65.0, 90.0)) assertEquals("dès l'ouverture, à $pitch°", 0f, Level().stay(pitch, 0.0, fresh = true).up, 0.01f)
+        val level = Level()
+        level.stay(20.0, 1.0, fresh = true)
+        water.settle(held())
+        assertTrue("redressée, l'eau descend", level.stay(65.0, 1.0).up < -6f)
+        assertEquals("posée ainsi, elle revient à plat", 0f, level.stay(65.0, 6.0).up, 0.05f)
+        assertEquals("l'écran tourne : à plat tout de suite", 0f, level.stay(30.0, 0.0, fresh = true).up, 0.01f)
+        assertEquals(PHONE_HELD, Level(PHONE_HELD).hear(EARTH, 0f, 1f, fresh = true), 0f)
+    }
+
+    /** Une secousse, ou une tablette qu'on balance, n'est pas une tablette posée autrement : elle garde son sol, et l'eau suit tout du long. */
+    @Test
+    fun shakingATabletDoesNotTiltItsGround() {
+        val level = Level()
+        val rest = level.hear(6f, 7.8f, 0f, fresh = true)
+        for (i in 1..1_000) assertEquals(rest, level.hear(6f + 4f * sin(i * 0.04f), 7.8f, 0.01f, fresh = false), 0f)
+    }
+
+    /** L'eau qui revient à plat toute seule ne se sent pas dans la main : rien n'a bougé. */
+    @Test
+    fun settlingOnATabletIsSilent() {
+        val level = Level()
+        level.hear(0f, EARTH, 0f, fresh = true)
+        val (up, front) = (EARTH * sin(65 * PI / 180)).toFloat() to (EARTH * cos(65 * PI / 180)).toFloat()
+        val knocks = (1..800).filter {
+            water.flow(0.01f, Pull.felt(0f, up, front, level.hear(up, front, 0.01f, fresh = false)))
+            water.takeKnock() > 0f
+        }
+        assertTrue("$knocks", knocks.all { it < 150 })
+        assertTrue("au bout, il est à plat", abs(water.heightAt(0f, 0.9f)) < 0.01f)
     }
 
     @Test

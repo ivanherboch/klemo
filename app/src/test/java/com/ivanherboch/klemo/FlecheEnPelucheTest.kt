@@ -18,10 +18,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -33,10 +33,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivanherboch.klemo.feature.home.HeroLayout
 import com.ivanherboch.klemo.ui.Feedback
 import com.ivanherboch.klemo.ui.HeroPlayButton
+import com.ivanherboch.klemo.ui.LEO_FEET
 import com.ivanherboch.klemo.ui.LocalFeedback
+import com.ivanherboch.klemo.ui.PHONE_HELD
 import com.ivanherboch.klemo.ui.PLUSH_FULL
 import com.ivanherboch.klemo.ui.PLUSH_PICTURE
-import com.ivanherboch.klemo.ui.PHONE_HELD
 import com.ivanherboch.klemo.ui.PlushNet
 import com.ivanherboch.klemo.ui.Pull
 import com.ivanherboch.klemo.ui.Renders
@@ -130,6 +131,9 @@ class FlecheEnPelucheTest {
     /** La largeur du pouf, vert et crème ; le ciel derrière lui et son ombre, bleutés, n'en sont pas. Il s'élargit quand il s'écrase. */
     private fun IntArray.wide(): Double = (0 until SIDE).count { x -> (0 until SIDE).count { y -> isPouf(this[y * SIDE + x]) } > 8 }.toDouble()
 
+    /** Le haut du pouf, derrière. */
+    private fun IntArray.back(): Int = (0 until SIDE).first { y -> (0 until SIDE).count { x -> isPouf(this[y * SIDE + x]) } > 8 }
+
     /** Le milieu du pouf, d'un bord à l'autre : il se déplace quand l'eau s'en va d'un côté. */
     private fun IntArray.middle(): Double = (0 until SIDE).filter { x -> (0 until SIDE).count { y -> isPouf(this[y * SIDE + x]) } > 8 }.average()
 
@@ -186,6 +190,27 @@ class FlecheEnPelucheTest {
         val phones = listOf(360 to 3f, 411 to 2.625f, 384 to 3.75f, 411 to 3.5f)
         val shown = phones.map { (width, density) -> HeroLayout(width.dp, 700.dp).button.value * density } + HeroLayout(1400.dp, 876.dp).button.value * 2f
         assertTrue(Renders[PLUSH_PICTURE].width >= (PLUSH_FULL * shown.max()).roundToInt())
+    }
+
+    /**
+     * Le pouf est posé dans la pente, plus bas que les pieds de Léo : au-dessus, il n'y a plus d'herbe sous lui, et il flotterait devant les arbres. Il tient dans l'écran, et ne
+     * couvre pas Léo.
+     */
+    @Test
+    fun itLiesInTheGrassOnEveryScreen() {
+        val screens = listOf(360 to 560, 411 to 640, 320 to 430, 840 to 270, 640 to 220, 828 to 1180, 1352 to 690, 1232 to 620, 700 to 690)
+        for ((width, height) in screens) for (leftHanded in listOf(false, true)) {
+            val at = HeroLayout(width.dp, height.dp)
+            val name = "$width × $height${if (leftHanded) ", à gauche" else ""}"
+            val feet = at.leoTop + at.leo * LEO_FEET
+            val (left, right) = at.buttonLeft(leftHanded).let { it to it + at.button }
+            val (back, front) = (at.buttonTop + at.button / 2).let { it - at.button * 0.4f to it + at.button * 0.4f }
+            assertTrue("$name : il est devant Léo, pas derrière", front > feet + at.leo * 0.4f && back > at.leoTop + at.leo * 0.5f)
+            assertTrue("$name : il dépasse", left >= 0.dp && right <= width.dp && front <= height.dp + 16.dp)
+            val (leo, besideHim) = at.leoLeft(leftHanded).let { it to it + at.leo }
+            assertTrue("$name : il couvre Léo", back > feet || left > besideHim - at.leo * 0.05f || right < leo + at.leo * 0.05f)
+            assertTrue("$name : Léo dépasse", leo >= 0.dp && besideHim <= width.dp && at.leoTop >= -at.leo * 0.1f)
+        }
     }
 
     /** Sans doigt, et l'appareil immobile, rien ne bouge : ni vent, ni respiration, ni bouton qui s'enfonce tout seul. */
@@ -300,6 +325,20 @@ class FlecheEnPelucheTest {
         watch("sous le doigt", 400L)
         touch { up() }
         watch("quand il remonte", 900L)
+    }
+
+    /** L'eau que le doigt chasse va derrière : vu de biais, le pouf aurait l'air de gonfler. Il s'étale vers l'enfant, et s'abaisse quand on vise la flèche. */
+    @Test
+    fun itNeverSeemsToSwellUnderTheFinger() {
+        show()
+        val still = picture().back()
+        for ((y, least) in listOf(0.5f to -0.02f, 0.4f to 0.01f)) {
+            touch { down(Offset(width * 0.5f, height * y)) }
+            val sunk = (after(BOTTOM_MS).back() - still) / SIDE.toFloat()
+            assertTrue("touché à $y, son bord de derrière descend de $sunk", sunk > least)
+            touch { cancel() }
+            rule.mainClock.advanceTimeBy(CALM_MS)
+        }
     }
 
     @Test

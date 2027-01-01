@@ -69,6 +69,19 @@ private const val HOLLOW_SHADE = 0.016f
 /** Quand l'eau s'en va d'un côté, la peluche glisse avec elle, un peu moins loin : elle est cousue au bord. */
 private const val SKIN = 0.7f
 
+/**
+ * L'endroit visé est plus haut que celui que l'écran sent, en part du bouton : on vise avec le bout du doigt, et c'est la pulpe qui touche. Sans cela, toucher la flèche
+ * enfoncerait le bord de devant, et chasserait toute l'eau derrière : le pouf aurait l'air de gonfler.
+ */
+private const val AIMS_ABOVE = 0.13f
+
+/**
+ * Ce que le dessin montre de l'eau qui se creuse, puis de celle qui monte : la toile cède facilement vers le bas, et se tend dès qu'elle gonfle. Vu d'aussi bas ([SEEN_UP]),
+ * tout montrer replierait l'image sur elle-même quand on secoue l'appareil, et le pouf aurait l'air de gonfler quand on appuie.
+ */
+private const val SINKS = 0.7f
+private const val SWELLS = 0.35f
+
 /** Un blanc déjà clair ne peut s'éclairer que d'autant. */
 private const val BRIGHTEST = 0.12f
 
@@ -86,9 +99,12 @@ internal class PlushShape(input: DataInputStream) {
     val wayRight = FloatArray(nodes) { raw[7 * it + 6] * raw[7 * it + 3] / FRAME }
     val wayDown = FloatArray(nodes) { -raw[7 * it + 6] * (raw[7 * it + 4] * SEEN_FRONT + raw[7 * it + 5] * SEEN_UP) / FRAME }
 
-    /** Où part chaque nœud quand le coussin s'aplatit : il descend de sa hauteur, et s'écarte du milieu de moitié moins, pour garder le même volume d'eau. */
+    /**
+     * Où part chaque nœud quand le coussin s'aplatit : il descend de sa hauteur, et s'écarte de moitié moins, pour garder le même volume d'eau. Sur les côtés, c'est à partir du
+     * milieu. Derrière, la pente le retient : il s'étale vers nous.
+     */
     val flatRight = FloatArray(nodes) { raw[7 * it + 6] * raw[7 * it] / 2 / FRAME }
-    val flatDown = FloatArray(nodes) { raw[7 * it + 6] * (raw[7 * it + 2] * SEEN_UP - raw[7 * it + 1] / 2 * SEEN_FRONT) / FRAME }
+    val flatDown = FloatArray(nodes) { raw[7 * it + 6] * (raw[7 * it + 2] * SEEN_UP + (BED_RADIUS - raw[7 * it + 1]) / 2 * SEEN_FRONT) / FRAME }
 
     private val waves = WaterBed().modes
 
@@ -166,8 +182,9 @@ internal class PlushNet(private val shape: PlushShape, private val water: WaterB
             }
         }
         for (node in 0 until shape.nodes) {
-            points[2 * node] = (node % row / shape.mesh.toFloat() + heights[node] * shape.wayRight[node] + slidesRight[node]) * side
-            points[2 * node + 1] = (node / row / shape.mesh.toFloat() + heights[node] * shape.wayDown[node] + slidesDown[node]) * side
+            val height = heights[node] * if (heights[node] < 0f) SINKS else SWELLS
+            points[2 * node] = (node % row / shape.mesh.toFloat() + height * shape.wayRight[node] + slidesRight[node]) * side
+            points[2 * node + 1] = (node / row / shape.mesh.toFloat() + height * shape.wayDown[node] + slidesDown[node]) * side
         }
     }
 }
@@ -240,7 +257,7 @@ private class PlushState(val shape: PlushShape, private val feedback: Feedback?)
 
     fun press(finger: Offset?) {
         val side = minOf(size.width, size.height) * PLUSH_FULL
-        val at = finger?.takeIf { side > 0f }?.let { shape.under(0.5f + (it.x - size.width / 2f) / side, 0.5f + (it.y - size.height / 2f) / side) } ?: Offset.Zero
+        val at = finger?.takeIf { side > 0f }?.let { shape.under(0.5f + (it.x - size.width / 2f) / side, 0.5f + (it.y - size.height * (0.5f + AIMS_ABOVE)) / side) } ?: Offset.Zero
         water.touch(at.x, at.y)
         feedback?.cushionDown()
         turnDeaf(THUD_NS)
@@ -372,10 +389,10 @@ internal fun PlushArrow(finger: Finger, modifier: Modifier = Modifier, tapped: B
 @Composable
 private fun ListenToGravity(feel: (Pull, Boolean) -> Unit) {
     val view = LocalView.current
-    val held = if (LocalConfiguration.current.smallestScreenWidthDp >= TABLET_DP) TABLET_HELD else PHONE_HELD
-    LifecycleResumeEffect(view, held) {
+    val tablet = LocalConfiguration.current.smallestScreenWidthDp >= TABLET_DP
+    LifecycleResumeEffect(view, tablet) {
         val sensors = view.context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val ear = GravityEar(view, held, feel)
+        val ear = GravityEar(view, Level(if (tablet) null else PHONE_HELD), feel)
         sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(ear, it, HEARS_EVERY_US) }
         onPauseOrDispose { sensors?.unregisterListener(ear) }
     }
@@ -386,22 +403,26 @@ private const val HEARS_EVERY_US = 10_000
 
 private const val TABLET_DP = 600
 
-private class GravityEar(private val view: View, private val held: Float, private val feel: (Pull, Boolean) -> Unit) : SensorEventListener {
+private class GravityEar(private val view: View, private val level: Level, private val feel: (Pull, Boolean) -> Unit) : SensorEventListener {
     private var turn = -1
+    private var heardAt = 0L
 
     override fun onSensorChanged(event: SensorEvent) {
         val now = view.display?.rotation ?: Surface.ROTATION_0
         val (x, y, z) = event.values
         // Le capteur ne tourne pas avec l'écran : ses axes sont ceux de l'appareil.
-        val pull = when (now) {
-            Surface.ROTATION_90 -> Pull.felt(-y, x, z, held)
-            Surface.ROTATION_180 -> Pull.felt(-x, -y, z, held)
-            Surface.ROTATION_270 -> Pull.felt(y, -x, z, held)
-            else -> Pull.felt(x, y, z, held)
+        val (right, up) = when (now) {
+            Surface.ROTATION_90 -> -y to x
+            Surface.ROTATION_180 -> -x to -y
+            Surface.ROTATION_270 -> y to -x
+            else -> x to y
         }
         // L'écran vient de s'ouvrir ou de tourner : ce qui était en bas est à présent sur le côté.
-        feel(pull, now != turn)
+        val fresh = now != turn
+        val held = level.hear(up, z, (event.timestamp - heardAt) / 1e9f, fresh)
+        feel(Pull.felt(right, up, z, held), fresh)
         turn = now
+        heardAt = event.timestamp
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

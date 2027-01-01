@@ -13,7 +13,7 @@ L'application n'embarque que les images (`app/src/main/res/drawable-nodpi/`) : n
 | `pays.py` | Les pays des jeux, un par activité : une longue bande qui boucle, en deux plans, le lointain (`loin`) et la colline de Léo (`pres`). |
 | `exporter_pays.py` | Les range dans l'application (`pays_*.webp`) et donne la couleur du sol de chacun, à recopier dans `Land.kt`. |
 | `cartes.py` | Les objets des cartes d'activités, sans les lettres : l'application les écrit dans l'écriture de l'enfant. |
-| `fleche.py` | La flèche verte de l'accueil : un pouf en peluche, au repos. L'eau dont il est rempli se calcule dans l'application (`WaterBed.kt`). `fleche.py ranger` écrit aussi la forme du pouf (`res/raw/plush_shape.bin`), lue par `PlushArrow.kt` pour savoir où l'eau déplace et rééclaire chaque point de l'image. |
+| `fleche.py` | La flèche verte de l'accueil : un pouf en peluche, au repos, couché dans la pente de la prairie et éclairé comme elle. Les brins d'herbe qui passent devant lui découpent l'image : on voit entre eux celle du paysage. L'eau dont il est rempli se calcule dans l'application (`WaterBed.kt`). `fleche.py ranger` écrit aussi la forme du pouf (`res/raw/plush_shape.bin`), lue par `PlushArrow.kt` pour savoir où l'eau déplace et rééclaire chaque point de l'image. |
 | `icone.py` | L'icône de l'application, éveillée et endormie. Le lit de l'icône endormie (`icon_pillow`, `icon_quilt`, `icon_z`) est dans `objets_chambre.py` ; il ne va pas dans l'application tel quel. |
 | `exporter.py` | Rogne et range les images dans l'application, et donne la place de chaque calque de Léo. |
 | `etabli.py` | De quoi modeler vite un objet d'exercice : boîtes, tubes, plaques, pâte, matières, cadrage, ombre au sol. |
@@ -45,10 +45,10 @@ $P objets.py out/icone 1080 32 icon_pillow icon_quilt icon_z   # le lit de l'ic�
 $P icone.py out/leo out/icone $R
 ```
 
-La flèche de l'accueil. Elle fait 1 080 pixels : plus petite que sa place à l'écran, elle serait floue. L'image et la forme du pouf se rangent ensemble :
+La flèche de l'accueil. Elle fait 1 200 pixels : plus petite que sa place à l'écran, elle serait floue. L'image et la forme du pouf se rangent ensemble :
 
 ```bash
-$P fleche.py rendre out/fleche.png 1080 20                   # côté en pixels, échantillons
+$P fleche.py rendre out/fleche.png 1200 20                   # côté en pixels, échantillons
 $P fleche.py ranger out/fleche.png ../../app/src/main/res
 ```
 

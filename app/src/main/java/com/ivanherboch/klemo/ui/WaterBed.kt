@@ -42,6 +42,10 @@ private const val SQUASH_BEAT = 420f
 private const val SQUASH_DRAG = 4f
 private const val SQUASH_MOST = 0.12f
 
+/** Le doigt pèse aussi sur tout le coussin : huit newtons sur un peu plus d'un kilo d'eau, en part de la gravité. Il le tient : le coussin ne rebondit pas sous lui. */
+private const val FINGER_WEIGHT = 0.7f
+private const val HELD_DRAG = 14f
+
 /**
  * Ce que l'eau, la toile et les poils freinent : un peu partout, et surtout les petites rides. [TURBULENCE] : une eau qui va vite se brasse, et freine d'autant plus ;
  * une forte secousse s'use donc tout de suite, et le petit clapot qui reste dure plus longtemps.
@@ -65,7 +69,7 @@ private const val LONGEST_S = 0.1f
 
 /** Le temps qu'il faut à l'eau pour s'arrêter sous un doigt immobile, et les essais pour trouver où elle se pose sans lui. */
 private const val SETTLED_S = 4f
-private const val SETTLING = 80
+private const val SETTLING = 120
 
 /** Sous cette vitesse, l'eau est calme ; et il faut plus que cet écart pour qu'elle reparte. */
 private const val CALM = 0.02f
@@ -287,20 +291,22 @@ internal class WaterBed {
     private fun flatten(seconds: Float, pull: Pull) {
         val beat = squashBeat()
         val goal = load(pull) / beat
-        val sway = sqrt(beat - SQUASH_DRAG * SQUASH_DRAG)
-        val fade = exp(-SQUASH_DRAG * seconds)
+        val drag = if (pressed) HELD_DRAG else SQUASH_DRAG
+        val sway = sqrt(beat - drag * drag)
+        val fade = exp(-drag * seconds)
         val c = cos(sway * seconds)
         val s = sin(sway * seconds) / sway
         val off = squash - goal
-        squash = goal + fade * (off * (c + SQUASH_DRAG * s) + squashing * s)
-        squashing = fade * (squashing * (c - SQUASH_DRAG * s) - beat * off * s)
+        squash = goal + fade * (off * (c + drag * s) + squashing * s)
+        squashing = fade * (squashing * (c - drag * s) - beat * off * s)
         unrest = max(unrest, hypot(squashing, sqrt(beat) * (squash - goal)))
     }
 
     private fun squashBeat(): Float = SQUASH_BEAT * (1f + (squash / SQUASH_MOST).let { it * it })
 
-    /** Le poids en trop. Pendant que le coussin s'aplatit, son eau descend et s'écarte à la fois : c'est l'inertie de ces deux mouvements qui est en dessous. */
-    private fun load(pull: Pull): Float = DEEP / 2 / (BED_RADIUS * BED_RADIUS / 8 + DEEP * DEEP / 3) * (pull.down - EARTH) / UNIT_M
+    /** Le poids en trop, celui du doigt compris. Pendant que le coussin s'aplatit, son eau descend et s'écarte à la fois : c'est l'inertie de ces deux mouvements qui est en dessous. */
+    private fun load(pull: Pull): Float = DEEP / 2 / (BED_RADIUS * BED_RADIUS / 8 + DEEP * DEEP / 3) *
+        (pull.down - EARTH + if (pressed) FINGER_WEIGHT * EARTH else 0f) / UNIT_M
 
     /** De combien il finirait par être aplati. */
     private fun flattened(pull: Pull): Float = load(pull) / squashBeat()
@@ -413,14 +419,47 @@ internal fun bessel(m: Int, x: Double): Double {
     return sum
 }
 
-/** L'angle sous lequel on voit le pouf : entre le dessus du pouf et l'œil. */
-private const val VIEW = 32 * PI / 180
+/** L'angle sous lequel on voit le pouf : entre l'œil et ce qui sort tout droit du dessus (`90 - SEEN` dans `fleche.py`). */
+private const val VIEW = 47 * PI / 180
 internal val SEEN_UP = sin(VIEW).toFloat()
 internal val SEEN_FRONT = cos(VIEW).toFloat()
 
 /**
- * L'inclinaison d'un appareil qu'on utilise, en degrés au-dessus de l'horizontale. Téléphone à la main : 41° assis, 30° en marchant (Soltani et autres, 2018, quarante
- * personnes, capteurs du téléphone) ; 41° aussi dans une autre étude (Glazunov et Lehne, 2018). Tablette : environ 35° quand chacun choisit.
+ * L'inclinaison d'un téléphone qu'on tient, en degrés au-dessus de l'horizontale : 41° assis, 30° en marchant (Soltani et autres, 2018, quarante personnes, capteurs du
+ * téléphone) ; 41° aussi dans une autre étude (Glazunov et Lehne, 2018).
  */
 internal const val PHONE_HELD = 41f
-internal const val TABLET_HELD = 35f
+
+/** Une tablette est posée quand son inclinaison ne change plus que de [STEADY_DEG] degrés pendant [STEADY_S] secondes. Le pouf se remet alors à plat, en [SETTLES_S] secondes. */
+private const val STEADY_DEG = 2f
+private const val STEADY_S = 1.5f
+private const val SETTLES_S = 0.8f
+
+/**
+ * L'inclinaison de l'écran pour laquelle le pouf est à plat.
+ *
+ * Un téléphone se tient toujours à peu près pareil : [usual]. Une tablette, non : chacun la règle à sa façon, à plat sur une table ou presque droite dans son étui. Avec un seul
+ * angle, l'eau s'amasserait d'un côté, et le pouf n'aurait pas l'air posé sur le sol du paysage. [usual] est donc nul : l'écran est une fenêtre, et le sol derrière elle reste à
+ * l'horizontale, comme celui de la pièce. Tant qu'on la penche, l'eau suit. Elle ne revient à plat qu'une fois la tablette posée autrement.
+ */
+internal class Level(private val usual: Float? = null) {
+    private var held = Float.NaN
+    private var around = 0f
+    private var still = 0f
+
+    /** L'accéléromètre sent [up] vers le haut de l'écran et [front] vers l'enfant, [seconds] après la mesure d'avant. [fresh] : l'écran vient de s'ouvrir ou de tourner. */
+    fun hear(up: Float, front: Float, seconds: Float, fresh: Boolean): Float {
+        if (usual != null) return usual
+        // Entre à plat sur la table et tout droit : au-delà, l'enfant ne la regarde plus.
+        val now = (atan2(up, front) * 180 / PI).toFloat().coerceIn(0f, 90f)
+        if (fresh || held.isNaN()) held = now
+        if (fresh || abs(now - around) > STEADY_DEG) {
+            around = now
+            still = 0f
+        } else {
+            still += seconds
+        }
+        if (still > STEADY_S) held = now + (held - now) * exp(-seconds / SETTLES_S)
+        return held
+    }
+}

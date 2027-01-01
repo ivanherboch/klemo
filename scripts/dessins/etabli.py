@@ -453,11 +453,11 @@ def corners():
     return np.concatenate(out)
 
 
-def shoot(path, size=400, samples=40, tilt=14, margin=0.05, bright=1.0, fine=False, persp=False, ground=None, exposure=0.0, window=None, ambient=0.80):
+def shoot(path, size=400, samples=40, tilt=14, margin=0.05, bright=1.0, fine=False, persp=False, ground=None, exposure=0.0, window=None, ambient=0.80, daylight=None):
     """Éclaire et cadre ce qui est sur l'établi, puis le rend dans un carré transparent. Rend les contours, en pixels, de ce qui touche le sol.
 
     `window` : (x, z, largeur) fixe le cadre, pour que toutes les images d'une suite aient le même ; `ground` : les ovales (x, y, rx, ry) posés au sol ;
-    `ambient` : la part de lumière qui vient de partout. Moins il y en a, plus on voit le relief.
+    `ambient` : la part de lumière qui vient de partout. Moins il y en a, plus on voit le relief. `daylight` : allume une autre lumière que les trois lampes de l'établi.
     """
     sc = bpy.context.scene
     bpy.context.view_layer.update()
@@ -473,9 +473,12 @@ def shoot(path, size=400, samples=40, tilt=14, margin=0.05, bright=1.0, fine=Fal
         at = mid + (right * d[0] + up * d[1] + back * d[2]) * k
         o = lamp(tuple(at), tuple(mid), width * k, power * k * k * bright, srgb(color))
         o.visible_glossy = shine
-    light_at((-3.0, 4.2, 4.2), 2.6, 330, 'FFF7EC')
-    light_at((3.4, 0.6, 4.6), 3.4, 85, 'FFEEE2', False)
-    light_at((2.4, 3.8, -3.4), 2.0, 210, 'FFF0DA')
+    if daylight:
+        daylight()
+    else:
+        light_at((-3.0, 4.2, 4.2), 2.6, 330, 'FFF7EC')
+        light_at((3.4, 0.6, 4.6), 3.4, 85, 'FFEEE2', False)
+        light_at((2.4, 3.8, -3.4), 2.0, 210, 'FFF0DA')
     u, v = (p - mid) @ right, (p - mid) @ up
     cu, cv = (u.min() + u.max()) / 2, (v.min() + v.max()) / 2
     span = max(np.ptp(u), np.ptp(v)) / (1 - 2 * margin)
