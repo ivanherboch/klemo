@@ -232,7 +232,7 @@ class DrawingCatalog private constructor(private val printOf: (Int) -> Int) {
 
     /** La flèche en peluche ; en grand, son eau répond au doigt et à l'appareil comme sur l'accueil. */
     private fun plush() = add("fleche_verte", DrawingPage.GAMES, listOf(ARROW), "Sur l'accueil", listOf(PLUSH_PICTURE), prepare = { preparePlush() }) { modifier, large ->
-        Sized(modifier.on(Sky)) { side ->
+        Sized(modifier.on(Grass)) { side ->
             if (large) HeroPlayButton(side * 0.88f, onClick = {}) else Render(PLUSH_PICTURE, Modifier.size(side))
         }
     }
@@ -343,6 +343,9 @@ private val PAGE_FILES = mapOf(
 
 /** Le ciel des jeux : sur du blanc, ce qui est blanc ne se verrait pas. */
 private val Sky = Color(0xFFCFE7FA)
+
+/** L'herbe passe devant le bord du pouf : elle y est découpée, et c'est ce fond qu'on voit. */
+private val Grass = Color(0xFF94D06A)
 
 /** Sur le même fond que dans l'application : le ciel, la nuit ou l'ardoise. */
 private fun Modifier.on(wall: Color) = clip(ROUNDED).background(wall).padding(4.dp)

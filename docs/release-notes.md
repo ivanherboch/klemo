@@ -1,3 +1,11 @@
+## Klémo 0.73.1 — La flèche verte, posée dans l'herbe
+
+Sur tablette, le gros bouton en peluche avait l'air de flotter devant les arbres.
+
+- **Il est posé dans la prairie**, à côté de Léo et un peu plus bas que lui : couché dans la pente, éclairé par le même soleil, avec son ombre par terre et des brins d'herbe devant lui. Sur téléphone aussi.
+- **Il reste à plat, quelle que soit la façon de poser la tablette** : couchée sur la table, sur les genoux ou droite dans son étui. Penchez-la, et l'eau qui le remplit coule toujours du côté qui descend. Sur téléphone, rien ne change.
+- **Il s'écrase mieux sous le doigt** : il s'étale vers l'enfant, et la flèche descend.
+
 ## Klémo 0.73.0 — Le même Klémo sur tous vos appareils
 
 Les profils, les progrès, les réglages de chaque enfant et la pause de Léo passaient déjà d'un appareil à l'autre. Maintenant, tout le reste suit aussi :

@@ -417,6 +417,7 @@ def snowman(x, y):
 
 
 def build(season, night):
+    """Le pouf de la flèche se pose à côté de Léo ou devant lui (`HeroLayout`) : rien d'assez haut pour dépasser ne pousse en |x| < 1,25 ni en |x - 2,45| < 1,25, de y = 0 à y = -3."""
     global GLOW
     p = SEASONS[season]
     snow = season == 'hiver'
@@ -474,7 +475,7 @@ def build(season, night):
         bush('buisson3', 5.4, 1.2, 0.8, p, leaf, lambda at, d, s: put_flower(blue, at, d, s))
     elif season == 'automne':
         fallen(p, 420)
-        for x, y, s in ((1.55, -0.15, 1.5), (1.82, -0.35, 1.0), (-1.5, -0.9, 1.25), (-1.72, -1.15, 0.85), (3.9, -0.5, 1.4), (4.2, -0.8, 1.0), (-1.45, -5.2, 1.3), (1.5, -4.2, 1.1)):
+        for x, y, s in ((-1.5, -0.9, 1.25), (-1.72, -1.15, 0.85), (3.9, -0.5, 1.4), (4.2, -0.8, 1.0), (-1.45, -5.2, 1.3), (1.5, -4.2, 1.1)):
             mushroom(x, y, s)
         bush('buisson', 2.15, 1.0, 0.62, p, leaf)
         bush('buisson3', 5.4, 1.2, 0.8, p, leaf)
@@ -483,9 +484,9 @@ def build(season, night):
         fir('sapin_pres', 6.0, 1.6, 2.3, leaf, True, n=12_000)
         fir('sapin_pres2', -3.35, 0.7, 1.5, leaf, True, n=9_000)
         bush('buisson', 1.85, 0.9, 0.50, p, leaf)
-        bush('buisson2', 3.05, -0.9, 0.36, p, leaf)
+        bush('buisson2', 4.0, -2.7, 0.36, p, leaf)
         bush('buisson3', -1.62, -1.35, 0.34, p, leaf)
-        for i, (x, y, h) in enumerate(((1.48, -2.5, 0.62), (-1.45, -4.4, 0.70), (-1.95, -0.6, 0.7), (1.62, -5.4, 0.6), (5.0, -1.4, 0.7))):
+        for i, (x, y, h) in enumerate(((-1.45, -4.4, 0.70), (-1.95, -0.6, 0.7), (1.62, -5.4, 0.6), (5.0, -1.4, 0.7))):
             fir(f'pousse{i}', x, y, h, leaf, True, n=4_000)
     if night and not snow:
         fire = material('luciole', srgb('FFF3B0'), emit=srgb('FFE36A'), power=26)

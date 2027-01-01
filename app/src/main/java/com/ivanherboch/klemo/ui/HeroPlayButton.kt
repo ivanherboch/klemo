@@ -75,7 +75,7 @@ fun HeroPlayButton(size: Dp, onClick: () -> Unit, showHand: Boolean = false) {
         }
         if (showHand) {
             val side = if (LocalLeftHanded.current) -1 else 1
-            HandHint(Modifier.align(Alignment.BottomCenter).offset(x = size * 0.24f * side, y = 26.dp), size = 72.dp)
+            HandHint(Modifier.align(Alignment.BottomCenter).offset(x = size * 0.24f * side, y = 26.dp - size * 0.1f), size = 72.dp)
         }
     }
 }
