@@ -9,6 +9,9 @@ import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.SettingName
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.WordProgress
+import com.ivanherboch.klemo.review.Flaw
+import com.ivanherboch.klemo.review.ItemReview
+import com.ivanherboch.klemo.review.Verdict
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,7 +37,8 @@ class AnciennesVersionsTest {
     private fun device(name: String) = FamilyDevice(name, drive, scope).also { opened += it }
     private fun fileOf(device: FamilyDevice) = drive.files.getValue("klemo-${device.name}").second
 
-    /** Le fichier de la famille de [lives], écrit par l'application de cette version-là. Dans celui de la 0.48.0, un quatrième enfant, Tom, vient d'être supprimé. */
+    /** Le fichier de la famille de [lives], écrit par l'application de cette version-là. Dans celui de la 0.48.0, un quatrième enfant, Tom, vient d'être supprimé ;
+     * dans celui de la 0.73.0, tout se partage ([sharesAll]). */
     private fun writtenBy(version: String) = javaClass.getResourceAsStream("/synchro/famille-$version.gz")!!.readBytes()
 
     @After
@@ -58,6 +62,44 @@ class AnciennesVersionsTest {
         today.lives()
         today.setsEachChild()
         assertSameFor047(Klemo047.read(writtenBy("0.47.1")), Klemo047.read(fileOf(today)))
+    }
+
+    /** Depuis la 0.73, tout se partage : la 0.47 n'en voit rien, et lit toujours ce qu'elle lisait. */
+    @Test
+    fun la047NEstPasTroubleeParToutCeQuiSePartage() = runBlocking {
+        val today = device("famille")
+        today.lives()
+        today.sharesAll()
+        assertSameFor047(Klemo047.read(writtenBy("0.47.1")), Klemo047.read(fileOf(today)))
+    }
+
+    /** Ce que la 0.73 a écrit se relit en entier : réglages de l'application, avis des bancs et historique des jeux. */
+    @Test
+    fun toutCeQueLa073PartageSeRelit() = runBlocking {
+        drive.put("klemo-famille", writtenBy("0.73.0"))
+        val today = device("neuf")
+        today.connect(T0 + 6 * DAY_MS)
+        val (lina, sacha) = listOf("Lina", "Sacha").map { name -> today.db.profiles().all().first { it.name == name } }
+        assertEquals(EVERYWHERE, today.prefs.values.filterKeys { it in EVERYWHERE })
+        assertEquals("${sacha.id}:up", today.prefs.values[SettingName.ADVICE_SEEN])
+        assertEquals("${lina.id}:${T0 + 4 * DAY_MS}", today.prefs.values[SettingName.PAUSES_LIFTED])
+        assertEquals("${lina.id}:1k.zz9", today.prefs.values[SettingName.LATELY_ASKED])
+        assertEquals(JUDGED, today.sounds.reviews.value)
+        assertEquals(JUDGED.keys, today.drawings.reviews.value.keys)
+        assertEquals(listOf(T0 + 4 * DAY_MS + 1), today.history.games(lina).map { it.at })
+    }
+
+    /** Ne pas la changer non plus : le fichier de la 0.73 raconte la même. */
+    private suspend fun FamilyDevice.sharesAll() {
+        val (lina, sacha) = listOf("Lina", "Sacha").map { name -> db.profiles().all().first { it.name == name } }
+        prefs.values += EVERYWHERE
+        prefs.values[SettingName.ADVICE_SEEN] = "${sacha.id}:up"
+        prefs.values[SettingName.PAUSES_LIFTED] = "${lina.id}:${T0 + 4 * DAY_MS}"
+        prefs.values[SettingName.LATELY_ASKED] = "${lina.id}:1k.zz9"
+        sounds.update { JUDGED }
+        drawings.update { JUDGED }
+        remembers(lina, T0 + 4 * DAY_MS + 1)
+        meet(T0 + 5 * DAY_MS)
     }
 
     /** Ceux que la 0.52 a écrits se relisent, enfant par enfant. */
@@ -89,7 +131,7 @@ class AnciennesVersionsTest {
     /** Un appareil d'aujourd'hui relit les fichiers d'hier en entier, et les transmet sans rien perdre. */
     @Test
     fun aucunFichierDHierNePerdRien() = runBlocking {
-        for ((version, deleted) in mapOf("0.47.1" to emptyList(), "0.48.0" to listOf("Tom"), "0.52.0" to emptyList())) {
+        for ((version, deleted) in mapOf("0.47.1" to emptyList(), "0.48.0" to listOf("Tom"), "0.52.0" to emptyList(), "0.73.0" to emptyList())) {
             drive.files.clear()
             drive.put("klemo-famille", writtenBy(version))
             val today = device("neuf-$version")
@@ -160,6 +202,9 @@ class AnciennesVersionsTest {
 
     private companion object {
         const val T0 = 1_760_000_000_000L
+
+        val EVERYWHERE = mapOf(SettingName.SOUND_EFFECTS to false, SettingName.HAPTICS to true, SettingName.KEEPS_HISTORY to true)
+        val JUDGED = mapOf("chat" to ItemReview(Verdict.BAD, "on dirait un lapin", setOf(Flaw.MISTAKE), print = 12), "lune" to ItemReview(Verdict.GOOD, print = 3))
 
         /** Ce qui se règle pour chaque enfant : pour Sacha, puis pour Lina. */
         val EACH_CHILD = listOf(

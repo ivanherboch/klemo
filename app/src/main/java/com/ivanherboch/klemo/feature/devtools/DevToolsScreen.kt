@@ -120,7 +120,7 @@ fun DevToolsScreen(onBack: () -> Unit) {
     check?.let { AdultCheckDialog(it, onDismiss = { check = null }) }
 }
 
-internal fun clearHistoryCheck(onClear: () -> Unit) = AdultCheck("Effacer l'historique ?", "Pour tous les enfants, avec les images des derniers jeux et ce que vous en avez dit. Leurs progrès, eux, restent.", onClear)
+internal fun clearHistoryCheck(onClear: () -> Unit) = AdultCheck("Effacer l'historique ?", "Pour tous les enfants et sur tous vos appareils synchronisés, avec les images des derniers jeux et ce que vous en avez dit. Leurs progrès, eux, restent.", onClear)
 
 /** Version sans état du menu, directement testable : ce qui se juge et s'envoie, puis ce qui aide davantage. */
 @Composable
@@ -180,7 +180,7 @@ private fun ReviewCounts?.told(thing: String): String = when {
 @Composable
 private fun FurtherCard(state: DevToolsState, actions: DevToolsActions) = ParentCard("Aider encore plus") {
     ToggleRow("Garder l'historique des jeux", state.keepsHistory, actions.onSetKeepsHistory)
-    Caption("Le banc des jeux en a besoin, et il complète le bilan. Il reste sur cet appareil, ${GameHistory.KEPT_DAYS} jours au plus.")
+    Caption("Le banc des jeux en a besoin, et il complète le bilan. Il reste sur vos appareils, ${GameHistory.KEPT_DAYS} jours au plus ; synchronisés, ils se le partagent.")
     Fold("Ce qu'il garde, comment l'effacer") {
         Caption("Les questions posées, l'image des derniers jeux, les réponses et les erreurs, les pages ouvertes, l'heure et le fuseau horaire.")
         KlemoButton(

@@ -18,12 +18,14 @@ class TooRecentException : Exception()
 /**
  * Le fichier que chaque appareil dépose dans le dossier commun, et que lui seul écrit : une sauvegarde ordinaire, avec en plus la date de chaque choix.
  * Compressé, il pèse quelques centaines de kilo-octets au plus. Le même contenu donne toujours les mêmes octets : rien n'est renvoyé pour rien.
+ * [history] : les lignes de l'historique des jeux de chaque enfant, si les parents l'ont activé ; voir `GameHistory`.
  */
-class SyncFile(val device: String, val appVersion: String, val shared: Shared) {
+class SyncFile(val device: String, val appVersion: String, val shared: Shared, val history: Map<Long, List<String>> = emptyMap()) {
     fun write(): ByteArray {
         val rows = UserBackup.encode(shared.rows(), appVersion, now = 0L)
         val file = JSONObject().put("format", FORMAT).put("version", VERSION).put("device", device).put("appVersion", appVersion)
             .put("choices", shared.choicesJson()).put("since", shared.since).put("backup", rows)
+        if (history.isNotEmpty()) file.put("history", JSONObject().apply { for ((key, lines) in history.toSortedMap()) put("$key", JSONArray(lines)) })
         val bytes = ByteArrayOutputStream()
         GZIPOutputStream(bytes).use { it.write(file.toString().toByteArray()) }
         return bytes.toByteArray()
@@ -45,7 +47,9 @@ class SyncFile(val device: String, val appVersion: String, val shared: Shared) {
             val choices = readChoices(file.getJSONObject("choices"), latest = nowMs)
             // Les choix sont ceux du fichier, tels quels : le profil de la sauvegarde peut les avoir ramenés à ce que cette version connaît.
             val rows = UserBackup.decode(file.getJSONObject("backup")).byChild().mapValues { (key, rows) -> rows.copy(choices = choices.children[key]?.choices.orEmpty()) }
-            SyncFile(file.getString("device"), file.getString("appVersion"), choices.copy(children = rows, since = file.getLong("since")))
+            // Absent d'avant la 0.73, ou si les parents ne le gardent pas.
+            val history = file.optJSONObject("history")?.toMap { key -> getJSONArray(key).let { lines -> List(lines.length(), lines::getString) } }.orEmpty().mapKeys { it.key.toLong() }
+            SyncFile(file.getString("device"), file.getString("appVersion"), choices.copy(children = rows, since = file.getLong("since")), history)
         } catch (_: JSONException) {
             throw BackupFormatException("Fichier illisible ou incomplet.")
         } catch (_: IOException) {

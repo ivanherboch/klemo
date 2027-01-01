@@ -54,6 +54,12 @@ Le même résultat quel que soit l'ordre, et ajouter deux fois ne change rien. `
 | Prénom, classe, main, programme, réglages | Le dernier choix des parents. Depuis la 0.52, écriture, voix et durées sont à chaque enfant ; ceux d'avant (`letter_style`…) restent pour les anciennes versions et pour un enfant sans choix. Un appareil qui rejoint la famille suit ses réglages. |
 | Étape de lecture | Le dernier choix, ou la plus haute à la réunion ; elle avance si les deux moitiés sont finies. |
 | Leçons faites | L'union des deux. |
+| Effets sonores, vibrations, « Garder l'historique » | Depuis la 0.73, un choix de la famille : le dernier. |
+| Dernier conseil lu | Le dernier, enfant par enfant. |
+| Pauses levées par les parents | Celles des deux côtés, sur sept jours. |
+| Questions déjà posées | Celles des deux côtés ; celles du dernier qui a joué restent les plus récentes. Une séance qui s'ouvre relit toujours la liste (`LatelyAsked.meet`). |
+| Avis des bancs | Un choix par son ou par dessin (`review:…`) : le dernier l'emporte ; vide, il a été retiré (`SharedReviews`). |
+| Historique des jeux | Toutes les lignes des deux côtés, une fois chacune, dans l'ordre du temps ; trente jours au plus (`GameHistory.meet`). |
 | Pause de Léo | Elle suit l'enfant. Réveiller Léo le réveille partout ; une pause finie d'elle-même ne dit rien. |
 | Enfant supprimé | Un choix daté, comme son prénom (`SharedChild.DELETED`) : caché partout pendant 30 jours, récupérable depuis n'importe quel appareil. |
 | Enfant effacé | Trente jours passés, ou « Supprimer définitivement » : effacé partout, même si un autre appareil l'a récupéré sans réseau (`Shared.gone`). Seule une sauvegarde le ramène. |
@@ -62,7 +68,20 @@ Le même résultat quel que soit l'ordre, et ajouter deux fois ne change rien. `
 
 Une suppression faite avant de relier l'appareil ne regarde que lui : si la famille a toujours cet enfant, il revient.
 
-Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibrations, l'icône endormie et l'historique des jeux.
+Restent propres à chaque appareil :
+
+- **L'enfant qui joue** : deux enfants peuvent jouer en même temps, chacun sur le sien.
+- **L'icône endormie** : certains écrans d'accueil font disparaître une icône qui change (`homeDropsIcons`), et ce qui va à l'un ne va pas à l'autre.
+
+### L'historique des jeux et ses images
+
+Seulement si les parents l'ont activé ; éteint, rien n'entre dans le dossier commun.
+
+- **Les lignes** voyagent dans le fichier de l'appareil, à côté du reste (`history`).
+- **Les images** pèsent cinquante kilo-octets chacune : elles n'entrent pas dans un fichier renvoyé à chaque échange. L'appareil met celles d'une séance dans un paquet à part, `images-<son fichier>.<enfant>.<dernier jeu>`, envoyé une seule fois (`PicturePacks`). Elles passent en dernier : si le réseau lâche, les progrès sont déjà partis, et rien ne s'affiche.
+- **Quatorze paquets par appareil au plus** : les versions d'avant la 0.73 ne voient que les cent premiers fichiers du dossier, et doivent toujours y trouver ceux des autres.
+- **Le ménage** se fait depuis n'importe quel appareil : un paquet de plus de trente jours, d'un enfant effacé ou d'avant « Effacer l'historique » disparaît. « Retirer » un appareil retire aussi les siens.
+- **« Effacer l'historique »** est daté (`Shared.HISTORY_CLEARED`) : un appareil resté sans réseau efface les siens au prochain échange, au lieu de tout ramener.
 
 ### Deux versions différentes
 
@@ -72,7 +91,7 @@ Restent propres à chaque appareil : l'enfant qui joue, les bruitages, les vibra
 - Ne jamais renommer, retirer ni changer le sens ou le type de ce qui est déjà écrit. Ne jamais jeter un identifiant ou un choix inconnu.
 - `SyncFile.VERSION` et `UserBackup.VERSION` restent à 1 : les augmenter couperait les anciennes versions.
 - `AnciennesVersionsTest` le vérifie avant chaque publication, et rien ne se publie s'il échoue. `Klemo047` y lit le fichier d'aujourd'hui comme le fait la vraie 0.47, et l'application relit des fichiers écrits par les versions passées (`app/src/test/resources/synchro/`).
-- S'il échoue, corriger l'application, jamais `Klemo047` ni ces fichiers. Quand une version ajoute quelque chose au fichier, y garder aussi un fichier écrit par elle.
+- S'il échoue, corriger l'application, jamais `Klemo047` ni ces fichiers. Quand une version ajoute quelque chose au fichier, y garder aussi un fichier écrit par elle. Le dernier est celui de la 0.73.0.
 
 En dernier recours, si un fichier restait quand même illisible, l'appareil en retard continuerait d'envoyer ses progrès, ne lirait plus ceux de la version plus récente, et demanderait la mise à jour. L'enfant, lui, jouerait comme d'habitude.
 
@@ -80,10 +99,10 @@ Un appareil plus récent dans le dossier fait apparaître « Nouvelle version de
 
 ### Retirer un appareil
 
-« Retirer » relit d'abord son fichier, puis l'efface du dossier (`Sync.retire`). Sans réseau, ou si ce fichier vient d'une version trop récente, rien n'est retiré. Un appareil qui sert encore redépose son fichier à sa prochaine ouverture et revient dans la liste. Réinstaller Klémo fait un nouvel appareil : l'ancienne ligne se retire ainsi.
+« Retirer » relit d'abord son fichier, puis l'efface du dossier avec ses images (`Sync.retire`). Sans réseau, ou si ce fichier vient d'une version trop récente, rien n'est retiré. Un appareil qui sert encore redépose son fichier à sa prochaine ouverture et revient dans la liste. Réinstaller Klémo fait un nouvel appareil : l'ancienne ligne se retire ainsi.
 
 ### Où c'est écrit
 
-`data/sync/` : `Shared.kt` (l'addition), `Household.kt` (la base et les réglages de l'appareil), `SharedSettings.kt`, `SyncFile.kt` (le fichier), `SyncMemory.kt` (ce qui se retient d'une fois à l'autre), `DriveFolder.kt` (Google Drive), `GoogleAccess.kt` (l'accord des parents), `Sync.kt` (l'échange). L'écran est dans `feature/parent/SyncCard.kt`. L'importation d'une sauvegarde passe par la même addition.
+`data/sync/` : `Shared.kt` (l'addition), `Household.kt` (la base et les réglages de l'appareil), `SharedSettings.kt`, `SyncFile.kt` (le fichier), `PicturePacks.kt` (les images des derniers jeux), `SyncMemory.kt` (ce qui se retient d'une fois à l'autre), `DriveFolder.kt` (Google Drive), `GoogleAccess.kt` (l'accord des parents), `Sync.kt` (l'échange). L'écran est dans `feature/parent/SyncCard.kt`. L'importation d'une sauvegarde passe par la même addition.
 
 La vraie connexion ne se teste pas sans compte Google : `DriveFolderTest` joue les demandes contre un serveur local, et `SynchroTest` remplace Google.

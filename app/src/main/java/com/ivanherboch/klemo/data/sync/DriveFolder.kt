@@ -38,7 +38,7 @@ class StaleTokenException : Exception()
 class DriveFolder(private val token: String, private val base: String = "https://www.googleapis.com") : CommonFolder {
     override suspend fun list(): List<CommonFile> {
         val fields = "files(id,name,md5Checksum,modifiedTime)"
-        val files = JSONObject(String(call("GET", "/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=${encoded(fields)}"))).getJSONArray("files")
+        val files = JSONObject(String(call("GET", "/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=${encoded(fields)}"))).getJSONArray("files")
         return List(files.length()) { files.getJSONObject(it) }.map {
             CommonFile(it.getString("id"), it.getString("name"), it.optString("md5Checksum").ifEmpty { it.getString("modifiedTime") }, Instant.parse(it.getString("modifiedTime")).toEpochMilli())
         }

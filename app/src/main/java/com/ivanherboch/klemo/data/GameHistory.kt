@@ -29,9 +29,10 @@ import org.json.JSONObject
  * question, ses cartes, ce que l'enfant a fait, et s'il a attendu, touché trop tôt ou redemandé la consigne), par séance qui finit ou s'arrête en route, et par page visitée.
  * S'y ajoute ce que les parents disent d'un jeu en le revoyant ([games], [says]).
  *
- * Rien ne s'écrit tant que les parents ne l'ont pas demandé ([enabled]). Un fichier par enfant dans [folder], sous un nom tiré au hasard, sur cet appareil seulement : ni la
- * sauvegarde d'Android ni la synchronisation ne l'emportent. Le prénom n'y est jamais, et chaque ligne s'efface au bout de [KEPT_DAYS] jours.
- * À côté, un dossier du même nom garde l'image des derniers jeux ([picture]). Le prénom peut s'y lire : elles ne sortent donc jamais d'ici, pas même par [export].
+ * Rien ne s'écrit tant que les parents ne l'ont pas demandé ([enabled]). Un fichier par enfant dans [folder], sous un nom tiré au hasard : la sauvegarde d'Android ne l'emporte pas,
+ * et seuls les appareils que les parents ont reliés entre eux se le passent ([meet]). Le prénom n'y est jamais, et chaque ligne s'efface au bout de [KEPT_DAYS] jours.
+ * À côté, un dossier du même nom garde l'image des derniers jeux ([picture]), et un autre celles qui viennent des autres appareils ([receives]). Le prénom peut s'y lire : elles ne
+ * sont donc jamais dans [export].
  * Rien de tout cela ne doit gêner un jeu : on écrit à part, et un disque plein ne se voit pas.
  *
  * Pour s'en passer : supprimer ce fichier, `PastGame`, `feature/pastgames`, `KeepPictures`, ce qu'en dit `feature/devtools` et ce que le compilateur réclame ensuite, puis le
@@ -41,6 +42,8 @@ class GameHistory(
     private val folder: File,
     private val scope: CoroutineScope,
     private val enabled: suspend () -> Boolean,
+    /** Les parents ont tout effacé : les autres appareils doivent l'apprendre. */
+    private val onCleared: suspend () -> Unit = {},
     private val content: suspend () -> UserBackup.Content,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -111,14 +114,14 @@ class GameHistory(
      */
     suspend fun games(child: ChildProfile): List<PastGame> = withContext(oneByOne) {
         val lines = linesOf(child)
-        val album = fileOf(child)?.let(::albumOf)
+        val albums = fileOf(child)?.let(::albumsOf).orEmpty()
         val said = lines.filter { it.has("says") }.associate { it.getLong("about") to reviewOf(it, child.name) }
         var plan = emptyMap<String, Difficulty?>()
         val seen = mutableMapOf<Int, List<PastGame>>()
         val games = lines.mapNotNull { line ->
             line.optJSONArray("plan")?.let { games -> plan = List(games.length(), games::getJSONArray).associate { game -> game.getString(0) to Difficulty.entries.firstOrNull { it.name == game.getString(3) } } }
             if (!line.has("leaves")) return@mapNotNull null
-            val pictures = if (line.has("seen")) listOf(false, true).map { after -> File(album, pictureName(line.getLong("seen"), after)) }.filter { it.exists() } else emptyList()
+            val pictures = if (line.has("seen")) listOf(false, true).mapNotNull { after -> albums.map { File(it, pictureName(line.getLong("seen"), after)) }.firstOrNull { it.exists() } } else emptyList()
             val game = PastGame.of(line, child.name, plan[line.optString("id")], said[line.getLong("leaves")], pictures)
             if (game.asked.isEmpty() && pictures.isEmpty() && !game.isFlagged) return@mapNotNull null
             if (line.has("same")) game.counted(line.getInt("same"), seen) else game
@@ -162,15 +165,51 @@ class GameHistory(
     private fun linesOf(child: ChildProfile): List<JSONObject> =
         fileOf(child)?.readLines().orEmpty().mapNotNull { runCatching { JSONObject(it) }.getOrNull() }
 
+    /**
+     * Les lignes de [child], une fois ajoutées celles que d'autres appareils ont gardées de lui ([others]) : chacune une fois, dans l'ordre du temps. Rien de trop vieux, ni d'avant
+     * [cleared], quand les parents ont tout effacé quelque part.
+     */
+    suspend fun meet(child: ChildProfile, others: List<String>, cleared: Long, now: Long): List<String> = withContext(oneByOne) {
+        runCatching {
+            val file = fileOf(child)
+            val mine = file?.readLines().orEmpty()
+            if (mine.isEmpty() && others.isEmpty()) return@withContext emptyList()
+            val since = maxOf(cleared + 1, now - KEPT_DAYS * SpacedReview.DAY_MS)
+            val all = (mine + others).distinct().mapNotNull { line -> momentOf(line)?.takeIf { it >= since }?.let { it to line } }.sortedBy { it.first }.map { it.second }
+            var room = MOST_BYTES
+            val kept = all.takeLastWhile { line -> (room - line.toByteArray().size - 1).also { room = it } >= 0 }
+            if (kept != mine) {
+                if (kept.isEmpty()) file?.deleteWithAlbums() else (file ?: newFileOf(child)).apply { replaceWith(kept); albumsOf(this).forEach { it.keepLatest(since) } }
+            }
+            kept
+        }.getOrDefault(emptyList())
+    }
+
+    /** Les images prises sur cet appareil depuis [after], jeu par jeu, du plus ancien au plus récent : le moment de chacun, et ses fichiers. */
+    suspend fun picturesSince(child: ChildProfile, after: Long): List<Pair<Long, List<File>>> = withContext(oneByOne) {
+        val album = fileOf(child)?.let(::albumOf)
+        album?.listFiles().orEmpty().filter { PICTURE_NAME.matches(it.name) }.groupBy { seenOf(it) }.toList().filter { it.first > after }.sortedBy { it.first }
+    }
+
+    /** Une image prise sur un autre appareil. [name] vient d'ailleurs : rien d'autre qu'un nom d'image ne s'écrit. */
+    suspend fun receives(child: ChildProfile, name: String, jpeg: ByteArray) = withContext(oneByOne) {
+        if (enabled() && PICTURE_NAME.matches(name)) runCatching {
+            val album = receivedOf(fileOf(child) ?: return@withContext)
+            album.mkdirs()
+            File(album, name).writeBytes(jpeg)
+            album.keepLatest()
+        }
+    }
+
     /** Un enfant effacé ne laisse rien ici. */
     suspend fun forget(child: ChildProfile) {
-        withContext(oneByOne) { fileOf(child)?.deleteWithAlbum() }
+        withContext(oneByOne) { fileOf(child)?.deleteWithAlbums() }
     }
 
     /** Rien de trop vieux, et rien d'un enfant effacé d'un autre appareil. */
     suspend fun tidy(children: List<ChildProfile>, now: Long) = withContext(oneByOne) {
         if (!folder.exists()) return@withContext
-        val mine = children.mapNotNull(::fileOf).flatMap { listOf(it, albumOf(it)) }.toSet()
+        val mine = children.mapNotNull(::fileOf).flatMap { albumsOf(it) + it }.toSet()
         for (file in folder.listFiles().orEmpty()) if (file != names && file !in mine) file.deleteRecursively()
         dropOld(now)
     }
@@ -181,6 +220,7 @@ class GameHistory(
     /** Efface tout, pour tous les enfants. */
     suspend fun clear() {
         withContext(oneByOne) { folder.deleteRecursively() }
+        onCleared()
     }
 
     /** Quel fichier est à quel enfant, par identifiant de profil. */
@@ -193,16 +233,23 @@ class GameHistory(
     /** Les images des derniers jeux de cet enfant, à côté de son fichier. */
     private fun albumOf(file: File) = File(folder, file.nameWithoutExtension)
 
+    /** Celles qui viennent des autres appareils : à part, pour ne pas les leur renvoyer. */
+    private fun receivedOf(file: File) = File(folder, "${file.nameWithoutExtension}-recues")
+
+    private fun albumsOf(file: File) = listOf(albumOf(file), receivedOf(file))
+
     private fun pictureName(seen: Long, after: Boolean) = "$seen-${if (after) "reponse" else "question"}.jpg"
 
-    private fun File.deleteWithAlbum() {
-        albumOf(this).deleteRecursively()
+    private fun seenOf(picture: File): Long = picture.name.substringBefore('-').toLongOrNull() ?: 0L
+
+    private fun File.deleteWithAlbums() {
+        albumsOf(this).forEach(File::deleteRecursively)
         delete()
     }
 
     /** Dans un album : les images des derniers jeux, et aucune d'avant [since]. */
     private fun File.keepLatest(since: Long = 0L) {
-        val bySeen = listFiles().orEmpty().groupBy { it.name.substringBefore('-').toLongOrNull() ?: 0L }
+        val bySeen = listFiles().orEmpty().groupBy(::seenOf)
         val kept = bySeen.keys.filter { it >= since }.sortedDescending().take(MOST_GAMES).toSet()
         for ((seen, files) in bySeen) if (seen !in kept) files.forEach(File::delete)
     }
@@ -225,12 +272,12 @@ class GameHistory(
     /** Les lignes se suivent dans l'ordre : tout ce qui précède la première assez récente s'en va. */
     private fun dropOld(now: Long) {
         val since = now - KEPT_DAYS * SpacedReview.DAY_MS
-        fun String.isRecent() = runCatching { JSONObject(this) }.getOrNull()?.let { line -> MOMENTS.any { line.optLong(it) >= since } } == true
+        fun String.isRecent() = (momentOf(this) ?: Long.MIN_VALUE) >= since
         for (file in files()) {
-            albumOf(file).keepLatest(since)
+            for (album in albumsOf(file)) album.keepLatest(since)
             if (file.useLines { it.firstOrNull()?.isRecent() } == true) continue
             val recent = file.readLines().dropWhile { !it.isRecent() }
-            if (recent.isEmpty()) file.deleteWithAlbum() else file.replaceWith(recent)
+            if (recent.isEmpty()) file.deleteWithAlbums() else file.replaceWith(recent)
         }
     }
 
@@ -255,6 +302,12 @@ class GameHistory(
 
         /** Le moment d'une ligne, selon ce qu'elle raconte. */
         private val MOMENTS = listOf("opens", "leaves", "ends", "visited", "says")
+
+        /** Nul pour une ligne coupée. */
+        private fun momentOf(line: String): Long? = runCatching { JSONObject(line) }.getOrNull()?.let { read -> MOMENTS.firstOrNull(read::has)?.let(read::optLong) }
+
+        /** Voir [pictureName]. */
+        private val PICTURE_NAME = Regex("\\d{1,19}-(question|reponse)\\.jpg")
 
         /** Les jeux qu'on revoit, avec leurs images : une bonne journée de jeu, au rythme du premier historique réel. */
         const val MOST_GAMES = 120

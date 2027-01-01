@@ -45,16 +45,16 @@ class UserBackup(private val household: Household) {
         val games: List<PlayedGame>,
         val settings: Map<String, Any>,
     ) {
-        /** Sans les enfants supprimés : le fichier est ce que les parents ont sous les yeux. */
+        /** Sans les enfants supprimés : le fichier est ce que les parents ont sous les yeux. Sans non plus ce que seuls leurs appareils se partagent. */
         fun present(): Content {
             val gone = profiles.filter { it.isDeleted }.map { it.id }.toSet()
-            if (gone.isEmpty()) return this
             return copy(
                 profiles = profiles.filterNot { it.id in gone },
                 graphemes = graphemes.filterNot { it.profileId in gone },
                 words = words.filterNot { it.profileId in gone },
                 skills = skills.filterNot { it.profileId in gone },
                 games = games.filterNot { it.profileId in gone },
+                settings = settings - SettingName.ONLY_SHARED,
             )
         }
 

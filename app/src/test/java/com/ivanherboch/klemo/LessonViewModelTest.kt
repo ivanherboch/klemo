@@ -217,6 +217,29 @@ class LessonViewModelTest {
         assertEquals(listOf(25, 80, 300, 300), SchoolLevel.entries.map { it.remembered })
     }
 
+    /** Klémo reste ouvert ici pendant que l'enfant joue sur un autre appareil : Léo ne lui redemande pas ce qu'il y a demandé. */
+    @Test
+    fun leoLearnsWhatWasAskedOnAnotherDevice() = runTest {
+        fun family() = FakeSettings(KlemoSettings(activeProfileId = 1L, schoolLevels = mapOf(1L to SchoolLevel.MOYENNE)))
+        val (here, there) = listOf(family(), family()).map { settings ->
+            settings to StepSessionViewModel(FakeProfiles(), FakeProgress(), settings, voice, SLATE).also { vm -> backgroundScope.launch { vm.state.collect() } }
+        }
+        suspend fun play(on: Pair<FakeSettings, StepSessionViewModel>): List<String> {
+            on.second.startSession(SessionMode.TOYS, step = 1)
+            advanceUntilIdle()
+            return on.first.latelyAsked(1L)
+        }
+        val mine = play(here)
+        val theirs = play(there)
+        here.first.setLatelyAsked(1L, mine - theirs.toSet() + theirs)
+        val then = play(here)
+        assertEquals("rien n'est oublié, d'un côté ni de l'autre", emptyList<String>(), (mine + theirs) - then.toSet())
+        val known = LatelyAsked(listOf("a", "b", "c")).apply { meet(listOf("d", "a")) }
+        assertEquals("ce qui vient d'être posé ailleurs est le plus récent", listOf("b", "c", "d", "a"), known.latest(10))
+        known.meet(List(LatelyAsked.MOST) { "q$it" })
+        assertEquals(LatelyAsked.MOST, known.latest(1_000).size)
+    }
+
     /** La toute première séance après le lancement tient déjà compte des réglages et des progrès de l'enfant. */
     @Test
     fun theFirstSessionWaitsForTheChildsProgress() = runTest {

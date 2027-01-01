@@ -57,7 +57,8 @@ internal class SessionOpening(
         val player = seat(child, step, rows)
         val games = child.read { progressRepo.observeGames(it, now - JOURNAL_DAYS * SpacedReview.DAY_MS) }
         val played = child.active?.let { progressRepo.timesPlayed(it.id) }.orEmpty().bySkill()
-        val asked = lately.getOrPut(child.active?.id) { LatelyAsked(child.active?.let { settingsRepo.latelyAsked(it.id) }.orEmpty()) }
+        val asked = lately.getOrPut(child.active?.id) { LatelyAsked() }
+        child.active?.let { asked.meet(settingsRepo.latelyAsked(it.id).takeLast(child.level.remembered)) }
         val (lesson, skills, composed) = withContext(work) {
             val reading = child.settings.readingOf(child.active, step)
             val lesson = if (mode.hasLessons) Lessons.of(mode, learnt, reading) else null

@@ -83,6 +83,8 @@ class Sync(
     private val version: String,
     private val scope: CoroutineScope,
     private val clockMs: () -> Long = System::currentTimeMillis,
+    /** Les images des derniers jeux ; nul : elles ne s'échangent pas. */
+    private val pictures: PicturePacks? = null,
     private val folder: (token: String) -> CommonFolder = ::DriveFolder,
 ) {
     private val live = MutableStateFlow(SyncState(device = device))
@@ -189,6 +191,9 @@ class Sync(
             val folder = meetAgain() ?: return@trying
             // Un autre appareil vient peut-être de le retirer.
             if (memory.link.first().devices.none { it.file == other.file }) return@trying
+            val files = folder.list()
+            val name = files.firstOrNull { it.id == other.file }?.name
+            for (pack in files) if (name != null && pack.name.startsWith("${PicturePacks.PREFIX}$name.")) folder.delete(pack.id)
             folder.delete(other.file)
             memory.update { link -> link.copy(devices = link.devices.filterNot { it.file == other.file }) }
         }
@@ -257,7 +262,8 @@ class Sync(
         val (folder, files) = open(link.account)
         val myName = memory.fileName()
         if (busy) {
-            send(folder, files.firstOrNull { it.name == myName }, household.shared(clockMs()))
+            val mine = household.shared(clockMs())
+            send(folder, files.firstOrNull { it.name == myName }, mine, household.meetHistory(mine, emptyList(), clockMs()))
             return null
         }
         val others = files.filter { it.name.startsWith(SyncFile.PREFIX) && it.name != myName }
@@ -283,7 +289,9 @@ class Sync(
         // Au premier échange, les réglages de la famille priment sur ceux, souvent d'origine, de l'appareil qui arrive.
         val firstAt = if (link.joined || theirs.isEmpty()) now else Choice.LONG_AGO
         val total = household.add(theirs, now, firstAt, reunited, joining = !link.joined, playing = playing::value)
-        memory.setSeen(others.filter { it.id !in unread }.associate { it.id to it.print })
+        val history = household.meetHistory(total, read.values.map { it.history }, now)
+        val packs = files.filter { it.name.startsWith(PicturePacks.PREFIX) }.map { it.id }.toSet()
+        memory.setSeen(others.filter { it.id !in unread }.associate { it.id to it.print } + seen.filterKeys { it in packs })
         val names = link.devices.associateBy { it.file }
         val devices = others.mapNotNull { file ->
             val name = read[file]?.let { OtherDevice(file.id, it.device, it.appVersion, file.changedAt) } ?: names[file.id]
@@ -293,16 +301,25 @@ class Sync(
         if (theirs.isNotEmpty()) arrivals.update { it + 1 }
         tellNewVersion(devices)
 
-        send(folder, files.firstOrNull { it.name == myName }, total)
+        send(folder, files.firstOrNull { it.name == myName }, total, history)
+        swapPictures(folder, files, myName, total)
         if (unread.isNotEmpty()) throw SyncException(SyncProblem.TOO_OLD)
         return folder
     }
 
     /** Dépose ce que cet appareil sait, si cela a changé. */
-    private suspend fun send(folder: CommonFolder, mine: CommonFile?, total: Shared) {
-        val bytes = SyncFile(device, version, total).write()
+    private suspend fun send(folder: CommonFolder, mine: CommonFile?, total: Shared, history: Map<Long, List<String>>) {
+        val bytes = SyncFile(device, version, total, history).write()
         if (mine?.print != printOf(bytes)) folder.write(memory.fileName(), mine, bytes)
         memory.update { it.copy(lastAt = clockMs()) }
+    }
+
+    /** Les images viennent en dernier : si le réseau lâche, le reste est déjà passé, et elles suivront à l'échange d'après. */
+    private suspend fun swapPictures(folder: CommonFolder, files: List<CommonFile>, myName: String, total: Shared) {
+        try {
+            pictures?.swap(folder, files, myName, total, memory.seen(), clockMs()) { pack -> memory.setSeen(memory.seen() + (pack.id to pack.print)) }
+        } catch (_: IOException) {
+        }
     }
 
     /** Ouvre le dossier avec l'accord déjà donné. Un jeton périmé se renouvelle une fois, sans rien demander. */

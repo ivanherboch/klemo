@@ -4,13 +4,17 @@ import android.content.Context
 import android.content.Intent
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.ivanherboch.klemo.content.Exercise
 import com.ivanherboch.klemo.content.Outcome
 import com.ivanherboch.klemo.content.PlayTime
 import com.ivanherboch.klemo.content.SchoolLevel
+import com.ivanherboch.klemo.content.SessionEngine
+import com.ivanherboch.klemo.content.SessionMode
 import com.ivanherboch.klemo.content.Skill
 import com.ivanherboch.klemo.content.SkillState
 import com.ivanherboch.klemo.content.SpacedReview
 import com.ivanherboch.klemo.data.ChildProfile
+import com.ivanherboch.klemo.data.GameHistory
 import com.ivanherboch.klemo.data.GraphemeProgress
 import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.PlayedGame
@@ -26,6 +30,7 @@ import com.ivanherboch.klemo.data.sync.CommonFolder
 import com.ivanherboch.klemo.data.sync.GoogleAccess
 import com.ivanherboch.klemo.data.sync.Household
 import com.ivanherboch.klemo.data.sync.Permission
+import com.ivanherboch.klemo.data.sync.PicturePacks
 import com.ivanherboch.klemo.data.sync.Shared
 import com.ivanherboch.klemo.data.sync.SharedChild
 import com.ivanherboch.klemo.data.sync.StaleTokenException
@@ -34,6 +39,8 @@ import com.ivanherboch.klemo.data.sync.SyncLink
 import com.ivanherboch.klemo.data.sync.SyncMemory
 import com.ivanherboch.klemo.data.toProgress
 import com.ivanherboch.klemo.data.toState
+import com.ivanherboch.klemo.review.SharedReviews
+import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
@@ -48,6 +55,12 @@ internal class FakeDrive {
     val files = LinkedHashMap<String, Pair<CommonFile, ByteArray>>()
     var clock = 0L
     var downloads = 0
+
+    /** Le réseau lâche dès qu'il s'agit d'un fichier dont le nom commence ainsi. */
+    var breaksOn: String? = null
+    private fun carry(name: String) {
+        if (breaksOn?.let(name::startsWith) == true) throw IOException("coupé")
+    }
     var uploads = 0
 
     fun folder(online: () -> Boolean, stale: (String) -> Boolean, token: String) = object : CommonFolder {
@@ -57,9 +70,10 @@ internal class FakeDrive {
         }
 
         override suspend fun list(): List<CommonFile> = reach().let { files.values.map { it.first } }
-        override suspend fun read(file: CommonFile): ByteArray = reach().let { downloads++; files.getValue(file.name).second }
+        override suspend fun read(file: CommonFile): ByteArray = reach().let { carry(file.name); downloads++; files.getValue(file.name).second }
         override suspend fun write(name: String, old: CommonFile?, bytes: ByteArray) {
             reach()
+            carry(name)
             uploads++
             put(name, bytes)
         }
@@ -131,7 +145,13 @@ internal class FamilyDevice(val name: String, private val drive: FakeDrive, scop
     val prefs = FakeSettingsBackup()
     val settings = FakeSettings()
     val memory = FakeSyncMemory("klemo-$name")
-    val household = Household(db, prefs, memory)
+    val sounds = FakeReviewStore()
+    val drawings = FakeReviewStore()
+    val history: GameHistory = GameHistory(
+        File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "historique-$name-${System.nanoTime()}"), scope,
+        enabled = { prefs.values[SettingName.KEEPS_HISTORY] == true }, onCleared = { household.forgetHistory(now) },
+    ) { household.content() }
+    val household: Household = Household(db, prefs, memory, SharedReviews { mapOf("reviews_clara" to sounds, "reviews_dessins" to drawings) }, history)
     val backup = UserBackup(household)
     val google = FakeGoogle()
     val profiles = RoomProfileRepository(db, onErased = { household.forget(it.createdAt) })
@@ -139,7 +159,7 @@ internal class FamilyDevice(val name: String, private val drive: FakeDrive, scop
     var online = true
     var stale = emptySet<String>()
     var now = 0L
-    val sync = Sync(household, memory, google, settings, name, version, scope, clockMs = { now }, folder = { drive.folder({ online }, { it in stale }, it) })
+    val sync = Sync(household, memory, google, settings, name, version, scope, clockMs = { now }, pictures = PicturePacks({ db.profiles().all() }, history), folder = { drive.folder({ online }, { it in stale }, it) })
 
     suspend fun child(name: String, createdAt: Long, level: SchoolLevel = SchoolLevel.MOYENNE): Long {
         val id = db.profiles().insert(ChildProfile(name = name, avatarId = "avatar_renard", createdAt = createdAt))
@@ -182,6 +202,15 @@ internal class FamilyDevice(val name: String, private val drive: FakeDrive, scop
             val old = db.progress().allGraphemes().firstOrNull { it.profileId == id && it.graphemeId == sound }?.toState() ?: GraphemeProgress(id, sound).toState()
             progress.saveGrapheme((if (outcome == Outcome.ALONE) SpacedReview.recordSuccess(old, at) else SpacedReview.recordNeedsPractice(old, at)).toProgress(id))
         }
+    }
+
+    suspend fun onlyChild(): ChildProfile = db.profiles().all().single()
+
+    /** Un jeu dans l'historique, avec ses deux images. */
+    suspend fun remembers(child: ChildProfile, at: Long, pictured: Boolean = true) {
+        history.leaves(child, SessionEngine.start(SessionMode.GUIDED, listOf(Exercise.LetterListenChoose("s1_0", "a", listOf("a", "o")))), 5, Outcome.ALONE, emptyMap(), at, asked = "Touche la lettre", seen = at)
+        if (pictured) for (after in listOf(false, true)) history.picture(child, at, after, "$name $at $after".toByteArray())
+        history.games(child) // L'historique ne fait qu'une chose à la fois : ce qui précède est écrit.
     }
 
     /** Ce que l'appareil sait, sans ce qui ne regarde que lui. */

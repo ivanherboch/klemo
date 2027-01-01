@@ -10,6 +10,13 @@ class LatelyAsked(before: List<String> = emptyList()) {
     /** De quoi reconnaître les [count] dernières questions une autre fois, sans les garder en toutes lettres. */
     fun latest(count: Int): List<String> = questions.toList().takeLast(count)
 
+    /** Un autre appareil a peut-être fait jouer l'enfant entre-temps : [others], ce qui est gardé maintenant, dans l'ordre. */
+    fun meet(others: List<String>) {
+        questions.removeAll(others.toSet())
+        questions.addAll(others)
+        trim()
+    }
+
     /** Le rang de la question que pose [exercise], zéro pour la plus ancienne ; nul si elle n'a pas été posée. */
     internal fun rankOf(exercise: Exercise): Int? = if (questions.isEmpty()) null else exercise.mark.takeIf { it in questions }?.let(questions::indexOf)
 
@@ -18,10 +25,14 @@ class LatelyAsked(before: List<String> = emptyList()) {
         val asked = exercises.map { it.mark }.toSet()
         questions.removeAll(asked)
         questions.addAll(asked)
+        trim()
+    }
+
+    private fun trim() {
         while (questions.size > MOST) questions.remove(questions.first())
     }
 
-    private companion object {
+    companion object {
         /** Une bonne heure de jeu. */
         const val MOST = 300
     }

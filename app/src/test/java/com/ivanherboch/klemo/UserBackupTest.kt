@@ -19,6 +19,7 @@ import com.ivanherboch.klemo.data.KlemoDatabase
 import com.ivanherboch.klemo.data.LetterStyle
 import com.ivanherboch.klemo.data.PlayedGame
 import com.ivanherboch.klemo.data.Prefs
+import com.ivanherboch.klemo.data.SettingName
 import com.ivanherboch.klemo.data.SettingsBackup
 import com.ivanherboch.klemo.data.SkillProgress
 import com.ivanherboch.klemo.data.UserBackup
@@ -117,6 +118,38 @@ class UserBackupTest {
         }
         assertEquals(true, threw)
         assertEquals(1, db.profiles().all().size)
+    }
+
+    /** Les vrais réglages, relus et réécrits comme le fait un échange. L'historique et les questions posées passent entre les appareils d'une famille, jamais dans une sauvegarde. */
+    @Test
+    fun devicesShareMoreThanABackupHolds() = runBlocking {
+        val sacha = db.profiles().insert(ChildProfile(name = "Sacha", avatarId = "avatar_lapin", createdAt = 500L))
+        prefs.setSoundEffectsEnabled(false)
+        prefs.setHapticsEnabled(false)
+        prefs.setKeepsHistory(true)
+        prefs.setAdviceSeen("$sacha:up")
+        prefs.notePauseLifted(sacha, 1_000L)
+        prefs.setLatelyAsked(sacha, listOf("1k", "zz9"))
+        val shared = prefs.snapshot()
+        assertEquals(listOf<Any?>(false, false, true, "$sacha:1k.zz9"), listOf(SettingName.SOUND_EFFECTS, SettingName.HAPTICS, SettingName.KEEPS_HISTORY, SettingName.LATELY_ASKED).map(shared::get))
+        assertTrue("$shared", "$sacha:up" in shared[SettingName.ADVICE_SEEN].toString() && "$sacha:1000" in shared[SettingName.PAUSES_LIFTED].toString())
+
+        val saved = JSONObject(backup.exportJson("0.73.0")).getJSONObject("settings")
+        assertTrue(saved.has(SettingName.SOUND_EFFECTS) && saved.has(SettingName.PAUSES_LIFTED))
+        for (name in SettingName.ONLY_SHARED) assertFalse(name, saved.has(name))
+
+        prefs.restore(
+            shared + mapOf(
+                SettingName.SOUND_EFFECTS to true, SettingName.HAPTICS to true, SettingName.KEEPS_HISTORY to false, SettingName.ADVICE_SEEN to "$sacha:base",
+                SettingName.PAUSES_LIFTED to "$sacha:1000.2000", SettingName.LATELY_ASKED to "$sacha:zz9.b2",
+            ),
+            prefs.playTimes(),
+        )
+        val now = prefs.settings.first()
+        assertEquals(listOf(true, true, false), listOf(now.soundEffectsEnabled, now.hapticsEnabled, now.keepsHistory))
+        assertEquals(setOf("$sacha:base"), now.adviceSeen)
+        assertEquals(listOf(1_000L, 2_000L), now.pausesLifted[sacha])
+        assertEquals(listOf("zz9", "b2"), prefs.latelyAsked(sacha))
     }
 
     /** Le conseil lu pour un enfant ne se signale pas de nouveau quand on passe de l'un à l'autre. */
