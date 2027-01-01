@@ -65,7 +65,11 @@ internal fun explanation(mine: SkillReport, report: ChildReport): String {
     val state = mine.state
     return when (mine.standing) {
         Standing.ACQUIRED -> "Réussi sans aide depuis ${sinceLabel(report.dayOf(state!!.acquiredAt), report.today)}. " +
-            if (state.stumbles > 0) "Un faux pas au dernier jeu : Klémo le vérifie dès la prochaine fois." else "Klémo vérifie de temps en temps que cela tient."
+            when (state.stumbles) {
+                0 -> "Klémo vérifie de temps en temps que cela tient."
+                1 -> "Un faux pas au dernier jeu : Klémo le vérifie dès la prochaine fois."
+                else -> "Quelques faux pas de suite : Klémo y revient dès la prochaine fois, et le retravaillera si cela continue."
+            }
         Standing.GROWING -> mine.nextStep!!
         Standing.WEAK -> "${mine.nextStep} Klémo refait la petite leçon et y revient un autre jour. C'est courant quand une notion est nouvelle. " +
             "Si rien ne change après plusieurs semaines, parlez-en à son enseignant ou enseignante."

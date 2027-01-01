@@ -161,13 +161,33 @@ class SansRediteTest {
         val chosen = setOf(Skill.ONE_MORE, Skill.DECOMPOSE)
         fun next(outcome: Outcome, times: Int = 2) = StepGenerator.buildSession(
             1, SessionMode.GUIDED, 5, emptyMap(), now, Random(1), level = SchoolLevel.PETITE, programme = chosen,
-            skills = SkillBook(chosen.associateWith { SkillState(it).after(outcome, now) }, now + 60_000L, aloneToday = if (outcome == Outcome.ALONE) chosen.associateWith { times } else emptyMap()),
+            skills = SkillBook(chosen.associateWith { SkillState(it).after(outcome, now) }, now + 60_000L, today = chosen.associateWith { List(times) { outcome } }),
         )
         assertEquals("déjà réussie", emptyList<Skill>(), next(Outcome.ALONE).filterIsInstance<Exercise.Look>().map { it.practises }.filter { it in chosen })
         assertEquals("réussie une seule fois, peut-être par hasard", chosen, next(Outcome.ALONE, times = 1).filterIsInstance<Exercise.Look>().map { it.practises }.toSet() intersect chosen)
         assertEquals("il a fallu l'aider", chosen, next(Outcome.HELPED).filterIsInstance<Exercise.Look>().map { it.practises }.toSet())
         assertEquals(chosen, next(Outcome.ALONE).map { it.practises }.toSet() intersect chosen)
         assertEquals("la moitié de la séance : ce qu'il connaît déjà", SessionLength.YOUNG.games / 2, next(Outcome.ALONE).count { it !is Exercise.Look && it.practises !in chosen })
+    }
+
+    /** Au CP, lire une syllabe et un mot ouvre chaque séance : deux fois dans la journée suffisent, sauf s'il doit encore y revenir. La séance garde sa durée. */
+    @Test
+    fun readingAtCpLeavesRoomForTheRestOfTheDay() {
+        val now = 100 * SpacedReview.DAY_MS + 9 * 3_600_000L
+        val reading = setOf(Skill.SYLLABLE, Skill.WORD)
+        fun session(times: Int, isDue: Boolean, seed: Int): List<Exercise> {
+            val played = if (isDue) now - 10 * SpacedReview.DAY_MS else now - 60_000L
+            val states = SchoolLevel.CP.skills.associateWith { SkillState(it, Difficulty.HARD, 3, lastPlayedAt = played, successDays = 3, acquiredAt = 1L, reviewStage = 1) }
+            val book = SkillBook(states, now, today = reading.associateWith { List(times) { Outcome.ALONE } })
+            return StepGenerator.buildSession(30, SessionMode.GUIDED, 7, emptyMap(), now, Random(seed), level = SchoolLevel.CP, skills = book)
+        }
+        repeat(8) { seed ->
+            assertEquals("une fois déjà", reading, session(1, isDue = false, seed).mapNotNull { it.skill }.toSet() intersect reading)
+            val third = session(2, isDue = false, seed)
+            assertEquals("deux fois déjà", emptyList<Exercise>(), third.filter { it.skill in reading || it is Exercise.SyllableSlideBlend })
+            assertEquals("la séance garde sa durée", SessionLength.SHORT.games, third.count { it !is Exercise.Look && it !is Exercise.Album })
+            assertEquals("à revoir : il lit encore", reading, session(2, isDue = true, seed).mapNotNull { it.skill }.toSet() intersect reading)
+        }
     }
 
     /** Une leçon choisie a de quoi varier. Celles qui varient leurs images plutôt que leurs mots, et les gestes, n'ont pas de liste de questions. */

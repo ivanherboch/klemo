@@ -97,7 +97,7 @@ private class Life(private val child: Child, private val tables: Tables, private
         val reading = Reading.at(child.step.coerceAtMost(level.maxStep))
         val worked = child.sounds.values.filter { it.successDays > 0 }.map { it.graphemeId }.toSet()
         val journal = child.journal.filter { it.playedAt <= from }
-        val book = SkillBook(child.states, from, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), zone = ZONE, played = HashMap(child.played), aloneToday = journal.aloneToday(from))
+        val book = SkillBook(child.states, from, journal.hesitationsOf(), journal.confusionsOf(), journal.latestOutcomes(), zone = ZONE, played = HashMap(child.played), today = journal.today(from))
         fun lesson(kind: SessionMode) = lessonToReview(kind, reading, emptyMap(), journal, worked, rng)
         val composed = StepGenerator.compose(
             child.step, SessionMode.GUIDED, SESSION_MINUTES, child.sounds, from, rng, lesson(SessionMode.SYLLABLES), lesson(SessionMode.WORDS),

@@ -42,12 +42,12 @@ python mesurer.py avant apres   # « + » ou « - » : l'écart ne tient pas au 
 - **Après trois mois, la moitié des jeux ou plus sont trop faciles** (50 % au CP, 57 % en petite section) : l'enfant qui joue tous les jours sait presque toute sa classe. Mieux choisir n'y change rien. Même un choix parfait, qui lirait dans sa tête, ne fait savoir que 1 à 2 % de la classe en plus à trois mois.
 - **Au CP, « lire un mot » et « lire une syllabe » reviennent 120 fois par mois chacun**, contre 14 pour les autres leçons : leur place est réservée à chaque partie.
 
-Essayé sur 336 enfants, puis les quatre premières règles ensemble sur 336 autres pendant un an, et sur 160 dans chacun des six mondes ci-dessus : le sens est partout le même. **Rien n'est encore changé dans l'application** :
+Essayé sur 336 enfants, puis les quatre premières règles ensemble sur 336 autres pendant un an, et sur 160 dans chacun des six mondes ci-dessus : le sens est partout le même. Les quatre premières règles sont dans l'application depuis la 0.74.0 :
 
 | Essai | Effet |
 |---|---|
 | Ne perdre un acquis que raté 4 fois dans les 8 derniers jeux | acquis perdus à tort divisés par deux ; pas plus d'acquis à tort |
-| « Solide » ne se défait plus à la première étourderie | leçons solides à un an : 82 % au lieu de 66 % ; l'enfant à qui on propose la classe suivante sait 99 % de la sienne |
+| « Solide » ne se défait plus à la première étourderie (dans l'application, deux de suite le défont encore) | leçons solides à un an : 82 % au lieu de 66 % ; l'enfant à qui on propose la classe suivante sait 99 % de la sienne |
 | Deux leçons de plus en cours, sauf en petite section | un mois après : 88 % de la classe vue au lieu de 82 % |
 | CP : deux mots et deux syllabes par jour, puis la place va aux autres | 46 fois par mois au lieu de 119, et aussi bien sus |
 | Écarté, car sans effet ou nuisible | revoir plus souvent ce qui est fragile ; donner plus de poids au non-acquis ; monter de niveau après deux réussites ; raccourcir la partie quand rien n'est à revoir ; adoucir davantage ; plafonner chaque leçon par jour ; un réglage à part pour qui joue rarement |

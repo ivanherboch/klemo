@@ -24,6 +24,9 @@ jar org.jetbrains annotations 13.0
 # Les règles de l'application, telles quelles : seules les images, qui ont besoin d'Android, sont remplacées par des numéros.
 src=$out/$name/source; rm -rf "${out:?}/$name"; mkdir -p "$src"
 if [ -n "$VERSION" ]; then git -C "$repo" archive "$VERSION" $content | tar -x -C "$src" --strip-components=8; else cp "$repo/$content"/*.kt "$src/"; fi
+cp "$here/Enfants.kt" "$here/Simulateur.kt" "$src/"
+# Avant la 0.74.0, le carnet ne recevait que les réussites du jour.
+grep -q 'GameTrace>.today(' "$src/Journal.kt" || sed -i 's/today = journal.today(from)/aloneToday = journal.aloneToday(from)/' "$src/Simulateur.kt"
 {
     echo "package com.ivanherboch.klemo"; echo "object R { object drawable {"
     grep -oh 'R\.drawable\.[a-z0-9_]*' "$src"/*.kt | sort -u | sed 's/R\.drawable\.//' | awk '{print "const val " $1 " = " NR}'
@@ -31,7 +34,7 @@ if [ -n "$VERSION" ]; then git -C "$repo" archive "$VERSION" $content | tar -x -
 } > "$src/R.kt"
 printf 'package androidx.annotation\nannotation class DrawableRes\n' > "$src/DrawableRes.kt"
 java -Xmx3g -cp "$out/lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -nowarn -jvm-target 17 \
-    -cp "$out/lib/kotlin-stdlib-$kotlin.jar" -d "$out/$name/simulateur.jar" "$src" "$here/Enfants.kt" "$here/Simulateur.kt"
+    -cp "$out/lib/kotlin-stdlib-$kotlin.jar" -d "$out/$name/simulateur.jar" "$src"
 
 # Quatre parts à la fois, chacune avec ses tirages.
 pids=()

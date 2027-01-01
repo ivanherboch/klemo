@@ -93,7 +93,7 @@ class AdaptationTest {
     }
 
     @Test
-    fun acquiredMeansThreeDaysAtTheHardestAndSurvivesOneSlip() {
+    fun acquiredMeansThreeDaysAtTheHardestAndSurvivesAbsentMindedness() {
         val alone = Outcome.ALONE
         assertFalse("dix réussites le même jour ne prouvent que ce jour-là", after(Difficulty.HARD, *Array(10) { alone }).isAcquired)
         assertFalse("trois jours, mais pas encore les jeux les plus difficiles", daily(Difficulty.NORMAL, alone, alone, alone).isAcquired)
@@ -105,10 +105,40 @@ class AdaptationTest {
             assertEquals("mais Klémo vérifie plus tôt", 10 * day, slipped.dueAt)
             assertEquals("avant tout ce qui n'est qu'en cours", Need.WAVERING, SkillBook(mapOf(Skill.QUANTITY to slipped), slipped.dueAt).need(Skill.QUANTITY))
             assertEquals("réussi à la vérification : oublié", 0, slipped.after(Outcome.ALONE, nowMs = 10 * day).stumbles)
-            val lost = slipped.after(slip, nowMs = 10 * day)
-            assertFalse("deux de suite : cela se retravaille", lost.isAcquired)
+            val twice = slipped.after(slip, nowMs = 10 * day)
+            val third = twice.after(slip, nowMs = 11 * day)
+            assertTrue("ni deux, ni trois", twice.isAcquired && third.isAcquired)
+            assertEquals("Klémo y revient chaque jour", 12 * day, third.dueAt)
+            val lost = third.after(slip, nowMs = 12 * day)
+            assertFalse("quatre sur huit : cela se retravaille", lost.isAcquired)
+            assertEquals("un cran plus facile", Difficulty.NORMAL, lost.difficulty)
             assertEquals("il faudra de nouveau trois jours", 0, lost.successDays)
         }
+        val (a, h) = listOf(Outcome.ALONE, Outcome.HELPED)
+        assertFalse("une fois sur deux, il ne le sait plus, même sans deux faux pas de suite", daily(Difficulty.HARD, a, a, a, h, a, h, a, h, a, h).isAcquired)
+        assertTrue("une fois sur trois : étourdi, mais il sait", daily(Difficulty.HARD, a, a, a, h, a, a, h, a, a, h, a, a, h).isAcquired)
+    }
+
+    /** Ce qui n'est qu'en cours n'a pas droit à cette patience : deux aides de suite, et le jeu devient plus facile. */
+    @Test
+    fun whatIsNotAcquiredGetsEasierAfterTwoHelps() {
+        val growing = daily(Difficulty.HARD, Outcome.ALONE, Outcome.ALONE, Outcome.HELPED, Outcome.HELPED)
+        assertEquals(Difficulty.NORMAL, growing.difficulty)
+        assertEquals(0, growing.successDays)
+    }
+
+    /** Une étourderie ne défait pas ce qui est solide, sinon aucune classe ne l'est jamais tout entière ; deux de suite, si, jusqu'à la réussite suivante. */
+    @Test
+    fun solidSurvivesOneSlipNotTwo() {
+        val fresh = daily(Difficulty.HARD, Outcome.ALONE, Outcome.ALONE, Outcome.ALONE)
+        assertFalse("pas encore revu une semaine après", fresh.isSolid())
+        val solid = fresh.after(Outcome.ALONE, nowMs = 10 * day)
+        assertTrue(solid.isSolid())
+        val slipped = solid.after(Outcome.HELPED, nowMs = 12 * day)
+        assertTrue("une étourderie", slipped.isSolid())
+        val twice = slipped.after(Outcome.SHOWN, nowMs = 13 * day)
+        assertFalse("deux de suite : à vérifier", twice.isSolid())
+        assertTrue("su de nouveau", twice.after(Outcome.ALONE, nowMs = 14 * day).isSolid())
     }
 
     /** Un jeu par jour, à partir du premier. */

@@ -132,6 +132,7 @@ class ExplicationsTest {
         assertTrue("ni alarme ni silence", "C'est courant" in say(state(Skill.DIGIT, Difficulty.EASY, recent = arrayOf(s, s))))
         assertEquals("Réussi sans aide depuis le 1er février. Klémo vérifie de temps en temps que cela tient.", say(state(Skill.DIGIT, Difficulty.HARD, acquiredAgo = 17, recent = arrayOf(a, a, a))))
         assertTrue("Un faux pas" in say(state(Skill.DIGIT, Difficulty.HARD, acquiredAgo = 17, stumbles = 1, recent = arrayOf(a, a, h))))
+        assertTrue("Quelques faux pas de suite" in say(state(Skill.DIGIT, Difficulty.HARD, acquiredAgo = 17, stumbles = 2, recent = arrayOf(a, h, h))))
         val empty = report()
         for (skill in listOf(Skill.DIGIT, Skill.TRACE_LETTER)) assertTrue(explanation(empty.of(skill), empty).startsWith("Pas encore travaillé"))
     }

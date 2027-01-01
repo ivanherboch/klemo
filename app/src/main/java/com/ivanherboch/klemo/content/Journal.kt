@@ -75,9 +75,9 @@ internal fun List<GameTrace>.confusions(): List<Confusion> {
 /** Comment se sont finis ses derniers jeux jugés, tous savoir-faire confondus. */
 fun List<GameTrace>.latestOutcomes(): List<Outcome> = sortedBy { it.playedAt }.mapNotNull { it.outcome }.takeLast(SkillBook.LATEST_GAMES)
 
-/** Combien de jeux de chaque savoir-faire il a réussis du premier coup aujourd'hui. */
-fun List<GameTrace>.aloneToday(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Map<Skill, Int> =
-    filter { it.outcome == Outcome.ALONE && SpacedReview.dayOf(it.playedAt, zone) == SpacedReview.dayOf(nowMs, zone) }.groupingBy { it.skill }.eachCount()
+/** Comment se sont finis ses jeux d'aujourd'hui, savoir-faire par savoir-faire. */
+fun List<GameTrace>.today(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Map<Skill, List<Outcome>> =
+    filter { it.outcome != null && SpacedReview.dayOf(it.playedAt, zone) == SpacedReview.dayOf(nowMs, zone) }.groupBy({ it.skill }, { it.outcome!! })
 
 /** Les jours où il a réussi du premier coup chaque chose à reconnaître dans [skill]. */
 fun List<GameTrace>.daysAlone(skill: Skill, zone: ZoneId = ZoneId.systemDefault()): Map<String, Set<Long>> =
