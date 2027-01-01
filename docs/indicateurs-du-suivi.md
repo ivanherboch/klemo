@@ -26,7 +26,7 @@ Eduscol, education.gouv.fr et plusieurs sites d'académies refusaient la lecture
 | **Ne confond plus…** | Qu'est-ce qui a changé ? | Mélangés deux fois au moins, puis chacun reconnu trois fois sans aide, sur deux jours au moins. | Journal des 60 derniers jours. |
 | **Sait maintenant sans aide…** | Qu'est-ce qui a changé ? | Deux aides au moins, puis trois réussites sans aide, sur deux jours au moins. | Même journal. |
 | **Y arrive bien mieux sans aide** | Qu'est-ce qui a changé ? | Les quatre premiers et les quatre derniers jeux du relevé : au moins trois réussites à la fin, et deux de plus qu'au début. Jamais avec des jeux simplifiés. | Le journal ne note pas la difficulté de chaque jeu. |
-| **Toujours su une semaine après** | Qu'est-ce qui a changé ? | Acquis, et encore réussi du premier coup une semaine après (`isSolid`). | |
+| **Toujours su une semaine après** | Qu'est-ce qui a changé ? | Acquis, et encore réussi du premier coup une semaine après (`isSolid`). Une étourderie n'y change rien ; deux de suite, si (0.74.0). | |
 | **Cinq étapes** | Que reste-t-il ? | Découvrir ; réussir les jeux de sa classe ; réussir les plus difficiles ; trois jours différents ; s'en souvenir une semaine après. | |
 | **Du premier coup, cette semaine** | Est-ce à sa portée ? | Moins de 7 sur 10 : difficile. De 7 à 9 : bonne difficulté. Au-delà : facile. Les seuils du choix des leçons (`SkillBook`). | Toujours donné avec son sens : Klémo règle la difficulté, le nombre seul ne grimpe pas. |
 
