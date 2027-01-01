@@ -3,6 +3,7 @@ package com.ivanherboch.klemo.simulateur
 import com.ivanherboch.klemo.content.*
 import java.io.File
 import java.io.PrintWriter
+import java.util.zip.GZIPOutputStream
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -15,14 +16,17 @@ private val ZONE: ZoneId = ZoneId.systemDefault()
 /** Comme `Prefs.DEFAULT_SESSION_MINUTES`, qui a besoin d'Android. */
 private const val SESSION_MINUTES = 7
 
-/** Ce que l'on garde des parties : un tableau des jeux, un des séances, un de l'état de chaque savoir-faire à quelques jours donnés. */
+/** Ce que l'on garde des parties : un tableau des jeux, un des séances, un de l'état de chaque savoir-faire à quelques jours donnés, et ce que demande chaque question. */
 private class Tables(folder: File) : AutoCloseable {
-    private val games = table(folder, "jeux", "classe caractere tirage jour seance rang minute lecon difficulte cartes question issue secondes chance sait mal_faite besoin reprise acquis enonce")
-    private val sessions = table(folder, "seances", "classe caractere tirage jour seance prevus joues finie secondes confiant ouvertes")
+    private val games = table(folder, "jeux", "classe caractere tirage jour seance rang minute lecon difficulte cartes question issue secondes sait gagne besoin reprise acquis")
+    private val sessions = table(folder, "seances", "classe caractere tirage jour seance prevus joues finie secondes confiant ouvertes conseil su")
     private val states = table(folder, "etats", "classe caractere tirage jour lecon geste jeux difficulte acquis tient solide maitrise conseil")
+    private val questions = table(folder, "questions", "question lecon mal_faite enonce")
+    private val told = HashSet<String>()
 
-    private fun table(folder: File, name: String, columns: String) = PrintWriter(File(folder, "$name.tsv").bufferedWriter()).apply { println(columns.replace(' ', '\t')) }
-    private fun PrintWriter.row(child: Child, vararg cells: Any?) = println((listOf(child.level.id, child.trait.id, child.draw) + cells).joinToString("\t") {
+    private fun table(folder: File, name: String, columns: String) = PrintWriter(GZIPOutputStream(File(folder, "$name.tsv.gz").outputStream(), 1 shl 16).bufferedWriter()).apply { println(columns.replace(' ', '\t')) }
+    private fun PrintWriter.row(child: Child, vararg cells: Any?) = line(listOf(child.level.id, child.trait.id, child.draw) + cells)
+    private fun PrintWriter.line(cells: List<Any?>) = println(cells.joinToString("\t") {
         when (it) {
             null -> ""
             is Boolean -> if (it) "1" else "0"
@@ -34,7 +38,13 @@ private class Tables(folder: File) : AutoCloseable {
     fun game(child: Child, vararg cells: Any?) = games.row(child, *cells)
     fun session(child: Child, vararg cells: Any?) = sessions.row(child, *cells)
     fun state(child: Child, vararg cells: Any?) = states.row(child, *cells)
-    override fun close() = listOf(games, sessions, states).forEach(PrintWriter::close)
+
+    /** Dit une seule fois par question : un énoncé par jeu prendrait les trois quarts de la place. */
+    fun question(key: String, skill: Skill, isBad: Boolean, wording: () -> String) {
+        if (told.add(key)) questions.line(listOf(key, skill.id, isBad, wording()))
+    }
+
+    override fun close() = listOf(games, sessions, states, questions).forEach(PrintWriter::close)
 }
 
 /** Fait jouer [child] par la flèche verte, jour après jour, avec les vraies règles de l'application : choix des leçons, difficulté, erreurs, temps de jeu, acquis. */
@@ -42,6 +52,7 @@ private class Life(private val child: Child, private val tables: Tables, private
     private val trait = child.trait
     private val level = child.level
     private val rng = child.rng
+    private val judged = level.skills.filterNot { it.isGesture }
     private val today = HashMap<Skill, Int>()
     private var sessions = 0
     private var failures = 0
@@ -50,9 +61,11 @@ private class Life(private val child: Child, private val tables: Tables, private
     fun live(days: Int) {
         for (day in 0 until days) {
             today.clear()
+            // Comme l'application, qui n'en relit pas davantage.
+            atTime(day, 0, 0).let { now -> child.journal.removeAll { it.playedAt < now - JOURNAL_DAYS * SpacedReview.DAY_MS } }
             mood = trait.mood * rng.gauss()
             if (day == 0 || rng.nextDouble() < trait.days) for (hour in hours()) moment(day, hour)
-            if (day + 1 in SNAPSHOTS || day + 1 == days) snapshot(day + 1)
+            if (day + 1 in SNAPSHOTS || (day + 1) % MONTH == 0 || day + 1 == days) snapshot(day + 1)
         }
     }
 
@@ -67,6 +80,8 @@ private class Life(private val child: Child, private val tables: Tables, private
     /** Il ouvre l'application, et enchaîne les séances jusqu'à ce qu'il s'arrête, ou que Léo aille dormir. */
     private fun moment(day: Int, hour: Int) {
         val began = atTime(day, hour, rng.nextInt(50))
+        // Klémo s'était fermé : Léo ne se rappelle qu'une partie de ses questions.
+        child.lately = LatelyAsked(child.lately.latest(level.remembered))
         var now = began
         child.time = child.time.at(now, level.advisedPlay, ZONE)
         while (!child.time.isResting) {
@@ -104,7 +119,7 @@ private class Life(private val child: Child, private val tables: Tables, private
             if (ex.skill != null) games++
             if (!state.finished && rng.nextDouble() < trait.quits * (1 + failures)) break
         }
-        tables.session(child, day + 1, number, composed.exercises.size, games, state.finished, (now - from) / 1000, book.isConfident, book.openLessons(level).size)
+        tables.session(child, day + 1, number, composed.exercises.size, games, state.finished, (now - from) / 1000, book.isConfident, book.openLessons(level).size, adviceFor(level, child.states.values)?.kind, judged.count { child.mastery(it, now) > KNOWN } / judged.size.toDouble())
         return now to state.finished
     }
 
@@ -143,7 +158,7 @@ private class Life(private val child: Child, private val tables: Tables, private
         val isRetry = ex.id.endsWith("_retry")
         val again = today.merge(skill, 1, Int::plus)!! - 1
 
-        val ease = child.base.getValue(skill) + lesson.at(now) + question.at(now) + mood - trait.fatigue * minute / 10 - if (lesson.isMet) 0.0 else trait.newness
+        val ease = child.ease(skill, now) + question.at(now) + mood - trait.fatigue * minute / 10 - if (lesson.isMet) 0.0 else trait.newness
         lesson.isMet = true
         val hard = hardness.of(level).getValue(skill) + own + 0.7 * (difficulty.ordinal - Difficulty.NORMAL.ordinal) - if (isRetry) 0.5 else 0.0
         val away = if (sitting.taps) 0.9 else (trait.lapse + trait.impulse + trait.upset * failures + trait.boredom * again.coerceAtMost(5)).coerceAtMost(0.85)
@@ -160,7 +175,8 @@ private class Life(private val child: Child, private val tables: Tables, private
 
         // Il apprend le plus de ce qui est à sa portée sans être gagné d'avance, et peu quand il tape au hasard.
         val reach = if (rules.isFlat) 0.55 else 4 * knows * (1 - knows)
-        val gain = pace(skill) * (1 - away) * (0.08 + reach) * when (outcome) {
+        // Et de moins en moins s'il y revient le même jour : mieux vaut trois jeux en trois jours que trois d'affilée.
+        val gain = pace(skill) * (1 - away) * (0.08 + reach) / (1 + rules.crowding * again) * when (outcome) {
             Outcome.HELPED -> 1.1
             Outcome.SHOWN -> 0.7
             else -> 1.0
@@ -175,8 +191,9 @@ private class Life(private val child: Child, private val tables: Tables, private
         val seconds = (listening + (3.0 + 2.5 * (1 - knows)) * trait.slowness * (if (sitting.taps) 0.3 else 1.0) * unevenness() + 3 * answered.state.attemptsOnCurrent).toInt().coerceIn(2, 180)
         tables.game(
             child, sitting.day + 1, sitting.number, answered.state.index, minute, skill.id, difficulty, ex.answers?.second?.size ?: 0, Integer.toUnsignedString(key.hashCode(), 36),
-            outcome, seconds, answered.chance, knows, isBad, sitting.book.need(skill), isRetry, state.isAcquired, wording(ex),
+            outcome, seconds, knows, 0.16 * gain, sitting.book.need(skill), isRetry, state.isAcquired,
         )
+        tables.question(Integer.toUnsignedString(key.hashCode(), 36), skill, isBad) { wording(ex) }
         return answered.state to seconds
     }
 
@@ -214,7 +231,11 @@ private class Life(private val child: Child, private val tables: Tables, private
 
     private companion object {
         val START: LocalDate = LocalDate.of(2026, 9, 1)
-        val SNAPSHOTS = setOf(7, 14, 21, 30)
+        val SNAPSHOTS = setOf(7, 14, 21)
+        const val MONTH = 30
+
+        /** Su : quatre fois sur cinq, sans compter l'inattention ni la chance. */
+        const val KNOWN = 1.4
     }
 }
 
@@ -226,9 +247,6 @@ private class Answering(private val rng: Random, var state: ExerciseSessionState
     var firstWrong: String? = null
         private set
 
-    /** La chance de réussir du premier coup, hasard compris. */
-    var chance = 0.0
-        private set
     val outcome get() = result?.outcome
 
     fun run() = apply {
@@ -250,7 +268,6 @@ private class Answering(private val rng: Random, var state: ExerciseSessionState
 
     private fun choose(right: String, all: List<String>) {
         val seen = if (ex is Exercise.TouchLeo) 3 else all.size
-        chance = away / seen + (1 - away) * (knows + (1 - knows) / seen)
         var attempt = 0
         while (outcome == null && !state.isSettled) {
             val left = all.filter { it !in state.eliminatedIds && it !in state.triedWrongIds }
@@ -263,7 +280,7 @@ private class Answering(private val rng: Random, var state: ExerciseSessionState
     }
 
     private fun arrange(ex: Exercise.Arrange) {
-        chance = (1 - away) * knows + away * 0.3
+        val isAway = rng.nextDouble() < away
         // Se tromper une fois sur l'ensemble : à chaque pièce, un peu moins de risque.
         val each = knows.pow(1.0 / ex.goal.coerceIn(1, 4))
         repeat(MOST_MOVES) {
@@ -271,7 +288,7 @@ private class Answering(private val rng: Random, var state: ExerciseSessionState
             if (ex.board.isHandedOver) return@repeat handOver(ex)
             val left = ex.pieces.indices.filter { it !in state.placed }
             val piece = left.firstOrNull { ex.spotFor(it, state.placed) != null } ?: return
-            val isRight = rng.nextDouble() < (1 - away) * each + away * 0.4 + 0.2 * state.attemptsOnCurrent
+            val isRight = rng.nextDouble() < (if (isAway) 0.4 else each) + 0.2 * state.attemptsOnCurrent
             val misses = if (isRight) emptyList() else left.flatMap { other -> (0 until ex.board.spots).filter { ex.isFree(it, state.placed) && !ex.accepts(other, it, state.placed) }.map { other to it } }
             val (moved, spot) = misses.randomOrNull(rng) ?: (piece to ex.spotFor(piece, state.placed)!!)
             take(SessionEngine.place(state, moved, spot))
@@ -292,7 +309,6 @@ private class Answering(private val rng: Random, var state: ExerciseSessionState
 
     /** Un mot à écrire, étiquette après étiquette. */
     private fun build() {
-        chance = (1 - away) * knows + away * 0.15
         val expected = ex.expectedTiles.orEmpty()
         var attempt = 0
         while (outcome == null && !state.isSettled && attempt < MOST_MOVES) {
@@ -307,7 +323,7 @@ private class Answering(private val rng: Random, var state: ExerciseSessionState
     }
 }
 
-/** Dossier de sortie, nombre de tirages, premier tirage, puis au choix : durs=<fichier>, monde=<plat,lent,oubli>, parfait. */
+/** Dossier de sortie, nombre de tirages, premier tirage, puis au choix : jours=<30>, enfants=<caractères>, durs=<fichier>, monde=<plat,lent,oubli,masse,marches,ecole>, parfait. */
 fun main(args: Array<String>) {
     val folder = File(args[0]).apply { mkdirs() }
     val first = args[2].toInt()
@@ -323,6 +339,6 @@ fun main(args: Array<String>) {
                 val missing = level.skills.filter { !it.isGesture && child.states[it]?.isAcquired != true }
                 println("${level.label} : ${if (missing.isEmpty()) "tout est acquis" else missing.joinToString(prefix = "pas acquis : ") { "${it.label} (${child.played[it] ?: 0} jeux)" }}")
             }
-        } else for (level in SchoolLevel.entries) for (trait in TRAITS) for (draw in first until first + args[1].toInt()) lives(trait, level, draw, 30)
+        } else for (level in SchoolLevel.entries) for (trait in TRAITS.filter { it.id in (option("enfants")?.split(',') ?: listOf(it.id)) }) for (draw in first until first + args[1].toInt()) lives(trait, level, draw, option("jours")?.toInt() ?: 30)
     }
 }

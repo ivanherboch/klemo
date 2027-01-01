@@ -44,7 +44,7 @@ private val NUMBERS = mapOf(Domain.NUMBERS to 1.0, Domain.SHAPES to 0.7)
 private val LANGUAGE = mapOf(Domain.SPEECH to 1.0, Domain.SOUNDS to 0.9, Domain.READING to 0.8)
 private operator fun Map<Domain, Double>.times(k: Double) = mapValues { it.value * k }
 
-/** Vingt caractères. Pour en essayer un autre, l'ajouter ici : ses parties se tirent à part, celles des autres ne changent pas. */
+/** Vingt et un caractères. Pour en essayer un autre, l'ajouter ici : ses parties se tirent à part, celles des autres ne changent pas. */
 internal val TRAITS = listOf(
     Trait("regulier", "Régulier, dans la moyenne"),
     Trait("avance", "En avance partout", ease = 1.6, learning = 1.3),
@@ -70,6 +70,7 @@ internal val TRAITS = listOf(
     Trait("prudent", "N'aime pas la nouveauté", newness = 1.3, learning = 0.9),
     Trait("humeur", "Bons et mauvais jours", mood = 1.1),
     Trait("testeur", "Teste les limites, tape partout par moments", taps = 0.25, impulse = 0.10),
+    Trait("pose", "Joue une partie par jour", days = 0.9, moments = 1, goesOn = 0.1),
 )
 
 /** Il ne se trompe jamais : ce qu'il n'a pas acquis au bout de cinq mois, personne ne peut l'acquérir ; voir `simuler.sh parfait`. */
@@ -81,6 +82,15 @@ internal class Rules(names: Set<String>) {
     val isFlat = "plat" in names
     val learning = if ("lent" in names) 0.5 else 1.0
     val memory = if ("oubli" in names) 0.4 else 1.0
+
+    /** Ce que perd chaque reprise d'une leçon dans la même journée. */
+    val crowding = if ("masse" in names) 0.0 else 0.35
+
+    /** Une leçon reste difficile tant que celle dont elle dépend n'est pas sue. */
+    val isStacked = "marches" in names
+
+    /** Il grandit et apprend aussi à l'école : ce qu'il y gagne en un an, en logits. */
+    val school = if ("ecole" in names) 1.0 else 0.0
 }
 
 /** Ce qu'une classe trouve dur : l'ordre du programme et un tirage fixe, ou [measured], une ligne « savoir-faire, tabulation, logits » par leçon. */
@@ -137,12 +147,13 @@ internal class Child(val trait: Trait, val level: SchoolLevel, val draw: Int, pr
     val base: Map<Skill, Double> = Random(trait.id.hashCode() * 31 + level.ordinal * 7 + draw * 1009).let { own -> level.skills.associateWith { trait.ease + (trait.domains[it.domain] ?: 0.0) + 0.5 * own.gauss() } }
     private val lessons = HashMap<Skill, Memory>()
     private val questions = HashMap<String, Memory>()
+    private var bornAt = 0L
 
     var states: Map<Skill, SkillState> = emptyMap()
     var sounds: Map<String, GraphemeState> = emptyMap()
     val journal = ArrayList<GameTrace>()
     val played = HashMap<Skill, Int>()
-    val lately = LatelyAsked()
+    var lately = LatelyAsked()
     var step = 1
     var time = PlayTime()
 
@@ -151,5 +162,16 @@ internal class Child(val trait: Trait, val level: SchoolLevel, val draw: Int, pr
     private fun newMemory() = Memory(trait.halfLife * rules.memory)
 
     /** Ce qu'il sait vraiment de ce savoir-faire, face à la dureté de la leçon : Klémo ne le voit jamais. */
-    fun mastery(skill: Skill, nowMs: Long) = base.getValue(skill) + lesson(skill).at(nowMs) - hardness.of(level).getValue(skill)
+    fun mastery(skill: Skill, nowMs: Long): Double = ease(skill, nowMs) - hardness.of(level).getValue(skill)
+
+    /** Son aisance dans ce savoir-faire : ce qu'il avait en arrivant, et ce qu'il y a gagné. */
+    fun ease(skill: Skill, nowMs: Long): Double {
+        if (bornAt == 0L) bornAt = nowMs
+        val below = skill.buildsOn?.takeIf { rules.isStacked && it in level.skills }
+        return base.getValue(skill) + lesson(skill).at(nowMs) + rules.school * (nowMs - bornAt) / YEAR_MS - if (below == null) 0.0 else 1.5 * (1 - chance(mastery(below, nowMs)))
+    }
+
+    private companion object {
+        const val YEAR_MS = 365 * 86_400_000.0
+    }
 }
